@@ -48,7 +48,7 @@
           [
             "and",
             ["repo/includes-tokens?", "srv", ["quote", ["clear-toast", "discard-research-branch", "select-research-run"]]],
-            ["repo/includes-tokens?", "app", ["quote", ["clear-toast", "run-inbox-research", "enqueue-research-merge", "autofill-inbox-url"]]]
+            ["repo/includes-tokens?", "app", ["quote", ["clear-toast", "Auto-researching", "Auto-landing", "autofill-inbox-url"]]]
           ],
           ["quote", "supported"]
         ],

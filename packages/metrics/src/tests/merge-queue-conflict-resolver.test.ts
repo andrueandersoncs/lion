@@ -543,9 +543,9 @@ describe("schema-evolution preservation, bounded conflict resolution, merge swee
             REPOSITORY
           )
         );
-        expect(mergeRejectedJson).toContain("auto-resolve-branch");
+        expect(mergeRejectedJson).toContain("Auto-reconciling");
         expect(mergeRejectedJson).toContain("ops-merge-auto-land");
-        expect(mergeRejectedJson).toContain("Auto-Resolve & Merge");
+        expect(mergeRejectedJson).not.toContain('"type":"auto-resolve-branch"');
 
         const mergeEmptyJson = JSON.stringify(
           buildOpsDashboardUi(
@@ -555,7 +555,7 @@ describe("schema-evolution preservation, bounded conflict resolution, merge swee
             REPOSITORY
           )
         );
-        expect(mergeEmptyJson).toContain('"id":"ops-mq-dry"');
+        expect(mergeEmptyJson).toContain("Auto-landing");
         expect(mergeEmptyJson).toContain('"disabled":true');
 
         // Verify live ops-server accepts mergeSweepIntervalMin and rejects non-worker branches on auto-resolve-branch

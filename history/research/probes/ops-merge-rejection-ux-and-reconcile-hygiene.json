@@ -34,7 +34,7 @@
           [
             "and",
             ["repo/includes-tokens?", "snap", ["quote", ["branchExists", "commitsAhead", "supersededByMerged", "reason"]]],
-            ["repo/includes-tokens?", "app", ["quote", ["classify_rejected_merge", "ops-mq-prune-closed", "Prune Closed", "conflict (retryable)", "closed (gone)", "already landed"]]],
+            ["repo/includes-tokens?", "app", ["quote", ["classify_rejected_merge", "Auto-reconciling", "Auto-pruning", "conflict (retryable)", "closed (gone)", "already landed"]]],
             ["repo/includes-tokens?", "hlp", ["quote", ["prune-closed-merge-items", "classifyRejectedMergeItem"]]]
           ],
           ["quote", "supported"]

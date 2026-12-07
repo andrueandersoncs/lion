@@ -39,7 +39,7 @@
             ["repo/includes-tokens?", "kern", ["quote", ["shouldAutoCompactSharedDb", "compact-db"]]],
             ["repo/includes-tokens?", "qcli", ["quote", ["acquireSharedWriteLock", "vacuum"]]],
             ["repo/includes-tokens?", "srv", ["quote", ["readOpsDbHealth", "runOpsScheduledCompaction", "compact-db"]]],
-            ["string/includes", "app", ["quote", "compact-db"]]
+            ["string/includes", "app", ["quote", "ops-db-health-badge"]]
           ],
           ["quote", "supported"]
         ],

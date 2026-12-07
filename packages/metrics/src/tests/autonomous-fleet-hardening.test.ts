@@ -333,8 +333,9 @@ describe("Autonomous fleet hardening (typecheck gate, shared worktree runs dir, 
           );
           const jsonTree = JSON.stringify(uiTree);
           expect(jsonTree).toContain("shared.txt");
-          expect(jsonTree).toContain("requeue-merge-item");
-          expect(jsonTree).toContain("dismiss-merge-item");
+          expect(jsonTree).toContain("Auto-reconciling");
+          expect(jsonTree).not.toContain('"type":"requeue-merge-item"');
+          expect(jsonTree).not.toContain('"type":"dismiss-merge-item"');
           const verified = yield* verifyUiTree(uiTree);
           expect(verified.violations).toEqual([]);
           expect(verified.hardPassed).toBe(true);

@@ -126,7 +126,7 @@
             ["string/includes", "ok", ["quote", "shouldSpawnOpsJazEval"]],
             ["string/includes", "os", ["quote", "run-jaz-eval"]],
             ["string/includes", "os", ["quote", "buildOpsJazEvalArgs"]],
-            ["string/includes", "app", ["quote", "run-jaz-eval"]],
+            ["string/includes", "app", ["quote", "ops-btn-run-jaz-trace"]],
             ["string/includes", "fs", ["quote", "ops_jaz_eval_staging_sound"]],
             ["string/includes", "tla", ["quote", "ops_jaz_eval_staging_safety"]]
           ],

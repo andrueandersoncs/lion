@@ -11,6 +11,10 @@
  * - [prove] shouldYieldExpediteLane always yields once consecutiveExpedited >= maxConsecutiveExpedited with a normal task waiting, and never yields when 0 <= consecutiveExpedited < maxConsecutiveExpedited (proved: true, proof/valid?: true)
  * - [prove] nextExpediteStreak resets to 0 on normal FIFO claims and strictly increments non-negative streaks on expedited claims (proved: true, proof/valid?: true)
  * - [prove] compareClaimableTasksWithExpedite advances expedited ahead of normal until yieldExpedite holds, yields to normal FIFO on bound, and delegates same-tier normal tasks strictly to compareClaimableTasksFifo (proved: true, proof/valid?: true)
+ * - [prove] isProgressSignalFresh holds iff stallThresholdMs > 0, signalMs > 0, and (nowMs - signalMs) < stallThresholdMs (proved: true, proof/valid?: true)
+ * - [prove] resolveWorkerHeartbeatTimestampMs anchors to positive lastProgressMs during agent phase and uses hbNow outside agent phase (proved: true, proof/valid?: true)
+ * - [prove] classifyClaimedTaskStall prevents false-positive stalls during fresh active heartbeats while flagging expired leases and genuinely silent tasks (proved: true, proof/valid?: true)
+ * - [prove] shouldEmitWorkerProgressPost enforces strict post cap, requires advancing lastStepMs > lastPostMs, and honors minIntervalMs (proved: true, proof/valid?: true)
  */
 
 import { Effect } from "effect";
@@ -158,6 +162,12 @@ export interface WorkMergeSettleRequest {
 export const DEFAULT_LEASE_TTL_MS: number = 300_000;
 
 export const DEFAULT_MAX_CONSECUTIVE_EXPEDITED: number = 3;
+
+export const DEFAULT_STALL_THRESHOLD_MS: number = 900_000;
+
+export const DEFAULT_WORKER_PROGRESS_POST_INTERVAL_MS: number = 300_000;
+
+export const MAX_WORKER_PROGRESS_POSTS_PER_EPOCH: number = 16;
 
 /** Computes the strictly increasing Kleppmann fencing epoch for a new or reclaimed lease. */
 export const nextLeaseEpoch = (currentEpoch: number): number =>
@@ -761,3 +771,45 @@ export const reopenWorkTaskForRetry = async (session: LionRuntimeSession, taskId
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
   return Number((res.revision ?? session.revision));
 };
+
+/** Returns true iff a positive worker heartbeat or progress timestamp signalMs is strictly within stallThresholdMs of nowMs. */
+export const isProgressSignalFresh = (nowMs: number, signalMs: number, stallThresholdMs: number): boolean =>
+  (stallThresholdMs > 0) && (signalMs > 0) && ((nowMs - signalMs) < stallThresholdMs);
+
+/** Computes the worker_heartbeat updated_at timestamp: during agent inference, anchors to the latest advancing NDJSON/log step (lastProgressMs > 0) so advancing workers stay fresh while hung agents age out; outside agent inference, uses hbNow. */
+export const resolveWorkerHeartbeatTimestampMs = (hbNow: number, lastProgressMs: number, isAgentPhase: boolean): number => {
+  if (isAgentPhase) {
+    if (lastProgressMs > 0) {
+      return lastProgressMs;
+    }
+    return hbNow;
+  }
+  return hbNow;
+};
+
+/** Deterministic stall-watchdog classifier matching policy/work-queue.json: flags lease_expired first, suppresses false-positive no_progress_since_claim/no_recent_progress whenever an active worker heartbeat is fresh, and flags silent tasks past stallThresholdMs. */
+export const classifyClaimedTaskStall = (nowMs: number, createdAtMs: number, latestBoardPostMs: number, latestHeartbeatMs: number, heartbeatActive: boolean, leaseExpired: boolean, stallThresholdMs: number): string => {
+  if (leaseExpired) {
+    return "lease_expired";
+  }
+  if (stallThresholdMs <= 0) {
+    return "";
+  }
+  if (heartbeatActive && isProgressSignalFresh(nowMs, latestHeartbeatMs, stallThresholdMs)) {
+    return "";
+  }
+  if (latestBoardPostMs > 0) {
+    if ((nowMs - latestBoardPostMs) >= stallThresholdMs) {
+      return "no_recent_progress";
+    }
+    return "";
+  }
+  if ((nowMs - createdAtMs) >= stallThresholdMs) {
+    return "no_progress_since_claim";
+  }
+  return "";
+};
+
+/** Bounded progress board-post throttle guard: returns true iff postsEmitted stays strictly below maxPosts, live step progress advanced (lastStepMs > lastPostMs), and either this is the first step post or minIntervalMs has elapsed. */
+export const shouldEmitWorkerProgressPost = (nowMs: number, lastStepMs: number, lastPostMs: number, postsEmitted: number, minIntervalMs: number, maxPosts: number): boolean =>
+  !((maxPosts <= 0) || (postsEmitted < 0) || (postsEmitted >= maxPosts)) && (!((lastStepMs <= 0) || (lastStepMs <= lastPostMs)) && ((lastPostMs <= 0) || ((nowMs - lastPostMs) >= (minIntervalMs < 1 ? 1 : minIntervalMs))));

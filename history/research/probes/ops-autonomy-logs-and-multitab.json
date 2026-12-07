@@ -45,7 +45,7 @@
             ["string/includes", "srvSrc", ["quote", "archiveWorkerRunReport"]],
             ["string/includes", "srvSrc", ["quote", "reopenWorkTaskForRetry"]],
             ["string/includes", "appSrc", ["quote", "ops-btn-retry-run"]],
-            ["string/includes", "appSrc", ["quote", "ops-btn-archive-run"]],
+            ["string/includes", "appSrc", ["quote", "Auto-retrying"]],
             ["string/includes", "tlaSrc", ["quote", "run_archive_non_destructive_safety"]]
           ],
           ["quote", "supported"]

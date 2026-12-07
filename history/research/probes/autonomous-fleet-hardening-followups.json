@@ -29,8 +29,7 @@
             ["string/includes", "os", "work/merge_rejection"],
             ["string/includes", "ok", "requeue-merge-item"],
             ["string/includes", "ok", "dismiss-merge-item"],
-            ["string/includes", "app", "requeue-merge-item"],
-            ["string/includes", "app", "dismiss-merge-item"]
+            ["string/includes", "app", "Auto-reconciling"]
           ],
           ["quote", "supported"]
         ],

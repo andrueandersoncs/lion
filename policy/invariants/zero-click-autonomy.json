@@ -1,0 +1,32 @@
+[
+  "begin",
+  [
+    "relation",
+    "zero_click_autonomy_problem",
+    ["subject", "kind", "detail"],
+    {
+      "certified": true,
+      "description": "Mission Control rendered an operational-chore ui/button that requires human clicking or lost zero-click autonomous conductor wiring",
+      "key": ["subject", "kind", "detail"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "zero-click-autonomy",
+      "Never add manual operational-chore buttons to Mission Control; automate the operation in ops-zero-click-autonomy.lion.json and keep app.lion.json strictly human-intent + read-only nav ({subject}: {detail})"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "zero-click-autonomy",
+      "?subject",
+      "?detail"
+    ],
+    ["zero_click_autonomy_problem", "?subject", "?kind", "?msg"],
+    ["=", "?detail", ["string/concat", "?kind", ": ", "?msg"]]
+  ]
+]

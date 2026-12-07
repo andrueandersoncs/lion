@@ -163,8 +163,10 @@
         "advanceWorkClock",
         "completeWorkTask",
         "DEFAULT_LEASE_TTL_MS",
+        "DEFAULT_WORKER_PROGRESS_POST_INTERVAL_MS",
         "enqueueMergeItem",
         "markWorkTaskMerging",
+        "MAX_WORKER_PROGRESS_POSTS_PER_EPOCH",
         "postBoardMessage",
         "queryRows",
         "recordVerificationGate",
@@ -175,6 +177,8 @@
         "releaseWorkLease",
         "renewWorkLease",
         "reopenOrQuarantineWorkTask",
+        "resolveWorkerHeartbeatTimestampMs",
+        "shouldEmitWorkerProgressPost",
         "queryWorkGoalFeedback",
         "queryWorkGoals"
       ],
@@ -256,6 +260,7 @@
       "from": "./worker-fleet-live.ts",
       "names": [
         "loadLiveFleetBriefingSection",
+        "pruneLiveFleetStateOnExit",
         "recordLiveFleetWaveSnapshot"
       ]
     },
@@ -1046,6 +1051,84 @@
           }
         ],
         [
+          "let",
+          "lastProgressMs",
+          "taskStartMs",
+          "number"
+        ],
+        [
+          "let",
+          "lastProgressPostMs",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "progressSteps",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "progressPostsEmitted",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "lastProgressSummary",
+          [
+            "quote",
+            "claimed"
+          ],
+          "string"
+        ],
+        [
+          "define",
+          "noteProgress",
+          [
+            "lambda",
+            [
+              [
+                "summary",
+                "string"
+              ]
+            ],
+            [
+              "block",
+              [
+                "set!",
+                "lastProgressMs",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Date"
+                  ],
+                  "now"
+                ]
+              ],
+              [
+                "assign",
+                "progressSteps",
+                "+=",
+                1
+              ],
+              [
+                "set!",
+                "lastProgressSummary",
+                [
+                  ".call",
+                  "summary",
+                  "slice",
+                  0,
+                  140
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
           "define",
           "workerPid",
           [
@@ -1373,6 +1456,78 @@
                               ]
                             ],
                             [
+                              "define",
+                              "hbPhase",
+                              [
+                                "cond",
+                                [
+                                  [
+                                    "or",
+                                    [
+                                      ".call",
+                                      "activeGate",
+                                      "startsWith",
+                                      [
+                                        "quote",
+                                        "verify:"
+                                      ]
+                                    ],
+                                    [
+                                      ".call",
+                                      "activeGate",
+                                      "startsWith",
+                                      [
+                                        "quote",
+                                        "validate:"
+                                      ]
+                                    ]
+                                  ],
+                                  [
+                                    "quote",
+                                    "validating"
+                                  ]
+                                ],
+                                [
+                                  "else",
+                                  [
+                                    "quote",
+                                    "running"
+                                  ]
+                                ]
+                              ]
+                            ],
+                            [
+                              "define",
+                              "hbProgressMs",
+                              [
+                                "resolveWorkerHeartbeatTimestampMs",
+                                "hbNow",
+                                "lastProgressMs",
+                                [
+                                  "and",
+                                  [
+                                    "=",
+                                    [
+                                      ".",
+                                      "options",
+                                      "executeTask"
+                                    ],
+                                    [
+                                      "undefined"
+                                    ]
+                                  ],
+                                  [
+                                    "=",
+                                    "activeGate",
+                                    [
+                                      "quote",
+                                      "agent"
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ],
+                            [
                               "ts/await",
                               [
                                 "recordWorkerHeartbeat",
@@ -1385,18 +1540,113 @@
                                     "receipt",
                                     "epoch"
                                   ],
-                                  "phase": [
-                                    "quote",
-                                    "running"
-                                  ],
+                                  "phase": "hbPhase",
                                   "pid": "workerPid",
                                   "taskId": [
                                     ".",
                                     "receipt",
                                     "taskId"
                                   ],
-                                  "updatedAtMs": "hbNow"
+                                  "updatedAtMs": "hbProgressMs"
                                 }
+                              ]
+                            ],
+                            [
+                              "if",
+                              [
+                                "shouldEmitWorkerProgressPost",
+                                "hbNow",
+                                "lastProgressMs",
+                                "lastProgressPostMs",
+                                "progressPostsEmitted",
+                                "DEFAULT_WORKER_PROGRESS_POST_INTERVAL_MS",
+                                "MAX_WORKER_PROGRESS_POSTS_PER_EPOCH"
+                              ],
+                              [
+                                "block",
+                                [
+                                  "define",
+                                  "nextPostIdx",
+                                  [
+                                    "number/add",
+                                    "progressPostsEmitted",
+                                    1
+                                  ]
+                                ],
+                                [
+                                  "ts/await",
+                                  [
+                                    "postBoardMessage",
+                                    "s",
+                                    {
+                                      "author": "agentId",
+                                      "body": [
+                                        "template",
+                                        [
+                                          "quote",
+                                          "[progress] step="
+                                        ],
+                                        "progressSteps",
+                                        [
+                                          "quote",
+                                          " gate="
+                                        ],
+                                        "activeGate",
+                                        [
+                                          "quote",
+                                          " "
+                                        ],
+                                        "lastProgressSummary"
+                                      ],
+                                      "createdMs": "hbNow",
+                                      "kind": [
+                                        "quote",
+                                        "status"
+                                      ],
+                                      "postId": [
+                                        "template",
+                                        [
+                                          "quote",
+                                          "prog-"
+                                        ],
+                                        [
+                                          ".",
+                                          "receipt",
+                                          "taskId"
+                                        ],
+                                        [
+                                          "quote",
+                                          "-e"
+                                        ],
+                                        [
+                                          ".",
+                                          "receipt",
+                                          "epoch"
+                                        ],
+                                        [
+                                          "quote",
+                                          "-"
+                                        ],
+                                        "nextPostIdx"
+                                      ],
+                                      "taskId": [
+                                        ".",
+                                        "receipt",
+                                        "taskId"
+                                      ]
+                                    }
+                                  ]
+                                ],
+                                [
+                                  "set!",
+                                  "lastProgressPostMs",
+                                  "hbNow"
+                                ],
+                                [
+                                  "set!",
+                                  "progressPostsEmitted",
+                                  "nextPostIdx"
+                                ]
                               ]
                             ],
                             [
@@ -3715,17 +3965,58 @@
                                 ]
                               ],
                               [
-                                "for-of",
-                                "ln",
+                                "block",
                                 [
-                                  "formatAgentStreamLogLines",
-                                  "stream",
-                                  "chunk"
+                                  "define",
+                                  "lines",
+                                  [
+                                    "formatAgentStreamLogLines",
+                                    "stream",
+                                    "chunk"
+                                  ]
                                 ],
                                 [
-                                  "appendWorkerLogLine",
-                                  "workerLogPath",
-                                  "ln"
+                                  "for-of",
+                                  "ln",
+                                  "lines",
+                                  [
+                                    "appendWorkerLogLine",
+                                    "workerLogPath",
+                                    "ln"
+                                  ]
+                                ],
+                                [
+                                  "if",
+                                  [
+                                    "number/greaterThan",
+                                    [
+                                      ".",
+                                      "lines",
+                                      "length"
+                                    ],
+                                    0
+                                  ],
+                                  [
+                                    "ts/call",
+                                    "noteProgress",
+                                    [
+                                      "??",
+                                      [
+                                        "index",
+                                        "lines",
+                                        [
+                                          "number/subtract",
+                                          [
+                                            ".",
+                                            "lines",
+                                            "length"
+                                          ],
+                                          1
+                                        ]
+                                      ],
+                                      "activeGate"
+                                    ]
+                                  ]
                                 ]
                               ]
                             ],
@@ -3739,6 +4030,11 @@
                               ],
                               [
                                 "block",
+                                [
+                                  "ts/call",
+                                  "noteProgress",
+                                  "line"
+                                ],
                                 [
                                   "define",
                                   "formatted",
@@ -4521,31 +4817,39 @@
                               ]
                             ],
                             [
-                              ".call",
+                              "block",
                               [
-                                ".",
-                                [
-                                  "global",
-                                  "process"
-                                ],
-                                "stderr"
+                                "ts/call",
+                                "noteProgress",
+                                "line"
                               ],
-                              "write",
                               [
-                                "template",
+                                ".call",
                                 [
-                                  "quote",
-                                  "["
+                                  ".",
+                                  [
+                                    "global",
+                                    "process"
+                                  ],
+                                  "stderr"
                                 ],
-                                "agentId",
+                                "write",
                                 [
-                                  "quote",
-                                  ":repair] "
-                                ],
-                                "line",
-                                [
-                                  "quote",
-                                  "\n"
+                                  "template",
+                                  [
+                                    "quote",
+                                    "["
+                                  ],
+                                  "agentId",
+                                  [
+                                    "quote",
+                                    ":repair] "
+                                  ],
+                                  "line",
+                                  [
+                                    "quote",
+                                    "\n"
+                                  ]
                                 ]
                               ]
                             ]
@@ -4618,17 +4922,58 @@
                               ]
                             ],
                             [
-                              "for-of",
-                              "ln",
+                              "block",
                               [
-                                "formatAgentStreamLogLines",
-                                "stream",
-                                "chunk"
+                                "define",
+                                "lines",
+                                [
+                                  "formatAgentStreamLogLines",
+                                  "stream",
+                                  "chunk"
+                                ]
                               ],
                               [
-                                "appendWorkerLogLine",
-                                "workerLogPath",
-                                "ln"
+                                "for-of",
+                                "ln",
+                                "lines",
+                                [
+                                  "appendWorkerLogLine",
+                                  "workerLogPath",
+                                  "ln"
+                                ]
+                              ],
+                              [
+                                "if",
+                                [
+                                  "number/greaterThan",
+                                  [
+                                    ".",
+                                    "lines",
+                                    "length"
+                                  ],
+                                  0
+                                ],
+                                [
+                                  "ts/call",
+                                  "noteProgress",
+                                  [
+                                    "??",
+                                    [
+                                      "index",
+                                      "lines",
+                                      [
+                                        "number/subtract",
+                                        [
+                                          ".",
+                                          "lines",
+                                          "length"
+                                        ],
+                                        1
+                                      ]
+                                    ],
+                                    "activeGate"
+                                  ]
+                                ]
                               ]
                             ]
                           ]
@@ -8520,6 +8865,39 @@
                           "outcome"
                         ],
                         [
+                          "pruneLiveFleetStateOnExit",
+                          "repoRoot",
+                          [
+                            "cond",
+                            [
+                              [
+                                ".",
+                                "outcome",
+                                "ok"
+                              ],
+                              [
+                                "array/make",
+                                [
+                                  ".",
+                                  "outcome",
+                                  "taskId"
+                                ]
+                              ]
+                            ],
+                            [
+                              "else",
+                              [
+                                "array/make"
+                              ]
+                            ]
+                          ],
+                          [
+                            "array/make",
+                            "agentId"
+                          ],
+                          "storePath"
+                        ],
+                        [
                           "if",
                           [
                             "and",
@@ -8935,6 +9313,62 @@
               ]
             ]
           ]
+        ],
+        [
+          "pruneLiveFleetStateOnExit",
+          "repoRoot",
+          [
+            ".call",
+            [
+              ".call",
+              "outcomes",
+              "filter",
+              [
+                "lambda",
+                [
+                  "o"
+                ],
+                [
+                  ".",
+                  "o",
+                  "ok"
+                ]
+              ]
+            ],
+            "map",
+            [
+              "lambda",
+              [
+                "o"
+              ],
+              [
+                ".",
+                "o",
+                "taskId"
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "slotIndices",
+            "map",
+            [
+              "lambda",
+              [
+                "slot"
+              ],
+              [
+                "template",
+                "prefix",
+                [
+                  "quote",
+                  "-"
+                ],
+                "slot"
+              ]
+            ]
+          ],
+          "storePath"
         ],
         [
           ".call",
