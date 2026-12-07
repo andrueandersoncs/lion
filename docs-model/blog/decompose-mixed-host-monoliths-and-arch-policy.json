@@ -1,0 +1,97 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "decompose-mixed-host-monoliths-and-arch-policy",
+      "2026-12-07",
+      "Decomposing Outer Host Monoliths into Verified Lion Kernels and Enforcing .lion/model.json Datalog Rules in Policy",
+      "We decomposed outer mixed host monoliths into formally verified Lion kernels and standalone formal/TLA+ suites (lifting LOC extraction above 87% across 664 generated modules while shrinking packages/cli/src/client.ts from 704 to 549 LOC) and wired direct .lion/model.json Datalog layer_violation and in_cycle evaluation into bun run policy with 0 @lionlang/core changes.",
+      [
+        "quote",
+        ["architecture", "datalog", "dogfooding", "formal-verification", "tla+"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Our dogfooding audit (`df-decompose-mixed-host-monoliths-and-arch-policy`) uncovered two structural blind spots. First, while `bun run policy` already verified verbatim code anchors and two-sided workspace Reflexion edges against `.lion/model.json`, it never evaluated `.lion/model.json`'s own executable Datalog `layer_violation` and `in_cycle` rules during `bun run policy` — leaving cross-layer or cyclic regressions to slower package tests. Second, outer mixed host files like `packages/cli/src/client.ts` (`704` LOC) and verification decision logic inside `@lionlang/ui/verify` still blended pure decision rules with host I/O, and `@lionlang/agent` lacked a standalone `formal-spec.lion.json` + `tla-model.lion.json` pair.",
+              "We closed both gaps with **`0` `@lionlang/core` LOC** while honoring gate `df-c-monolith-split-and-bootstrap-boundary` (preserving Stage-0 compiler bootstrap isolation and `0` workspace cycles): `specs/metrics/policy-living-arch-and-hook-hygiene.lion.json` now evaluates `.lion/model.json` directly in Lion's `LogicDatabase` on every `bun run policy` run, `specs/ui/verify-kernel.lion.json` (`5/5` theorems) and `specs/cli/client-kernel.lion.json` (`4/4` theorems) extract verified pure decision cores alongside `specs/cli/client-helpers.lion.json` and `specs/cli/client-types.lion.json` (slimming `packages/cli/src/client.ts` from `704` to `549` LOC), and `packages/agent/src/{formal-spec,tla-model}.lion.json` certify the agent loop's safety, BMC bug detection, weak-fairness liveness, and host-port refinement."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "LOC Extraction",
+                "note": "178,774 / 203,986 non-test TS LOC across 664 generated specs (up from 69.12% baseline)",
+                "value": "87.64%"
+              },
+              {
+                "label": "client.ts Monolith Split",
+                "note": "704 LOC -> 549 LOC thin host shell backed by client-kernel, client-helpers, and client-types",
+                "value": "-155 LOC"
+              },
+              {
+                "label": "Verified Theorems",
+                "note": "5 in verify-kernel + 4 in client-kernel + 5 formal-spec + 4 TLA+ obligations",
+                "value": "18 proved"
+              },
+              {
+                "label": "@lionlang/core Delta",
+                "note": "Strictly outer-package specs + policy; Stage-0 seeds intact with 0 cycles",
+                "value": "0 LOC"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Direct .lion/model.json Datalog Enforcement in bun run policy"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`specs/metrics/policy-living-arch-and-hook-hygiene.lion.json` now exports `evaluateArchModelDatalog(modelRaw)`, which parses `.lion/model.json` into a fresh Lion `LogicDatabase` and directly queries both `layer_violation` and `in_cycle`. Any derived cross-layer import or package dependency cycle is emitted as a `living_arch_problem` fact and fails `bun run policy` immediately with `living-arch-reflexion-problem`."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"relation\", \"edge\", [\"src\", \"tgt\", \"kind\", \"presence\", \"via\"]],\n  [\"relation\", \"member\", [\"node\", \"group\"]],\n  [\"relation\", \"forbidden_edge\", [\"sg\", \"tg\", \"reason\"]],\n  [\"relation\", \"reaches\", [\"s\", \"t\"]],\n  [\"relation\", \"in_cycle\", [\"n\"]],\n  [\"relation\", \"layer_violation\", [\"s\", \"t\", \"reason\"]],\n  [\"fact\",\n    [\"member\", \"@lionlang/core\", \"foundation\"],\n    [\"member\", \"@lionlang/cli\", \"surfaces\"],\n    [\"forbidden_edge\", \"foundation\", \"surfaces\", \"core must remain pure\"],\n    [\"edge\", \"@lionlang/cli\", \"@lionlang/core\", \"import\", \"observed\", \"\"]],\n  [\"rule\", [\"reaches\", \"?s\", \"?t\"], [\"edge\", \"?s\", \"?t\", \"?_\", \"observed\", \"?_\"]],\n  [\"rule\", [\"reaches\", \"?s\", \"?t\"], [\"edge\", \"?s\", \"?m\", \"?_\", \"observed\", \"?_\"], [\"reaches\", \"?m\", \"?t\"]],\n  [\"rule\", [\"in_cycle\", \"?n\"], [\"reaches\", \"?n\", \"?n\"]],\n  [\"rule\", [\"layer_violation\", \"?s\", \"?t\", \"?r\"], [\"edge\", \"?s\", \"?t\", \"?_\", \"observed\", \"?_\"], [\"member\", \"?s\", \"?gs\"], [\"member\", \"?t\", \"?gt\"], [\"forbidden_edge\", \"?gs\", \"?gt\", \"?r\"]],\n  {\"cleanCycles\": [\"query\", [\"in_cycle\", \"?n\"]],\n   \"cleanLayerViolations\": [\"query\", [\"layer_violation\", \"?s\", \"?t\", \"?r\"]],\n   \"counterfactualBadEdge\": [\"assuming\", [\"fact\", [\"edge\", \"@lionlang/core\", \"@lionlang/cli\", \"import\", \"observed\", \"\"]],\n     {\"cycles\": [\"query\", [\"in_cycle\", \"?n\"]], \"violations\": [\"query\", [\"layer_violation\", \"?s\", \"?t\", \"?r\"]]}]}\n]",
+            "kind": "code",
+            "label": "Runnable Lion Datalog check proving clean layering and catching a counterfactual core -> cli violation + cycle",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Verified Kernels for UI Verification and CLI Client + Agent Formal/TLA+ Suite"
+          },
+          {
+            "items": [
+              "**`specs/ui/verify-kernel.lion.json` -> `packages/ui/src/verify-kernel.ts` (`5/5` theorems):** Extracts fail-closed `computeHardPass`, `isFlowBundleAllProved`, monotonic `isRubricScorePassing`, and exact `gridRowRequiredWidth` arithmetic, wired directly into `specs/ui/verify.lion.json`.",
+              "**`specs/cli/client-{kernel,helpers,types}.lion.json` (`4/4` theorems):** Extracts verified OCC retry bounds (`clampMaxOccRetries`, `isOccConflictError`, `shouldRetryOccConflict`, `totalOccAttemptsBudget`), URL/header/query/error/SSE buffering helpers, and wire types out of `packages/cli/src/client.ts`, shrinking `client.ts` from `704` to `549` LOC while preserving unbound `fetchFn` safety.",
+              "**`packages/agent/src/{formal-spec,tla-model}.lion.json` (`9/9` obligations):** Certifies turn-dispatch and arch-policy fail-closed `proof/prove` theorems, `proof/bounds` extraction threshold guarantees, `proof/smt` turn-budget conservation, unbounded `proof/invariant` safety, negative `proof/bmc` counterexample synthesis catching a mutating call inside a parallel read wave, weak-fairness `proof/liveness` (`idle ~> settled`), and `proof/refines` down to `{ready, busy}`.",
+              "**Caveat honored (`df-c-monolith-split-and-bootstrap-boundary`):** Stage-0 compiler bootstrap seeds (`extract-ts-core.ts`, `extract-ts-barrel.ts`, `extract-ts.ts`, `extract.ts`) remain strictly untouched, preserving `0` workspace cycles and `0` `.lion/model.json` layer violations. Both live dogfooding capability probes (`cap-df-monolith-loc-above-80` and `cap-df-policy-evaluates-arch-datalog`) now flip to `true`."
+            ],
+            "kind": "list",
+            "ordered": false
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Twitter/X Summary"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Lion now evaluates `.lion/model.json` Datalog `layer_violation` and `in_cycle` rules directly inside `bun run policy`, slimmed `packages/cli/src/client.ts` from 704 -> 549 LOC behind verified Lion specs, extracted `verify-kernel.ts` (5 theorems), and shipped certified `formal-spec` + `tla-model` suites for `@lionlang/agent` — lifting repo LOC extraction above 87% with 0 `@lionlang/core` changes."
+            ]
+          }
+        ]
+      ]
+    ]
+  ]
+]

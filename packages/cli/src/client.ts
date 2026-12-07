@@ -3,46 +3,75 @@
  *
  * Works in browsers, Cloudflare Workers, Bun, and Node 22+:
  * - Lossless wire encoding/decoding for exact rationals and large integers
- * - Automatic optimistic concurrency (`expectedRevision`) retry loop
- * - Multi-tenant routing via `.tenant(id)`
+ * - Automatic optimistic concurrency (`expectedRevision`) retry loop (verified in `client-kernel.ts`)
+ * - Multi-tenant routing via `.tenant(id)` (compiled in `client-helpers.ts`)
  * - Streaming SSE `watch(query)` async iterator with `AbortSignal` support
  * - CALM analysis, Prolly Merkle sync, compaction/GC, and zero-copy cloning
  */
 import { decodeWire, stringifyWire } from "@lionlang/core/evaluation/wire";
 import type { CalmAnalysis, MonotonicDelta } from "@lionlang/core/logic/calm";
-import type {
-  JsonSchema,
-  ProgramSchemaMode,
-} from "@lionlang/core/logic/json-schema";
-import type {
-  AnswerabilityReport,
-  EmptyFilterDiagnostic,
-  ForeignKeyEdge,
-  JoinHop,
-  OntologySearchHit,
-} from "@lionlang/core/logic/ontology";
+import type { JsonSchema } from "@lionlang/core/logic/json-schema";
+import type { AnswerabilityReport } from "@lionlang/core/logic/ontology";
 import type { ProllyRoot } from "@lionlang/core/logic/prolly";
 import type { QuorumStatus } from "@lionlang/core/logic/quorum";
 import type { ActPreview } from "@lionlang/core/logic/reconcile";
 import { Effect } from "effect";
-import type { OssieBundle } from "./ossie";
+import {
+  appendOptionalQuery,
+  buildClientHeaders,
+  buildClientRouteUrl,
+  extractClientErrorPayload,
+  optionalBoolParam,
+  parseRawSseBlock,
+  splitSseBuffer,
+  stripTrailingSlashes,
+} from "./client-helpers.ts";
+import {
+  clampMaxOccRetries,
+  shouldRetryOccConflict,
+  totalOccAttemptsBudget,
+} from "./client-kernel.ts";
+import type {
+  FetchLike,
+  LionAllocateThreadOptions,
+  LionBranchArgs,
+  LionClientOptions,
+  LionCommitOptions,
+  LionCommitReceipt,
+  LionCommitResult,
+  LionCommitRetryOptions,
+  LionDiffProllyOptions,
+  LionDiscoverFksOptions,
+  LionDiscoverFksResult,
+  LionEvalResult,
+  LionExportOssieOptions,
+  LionExportOssieResult,
+  LionHealthResult,
+  LionImportOssieInput,
+  LionJoinPathResult,
+  LionListThreadsFilter,
+  LionMergeThreadOptions,
+  LionProllyDiffResult,
+  LionQuorumStatus,
+  LionSchemaOptions,
+  LionSearchOntologyOptions,
+  LionSearchOntologyResult,
+  LionWatchEvent,
+  LionWatchOptions,
+} from "./client-types.ts";
 import type { MergeThreadResult, ThreadLineage, ThreadRecord } from "./tenants";
 
-const TRAILING_SLASHES = /\/+$/;
-
-export type FetchLike = (
-  input: Parameters<typeof fetch>[0],
-  init?: Parameters<typeof fetch>[1]
-) => Promise<Response>;
-
-export interface LionClientOptions {
-  readonly authToken?: string;
-  readonly baseUrl: string;
-  readonly fetchFn?: FetchLike;
-  /** Default max retries for `commitWithRetry` on 409 ConflictError (default 8). */
-  readonly maxOccRetries?: number;
-  readonly tenantId?: string;
-}
+export type {
+  FetchLike,
+  LionClientOptions,
+  LionCommitReceipt,
+  LionCommitResult,
+  LionEvalResult,
+  LionProllyDiffItem,
+  LionProllyDiffResult,
+  LionQuorumStatus,
+  LionWatchEvent,
+} from "./client-types.ts";
 
 export class LionClientError extends Error {
   readonly status: number;
@@ -56,94 +85,21 @@ export class LionClientError extends Error {
   }
 }
 
-export interface LionCommitResult {
-  readonly changed: boolean;
-  readonly deduplicated?: boolean;
-  readonly metrics: Record<string, unknown>;
-  readonly revision: number;
-  readonly value: unknown;
-}
-
-export interface LionCommitReceipt {
-  readonly found: true;
-  readonly idempotencyKey: string;
-  readonly revision: number;
-  readonly value: unknown;
-}
-
-export interface LionEvalResult {
-  readonly diagnostics?: readonly EmptyFilterDiagnostic[];
-  readonly metrics: Record<string, unknown>;
-  readonly revision: number;
-  readonly value: unknown;
-}
-
-export interface LionProllyDiffItem {
-  readonly beforeForm?: unknown;
-  readonly confluent?: boolean;
-  readonly form: unknown;
-  readonly key: string;
-  readonly kind:
-    | "define"
-    | "fact"
-    | "invariant"
-    | "relation"
-    | "rule"
-    | "schema";
-  readonly relation?: string;
-}
-
-export interface LionProllyDiffResult {
-  readonly added: readonly LionProllyDiffItem[];
-  readonly confluentAdded: number;
-  readonly coordinatedAdded: number;
-  readonly fetchedBlocks: number;
-  readonly identical: boolean;
-  readonly localRoot: ProllyRoot;
-  readonly remoteRoot: ProllyRoot;
-  readonly removed: readonly LionProllyDiffItem[];
-  readonly revision: number;
-  readonly roundTrips: number;
-  readonly updated: readonly LionProllyDiffItem[];
-}
-
-export type LionQuorumStatus =
-  | { readonly enabled: false }
-  | (QuorumStatus & { readonly enabled: true });
-
-export interface LionWatchEvent {
-  readonly added?: readonly unknown[];
-  readonly answers?: readonly unknown[];
-  readonly error?: string;
-  readonly event: "delta" | "error" | "initial";
-  readonly removed?: readonly unknown[];
-  readonly revision?: number;
-  readonly tag?: string;
-}
-
 const decodeWireSync = (value: unknown): Promise<unknown> =>
   Effect.runPromise(decodeWire(value));
 
 const parseSseBlock = async (
   block: string
 ): Promise<LionWatchEvent | undefined> => {
-  let eventName = "message";
-  const dataLines: string[] = [];
-  for (const line of block.split("\n")) {
-    if (line.startsWith("event:")) {
-      eventName = line.slice("event:".length).trim();
-    } else if (line.startsWith("data:")) {
-      dataLines.push(line.slice("data:".length).trim());
-    }
-  }
-  if (dataLines.length === 0) {
+  const parsedBlock = parseRawSseBlock(block);
+  if (parsedBlock === undefined) {
     return undefined;
   }
-  const raw = JSON.parse(dataLines.join("\n")) as Record<string, unknown>;
+  const raw = JSON.parse(parsedBlock.dataJson) as Record<string, unknown>;
   const decoded = (await decodeWireSync(raw)) as Record<string, unknown>;
   return {
     ...decoded,
-    event: eventName as LionWatchEvent["event"],
+    event: parsedBlock.eventName as LionWatchEvent["event"],
   };
 };
 
@@ -156,11 +112,11 @@ export class LionClient {
   private readonly fetchFn: FetchLike;
 
   constructor(options: LionClientOptions) {
-    this.baseUrl = options.baseUrl.replace(TRAILING_SLASHES, "");
+    this.baseUrl = stripTrailingSlashes(options.baseUrl);
     this.authToken = options.authToken;
     this.fetchFn =
       options.fetchFn ?? ((input, init) => globalThis.fetch(input, init));
-    this.maxOccRetries = Math.max(0, options.maxOccRetries ?? 8);
+    this.maxOccRetries = clampMaxOccRetries(options.maxOccRetries ?? 8);
     this.tenantId = options.tenantId;
   }
 
@@ -176,21 +132,11 @@ export class LionClient {
   }
 
   private urlFor(path: string, globalRoute = false): string {
-    if (globalRoute || this.tenantId === undefined) {
-      return `${this.baseUrl}${path}`;
-    }
-    return `${this.baseUrl}/v1/tenants/${encodeURIComponent(this.tenantId)}${path}`;
+    return buildClientRouteUrl(this.baseUrl, path, this.tenantId, globalRoute);
   }
 
   private headers(withJson = false): Record<string, string> {
-    return {
-      ...(withJson
-        ? { "content-type": "application/json; charset=utf-8" }
-        : {}),
-      ...(this.authToken === undefined
-        ? {}
-        : { authorization: `Bearer ${this.authToken}` }),
-    };
+    return buildClientHeaders(this.authToken, withJson);
   }
 
   private async requestJson<T>(
@@ -209,29 +155,21 @@ export class LionClient {
     const parsed =
       text.trim() === "" ? {} : (JSON.parse(text) as Record<string, unknown>);
     if (!res.ok) {
-      throw new LionClientError(
-        typeof parsed.error === "string"
-          ? parsed.error
-          : `HTTP ${res.status} ${res.statusText}`,
-        res.status,
-        typeof parsed.tag === "string" ? parsed.tag : "HttpError"
-      );
+      const err = extractClientErrorPayload(parsed, res.status, res.statusText);
+      throw new LionClientError(err.message, res.status, err.tag);
     }
     return (await decodeWireSync(parsed)) as T;
   }
 
-  health(): Promise<{
-    readonly mode: string;
-    readonly ok: boolean;
-    readonly revision: number;
-  }> {
+  health(): Promise<LionHealthResult> {
     return this.requestJson("GET", "/health");
   }
 
   inspect(branch?: string): Promise<Record<string, unknown>> {
-    const query =
-      branch === undefined ? "" : `?branch=${encodeURIComponent(branch)}`;
-    return this.requestJson("GET", `/v1/inspect${query}`);
+    return this.requestJson(
+      "GET",
+      appendOptionalQuery("/v1/inspect", [["branch", branch]])
+    );
   }
 
   check(
@@ -250,12 +188,7 @@ export class LionClient {
 
   commit(
     program: unknown,
-    options: {
-      readonly branch?: string;
-      readonly expectedRevision?: number;
-      readonly idempotencyKey?: string;
-      readonly meta?: Readonly<Record<string, unknown>>;
-    } = {}
+    options: LionCommitOptions = {}
   ): Promise<LionCommitResult> {
     return this.requestJson("POST", "/v1/commit", { ...options, program });
   }
@@ -264,11 +197,11 @@ export class LionClient {
     idempotencyKey: string,
     branch?: string
   ): Promise<LionCommitReceipt> {
-    const query =
-      branch === undefined ? "" : `?branch=${encodeURIComponent(branch)}`;
     return this.requestJson(
       "GET",
-      `/v1/commits/${encodeURIComponent(idempotencyKey)}${query}`
+      appendOptionalQuery(`/v1/commits/${encodeURIComponent(idempotencyKey)}`, [
+        ["branch", branch],
+      ])
     );
   }
 
@@ -282,21 +215,16 @@ export class LionClient {
     });
   }
 
-  /**
-   * Optimistic concurrency retry loop: inspects the current revision, builds
-   * a transaction program for it, commits with `expectedRevision`, and retries
-   * automatically when another writer commits first (`ConflictError` / 409).
-   */
+  /** Optimistic concurrency retry loop retrying on HTTP 409 / ConflictError. */
   async commitWithRetry(
     buildProgram: (revision: number) => unknown | Promise<unknown>,
-    options: {
-      readonly branch?: string;
-      readonly maxRetries?: number;
-      readonly meta?: Readonly<Record<string, unknown>>;
-    } = {}
+    options: LionCommitRetryOptions = {}
   ): Promise<LionCommitResult & { readonly attempts: number }> {
-    const maxRetries = options.maxRetries ?? this.maxOccRetries;
-    for (let attempt = 1; attempt <= maxRetries + 1; attempt += 1) {
+    const maxRetries = clampMaxOccRetries(
+      options.maxRetries ?? this.maxOccRetries
+    );
+    const totalAttempts = totalOccAttemptsBudget(maxRetries);
+    for (let attempt = 1; attempt <= totalAttempts; attempt += 1) {
       const info = await this.inspect(options.branch);
       const rev = Number(info.revision ?? 0);
       const program = await buildProgram(rev);
@@ -310,8 +238,12 @@ export class LionClient {
       } catch (error) {
         if (
           error instanceof LionClientError &&
-          (error.status === 409 || error.tag === "ConflictError") &&
-          attempt <= maxRetries
+          shouldRetryOccConflict(
+            error.status,
+            error.tag === "ConflictError",
+            attempt,
+            maxRetries
+          )
         ) {
           continue;
         }
@@ -321,53 +253,36 @@ export class LionClient {
     throw new LionClientError("OCC retries exhausted.", 409, "ConflictError");
   }
 
-  branch(args: {
-    readonly action: "delete" | "fork" | "list" | "merge";
-    readonly name?: string;
-    readonly requireBaseRevision?: boolean;
-  }): Promise<Record<string, unknown>> {
+  branch(args: LionBranchArgs): Promise<Record<string, unknown>> {
     return this.requestJson("POST", "/v1/branches", args);
   }
 
   calm(branch?: string): Promise<CalmAnalysis & { readonly revision: number }> {
-    const query =
-      branch === undefined ? "" : `?branch=${encodeURIComponent(branch)}`;
-    return this.requestJson("GET", `/v1/calm${query}`);
+    return this.requestJson(
+      "GET",
+      appendOptionalQuery("/v1/calm", [["branch", branch]])
+    );
   }
 
   merkle(branch?: string): Promise<ProllyRoot & { readonly revision: number }> {
-    const query =
-      branch === undefined ? "" : `?branch=${encodeURIComponent(branch)}`;
-    return this.requestJson("GET", `/v1/merkle${query}`);
+    return this.requestJson(
+      "GET",
+      appendOptionalQuery("/v1/merkle", [["branch", branch]])
+    );
   }
 
-  schema(
-    options: {
-      readonly branch?: string;
-      readonly mode?: ProgramSchemaMode;
-      readonly strict?: boolean;
-    } = {}
-  ): Promise<JsonSchema> {
-    const params = new URLSearchParams();
-    if (options.branch !== undefined) {
-      params.set("branch", options.branch);
-    }
-    if (options.mode !== undefined) {
-      params.set("mode", options.mode);
-    }
-    if (options.strict !== undefined) {
-      params.set("strict", String(options.strict));
-    }
-    const qs = params.toString();
-    return this.requestJson("GET", `/v1/schema${qs === "" ? "" : `?${qs}`}`);
+  schema(options: LionSchemaOptions = {}): Promise<JsonSchema> {
+    return this.requestJson(
+      "GET",
+      appendOptionalQuery("/v1/schema", [
+        ["branch", options.branch],
+        ["mode", options.mode],
+        ["strict", optionalBoolParam(options.strict)],
+      ])
+    );
   }
 
-  diffProlly(options: {
-    readonly branch?: string;
-    readonly peerBranch?: string;
-    readonly peerUrl?: string;
-    readonly targetBranch?: string;
-  }): Promise<LionProllyDiffResult> {
+  diffProlly(options: LionDiffProllyOptions): Promise<LionProllyDiffResult> {
     return this.requestJson("POST", "/v1/prolly/diff", options);
   }
 
@@ -399,16 +314,8 @@ export class LionClient {
 
   searchOntology(
     query: string,
-    options: {
-      readonly branch?: string;
-      readonly limit?: number;
-      readonly seenRelations?: readonly string[];
-    } = {}
-  ): Promise<{
-    readonly hits: readonly OntologySearchHit[];
-    readonly query: string;
-    readonly revision: number;
-  }> {
+    options: LionSearchOntologyOptions = {}
+  ): Promise<LionSearchOntologyResult> {
     return this.requestJson("POST", "/v1/ontology/search", {
       ...options,
       query,
@@ -429,25 +336,14 @@ export class LionClient {
   }
 
   discoverForeignKeys(
-    options: {
-      readonly branch?: string;
-      readonly includeInferred?: boolean;
-    } = {}
-  ): Promise<{
-    readonly foreignKeys: readonly ForeignKeyEdge[];
-    readonly revision: number;
-  }> {
-    const params = new URLSearchParams();
-    if (options.branch !== undefined) {
-      params.set("branch", options.branch);
-    }
-    if (options.includeInferred !== undefined) {
-      params.set("includeInferred", String(options.includeInferred));
-    }
-    const qs = params.toString();
+    options: LionDiscoverFksOptions = {}
+  ): Promise<LionDiscoverFksResult> {
     return this.requestJson(
       "GET",
-      `/v1/ontology/fks${qs === "" ? "" : `?${qs}`}`
+      appendOptionalQuery("/v1/ontology/fks", [
+        ["branch", options.branch],
+        ["includeInferred", optionalBoolParam(options.includeInferred)],
+      ])
     );
   }
 
@@ -455,59 +351,32 @@ export class LionClient {
     from: string,
     to: string,
     branch?: string
-  ): Promise<{
-    readonly found: boolean;
-    readonly from: string;
-    readonly path: readonly JoinHop[];
-    readonly revision: number;
-    readonly to: string;
-  }> {
-    const params = new URLSearchParams({ from, to });
-    if (branch !== undefined) {
-      params.set("branch", branch);
-    }
+  ): Promise<LionJoinPathResult> {
     return this.requestJson(
       "GET",
-      `/v1/ontology/join-path?${params.toString()}`
+      appendOptionalQuery("/v1/ontology/join-path", [
+        ["from", from],
+        ["to", to],
+        ["branch", branch],
+      ])
     );
   }
 
   exportOssie(
-    options: {
-      readonly branch?: string;
-      readonly includeInferred?: boolean;
-      readonly modelName?: string;
-    } = {}
-  ): Promise<{
-    readonly files: OssieBundle;
-    readonly format: "ossie";
-    readonly revision: number;
-  }> {
-    const params = new URLSearchParams();
-    if (options.branch !== undefined) {
-      params.set("branch", options.branch);
-    }
-    if (options.includeInferred !== undefined) {
-      params.set("includeInferred", String(options.includeInferred));
-    }
-    if (options.modelName !== undefined) {
-      params.set("modelName", options.modelName);
-    }
-    const qs = params.toString();
+    options: LionExportOssieOptions = {}
+  ): Promise<LionExportOssieResult> {
     return this.requestJson(
       "GET",
-      `/v1/ontology/ossie${qs === "" ? "" : `?${qs}`}`
+      appendOptionalQuery("/v1/ontology/ossie", [
+        ["branch", options.branch],
+        ["includeInferred", optionalBoolParam(options.includeInferred)],
+        ["modelName", options.modelName],
+      ])
     );
   }
 
   importOssie(
-    bundle:
-      | Partial<OssieBundle>
-      | {
-          readonly mappingYaml?: string;
-          readonly ontologyYaml?: string;
-          readonly semanticModelYaml: string;
-        },
+    bundle: LionImportOssieInput,
     branch?: string
   ): Promise<
     LionCommitResult & { readonly importedRelations: readonly string[] }
@@ -522,15 +391,18 @@ export class LionClient {
     relations?: readonly string[],
     branch?: string
   ): Promise<{ readonly delta: MonotonicDelta; readonly revision: number }> {
-    const params = new URLSearchParams();
-    if (branch !== undefined) {
-      params.set("branch", branch);
-    }
-    if (relations !== undefined && relations.length > 0) {
-      params.set("relations", relations.join(","));
-    }
-    const qs = params.toString();
-    return this.requestJson("GET", `/v1/delta${qs === "" ? "" : `?${qs}`}`);
+    return this.requestJson(
+      "GET",
+      appendOptionalQuery("/v1/delta", [
+        ["branch", branch],
+        [
+          "relations",
+          relations !== undefined && relations.length > 0
+            ? relations.join(",")
+            : undefined,
+        ],
+      ])
+    );
   }
 
   mergeDelta(
@@ -569,36 +441,19 @@ export class LionClient {
     return this.requestJson("GET", "/v1/tenants", undefined, true);
   }
 
-  allocateThread(
-    options:
-      | {
-          readonly actor?: string;
-          readonly instance: string;
-          readonly name?: string;
-        }
-      | {
-          readonly forkState?: boolean;
-          readonly name?: string;
-          readonly parentThreadId: string;
-        }
-  ): Promise<ThreadRecord> {
+  allocateThread(options: LionAllocateThreadOptions): Promise<ThreadRecord> {
     return this.requestJson("POST", "/v1/threads", options, true);
   }
 
   listThreads(
-    filter: { readonly actor?: string; readonly instance?: string } = {}
+    filter: LionListThreadsFilter = {}
   ): Promise<{ readonly threads: readonly ThreadRecord[] }> {
-    const params = new URLSearchParams();
-    if (filter.actor !== undefined) {
-      params.set("actor", filter.actor);
-    }
-    if (filter.instance !== undefined) {
-      params.set("instance", filter.instance);
-    }
-    const qs = params.toString();
     return this.requestJson(
       "GET",
-      `/v1/threads${qs === "" ? "" : `?${qs}`}`,
+      appendOptionalQuery("/v1/threads", [
+        ["actor", filter.actor],
+        ["instance", filter.instance],
+      ]),
       undefined,
       true
     );
@@ -615,10 +470,7 @@ export class LionClient {
 
   mergeThread(
     threadId: string,
-    options: {
-      readonly idempotencyKey?: string;
-      readonly requireBaseRevision?: boolean;
-    } = {}
+    options: LionMergeThreadOptions = {}
   ): Promise<MergeThreadResult> {
     return this.requestJson(
       "POST",
@@ -644,13 +496,10 @@ export class LionClient {
     );
   }
 
-  /**
-   * Streams reactive SSE `initial` and `delta` events for `query`. Pass an
-   * `AbortSignal` or break out of `for await` to close the stream cleanly.
-   */
+  /** Streams reactive SSE `initial` and `delta` events for `query`. */
   async *watch(
     query: unknown,
-    options: { readonly branch?: string; readonly signal?: AbortSignal } = {}
+    options: LionWatchOptions = {}
   ): AsyncGenerator<LionWatchEvent> {
     const fetchFn = this.fetchFn;
     const res = await fetchFn(this.urlFor("/v1/watch"), {
@@ -682,18 +531,15 @@ export class LionClient {
         if (done) {
           break;
         }
-        buffer += decoder.decode(value, { stream: true });
-        let boundary = buffer.indexOf("\n\n");
-        while (boundary >= 0) {
-          const block = buffer.slice(0, boundary).trim();
-          buffer = buffer.slice(boundary + 2);
-          if (block !== "") {
-            const parsed = await parseSseBlock(block);
-            if (parsed !== undefined) {
-              yield parsed;
-            }
+        const split = splitSseBuffer(
+          buffer + decoder.decode(value, { stream: true })
+        );
+        buffer = split.rest;
+        for (const block of split.blocks) {
+          const parsed = await parseSseBlock(block);
+          if (parsed !== undefined) {
+            yield parsed;
           }
-          boundary = buffer.indexOf("\n\n");
         }
       }
     } finally {

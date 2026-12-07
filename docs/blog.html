@@ -18,7 +18,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=a583934356">
+    <link rel="stylesheet" href="styles.css?v=e6076706e5">
     <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -87,7 +87,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="script.js?v=a583934356"></script>
+    <script type="module" src="script.js?v=e6076706e5"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/ by `bun run docs`. Edit `docs-model/blog/*.json`, not this file. -->
@@ -140,6 +140,13 @@
         <p class="blog-lead">Measured releases, runnable Lion proofs, and architecture deep dives — compiled directly from Lion facts in <code>docs-model/blog/</code>.</p>
       </header>
       <section class="blog-index-grid" aria-label="Blog posts">
+<a class="blog-card" href="blog/decompose-mixed-host-monoliths-and-arch-policy.html">
+          <div class="blog-card-meta"><time datetime="2026-12-07">2026-12-07</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Decomposing Outer Host Monoliths into Verified Lion Kernels and Enforcing .lion/model.json Datalog Rules in Policy</h2>
+          <p class="blog-card-summary">We decomposed outer mixed host monoliths into formally verified Lion kernels and standalone formal/TLA+ suites (lifting LOC extraction above 87% across 664 generated modules while shrinking packages/cli/src/client.ts from 704 to 549 LOC) and wired direct .lion/model.json Datalog layer_violation and in_cycle evaluation into bun run policy with 0 @lionlang/core changes.</p>
+          <div class="blog-tags"><span class="blog-tag">architecture</span><span class="blog-tag">datalog</span><span class="blog-tag">dogfooding</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
 <a class="blog-card" href="blog/fifo-expedite-and-hot-reload-resilience.html">
           <div class="blog-card-meta"><time datetime="2026-12-07">2026-12-07</time><span>·</span><span>2 min read</span></div>
           <h2 class="blog-card-title">Starvation-Free Expedite Lanes, Hot-Reload Dist Auto-Rebuild &amp; Auto-Drain Crash-Loop Circuit Breakers</h2>

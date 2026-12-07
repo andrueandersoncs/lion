@@ -279,6 +279,9 @@
 - Eliminate the 10x-20x SubQ pricing drift in jaz-eval-cli.ts by importing SUBQ_SAVANT_PRICING_PER_MILLION from @lionlang/agent/models (`jaz-subq-pricing-and-agent-runner-unified` is `supported`)
 - Upgrade packages/metrics/src/git-env.ts (keeping it a Stage-0-safe handwritten leaf), packages/cli/src/arch-ops.ts, and packages/agent/src/subagent-worktree.ts to the canonical 15-var GIT_* superset (`unified-15-var-git-env-and-atomic-fs` is `supported`)
 - Introduce formally verified worktree-lifecycle-kernel.ts, worktree-lifecycle-tla.lion.json, and worktree-lifecycle.ts (`withTempWorktree`, `ensureWorktreeDepsInstalled`, `removeWorktreeCleanly`, `runIsolatedAgainstCommit`) unifying worktree lifecycles and cross-commit CLI runners (`verified-worktree-lifecycle-and-isolated-commit-runner` is `supported`)
+- evaluate .lion/model.json Datalog layer_violation and in_cycle rules directly inside bun run policy via specs/metrics/policy-living-arch-and-hook-hygiene.lion.json (`arch-policy-evaluates-datalog-layer-and-cycle` is `supported`)
+- satisfy both dogfooding capability probes cap-df-monolith-loc-above-80 and cap-df-policy-evaluates-arch-datalog cleanly (`decompose-mixed-host-monoliths-and-arch-policy-ready` is `supported`)
+- decompose outer mixed host monoliths into formally verified Lion kernels and standalone formal/TLA+ models while preserving the Stage-0 bootstrap boundary (`outer-monolith-verified-kernels-and-tla` is `supported`)
 
 ### Documentation
 
@@ -428,6 +431,7 @@
 - Pass pre-computed branch touchedPaths from merge-queue-cli into settleMergedItemWithSelectiveQa and run read-only-guarded reconcileFalsePositivePendingQa so internal CLI plumbing and diverged branches never enter awaiting_qa (`merge-queue-qa-settlement-parity-design`: `merge-queue-branch-scoped-qa-settlement` over `post-land-two-dot-diff-settlement`)
 - Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification onto one formally verified path kernel (classifyQaSurfaceFromPath, mergeQaSurfaces, selectQaDiffMode, selectQaPreviewPathSource) in ops-kernel.lion.json and ops-alignment.lion.json (`ops-qa-gate-classification-parity-design`: `unified-qa-gate-classification-parity` over `prose-heuristic-preview-and-two-dot-diff`)
 - Upgrade packages/metrics/src/git-env.ts (keeping it a Stage-0-safe handwritten leaf), packages/cli/src/arch-ops.ts, and packages/agent/src/subagent-worktree.ts to the canonical 15-var GIT_* superset (`unified-git-worktree-fs-and-agent-runner-design`: `unified-15-var-git-env-and-atomic-fs` over `node-host-adapters-in-core`, `stage1-generated-git-env`, `scattered-6-var-git-env`)
+- evaluate .lion/model.json Datalog layer_violation and in_cycle rules directly inside bun run policy via specs/metrics/policy-living-arch-and-hook-hygiene.lion.json (`decompose-mixed-host-monoliths-and-arch-policy-design`: `policy-arch-datalog-layer-and-cycle-enforced` over `test-only-arch-datalog-checks`, `remove-stage0-bootstrap-seeds`)
 
 ### Rules
 
@@ -592,6 +596,7 @@
 - Implement unified-repo-scan-dist-freshness-and-tooling-spine across @lionlang/metrics and @lionlang/history while preserving acyclic package edges and Stage-0 bootstrap independence. (rule `unified-repo-scan-dist-freshness-and-tooling-spine-invariant`)
 - Verify QA gate classification parity with kernel proof/prove theorems, modular formal/SMT + TLA+ shards (invariant, negative BMC, liveness, refinement), property-based tests, and live docs (rule `ops-qa-gate-classification-parity-invariant`)
 - Upgrade packages/metrics/src/git-env.ts (keeping it a Stage-0-safe handwritten leaf), packages/cli/src/arch-ops.ts, and packages/agent/src/subagent-worktree.ts to the canonical 15-var GIT_* superset (rule `unified-git-worktree-fs-and-agent-runner-invariant`)
+- decompose outer mixed host monoliths into formally verified Lion kernels and standalone formal/TLA+ models while preserving the Stage-0 bootstrap boundary (rule `decompose-mixed-host-monoliths-and-arch-policy-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 
