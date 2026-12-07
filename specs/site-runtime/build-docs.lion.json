@@ -2666,7 +2666,10 @@
           "index",
           [
             "escapeScriptJson",
-            "search"
+            [
+              "compileStaticDocsBm25Index",
+              "search"
+            ]
           ]
         ],
         [
@@ -4821,6 +4824,12 @@
       "names": [
         "assetVersion",
         "stampPage"
+      ]
+    },
+    {
+      "from": "./src/static-bm25.ts",
+      "names": [
+        "compileStaticDocsBm25Index"
       ]
     },
     {

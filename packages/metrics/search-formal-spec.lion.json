@@ -1,0 +1,157 @@
+[
+  "begin",
+  [
+    "define",
+    "cross_url_dup",
+    [
+      "lambda",
+      ["cos_milli", "bm25_milli", "min_cos", "min_bm25"],
+      [
+        "and",
+        ["number/greaterThanOrEqualTo", "cos_milli", "min_cos"],
+        ["number/greaterThanOrEqualTo", "bm25_milli", "min_bm25"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "conjunctive_floor_soundness",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?c", "?b", "?mc", "?mb"],
+          [
+            "and",
+            ["schema/fits?", "?c", "value/integer?"],
+            ["schema/fits?", "?b", "value/integer?"],
+            ["schema/fits?", "?mc", "value/integer?"],
+            ["schema/fits?", "?mb", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", "?c", "?mc"],
+              ["number/lessThan", "?b", "?mb"]
+            ],
+            ["=", ["cross_url_dup", "?c", "?b", "?mc", "?mb"], true]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "conjunctive_floor_monotone",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?c1", "?c2", "?b1", "?b2", "?mc", "?mb"],
+          [
+            "and",
+            ["schema/fits?", "?c1", "value/integer?"],
+            ["schema/fits?", "?c2", "value/integer?"],
+            ["schema/fits?", "?b1", "value/integer?"],
+            ["schema/fits?", "?b2", "value/integer?"],
+            ["schema/fits?", "?mc", "value/integer?"],
+            ["schema/fits?", "?mb", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?c2", "?c1"],
+            ["number/greaterThanOrEqualTo", "?b2", "?b1"],
+            ["=", ["cross_url_dup", "?c1", "?b1", "?mc", "?mb"], true],
+            ["=", ["cross_url_dup", "?c2", "?b2", "?mc", "?mb"], false]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "targeted_fts_column_budget_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["=", "fulltext_relations", 11],
+            ["=", "max_cols_per_rel", 4],
+            ["=", "raw_blob_cols", 0],
+            [
+              "or",
+              ["number/lessThan", "fulltext_relations", 10],
+              ["number/greaterThan", "max_cols_per_rel", 4],
+              ["number/greaterThan", "raw_blob_cols", 0]
+            ]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "fulltext_relations": "int",
+            "max_cols_per_rel": "int",
+            "raw_blob_cols": "int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "static_bm25_bundle_savings",
+    [
+      "proof/bounds",
+      ["number/subtract", 775, "?postings_kb"],
+      [
+        "and",
+        ["schema/fits?", "?postings_kb", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?postings_kb", 5],
+        ["number/lessThanOrEqualTo", "?postings_kb", 60]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "ann_wave_budget_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "waves", 1],
+            ["number/lessThanOrEqualTo", "waves", 4],
+            ["number/greaterThan", "waves", 4]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "waves": "int"
+          }
+        ]
+      }
+    ]
+  ],
+  {
+    "ann_wave_budget_proved": ["object/get", "ann_wave_budget_smt", "proved"],
+    "ann_wave_budget_valid": ["proof/valid?", "ann_wave_budget_smt"],
+    "conjunctive_floor_monotone_proved": ["object/get", "conjunctive_floor_monotone", "proved"],
+    "conjunctive_floor_monotone_valid": ["proof/valid?", "conjunctive_floor_monotone"],
+    "conjunctive_floor_soundness_proved": ["object/get", "conjunctive_floor_soundness", "proved"],
+    "conjunctive_floor_soundness_valid": ["proof/valid?", "conjunctive_floor_soundness"],
+    "static_bm25_saves_at_least_715kb": [
+      "proof/valid?",
+      "static_bm25_bundle_savings",
+      {
+        "atLeast": 715
+      }
+    ],
+    "targeted_fts_column_budget_proved": ["object/get", "targeted_fts_column_budget_smt", "proved"],
+    "targeted_fts_column_budget_valid": ["proof/valid?", "targeted_fts_column_budget_smt"]
+  }
+]

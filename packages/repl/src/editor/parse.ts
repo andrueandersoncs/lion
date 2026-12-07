@@ -6,6 +6,7 @@
  */
 
 import { analyze, flattenAnalysis, pathToPointer, type SemanticNode, type StringMeaning, type StructuralPath } from "@lionlang/core/analysis/analyze";
+import { LexicalIndex } from "@lionlang/core/logic/search-index";
 import { LionExpressionSchema, type LionExpressionType } from "@lionlang/core/schemas/lion-expression";
 import { Schema } from "effect";
 import { findNodeAtLocation, getNodeValue, type Node as JsonNode, type ParseError, parseTree, printParseErrorCode } from "jsonc-parser";
@@ -106,14 +107,41 @@ export const searchProjection = (projection: DocumentProjection, query: string):
       return [];
     }
   }
-  return (projection.nodes.filter(((__p0) => {
-  const searchText = __p0.searchText;
-  return searchText.includes(normalized);
-}))).map(((__p0) => {
-  const id = __p0.id;
-  const label = __p0.label;
-  const pointer = __p0.pointer;
-  const range = __p0.range;
-  return { id, label, pointer, range };
-}));
+  const nodes = projection.nodes;
+  if (nodes.length === 0) {
+    return [];
+  }
+  const index = new LexicalIndex({ "kind": "identifier", "version": 1 });
+  const byId = new Map<string, (typeof nodes)[number]>();
+  for (const node of nodes) {
+    {
+      byId.set(node.id, node);
+      index.addDocument(node.id, node.searchText);
+    }
+  }
+  const bm25Hits = index.searchBm25(normalized, { "limit": nodes.length });
+  const rankedHits = bm25Hits.length > 0 ? bm25Hits : index.searchFuzzy(normalized, { "fuzziness": 1, "limit": nodes.length });
+  const seen = new Set<string>();
+  const out = [] as SearchMatch[];
+  for (const hit of rankedHits) {
+    {
+      const hid = String(hit.id);
+      const node = byId.get(hid);
+      if ((node !== undefined) && !(seen.has(hid))) {
+        {
+          seen.add(hid);
+          out.push({ "id": node.id, "label": node.label, "pointer": node.pointer, "range": node.range });
+        }
+      }
+    }
+  }
+  for (const node of nodes) {
+    if (!(seen.has(node.id)) && node.searchText.includes(normalized)) {
+      {
+        seen.add(node.id);
+        out.push({ "id": node.id, "label": node.label, "pointer": node.pointer, "range": node.range });
+      }
+    }
+  }
+  return out;
 };

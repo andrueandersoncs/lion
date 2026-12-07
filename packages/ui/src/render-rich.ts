@@ -5,6 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+import { LexicalIndex } from "@lionlang/core/logic/search-index";
 import { isUiNode, type UiChild, type UiNode } from "./types.ts";
 import { type DomVChild, type DomVNode, h, svgEl } from "./vdom.ts";
 import { isSafeHrefProtocol, normalizeCodeSpanContent } from "./vdom-kernel.ts";
@@ -93,6 +94,47 @@ export const lowerGraph: RichLowerer = (node, ctx) => {
 };
   const scrubberBar = hasDiff ? h("div", { "className": "lion-ui-graph-scrubber", "key": "scrubber" }, h("button", { "className": "lion-ui-graph-scrubber-btn", "events": { "click": ((_ev, el) => onScrub(0, el)) }, "type": "button" }, "Before"), h("input", { "attrs": { "aria-label": "Before to After diff progress", "max": "1", "min": "0", "step": "0.01", "type": "range" }, "className": "lion-ui-graph-scrubber-range", "events": { "input": ((_ev, el) => onScrub(Number(((el as HTMLInputElement)).value), el)) }, "value": String(diffProgress) }), h("button", { "className": "lion-ui-graph-scrubber-btn", "events": { "click": ((_ev, el) => onScrub(1, el)) }, "type": "button" }, "After"), h("span", { "className": "lion-ui-graph-scrubber-pct" }, `${Math.round((diffProgress * 100))}%`), h("span", { "className": "lion-ui-graph-diff-counts" }, `+${addCount} / -${delCount}${modCount > 0 ? ` / ~${modCount}` : ""}`)) : null;
   return h("div", { "className": nodeClass(ctx, "graph", "lion-ui-graph", node), "dataset": { "uiKey": key, "uiKind": "graph" }, key }, (node.props.title ? h("div", { "className": "lion-ui-graph-title" }, str(node.props.title)) : null), scrubberBar, svgEl("svg", { "class": "lion-ui-graph-svg", "preserveAspectRatio": "xMidYMid meet", "role": "img", "viewBox": `0 0 ${laid.width} ${laid.height}` }, svgEl("defs", {  }, ARROW_MARKER_VARIANTS.map(((pair) => svgEl("marker", { "id": pair[0], "markerHeight": 8, "markerWidth": 8, "orient": "auto-start-reverse", "refX": 6.5, "refY": 4 }, svgEl("path", { "class": pair[1], "d": "M0,1 L7,4 L0,7 z" }))))), ...(lowerGraphGroupRegions((laid.groupRegions ?? []))), ...(lowerGraphEdges(edges, laid.positions, selected, diffProgress)), ...(lowerGraphNodes(nodes, edges, laid.positions, selected, action, ctx.onAction, diffProgress))), (node.props.hint ? h("div", { "className": "lion-ui-graph-hint" }, str(node.props.hint)) : null));
+};
+
+const filterPaletteItems: (items: readonly Record<string, unknown>[], lowerQ: string) => readonly Record<string, unknown>[] = (items: readonly Record<string, unknown>[], lowerQ: string) => {
+  if (items.length === 0) {
+    return [];
+  }
+  const index = new LexicalIndex({ "kind": "identifier", "version": 1 });
+  const hays = [] as string[];
+  for (let i = 0; i < items.length; i += 1) {
+    {
+      const it = items[i] as Record<string, unknown>;
+      const hay = (`${str(it.label)} ${str(it.group)} ${str(it.keywords)}`).toLowerCase();
+      hays.push(hay);
+      index.addDocument(i, hay);
+    }
+  }
+  const bm25 = index.searchBm25(lowerQ, { "limit": items.length });
+  const hits = bm25.length > 0 ? bm25 : index.searchFuzzy(lowerQ, { "fuzziness": 1, "limit": items.length });
+  const seen = new Set<number>();
+  const out = [] as Record<string, unknown>[];
+  for (const hit of hits) {
+    {
+      const idx = Number(hit.id);
+      const item = items[idx];
+      if ((item !== undefined) && !(seen.has(idx))) {
+        {
+          seen.add(idx);
+          out.push(item);
+        }
+      }
+    }
+  }
+  for (let i = 0; i < items.length; i += 1) {
+    if (!(seen.has(i)) && ((hays[i] ?? "")).includes(lowerQ)) {
+      {
+        seen.add(i);
+        out.push((items[i] as Record<string, unknown>));
+      }
+    }
+  }
+  return out;
 };
 
 export const str = (value: unknown, fallback = ""): string => {
@@ -850,10 +892,7 @@ export const lowerPalette: RichLowerer = (node, ctx) => {
   const closeAction = node.props.onClose ?? node.props.closeAction;
   const items = Array.isArray(node.props.items) ? (node.props.items as readonly Record<string, unknown>[]) : [];
   const lowerQ = (query.trim()).toLowerCase();
-  const filtered = lowerQ ? items.filter(((it) => {
-  const hay = (`${str(it.label)} ${str(it.group)} ${str(it.keywords)}`).toLowerCase();
-  return hay.includes(lowerQ);
-})) : items;
+  const filtered = lowerQ ? filterPaletteItems(items, lowerQ) : items;
   const dismiss = () => {
   if (closeAction !== undefined) {
     (ctx.onAction)?.(closeAction, false);

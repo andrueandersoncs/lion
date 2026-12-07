@@ -1,0 +1,123 @@
+{
+  "module": "metrics-repo-search-ann-kernel",
+  "target": "packages/metrics/src/repo-search-ann-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified kernel for conjunctive cross-URL semantic deduplication thresholds, persistent vector-ann hybrid search limits, and bounded fuzzy preflight limits.",
+  "functions": [
+    {
+      "name": "isCrossUrlSemanticDuplicate",
+      "doc": "Conjunctive non-averaging semantic duplicate decision: returns true iff BOTH cosine similarity (in milli-units) and BM25 lexical score (in milli-units) meet their respective minimum floors.",
+      "params": [
+        ["cosineMilli", "number"],
+        ["bm25Milli", "number"],
+        ["minCosineMilli", "number"],
+        ["minBm25Milli", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "cosineMilli", "minCosineMilli"],
+        ["number/greaterThanOrEqualTo", "bm25Milli", "minBm25Milli"]
+      ]
+    },
+    {
+      "name": "clampPositiveSearchCap",
+      "export": false,
+      "doc": "Clamps a positive search result cap into [1, maxCap].",
+      "params": [
+        ["limit", "number"],
+        ["maxCap", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "limit", 1], 1],
+        [["number/greaterThanOrEqualTo", "limit", "maxCap"], "maxCap"],
+        ["else", "limit"]
+      ]
+    },
+    {
+      "name": "clampHybridSearchLimit",
+      "doc": "Clamps repo hybrid BM25 + vector-ann search limit into [1, 50].",
+      "params": [["limit", "number"]],
+      "returns": "number",
+      "body": ["clampPositiveSearchCap", "limit", 50]
+    },
+    {
+      "name": "clampPreflightFuzzyLimit",
+      "doc": "Clamps fuzzy work/preflight enrichment hit cap into [1, 5] so preflight output stays compact.",
+      "params": [["limit", "number"]],
+      "returns": "number",
+      "body": ["clampPositiveSearchCap", "limit", 5]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "isCrossUrlSemanticDuplicate never fires when cosineMilli < minCosineMilli or bm25Milli < minBm25Milli",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?c", "?b", "?mc", "?mb"],
+          [
+            "and",
+            ["schema/fits?", "?c", "value/integer?"],
+            ["schema/fits?", "?b", "value/integer?"],
+            ["schema/fits?", "?mc", "value/integer?"],
+            ["schema/fits?", "?mb", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", "?c", "?mc"],
+              ["number/lessThan", "?b", "?mb"]
+            ],
+            ["=", ["isCrossUrlSemanticDuplicate", "?c", "?b", "?mc", "?mb"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isCrossUrlSemanticDuplicate is monotone non-decreasing in both cosineMilli and bm25Milli",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?c1", "?c2", "?b1", "?b2", "?mc", "?mb"],
+          [
+            "and",
+            ["schema/fits?", "?c1", "value/integer?"],
+            ["schema/fits?", "?c2", "value/integer?"],
+            ["schema/fits?", "?b1", "value/integer?"],
+            ["schema/fits?", "?b2", "value/integer?"],
+            ["schema/fits?", "?mc", "value/integer?"],
+            ["schema/fits?", "?mb", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?c2", "?c1"],
+            ["number/greaterThanOrEqualTo", "?b2", "?b1"],
+            ["=", ["isCrossUrlSemanticDuplicate", "?c1", "?b1", "?mc", "?mb"], true],
+            ["=", ["isCrossUrlSemanticDuplicate", "?c2", "?b2", "?mc", "?mb"], false]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampHybridSearchLimit stays in [1, 50] and clampPreflightFuzzyLimit stays in [1, 5]",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampHybridSearchLimit", "?n"], 1],
+              ["number/greaterThan", ["clampHybridSearchLimit", "?n"], 50],
+              ["number/lessThan", ["clampPreflightFuzzyLimit", "?n"], 1],
+              ["number/greaterThan", ["clampPreflightFuzzyLimit", "?n"], 5]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

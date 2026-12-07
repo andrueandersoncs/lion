@@ -17,6 +17,18 @@
       "names": ["join"]
     },
     {
+      "from": "@lionlang/cli/vector-ann",
+      "names": ["DEFAULT_ANN_PREFIX"]
+    },
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "./repo-search-ann.ts",
+      "names": ["buildScoutDedupIndex", "checkAndIndexScoutLead", "collectKnownResearchSources"]
+    },
+    {
       "from": "./report.ts",
       "names": ["assertKnownFlags", "readArguments", "table"]
     },
@@ -39,8 +51,8 @@
   ],
   "interfaces": {
     "ScoutLead": "{\n  readonly channel: string;\n  readonly domain: string;\n  readonly id: string;\n  readonly isInbox: boolean;\n  readonly level: string;\n  readonly leverageScore: number;\n  readonly noveltyScore: number;\n  readonly outOfModelMass: number;\n  readonly published: string;\n  readonly summary: string;\n  readonly title: string;\n  readonly url: string;\n}",
-    "ScoutHarvestOptions": "{\n  readonly cacheDir?: string;\n  readonly channels?: readonly string[];\n  readonly dryRun?: boolean;\n  readonly fetchFn?: typeof fetch;\n  readonly limitPerChannel?: number;\n  readonly repoRoot?: string;\n  readonly sleepFn?: (ms: number) => Promise<void>;\n}",
-    "ScoutHarvestReport": "{\n  readonly channelErrors: Readonly<Record<string, string>>;\n  readonly leads: readonly ScoutLead[];\n  readonly skippedDuplicates: number;\n}",
+    "ScoutHarvestOptions": "{\n  readonly cacheDir?: string;\n  readonly channels?: readonly string[];\n  readonly disableSemanticDedup?: boolean;\n  readonly dryRun?: boolean;\n  readonly fetchFn?: typeof fetch;\n  readonly limitPerChannel?: number;\n  readonly repoRoot?: string;\n  readonly semanticDedupMinBm25Milli?: number;\n  readonly semanticDedupMinCosineMilli?: number;\n  readonly sleepFn?: (ms: number) => Promise<void>;\n}",
+    "ScoutHarvestReport": "{\n  readonly channelErrors: Readonly<Record<string, string>>;\n  readonly leads: readonly ScoutLead[];\n  readonly semanticDuplicates: number;\n  readonly skippedDuplicates: number;\n}",
     "ScoutCliOptions": "{\n  readonly channels: readonly string[];\n  readonly command: \"frontier\" | \"harvest\" | \"status\";\n  readonly dryRun: boolean;\n  readonly explorePct: number;\n  readonly json: boolean;\n  readonly limit: number;\n  readonly slots: number;\n}",
     "FrontierStatusSummary": "{\n  readonly coveredNiches: number;\n  readonly domainsCount: number;\n  readonly exploredNicheKeys: readonly string[];\n  readonly inboxCount: number;\n  readonly knownSourceUrlsCount: number;\n  readonly levelsCount: number;\n  readonly seedDirectionsCount: number;\n  readonly totalNiches: number;\n  readonly uncoveredNiches: number;\n  readonly uxCatalogCount: number;\n}"
   },
@@ -497,6 +509,117 @@
       ]
     },
     {
+      "name": "deduplicateScoutLeads",
+      "export": false,
+      "async": true,
+      "doc": "Applies Tier-0 canonical URL deduplication and persistent @lionlang/cli/vector-ann cross-URL semantic deduplication over harvested scout leads.",
+      "params": [
+        ["rawLeads", "readonly ScoutLead[]"],
+        ["knownUrls", "readonly string[]"],
+        ["repoRoot", "string"],
+        ["cacheDir", "string"],
+        ["options", "ScoutHarvestOptions"]
+      ],
+      "returns": "Promise<{ readonly leads: readonly ScoutLead[]; readonly semanticDuplicates: number; readonly skippedDuplicates: number }>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "seen", ["new", "Set<string>"]],
+        ["define", "deduped", ["as", ["array/make"], "ScoutLead[]"]],
+        ["let", "skippedDuplicates", 0],
+        ["let", "semanticDuplicates", 0],
+        [
+          "define",
+          "knownSources",
+          ["cond", [[".", "options", "disableSemanticDedup"], ["array/make"]], ["else", ["collectKnownResearchSources", "repoRoot"]]]
+        ],
+        [
+          "define",
+          "annDedupIndex",
+          [
+            "cond",
+            [[".", "options", "disableSemanticDedup"], ["undefined"]],
+            [
+              "else",
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "Effect",
+                  "runPromise",
+                  [
+                    "buildScoutDedupIndex",
+                    "knownSources",
+                    {
+                      "checkpointDir": ["join", "cacheDir", ["quote", "vector-ann"]],
+                      "minBm25Milli": [".", "options", "semanticDedupMinBm25Milli"],
+                      "minCosineMilli": [".", "options", "semanticDedupMinCosineMilli"],
+                      "prefix": ["template", "DEFAULT_ANN_PREFIX", ["quote", "-scout-dedup"]]
+                    }
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "lead",
+          "rawLeads",
+          [
+            "block",
+            ["define", "urlDup", ["or", ["isDuplicateSourceUrl", [".", "lead", "url"], "knownUrls"], [".call", "seen", "has", [".", "lead", "url"]]]],
+            [
+              "define",
+              "semDup",
+              [
+                "cond",
+                [["or", "urlDup", ["=", "annDedupIndex", ["undefined"]]], false],
+                [
+                  "else",
+                  [
+                    ".",
+                    [
+                      "ts/await",
+                      [
+                        ".call",
+                        "Effect",
+                        "runPromise",
+                        ["checkAndIndexScoutLead", "annDedupIndex", "lead"]
+                      ]
+                    ],
+                    "duplicate"
+                  ]
+                ]
+              ]
+            ],
+            ["define", "dup", ["or", "urlDup", "semDup"]],
+            ["define", "t0", ["tier0FilterLead", "dup", false, false]],
+            [
+              "if",
+              ["!=", "t0", ["quote", "pass_to_tier1"]],
+              [
+                "block",
+                ["set!", "skippedDuplicates", ["number/add", "skippedDuplicates", 1]],
+                ["if", "semDup", ["set!", "semanticDuplicates", ["number/add", "semanticDuplicates", 1]]],
+                ["continue"]
+              ]
+            ],
+            [".call", "seen", "add", [".", "lead", "url"]],
+            [".call", "deduped", "push", "lead"]
+          ]
+        ],
+        [
+          "return",
+          {
+            "leads": "deduped",
+            "semanticDuplicates": "semanticDuplicates",
+            "skippedDuplicates": "skippedDuplicates"
+          }
+        ]
+      ]
+    },
+    {
       "name": "harvestDiscoveryChannels",
       "export": true,
       "async": true,
@@ -871,36 +994,21 @@
             ]
           ]
         ],
-        ["define", "seen", ["new", "Set<string>"]],
-        ["define", "deduped", ["as", ["array/make"], "ScoutLead[]"]],
-        ["let", "skippedDuplicates", 0],
         [
-          "for-of",
-          "lead",
-          "rawLeads",
+          "define",
+          "dedupRes",
           [
-            "block",
-            ["define", "dup", ["or", ["isDuplicateSourceUrl", [".", "lead", "url"], "knownUrls"], [".call", "seen", "has", [".", "lead", "url"]]]],
-            ["define", "t0", ["tier0FilterLead", "dup", false, false]],
-            [
-              "if",
-              ["!=", "t0", ["quote", "pass_to_tier1"]],
-              [
-                "block",
-                ["set!", "skippedDuplicates", ["number/add", "skippedDuplicates", 1]],
-                ["continue"]
-              ]
-            ],
-            [".call", "seen", "add", [".", "lead", "url"]],
-            [".call", "deduped", "push", "lead"]
+            "ts/await",
+            ["deduplicateScoutLeads", "rawLeads", "knownUrls", "repoRoot", "cacheDir", "options"]
           ]
         ],
         [
           "return",
           {
             "channelErrors": [".call", ["global", "Object"], "fromEntries", "channelErrorMap"],
-            "leads": "deduped",
-            "skippedDuplicates": "skippedDuplicates"
+            "leads": [".", "dedupRes", "leads"],
+            "semanticDuplicates": [".", "dedupRes", "semanticDuplicates"],
+            "skippedDuplicates": [".", "dedupRes", "skippedDuplicates"]
           }
         ]
       ]
