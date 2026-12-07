@@ -49,6 +49,10 @@
  * - [prove] shouldPauseConductorSpawnsForHotReload pauses spawns iff codeChanged, autoUpgradeEnabled, and exitOnHotReload all hold (exhaustive 8-state proof) (proved: true, proof/valid?: true)
  * - [prove] shouldTripAutoDrainCircuitBreaker and nextAutoDrainFastFailureStreak halt crash loops at maxFastFailures and reset on clean or sustained exits (proved: true, proof/valid?: true)
  * - [prove] computeAutoDrainRetryCooldownMs stays inside [baseCooldownMs, maxCooldownMs] and grows monotonically across fast crashes (proved: true, proof/valid?: true)
+ * - [prove] classifyQaSurfaceFromPath keeps CLI internal plumbing, kernels, and package manifests internal while supporting bare visual scope prefixes (proved: true, proof/valid?: true)
+ * - [prove] mergeQaSurfaces forms a commutative, idempotent, bounded join-semilattice over internal < user-facing < cli < ui (proved: true, proof/valid?: true)
+ * - [prove] selectQaDiffMode prefers explicit paths, uses three_dot_diff when base != head, and never falls back to head_show when baseEqualsHead (proved: true, proof/valid?: true)
+ * - [prove] selectQaPreviewPathSource strictly prefers explicit or inline write scopes over mentioned paths and prose (proved: true, proof/valid?: true)
  */
 
 export type OpsRejectedMergeDisposition = "not_rejected" | "retry_resolve" | "already_landed" | "superseded_merged" | "closed_gone" | "manual_only";
@@ -250,20 +254,56 @@ export const shouldAutoHarvestResearchInbox = (queuedInboxCount: number, uncover
 export const shouldEnqueueCeilingSplitTask = (usedPctBps: number, thresholdBps: number, existingOpenSplit: boolean): boolean =>
   (thresholdBps > 0) && (usedPctBps >= thresholdBps) && !(existingOpenSplit);
 
-/** Deterministically classifies a changed repository file path into a QA surface (ui, cli, user-facing, or internal). Unit/property tests, formal/TLA+ proof specs, and backend ops plumbing are always internal so non-visual edits never interrupt human operators. */
-export const classifyQaSurfaceFromPath = (filePath: string): OpsQaSurface => {
+/** Normalizes a repository path or scope prefix by trimming whitespace, stripping leading ./, and stripping trailing / so directory scopes classify identically to file paths. */
+const normalizeQaPath = (filePath: string): string => {
   const raw = (filePath).trim();
-  const p = (raw).startsWith("./") ? (raw).slice(2) : raw;
-  if ((p).endsWith(".test.ts") || (p).endsWith(".spec.ts") || (p).includes("/tests/") || (p).endsWith("formal-spec.lion.json") || (p).endsWith("tla-model.lion.json") || (p).endsWith(".formal.lion.json") || (p).endsWith(".tla.lion.json") || (p).endsWith("-formal.lion.json") || (p).endsWith("-tla.lion.json") || (p === "")) {
+  const p0 = (raw).startsWith("./") ? (raw).slice(2) : raw;
+  if (((p0).length > 0) && (p0).endsWith("/")) {
+    return (p0).slice(0, ((p0).length - 1));
+  }
+  return p0;
+};
+
+/** Returns true for empty paths, unit/property tests, verified pure logic kernels, and package/tsconfig manifests that are never visual UI/CLI changes. */
+const isNonVisualArtifactPath = (p: string): boolean =>
+  (p === "") || (p).endsWith(".test.ts") || (p).endsWith(".spec.ts") || (p).includes("/tests/") || (p).endsWith("-kernel.ts") || (p).endsWith("-kernel.lion.json") || (p).endsWith("/package.json") || (p).endsWith("/tsconfig.json");
+
+/** Returns true for formal-spec and TLA+ proof artifacts that never require visual live QA. */
+const isFormalProofPath = (p: string): boolean =>
+  (p).endsWith("formal-spec.lion.json") || (p).endsWith("tla-model.lion.json") || (p).endsWith(".formal.lion.json") || (p).endsWith(".tla.lion.json") || (p).endsWith("-formal.lion.json") || (p).endsWith("-tla.lion.json");
+
+/** Returns true for non-visual backend MCP, object-store, codec, coordination, and vector-index plumbing housed inside packages/cli or specs/cli. */
+const isInternalCliPlumbingPath = (p: string): boolean =>
+  (p).includes("/mcp-") || (p).endsWith("mcp-tools.json") || (p).endsWith("ingest-rules.json") || (p).endsWith("conductor.json") || (p).includes("-object-store.") || (p).includes("-codec.") || (p).includes("/agent-coord-") || (p).includes("/vector-ann") || (p).includes("/memory-vector-index");
+
+/** Returns true for internal library ops, ingest pipelines, and hook runners under packages/cli or specs/cli that have no direct visual CLI UX change. */
+const isInternalCliOpsPath = (p: string): boolean =>
+  (p).includes("/arch-ops.") || (p).includes("/arch-diff.") || (p).includes("/ast-tools.") || (p).includes("/ast-transform-ops.") || (p).includes("/db-diff-ops.") || (p).includes("-ingest.") || (p).includes("/csv-sniffer.") || (p).includes("/hook-install.") || (p).includes("/hook-runner.");
+
+/** Returns true iff normalized path p equals or lies beneath packages/<pkgName> or specs/<pkgName>. */
+const matchesPackageOrSpecPrefix = (p: string, pkgName: string): boolean => {
+  const pkgRoot = `${"packages/"}${pkgName}`;
+  const specRoot = `${"specs/"}${pkgName}`;
+  return (p === pkgRoot) || (p).startsWith(`${pkgRoot}${"/"}`) || (p === specRoot) || (p).startsWith(`${specRoot}${"/"}`);
+};
+
+/** Returns true iff normalized path p belongs to a visual UI package (ui, repl) or Mission Control visual UI files (app.lion.json, ops-ui). */
+const isVisualUiSurfacePath = (p: string): boolean =>
+  matchesPackageOrSpecPrefix(p, "ui") || matchesPackageOrSpecPrefix(p, "repl") || (p === "packages/metrics/ops/app.lion.json") || (p === "specs/metrics/ops-ui.lion.json") || (p === "packages/metrics/src/ops-ui.ts");
+
+/** Deterministically classifies a changed repository file path or scope prefix into a QA surface (ui, cli, user-facing, or internal). Unit/property tests, formal/TLA+ proof specs, verified logic kernels, manifests, and non-visual backend/MCP/codec plumbing are always internal so non-visual edits never interrupt human operators. */
+export const classifyQaSurfaceFromPath = (filePath: string): OpsQaSurface => {
+  const p = normalizeQaPath(filePath);
+  if (isNonVisualArtifactPath(p) || isFormalProofPath(p) || isInternalCliPlumbingPath(p) || isInternalCliOpsPath(p)) {
     return "internal";
   }
-  if ((p).startsWith("packages/ui/") || (p).startsWith("specs/ui/") || (p).startsWith("packages/repl/") || (p).startsWith("specs/repl/") || (p === "packages/metrics/ops/app.lion.json") || (p === "specs/metrics/ops-ui.lion.json") || (p === "packages/metrics/src/ops-ui.ts")) {
+  if (isVisualUiSurfacePath(p)) {
     return "ui";
   }
-  if ((p).startsWith("packages/cli/") || (p).startsWith("specs/cli/") || (p).startsWith("packages/rex/") || (p).startsWith("specs/rex/")) {
+  if (matchesPackageOrSpecPrefix(p, "cli") || matchesPackageOrSpecPrefix(p, "rex")) {
     return "cli";
   }
-  if ((p).startsWith("packages/site-runtime/") || (p).startsWith("specs/site-runtime/")) {
+  if (matchesPackageOrSpecPrefix(p, "site-runtime")) {
     return "user-facing";
   }
   return "internal";
@@ -494,4 +534,46 @@ export const computeAutoDrainRetryCooldownMs = (baseCooldownMs: number, consecut
     return maxCooldownMs;
   }
   return (baseCooldownMs + baseCooldownMs) + (baseCooldownMs + baseCooldownMs);
+};
+
+const QA_SURFACE_PRIORITY_TABLE: Readonly<Record<string, number>> = {
+  "cli": 2,
+  "ui": 3,
+  "user-facing": 1,
+};
+
+/** Maps a QA surface onto its canonical lattice priority: ui (3) > cli (2) > user-facing (1) > internal (0). */
+const qaSurfacePriority = (surface: OpsQaSurface): number =>
+  QA_SURFACE_PRIORITY_TABLE[surface] ?? 0;
+
+/** Lattice join over OpsQaSurface (internal < user-facing < cli < ui), guaranteeing commutative, idempotent, order-independent surface aggregation across pre-land preview and post-land settlement. */
+export const mergeQaSurfaces = (a: OpsQaSurface, b: OpsQaSurface): OpsQaSurface =>
+  qaSurfacePriority(a) >= qaSurfacePriority(b) ? a : b;
+
+/** Selects the contamination-free post-land file diff strategy: prefers explicit branch touchedPaths, then 3-dot merge-base diff (baseSha...headSha) when base != head, never falling back to head_show when base === head. */
+export const selectQaDiffMode = (hasExplicitPaths: boolean, hasBaseSha: boolean, hasHeadSha: boolean, baseEqualsHead: boolean): "explicit_paths" | "three_dot_diff" | "head_show" | "empty" => {
+  if (hasExplicitPaths) {
+    return "explicit_paths";
+  }
+  if (hasBaseSha && hasHeadSha && baseEqualsHead) {
+    return "empty";
+  }
+  if (hasBaseSha && hasHeadSha) {
+    return "three_dot_diff";
+  }
+  if (hasHeadSha) {
+    return "head_show";
+  }
+  return "empty";
+};
+
+/** Selects the authoritative pre-land QA preview path source: strictly prefers declared explicit or inline [scope:write:...] paths so internal-scoped tasks never fall back to prose heuristics, using mentioned repo paths only when no scope is declared. */
+export const selectQaPreviewPathSource = (explicitScopeCount: number, inlineWriteScopeCount: number, mentionedPathCount: number): "scope_paths" | "mentioned_paths" | "none" => {
+  if ((explicitScopeCount > 0) || (inlineWriteScopeCount > 0)) {
+    return "scope_paths";
+  }
+  if (mentionedPathCount > 0) {
+    return "mentioned_paths";
+  }
+  return "none";
 };

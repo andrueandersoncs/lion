@@ -31,6 +31,9 @@
         "computeAlignmentScorePct",
         "computeAutonomyRatePct",
         "isValidGitCommitSha",
+        "mergeQaSurfaces",
+        "selectQaDiffMode",
+        "selectQaPreviewPathSource",
         "shouldProposePrincipleFromMismatch",
         "taskRequiresManualQa"
       ],
@@ -185,55 +188,114 @@
       ]
     },
     {
-      "name": "surfacePriority",
-      "export": false,
+      "name": "extractWriteScopePathsFromTitle",
+      "export": true,
+      "doc": "Extracts write-scoped repository paths embedded in [scope:write:path1,path2,read:path3] directives inside a queued work/task title, ignoring read-only paths.",
       "params": [
         [
-          "s",
-          "OpsQaSurface"
+          "title",
+          "string"
         ]
       ],
-      "returns": "number",
+      "returns": "readonly string[]",
       "runtimeOnly": true,
       "body": [
-        "cond",
+        "begin",
+        ["define", "out", ["as", ["array/make"], "string[]"]],
+        ["let", "cursor", 0, "number"],
         [
+          "while",
+          ["number/lessThan", "cursor", [".", "title", "length"]],
           [
-            "=",
-            "s",
+            "block",
+            ["define", "start", [".call", "title", "indexOf", ["quote", "[scope:"], "cursor"]],
+            ["if", ["number/lessThan", "start", 0], ["break"]],
+            ["define", "end", [".call", "title", "indexOf", ["quote", "]"], "start"]],
+            ["if", ["number/lessThan", "end", 0], ["break"]],
+            ["define", "body", [".call", [".call", "title", "slice", ["number/add", "start", 7], "end"], "trim"]],
+            ["let", "mode", ["quote", "write"], "string"],
             [
-              "quote",
-              "ui"
-            ]
-          ],
-          3
+              "for-of",
+              "rawTok",
+              [".call", "body", "split", ["quote", ","]],
+              [
+                "block",
+                ["define", "tok", [".call", "rawTok", "trim"]],
+                ["if", ["=", [".", "tok", "length"], 0], ["continue"]],
+                [
+                  "if",
+                  [".call", "tok", "startsWith", ["quote", "write:"]],
+                  [
+                    "block",
+                    ["set!", "mode", ["quote", "write"]],
+                    ["define", "wp", [".call", [".call", "tok", "slice", 6], "trim"]],
+                    ["if", ["number/greaterThan", [".", "wp", "length"], 0], [".call", "out", "push", "wp"]]
+                  ],
+                  [
+                    "if",
+                    [".call", "tok", "startsWith", ["quote", "read:"]],
+                    ["set!", "mode", ["quote", "read"]],
+                    ["if", ["=", "mode", ["quote", "write"]], [".call", "out", "push", "tok"]]
+                  ]
+                ]
+              ]
+            ],
+            ["set!", "cursor", ["number/add", "end", 1]]
+          ]
         ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "isKnownRepoPathToken",
+      "export": false,
+      "doc": "Returns true iff a cleaned title token explicitly names a repository path under packages/, specs/, policy/, docs-model/, research/, or skills/.",
+      "params": [
         [
-          [
-            "=",
-            "s",
-            [
-              "quote",
-              "cli"
-            ]
-          ],
-          2
-        ],
-        [
-          [
-            "=",
-            "s",
-            [
-              "quote",
-              "user-facing"
-            ]
-          ],
-          1
-        ],
-        [
-          "else",
-          0
+          "tok",
+          "string"
         ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "or",
+        [".call", "tok", "startsWith", ["quote", "packages/"]],
+        [".call", "tok", "startsWith", ["quote", "specs/"]],
+        [".call", "tok", "startsWith", ["quote", "policy/"]],
+        [".call", "tok", "startsWith", ["quote", "docs-model/"]],
+        [".call", "tok", "startsWith", ["quote", "research/"]],
+        [".call", "tok", "startsWith", ["quote", "skills/"]]
+      ]
+    },
+    {
+      "name": "extractMentionedRepoPathsFromTitle",
+      "export": true,
+      "doc": "Extracts explicit repository paths mentioned outside [scope:...] tags in a task title so unscoped tasks classify via the exact same path kernel as post-land merge-queue settlement.",
+      "params": [
+        [
+          "title",
+          "string"
+        ]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "stripped", [".call", "title", "replace", ["new", "RegExp", ["quote", "\\[scope:[^\\]]*\\]"], ["quote", "gi"]], ["quote", " "]]],
+        ["define", "parts", [".call", "stripped", "split", ["new", "RegExp", ["quote", "[\\s,;()\\[\\]{}`'\"+]+"]]]],
+        ["define", "out", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "raw",
+          "parts",
+          [
+            "block",
+            ["define", "tok", [".call", [".call", "raw", "trim"], "replace", ["new", "RegExp", ["quote", "^\\./|[.:]+$"], ["quote", "g"]], ["quote", ""]]],
+            ["if", ["isKnownRepoPathToken", "tok"], [".call", "out", "push", "tok"]]
+          ]
+        ],
+        ["return", "out"]
       ]
     },
     {
@@ -407,20 +469,10 @@
                       "p"
                     ],
                     [
-                      "if",
+                      "set!",
+                      "bestSurface",
                       [
-                        "number/greaterThan",
-                        [
-                          "surfacePriority",
-                          "surf"
-                        ],
-                        [
-                          "surfacePriority",
-                          "bestSurface"
-                        ]
-                      ],
-                      [
-                        "set!",
+                        "mergeQaSurfaces",
                         "bestSurface",
                         "surf"
                       ]
@@ -565,7 +617,7 @@
     {
       "name": "classifyTaskQaSurfacePreview",
       "export": true,
-      "doc": "Previews a queued task's expected QA tier from its scope prefixes and title before git diff is available.",
+      "doc": "Previews a queued task's expected QA tier using the exact same canonical path classifier as post-land merge-queue settlement: strictly honors explicit or inline [scope:write:...] paths (never overridden by prose keywords), falling back to explicitly mentioned repo paths only when no scope is declared.",
       "params": [
         [
           "title",
@@ -580,231 +632,40 @@
       "runtimeOnly": true,
       "body": [
         "begin",
+        ["define", "inlineScopes", ["extractWriteScopePathsFromTitle", "title"]],
+        ["define", "mentionedPaths", ["extractMentionedRepoPathsFromTitle", "title"]],
         [
           "define",
-          "fromScope",
+          "source",
           [
-            "classifyPathsQaSurface",
-            "scopePrefixes",
-            "title"
-          ]
-        ],
-        [
-          "if",
-          [
-            "!=",
-            [
-              ".",
-              "fromScope",
-              "surface"
-            ],
-            [
-              "quote",
-              "internal"
-            ]
-          ],
-          [
-            "return",
-            {
-              "requiresManualQa": [
-                ".",
-                "fromScope",
-                "requiresManualQa"
-              ],
-              "surface": [
-                ".",
-                "fromScope",
-                "surface"
-              ]
-            }
+            "selectQaPreviewPathSource",
+            [".", "scopePrefixes", "length"],
+            [".", "inlineScopes", "length"],
+            [".", "mentionedPaths", "length"]
           ]
         ],
         [
           "define",
-          "lower",
-          [
-            ".call",
-            "title",
-            "toLowerCase"
-          ]
-        ],
-        [
-          "define",
-          "inferred",
+          "effectivePaths",
           [
             "cond",
             [
-              [
-                "or",
-                [
-                  ".call",
-                  "lower",
-                  "includes",
-                  [
-                    "quote",
-                    "packages/ui"
-                  ]
-                ],
-                [
-                  ".call",
-                  "lower",
-                  "includes",
-                  [
-                    "quote",
-                    "specs/ui"
-                  ]
-                ],
-                [
-                  ".call",
-                  "lower",
-                  "includes",
-                  [
-                    "quote",
-                    "packages/repl"
-                  ]
-                ],
-                [
-                  ".call",
-                  "lower",
-                  "includes",
-                  [
-                    "quote",
-                    "ops/app"
-                  ]
-                ],
-                [
-                  ".call",
-                  "lower",
-                  "includes",
-                  [
-                    "quote",
-                    "mission control"
-                  ]
-                ],
-                [
-                  ".call",
-                  "lower",
-                  "includes",
-                  [
-                    "quote",
-                    "dashboard"
-                  ]
-                ]
-              ],
-              [
-                "quote",
-                "ui"
-              ]
+              ["=", "source", ["quote", "scope_paths"]],
+              ["array/make", ["spread", "scopePrefixes"], ["spread", "inlineScopes"]]
             ],
             [
-              [
-                "or",
-                [
-                  ".call",
-                  "lower",
-                  "includes",
-                  [
-                    "quote",
-                    "packages/cli"
-                  ]
-                ],
-                [
-                  ".call",
-                  "lower",
-                  "includes",
-                  [
-                    "quote",
-                    "specs/cli"
-                  ]
-                ],
-                [
-                  ".call",
-                  "lower",
-                  "includes",
-                  [
-                    "quote",
-                    "packages/rex"
-                  ]
-                ],
-                [
-                  ".call",
-                  "lower",
-                  "includes",
-                  [
-                    "quote",
-                    "cli subcommand"
-                  ]
-                ],
-                [
-                  ".call",
-                  "lower",
-                  "includes",
-                  [
-                    "quote",
-                    "cli flag"
-                  ]
-                ]
-              ],
-              [
-                "quote",
-                "cli"
-              ]
+              ["=", "source", ["quote", "mentioned_paths"]],
+              "mentionedPaths"
             ],
-            [
-              [
-                "or",
-                [
-                  ".call",
-                  "lower",
-                  "includes",
-                  [
-                    "quote",
-                    "site-runtime"
-                  ]
-                ],
-                [
-                  ".call",
-                  "lower",
-                  "includes",
-                  [
-                    "quote",
-                    "playground"
-                  ]
-                ],
-                [
-                  ".call",
-                  "lower",
-                  "includes",
-                  [
-                    "quote",
-                    "viewer"
-                  ]
-                ]
-              ],
-              [
-                "quote",
-                "user-facing"
-              ]
-            ],
-            [
-              "else",
-              [
-                "quote",
-                "internal"
-              ]
-            ]
-          ],
-          "OpsQaSurface"
+            ["else", ["as", ["array/make"], "readonly string[]"]]
+          ]
         ],
+        ["define", "cls", ["classifyPathsQaSurface", "effectivePaths", "title"]],
         [
           "return",
           {
-            "requiresManualQa": [
-              "taskRequiresManualQa",
-              "inferred",
-              "title"
-            ],
-            "surface": "inferred"
+            "requiresManualQa": [".", "cls", "requiresManualQa"],
+            "surface": [".", "cls", "surface"]
           }
         ]
       ]
@@ -812,7 +673,7 @@
     {
       "name": "classifyBranchQaSurface",
       "export": true,
-      "doc": "Inspects committed files on a landing branch (git diff --name-only baseSha..headSha) and classifies whether the merged branch requires live manual QA.",
+      "doc": "Inspects committed files on a landing branch using explicit touchedPaths or contamination-free 3-dot merge-base diff (baseSha...headSha) and classifies whether the merged branch requires live manual QA.",
       "params": [
         [
           "repoRoot",
@@ -829,257 +690,113 @@
         [
           "taskTitle",
           "string"
+        ],
+        [
+          "explicitPaths",
+          "readonly string[]",
+          ["array/make"]
         ]
       ],
       "returns": "OpsQaSurfaceClassification",
       "runtimeOnly": true,
       "body": [
         "begin",
+        ["let", "paths", ["array/make"], "string[]"],
         [
-          "let",
-          "paths",
+          "define",
+          "mode",
           [
-            "array/make"
-          ],
-          "string[]"
-        ],
-        [
-          "if",
-          [
-            "and",
-            [
-              "number/greaterThan",
-              [
-                ".",
-                "baseSha",
-                "length"
-              ],
-              0
-            ],
-            [
-              "number/greaterThan",
-              [
-                ".",
-                "headSha",
-                "length"
-              ],
-              0
-            ]
-          ],
-          [
-            "block",
-            [
-              "define",
-              "dRes",
-              [
-                "gitExec",
-                "repoRoot",
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "diff"
-                  ],
-                  [
-                    "quote",
-                    "--name-only"
-                  ],
-                  [
-                    "template",
-                    "baseSha",
-                    [
-                      "quote",
-                      ".."
-                    ],
-                    "headSha"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                ".",
-                "dRes",
-                "ok"
-              ],
-              [
-                "set!",
-                "paths",
-                [
-                  ".call",
-                  [
-                    ".call",
-                    [
-                      ".call",
-                      [
-                        ".",
-                        "dRes",
-                        "stdout"
-                      ],
-                      "split",
-                      [
-                        "quote",
-                        "\n"
-                      ]
-                    ],
-                    "map",
-                    [
-                      "lambda",
-                      [
-                        [
-                          "l",
-                          "string"
-                        ]
-                      ],
-                      [
-                        ".call",
-                        "l",
-                        "trim"
-                      ]
-                    ]
-                  ],
-                  "filter",
-                  [
-                    "lambda",
-                    [
-                      [
-                        "l",
-                        "string"
-                      ]
-                    ],
-                    [
-                      "number/greaterThan",
-                      [
-                        ".",
-                        "l",
-                        "length"
-                      ],
-                      0
-                    ]
-                  ]
-                ]
-              ]
-            ]
+            "selectQaDiffMode",
+            ["number/greaterThan", [".", "explicitPaths", "length"], 0],
+            ["number/greaterThan", [".", "baseSha", "length"], 0],
+            ["number/greaterThan", [".", "headSha", "length"], 0],
+            ["=", "baseSha", "headSha"]
           ]
         ],
         [
           "if",
+          ["=", "mode", ["quote", "explicit_paths"]],
+          ["set!", "paths", ["array/make", ["spread", "explicitPaths"]]],
           [
-            "and",
+            "if",
+            ["=", "mode", ["quote", "three_dot_diff"]],
             [
-              "=",
+              "block",
               [
-                ".",
-                "paths",
-                "length"
-              ],
-              0
-            ],
-            [
-              "number/greaterThan",
-              [
-                ".",
-                "headSha",
-                "length"
-              ],
-              0
-            ]
-          ],
-          [
-            "block",
-            [
-              "define",
-              "sRes",
-              [
-                "gitExec",
-                "repoRoot",
+                "define",
+                "dRes",
                 [
-                  "array/make",
+                  "gitExec",
+                  "repoRoot",
+                  ["array/make", ["quote", "diff"], ["quote", "--name-only"], ["template", "baseSha", ["quote", "..."], "headSha"]]
+                ]
+              ],
+              [
+                "if",
+                [".", "dRes", "ok"],
+                [
+                  "set!",
+                  "paths",
                   [
-                    "quote",
-                    "show"
+                    ".call",
+                    [".call", [".call", [".", "dRes", "stdout"], "split", ["quote", "\n"]], "map", ["lambda", [["l", "string"]], [".call", "l", "trim"]]],
+                    "filter",
+                    ["lambda", [["l", "string"]], ["number/greaterThan", [".", "l", "length"], 0]]
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "define",
+                    "fbRes",
+                    [
+                      "gitExec",
+                      "repoRoot",
+                      ["array/make", ["quote", "show"], ["quote", "-m"], ["quote", "--first-parent"], ["quote", "--pretty=format:"], ["quote", "--name-only"], "headSha"]
+                    ]
                   ],
                   [
-                    "quote",
-                    "-m"
-                  ],
-                  [
-                    "quote",
-                    "--first-parent"
-                  ],
-                  [
-                    "quote",
-                    "--pretty=format:"
-                  ],
-                  [
-                    "quote",
-                    "--name-only"
-                  ],
-                  "headSha"
+                    "if",
+                    [".", "fbRes", "ok"],
+                    [
+                      "set!",
+                      "paths",
+                      [
+                        ".call",
+                        [".call", [".call", [".", "fbRes", "stdout"], "split", ["quote", "\n"]], "map", ["lambda", [["l", "string"]], [".call", "l", "trim"]]],
+                        "filter",
+                        ["lambda", [["l", "string"]], ["number/greaterThan", [".", "l", "length"], 0]]
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ],
             [
               "if",
+              ["=", "mode", ["quote", "head_show"]],
               [
-                ".",
-                "sRes",
-                "ok"
-              ],
-              [
-                "set!",
-                "paths",
+                "block",
                 [
-                  ".call",
+                  "define",
+                  "sRes",
                   [
-                    ".call",
+                    "gitExec",
+                    "repoRoot",
+                    ["array/make", ["quote", "show"], ["quote", "-m"], ["quote", "--first-parent"], ["quote", "--pretty=format:"], ["quote", "--name-only"], "headSha"]
+                  ]
+                ],
+                [
+                  "if",
+                  [".", "sRes", "ok"],
+                  [
+                    "set!",
+                    "paths",
                     [
                       ".call",
-                      [
-                        ".",
-                        "sRes",
-                        "stdout"
-                      ],
-                      "split",
-                      [
-                        "quote",
-                        "\n"
-                      ]
-                    ],
-                    "map",
-                    [
-                      "lambda",
-                      [
-                        [
-                          "l",
-                          "string"
-                        ]
-                      ],
-                      [
-                        ".call",
-                        "l",
-                        "trim"
-                      ]
-                    ]
-                  ],
-                  "filter",
-                  [
-                    "lambda",
-                    [
-                      [
-                        "l",
-                        "string"
-                      ]
-                    ],
-                    [
-                      "number/greaterThan",
-                      [
-                        ".",
-                        "l",
-                        "length"
-                      ],
-                      0
+                      [".call", [".call", [".", "sRes", "stdout"], "split", ["quote", "\n"]], "map", ["lambda", [["l", "string"]], [".call", "l", "trim"]]],
+                      "filter",
+                      ["lambda", [["l", "string"]], ["number/greaterThan", [".", "l", "length"], 0]]
                     ]
                   ]
                 ]
@@ -1101,7 +818,7 @@
       "name": "settleMergedItemWithSelectiveQa",
       "export": true,
       "async": true,
-      "doc": "Atomically settles a merged branch via settleMergeItemAndTaskAtomic while classifying committed branch paths so UI/user-facing/CLI tasks pause in awaiting_qa and internal tasks auto-complete to done.",
+      "doc": "Atomically settles a merged branch via settleMergeItemAndTaskAtomic while classifying committed branch paths (preferring pre-computed touchedPaths or 3-dot merge-base diff) so UI/user-facing/CLI tasks pause in awaiting_qa and internal tasks auto-complete to done.",
       "params": [
         [
           "session",
@@ -1113,7 +830,7 @@
         ],
         [
           "req",
-          "Omit<WorkMergeSettleRequest, \"outcome\">"
+          "Omit<WorkMergeSettleRequest, \"outcome\"> & { readonly touchedPaths?: readonly string[] | undefined }"
         ]
       ],
       "returns": "Promise<{ readonly quarantined: boolean; readonly revision: number; readonly taskId: string | undefined; readonly taskStatus: string | undefined }>",
@@ -1262,7 +979,18 @@
               "req",
               "headSha"
             ],
-            "title"
+            "title",
+            [
+              "??",
+              [
+                ".",
+                "req",
+                "touchedPaths"
+              ],
+              [
+                "array/make"
+              ]
+            ]
           ]
         ],
         [

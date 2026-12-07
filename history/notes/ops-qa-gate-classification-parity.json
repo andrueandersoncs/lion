@@ -1,0 +1,77 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep separate prose-keyword heuristics in classifyTaskQaSurfacePreview and two-dot baseSha..headSha git diff in classifyBranchQaSurface",
+      "rejected": "Prose keywords like 'mission control', 'dashboard', and 'viewer' mislabel internal backend tasks as Manual QA in #queue, while 2-dot git diff contaminates internal worker branches whenever main advances with an unrelated UI/CLI commit."
+    },
+    {
+      "option": "Gate every file under packages/cli/ and specs/cli/ into awaiting_qa regardless of whether it is internal plumbing or visual CLI UX",
+      "rejected": "Backend MCP protocol/schema, object-store, vector-ann codec, arch-ops, ast-tools, and *-kernel modules housed in packages/cli/ falsely pause autonomous workers in Awaiting Live Manual QA."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification onto one formally verified path kernel (classifyQaSurfaceFromPath, mergeQaSurfaces, selectQaDiffMode, selectQaPreviewPathSource) in ops-kernel.lion.json and ops-alignment.lion.json",
+      "says": {
+        "area": "metrics",
+        "because": "Pre-land QA Gate badges in #queue must honestly match post-land merge-queue settlement behavior with zero prose-heuristic drift and zero 2-dot git diff contamination.",
+        "chose": "unified-qa-gate-classification-parity",
+        "decision": "ops-qa-gate-classification-parity-design",
+        "over": [
+          "prose-heuristic-preview-and-two-dot-diff"
+        ]
+      }
+    },
+    {
+      "quote": "Pass pre-computed branch touchedPaths from merge-queue-cli into settleMergedItemWithSelectiveQa and run read-only-guarded reconcileFalsePositivePendingQa so internal CLI plumbing and diverged branches never enter awaiting_qa",
+      "says": {
+        "area": "metrics",
+        "because": "Post-land settlement must classify only the files actually modified by the branch and automatically graduate legacy internal plumbing false positives without opening unnecessary writer sessions.",
+        "chose": "merge-queue-branch-scoped-qa-settlement",
+        "decision": "merge-queue-qa-settlement-parity-design",
+        "over": [
+          "post-land-two-dot-diff-settlement"
+        ]
+      }
+    },
+    {
+      "quote": "Verify QA gate classification parity with kernel proof/prove theorems, modular formal/SMT + TLA+ shards (invariant, negative BMC, liveness, refinement), property-based tests, and live docs",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "qa-gate-classification-parity",
+            "is": "supported"
+          },
+          {
+            "behavior": "qa-gate-parity-proofs-and-tests",
+            "is": "supported"
+          }
+        ],
+        "rule": "ops-qa-gate-classification-parity-invariant",
+        "statement": "Mission Control pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa settlement share one formally verified path classifier (keeping CLI plumbing, kernels, manifests, tests, and proofs internal), use contamination-free branch touchedPaths or 3-dot merge-base diffs, and pass formal/SMT, TLA+, and property tests."
+      }
+    },
+    {
+      "quote": "Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification onto one formally verified path kernel (classifyQaSurfaceFromPath, mergeQaSurfaces, selectQaDiffMode, selectQaPreviewPathSource) in ops-kernel.lion.json and ops-alignment.lion.json",
+      "says": {
+        "area": "metrics",
+        "behavior": "qa-gate-classification-parity",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Verify QA gate classification parity with kernel proof/prove theorems, modular formal/SMT + TLA+ shards (invariant, negative BMC, liveness, refinement), property-based tests, and live docs",
+      "says": {
+        "area": "metrics",
+        "behavior": "qa-gate-parity-proofs-and-tests",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Eliminates badge-vs-settlement divergence on Mission Control #queue and prevents internal CLI plumbing or diverged main UI commits from creating false-positive Awaiting Live Manual QA interruptions, with 0 LOC added to @lionlang/core.",
+  "context": "Pre-land #queue QA Gate badges and post-land merge-queue awaiting_qa settlement diverged in three structural ways: (1) classifyTaskQaSurfacePreview ignored inline [scope:write:...] tags and fell back to broad prose keywords ('mission control', 'dashboard', 'viewer'), (2) classifyQaSurfaceFromPath treated internal CLI backend plumbing (mcp-protocol, mcp-tools.json, s3-object-store, vector-ann-codec, arch-ops, ast-tools, *-kernel) as visual CLI UX and missed bare directory scope prefixes (packages/ui, packages/cli), and (3) classifyBranchQaSurface ran a two-dot baseSha..headSha diff while merge-queue-cli did not pass pre-computed branch touchedPaths, allowing unrelated UI commits on main to contaminate internal worker branches.",
+  "decision": "Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification onto one formally verified path kernel (classifyQaSurfaceFromPath, mergeQaSurfaces, selectQaDiffMode, selectQaPreviewPathSource) in ops-kernel.lion.json and ops-alignment.lion.json; Pass pre-computed branch touchedPaths from merge-queue-cli into settleMergedItemWithSelectiveQa and run read-only-guarded reconcileFalsePositivePendingQa so internal CLI plumbing and diverged branches never enter awaiting_qa; and Verify QA gate classification parity with kernel proof/prove theorems, modular formal/SMT + TLA+ shards (invariant, negative BMC, liveness, refinement), property-based tests, and live docs.",
+  "title": "Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification"
+}
