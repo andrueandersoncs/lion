@@ -1,0 +1,751 @@
+{
+  "module": "rex-federation-kernel",
+  "target": "packages/rex/src/federation-kernel.ts",
+  "tier": "compiled-module",
+  "description": "Formally verified multi-host Rex federation kernel: fail-closed --server <host> validation, bounded <=16 host registration, collision-free host-scoped session/block IDs, non-overlapping per-host cluster geometry, host filtering, and cluster bounding-box synthesis for <lion-rex-canvas>.",
+  "interfaces": {
+    "RexFederatedHostView": "{\n  readonly active: boolean;\n  readonly apiRevision: number | null;\n  readonly attentionCount: number;\n  readonly connected: boolean;\n  readonly error?: string;\n  readonly id: string;\n  readonly label: string;\n  readonly serverArg: string;\n  readonly sessionsCount: number;\n  readonly tier: \"tier1-documented\" | \"tier2-live\";\n  readonly tileCount: number;\n}",
+    "RexHostClusterBox": "{\n  readonly accentColor: string;\n  readonly active: boolean;\n  readonly attentionCount: number;\n  readonly connected: boolean;\n  readonly h: number;\n  readonly hostId: string;\n  readonly label: string;\n  readonly serverArg: string;\n  readonly tileCount: number;\n  readonly w: number;\n  readonly x: number;\n  readonly y: number;\n}",
+    "RexFederatedIdParts": "{\n  readonly hostId: string;\n  readonly rawId: string;\n}",
+    "RexClusterTileInput": "{\n  readonly h: number;\n  readonly host_id?: string;\n  readonly id: string;\n  readonly session_id: string;\n  readonly w: number;\n  readonly x: number;\n  readonly y: number;\n}",
+    "RexClusterAttentionInput": "{\n  readonly host_id?: string;\n  readonly session_id: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "REX_MAX_FEDERATED_HOSTS",
+      "doc": "Maximum number of concurrent federated Rex servers registered on one canvas.",
+      "export": true,
+      "type": "number",
+      "value": 16
+    },
+    {
+      "name": "REX_MAX_SERVER_TARGET_LEN",
+      "doc": "Maximum allowed character length for a --server <host> target specification.",
+      "export": true,
+      "type": "number",
+      "value": 256
+    },
+    {
+      "name": "REX_LOCAL_HOST_ID",
+      "doc": "Canonical host identifier for the local Rex server.",
+      "export": true,
+      "type": "string",
+      "value": "local"
+    },
+    {
+      "name": "REX_HOST_ID_DELIMITER",
+      "doc": "Delimiter separating hostId from raw Rex session/block IDs for remote federated hosts.",
+      "export": true,
+      "type": "string",
+      "value": "::"
+    },
+    {
+      "name": "REX_HOST_CLUSTER_PADDING",
+      "doc": "Visual padding in world pixels around each per-host cluster container.",
+      "export": true,
+      "type": "number",
+      "value": 28
+    },
+    {
+      "name": "REX_HOST_CLUSTER_HEADER_HEIGHT",
+      "doc": "Header height in world pixels reserved above each host cluster's tiles.",
+      "export": true,
+      "type": "number",
+      "value": 38
+    },
+    {
+      "name": "REX_HOST_CLUSTER_GAP_X",
+      "doc": "Guaranteed horizontal gap in world pixels between adjacent host cluster boxes.",
+      "export": true,
+      "type": "number",
+      "value": 72
+    },
+    {
+      "name": "REX_HOST_CLUSTER_STRIDE_X",
+      "doc": "Horizontal world-space stride between host cluster columns (2x340 + 36 + 2x28 + 72 = 844).",
+      "export": true,
+      "type": "number",
+      "value": 844
+    },
+    {
+      "name": "REX_HOST_TILE_WIDTH",
+      "doc": "Default tile width in world pixels for synced Rex terminal panes.",
+      "export": true,
+      "type": "number",
+      "value": 340
+    },
+    {
+      "name": "REX_HOST_TILE_HEIGHT",
+      "doc": "Default tile height in world pixels for synced Rex terminal panes.",
+      "export": true,
+      "type": "number",
+      "value": 220
+    },
+    {
+      "name": "REX_HOST_TILE_GAP",
+      "doc": "Gap in world pixels between tiles inside a per-host cluster grid.",
+      "export": true,
+      "type": "number",
+      "value": 36
+    }
+  ],
+  "functions": [
+    {
+      "name": "isValidRexServerTarget",
+      "doc": "Fail-closed validation for --server <host> targets: rejects empty/oversized strings, leading '-' CLI flag injection, whitespace, control characters, and shell metacharacters.",
+      "params": [["target", "string"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "trimmed", ["string/trim", "target"]],
+        ["define", "len", ["string/length", "trimmed"]],
+        [
+          "and",
+          ["value/equals?", "trimmed", "target"],
+          ["number/greaterThanOrEqualTo", "len", 1],
+          ["number/lessThanOrEqualTo", "len", 256],
+          ["not", ["string/startsWith", "trimmed", "-"]],
+          ["not", ["string/includes", "trimmed", " "]],
+          ["not", ["string/includes", "trimmed", "\t"]],
+          ["not", ["string/includes", "trimmed", "\n"]],
+          ["not", ["string/includes", "trimmed", "\r"]],
+          ["not", ["string/includes", "trimmed", ";"]],
+          ["not", ["string/includes", "trimmed", "|"]],
+          ["not", ["string/includes", "trimmed", "&"]],
+          ["not", ["string/includes", "trimmed", "`"]],
+          ["not", ["string/includes", "trimmed", "$"]],
+          ["not", ["string/includes", "trimmed", "("]],
+          ["not", ["string/includes", "trimmed", ")"]],
+          ["not", ["string/includes", "trimmed", "<"]],
+          ["not", ["string/includes", "trimmed", ">"]],
+          ["not", ["string/includes", "trimmed", "\""]],
+          ["not", ["string/includes", "trimmed", "'"]],
+          ["not", ["string/includes", "trimmed", "\\"]],
+          ["not", ["string/includes", "trimmed", "\u0000"]]
+        ]
+      ]
+    },
+    {
+      "name": "normalizeRexHostId",
+      "doc": "Normalizes a --server <host> argument into a canonical host identifier ('local' for local targets, or scheme-stripped lowercase identifier capped at 48 chars).",
+      "params": [["serverArg", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "raw", ["string/toLowerCase", ["string/trim", "serverArg"]]],
+        [
+          "cond",
+          [
+            [
+              "or",
+              ["value/equals?", "raw", ""],
+              ["value/equals?", "raw", "local"],
+              ["value/equals?", "raw", "localhost"],
+              ["value/equals?", "raw", "127.0.0.1"],
+              ["value/equals?", "raw", "::1"]
+            ],
+            "local"
+          ],
+          [
+            "else",
+            [
+              "begin",
+              [
+                "define",
+                "noScheme",
+                [
+                  "cond",
+                  [
+                    ["string/startsWith", "raw", "ssh://"],
+                    ["string/slice", "raw", 6, ["string/length", "raw"]]
+                  ],
+                  [
+                    ["string/startsWith", "raw", "unix://"],
+                    ["string/slice", "raw", 7, ["string/length", "raw"]]
+                  ],
+                  [
+                    ["string/startsWith", "raw", "tcp://"],
+                    ["string/slice", "raw", 6, ["string/length", "raw"]]
+                  ],
+                  [
+                    ["string/startsWith", "raw", "https://"],
+                    ["string/slice", "raw", 8, ["string/length", "raw"]]
+                  ],
+                  [
+                    ["string/startsWith", "raw", "http://"],
+                    ["string/slice", "raw", 7, ["string/length", "raw"]]
+                  ],
+                  ["else", "raw"]
+                ]
+              ],
+              ["define", "s1", ["string/replaceAll", "noScheme", "/", "-"]],
+              ["define", "s2", ["string/replaceAll", "s1", ":", "-"]],
+              ["define", "s3", ["string/replaceAll", "s2", "@", "-"]],
+              ["define", "s4", ["string/replaceAll", "s3", " ", "-"]],
+              [
+                "define",
+                "trimmedLead",
+                [
+                  "cond",
+                  [
+                    ["string/startsWith", "s4", "-"],
+                    ["string/slice", "s4", 1, ["string/length", "s4"]]
+                  ],
+                  ["else", "s4"]
+                ]
+              ],
+              [
+                "define",
+                "capped",
+                [
+                  "cond",
+                  [
+                    ["number/greaterThan", ["string/length", "trimmedLead"], 48],
+                    ["string/slice", "trimmedLead", 0, 48]
+                  ],
+                  ["else", "trimmedLead"]
+                ]
+              ],
+              [
+                "cond",
+                [["value/equals?", "capped", ""], "remote"],
+                ["else", "capped"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "makeFederatedId",
+      "doc": "Scopes a Rex session or block ID with its host identifier ('<hostId>::<rawId>' for remote hosts; unchanged for 'local' or already-scoped IDs).",
+      "params": [
+        ["hostId", "string"],
+        ["rawId", "string"]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "prefix", ["string/concat", "hostId", "::"]],
+        [
+          "cond",
+          [
+            [
+              "or",
+              ["value/equals?", "rawId", ""],
+              ["value/equals?", "hostId", ""],
+              ["value/equals?", "hostId", "local"]
+            ],
+            "rawId"
+          ],
+          [["string/startsWith", "rawId", "prefix"], "rawId"],
+          ["else", ["string/concat", "prefix", "rawId"]]
+        ]
+      ]
+    },
+    {
+      "name": "splitFederatedId",
+      "doc": "Splits a federated session or block ID into { hostId, rawId } ('local' when unprefixed).",
+      "params": [["scopedId", "string"]],
+      "returns": "RexFederatedIdParts",
+      "body": [
+        "begin",
+        ["define", "idx", ["string/indexOf", "scopedId", "::"]],
+        [
+          "cond",
+          [
+            ["number/greaterThan", "idx", 0],
+            {
+              "hostId": ["string/slice", "scopedId", 0, "idx"],
+              "rawId": [
+                "string/slice",
+                "scopedId",
+                ["number/add", "idx", 2],
+                ["string/length", "scopedId"]
+              ]
+            }
+          ],
+          [
+            "else",
+            {
+              "hostId": "local",
+              "rawId": "scopedId"
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "canRegisterFederatedHost",
+      "doc": "Returns true iff a host may be registered (either already registered for idempotent refresh or strictly below the 16-host federation ceiling).",
+      "params": [
+        ["currentCount", "number"],
+        ["alreadyRegistered", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        "alreadyRegistered",
+        [
+          "and",
+          ["number/greaterThanOrEqualTo", "currentCount", 0],
+          ["number/lessThan", "currentCount", 16]
+        ]
+      ]
+    },
+    {
+      "name": "hostClusterOriginX",
+      "doc": "Computes deterministic, horizontally disjoint world X coordinates for tile placement inside hostIndex's 2-column cluster.",
+      "params": [
+        ["hostIndex", "number"],
+        ["tileIndex", "number"],
+        ["tileWidth", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "col", ["number/remainder", "tileIndex", 2]],
+        [
+          "number/add",
+          48,
+          [
+            "number/add",
+            ["number/multiply", "hostIndex", 844],
+            ["number/multiply", "col", ["number/add", "tileWidth", 36]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "hostClusterOriginY",
+      "doc": "Computes deterministic world Y coordinates for tile placement inside a host cluster's 2-column grid.",
+      "params": [
+        ["tileIndex", "number"],
+        ["tileHeight", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "row", ["number/floor", ["number/divide", "tileIndex", 2]]],
+        [
+          "number/add",
+          96,
+          ["number/multiply", "row", ["number/add", "tileHeight", 36]]
+        ]
+      ]
+    },
+    {
+      "name": "formatServerCliFlag",
+      "doc": "Formats the verified Rex CLI global --server flag pair for a host target (empty array for local host).",
+      "params": [["serverArg", "string"]],
+      "returns": "readonly string[]",
+      "body": [
+        "begin",
+        ["define", "norm", ["normalizeRexHostId", "serverArg"]],
+        [
+          "cond",
+          [["value/equals?", "norm", "local"], ["array/make"]],
+          ["else", ["array/make", "--server", ["string/trim", "serverArg"]]]
+        ]
+      ]
+    },
+    {
+      "name": "pickHostAccentColor",
+      "doc": "Maps a host identifier to a deterministic high-contrast accent color for per-host cluster frames and badges.",
+      "params": [["hostId", "string"]],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["value/equals?", "hostId", "local"], "#38bdf8"],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "bucket", ["number/remainder", ["string/length", "hostId"], 5]],
+            [
+              "cond",
+              [["=", "bucket", 0], "#34d399"],
+              [["=", "bucket", 1], "#a78bfa"],
+              [["=", "bucket", 2], "#fbbf24"],
+              [["=", "bucket", 3], "#f472b6"],
+              ["else", "#2dd4bf"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "resolveTileHostId",
+      "doc": "Resolves the canonical hostId for a canvas tile using its explicit host_id or federated session_id prefix.",
+      "params": [
+        [
+          "tile",
+          "{ readonly host_id?: string; readonly session_id: string }"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          [
+            "and",
+            ["=", ["typeof", [".", "tile", "host_id"]], ["quote", "string"]],
+            ["number/greaterThan", [".", ["as", [".", "tile", "host_id"], "string"], "length"], 0]
+          ],
+          ["as", [".", "tile", "host_id"], "string"]
+        ],
+        [
+          "else",
+          [".", ["splitFederatedId", [".", "tile", "session_id"]], "hostId"]
+        ]
+      ]
+    },
+    {
+      "name": "parseServerFlagList",
+      "doc": "Parses a comma-separated --server target list into deduplicated, validated server targets.",
+      "params": [["rawServer", "string | undefined"]],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", ["=", ["typeof", "rawServer"], ["quote", "string"]]],
+            ["=", [".", [".call", "rawServer", "trim"], "length"], 0]
+          ],
+          ["return", ["array/make"]]
+        ],
+        ["define", "out", ["as", ["array/make"], "string[]"]],
+        ["define", "seen", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "part",
+          [".call", "rawServer", "split", ["quote", ","]],
+          [
+            "begin",
+            ["define", "trimmed", [".call", "part", "trim"]],
+            [
+              "if",
+              [
+                "and",
+                ["isValidRexServerTarget", "trimmed"],
+                ["not", [".call", "seen", "has", "trimmed"]]
+              ],
+              [
+                "begin",
+                [".call", "seen", "add", "trimmed"],
+                [".call", "out", "push", "trimmed"]
+              ]
+            ]
+          ]
+        ],
+        "out"
+      ]
+    },
+    {
+      "name": "filterTilesByHost",
+      "doc": "Filters canvas tiles by hostFilter ('all' or empty string returns every federated host's tiles).",
+      "params": [
+        ["tiles", "readonly RexClusterTileInput[]"],
+        ["hostFilter", "string"]
+      ],
+      "returns": "readonly RexClusterTileInput[]",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            ["=", "hostFilter", ["quote", ""]],
+            ["=", "hostFilter", ["quote", "all"]]
+          ],
+          "tiles"
+        ],
+        [
+          "else",
+          [
+            ".call",
+            "tiles",
+            "filter",
+            [
+              "lambda",
+              [["t", ""]],
+              ["=", ["resolveTileHostId", "t"], "hostFilter"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildSingleHostClusterBox",
+      "export": false,
+      "doc": "Builds a padded cluster bounding box for one host from its tiles (or a deterministic placeholder when empty).",
+      "params": [
+        ["host", "RexFederatedHostView"],
+        ["hostIdx", "number"],
+        ["hostTiles", "readonly RexClusterTileInput[]"],
+        ["attnCount", "number"]
+      ],
+      "returns": "RexHostClusterBox",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "hid", [".", "host", "id"]],
+        [
+          "if",
+          ["=", [".", "hostTiles", "length"], 0],
+          [
+            "return",
+            {
+              "accentColor": ["pickHostAccentColor", "hid"],
+              "active": [".", "host", "active"],
+              "attentionCount": "attnCount",
+              "connected": [".", "host", "connected"],
+              "h": 220,
+              "hostId": "hid",
+              "label": [".", "host", "label"],
+              "serverArg": [".", "host", "serverArg"],
+              "tileCount": 0,
+              "w": 396,
+              "x": ["number/subtract", ["hostClusterOriginX", "hostIdx", 0, 340], 28],
+              "y": ["number/subtract", 96, 66]
+            }
+          ]
+        ],
+        ["define", "first", ["as", ["index", "hostTiles", 0], "RexClusterTileInput"]],
+        ["let", "minX", [".", "first", "x"]],
+        ["let", "minY", [".", "first", "y"]],
+        ["let", "maxX", ["number/add", [".", "first", "x"], [".", "first", "w"]]],
+        ["let", "maxY", ["number/add", [".", "first", "y"], [".", "first", "h"]]],
+        [
+          "for-of",
+          "t",
+          "hostTiles",
+          [
+            "begin",
+            ["if", ["number/lessThan", [".", "t", "x"], "minX"], ["set!", "minX", [".", "t", "x"]]],
+            ["if", ["number/lessThan", [".", "t", "y"], "minY"], ["set!", "minY", [".", "t", "y"]]],
+            ["define", "rx", ["number/add", [".", "t", "x"], [".", "t", "w"]]],
+            ["define", "ry", ["number/add", [".", "t", "y"], [".", "t", "h"]]],
+            ["if", ["number/greaterThan", "rx", "maxX"], ["set!", "maxX", "rx"]],
+            ["if", ["number/greaterThan", "ry", "maxY"], ["set!", "maxY", "ry"]]
+          ]
+        ],
+        {
+          "accentColor": ["pickHostAccentColor", "hid"],
+          "active": [".", "host", "active"],
+          "attentionCount": "attnCount",
+          "connected": [".", "host", "connected"],
+          "h": ["number/add", ["number/subtract", "maxY", "minY"], 94],
+          "hostId": "hid",
+          "label": [".", "host", "label"],
+          "serverArg": [".", "host", "serverArg"],
+          "tileCount": [".", "hostTiles", "length"],
+          "w": ["number/add", ["number/subtract", "maxX", "minX"], 56],
+          "x": ["number/subtract", "minX", 28],
+          "y": ["number/subtract", "minY", 66]
+        }
+      ]
+    },
+    {
+      "name": "computeHostClusterBoxes",
+      "doc": "Computes per-host visual cluster bounding boxes from registered hosts, canvas tiles, and shared Datalog attention_needed entries.",
+      "params": [
+        ["hosts", "readonly RexFederatedHostView[]"],
+        ["tiles", "readonly RexClusterTileInput[]"],
+        ["attentionItems", "readonly RexClusterAttentionInput[]"]
+      ],
+      "returns": "readonly RexHostClusterBox[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "attentionByHost", ["new", "Map<string, number>"]],
+        [
+          "for-of",
+          "item",
+          "attentionItems",
+          [
+            "begin",
+            ["define", "hid", ["resolveTileHostId", "item"]],
+            [
+              ".call",
+              "attentionByHost",
+              "set",
+              "hid",
+              ["number/add", ["??", [".call", "attentionByHost", "get", "hid"], 0], 1]
+            ]
+          ]
+        ],
+        ["define", "tilesByHost", ["new", "Map<string, RexClusterTileInput[]>"]],
+        [
+          "for-of",
+          "tile",
+          "tiles",
+          [
+            "begin",
+            ["define", "hid", ["resolveTileHostId", "tile"]],
+            ["define", "bucket", [".call", "tilesByHost", "get", "hid"]],
+            [
+              "if",
+              "bucket",
+              [".call", "bucket", "push", "tile"],
+              [".call", "tilesByHost", "set", "hid", ["array/make", "tile"]]
+            ]
+          ]
+        ],
+        ["define", "orderedHosts", ["as", ["array/make"], "RexFederatedHostView[]"]],
+        ["define", "seenIds", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "h",
+          "hosts",
+          [
+            "begin",
+            [".call", "seenIds", "add", [".", "h", "id"]],
+            [".call", "orderedHosts", "push", "h"]
+          ]
+        ],
+        [
+          "for-of",
+          "hid",
+          [".call", "tilesByHost", "keys"],
+          [
+            "if",
+            ["not", [".call", "seenIds", "has", "hid"]],
+            [
+              "begin",
+              [".call", "seenIds", "add", "hid"],
+              [
+                ".call",
+                "orderedHosts",
+                "push",
+                {
+                  "active": ["=", "hid", ["quote", "local"]],
+                  "apiRevision": null,
+                  "attentionCount": ["??", [".call", "attentionByHost", "get", "hid"], 0],
+                  "connected": false,
+                  "id": "hid",
+                  "label": "hid",
+                  "serverArg": ["cond", [["=", "hid", ["quote", "local"]], ["quote", "local"]], ["else", "hid"]],
+                  "sessionsCount": 0,
+                  "tier": ["quote", "tier1-documented"],
+                  "tileCount": 0
+                }
+              ]
+            ]
+          ]
+        ],
+        ["define", "boxes", ["as", ["array/make"], "RexHostClusterBox[]"]],
+        ["let", "hostIdx", 0],
+        [
+          "for-of",
+          "host",
+          "orderedHosts",
+          [
+            "begin",
+            ["define", "hid", [".", "host", "id"]],
+            ["define", "hostTiles", ["??", [".call", "tilesByHost", "get", "hid"], ["array/make"]]],
+            ["define", "attnCount", ["??", [".call", "attentionByHost", "get", "hid"], [".", "host", "attentionCount"]]],
+            [".call", "boxes", "push", ["buildSingleHostClusterBox", "host", "hostIdx", "hostTiles", "attnCount"]],
+            ["set!", "hostIdx", ["number/add", "hostIdx", 1]]
+          ]
+        ],
+        "boxes"
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "isValidRexServerTarget rejects CLI flag injection, shell metacharacters, whitespace, and empty strings while accepting valid host specs",
+      "goal": [
+        "and",
+        ["=", ["isValidRexServerTarget", "local"], true],
+        ["=", ["isValidRexServerTarget", "prod-eu-1"], true],
+        ["=", ["isValidRexServerTarget", "ssh://ops@gpu-box.internal:22"], true],
+        ["=", ["isValidRexServerTarget", "unix:///tmp/remote-rex.sock"], true],
+        ["=", ["isValidRexServerTarget", ""], false],
+        ["=", ["isValidRexServerTarget", "--autostart=true"], false],
+        ["=", ["isValidRexServerTarget", "-S"], false],
+        ["=", ["isValidRexServerTarget", "prod;rm -rf /"], false],
+        ["=", ["isValidRexServerTarget", "prod|cat"], false],
+        ["=", ["isValidRexServerTarget", "prod$(id)"], false],
+        ["=", ["isValidRexServerTarget", "prod box"], false],
+        ["=", ["isValidRexServerTarget", "prod\nbox"], false]
+      ]
+    },
+    {
+      "name": "normalizeRexHostId maps local aliases to local and normalizes remote scheme URIs deterministically",
+      "goal": [
+        "and",
+        ["=", ["normalizeRexHostId", ""], "local"],
+        ["=", ["normalizeRexHostId", "local"], "local"],
+        ["=", ["normalizeRexHostId", "localhost"], "local"],
+        ["=", ["normalizeRexHostId", "127.0.0.1"], "local"],
+        ["=", ["normalizeRexHostId", "::1"], "local"],
+        ["=", ["normalizeRexHostId", "prod-eu-1"], "prod-eu-1"],
+        ["=", ["normalizeRexHostId", "ssh://prod-eu-1"], "prod-eu-1"],
+        ["=", ["normalizeRexHostId", "SSH://GPU-Box"], "gpu-box"]
+      ]
+    },
+    {
+      "name": "makeFederatedId and splitFederatedId preserve local IDs and round-trip remote IDs without cross-host collisions",
+      "goal": [
+        "and",
+        ["=", ["makeFederatedId", "local", "block:1"], "block:1"],
+        ["=", ["makeFederatedId", "prod-eu-1", "block:1"], "prod-eu-1::block:1"],
+        ["=", ["makeFederatedId", "prod-eu-1", "prod-eu-1::block:1"], "prod-eu-1::block:1"],
+        ["=", ["object/get", ["splitFederatedId", "block:1"], "hostId"], "local"],
+        ["=", ["object/get", ["splitFederatedId", "block:1"], "rawId"], "block:1"],
+        ["=", ["object/get", ["splitFederatedId", "prod-eu-1::block:1"], "hostId"], "prod-eu-1"],
+        ["=", ["object/get", ["splitFederatedId", "prod-eu-1::block:1"], "rawId"], "block:1"],
+        ["not", ["=", ["makeFederatedId", "local", "b1"], ["makeFederatedId", "prod-eu-1", "b1"]]],
+        ["not", ["=", ["makeFederatedId", "gpu-1", "b1"], ["makeFederatedId", "prod-eu-1", "b1"]]]
+      ]
+    },
+    {
+      "name": "canRegisterFederatedHost enforces the <=16 host ceiling while allowing idempotent updates",
+      "goal": [
+        "and",
+        ["=", ["canRegisterFederatedHost", 0, false], true],
+        ["=", ["canRegisterFederatedHost", 15, false], true],
+        ["=", ["canRegisterFederatedHost", 16, false], false],
+        ["=", ["canRegisterFederatedHost", 16, true], true],
+        ["=", ["canRegisterFederatedHost", -1, false], false]
+      ]
+    },
+    {
+      "name": "hostClusterOriginX guarantees strict horizontal non-overlap with >=72px gap between adjacent host clusters",
+      "goal": [
+        "and",
+        [
+          "number/lessThanOrEqualTo",
+          ["number/add", ["number/add", ["hostClusterOriginX", 0, 1, 340], 340], 28],
+          ["number/subtract", ["number/subtract", ["hostClusterOriginX", 1, 0, 340], 28], 72]
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          ["number/add", ["number/add", ["hostClusterOriginX", 1, 1, 340], 340], 28],
+          ["number/subtract", ["number/subtract", ["hostClusterOriginX", 2, 0, 340], 28], 72]
+        ],
+        ["=", ["hostClusterOriginY", 0, 220], 96],
+        ["=", ["hostClusterOriginY", 1, 220], 96],
+        ["=", ["hostClusterOriginY", 2, 220], 352]
+      ]
+    },
+    {
+      "name": "formatServerCliFlag omits --server for local targets and emits verified --server pair for remote hosts",
+      "goal": [
+        "and",
+        ["=", ["array/length", ["formatServerCliFlag", "local"]], 0],
+        ["=", ["array/length", ["formatServerCliFlag", "localhost"]], 0],
+        ["=", ["array/length", ["formatServerCliFlag", "prod-eu-1"]], 2],
+        ["=", ["array/at", ["formatServerCliFlag", "prod-eu-1"], 0], "--server"],
+        ["=", ["array/at", ["formatServerCliFlag", "prod-eu-1"], 1], "prod-eu-1"],
+        ["=", ["pickHostAccentColor", "local"], "#38bdf8"]
+      ]
+    }
+  ]
+}

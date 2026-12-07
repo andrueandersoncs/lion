@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 654 questions have been decided, 407 records explain them, and of what the records assert, 2093 hold when Lion is run, 0 are broken, 829 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 654 questions have been decided, 407 records explain them, and of what the records assert, 2092 hold when Lion is run, 0 are broken, 829 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -659,7 +659,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`ops-eval-window-and-m-friction-design`](#ops-eval-window-and-m-friction-design) | `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination` | [Require rolling-window or multi-failure proc-eval drops and eliminate top M-task bounce causes](#ops-eval-window-and-m-friction) |
 | 2026-12-06 | [`rex-wave5-binary-pty-streaming-design`](#rex-wave5-binary-pty-streaming-design) | `spec-extracted-binary-pty-streaming-over-rex-data-v1` | [Wave 5: real-time binary PTY streaming (data.connect / rex.data.terminal.v1) for <lion-rex-canvas>](#rex-wave5-binary-pty-streaming) |
 | 2026-12-06 | [`typed-hole-live-incomplete-eval-design`](#typed-hole-live-incomplete-eval-design) | `opt-in-repl-typed-hole-membranes` | [Opt-in typed hole membranes for live incomplete evaluation in @lionlang/repl](#typed-hole-live-incomplete-eval) |
-| 2026-12-06 | [`csv-sniffer-and-rejects-relation-ingest-design`](#csv-sniffer-and-rejects-relation-ingest-design) | `cli-csv-sniffer-rejects-and-unicode-span-caret` | [Multi-phase CSV/TSV sniffer, queryable ingest_reject relation, and Unicode span-caret diagnostics in @lionlang/cli](#csv-sniffer-and-rejects-relation-ingest) |
+| 2026-12-06 | [`rex-wave5-multi-host-federation-design`](#rex-wave5-multi-host-federation-design) | `spec-extracted-multi-host-federation-with-shared-datalog-attention-needed` | [Wave 5: multi-host Rex canvas federation with live --server <host> switching and per-host clustering](#rex-wave5-multi-host-federation) |
 
 <a id="program-representation"></a>
 
@@ -16858,36 +16858,36 @@ Recorded 2026-12-06 in `history/notes/typed-hole-live-incomplete-eval.json`.
 - Holds when Lion is run: `typed-hole-repl-wiring` is `supported`. "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models."
 - Holds when Lion is run: `typed-hole-formal-and-tla-models` is `supported`. "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models."
 
-<a id="csv-sniffer-and-rejects-relation-ingest-design"></a>
+<a id="rex-wave5-multi-host-federation-design"></a>
 
-## csv-sniffer-and-rejects-relation-ingest-design
+## rex-wave5-multi-host-federation-design
 
-Now: `cli-csv-sniffer-rejects-and-unicode-span-caret`.
+Now: `spec-extracted-multi-host-federation-with-shared-datalog-attention-needed`.
 
-- 2026-12-06 `csv-sniffer-and-rejects-relation-ingest-design`: `cli-csv-sniffer-rejects-and-unicode-span-caret` over `core-engine-csv-sniffer-bloat`, `abort-or-silent-drop-csv-ingest`: "Implement multi-phase CSV/TSV dialect, header, and schema sniffing with DuckDB MatchAndReplace mismatch checks, non-aborting queryable ingest_reject rows, and Unicode grapheme-width source-span caret diagnostics strictly inside @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests." (`csv-sniffer-and-rejects-relation-ingest.json`)
+- 2026-12-06 `rex-wave5-multi-host-federation-design`: `spec-extracted-multi-host-federation-with-shared-datalog-attention-needed` over `separate-per-host-bridges-and-tabs`, `unprefixed-shared-ids-with-collision-risk`, `server-side-lua-host-state`: "Wave 5 extracts a verified federation-kernel spec in specs/rex/federation-kernel.lion.json" (`rex-wave5-multi-host-federation.json`)
 
-<a id="csv-sniffer-and-rejects-relation-ingest"></a>
+<a id="rex-wave5-multi-host-federation"></a>
 
-### Multi-phase CSV/TSV sniffer, queryable ingest_reject relation, and Unicode span-caret diagnostics in @lionlang/cli
+### Wave 5: multi-host Rex canvas federation with live --server <host> switching and per-host clustering
 
-Recorded 2026-12-06 in `history/notes/csv-sniffer-and-rejects-relation-ingest.json`.
+Recorded 2026-12-06 in `history/notes/rex-wave5-multi-host-federation.json`.
 
-**Context.** lion ingest previously only parsed json and jsonl sources and lacked a queryable ingest_reject relation for malformed row inspection, while CLI JSON parse and analysis errors lacked DuckDB-style Unicode grapheme-width source-span caret diagnostics. Research run duckdb ranked csv-sniffer-and-rejects-relation-ingest as a Stage-1 outer-package adoption gated by dk-c-csv-sniffer-misinference-and-dirty-input.
+**Context.** Prior Rex waves connected <lion-rex-canvas> to a single local Rex server, ignored --server <host> in `lion rex bridge`, lacked per-host visual clustering, and derived attention_queue without joining rex_session host provenance. Operators supervising agents across local laptops and remote build/GPU hosts need live --server <host> host-switching and per-host clustering inside one shared Datalog attention_needed canvas.
 
-**Decision.** Implement multi-phase CSV/TSV dialect, header, and schema sniffing with DuckDB MatchAndReplace mismatch checks, non-aborting queryable ingest_reject rows, and Unicode grapheme-width source-span caret diagnostics strictly inside @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests. Specifically, add specs/cli/csv-sniffer-kernel.lion.json, specs/cli/csv-sniffer.lion.json, and specs/cli/span-caret.lion.json, integrate them into specs/cli/ingest.lion.json, packages/cli/src/ingest-rules.json, specs/cli/index.lion.json, and specs/cli/runtime-commands.lion.json.
+**Decision.** Wave 5 extracts a verified federation-kernel spec in specs/rex/federation-kernel.lion.json and extends packages/rex/src/conductor.json with rex_host and derived attention_needed Datalog rules, upgrades bridge, events, canvas-controller, <lion-rex-canvas>, and @lionlang/repl with live --server <host> host-switching and per-host visual clustering, enforcing fail-closed --server target validation, <=16 bounded host registration, collision-free host-scoped session/block IDs, non-overlapping per-host cluster coordinates, mental-model-honest live host-switching over loopback-guarded /rex/host routes, and one shared Datalog attention_needed relation across local and remote Rex servers, and verifies the protocol with packages/rex/federation-tla.lion.json, property-based tests, updated CLI docs, and a live website blog post.
 
-**Consequences.** Extends lion ingest in @lionlang/cli to sniff and parse CSV/TSV files without aborting, records every malformed or schema-violating row as queryable ingest_reject facts alongside ingest_finding completeness facts, formats Unicode grapheme-width source-span caret diagnostics for CLI JSON parse, analysis, and CSV errors, and flips both DuckDB capability probes (cap-dk-csv-sniffer-rejects-ingest and cap-dk-span-caret-diagnostics) to true with 0 @lionlang/core LOC delta.
+**Consequences.** Unifies local and remote Rex servers onto one Datalog attention_needed infinite canvas with live --server <host> host-switching, deterministic non-overlapping per-host cluster frames, collision-free host-scoped routing for writes/focus/VT/PTY streams, 0 new npm dependencies, 0 @lionlang/core changes, and kernel-verified Lion formal & TLA+ proofs.
 
 **Alternatives considered.**
 
-- Add CSV/TSV sniffing or caret formatting directly inside @lionlang/core. Violates the DuckDB research caveat gate (dk-c-csv-sniffer-misinference-and-dirty-input) requiring 0 @lionlang/core LOC delta and keeping heuristic file-format sniffing strictly inside @lionlang/cli.
-- Silently drop malformed CSV/TSV rows or abort the entire lion ingest run on the first bad row. Breaks non-aborting declarative ingestion completeness and hides data loss; routing every rejected row into queryable ingest_reject facts alongside ingest_finding ensures zero silent drops.
+- Run one separate Rex bridge and separate <lion-rex-canvas> tab per remote host. Fragments the operator's mental model across tabs, breaks unified Datalog attention_needed prioritization across local and remote hosts, and prevents cross-host counterfactual assuming simulations.
+- Store remote sessions with unprefixed session_id / block_id in a shared conductor. Causes silent key collisions whenever two Rex servers emit overlapping session or block IDs (for example default/s1 or block-1), corrupting unsafe_rex_write ownership checks and attention_needed provenance.
+- Pass unvalidated --server strings directly to child_process / rex CLI or keep host state in server-side Lua. Allows CLI option injection (leading `-`) or shell metacharacters and breaks Lion's single-source-of-truth JournaledDatabase provenance and loopback HTTP hardening.
 
 **What it asserts, checked.**
 
-- Stated, not checked by running Lion: decided `csv-sniffer-and-rejects-relation-ingest-design`: `cli-csv-sniffer-rejects-and-unicode-span-caret`. "Implement multi-phase CSV/TSV dialect, header, and schema sniffing with DuckDB MatchAndReplace mismatch checks, non-aborting queryable ingest_reject rows, and Unicode grapheme-width source-span caret diagnostics strictly inside @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
-- Holds when Lion is run: rule `csv-sniffer-and-rejects-relation-ingest-invariant` holds. "Implement multi-phase CSV/TSV dialect, header, and schema sniffing with DuckDB MatchAndReplace mismatch checks, non-aborting queryable ingest_reject rows, and Unicode grapheme-width source-span caret diagnostics strictly inside @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
-- Holds when Lion is run: `csv-sniffer-multi-phase-and-rejects-relation-supported` is `supported`. "Implement multi-phase CSV/TSV dialect, header, and schema sniffing with DuckDB MatchAndReplace mismatch checks, non-aborting queryable ingest_reject rows, and Unicode grapheme-width source-span caret diagnostics strictly inside @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
-- Holds when Lion is run: `span-caret-unicode-diagnostics-supported` is `supported`. "Implement multi-phase CSV/TSV dialect, header, and schema sniffing with DuckDB MatchAndReplace mismatch checks, non-aborting queryable ingest_reject rows, and Unicode grapheme-width source-span caret diagnostics strictly inside @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
-- Holds when Lion is run: `csv-sniffer-formal-and-tla-verified` is `supported`. "Implement multi-phase CSV/TSV dialect, header, and schema sniffing with DuckDB MatchAndReplace mismatch checks, non-aborting queryable ingest_reject rows, and Unicode grapheme-width source-span caret diagnostics strictly inside @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
-- Holds when Lion is run: `csv-sniffer-caveat-gates-honored` is `supported`. "Implement multi-phase CSV/TSV dialect, header, and schema sniffing with DuckDB MatchAndReplace mismatch checks, non-aborting queryable ingest_reject rows, and Unicode grapheme-width source-span caret diagnostics strictly inside @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+- Stated, not checked by running Lion: decided `rex-wave5-multi-host-federation-design`: `spec-extracted-multi-host-federation-with-shared-datalog-attention-needed`. "Wave 5 extracts a verified federation-kernel spec in specs/rex/federation-kernel.lion.json"
+- Holds when Lion is run: rule `rex-wave5-multi-host-federation-invariant` holds. "enforcing fail-closed --server target validation, <=16 bounded host registration, collision-free host-scoped session/block IDs, non-overlapping per-host cluster coordinates, mental-model-honest live host-switching over loopback-guarded /rex/host routes, and one shared Datalog attention_needed relation across local and remote Rex servers"
+- Holds when Lion is run: `rex-wave5-federation-kernel-and-datalog-attention-needed` is `supported`. "Wave 5 extracts a verified federation-kernel spec in specs/rex/federation-kernel.lion.json and extends packages/rex/src/conductor.json with rex_host and derived attention_needed Datalog rules"
+- Holds when Lion is run: `rex-wave5-bridge-live-server-switching-and-canvas-clustering` is `supported`. "upgrades bridge, events, canvas-controller, <lion-rex-canvas>, and @lionlang/repl with live --server <host> host-switching and per-host visual clustering"
+- Holds when Lion is run: `rex-wave5-federation-tla-proofs-tests-and-blog` is `supported`. "verifies the protocol with packages/rex/federation-tla.lion.json, property-based tests, updated CLI docs, and a live website blog post"

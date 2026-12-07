@@ -6,10 +6,38 @@ import {
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import conductorProgram from "./conductor.json" with { type: "json" };
+import {
+  applyRexEventToBlock,
+  buildCanvasStateQueryForm,
+  buildGetAttentionQueryForm,
+  buildGetBlockQueryForm,
+  buildGetHostsQueryForm,
+  buildProposedWriteFactForm,
+  buildProposeWriteQueryForm,
+  buildRecordCallbackForm,
+  buildSimulateApprovalForm,
+  buildUpsertBlockForm,
+  buildUpsertCanvasEdgeForm,
+  buildUpsertCanvasTileForm,
+  buildUpsertHostForm,
+  buildUpsertSessionForm,
+  buildUpsertWindowForm,
+} from "./conductor-forms.ts";
 import type { RexEventRecord } from "./events.ts";
+import { makeFederatedId } from "./federation-kernel.ts";
 import { isSafeRexWriteTarget } from "./protocol-kernel.ts";
 
 export const REX_CONDUCTOR_PROGRAM: unknown = conductorProgram;
+
+export interface RexHostFact {
+  readonly active: boolean;
+  readonly api_revision: number;
+  readonly connected: boolean;
+  readonly id: string;
+  readonly label: string;
+  readonly server_arg: string;
+  readonly tier: "tier1-documented" | "tier2-live";
+}
 
 export interface RexSessionFact {
   readonly host: string;
@@ -65,6 +93,10 @@ export interface RexAttentionItem {
   readonly session_id: string;
 }
 
+export interface RexFederatedAttentionItem extends RexAttentionItem {
+  readonly host_id: string;
+}
+
 export interface RexWriteDecision {
   readonly allowed: boolean;
   readonly blockId: string;
@@ -75,9 +107,11 @@ export interface RexWriteDecision {
 }
 
 export interface RexWorkspaceSnapshot {
+  readonly attentionNeeded: readonly RexFederatedAttentionItem[];
   readonly attentionQueue: readonly RexAttentionItem[];
   readonly blocks: readonly RexBlockFact[];
   readonly edges: readonly RexCanvasEdgeFact[];
+  readonly hosts: readonly RexHostFact[];
   readonly revision: number;
   readonly sessions: readonly RexSessionFact[];
   readonly tiles: readonly RexCanvasTileFact[];
@@ -114,75 +148,44 @@ export class RexWorkspaceConductor {
     return Effect.runPromise(this.journal.read(program));
   }
 
+  async upsertHost(h: RexHostFact): Promise<void> {
+    await this.evalForm(buildUpsertHostForm(h));
+  }
+
+  async getHosts(): Promise<readonly RexHostFact[]> {
+    return (await this.queryReadOnly(
+      buildGetHostsQueryForm()
+    )) as readonly RexHostFact[];
+  }
+
+  async setActiveHost(hostId: string): Promise<void> {
+    const hosts = await this.getHosts();
+    for (const h of hosts) {
+      const nextActive = h.id === hostId;
+      if (h.active !== nextActive) {
+        await this.upsertHost({ ...h, active: nextActive });
+      }
+    }
+  }
+
   async upsertSession(s: RexSessionFact): Promise<void> {
-    await this.evalForm([
-      "fact",
-      ["rex_session", ["quote", s.id], ["quote", s.label], ["quote", s.host]],
-    ]);
+    await this.evalForm(buildUpsertSessionForm(s));
   }
 
   async upsertWindow(w: RexWindowFact): Promise<void> {
-    await this.evalForm([
-      "fact",
-      [
-        "rex_window",
-        ["quote", w.id],
-        ["quote", w.session_id],
-        ["quote", w.label],
-        w.active,
-      ],
-    ]);
+    await this.evalForm(buildUpsertWindowForm(w));
   }
 
   async upsertBlock(b: RexBlockFact): Promise<void> {
-    await this.evalForm([
-      "fact",
-      [
-        "rex_block",
-        ["quote", b.id],
-        ["quote", b.session_id],
-        ["quote", b.window_id],
-        ["quote", b.label],
-        ["quote", b.owner],
-        ["quote", b.process],
-        ["quote", b.pwd],
-        ["quote", b.status],
-        ["quote", b.kind],
-        ["quote", b.msg],
-      ],
-    ]);
+    await this.evalForm(buildUpsertBlockForm(b));
   }
 
   async upsertCanvasTile(t: RexCanvasTileFact): Promise<void> {
-    await this.evalForm([
-      "fact",
-      [
-        "rex_canvas_tile",
-        ["quote", t.id],
-        ["quote", t.tile_kind],
-        ["quote", t.session_id],
-        ["quote", t.block_id],
-        Math.round(t.x),
-        Math.round(t.y),
-        Math.max(180, Math.round(t.w)),
-        Math.max(120, Math.round(t.h)),
-        ["quote", t.group_id],
-        ["quote", t.title],
-      ],
-    ]);
+    await this.evalForm(buildUpsertCanvasTileForm(t));
   }
 
   async upsertCanvasEdge(e: RexCanvasEdgeFact): Promise<void> {
-    await this.evalForm([
-      "fact",
-      [
-        "rex_canvas_edge",
-        ["quote", e.id],
-        ["quote", e.from_tile],
-        ["quote", e.to_tile],
-        ["quote", e.label],
-      ],
-    ]);
+    await this.evalForm(buildUpsertCanvasEdgeForm(e));
   }
 
   async recordCallback(input: {
@@ -192,76 +195,38 @@ export class RexWorkspaceConductor {
     readonly source: string;
   }): Promise<number> {
     const seq = this.#callbackSeq++;
-    await this.evalForm([
-      "fact",
-      [
-        "rex_callback_event",
+    await this.evalForm(
+      buildRecordCallbackForm(
         seq,
-        ["quote", input.blockId],
-        ["quote", input.sessionId],
-        ["quote", input.source],
-        ["quote", JSON.stringify(input.payload)],
-      ],
-    ]);
+        input.blockId,
+        input.sessionId,
+        input.source,
+        JSON.stringify(input.payload)
+      )
+    );
     return seq;
   }
 
-  async ingestRexEvent(event: RexEventRecord): Promise<void> {
+  async ingestRexEvent(event: RexEventRecord, hostId = "local"): Promise<void> {
     if (!event.block_id) {
       return;
     }
-    const existing = await this.getBlock(event.block_id);
+    const existing = await this.getBlock(
+      makeFederatedId(hostId, event.block_id)
+    );
     if (!existing) {
       return;
     }
-    if (event.type === "terminal.program_status_changed") {
-      await this.upsertBlock({
-        ...existing,
-        kind: String(event.payload.kind ?? "none"),
-        msg: String(event.payload.msg ?? ""),
-        status: String(event.payload.state ?? existing.status),
-      });
-      return;
-    }
-    if (event.type === "terminal.pwd_changed") {
-      await this.upsertBlock({
-        ...existing,
-        pwd: String(event.payload.pwd ?? existing.pwd),
-      });
-      return;
-    }
-    if (event.type === "terminal.process_changed") {
-      const fg = event.payload.foreground as
-        | { readonly name?: string }
-        | string
-        | undefined;
-      let proc = existing.process;
-      if (typeof fg === "string") {
-        proc = fg;
-      } else if (typeof fg?.name === "string") {
-        proc = fg.name;
-      }
-      await this.upsertBlock({ ...existing, process: proc });
+    const updated = applyRexEventToBlock(existing, event);
+    if (updated) {
+      await this.upsertBlock(updated);
     }
   }
 
   async getBlock(blockId: string): Promise<RexBlockFact | null> {
-    const rows = (await this.queryReadOnly([
-      "query",
-      [
-        "rex_block",
-        ["quote", blockId],
-        "?session_id",
-        "?window_id",
-        "?label",
-        "?owner",
-        "?process",
-        "?pwd",
-        "?status",
-        "?kind",
-        "?msg",
-      ],
-    ])) as readonly Omit<RexBlockFact, "id">[];
+    const rows = (await this.queryReadOnly(
+      buildGetBlockQueryForm(blockId)
+    )) as readonly Omit<RexBlockFact, "id">[];
     const first = rows[0];
     return first ? { ...first, id: blockId } : null;
   }
@@ -272,78 +237,17 @@ export class RexWorkspaceConductor {
     text: string,
     approved = false
   ): Promise<RexWriteDecision> {
-    await this.evalForm([
-      "fact",
-      [
-        "proposed_rex_write",
-        ["quote", proposalId],
-        ["quote", blockId],
-        ["quote", text],
-        approved,
-      ],
-    ]);
-
-    const res = (await this.queryReadOnly([
-      "begin",
-      [
-        "define",
-        "reasons",
-        [
-          "find",
-          "?r",
-          ["unsafe_rex_write", ["quote", proposalId], ["quote", blockId], "?r"],
-        ],
-      ],
-      [
-        "define",
-        "safe",
-        ["find", "?bid", ["safe_rex_write", ["quote", proposalId], "?bid"]],
-      ],
-      [
-        "define",
-        "proofTree",
-        [
-          "cond",
-          [
-            ["number/greaterThan", ["array/length", "reasons"], 0],
-            [
-              "why",
-              [
-                "unsafe_rex_write",
-                ["quote", proposalId],
-                ["quote", blockId],
-                ["array/head", "reasons"],
-              ],
-            ],
-          ],
-          [
-            ["number/greaterThan", ["array/length", "safe"], 0],
-            [
-              "why",
-              ["safe_rex_write", ["quote", proposalId], ["quote", blockId]],
-            ],
-          ],
-          ["else", null],
-        ],
-      ],
-      {
-        allowed: ["number/greaterThan", ["array/length", "safe"], 0],
-        proofValid: [
-          "cond",
-          [["value/null?", "proofTree"], false],
-          ["else", ["proof/valid?", "proofTree"]],
-        ],
-        reasons: "reasons",
-        why: "proofTree",
-      },
-    ])) as {
+    await this.evalForm(
+      buildProposedWriteFactForm(proposalId, blockId, text, approved)
+    );
+    const res = (await this.queryReadOnly(
+      buildProposeWriteQueryForm(proposalId, blockId)
+    )) as {
       readonly allowed: boolean;
       readonly proofValid: boolean;
       readonly reasons: readonly string[];
       readonly why: unknown;
     };
-
-    // Double-check against verified pure kernel guard for defense in depth.
     const block = await this.getBlock(blockId);
     const kernelSafe =
       block !== null &&
@@ -359,18 +263,20 @@ export class RexWorkspaceConductor {
   }
 
   async getAttentionQueue(): Promise<readonly RexAttentionItem[]> {
-    return (await this.queryReadOnly([
-      "query",
-      [
-        "attention_queue",
-        "?block_id",
-        "?session_id",
-        "?priority",
-        "?reason",
-        "?msg",
-      ],
-      { order: ["priority", "block_id"] },
-    ])) as readonly RexAttentionItem[];
+    return (await this.queryReadOnly(
+      buildGetAttentionQueryForm(false)
+    )) as readonly RexAttentionItem[];
+  }
+
+  async getAttentionNeeded(
+    hostId?: string
+  ): Promise<readonly RexFederatedAttentionItem[]> {
+    const all = (await this.queryReadOnly(
+      buildGetAttentionQueryForm(true)
+    )) as readonly RexFederatedAttentionItem[];
+    return !hostId || hostId === "all"
+      ? all
+      : all.filter((item) => item.host_id === hostId);
   }
 
   async simulateApproval(
@@ -380,104 +286,27 @@ export class RexWorkspaceConductor {
     if (!existing) {
       return this.getAttentionQueue();
     }
-    return (await this.queryReadOnly([
-      "assuming",
-      [
-        "fact",
-        [
-          "rex_block",
-          ["quote", existing.id],
-          ["quote", existing.session_id],
-          ["quote", existing.window_id],
-          ["quote", existing.label],
-          ["quote", existing.owner],
-          ["quote", existing.process],
-          ["quote", existing.pwd],
-          ["quote", "done"],
-          ["quote", "none"],
-          ["quote", "approved"],
-        ],
-      ],
-      [
-        "query",
-        [
-          "attention_queue",
-          "?block_id",
-          "?session_id",
-          "?priority",
-          "?reason",
-          "?msg",
-        ],
-        { order: ["priority", "block_id"] },
-      ],
-    ])) as readonly RexAttentionItem[];
+    return (await this.queryReadOnly(
+      buildSimulateApprovalForm(existing, false)
+    )) as readonly RexAttentionItem[];
+  }
+
+  async simulateApprovalFederated(
+    blockId: string
+  ): Promise<readonly RexFederatedAttentionItem[]> {
+    const existing = await this.getBlock(blockId);
+    if (!existing) {
+      return this.getAttentionNeeded();
+    }
+    return (await this.queryReadOnly(
+      buildSimulateApprovalForm(existing, true)
+    )) as readonly RexFederatedAttentionItem[];
   }
 
   async getCanvasState(): Promise<RexWorkspaceSnapshot> {
-    const result = (await this.queryReadOnly({
-      attentionQueue: [
-        "query",
-        [
-          "attention_queue",
-          "?block_id",
-          "?session_id",
-          "?priority",
-          "?reason",
-          "?msg",
-        ],
-        { order: ["priority", "block_id"] },
-      ],
-      blocks: [
-        "query",
-        [
-          "rex_block",
-          "?id",
-          "?session_id",
-          "?window_id",
-          "?label",
-          "?owner",
-          "?process",
-          "?pwd",
-          "?status",
-          "?kind",
-          "?msg",
-        ],
-        { order: ["session_id", "id"] },
-      ],
-      edges: [
-        "query",
-        ["rex_canvas_edge", "?id", "?from_tile", "?to_tile", "?label"],
-        { order: "id" },
-      ],
-      sessions: [
-        "query",
-        ["rex_session", "?id", "?label", "?host"],
-        { order: "id" },
-      ],
-      tiles: [
-        "query",
-        [
-          "rex_canvas_tile",
-          "?id",
-          "?tile_kind",
-          "?session_id",
-          "?block_id",
-          "?x",
-          "?y",
-          "?w",
-          "?h",
-          "?group_id",
-          "?title",
-        ],
-        { order: "id" },
-      ],
-      windows: [
-        "query",
-        ["rex_window", "?id", "?session_id", "?label", "?active"],
-        { order: ["session_id", "id"] },
-      ],
-    })) as Omit<RexWorkspaceSnapshot, "revision">;
-
+    const result = (await this.queryReadOnly(
+      buildCanvasStateQueryForm()
+    )) as Omit<RexWorkspaceSnapshot, "revision">;
     return { ...result, revision: this.journal.revision };
   }
 }

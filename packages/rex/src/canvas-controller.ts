@@ -5,9 +5,10 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { REX_OFFLINE_DEMO_EDGES, REX_OFFLINE_DEMO_TILES, type RexCanvasEdgeView, type RexCanvasTileView } from "./canvas-kernel.ts";
+import { REX_OFFLINE_DEMO_EDGES, REX_OFFLINE_DEMO_HOSTS, REX_OFFLINE_DEMO_TILES, type RexCanvasEdgeView, type RexCanvasTileView } from "./canvas-kernel.ts";
 import { isSafeRexWriteTarget } from "./protocol-kernel.ts";
 import { REX_DATA_SUBPROTOCOL, REX_WS_AUTH_SUBPROTOCOL_PREFIX } from "./pty-stream-kernel.ts";
+import { canRegisterFederatedHost, isValidRexServerTarget, normalizeRexHostId, REX_LOCAL_HOST_ID, type RexFederatedHostView, splitFederatedId } from "./federation-kernel.ts";
 
 export interface RexCanvasAttentionEntry {
   readonly block_id: string;
@@ -18,11 +19,16 @@ export interface RexCanvasAttentionEntry {
 }
 
 export interface RexCanvasControllerSnapshot {
+  readonly activeHostId: string;
   readonly apiRevision: number | null;
+  readonly attentionNeeded: readonly RexCanvasFederatedAttentionEntry[];
   readonly attentionQueue: readonly RexCanvasAttentionEntry[];
   readonly bridgeUrl: string | null;
   readonly connected: boolean;
   readonly edges: readonly RexCanvasEdgeView[];
+  readonly hostFilter: string;
+  readonly hostSwitchError: string | null;
+  readonly hosts: readonly RexFederatedHostView[];
   readonly revision: number;
   readonly simulationNote: string | null;
   readonly tier: "tier1-documented" | "tier2-live";
@@ -34,9 +40,12 @@ export interface RexCanvasController {
   readonly focusBlock: (sessionId: string, blockId: string) => Promise<void>;
   readonly getState: () => RexCanvasControllerSnapshot;
   readonly persistLayout: (tiles: readonly RexCanvasTileView[]) => Promise<void>;
+  readonly removeHost: (hostId: string) => Promise<void>;
   readonly sendWrite: (sessionId: string, blockId: string, text: string, approved: boolean) => Promise<{ readonly allowed: boolean; readonly reasons?: readonly string[] }>;
+  readonly setHostFilter: (hostFilter: string) => void;
   readonly simulateApproval: () => Promise<string>;
   readonly subscribe: (listener: () => void) => () => void;
+  readonly switchHost: (serverOrHostId: string, label?: string) => Promise<{ readonly activeHostId: string; readonly error?: string; readonly ok: boolean }>;
   readonly sync: () => Promise<void>;
 }
 
@@ -51,15 +60,28 @@ interface BridgeBlockShape {
 }
 
 interface BridgePayloadShape {
+  readonly activeHostId?: string;
   readonly apiRevision?: number | null;
+  readonly attentionNeeded?: readonly RexCanvasFederatedAttentionEntry[];
   readonly attentionQueue?: readonly RexCanvasAttentionEntry[];
   readonly blocks?: readonly BridgeBlockShape[];
   readonly connected?: boolean;
   readonly edges?: readonly RexCanvasEdgeView[];
+  readonly hosts?: readonly RexFederatedHostView[];
   readonly mirrors?: Readonly<Record<string, string>>;
   readonly revision?: number;
+  readonly sessions?: readonly { readonly host?: string; readonly id: string }[];
   readonly tier?: "tier1-documented" | "tier2-live";
   readonly tiles?: readonly RexCanvasTileView[];
+}
+
+export interface RexCanvasFederatedAttentionEntry {
+  readonly block_id: string;
+  readonly host_id: string;
+  readonly msg: string;
+  readonly priority: number;
+  readonly reason: string;
+  readonly session_id: string;
 }
 
 const HTTP_SCHEME_RE = /^http/i;
@@ -112,7 +134,7 @@ export const formatVtModeBadge = (mode: "demo-vt" | "tier1-vt-snapshot" | "tier2
 export const createRexCanvasController = (options: { readonly bridgeUrl: string | null; readonly token: string | null }): RexCanvasController => {
   const listeners = new Set<() => void>();
   let eventSource = null as EventSource | null;
-  let state = { "apiRevision": null, "attentionQueue": [{ "block_id": "block:lion-subagent-2", "msg": "Approve deploying verified migration spec?", "priority": 1, "reason": "blocked_permission", "session_id": "session:lion-demo" }], "bridgeUrl": options.bridgeUrl, "connected": false, "edges": REX_OFFLINE_DEMO_EDGES, "revision": 1, "simulationNote": null, "tier": "tier1-documented", "tiles": REX_OFFLINE_DEMO_TILES } as RexCanvasControllerSnapshot;
+  let state = { "activeHostId": REX_LOCAL_HOST_ID, "apiRevision": null, "attentionNeeded": [{ "block_id": "block:lion-subagent-2", "host_id": "local", "msg": "Approve deploying verified migration spec?", "priority": 1, "reason": "blocked_permission", "session_id": "session:lion-demo" }, { "block_id": "prod-eu-1::block:deploy-gate", "host_id": "prod-eu-1", "msg": "prod-eu-1: confirm canary promotion?", "priority": 2, "reason": "blocked_auth_or_question", "session_id": "prod-eu-1::session:gpu-deploy" }], "attentionQueue": [{ "block_id": "block:lion-subagent-2", "msg": "Approve deploying verified migration spec?", "priority": 1, "reason": "blocked_permission", "session_id": "session:lion-demo" }, { "block_id": "prod-eu-1::block:deploy-gate", "msg": "prod-eu-1: confirm canary promotion?", "priority": 2, "reason": "blocked_auth_or_question", "session_id": "prod-eu-1::session:gpu-deploy" }], "bridgeUrl": options.bridgeUrl, "connected": false, "edges": REX_OFFLINE_DEMO_EDGES, "hostFilter": "all", "hostSwitchError": null, "hosts": REX_OFFLINE_DEMO_HOSTS, "revision": 1, "simulationNote": null, "tier": "tier1-documented", "tiles": REX_OFFLINE_DEMO_TILES } as RexCanvasControllerSnapshot;
   const notify = () => {
   for (const fn of listeners) {
     fn();
@@ -131,11 +153,19 @@ export const createRexCanvasController = (options: { readonly bridgeUrl: string 
   for (const b of payload.blocks ?? []) {
     blocksById.set(b.id, b);
   }
+  const sessionHostById = new Map<string, string>();
+  for (const s of payload.sessions ?? []) {
+    if (s.host) {
+      sessionHostById.set(s.id, s.host);
+    }
+  }
   const mirrors = payload.mirrors ?? {  };
   const tiles = ((payload.tiles ?? [])).map(((t) => {
   const blk = blocksById.get(t.block_id);
   const mirrorKey = `${t.session_id}/${t.block_id}`;
   const merged = (Object.assign({  }, t) as unknown) as Record<string, unknown>;
+  const resolvedHost = t.host_id ?? (sessionHostById.get(t.session_id) ?? (splitFederatedId(t.session_id)).hostId);
+  merged.host_id = resolvedHost;
   if (blk) {
     {
       merged.owner = blk.owner;
@@ -151,7 +181,9 @@ export const createRexCanvasController = (options: { readonly bridgeUrl: string 
   }
   return (merged as unknown) as RexCanvasTileView;
 }));
-  state = { "apiRevision": (payload.apiRevision ?? null), "attentionQueue": (payload.attentionQueue ?? []), "bridgeUrl": state.bridgeUrl, "connected": (payload.connected ?? true), "edges": (payload.edges ?? []), "revision": (payload.revision ?? state.revision), "simulationNote": state.simulationNote, "tier": (payload.tier ?? "tier1-documented"), tiles };
+  const rawAttn = payload.attentionQueue ?? [];
+  const derivedAttnNeeded = payload.attentionNeeded ?? rawAttn.map(((item) => ({ ...(item), "host_id": sessionHostById.get(item.session_id) ?? (splitFederatedId(item.session_id)).hostId })));
+  state = { "activeHostId": (payload.activeHostId ?? state.activeHostId), "apiRevision": (payload.apiRevision ?? null), "attentionNeeded": derivedAttnNeeded, "attentionQueue": rawAttn, "bridgeUrl": state.bridgeUrl, "connected": (payload.connected ?? true), "edges": (payload.edges ?? []), "hostFilter": state.hostFilter, "hostSwitchError": null, "hosts": (payload.hosts ?? state.hosts), "revision": (payload.revision ?? state.revision), "simulationNote": state.simulationNote, "tier": (payload.tier ?? "tier1-documented"), tiles };
   return notify();
 };
   if (options.bridgeUrl) {
@@ -272,5 +304,83 @@ export const createRexCanvasController = (options: { readonly bridgeUrl: string 
   }
   const base = normalizeBridgeBaseUrl(options.bridgeUrl);
   await (fetch(`${base}/rex/sync`, { "headers": authHeaders(), "method": "POST" })).catch((() => undefined));
+}), "setHostFilter": ((nextFilter: string) => {
+  state = Object.assign({  }, state, { "hostFilter": (nextFilter.length === 0 ? "all" : nextFilter) });
+  return notify();
+}), "switchHost": (async (serverOrHostId: string, label: string | undefined) => {
+  const trimmed = serverOrHostId.trim();
+  if (!(isValidRexServerTarget(trimmed))) {
+    {
+      const errMsg = `Invalid --server target: ${serverOrHostId}`;
+      state = Object.assign({  }, state, { "hostSwitchError": errMsg });
+      notify();
+      return { "activeHostId": state.activeHostId, "error": errMsg, "ok": false };
+    }
+  }
+  if (!(options.bridgeUrl)) {
+    {
+      const normId = normalizeRexHostId(trimmed);
+      const exists = state.hosts.some(((h) => h.id === normId));
+      if (!(canRegisterFederatedHost(state.hosts.length, exists))) {
+        {
+          const errMsg = "Maximum federated host limit (16) reached";
+          state = Object.assign({  }, state, { "hostSwitchError": errMsg });
+          notify();
+          return { "activeHostId": state.activeHostId, "error": errMsg, "ok": false };
+        }
+      }
+      const nextHosts = exists ? state.hosts.map(((h) => Object.assign({  }, h, { "active": (h.id === normId) }))) : [...(state.hosts.map(((h) => Object.assign({  }, h, { "active": false })))), { "active": true, "apiRevision": null, "attentionCount": 0, "connected": false, "id": normId, "label": (label ?? normId), "serverArg": (normId === REX_LOCAL_HOST_ID ? REX_LOCAL_HOST_ID : trimmed), "sessionsCount": 0, "tier": "tier1-documented", "tileCount": 0 }];
+      state = Object.assign({  }, state, { "activeHostId": normId, "hostSwitchError": null, "hosts": nextHosts, "revision": (state.revision + 1) });
+      notify();
+      return { "activeHostId": normId, "ok": true };
+    }
+  }
+  const base = normalizeBridgeBaseUrl(options.bridgeUrl);
+  const res = await (fetch(`${base}/rex/host`, { "body": JSON.stringify({ "server": trimmed, ...((label ? { label } : {  })) }), "headers": authHeaders(), "method": "POST" })).catch((() => null));
+  if (!(res)) {
+    {
+      const errMsg = "Bridge unreachable during --server switch";
+      state = Object.assign({  }, state, { "hostSwitchError": errMsg });
+      notify();
+      return { "activeHostId": state.activeHostId, "error": errMsg, "ok": false };
+    }
+  }
+  const body = (await res.json()) as { readonly activeHostId?: string; readonly attentionNeeded?: readonly RexCanvasFederatedAttentionEntry[]; readonly error?: string; readonly hosts?: readonly RexFederatedHostView[]; readonly ok?: boolean; readonly revision?: number };
+  if (!(res.ok) || (body.ok !== true)) {
+    {
+      const errMsg = body.error ?? "Failed to switch Rex host";
+      state = Object.assign({  }, state, { "hostSwitchError": errMsg });
+      notify();
+      return { "activeHostId": state.activeHostId, "error": errMsg, "ok": false };
+    }
+  }
+  const nextActive = body.activeHostId ?? state.activeHostId;
+  state = Object.assign({  }, state, { "activeHostId": nextActive, "attentionNeeded": (body.attentionNeeded ?? state.attentionNeeded), "hostSwitchError": null, "hosts": (body.hosts ?? state.hosts), "revision": (body.revision ?? state.revision) });
+  notify();
+  return { "activeHostId": nextActive, "ok": true };
+}), "removeHost": (async (hostId: string) => {
+  if (hostId === REX_LOCAL_HOST_ID) {
+    return;
+  }
+  if (!(options.bridgeUrl)) {
+    {
+      const nextHosts = state.hosts.filter(((h) => h.id !== hostId));
+      const nextActive = state.activeHostId === hostId ? REX_LOCAL_HOST_ID : state.activeHostId;
+      const nextFilter = state.hostFilter === hostId ? "all" : state.hostFilter;
+      state = Object.assign({  }, state, { "activeHostId": nextActive, "hostFilter": nextFilter, "hosts": nextHosts });
+      notify();
+      return;
+    }
+  }
+  const base = normalizeBridgeBaseUrl(options.bridgeUrl);
+  const res = await (fetch(`${base}/rex/hosts/remove`, { "body": JSON.stringify({ "host_id": hostId }), "headers": authHeaders(), "method": "POST" })).catch((() => null));
+  if (res && res.ok) {
+    {
+      const body = (await res.json()) as { readonly activeHostId?: string; readonly hosts?: readonly RexFederatedHostView[]; readonly revision?: number };
+      const nextFilter = state.hostFilter === hostId ? "all" : state.hostFilter;
+      state = Object.assign({  }, state, { "activeHostId": (body.activeHostId ?? REX_LOCAL_HOST_ID), "hostFilter": nextFilter, "hosts": (body.hosts ?? state.hosts), "revision": (body.revision ?? state.revision) });
+      notify();
+    }
+  }
 }) };
 };

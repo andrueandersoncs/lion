@@ -1,0 +1,1043 @@
+{
+  "module": "rex-federation-registry",
+  "target": "packages/rex/src/federation-registry.ts",
+  "tier": "compiled-module",
+  "description": "Multi-host Rex federation registry coordinating local and remote --server <host> RexClients, per-host event streams, collision-free federated session/block routing, per-host cluster tile placement, and shared Datalog attention_needed synchronization.",
+  "imports": [
+    {
+      "from": "./client.ts",
+      "names": ["createRexClient", "defaultRexSocketPath", "verifyRexSocketOwnership"],
+      "typeNames": ["RexClient"]
+    },
+    {
+      "from": "./conductor.ts",
+      "typeNames": ["RexCanvasTileFact", "RexWorkspaceConductor", "RexWorkspaceSnapshot"]
+    },
+    {
+      "from": "./events.ts",
+      "names": ["streamRexEvents"],
+      "typeNames": ["RexEventSubscription"]
+    },
+    {
+      "from": "./federation-kernel.ts",
+      "names": [
+        "canRegisterFederatedHost",
+        "hostClusterOriginX",
+        "hostClusterOriginY",
+        "isValidRexServerTarget",
+        "makeFederatedId",
+        "normalizeRexHostId",
+        "parseServerFlagList",
+        "REX_HOST_TILE_HEIGHT",
+        "REX_HOST_TILE_WIDTH",
+        "REX_LOCAL_HOST_ID",
+        "splitFederatedId"
+      ],
+      "typeNames": ["RexFederatedHostView"]
+    },
+    {
+      "from": "./protocol-kernel.ts",
+      "names": [
+        "chooseRexAttachmentTier",
+        "REX_SUPPORTED_MAX_API_REV",
+        "REX_SUPPORTED_MIN_API_REV"
+      ]
+    },
+    {
+      "from": "./pty-stream-transport.ts",
+      "typeNames": ["RexDataEndpoint"]
+    }
+  ],
+  "interfaces": {
+    "RexHostRecord": "{\n  apiRevision: number | null;\n  readonly client: RexClient;\n  connected: boolean;\n  error: string | undefined;\n  eventSub: RexEventSubscription | null;\n  readonly id: string;\n  label: string;\n  readonly serverArg: string;\n  sessionsCount: number;\n  tier: \"tier1-documented\" | \"tier2-live\";\n}",
+    "RexResolvedBlockTarget": "{\n  readonly client: RexClient;\n  readonly connected: boolean;\n  readonly hostId: string;\n  readonly rawBlockId: string;\n  readonly rawSessionId: string;\n  readonly tier: \"tier1-documented\" | \"tier2-live\";\n}",
+    "RexFederationRegistryOptions": "{\n  readonly activeServer?: string;\n  readonly cacheMirror: (key: string, text: string) => string;\n  readonly client?: RexClient;\n  readonly clientFactory?: (server?: string) => RexClient;\n  readonly conductor: RexWorkspaceConductor;\n  readonly dataEndpoint?: RexDataEndpoint;\n  readonly onEvent?: () => void;\n  readonly seedDemoIfNoServer?: boolean;\n  readonly servers?: readonly string[];\n  readonly streamEvents?: boolean;\n}",
+    "RexFederationSyncSummary": "{\n  readonly activeHostId: string;\n  readonly apiRevision: number | null;\n  readonly connected: boolean;\n  readonly hosts: readonly RexFederatedHostView[];\n  readonly tier: \"tier1-documented\" | \"tier2-live\";\n}",
+    "RexHostSwitchResult": "{\n  readonly activeHostId: string;\n  readonly error?: string;\n  readonly host?: RexFederatedHostView;\n  readonly hosts: readonly RexFederatedHostView[];\n  readonly ok: boolean;\n}",
+    "RexFederationRegistry": "{\n  readonly dispose: () => void;\n  readonly getActiveHostId: () => string;\n  readonly getHostViews: (state: RexWorkspaceSnapshot) => readonly RexFederatedHostView[];\n  readonly registerAndSwitchHost: (serverArg: string, label?: string) => Promise<RexHostSwitchResult>;\n  readonly removeHost: (hostId: string) => Promise<RexHostSwitchResult>;\n  readonly resolveBlockTarget: (sessionId: string, blockId: string) => RexResolvedBlockTarget;\n  readonly syncAllHosts: () => Promise<RexFederationSyncSummary>;\n}"
+  },
+  "functions": [
+    {
+      "name": "resolveHostEndpointReady",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["hostId", "string"],
+        ["endpoint", "RexDataEndpoint | undefined"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["=", "hostId", "REX_LOCAL_HOST_ID"]],
+          ["return", false]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", "endpoint", ["undefined"]]],
+            ["not", ["=", [".", "endpoint", "port"], ["undefined"]]],
+            ["number/greaterThan", [".", "endpoint", "port"], 0]
+          ],
+          ["return", true]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", "endpoint", ["undefined"]]],
+            ["not", ["=", [".", "endpoint", "socketPath"], ["undefined"]]],
+            ["number/greaterThan", [".", [".", "endpoint", "socketPath"], "length"], 0]
+          ],
+          ["return", ["verifyRexSocketOwnership", [".", "endpoint", "socketPath"]]]
+        ],
+        ["verifyRexSocketOwnership", ["defaultRexSocketPath"]]
+      ]
+    },
+    {
+      "name": "seedFederatedDemoWorkspace",
+      "export": true,
+      "async": true,
+      "doc": "Seeds an offline multi-host federated demo workspace with local and remote (prod-eu-1) clusters sharing one Datalog attention_needed canvas.",
+      "runtimeOnly": true,
+      "params": [
+        ["conductor", "RexWorkspaceConductor"],
+        ["cacheMirror", "(key: string, text: string) => string"]
+      ],
+      "returns": "Promise<void>",
+      "body": [
+        "begin",
+        [
+          "ts/await",
+          [
+            ".call",
+            "conductor",
+            "upsertHost",
+            {
+              "active": true,
+              "api_revision": 0,
+              "connected": false,
+              "id": "REX_LOCAL_HOST_ID",
+              "label": ["quote", "local"],
+              "server_arg": ["quote", "local"],
+              "tier": ["quote", "tier1-documented"]
+            }
+          ]
+        ],
+        [
+          "ts/await",
+          [
+            ".call",
+            "conductor",
+            "upsertHost",
+            {
+              "active": false,
+              "api_revision": 0,
+              "connected": false,
+              "id": ["quote", "prod-eu-1"],
+              "label": ["quote", "prod-eu-1"],
+              "server_arg": ["quote", "ssh://prod-eu-1"],
+              "tier": ["quote", "tier1-documented"]
+            }
+          ]
+        ],
+        [
+          "ts/await",
+          [
+            ".call",
+            "conductor",
+            "upsertSession",
+            { "host": "REX_LOCAL_HOST_ID", "id": ["quote", "session:lion-demo"], "label": ["quote", "lion-workspace"] }
+          ]
+        ],
+        [
+          "ts/await",
+          [
+            ".call",
+            "conductor",
+            "upsertWindow",
+            { "active": true, "id": ["quote", "window:main"], "label": ["quote", "workspace"], "session_id": ["quote", "session:lion-demo"] }
+          ]
+        ],
+        [
+          "ts/await",
+          [
+            ".call",
+            "conductor",
+            "upsertBlock",
+            { "id": ["quote", "block:lion-agent-1"], "kind": ["quote", "none"], "label": ["quote", "lion-agent-worker"], "msg": ["quote", "Running property-based verification suite"], "owner": ["quote", "lion"], "process": ["quote", "bun"], "pwd": ["quote", "~/lion"], "session_id": ["quote", "session:lion-demo"], "status": ["quote", "working"], "window_id": ["quote", "window:main"] }
+          ]
+        ],
+        [
+          "ts/await",
+          [
+            ".call",
+            "conductor",
+            "upsertBlock",
+            { "id": ["quote", "block:lion-subagent-2"], "kind": ["quote", "permission"], "label": ["quote", "lion-subagent-verify"], "msg": ["quote", "Approve deploying verified migration spec?"], "owner": ["quote", "lion"], "process": ["quote", "lion"], "pwd": ["quote", "~/lion/specs"], "session_id": ["quote", "session:lion-demo"], "status": ["quote", "blocked"], "window_id": ["quote", "window:main"] }
+          ]
+        ],
+        [
+          "ts/await",
+          [
+            ".call",
+            "conductor",
+            "upsertBlock",
+            { "id": ["quote", "block:user-ops-ssh"], "kind": ["quote", "none"], "label": ["quote", "prod-ssh"], "msg": ["quote", ""], "owner": ["quote", "user"], "process": ["quote", "ssh"], "pwd": ["quote", "~"], "session_id": ["quote", "session:lion-demo"], "status": ["quote", "idle"], "window_id": ["quote", "window:main"] }
+          ]
+        ],
+        [
+          "ts/await",
+          [
+            ".call",
+            "conductor",
+            "upsertCanvasTile",
+            { "block_id": ["quote", "block:lion-agent-1"], "group_id": "REX_LOCAL_HOST_ID", "h": 220, "id": ["quote", "tile:block:lion-agent-1"], "session_id": ["quote", "session:lion-demo"], "tile_kind": ["quote", "rex-terminal"], "title": ["quote", "lion-agent-worker (bun)"], "w": 340, "x": 48, "y": 96 }
+          ]
+        ],
+        [
+          "ts/await",
+          [
+            ".call",
+            "conductor",
+            "upsertCanvasTile",
+            { "block_id": ["quote", "block:lion-subagent-2"], "group_id": "REX_LOCAL_HOST_ID", "h": 220, "id": ["quote", "tile:block:lion-subagent-2"], "session_id": ["quote", "session:lion-demo"], "tile_kind": ["quote", "rex-terminal"], "title": ["quote", "lion-subagent-verify (blocked)"], "w": 340, "x": 424, "y": 96 }
+          ]
+        ],
+        [
+          "ts/await",
+          [
+            ".call",
+            "conductor",
+            "upsertCanvasTile",
+            { "block_id": ["quote", "block:user-ops-ssh"], "group_id": "REX_LOCAL_HOST_ID", "h": 210, "id": ["quote", "tile:block:user-ops-ssh"], "session_id": ["quote", "session:lion-demo"], "tile_kind": ["quote", "rex-terminal"], "title": ["quote", "prod-ssh (protected user pane)"], "w": 340, "x": 48, "y": 352 }
+          ]
+        ],
+        [
+          "ts/await",
+          [
+            ".call",
+            "conductor",
+            "upsertCanvasTile",
+            { "block_id": ["quote", ""], "group_id": "REX_LOCAL_HOST_ID", "h": 180, "id": ["quote", "tile:lion-proof:conductor"], "session_id": ["quote", "session:lion-demo"], "tile_kind": ["quote", "lion-node"], "title": ["quote", "Lion Conductor Invariants (proof/valid? = true)"], "w": 340, "x": 424, "y": 352 }
+          ]
+        ],
+        [
+          "ts/await",
+          [
+            ".call",
+            "conductor",
+            "upsertSession",
+            { "host": ["quote", "prod-eu-1"], "id": ["quote", "prod-eu-1::session:gpu-deploy"], "label": ["quote", "gpu-deploy"] }
+          ]
+        ],
+        [
+          "ts/await",
+          [
+            ".call",
+            "conductor",
+            "upsertWindow",
+            { "active": true, "id": ["quote", "prod-eu-1::window:deploy"], "label": ["quote", "deploy"], "session_id": ["quote", "prod-eu-1::session:gpu-deploy"] }
+          ]
+        ],
+        [
+          "ts/await",
+          [
+            ".call",
+            "conductor",
+            "upsertBlock",
+            { "id": ["quote", "prod-eu-1::block:canary-runner"], "kind": ["quote", "none"], "label": ["quote", "canary-runner"], "msg": ["quote", "Streaming remote metrics"], "owner": ["quote", "lion"], "process": ["quote", "bun"], "pwd": ["quote", "/srv/app"], "session_id": ["quote", "prod-eu-1::session:gpu-deploy"], "status": ["quote", "working"], "window_id": ["quote", "prod-eu-1::window:deploy"] }
+          ]
+        ],
+        [
+          "ts/await",
+          [
+            ".call",
+            "conductor",
+            "upsertBlock",
+            { "id": ["quote", "prod-eu-1::block:deploy-gate"], "kind": ["quote", "auth"], "label": ["quote", "deploy-gate"], "msg": ["quote", "prod-eu-1: confirm canary promotion?"], "owner": ["quote", "lion"], "process": ["quote", "lion"], "pwd": ["quote", "/srv/app"], "session_id": ["quote", "prod-eu-1::session:gpu-deploy"], "status": ["quote", "blocked"], "window_id": ["quote", "prod-eu-1::window:deploy"] }
+          ]
+        ],
+        [
+          "ts/await",
+          [
+            ".call",
+            "conductor",
+            "upsertCanvasTile",
+            { "block_id": ["quote", "prod-eu-1::block:canary-runner"], "group_id": ["quote", "prod-eu-1"], "h": 220, "id": ["quote", "tile:prod-eu-1::block:canary-runner"], "session_id": ["quote", "prod-eu-1::session:gpu-deploy"], "tile_kind": ["quote", "rex-terminal"], "title": ["quote", "canary-runner (remote bun)"], "w": 340, "x": 892, "y": 96 }
+          ]
+        ],
+        [
+          "ts/await",
+          [
+            ".call",
+            "conductor",
+            "upsertCanvasTile",
+            { "block_id": ["quote", "prod-eu-1::block:deploy-gate"], "group_id": ["quote", "prod-eu-1"], "h": 220, "id": ["quote", "tile:prod-eu-1::block:deploy-gate"], "session_id": ["quote", "prod-eu-1::session:gpu-deploy"], "tile_kind": ["quote", "rex-terminal"], "title": ["quote", "deploy-gate (blocked:auth)"], "w": 340, "x": 1268, "y": 96 }
+          ]
+        ],
+        [
+          "ts/await",
+          [
+            ".call",
+            "conductor",
+            "upsertCanvasEdge",
+            { "from_tile": ["quote", "tile:block:lion-subagent-2"], "id": ["quote", "edge:subagent-proof"], "label": ["quote", "OSC 7501 blocked/permission"], "to_tile": ["quote", "tile:lion-proof:conductor"] }
+          ]
+        ],
+        [
+          "ts/await",
+          [
+            ".call",
+            "conductor",
+            "upsertCanvasEdge",
+            { "from_tile": ["quote", "tile:block:user-ops-ssh"], "id": ["quote", "edge:ssh-guard"], "label": ["quote", "unsafe_rex_write guarded"], "to_tile": ["quote", "tile:lion-proof:conductor"] }
+          ]
+        ],
+        [
+          "ts/await",
+          [
+            ".call",
+            "conductor",
+            "upsertCanvasEdge",
+            { "from_tile": ["quote", "tile:prod-eu-1::block:deploy-gate"], "id": ["quote", "edge:remote-attention"], "label": ["quote", "federated attention_needed (prod-eu-1)"], "to_tile": ["quote", "tile:lion-proof:conductor"] }
+          ]
+        ],
+        [
+          "cacheMirror",
+          ["quote", "session:lion-demo/block:lion-agent-1"],
+          ["quote", "\u001b[38;2;56;189;248m$\u001b[0m bun run test --filter=@lionlang/rex\r\n\u001b[38;2;52;211;153m✓\u001b[0m federation-kernel.test.ts \u001b[2m(6 theorems)\u001b[0m\r\n\u001b[38;2;147;197;253m●\u001b[0m Local Rex host active"]
+        ],
+        [
+          "cacheMirror",
+          ["quote", "session:lion-demo/block:lion-subagent-2"],
+          ["quote", "\u001b[38;2;251;191;36m[OSC 7501]\u001b[0m \u001b[1mstate=blocked:kind=permission\u001b[0m\r\nWaiting for human approval: \u001b[38;2;196;181;253mApprove deploying verified migration spec?\u001b[0m"]
+        ],
+        [
+          "cacheMirror",
+          ["quote", "session:lion-demo/block:user-ops-ssh"],
+          ["quote", "\u001b[38;2;248;113;113mops@prod-eu-1\u001b[0m:\u001b[38;2;96;165;250m~\u001b[0m$ uptime\r\n 11:55:01 up 42 days, load avg: \u001b[38;2;52;211;153m0.14\u001b[0m, 0.18, 0.12"]
+        ],
+        [
+          "cacheMirror",
+          ["quote", "prod-eu-1::session:gpu-deploy/prod-eu-1::block:canary-runner"],
+          ["quote", "\u001b[38;2;52;211;153m[ssh://prod-eu-1]\u001b[0m canary rollout 99.98% ok\r\n\u001b[2mfederated via --server ssh://prod-eu-1\u001b[0m"]
+        ],
+        [
+          "cacheMirror",
+          ["quote", "prod-eu-1::session:gpu-deploy/prod-eu-1::block:deploy-gate"],
+          ["quote", "\u001b[38;2;251;191;36m[OSC 7501 · prod-eu-1]\u001b[0m \u001b[1mstate=blocked:kind=auth\u001b[0m\r\nprod-eu-1: confirm canary promotion?"]
+        ],
+        ["return"]
+      ]
+    },
+    {
+      "name": "syncWindowBlocksForHost",
+      "export": false,
+      "async": true,
+      "runtimeOnly": true,
+      "params": [
+        ["conductor", "RexWorkspaceConductor"],
+        ["hostId", "string"],
+        ["hostIndex", "number"],
+        ["scopedSid", "string"],
+        ["sessionLabel", "string"],
+        [
+          "w",
+          "{\n  readonly blocks?: readonly {\n    readonly block_id?: string;\n    readonly id?: string;\n    readonly kind?: string;\n    readonly label?: string;\n    readonly msg?: string;\n    readonly owner?: \"lion\" | \"user\";\n    readonly process?: string;\n    readonly pwd?: string;\n    readonly status?: string;\n  }[];\n  readonly label?: string;\n  readonly layers?: readonly {\n    readonly blocks?: readonly {\n      readonly block_id?: string;\n      readonly id?: string;\n      readonly kind?: string;\n      readonly label?: string;\n      readonly msg?: string;\n      readonly owner?: \"lion\" | \"user\";\n      readonly process?: string;\n      readonly pwd?: string;\n      readonly status?: string;\n    }[];\n  }[];\n  readonly window_id?: string;\n}"
+        ],
+        ["activeWindowId", "string | undefined"],
+        ["startIndex", "number"]
+      ],
+      "returns": "Promise<number>",
+      "body": [
+        "begin",
+        ["define", "rawWid", ["??", [".", "w", "window_id"], ["template", "scopedSid", ["quote", ":w0"]]]],
+        ["define", "scopedWid", ["makeFederatedId", "hostId", "rawWid"]],
+        [
+          "ts/await",
+          [
+            ".call",
+            "conductor",
+            "upsertWindow",
+            {
+              "active": ["=", "rawWid", "activeWindowId"],
+              "id": "scopedWid",
+              "label": ["??", [".", "w", "label"], ["quote", "tab"]],
+              "session_id": "scopedSid"
+            }
+          ]
+        ],
+        [
+          "define",
+          "layerBlocks",
+          [
+            ".call",
+            ["??", [".", "w", "layers"], ["array/make"]],
+            "flatMap",
+            ["lambda", [["l", ""]], ["??", [".", "l", "blocks"], ["array/make"]]]
+          ]
+        ],
+        [
+          "define",
+          "allBlocks",
+          ["cond", [["number/greaterThan", [".", "layerBlocks", "length"], 0], "layerBlocks"], ["else", ["??", [".", "w", "blocks"], ["array/make"]]]]
+        ],
+        ["let", "tileIndex", "startIndex"],
+        [
+          "for-of",
+          "b",
+          "allBlocks",
+          [
+            "block",
+            ["define", "rawBid", ["??", [".", "b", "block_id"], [".", "b", "id"]]],
+            ["if", ["not", "rawBid"], ["continue"]],
+            ["define", "scopedBid", ["makeFederatedId", "hostId", "rawBid"]],
+            ["define", "label", ["??", [".", "b", "label"], [".call", "rawBid", "slice", -8]]],
+            [
+              "define",
+              "owner",
+              [
+                "??",
+                [".", "b", "owner"],
+                ["cond", [[".call", "label", "startsWith", ["quote", "lion-"]], ["quote", "lion"]], ["else", ["quote", "user"]]]
+              ]
+            ],
+            [
+              "ts/await",
+              [
+                ".call",
+                "conductor",
+                "upsertBlock",
+                {
+                  "id": "scopedBid",
+                  "kind": ["??", [".", "b", "kind"], ["quote", "none"]],
+                  "label": "label",
+                  "msg": ["??", [".", "b", "msg"], ["quote", ""]],
+                  "owner": "owner",
+                  "process": ["??", [".", "b", "process"], ["quote", "shell"]],
+                  "pwd": ["??", [".", "b", "pwd"], ["quote", ""]],
+                  "session_id": "scopedSid",
+                  "status": ["??", [".", "b", "status"], ["quote", "idle"]],
+                  "window_id": "scopedWid"
+                }
+              ]
+            ],
+            ["define", "existingState", ["ts/await", [".call", "conductor", "getCanvasState"]]],
+            ["define", "tileId", ["template", ["quote", "tile:"], "scopedBid"]],
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".call",
+                  [".", "existingState", "tiles"],
+                  "some",
+                  ["lambda", [["t", "RexCanvasTileFact"]], ["=", [".", "t", "id"], "tileId"]]
+                ]
+              ],
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "conductor",
+                  "upsertCanvasTile",
+                  {
+                    "block_id": "scopedBid",
+                    "group_id": "hostId",
+                    "h": "REX_HOST_TILE_HEIGHT",
+                    "id": "tileId",
+                    "session_id": "scopedSid",
+                    "tile_kind": ["quote", "rex-terminal"],
+                    "title": ["template", "sessionLabel", ["quote", " / "], "label"],
+                    "w": "REX_HOST_TILE_WIDTH",
+                    "x": ["hostClusterOriginX", "hostIndex", "tileIndex", "REX_HOST_TILE_WIDTH"],
+                    "y": ["hostClusterOriginY", "tileIndex", "REX_HOST_TILE_HEIGHT"]
+                  }
+                ]
+              ]
+            ],
+            ["set!", "tileIndex", ["number/add", "tileIndex", 1]]
+          ]
+        ],
+        "tileIndex"
+      ]
+    },
+    {
+      "name": "createRexFederationRegistry",
+      "export": true,
+      "doc": "Creates a multi-host Rex federation registry managing local and remote --server <host> RexClients, per-host cluster sync, and shared Datalog attention_needed state.",
+      "runtimeOnly": true,
+      "params": [["options", "RexFederationRegistryOptions"]],
+      "returns": "RexFederationRegistry",
+      "body": [
+        "begin",
+        ["define", "conductor", [".", "options", "conductor"]],
+        ["define", "hostsMap", ["new", "Map<string, RexHostRecord>"]],
+        ["let", "activeHostId", "REX_LOCAL_HOST_ID"],
+        [
+          "define",
+          "makeClientForServer",
+          [
+            "lambda",
+            [["serverArg", "string"]],
+            [
+              "block",
+              ["define", "normId", ["normalizeRexHostId", "serverArg"]],
+              [
+                "if",
+                ["and", ["=", "normId", "REX_LOCAL_HOST_ID"], [".", "options", "client"]],
+                ["return", ["as", [".", "options", "client"], "RexClient"]]
+              ],
+              [
+                "if",
+                [".", "options", "clientFactory"],
+                ["return", [".call", "options", "clientFactory", ["cond", [["=", "normId", "REX_LOCAL_HOST_ID"], ["undefined"]], ["else", "serverArg"]]]]
+              ],
+              [
+                "return",
+                [
+                  "createRexClient",
+                  [
+                    "object/spread",
+                    { "autostart": false },
+                    [
+                      "...",
+                      [
+                        "cond",
+                        [["=", "normId", "REX_LOCAL_HOST_ID"], {}],
+                        ["else", { "server": "serverArg" }]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ensureHostEntry",
+          [
+            "lambda",
+            [["rawServer", "string"], ["customLabel", "string | undefined"]],
+            [
+              "block",
+              ["define", "normId", ["normalizeRexHostId", "rawServer"]],
+              ["define", "existing", [".call", "hostsMap", "get", "normId"]],
+              [
+                "if",
+                "existing",
+                [
+                  "block",
+                  [
+                    "if",
+                    ["and", "customLabel", ["number/greaterThan", [".", "customLabel", "length"], 0]],
+                    ["set!", [".", "existing", "label"], "customLabel"]
+                  ],
+                  ["return", "existing"]
+                ]
+              ],
+              ["define", "serverArg", ["cond", [["=", "normId", "REX_LOCAL_HOST_ID"], "REX_LOCAL_HOST_ID"], ["else", [".call", "rawServer", "trim"]]]],
+              ["define", "client", ["makeClientForServer", "serverArg"]],
+              [
+                "define",
+                "record",
+                [
+                  "as",
+                  {
+                    "apiRevision": null,
+                    "client": "client",
+                    "connected": false,
+                    "error": ["undefined"],
+                    "eventSub": null,
+                    "id": "normId",
+                    "label": ["??", "customLabel", "normId"],
+                    "serverArg": "serverArg",
+                    "sessionsCount": 0,
+                    "tier": ["quote", "tier1-documented"]
+                  },
+                  "RexHostRecord"
+                ]
+              ],
+              [
+                "if",
+                [".", "options", "streamEvents"],
+                [
+                  "set!",
+                  [".", "record", "eventSub"],
+                  [
+                    "streamRexEvents",
+                    [
+                      "object/spread",
+                      {
+                        "allSessions": true,
+                        "binary": [".", "client", "binary"]
+                      },
+                      [
+                        "...",
+                        ["cond", [["=", "normId", "REX_LOCAL_HOST_ID"], {}], ["else", { "server": "serverArg" }]]
+                      ]
+                    ],
+                    [
+                      "lambda",
+                      [["ev", ""]],
+                      [
+                        ".call",
+                        [
+                          ".call",
+                          [".call", "conductor", "ingestRexEvent", "ev", "normId"],
+                          "then",
+                          ["lambda", [], ["if", [".", "options", "onEvent"], [".call", "options", "onEvent"]]]
+                        ],
+                        "catch",
+                        ["lambda", [], ["undefined"]]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [".call", "hostsMap", "set", "normId", "record"],
+              ["return", "record"]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "buildHostViews",
+          [
+            "lambda",
+            [["state", "RexWorkspaceSnapshot"]],
+            [
+              "begin",
+              ["define", "views", ["as", ["array/make"], "RexFederatedHostView[]"]],
+              [
+                "for-of",
+                "rec",
+                [".call", "hostsMap", "values"],
+                [
+                  "begin",
+                  [
+                    "define",
+                    "attnCount",
+                    [
+                      ".",
+                      [
+                        ".call",
+                        [".", "state", "attentionNeeded"],
+                        "filter",
+                        ["lambda", [["a", ""]], ["=", [".", "a", "host_id"], [".", "rec", "id"]]]
+                      ],
+                      "length"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "tileCount",
+                    [
+                      ".",
+                      [
+                        ".call",
+                        [".", "state", "tiles"],
+                        "filter",
+                        ["lambda", [["t", ""]], ["=", [".", ["splitFederatedId", [".", "t", "session_id"]], "hostId"], [".", "rec", "id"]]]
+                      ],
+                      "length"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "views",
+                    "push",
+                    [
+                      "object/spread",
+                      {
+                        "active": ["=", [".", "rec", "id"], "activeHostId"],
+                        "apiRevision": [".", "rec", "apiRevision"],
+                        "attentionCount": "attnCount",
+                        "connected": [".", "rec", "connected"],
+                        "id": [".", "rec", "id"],
+                        "label": [".", "rec", "label"],
+                        "serverArg": [".", "rec", "serverArg"],
+                        "sessionsCount": [".", "rec", "sessionsCount"],
+                        "tier": [".", "rec", "tier"],
+                        "tileCount": "tileCount"
+                      },
+                      [
+                        "...",
+                        ["cond", [[".", "rec", "error"], { "error": [".", "rec", "error"] }], ["else", {}]]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              "views"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "syncSingleHostRecord",
+          [
+            "ts/async-lambda",
+            [["rec", "RexHostRecord"], ["hostIndex", "number"]],
+            [
+              "block",
+              ["define", "ver", ["ts/await", [".call", [".", "rec", "client"], "version"]]],
+              ["set!", [".", "rec", "apiRevision"], [".", "ver", "apiRevision"]],
+              ["define", "sockOk", ["resolveHostEndpointReady", [".", "rec", "id"], [".", "options", "dataEndpoint"]]],
+              [
+                "try",
+                [
+                  "block",
+                  [
+                    "define",
+                    "listed",
+                    [
+                      "as",
+                      ["ts/await", [".call", [".", "rec", "client"], "listSessions"]],
+                      "{ readonly sessions?: readonly { readonly id?: string; readonly label?: string; readonly session_id?: string }[] }"
+                    ]
+                  ],
+                  ["define", "sessions", ["??", ["?.", "listed", "sessions"], ["array/make"]]],
+                  ["set!", [".", "rec", "connected"], true],
+                  ["set!", [".", "rec", "error"], ["undefined"]],
+                  ["set!", [".", "rec", "sessionsCount"], [".", "sessions", "length"]],
+                  [
+                    "define",
+                    "tier",
+                    ["chooseRexAttachmentTier", ["??", [".", "ver", "apiRevision"], 0], "sockOk", "REX_SUPPORTED_MIN_API_REV", "REX_SUPPORTED_MAX_API_REV"]
+                  ],
+                  ["set!", [".", "rec", "tier"], ["cond", [["=", "tier", ["quote", "tier2-live"]], ["quote", "tier2-live"]], ["else", ["quote", "tier1-documented"]]]],
+                  ["let", "tileIndex", 0],
+                  [
+                    "for-of",
+                    "s",
+                    "sessions",
+                    [
+                      "block",
+                      ["define", "rawSid", ["??", [".", "s", "session_id"], [".", "s", "id"]]],
+                      ["if", ["not", "rawSid"], ["continue"]],
+                      ["define", "scopedSid", ["makeFederatedId", [".", "rec", "id"], "rawSid"]],
+                      [
+                        "ts/await",
+                        [
+                          ".call",
+                          "conductor",
+                          "upsertSession",
+                          { "host": [".", "rec", "id"], "id": "scopedSid", "label": ["??", [".", "s", "label"], "rawSid"] }
+                        ]
+                      ],
+                      [
+                        "try",
+                        [
+                          "block",
+                          [
+                            "define",
+                            "inspected",
+                            [
+                              "as",
+                              ["ts/await", [".call", [".", "rec", "client"], "inspectSession", "rawSid"]],
+                              "{ readonly active_window_id?: string; readonly windows?: readonly { readonly blocks?: readonly { readonly block_id?: string; readonly id?: string; readonly kind?: string; readonly label?: string; readonly msg?: string; readonly owner?: \"lion\" | \"user\"; readonly process?: string; readonly pwd?: string; readonly status?: string }[]; readonly label?: string; readonly layers?: readonly { readonly blocks?: readonly { readonly block_id?: string; readonly id?: string; readonly kind?: string; readonly label?: string; readonly msg?: string; readonly owner?: \"lion\" | \"user\"; readonly process?: string; readonly pwd?: string; readonly status?: string }[] }[]; readonly window_id?: string }[] }"
+                            ]
+                          ],
+                          [
+                            "for-of",
+                            "w",
+                            ["??", [".", "inspected", "windows"], ["array/make"]],
+                            [
+                              "set!",
+                              "tileIndex",
+                              ["ts/await", ["syncWindowBlocksForHost", "conductor", [".", "rec", "id"], "hostIndex", "scopedSid", ["??", [".", "s", "label"], "rawSid"], "w", [".", "inspected", "active_window_id"], "tileIndex"]]
+                            ]
+                          ]
+                        ],
+                        "_err",
+                        ["block"]
+                      ]
+                    ]
+                  ]
+                ],
+                "err",
+                [
+                  "block",
+                  ["set!", [".", "rec", "connected"], false],
+                  ["set!", [".", "rec", "tier"], ["quote", "tier1-documented"]],
+                  ["set!", [".", "rec", "sessionsCount"], 0],
+                  ["set!", [".", "rec", "error"], ["cond", [["instanceof", "err", "Error"], [".", "err", "message"]], ["else", ["ts/call", ["global", "String"], "err"]]]]
+                ]
+              ],
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "conductor",
+                  "upsertHost",
+                  {
+                    "active": ["=", [".", "rec", "id"], "activeHostId"],
+                    "api_revision": ["??", [".", "rec", "apiRevision"], 0],
+                    "connected": [".", "rec", "connected"],
+                    "id": [".", "rec", "id"],
+                    "label": [".", "rec", "label"],
+                    "server_arg": [".", "rec", "serverArg"],
+                    "tier": [".", "rec", "tier"]
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["ensureHostEntry", "REX_LOCAL_HOST_ID", "REX_LOCAL_HOST_ID"],
+        [
+          "for-of",
+          "srv",
+          ["??", [".", "options", "servers"], ["array/make"]],
+          [
+            "for-of",
+            "parsed",
+            ["parseServerFlagList", "srv"],
+            [
+              "if",
+              ["canRegisterFederatedHost", [".", "hostsMap", "size"], [".call", "hostsMap", "has", ["normalizeRexHostId", "parsed"]]],
+              ["ensureHostEntry", "parsed", ["undefined"]]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["and", [".", "options", "activeServer"], ["isValidRexServerTarget", [".", "options", "activeServer"]]],
+          [
+            "block",
+            ["define", "activeTarget", ["as", [".", "options", "activeServer"], "string"]],
+            ["define", "normActive", ["normalizeRexHostId", "activeTarget"]],
+            [
+              "if",
+              ["canRegisterFederatedHost", [".", "hostsMap", "size"], [".call", "hostsMap", "has", "normActive"]],
+              [
+                "block",
+                ["ensureHostEntry", "activeTarget", ["undefined"]],
+                ["set!", "activeHostId", "normActive"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "syncAllHosts",
+          [
+            "ts/async-lambda",
+            [],
+            [
+              "block",
+              ["let", "hostIndex", 0],
+              ["let", "totalSessions", 0],
+              [
+                "for-of",
+                "rec",
+                [".call", "hostsMap", "values"],
+                [
+                  "block",
+                  ["ts/await", ["syncSingleHostRecord", "rec", "hostIndex"]],
+                  ["set!", "totalSessions", ["number/add", "totalSessions", [".", "rec", "sessionsCount"]]],
+                  ["set!", "hostIndex", ["number/add", "hostIndex", 1]]
+                ]
+              ],
+              [
+                "if",
+                ["and", ["=", "totalSessions", 0], [".", "options", "seedDemoIfNoServer"]],
+                [
+                  "block",
+                  ["ensureHostEntry", ["quote", "ssh://prod-eu-1"], ["quote", "prod-eu-1"]],
+                  ["ts/await", ["seedFederatedDemoWorkspace", "conductor", [".", "options", "cacheMirror"]]]
+                ]
+              ],
+              ["define", "activeRec", ["??", [".call", "hostsMap", "get", "activeHostId"], ["as", [".call", "hostsMap", "get", "REX_LOCAL_HOST_ID"], "RexHostRecord"]]],
+              ["define", "state", ["ts/await", [".call", "conductor", "getCanvasState"]]],
+              [
+                "return",
+                {
+                  "activeHostId": "activeHostId",
+                  "apiRevision": [".", "activeRec", "apiRevision"],
+                  "connected": [".", "activeRec", "connected"],
+                  "hosts": ["buildHostViews", "state"],
+                  "tier": [".", "activeRec", "tier"]
+                }
+              ]
+            ]
+          ]
+        ],
+        {
+          "dispose": [
+            "lambda",
+            [],
+            [
+              "for-of",
+              "rec",
+              [".call", "hostsMap", "values"],
+              [
+                "block",
+                ["if", [".", "rec", "eventSub"], [".call", [".", "rec", "eventSub"], "stop"]],
+                ["set!", [".", "rec", "eventSub"], null]
+              ]
+            ]
+          ],
+          "getActiveHostId": ["lambda", [], "activeHostId"],
+          "getHostViews": "buildHostViews",
+          "registerAndSwitchHost": [
+            "ts/async-lambda",
+            [["serverArg", "string"], ["label", "string | undefined"]],
+            [
+              "block",
+              ["define", "trimmed", [".call", "serverArg", "trim"]],
+              [
+                "if",
+                ["not", ["isValidRexServerTarget", "trimmed"]],
+                [
+                  "block",
+                  ["define", "st", ["ts/await", [".call", "conductor", "getCanvasState"]]],
+                  [
+                    "return",
+                    {
+                      "activeHostId": "activeHostId",
+                      "error": ["template", ["quote", "Invalid --server target: "], "serverArg"],
+                      "hosts": ["buildHostViews", "st"],
+                      "ok": false
+                    }
+                  ]
+                ]
+              ],
+              ["define", "normId", ["normalizeRexHostId", "trimmed"]],
+              ["define", "already", [".call", "hostsMap", "has", "normId"]],
+              [
+                "if",
+                ["not", ["canRegisterFederatedHost", [".", "hostsMap", "size"], "already"]],
+                [
+                  "block",
+                  ["define", "st", ["ts/await", [".call", "conductor", "getCanvasState"]]],
+                  [
+                    "return",
+                    {
+                      "activeHostId": "activeHostId",
+                      "error": ["quote", "Maximum federated host limit (16) reached"],
+                      "hosts": ["buildHostViews", "st"],
+                      "ok": false
+                    }
+                  ]
+                ]
+              ],
+              ["define", "rec", ["ensureHostEntry", "trimmed", "label"]],
+              ["set!", "activeHostId", [".", "rec", "id"]],
+              ["ts/await", [".call", "conductor", "setActiveHost", "activeHostId"]],
+              ["define", "hostIdx", [".call", [".call", ["global", "Array"], "from", [".call", "hostsMap", "keys"]], "indexOf", "activeHostId"]],
+              ["ts/await", ["syncSingleHostRecord", "rec", ["cond", [["number/greaterThanOrEqualTo", "hostIdx", 0], "hostIdx"], ["else", 0]]]],
+              ["define", "state", ["ts/await", [".call", "conductor", "getCanvasState"]]],
+              ["define", "views", ["buildHostViews", "state"]],
+              ["define", "hostView", [".call", "views", "find", ["lambda", [["v", ""]], ["=", [".", "v", "id"], "activeHostId"]]]],
+              [
+                "return",
+                [
+                  "object/spread",
+                  {
+                    "activeHostId": "activeHostId",
+                    "hosts": "views",
+                    "ok": true
+                  },
+                  [
+                    "...",
+                    ["cond", ["hostView", { "host": "hostView" }], ["else", {}]]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "removeHost": [
+            "ts/async-lambda",
+            [["hostId", "string"]],
+            [
+              "block",
+              [
+                "if",
+                ["=", "hostId", "REX_LOCAL_HOST_ID"],
+                [
+                  "block",
+                  ["define", "st", ["ts/await", [".call", "conductor", "getCanvasState"]]],
+                  [
+                    "return",
+                    {
+                      "activeHostId": "activeHostId",
+                      "error": ["quote", "Cannot remove local Rex host"],
+                      "hosts": ["buildHostViews", "st"],
+                      "ok": false
+                    }
+                  ]
+                ]
+              ],
+              ["define", "existing", [".call", "hostsMap", "get", "hostId"]],
+              [
+                "if",
+                "existing",
+                [
+                  "block",
+                  ["if", [".", "existing", "eventSub"], [".call", [".", "existing", "eventSub"], "stop"]],
+                  [".call", "hostsMap", "delete", "hostId"]
+                ]
+              ],
+              [
+                "if",
+                ["=", "activeHostId", "hostId"],
+                [
+                  "block",
+                  ["set!", "activeHostId", "REX_LOCAL_HOST_ID"],
+                  ["ts/await", [".call", "conductor", "setActiveHost", "REX_LOCAL_HOST_ID"]]
+                ]
+              ],
+              ["define", "state", ["ts/await", [".call", "conductor", "getCanvasState"]]],
+              [
+                "return",
+                {
+                  "activeHostId": "activeHostId",
+                  "hosts": ["buildHostViews", "state"],
+                  "ok": true
+                }
+              ]
+            ]
+          ],
+          "resolveBlockTarget": [
+            "lambda",
+            [["sessionId", "string"], ["blockId", "string"]],
+            [
+              "begin",
+              ["define", "sParts", ["splitFederatedId", "sessionId"]],
+              ["define", "bParts", ["splitFederatedId", "blockId"]],
+              [
+                "define",
+                "hostId",
+                ["cond", [["not", ["=", [".", "bParts", "hostId"], "REX_LOCAL_HOST_ID"]], [".", "bParts", "hostId"]], ["else", [".", "sParts", "hostId"]]]
+              ],
+              [
+                "define",
+                "rec",
+                [
+                  "??",
+                  [".call", "hostsMap", "get", "hostId"],
+                  ["??", [".call", "hostsMap", "get", "activeHostId"], ["as", [".call", "hostsMap", "get", "REX_LOCAL_HOST_ID"], "RexHostRecord"]]
+                ]
+              ],
+              {
+                "client": [".", "rec", "client"],
+                "connected": [".", "rec", "connected"],
+                "hostId": [".", "rec", "id"],
+                "rawBlockId": [".", "bParts", "rawId"],
+                "rawSessionId": [".", "sParts", "rawId"],
+                "tier": [".", "rec", "tier"]
+              }
+            ]
+          ],
+          "syncAllHosts": "syncAllHosts"
+        }
+      ]
+    }
+  ]
+}

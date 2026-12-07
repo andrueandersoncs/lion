@@ -1,6 +1,10 @@
 import { spawn } from "node:child_process";
 import { findRexBinary } from "./client.ts";
 import {
+  isValidRexServerTarget,
+  normalizeRexHostId,
+} from "./federation-kernel.ts";
+import {
   isControlFrameWithinCeiling,
   isHighChurnRexEvent,
   REX_EVENT_RING_MAX_BYTES,
@@ -142,6 +146,7 @@ export interface StreamRexEventsOptions {
   readonly binary?: string | null;
   readonly debounceMs?: number;
   readonly onError?: (err: Error) => void;
+  readonly server?: string;
   readonly sessionId?: string;
 }
 
@@ -206,7 +211,21 @@ export const streamRexEvents = (
     return { ring, stop: () => undefined };
   }
 
-  const args = ["--autostart=false", "events", "--json"];
+  const args = ["--autostart=false"];
+  if (
+    typeof options.server === "string" &&
+    options.server.length > 0 &&
+    normalizeRexHostId(options.server) !== "local"
+  ) {
+    if (!isValidRexServerTarget(options.server)) {
+      options.onError?.(
+        new Error(`Invalid Rex --server target: ${options.server}`)
+      );
+      return { ring, stop: () => undefined };
+    }
+    args.push("-S", options.server);
+  }
+  args.push("events", "--json");
   if (options.sessionId) {
     args.push("-s", options.sessionId);
   } else if (options.allSessions) {

@@ -1,5 +1,11 @@
 [
   "begin",
+  [
+    "relation",
+    "rex_host",
+    ["id", "label", "server_arg", "active", "connected", "tier", "api_revision"],
+    { "key": ["id"] }
+  ],
   ["relation", "rex_session", ["id", "label", "host"], { "key": ["id"] }],
   ["relation", "rex_window", ["id", "session_id", "label", "active"], { "key": ["id"] }],
   [
@@ -48,6 +54,11 @@
     ["block_id", "session_id", "priority", "reason", "msg"]
   ],
   [
+    "relation",
+    "attention_needed",
+    ["host_id", "block_id", "session_id", "priority", "reason", "msg"]
+  ],
+  [
     "rule",
     ["unsafe_rex_write", "?pid", "?bid", "non_lion_owned_block"],
     ["proposed_rex_write", "?pid", "?bid", "?_", false],
@@ -89,6 +100,12 @@
     "rule",
     ["attention_queue", "?bid", "?sid", 3, "error_state", "?msg"],
     ["rex_block", "?bid", "?sid", "?_", "?_", "?_", "?_", "?_", "error", "?_", "?msg"]
+  ],
+  [
+    "rule",
+    ["attention_needed", "?host", "?bid", "?sid", "?prio", "?reason", "?msg"],
+    ["attention_queue", "?bid", "?sid", "?prio", "?reason", "?msg"],
+    ["rex_session", "?sid", "?_", "?host"]
   ],
   "rex-conductor-ready"
 ]

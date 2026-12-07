@@ -175,10 +175,63 @@
           "RexBlockFact",
           "RexCanvasEdgeFact",
           "RexCanvasTileFact",
+          "RexFederatedAttentionItem",
+          "RexHostFact",
           "RexSessionFact",
           "RexWindowFact",
           "RexWorkspaceSnapshot",
           "RexWriteDecision"
+        ]
+      },
+      {
+        "from": "./federation-kernel.ts",
+        "reExportNames": [
+          "REX_HOST_CLUSTER_GAP_X",
+          "REX_HOST_CLUSTER_HEADER_HEIGHT",
+          "REX_HOST_CLUSTER_PADDING",
+          "REX_HOST_CLUSTER_STRIDE_X",
+          "REX_HOST_ID_DELIMITER",
+          "REX_HOST_TILE_GAP",
+          "REX_HOST_TILE_HEIGHT",
+          "REX_HOST_TILE_WIDTH",
+          "REX_LOCAL_HOST_ID",
+          "REX_MAX_FEDERATED_HOSTS",
+          "REX_MAX_SERVER_TARGET_LEN",
+          "canRegisterFederatedHost",
+          "computeHostClusterBoxes",
+          "filterTilesByHost",
+          "formatServerCliFlag",
+          "hostClusterOriginX",
+          "hostClusterOriginY",
+          "isValidRexServerTarget",
+          "makeFederatedId",
+          "normalizeRexHostId",
+          "parseServerFlagList",
+          "pickHostAccentColor",
+          "resolveTileHostId",
+          "splitFederatedId"
+        ],
+        "reExportTypeNames": [
+          "RexClusterAttentionInput",
+          "RexClusterTileInput",
+          "RexFederatedHostView",
+          "RexFederatedIdParts",
+          "RexHostClusterBox"
+        ]
+      },
+      {
+        "from": "./federation-registry.ts",
+        "reExportNames": [
+          "createRexFederationRegistry",
+          "seedFederatedDemoWorkspace"
+        ],
+        "reExportTypeNames": [
+          "RexFederationRegistry",
+          "RexFederationRegistryOptions",
+          "RexFederationSyncSummary",
+          "RexHostRecord",
+          "RexHostSwitchResult",
+          "RexResolvedBlockTarget"
         ]
       },
       {
@@ -227,6 +280,7 @@
         "reExportNames": [
           "REX_CANVAS_STYLES",
           "REX_OFFLINE_DEMO_EDGES",
+          "REX_OFFLINE_DEMO_HOSTS",
           "REX_OFFLINE_DEMO_TILES",
           "rexStatusDotClass"
         ],
@@ -331,7 +385,8 @@
         "reExportTypeNames": [
           "RexCanvasAttentionEntry",
           "RexCanvasController",
-          "RexCanvasControllerSnapshot"
+          "RexCanvasControllerSnapshot",
+          "RexCanvasFederatedAttentionEntry"
         ]
       },
       {
