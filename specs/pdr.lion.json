@@ -49,6 +49,12 @@
       ]
     },
     {
+      "from": "@/logic/transition-spec",
+      "typeNames": [
+        "SymbolicState"
+      ]
+    },
+    {
       "from": "@/numbers/exact",
       "names": [
         "fromRational",
@@ -69,11 +75,10 @@
     }
   ],
   "interfaces": {
-    "PdrSymbolicState": "{\n  readonly guards: readonly LogicForm[];\n  readonly state: unknown;\n  readonly varNames: readonly string[];\n}",
     "PdrLemma": "{\n  readonly build: (state: Record<string, LogicVariable>) => unknown;\n  readonly label: string;\n}",
     "PdrOps": "{\n  readonly add: unknown;\n  readonly gte: unknown;\n  readonly lt: unknown;\n  readonly lte: unknown;\n  readonly mul: unknown;\n}",
     "private:PdrEnv": "{\n  readonly input: PdrStrengthenInput;\n  readonly ops: PdrOps;\n  readonly seen: ReadonlySet<string>;\n}",
-    "PdrStrengthenInput": "{\n  readonly decodeState: (witness: unknown, prefix: string) => unknown;\n  readonly discharge: DischargeFn;\n  readonly fields: readonly string[];\n  readonly initFormula: unknown;\n  readonly initialCti: unknown;\n  readonly inv0: unknown;\n  readonly inv1: unknown;\n  readonly model: Model;\n  readonly nextFormula: unknown;\n  readonly s0: PdrSymbolicState;\n  readonly s1: PdrSymbolicState;\n}",
+    "PdrStrengthenInput": "{\n  readonly decodeState: (witness: unknown, prefix: string) => unknown;\n  readonly discharge: DischargeFn;\n  readonly fields: readonly string[];\n  readonly initFormula: unknown;\n  readonly initialCti: unknown;\n  readonly inv0: unknown;\n  readonly inv1: unknown;\n  readonly model: Model;\n  readonly nextFormula: unknown;\n  readonly s0: SymbolicState;\n  readonly s1: SymbolicState;\n}",
     "PdrStrengthenSuccess": "{\n  readonly consecutionProof: unknown;\n  readonly lemmas: readonly PdrLemma[];\n}"
   },
   "types": {

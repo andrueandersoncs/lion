@@ -7,7 +7,8 @@
  */
 
 import { Effect } from "effect";
-import { optionsObjectError, proofSpecError, readBoundedInt } from "@/logic/bmc";
+import { readBoundedInt } from "@/logic/bmc";
+import { optionsObjectError, proofSpecError } from "@/logic/transition-spec";
 import { isNonNegativeInt } from "@/logic/query-options-kernel";
 import { getAtPath, instantiatePattern, isPatternVar, replaceAtPath } from "@/logic/simp-kernel";
 import { checkDpllTCertificate, solveSmt } from "@/logic/smt";

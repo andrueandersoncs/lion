@@ -9,10 +9,10 @@ import { Effect } from "effect";
 import { mustReturn } from "@/errors/evaluation";
 import { call } from "@/evaluation/special-forms/function";
 import { lambdaOf } from "@/evaluation/special-forms/lambda";
-import { optionsObjectError, proofSpecError } from "@/logic/bmc";
 import { compileQuery } from "@/logic/compile";
 import { type LogicDatabase, queryDatabase } from "@/logic/database";
-import { type BfsNode, bfsParents, buildTransitionAdj, checkGeneralLtl, computeEnabledSets, findFairAcceptingScc, isIndexList, isLtlSpec, isNonNegInt, isStringList, type LtlCheckResult, type LtlEdge, parseCertEdge, parseNegatedLtl, reconstructPath, shortestPath } from "@/logic/ltl";
+import { type BfsNode, bfsParents, buildTransitionAdj, checkGeneralLtl, computeEnabledSets, findFairAcceptingScc, isIndexList, isLtlSpec, isNonNegInt, isStringList, type LtlCheckResult, type LtlEdge, parseNegatedLtl, reconstructPath, shortestPath } from "@/logic/ltl";
+import { type CanonicalEdgeTuple, encodeCanonicalEdge, optionsObjectError, parseCanonicalEdge, proofSpecError } from "@/logic/transition-spec";
 import { proveSymbolicLiveness, proveSymbolicRefinement, type SymbolicLivenessResult, type SymbolicRefinementResult } from "@/logic/symbolic-temporal";
 import { refinementCountsValid } from "@/logic/temporal-kernel";
 import { Atom, buildOf, canonicalizeScalarsets, isPlainObject, LogicVariable, nameOf, pushMap, type RelationInfo, relationOf, sameValue, show, valueKey } from "@/logic/terms";
@@ -283,10 +283,10 @@ export const checkIndexedLeadsTo = (system: IndexedTransitionSystem, options: In
   actionIndex.set(name, idx);
   return idx;
 };
-  const compactEdges: [number, number, number][] = [];
+  const compactEdges: CanonicalEdgeTuple[] = [];
   for (const edge of system.edges) {
     if (reachable.has(edge.from) && reachable.has(edge.to)) {
-      compactEdges.push([edge.from, edge.to, internAction(edge.action)]);
+      compactEdges.push(encodeCanonicalEdge(edge.from, internAction(edge.action), edge.to));
     }
   }
   return { "actions": actionList, "checkedStates": system.states.length, "checkedTransitions": compactEdges.length, "edges": compactEdges, "holds": true, "initial": system.initial, "kind": "liveness", "pIndices": system.pIndices, "proved": true, "qIndices": system.qIndices, "sccsEliminated": eliminated, sf, stuttering, wf };
@@ -315,7 +315,7 @@ export const checkLivenessCertificate = (cert: Record<string, unknown>): boolean
   }
   const edges: IndexedEdge[] = [];
   for (const raw of cert.edges) {
-    const parsed = parseCertEdge(raw, cert.checkedStates, cert.actions, false);
+    const parsed = parseCanonicalEdge(raw, cert.checkedStates, cert.actions);
     if (parsed === undefined) {
       return false;
     }

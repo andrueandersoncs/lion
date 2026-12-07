@@ -8,12 +8,10 @@
 
 import { Effect, Result } from "effect";
 import { asLogicFailure, errorMessage, expects as expectsError, LogicError, logicError, takes } from "@/errors/evaluation";
-import { walkLionAst } from "@/evaluation/ast-walk";
 import { checkCalcCertificate } from "@/logic/calc-kernel";
 import { checksProof, contradictionCertificate, type ProofCertificate } from "@/logic/certificate";
 import { type CompiledRule, compiling, type Literal, questionPlans, Solved } from "@/logic/compile";
 import { type Invariant, type LogicDatabase, registerModelProvers } from "@/logic/database";
-import { checkCongruenceCertificate } from "@/logic/euf";
 import { whyGoal } from "@/logic/explain";
 import { fits } from "@/logic/fit";
 import { includes } from "@/logic/inclusion";
@@ -22,17 +20,15 @@ import { checkLtlCertificate } from "@/logic/ltl";
 import { checkOptionRecord } from "@/logic/query-options";
 import { certificateOf, each, exampleOf, type LogicEffect, Model, NO_VARS, stepFormulas, term as evalTerm, type Vars } from "@/logic/model";
 import { type NumberSym, numberSym, polyIntegral } from "@/logic/polynomial";
-import { isAbsentProofRecord, isExistentialUnknown, isRuleHeader, verifyCasesProof, verifyInductionProof as verifyInductionKernel, verifyLemmaProof, verifyTrivialProof } from "@/logic/proof-kernel";
-import { checkRupCertificate } from "@/logic/sat";
+import { isAbsentProofRecord, isExistentialUnknown, isRuleHeader, unwrapInnerProof, verifyCasesProof, verifyInductionProof as verifyInductionKernel, verifyLemmaProof, verifyTrivialProof } from "@/logic/proof-kernel";
 import { checkRewriteCertificate } from "@/logic/simp";
-import { checkArrayAxiomCertificate, checkArrayExtCertificate, checkDpllTCertificate, checkForallInstCertificate, checkSosCertificate } from "@/logic/smt";
-import { checkAdtAxiomCertificate } from "@/logic/smt-theories";
+import { THEORY_CERT_VERIFIERS } from "@/logic/smt";
 import { type BoundEnd, type Bounds, type BoundsAcc, constant, type Constraint, finishBounds, linearBoundsOf, makeBoundsAcc, mergeBoundsInto, minus, proofRulesInductionFailedMsg, proofSpecLogicError, quadraticBoundsOf, ratioBoundsOf, solve, type Sort, sortsFor, times, type Values, variable } from "@/logic/solver";
 import { cloneContext, type Context, fitsOf, formulaOf, noEvalContext, refuteLinearPieces, shapeFor, term as symbolicTerm, withDefinitions } from "@/logic/symbolic";
 import { checkSymbolicLivenessCertificate } from "@/logic/symbolic-temporal";
 import { and, ANY_REST_SCHEMA, atom as atomFormula, type Cases, cleanVar, concrete, equal, FALSE, fieldsWithRest, type Formula, itemsOf as symListItems, leavesOf, not, one, or, product, type Sym, TRUE } from "@/logic/symbols";
 import { checkLivenessCertificate, checkRefinementCertificate } from "@/logic/temporal";
-import { Atom, buildOf, compareValues, DeferredCall, forAllGoal, isForm, isListTerm, isPlainObject, LogicForm, LogicValue, LogicVariable, nameFunctions, nameOf, optionalField, pushMap, recordKeys, type RelationInfo, relationOf, replaceTerm, replaceVariables, sameValue, show, Unknown, valueKey } from "@/logic/terms";
+import { Atom, buildOf, compareValues, DeferredCall, isForm, isListTerm, isPlainObject, LogicForm, LogicValue, LogicVariable, nameFunctions, nameOf, optionalField, pushMap, recordKeys, type RelationInfo, relationOf, replaceTerm, replaceVariables, sameValue, show, Unknown, valueKey } from "@/logic/terms";
 import { checkTraceCertificate } from "@/logic/trace";
 import { add, compare, fromRational, isNumber, multiply, negate, ONE, type Rational, toRational, ZERO } from "@/numbers/exact";
 import { verifyTransportCertificate } from "@/logic/transport-kernel";
@@ -337,16 +333,6 @@ const verifyOptimizeClaim = (proof: Record<string, unknown>, claim: Record<strin
   const isMin = proof.direction === "min";
   const adapted: Record<string, unknown> = proof.status === "infeasible" ? { "proof": proof.proof, "satisfiable": false } : { "max": isMin ? null : proof.optimal, "maxInclusive": !(isMin) && proof.inclusive, "maxProof": isMin ? undefined : proof.proof, "min": isMin ? proof.optimal : null, "minInclusive": isMin ? proof.inclusive : false, "minProof": isMin ? proof.proof : undefined, "satisfiable": proof.status === "optimal" };
   return verifyBoundsClaim(adapted, claim);
-};
-
-const unwrapInnerProof = (proof: unknown): Record<string, unknown> | undefined => {
-  if (!(isPlainObject(proof))) {
-    return undefined;
-  }
-  if ((proof.proved === true) && isPlainObject(proof.proof)) {
-    return proof.proof;
-  }
-  return proof;
 };
 
 const verifyCalcClaim = (inner: Record<string, unknown>, claim: Record<string, unknown>): boolean =>
@@ -1457,6 +1443,20 @@ const boundEdge = (state: BoundsRunState, endpoint: BoundsRunState["acc"]["low"]
   return { inclusive, "proof": bounded && state.allSymbolic ? proveSymbolicBound(state.symbolicCases, endpoint.value, inclusive, isMin) : undefined, "value": bounded ? fromRational(endpoint.value) : null, "witness": endpoint?.witness };
 };
 
+const formatOptimizeProjection = (state: BoundsRunState, direction: "min" | "max"): Record<string, unknown> => {
+  const { acc } = state;
+  if (!(acc.anySat)) {
+    return { direction, "kind": "optimize", "status": "infeasible", ...(optionalField("proof", (state.unsatCertComplete && (state.unsatCerts.length > 0) ? state.unsatCerts : undefined))) };
+  }
+  const isMin = direction === "min";
+  const edge = isMin ? boundEdge(state, acc.low, acc.lowUnbounded, true) : boundEdge(state, acc.high, acc.highUnbounded, false);
+  const base = { direction, "kind": "optimize", ...(optionalField("witness", edge.witness)) };
+  if (edge.value === null) {
+    return { ...(base), "status": "unbounded" };
+  }
+  return { ...(base), "inclusive": edge.inclusive, "optimal": edge.value, "status": "optimal", ...(optionalField("proof", edge.proof)) };
+};
+
 const formatBoundsResult = (state: BoundsRunState): Record<string, unknown> => {
   const { acc } = state;
   if (!(acc.anySat)) {
@@ -1467,8 +1467,8 @@ const formatBoundsResult = (state: BoundsRunState): Record<string, unknown> => {
   return { "max": high.value, "maxInclusive": high.inclusive, "min": low.value, "minInclusive": low.inclusive, "satisfiable": true, ...(optionalField("witnessMin", low.witness)), ...(optionalField("witnessMax", high.witness)), ...(optionalField("minProof", low.proof)), ...(optionalField("maxProof", high.proof)) };
 };
 
-/** Exact symbolic & relational interval bounds (`proof/bounds`): projects Lion's Fourier-Motzkin / Omega / Charnes-Cooper solver onto `target` under `goal`, returning tight `[min, max]` bounds, endpoint witnesses, and kernel-checkable bound or unsat certificates. */
-export const boundsGoal = (model: Model, target: unknown, goal: unknown, vars: Vars = NO_VARS): LogicEffect<Record<string, unknown>> =>
+/** Exact symbolic & relational interval bounds (`proof/bounds`) and single-direction optimization projection (`proof/optimize`): projects Lion's Fourier-Motzkin / Omega / Charnes-Cooper solver onto `target` under `goal`, returning tight `[min, max]` bounds or a single-direction optimize result with endpoint witnesses and kernel-checkable certificates. */
+export const boundsGoal = (model: Model, target: unknown, goal: unknown, vars: Vars = NO_VARS, optimizeDirection?: "min" | "max"): LogicEffect<Record<string, unknown>> =>
   Effect.gen(function* () {
   const plans = yield* compiling((() => questionPlans((goal as LogicForm), ((name) => vars.has(name)))));
   const state: BoundsRunState = { "acc": makeBoundsAcc<WitnessRecord>(), "allSymbolic": true, "symbolicCases": [], "unsatCertComplete": true, "unsatCerts": [] };
@@ -1479,6 +1479,9 @@ export const boundsGoal = (model: Model, target: unknown, goal: unknown, vars: V
     } else {
       yield* accumulateSolvedPlan(model, target, body.slice(0, solvedIdx), (body[solvedIdx] as Solved), ((solvedIdx + 1) < body.length), vars, state);
     }
+  }
+  if (optimizeDirection !== undefined) {
+    return formatOptimizeProjection(state, optimizeDirection);
   }
   return formatBoundsResult(state);
 });
@@ -1596,64 +1599,6 @@ export const sensitivityGoal = (database: LogicDatabase, model: Model, goal: unk
   return sensitivityResult(true, critical, redundant, minimalCuts, (minimalCuts.length > 0 ? 2 : null));
 });
 
-const mentionsTypePredicate = (expr: unknown): boolean => {
-  let found = false;
-  walkLionAst(expr, ((node) => {
-  if (found || (((typeof node) === "string") && TYPE_PREDICATES.has(node))) {
-    {
-      found = true;
-      return false;
-    }
-  }
-}), { "trackScope": false });
-  return found;
-};
-
-const proveAciOver = (model: Model, fn: unknown, domain: unknown) =>
-  Effect.gen(function* () {
-  const [a, b, c] = (["a", "b", "c"]).map(((n) => new LogicVariable(n))) as [
-      LogicVariable,
-      LogicVariable,
-      LogicVariable,
-    ];
-  const call = (x: unknown, y: unknown) => new DeferredCall(fn, undefined, [x, y]);
-  const forAllEqLaw = (vars: readonly LogicVariable[], lhs: unknown, rhs: unknown) => forAllGoal(vars.map(((v) => v.name)), vars.map(((v) => new LogicForm("schema/fits?", [v, domain]))), new LogicForm("=", [lhs, rhs]));
-  const laws: readonly LogicForm[] = [forAllEqLaw([a], call(a, a), a), forAllEqLaw([a, b], call(a, b), call(b, a)), forAllEqLaw([a, b, c], call(call(a, b), c), call(a, call(b, c)))];
-  for (const law of laws) {
-    const result = yield* (proveGoal(model, law)).pipe(Effect.catch((() => Effect.succeed(undefined))));
-    if (result === undefined) {
-      return "unknown";
-    }
-    if (result.proved !== true) {
-      return "refuted";
-    }
-  }
-  return "proved";
-});
-
-/** Certifies whether a user-defined two-argument merge lambda forms a join-semilattice (associative, commutative, and idempotent) using Lion's symbolic solver. When an explicit `domain` schema is enforced (via parameter contracts or the relation's row schema), ACI is proved over that schema; otherwise, monomorphic unannotated lambdas are checked over `fallbacks`. */
-export const certifyMergeAci = (fn: unknown, body: unknown, domain: unknown, fallbacks: readonly unknown[]) =>
-  Effect.gen(function* () {
-  const empty = new Model(new Map(), []);
-  if (domain !== undefined) {
-    return (yield* proveAciOver(empty, fn, domain)) === "proved";
-  }
-  if (mentionsTypePredicate(body) || (fallbacks.length === 0)) {
-    return false;
-  }
-  let provedAny = false;
-  for (const fallback of fallbacks) {
-    const status = yield* proveAciOver(empty, fn, fallback);
-    if (status === "refuted") {
-      return false;
-    }
-    if (status === "proved") {
-      provedAny = true;
-    }
-  }
-  return provedAny;
-});
-
 const verifyLawBundleProof = (proof: Record<string, unknown>): boolean => {
   if (proof.proved !== true) {
     return false;
@@ -1681,7 +1626,7 @@ const BOUND_VAR = "__bound__";
 
 const KINDED_PROOF_VERIFIERS: Readonly<
   Record<string, (proof: Record<string, unknown>) => boolean>
-> = { "adt-axiom": checkAdtAxiomCertificate, "array-axiom": checkArrayAxiomCertificate, "array-ext": checkArrayExtCertificate, "bmc": (proof) => verifyBmcKernel(proof, verifyProofValue), "calc": (proof) => checkCalcCertificate(proof, verifyProofValue), "cases": (proof) => verifyCasesProof(proof, verifyProofValue), "congruence": checkCongruenceCertificate, "dpll-t": checkDpllTCertificate, "forall-inst": checkForallInstCertificate, "inductive-invariant": (proof) => verifyInductiveInvariantKernel(proof, verifyProofValue), "induction": (proof) => verifyInductionKernel(proof, verifyProofValue), "k-induction": (proof) => verifyKInductionKernel(proof, verifyProofValue), "law-bundle": verifyLawBundleProof, "lemma": (proof) => verifyLemmaProof(proof, verifyProofValue), "linear": checksProof, "liveness": checkLivenessCertificate, "ltl": checkLtlCertificate, "optimize": verifyOptimizeCertificate, "refinement": (proof) => checkRefinementCertificate(proof, verifyProofValue), "rewrite": checkRewriteCertificate, "rewrite-eq": checkRewriteCertificate, "rup": checkRupCertificate, "sos": checkSosCertificate, "split": checksProof, "symbolic-liveness": (proof) => checkSymbolicLivenessCertificate(proof, verifyProofValue), "trace": checkTraceCertificate, "trivial": verifyTrivialProof, "transport": (proof) => verifyTransportCertificate(proof, verifyProofValue) };
+> = { ...(THEORY_CERT_VERIFIERS), "bmc": (proof) => verifyBmcKernel(proof, verifyProofValue), "calc": (proof) => checkCalcCertificate(proof, verifyProofValue), "cases": (proof) => verifyCasesProof(proof, verifyProofValue), "inductive-invariant": (proof) => verifyInductiveInvariantKernel(proof, verifyProofValue), "induction": (proof) => verifyInductionKernel(proof, verifyProofValue), "k-induction": (proof) => verifyKInductionKernel(proof, verifyProofValue), "law-bundle": verifyLawBundleProof, "lemma": (proof) => verifyLemmaProof(proof, verifyProofValue), "liveness": checkLivenessCertificate, "ltl": checkLtlCertificate, "optimize": verifyOptimizeCertificate, "refinement": (proof) => checkRefinementCertificate(proof, verifyProofValue), "rewrite": checkRewriteCertificate, "rewrite-eq": checkRewriteCertificate, "symbolic-liveness": (proof) => checkSymbolicLivenessCertificate(proof, verifyProofValue), "trace": checkTraceCertificate, "trivial": verifyTrivialProof, "transport": (proof) => verifyTransportCertificate(proof, verifyProofValue) };
 
 const BOUND_CLAIM_KEYS = new Set(["atLeast", "above", "atMost", "below", "min", "max", "unsat"]);
 
@@ -1693,7 +1638,5 @@ const provedGoals = new WeakMap<Record<string, unknown>, unknown>();
 let cachedLemmaNumberSchema: unknown;
 
 const MAX_SENSITIVITY_PAIRS = 64;
-
-const TYPE_PREDICATES = new Set(["value/number?", "value/integer?", "value/string?", "value/boolean?", "value/array?", "value/object?", "value/null?", "value/function?", "schema/fits?"]);
 
 const _proversRegistered = registerModelProvers({ "bounds": boundsGoal, "prove": proveGoal, "sensitivity": sensitivityGoal });

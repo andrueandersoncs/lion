@@ -20,7 +20,7 @@
       ]
     },
     {
-      "from": "@/logic/bmc",
+      "from": "@/logic/transition-spec",
       "names": [
         "proofSpecError"
       ]

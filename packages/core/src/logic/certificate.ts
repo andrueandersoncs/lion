@@ -25,6 +25,7 @@ export interface Step {
 
 export interface Certificate {
   readonly constraints: readonly Line[];
+  readonly kind?: "linear";
   readonly sorts?: Readonly<Record<string, Sort>>;
   readonly steps: readonly Step[];
 }
@@ -250,7 +251,7 @@ const written = (constraints: readonly Whole[], steps: readonly {
   }[], sorts: ReadonlyMap<string, Sort>): Certificate | undefined => {
   const needsSorts = steps.some(((s) => s.tightened));
   const sortMap = needsSorts ? serializeSorts(sorts) : undefined;
-  return { "constraints": constraints.map(toWholeLine), ...((sortMap === undefined ? {  } : { "sorts": sortMap })), "steps": steps.map(((s) => ({ "from": s.from.map((([f, m]) => [f, whole(m)] as const)), "tightened": s.tightened }))) };
+  return { "constraints": constraints.map(toWholeLine), "kind": "linear", ...((sortMap === undefined ? {  } : { "sorts": sortMap })), "steps": steps.map(((s) => ({ "from": s.from.map((([f, m]) => [f, whole(m)] as const)), "tightened": s.tightened }))) };
 };
 
 /** Refutes constraints using Farkas/Chvátal-Gomory elimination first, and falls back to bounded integer branch-and-bound dichotomy splits (`expr <= b` vs `expr >= b + 1`) to certify Omega dark/grey shadow integer refutations. */
@@ -302,7 +303,7 @@ export const refuteCases = (constraints: readonly Constraint[], sorts: ReadonlyM
 
 /** A minimal valid linear certificate for a trivially false (0 > 0) contradiction. */
 export const contradictionCertificate = (): Certificate =>
-  ({ "constraints": [{ "constant": 0, "relation": ">", "sum": {  } }], "steps": [{ "from": [[0, 1]], "tightened": false }] });
+  ({ "constraints": [{ "constant": 0, "relation": ">", "sum": {  } }], "kind": "linear", "steps": [{ "from": [[0, 1]], "tightened": false }] });
 
 const parseCoeffMap = (raw: unknown): Map<string, bigint> | undefined => {
   if (!(isPlainObject(raw))) {

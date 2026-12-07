@@ -27,7 +27,6 @@ import {
   MARKOV_EFFECT_OPS,
 } from "@/logic/calm-kernel";
 import { fits } from "@/logic/fit";
-import { certifyMergeAci } from "@/logic/proof";
 import {
   flipComparisonOp,
   isInclusiveRangeOp,
@@ -45,6 +44,7 @@ import {
   stripRenameSuffix,
   throughNames,
 } from "@/logic/terms";
+import { certifyMergeAci } from "@/logic/verify";
 import { safeStdlib } from "@/modules";
 import { fromRational, ratio } from "@/numbers/exact";
 import { LionEnvironmentService } from "@/services/evaluation";

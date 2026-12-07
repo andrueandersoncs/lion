@@ -8,19 +8,8 @@
  * - [prove] verifyTransportCertificate accepts valid refinement and equivalence certificates and rejects forged or failing subproofs (proved: true, proof/valid?: true)
  */
 
+import { unwrapInnerProof } from "@/logic/proof-kernel";
 import { isPlainObject, ownGet } from "@/logic/terms";
-
-/** Unwraps a `{ proved: true, proof: { ... } }` envelope when present, returning the inner certificate record. */
-export const unwrapTransportSource = (source: unknown): unknown => {
-  if (!(isPlainObject(source))) {
-    return source;
-  }
-  const inner = ownGet(source, "proof", undefined);
-  if ((ownGet(source, "proved", false) === true) && isPlainObject(inner)) {
-    return inner;
-  }
-  return source;
-};
 
 /** True when a certificate kind is a state-invariant proof class preserved backwards across stuttering-invariant refinement. */
 export const isInvariantSourceKind = (kind: unknown): boolean =>
@@ -42,7 +31,7 @@ const verifyRefinementTransport = (cert: Record<string, unknown>, verifySub: (su
   if (!(isPlainObject(claimVal)) || !(isPlainObject(ref))) {
     return false;
   }
-  const sourceInner = unwrapTransportSource(sourceVal);
+  const sourceInner = unwrapInnerProof(sourceVal);
   const sourceKindVal = ownGet(claimVal, "sourceKind", undefined);
   return (((ownGet(claimVal, "mode", undefined) === "refinement") && isInvariantSourceKind(sourceKindVal) && isNonEmptyStringArray(ownGet(claimVal, "abstractVars", undefined)) && isPlainObject(sourceInner) && (ownGet(sourceInner, "kind", undefined) === sourceKindVal) && (ownGet(ref, "kind", undefined) === "refinement") && (ownGet(ref, "proved", false) === true) && (ownGet(ref, "refines", false) === true) && hasReplayableRefinementFields(ref) && verifySub(sourceVal) && verifySub(ref)) as unknown as boolean);
 };

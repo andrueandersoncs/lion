@@ -13,9 +13,14 @@
     {
       "from": "@/logic/bmc",
       "names": [
-        "optionsObjectError",
-        "proofSpecError",
         "readBoundedInt"
+      ]
+    },
+    {
+      "from": "@/logic/transition-spec",
+      "names": [
+        "optionsObjectError",
+        "proofSpecError"
       ]
     },
     {

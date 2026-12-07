@@ -582,11 +582,12 @@
       "value": "checkForallInstKernel"
     },
     {
-      "name": "THEORY_CERT_CHECKERS",
-      "export": false,
+      "name": "THEORY_CERT_VERIFIERS",
+      "doc": "Single-source kinded verifier registry for all zero-recursion theory, SAT, and linear proof certificates; shared by DPLL(T) lemma verification and top-level `proof/valid?`.",
+      "export": true,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "type": "Readonly<\n  Record<string, (cert: unknown) => boolean>\n>",
+      "type": "Readonly<\n  Record<string, (cert: Record<string, unknown>) => boolean>\n>",
       "value": [
         "object/spread",
         [
@@ -611,13 +612,33 @@
         ],
         [
           "kv",
+          "dpll-t",
+          "checkDpllTCertificate"
+        ],
+        [
+          "kv",
           "forall-inst",
           "checkForallInstCertificate"
         ],
         [
           "kv",
+          "linear",
+          "checksProof"
+        ],
+        [
+          "kv",
+          "rup",
+          "checkRupCertificate"
+        ],
+        [
+          "kv",
           "sos",
           "checkSosCertificate"
+        ],
+        [
+          "kv",
+          "split",
+          "checksProof"
         ]
       ]
     }
@@ -12893,20 +12914,37 @@
             "cond",
             [
               [
-                "=",
+                "and",
                 [
-                  "typeof",
+                  "=",
+                  [
+                    "typeof",
+                    [
+                      ".",
+                      "cert",
+                      "kind"
+                    ]
+                  ],
+                  "string"
+                ],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Object"
+                  ],
+                  "hasOwn",
+                  "THEORY_CERT_VERIFIERS",
                   [
                     ".",
                     "cert",
                     "kind"
                   ]
-                ],
-                "string"
+                ]
               ],
               [
                 "index",
-                "THEORY_CERT_CHECKERS",
+                "THEORY_CERT_VERIFIERS",
                 [
                   ".",
                   "cert",

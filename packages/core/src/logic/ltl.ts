@@ -8,7 +8,8 @@
  */
 
 import { Effect } from "effect";
-import { dualOp, dualTemporalOp, isValidProductEdgeIndices } from "@/logic/ltl-kernel";
+import { dualOp, dualTemporalOp } from "@/logic/ltl-kernel";
+import { parseCanonicalEdge } from "@/logic/transition-spec";
 import { stronglyConnected } from "@/logic/strata";
 import { addMapSet, isPlainObject, pushMap, show } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
@@ -688,19 +689,6 @@ export const isIndexList = (v: unknown, limit: number): v is readonly number[] =
 export const isStringList = (v: unknown): v is readonly string[] =>
   Array.isArray(v) && v.every(((x) => (typeof x) === "string"));
 
-export const parseCertEdge = (raw: unknown, maxState: number, actions: readonly string[], actionMiddle: boolean): LtlEdge | undefined => {
-  if (!(Array.isArray(raw)) || (raw.length !== 3)) {
-    return undefined;
-  }
-  const from = raw[0];
-  const actIdx = actionMiddle ? raw[1] : raw[2];
-  const to = actionMiddle ? raw[2] : raw[1];
-  if (!((((((typeof from) === "number") && ((typeof actIdx) === "number")) && ((typeof to) === "number")) && isValidProductEdgeIndices(from, actIdx, to, maxState, actions.length)))) {
-    return undefined;
-  }
-  return { "action": actions[actIdx] as string, from, to };
-};
-
 const isLtlCertHeader = (cert: Record<string, unknown>): boolean =>
   ((((((((cert.kind === "ltl") && (cert.proved === true)) && isNonNegInt(cert.productStates)) && isStringList(cert.actions)) && Array.isArray(cert.edges)) && Array.isArray(cert.initial)) && Array.isArray(cert.acceptSets)) && Array.isArray(cert.wf)) && Array.isArray(cert.sf);
 
@@ -731,7 +719,7 @@ export const checkLtlCertificate = (cert: Record<string, unknown>): boolean => {
     return false;
   }
   for (const raw of cert.edges as readonly unknown[]) {
-    const parsed = parseCertEdge(raw, n, actions, true);
+    const parsed = parseCanonicalEdge(raw, n, actions);
     if (parsed === undefined) {
       return false;
     }

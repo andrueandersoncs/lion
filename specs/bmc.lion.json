@@ -13,8 +13,6 @@
     {
       "from": "@/errors/evaluation",
       "names": [
-        "expects",
-        "expectsField",
         "mustReturn"
       ]
     },
@@ -84,6 +82,27 @@
       ]
     },
     {
+      "from": "@/logic/transition-spec",
+      "names": [
+        "buildSymbolicState",
+        "decodeWitnessPair",
+        "decodeWitnessState",
+        "decodeWitnessTrace",
+        "optionsObjectError",
+        "optionalFunctionField",
+        "parseNamedFnMap",
+        "parseTransitionSystemSpec",
+        "proofSpecError",
+        "requireFunctionField",
+        "validateVarsSpec"
+      ],
+      "typeNames": [
+        "NamedFnMap",
+        "SymbolicState",
+        "TransitionSpec"
+      ]
+    },
+    {
       "from": "@/services/evaluation",
       "typeNames": [
         "LionEnvironmentService"
@@ -94,11 +113,24 @@
       "typeNames": [
         "EvaluationError"
       ]
-    },
+    }
+  ],
+  "reExports": [
     {
-      "from": "@/logic/solver",
+      "from": "@/logic/transition-spec",
       "names": [
-        "proofSpecLogicError"
+        "buildSymbolicState",
+        "decodeWitnessPair",
+        "decodeWitnessState",
+        "decodeWitnessTrace",
+        "optionsObjectError",
+        "optionalFunctionField",
+        "proofSpecError",
+        "requireFunctionField",
+        "validateVarsSpec"
+      ],
+      "typeNames": [
+        "SymbolicState"
       ]
     }
   ],
@@ -107,8 +139,6 @@
     "BmcStepProof": "{\n  readonly actionProperty?: unknown;\n  readonly deadlock?: unknown;\n  readonly depth: number;\n  readonly proof: unknown;\n  readonly traceInvariant?: unknown;\n}",
     "InductiveInvariantResult": "{\n  readonly counterexample?: unknown;\n  readonly depth?: number;\n  readonly failedAction?: string;\n  readonly failedInvariant?: string;\n  readonly k?: number;\n  readonly phase?:\n    | \"action-property\"\n    | \"consecution\"\n    | \"deadlock\"\n    | \"initiation\"\n    | \"safety\";\n  readonly proof?:\n    | {\n        readonly actionProofs?: Readonly<Record<string, unknown>>;\n        readonly actionProperty?: unknown;\n        readonly claim: InvariantClaimSummary;\n        readonly consecution: unknown;\n        readonly deadlock?: unknown;\n        readonly initiation: unknown;\n        readonly kind: \"inductive-invariant\";\n        readonly safety?: unknown;\n      }\n    | {\n        readonly actionProperty?: unknown;\n        readonly base: readonly BmcStepProof[];\n        readonly claim: InvariantClaimSummary;\n        readonly consecution: unknown;\n        readonly deadlock?: unknown;\n        readonly k: number;\n        readonly kind: \"k-induction\";\n        readonly safety?: unknown;\n      };\n  readonly proved: boolean;\n  readonly strengthened?: readonly string[];\n}",
     "BoundedModelCheckResult": "{\n  readonly depth: number;\n  readonly phase?:\n    | \"action-property\"\n    | \"deadlock\"\n    | \"property\"\n    | \"trace-invariant\";\n  readonly proof?: {\n    readonly claim: {\n      readonly depth: number;\n      readonly hasActionProperty: boolean;\n      readonly hasDeadlock: boolean;\n      readonly hasTraceInvariant: boolean;\n      readonly vars: readonly string[];\n    };\n    readonly depth: number;\n    readonly kind: \"bmc\";\n    readonly steps: readonly BmcStepProof[];\n  };\n  readonly proved: boolean;\n  readonly trace?: readonly unknown[];\n}",
-    "SymbolicState": "{\n  readonly guards: readonly LogicForm[];\n  readonly state: unknown;\n  readonly varNames: readonly string[];\n}",
-    "private:TransitionSpec": "{\n  readonly actions?: NamedFnMap;\n  readonly nextFn?: unknown;\n}",
     "private:InvariantSpec": "{\n  readonly invFn?: unknown;\n  readonly named?: NamedFnMap;\n}",
     "private:ConsecutionOutcome": "{\n  readonly actionProofs?: Readonly<Record<string, unknown>>;\n  readonly counterexample?: unknown;\n  readonly failedAction?: string;\n  readonly failedInvariant?: string;\n  readonly proof?: unknown;\n  readonly proved: boolean;\n}",
     "private:InvariantFns": "{\n  readonly actionPropFn: unknown | undefined;\n  readonly enabledFn: unknown | undefined;\n  readonly initFn: unknown;\n  readonly inv: InvariantSpec;\n  readonly propFn: unknown | undefined;\n  readonly trans: TransitionSpec;\n}",
@@ -116,9 +146,6 @@
     "private:ExtraInvariantProofs": "{\n  readonly actionProperty?: unknown;\n  readonly deadlock?: unknown;\n  readonly safety?: unknown;\n}",
     "private:BaseAccumulator": "{\n  readonly basePremises: unknown[];\n  readonly baseProofs: BmcStepProof[];\n  readonly baseStates: SymbolicState[];\n  readonly baseVarNames: string[];\n}",
     "private:BmcStepEnv": "{\n  readonly actionPropFn: unknown | undefined;\n  readonly enabledFn: unknown | undefined;\n  readonly model: Model;\n  readonly premises: readonly unknown[];\n  readonly states: readonly SymbolicState[];\n  readonly traceInvFn: unknown | undefined;\n  readonly varNames: readonly string[];\n  readonly varsSpec: unknown;\n}"
-  },
-  "types": {
-    "private:NamedFnMap": "Readonly<Record<string, unknown>>"
   },
   "constants": [
     {
@@ -144,439 +171,6 @@
     }
   ],
   "functions": [
-    {
-      "name": "optionsObjectError",
-      "runtimeOnly": true,
-      "params": [
-        [
-          "caller",
-          "string"
-        ],
-        [
-          "value",
-          "unknown"
-        ]
-      ],
-      "returns": "",
-      "body": [
-        "expects",
-        "caller",
-        "an options object",
-        "value"
-      ]
-    },
-    {
-      "name": "proofSpecError",
-      "runtimeOnly": true,
-      "params": [
-        [
-          "caller",
-          "string"
-        ],
-        [
-          "kind",
-          "string"
-        ],
-        [
-          "detail",
-          "string"
-        ]
-      ],
-      "returns": "",
-      "body": [
-        ".call",
-        "Effect",
-        "fail",
-        [
-          "proofSpecLogicError",
-          "caller",
-          "kind",
-          "detail"
-        ]
-      ]
-    },
-    {
-      "name": "buildSymbolicState",
-      "runtimeOnly": true,
-      "params": [
-        [
-          "prefix",
-          "string"
-        ],
-        [
-          "varsSpec",
-          "unknown"
-        ]
-      ],
-      "returns": "SymbolicState",
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "isPlainObject",
-            "varsSpec"
-          ],
-          [
-            "begin",
-            [
-              "define",
-              "stateObj",
-              [
-                "object/spread"
-              ],
-              "Record<string, LogicVariable>"
-            ],
-            [
-              "define",
-              "varNames",
-              [
-                "array/make"
-              ],
-              "string[]"
-            ],
-            [
-              "define",
-              "guards",
-              [
-                "array/make"
-              ],
-              "LogicForm[]"
-            ],
-            [
-              "for-of",
-              [
-                "field",
-                "fieldSchema"
-              ],
-              [
-                ".call",
-                [
-                  "global",
-                  "Object"
-                ],
-                "entries",
-                "varsSpec"
-              ],
-              [
-                "define",
-                "varName",
-                [
-                  "template",
-                  "prefix",
-                  [
-                    "quote",
-                    "_"
-                  ],
-                  "field"
-                ]
-              ],
-              [
-                "define",
-                "logicVar",
-                [
-                  "new",
-                  "LogicVariable",
-                  "varName"
-                ]
-              ],
-              [
-                "set-index!",
-                "stateObj",
-                "field",
-                "logicVar"
-              ],
-              [
-                ".call",
-                "varNames",
-                "push",
-                "varName"
-              ],
-              [
-                ".call",
-                "guards",
-                "push",
-                [
-                  "new",
-                  "LogicForm",
-                  "schema/fits?",
-                  [
-                    "array/make",
-                    "logicVar",
-                    "fieldSchema"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "return",
-              [
-                "object/spread",
-                [
-                  "kv",
-                  "guards",
-                  "guards"
-                ],
-                [
-                  "kv",
-                  "state",
-                  "stateObj"
-                ],
-                [
-                  "kv",
-                  "varNames",
-                  "varNames"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "logicVar",
-          [
-            "new",
-            "LogicVariable",
-            "prefix"
-          ]
-        ],
-        [
-          "return",
-          [
-            "object/spread",
-            [
-              "kv",
-              "guards",
-              [
-                "array/make",
-                [
-                  "new",
-                  "LogicForm",
-                  "schema/fits?",
-                  [
-                    "array/make",
-                    "logicVar",
-                    "varsSpec"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "kv",
-              "state",
-              "logicVar"
-            ],
-            [
-              "kv",
-              "varNames",
-              [
-                "array/make",
-                "prefix"
-              ]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "readWitnessKey",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "witness",
-          "Record<string, unknown>"
-        ],
-        [
-          "name",
-          "string"
-        ]
-      ],
-      "returns": "unknown",
-      "body": [
-        "cond",
-        [
-          [
-            "in-op",
-            [
-              "template",
-              [
-                "quote",
-                "?"
-              ],
-              "name"
-            ],
-            "witness"
-          ],
-          [
-            "index",
-            "witness",
-            [
-              "template",
-              [
-                "quote",
-                "?"
-              ],
-              "name"
-            ]
-          ]
-        ],
-        [
-          "else",
-          [
-            "index",
-            "witness",
-            "name"
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "decodeWitnessState",
-      "runtimeOnly": true,
-      "params": [
-        [
-          "witness",
-          "unknown"
-        ],
-        [
-          "prefix",
-          "string"
-        ],
-        [
-          "varsSpec",
-          "unknown"
-        ]
-      ],
-      "returns": "unknown",
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "not",
-            [
-              "isPlainObject",
-              "witness"
-            ]
-          ],
-          [
-            "begin",
-            [
-              "return",
-              "witness"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "isPlainObject",
-            "varsSpec"
-          ],
-          [
-            "begin",
-            [
-              "define",
-              "out",
-              [
-                "object/spread"
-              ],
-              "Record<string, unknown>"
-            ],
-            [
-              "for-of",
-              "field",
-              [
-                ".call",
-                [
-                  "global",
-                  "Object"
-                ],
-                "keys",
-                "varsSpec"
-              ],
-              [
-                "set-index!",
-                "out",
-                "field",
-                [
-                  "readWitnessKey",
-                  "witness",
-                  [
-                    "template",
-                    "prefix",
-                    [
-                      "quote",
-                      "_"
-                    ],
-                    "field"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "return",
-              "out"
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "readWitnessKey",
-            "witness",
-            "prefix"
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "decodeWitnessPair",
-      "runtimeOnly": true,
-      "params": [
-        [
-          "witness",
-          "unknown"
-        ],
-        [
-          "fromPrefix",
-          "string"
-        ],
-        [
-          "toPrefix",
-          "string"
-        ],
-        [
-          "varsSpec",
-          "unknown"
-        ]
-      ],
-      "returns": "",
-      "body": [
-        "object/spread",
-        [
-          "kv",
-          "from",
-          [
-            "decodeWitnessState",
-            "witness",
-            "fromPrefix",
-            "varsSpec"
-          ]
-        ],
-        [
-          "kv",
-          "to",
-          [
-            "decodeWitnessState",
-            "witness",
-            "toPrefix",
-            "varsSpec"
-          ]
-        ]
-      ]
-    },
     {
       "name": "evalSymbolicFormula",
       "runtimeOnly": true,
@@ -644,255 +238,6 @@
       ]
     },
     {
-      "name": "requireFunctionField",
-      "runtimeOnly": true,
-      "params": [
-        [
-          "spec",
-          "Record<string, unknown>"
-        ],
-        [
-          "field",
-          "string"
-        ],
-        [
-          "caller",
-          "string"
-        ]
-      ],
-      "returns": "Effect.Effect<unknown, EvaluationError>",
-      "body": [
-        "begin",
-        [
-          "define",
-          "value",
-          [
-            "index",
-            "spec",
-            "field"
-          ]
-        ],
-        [
-          "if",
-          [
-            "not",
-            [
-              "=",
-              [
-                "typeof",
-                "value"
-              ],
-              "function"
-            ]
-          ],
-          [
-            "begin",
-            [
-              "return",
-              [
-                "expectsField",
-                "caller",
-                "field",
-                "a function",
-                "value"
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            ".call",
-            "Effect",
-            "succeed",
-            "value"
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "optionalFunctionField",
-      "runtimeOnly": true,
-      "params": [
-        [
-          "spec",
-          "Record<string, unknown>"
-        ],
-        [
-          "field",
-          "string"
-        ],
-        [
-          "caller",
-          "string"
-        ]
-      ],
-      "returns": "Effect.Effect<unknown | undefined, EvaluationError>",
-      "body": [
-        "cond",
-        [
-          [
-            "=",
-            [
-              "index",
-              "spec",
-              "field"
-            ],
-            [
-              "undefined"
-            ]
-          ],
-          [
-            ".call",
-            "Effect",
-            "succeed",
-            [
-              "undefined"
-            ]
-          ]
-        ],
-        [
-          "else",
-          [
-            "requireFunctionField",
-            "spec",
-            "field",
-            "caller"
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "validateVarsSpec",
-      "runtimeOnly": true,
-      "params": [
-        [
-          "spec",
-          "Record<string, unknown>"
-        ],
-        [
-          "caller",
-          "string"
-        ]
-      ],
-      "returns": "Effect.Effect<unknown, EvaluationError>",
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "or",
-            [
-              "not",
-              [
-                "in-op",
-                [
-                  "quote",
-                  "vars"
-                ],
-                "spec"
-              ]
-            ],
-            [
-              "=",
-              [
-                ".",
-                "spec",
-                "vars"
-              ],
-              [
-                "undefined"
-              ]
-            ]
-          ],
-          [
-            "begin",
-            [
-              "return",
-              [
-                "proofSpecError",
-                "caller",
-                [
-                  "quote",
-                  "vars"
-                ],
-                [
-                  "quote",
-                  "missing"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "and",
-            [
-              "isPlainObject",
-              [
-                ".",
-                "spec",
-                "vars"
-              ]
-            ],
-            [
-              "=",
-              [
-                ".",
-                [
-                  ".call",
-                  [
-                    "global",
-                    "Object"
-                  ],
-                  "keys",
-                  [
-                    ".",
-                    "spec",
-                    "vars"
-                  ]
-                ],
-                "length"
-              ],
-              0
-            ]
-          ],
-          [
-            "begin",
-            [
-              "return",
-              [
-                "proofSpecError",
-                "caller",
-                [
-                  "quote",
-                  "vars"
-                ],
-                [
-                  "quote",
-                  "empty"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            ".call",
-            "Effect",
-            "succeed",
-            [
-              ".",
-              "spec",
-              "vars"
-            ]
-          ]
-        ]
-      ]
-    },
-    {
       "name": "varsFieldList",
       "export": false,
       "runtimeOnly": true,
@@ -927,215 +272,6 @@
             [
               "quote",
               "state"
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "parseNamedFnMap",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "raw",
-          "unknown"
-        ],
-        [
-          "field",
-          "string"
-        ],
-        [
-          "caller",
-          "string"
-        ]
-      ],
-      "returns": "Effect.Effect<NamedFnMap, EvaluationError>",
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "or",
-            [
-              "not",
-              [
-                "isPlainObject",
-                "raw"
-              ]
-            ],
-            [
-              "=",
-              [
-                ".",
-                [
-                  ".call",
-                  [
-                    "global",
-                    "Object"
-                  ],
-                  "keys",
-                  "raw"
-                ],
-                "length"
-              ],
-              0
-            ]
-          ],
-          [
-            "begin",
-            [
-              "return",
-              [
-                "expectsField",
-                "caller",
-                "field",
-                "a function",
-                "raw"
-              ]
-            ]
-          ]
-        ],
-        [
-          "for-of",
-          "fn",
-          [
-            ".call",
-            [
-              "global",
-              "Object"
-            ],
-            "values",
-            "raw"
-          ],
-          [
-            "if",
-            [
-              "not",
-              [
-                "=",
-                [
-                  "typeof",
-                  "fn"
-                ],
-                "function"
-              ]
-            ],
-            [
-              "begin",
-              [
-                "return",
-                [
-                  "expectsField",
-                  "caller",
-                  "field",
-                  "a function",
-                  "fn"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            ".call",
-            "Effect",
-            "succeed",
-            "raw"
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "parseTransitionSpec",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "spec",
-          "Record<string, unknown>"
-        ],
-        [
-          "caller",
-          "string"
-        ]
-      ],
-      "returns": "Effect.Effect<TransitionSpec, EvaluationError>",
-      "body": [
-        "effect/gen",
-        [
-          "if",
-          [
-            "not",
-            [
-              "=",
-              [
-                ".",
-                "spec",
-                "actions"
-              ],
-              [
-                "undefined"
-              ]
-            ]
-          ],
-          [
-            "begin",
-            [
-              "define",
-              "actions",
-              [
-                "yield*",
-                [
-                  "parseNamedFnMap",
-                  [
-                    ".",
-                    "spec",
-                    "actions"
-                  ],
-                  [
-                    "quote",
-                    "actions"
-                  ],
-                  "caller"
-                ]
-              ]
-            ],
-            [
-              "return",
-              [
-                "object/spread",
-                [
-                  "kv",
-                  "actions",
-                  "actions"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "nextFn",
-          [
-            "yield*",
-            [
-              "requireFunctionField",
-              "spec",
-              "next",
-              "caller"
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "object/spread",
-            [
-              "kv",
-              "nextFn",
-              "nextFn"
             ]
           ]
         ]
@@ -1279,61 +415,6 @@
             "LogicForm",
             "op",
             "parts"
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "decodeWitnessTrace",
-      "runtimeOnly": true,
-      "params": [
-        [
-          "witness",
-          "unknown"
-        ],
-        [
-          "count",
-          "number"
-        ],
-        [
-          "prefixAt",
-          "(idx: number) => string"
-        ],
-        [
-          "varsSpec",
-          "unknown"
-        ]
-      ],
-      "returns": "readonly unknown[]",
-      "body": [
-        ".call",
-        [
-          "global",
-          "Array"
-        ],
-        "from",
-        [
-          "object/spread",
-          [
-            "kv",
-            "length",
-            "count"
-          ]
-        ],
-        [
-          "lambda",
-          [
-            "_",
-            "idx"
-          ],
-          [
-            "decodeWitnessState",
-            "witness",
-            [
-              "prefixAt",
-              "idx"
-            ],
-            "varsSpec"
           ]
         ]
       ]
@@ -5846,7 +4927,7 @@
           [
             "yield*",
             [
-              "parseTransitionSpec",
+              "parseTransitionSystemSpec",
               "spec",
               "proof/invariant"
             ]
@@ -6511,7 +5592,7 @@
           [
             "yield*",
             [
-              "parseTransitionSpec",
+              "parseTransitionSystemSpec",
               "spec",
               "proof/bmc"
             ]

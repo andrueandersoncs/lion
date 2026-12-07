@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 686 questions have been decided, 425 records explain them, and of what the records assert, 2183 hold when Lion is run, 0 are broken, 861 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 678 questions have been decided, 422 records explain them, and of what the records assert, 2168 hold when Lion is run, 0 are broken, 853 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -675,23 +675,15 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`unused-kernel-exports-policy-gate`](#unused-kernel-exports-policy-gate) | `unused-kernel-exports-policy-gate` | [Enforce structural and semantic redundancy policy gates across kernels, tooling exports, CLIs, grammar, and MCP](#structural-semantic-redundancy-policy-gates) |
 | 2026-12-07 | [`fifo-expedite-and-hot-reload-resilience-design`](#fifo-expedite-and-hot-reload-resilience-design) | `bounded-expedite-lane-and-hot-reload-resilience` | [Add starvation-free expedite lane, hot-reload dist auto-rebuild, and auto-drain crash-loop circuit breaker](#fifo-expedite-and-hot-reload-resilience) |
 | 2026-12-07 | [`unified-core-codecs-and-binary-hashing-design`](#unified-core-codecs-and-binary-hashing-design) | `unified-core-codecs-and-binary-hashing` | [Unify @lionlang/core & @lionlang/cli codecs, byte-safe SHA-256, and canonical formatters](#unified-core-codecs-and-binary-hashing) |
+| 2026-12-07 | [`unified-proof-transition-and-certificate-spine-design`](#unified-proof-transition-and-certificate-spine-design) | `unified-proof-transition-and-certificate-spine` | [Unified proof transition-spec, ACI law prover, kinded certificate spine, and ObligationIR/EGraph solver](#unified-proof-transition-and-certificate-spine) |
 | 2026-12-07 | [`shared-repo-scan-context-and-ts-module-graph`](#shared-repo-scan-context-and-ts-module-graph) | `shared-repo-scan-context-and-ts-module-graph` | [Unify repo scanning, dist freshness, policy parsing, semantic merging, spec dialect tables, and metrics CLI flags](#unified-repo-scan-dist-freshness-and-tooling-spine) |
 | 2026-12-07 | [`single-dist-freshness-pipeline-and-cache-dedup`](#single-dist-freshness-pipeline-and-cache-dedup) | `single-dist-freshness-pipeline-and-cache-dedup` | [Unify repo scanning, dist freshness, policy parsing, semantic merging, spec dialect tables, and metrics CLI flags](#unified-repo-scan-dist-freshness-and-tooling-spine) |
 | 2026-12-07 | [`single-gitattributes-parser-policy-dedup-and-recursive-spec-trust`](#single-gitattributes-parser-policy-dedup-and-recursive-spec-trust) | `single-gitattributes-parser-policy-dedup-and-recursive-spec-trust` | [Unify repo scanning, dist freshness, policy parsing, semantic merging, spec dialect tables, and metrics CLI flags](#unified-repo-scan-dist-freshness-and-tooling-spine) |
 | 2026-12-07 | [`unified-metrics-cli-flag-parsing`](#unified-metrics-cli-flag-parsing) | `unified-metrics-cli-flag-parsing` | [Unify repo scanning, dist freshness, policy parsing, semantic merging, spec dialect tables, and metrics CLI flags](#unified-repo-scan-dist-freshness-and-tooling-spine) |
 | 2026-12-07 | [`unified-semantic-merger-and-stage0-spec-dialect-table`](#unified-semantic-merger-and-stage0-spec-dialect-table) | `unified-semantic-merger-and-stage0-spec-dialect-table` | [Unify repo scanning, dist freshness, policy parsing, semantic merging, spec dialect tables, and metrics CLI flags](#unified-repo-scan-dist-freshness-and-tooling-spine) |
-| 2026-12-07 | [`unified-mcp-rex-and-host-http-kit-cli-exports`](#unified-mcp-rex-and-host-http-kit-cli-exports) | `cli-runtime-storage-exports-and-wired-kernels` | [Unified MCP registry, canonical rex_callback_event, acyclic Node HTTP/SSE kit, TypeSafe proxy, secret-env scrubber, and @lionlang/cli runtime/storage exports](#unified-mcp-rex-and-host-http-kit) |
-| 2026-12-07 | [`unified-mcp-rex-and-host-http-kit-http-sse`](#unified-mcp-rex-and-host-http-kit-http-sse) | `acyclic-node-host-http-sse-kit` | [Unified MCP registry, canonical rex_callback_event, acyclic Node HTTP/SSE kit, TypeSafe proxy, secret-env scrubber, and @lionlang/cli runtime/storage exports](#unified-mcp-rex-and-host-http-kit) |
-| 2026-12-07 | [`unified-mcp-rex-and-host-http-kit-mcp-registry`](#unified-mcp-rex-and-host-http-kit-mcp-registry) | `single-source-mcp-registry` | [Unified MCP registry, canonical rex_callback_event, acyclic Node HTTP/SSE kit, TypeSafe proxy, secret-env scrubber, and @lionlang/cli runtime/storage exports](#unified-mcp-rex-and-host-http-kit) |
-| 2026-12-07 | [`unified-mcp-rex-and-host-http-kit-rex-callback`](#unified-mcp-rex-and-host-http-kit-rex-callback) | `canonical-rex-callback-event` | [Unified MCP registry, canonical rex_callback_event, acyclic Node HTTP/SSE kit, TypeSafe proxy, secret-env scrubber, and @lionlang/cli runtime/storage exports](#unified-mcp-rex-and-host-http-kit) |
-| 2026-12-07 | [`unified-mcp-rex-and-host-http-kit-secret-scrubber`](#unified-mcp-rex-and-host-http-kit-secret-scrubber) | `unified-secret-env-scrubber` | [Unified MCP registry, canonical rex_callback_event, acyclic Node HTTP/SSE kit, TypeSafe proxy, secret-env scrubber, and @lionlang/cli runtime/storage exports](#unified-mcp-rex-and-host-http-kit) |
-| 2026-12-07 | [`unified-mcp-rex-and-host-http-kit-typesafe-proxy`](#unified-mcp-rex-and-host-http-kit-typesafe-proxy) | `unified-typesafe-proxy` | [Unified MCP registry, canonical rex_callback_event, acyclic Node HTTP/SSE kit, TypeSafe proxy, secret-env scrubber, and @lionlang/cli runtime/storage exports](#unified-mcp-rex-and-host-http-kit) |
 | 2026-12-07 | [`merge-queue-qa-settlement-parity-design`](#merge-queue-qa-settlement-parity-design) | `merge-queue-branch-scoped-qa-settlement` | [Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification](#ops-qa-gate-classification-parity) |
 | 2026-12-07 | [`ops-qa-gate-classification-parity-design`](#ops-qa-gate-classification-parity-design) | `unified-qa-gate-classification-parity` | [Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification](#ops-qa-gate-classification-parity) |
 | 2026-12-07 | [`unified-git-worktree-fs-and-agent-runner-design`](#unified-git-worktree-fs-and-agent-runner-design) | `unified-15-var-git-env-and-atomic-fs` | [Unify 15-var cleanGitEnv, git/atomic-FS helpers, verified worktree lifecycle, SubQ pricing, and agent runtime types](#unified-git-worktree-fs-and-agent-runner) |
-| 2026-12-07 | [`unified-core-lexical-search-and-query-stats-design`](#unified-core-lexical-search-and-query-stats-design) | `unified-lexical-index-and-observer-query-stats` | [Unified core LexicalIndex, active WAND pruning, wired spine range lookup, and observer-backed query stats](#unified-core-lexical-search-and-query-stats) |
-| 2026-12-07 | [`decompose-mixed-host-monoliths-and-arch-policy-design`](#decompose-mixed-host-monoliths-and-arch-policy-design) | `policy-arch-datalog-layer-and-cycle-enforced` | [Decompose outer mixed host monoliths into verified Lion kernels and enforce .lion/model.json Datalog invariants in bun run policy](#decompose-mixed-host-monoliths-and-arch-policy) |
-| 2026-12-07 | [`ops-process-log-progress-and-heartbeat-noise-design`](#ops-process-log-progress-and-heartbeat-noise-design) | `streamed-merge-queue-gate-progress-and-deduped-annotated-worker-heartbeats` | [Stream merge-queue phase/gate progress and deduplicate/annotate worker verification heartbeats](#ops-process-log-progress-and-heartbeat-noise) |
 
 <a id="program-representation"></a>
 
@@ -17336,6 +17328,40 @@ Recorded 2026-12-07 in `history/notes/unified-core-codecs-and-binary-hashing.jso
 - Holds when Lion is run: rule `unified-core-codecs-and-binary-hashing-invariant` holds. "unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility"
 - Holds when Lion is run: `unified-core-codecs-and-binary-hashing-ready` is `supported`. "unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility"
 
+<a id="unified-proof-transition-and-certificate-spine-design"></a>
+
+## unified-proof-transition-and-certificate-spine-design
+
+Now: `unified-proof-transition-and-certificate-spine`.
+
+- 2026-12-07 `unified-proof-transition-and-certificate-spine-design`: `unified-proof-transition-and-certificate-spine` over `separate-transition-parsers-and-dnf-ackermann`: "Extract shared logic/transition-spec.ts (SymbolicState, parseTransitionSystemSpec, canonical [from, actionIdx, to] edge tuple), unify ACI law proving on forAllGoal, standardize kinded certificate dispatch, and stage ObligationIR/EGraph solver unification." (`unified-proof-transition-and-certificate-spine.json`)
+
+<a id="unified-proof-transition-and-certificate-spine"></a>
+
+### Unified proof transition-spec, ACI law prover, kinded certificate spine, and ObligationIR/EGraph solver
+
+Recorded 2026-12-07 in `history/notes/unified-proof-transition-and-certificate-spine.json`.
+
+**Context.** Pillar 5 of the code-redundancy architectural audit identified duplicated transition-system parsing (bmc/pdr/trace/symbolic-temporal), inverted edge tuples requiring actionMiddle in ltl/temporal, duplicated ACI law provers (verify.ts vs proof.ts) with a live silent associative fallback bug on unknown law names, duplicated unwrapTransportSource/unwrapInnerProof and THEORY_CERT_CHECKERS/KINDED_PROOF_VERIFIERS, separate proof/optimize formatting and verification, and quadratic DNF Ackermannization in model.ts.
+
+**Decision.** Extract shared logic/transition-spec.ts (SymbolicState, parseTransitionSystemSpec, canonical [from, actionIdx, to] edge tuple), unify ACI law proving on forAllGoal, standardize kinded certificate dispatch, and stage ObligationIR/EGraph solver unification. Specifically, implement specs/transition-spec.lion.json and specs/obligation-ir.lion.json, consolidate proof-kernel unwrapInnerProof, unify ACI law proving on forAllGoal in verify.ts, merge THEORY_CERT_VERIFIERS into KINDED_PROOF_VERIFIERS while preserving bare Farkas compatibility, fold proof/optimize into proof/bounds, and retire DNF ackermannCongruenceFormula in favor of EGraph congruence propagation on ObligationIR.
+
+**Consequences.** Eliminates Bug #12 (unknown law silent associative fallback), unifies temporal/LTL edges onto canonical [from, actionIdx, to], removes PdrSymbolicState, trace:parseActionsMap, unwrapTransportSource, duplicate THEORY_CERT_CHECKERS, and DNF ackermannCongruenceFormula while preserving Pugh Omega completeness and bare Farkas decoding.
+
+**Alternatives considered.**
+
+- Keep separate transition-system parsers, duplicate ACI law builders, dual certificate registries, and DNF Ackermannization across logic modules. Causes live drift bugs (unknown law silently falling through to associative, liveness/LTL edge-tuple inversion via actionMiddle, duplicated SymbolicState/unwrapTransportSource/THEORY_CERT_CHECKERS) and exponential DNF blowup on EUF congruence chains.
+- Replace Pugh Omega arithmetic solver in solver.ts with an external solver or drop bare Farkas certificate compatibility. Violates Pugh Omega completeness and breaks verification of existing serialized bare Farkas certificates.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unified-proof-transition-and-certificate-spine-design`: `unified-proof-transition-and-certificate-spine`. "Extract shared logic/transition-spec.ts (SymbolicState, parseTransitionSystemSpec, canonical [from, actionIdx, to] edge tuple), unify ACI law proving on forAllGoal, standardize kinded certificate dispatch, and stage ObligationIR/EGraph solver unification."
+- Holds when Lion is run: rule `unified-proof-transition-and-certificate-spine-invariant` holds. "Extract shared logic/transition-spec.ts (SymbolicState, parseTransitionSystemSpec, canonical [from, actionIdx, to] edge tuple), unify ACI law proving on forAllGoal, standardize kinded certificate dispatch, and stage ObligationIR/EGraph solver unification."
+- Holds when Lion is run: `transition-spec-and-canonical-edges` is `supported`. "Extract shared logic/transition-spec.ts (SymbolicState, parseTransitionSystemSpec, canonical [from, actionIdx, to] edge tuple)"
+- Holds when Lion is run: `unified-aci-forAllGoal-no-fallback` is `supported`. "unify ACI law proving on forAllGoal"
+- Holds when Lion is run: `unified-kinded-certificate-spine` is `supported`. "standardize kinded certificate dispatch"
+- Holds when Lion is run: `obligation-ir-egraph-unification` is `supported`. "stage ObligationIR/EGraph solver unification"
+
 <a id="shared-repo-scan-context-and-ts-module-graph"></a>
 
 ## shared-repo-scan-context-and-ts-module-graph
@@ -17406,93 +17432,6 @@ Now: `unified-metrics-cli-flag-parsing`.
 Now: `unified-semantic-merger-and-stage0-spec-dialect-table`.
 
 - 2026-12-07 `unified-semantic-merger-and-stage0-spec-dialect-table`: `unified-semantic-merger-and-stage0-spec-dialect-table` over `duplicated-dialect-tables-and-unhooked-mergers`: "mergeLionProgramJson supports conflict hooks backed by verified kernel classifyThreeWayMergeConflict while Stage-0-safe extract-ts-barrel.ts hosts the canonical SPEC_DIALECT_TABLE shared by extract-ts-core, spec-grammar-helpers, and spec-grammar-rules with zero Stage-0 bootstrap inversion." (`unified-repo-scan-dist-freshness-and-tooling-spine.json`)
-
-<a id="unified-mcp-rex-and-host-http-kit-cli-exports"></a>
-
-## unified-mcp-rex-and-host-http-kit-cli-exports
-
-Now: `cli-runtime-storage-exports-and-wired-kernels`.
-
-- 2026-12-07 `unified-mcp-rex-and-host-http-kit-cli-exports`: `cli-runtime-storage-exports-and-wired-kernels` over `raw-relative-cli-imports`: "Export clean @lionlang/cli/runtime and @lionlang/cli/storage subpaths to retire raw ../../cli/src/* imports from @lionlang/metrics, and wire bypassed ossie-kernel, admission-kernel, and binding-kernel exports." (`unified-mcp-rex-and-host-http-kit.json`)
-
-<a id="unified-mcp-rex-and-host-http-kit"></a>
-
-### Unified MCP registry, canonical rex_callback_event, acyclic Node HTTP/SSE kit, TypeSafe proxy, secret-env scrubber, and @lionlang/cli runtime/storage exports
-
-Recorded 2026-12-07 in `history/notes/unified-mcp-rex-and-host-http-kit.json`.
-
-**Context.** Pillar 6 of the code-redundancy architectural audit (research/runs/code-redundancy/report.md) identified Type-3/Type-4 redundancy and live drift across @lionlang/cli, @lionlang/rex, @lionlang/typesafe-ai, @lionlang/agent, @lionlang/repl, and @lionlang/metrics: dual MCP tool registries (mcp-tools.json vs mcp-protocol.ts), incompatible 6-col vs 5-col rex_callback_event schemas, duplicated Node HTTP/SSE helpers with cli/server.ts importing listenHttpServer from @lionlang/rex, duplicated /api/typesafe/* proxy handlers, 5 divergent secret-env/credential scrubbers, raw ../../cli/src/* relative cross-package imports, and bypassed verified kernels (ossie-kernel, admission-kernel, binding-kernel).
-
-**Decision.** Implement Pillar 6 (unified-mcp-rex-and-host-http-kit) declaratively in Lion specs with zero @lionlang/core I/O additions and zero workspace cycles. Make specs/cli/mcp-protocol.lion.json the sole MCP tool registry and delete packages/cli/src/mcp-tools.json so all 18 CLI MCP tools plus citation and Rex tools share one strict schema. Canonicalize rex_callback_event onto the 6-column schema (id, session_id, block_id, source, payload, ts) keyed by id across packages/rex/src/conductor.json, conductor-forms.ts, mcp-kernel.ts, and lion serve. Extract an acyclic Node HTTP/SSE micro-kit in specs/rex/host-http.lion.json backed by a TLA+ behavioral model in specs/rex/loopback-http-kernel.lion.json, removing the cli/server.ts -> @lionlang/rex listenHttpServer import inversion. Unify the /api/typesafe/* proxy into @lionlang/typesafe-ai/proxy with bounded body size enforcement and response-header forwarding, wired into both cli/src/ui-commands.ts and repl/vite.config.ts. Consolidate all 5 secret-env and credential scrubbers across rex, agent, and cli onto specs/rex/host-security.lion.json exported as @lionlang/rex/host-security. Export clean @lionlang/cli/runtime and @lionlang/cli/storage subpaths to retire raw ../../cli/src/* imports from @lionlang/metrics, and wire bypassed ossie-kernel, admission-kernel, and binding-kernel exports.
-
-**Consequences.** Eliminates live MCP TOOL_DEFINITIONS drift, rex_callback_event 6-col vs 5-col split, cli/server.ts listenHttpServer inversion, duplicated /api/typesafe/* proxy bugs, 5 divergent secret-env scrubbers, raw ../../cli/src/* cross-package imports, and bypassed verified-kernel exports in cli/typesafe-ai while keeping @lionlang/core 100% pure and workspace dependencies acyclic.
-
-**Alternatives considered.**
-
-- Move Node HTTP/SSE and secret-env helpers into @lionlang/core. Violates Lion's zero-I/O pure in-memory @lionlang/core guarantee (rejected in research/runs/code-redundancy/report.md).
-- Keep packages/cli/src/mcp-tools.json synchronized manually alongside specs/cli/mcp-protocol.lion.json. Already caused live TOOL_DEFINITIONS drift and lion_compact dryRun strict-validator rejection; k >= 2 copies guarantee positive pairwise drift.
-- Have @lionlang/rex import HTTP/SSE utilities from @lionlang/cli. Introduces a cli <-> rex workspace dependency cycle because @lionlang/cli already depends on @lionlang/rex.
-
-**What it asserts, checked.**
-
-- Stated, not checked by running Lion: decided `unified-mcp-rex-and-host-http-kit-mcp-registry`: `single-source-mcp-registry`. "Make specs/cli/mcp-protocol.lion.json the sole MCP tool registry and delete packages/cli/src/mcp-tools.json so all 18 CLI MCP tools plus citation and Rex tools share one strict schema."
-- Stated, not checked by running Lion: decided `unified-mcp-rex-and-host-http-kit-typesafe-proxy`: `unified-typesafe-proxy`. "Unify the /api/typesafe/* proxy into @lionlang/typesafe-ai/proxy with bounded body size enforcement and response-header forwarding, wired into both cli/src/ui-commands.ts and repl/vite.config.ts."
-- Holds when Lion is run: rule `unified-typesafe-proxy-invariant` holds. "Unify the /api/typesafe/* proxy into @lionlang/typesafe-ai/proxy with bounded body size enforcement and response-header forwarding, wired into both cli/src/ui-commands.ts and repl/vite.config.ts."
-- Holds when Lion is run: `unified-typesafe-proxy` is `supported`. "Unify the /api/typesafe/* proxy into @lionlang/typesafe-ai/proxy with bounded body size enforcement and response-header forwarding, wired into both cli/src/ui-commands.ts and repl/vite.config.ts."
-- Stated, not checked by running Lion: decided `unified-mcp-rex-and-host-http-kit-secret-scrubber`: `unified-secret-env-scrubber`. "Consolidate all 5 secret-env and credential scrubbers across rex, agent, and cli onto specs/rex/host-security.lion.json exported as @lionlang/rex/host-security."
-- Holds when Lion is run: rule `unified-secret-env-scrubber-invariant` holds. "Consolidate all 5 secret-env and credential scrubbers across rex, agent, and cli onto specs/rex/host-security.lion.json exported as @lionlang/rex/host-security."
-- Holds when Lion is run: `unified-secret-env-scrubber` is `supported`. "Consolidate all 5 secret-env and credential scrubbers across rex, agent, and cli onto specs/rex/host-security.lion.json exported as @lionlang/rex/host-security."
-- Stated, not checked by running Lion: decided `unified-mcp-rex-and-host-http-kit-cli-exports`: `cli-runtime-storage-exports-and-wired-kernels`. "Export clean @lionlang/cli/runtime and @lionlang/cli/storage subpaths to retire raw ../../cli/src/* imports from @lionlang/metrics, and wire bypassed ossie-kernel, admission-kernel, and binding-kernel exports."
-- Holds when Lion is run: rule `cli-runtime-storage-exports-and-wired-kernels-invariant` holds. "Export clean @lionlang/cli/runtime and @lionlang/cli/storage subpaths to retire raw ../../cli/src/* imports from @lionlang/metrics, and wire bypassed ossie-kernel, admission-kernel, and binding-kernel exports."
-- Holds when Lion is run: `cli-runtime-storage-exports-and-wired-kernels` is `supported`. "Export clean @lionlang/cli/runtime and @lionlang/cli/storage subpaths to retire raw ../../cli/src/* imports from @lionlang/metrics, and wire bypassed ossie-kernel, admission-kernel, and binding-kernel exports."
-- Holds when Lion is run: rule `single-source-mcp-registry-invariant` holds. "Make specs/cli/mcp-protocol.lion.json the sole MCP tool registry and delete packages/cli/src/mcp-tools.json so all 18 CLI MCP tools plus citation and Rex tools share one strict schema."
-- Holds when Lion is run: `single-source-mcp-registry` is `supported`. "Make specs/cli/mcp-protocol.lion.json the sole MCP tool registry and delete packages/cli/src/mcp-tools.json so all 18 CLI MCP tools plus citation and Rex tools share one strict schema."
-- Stated, not checked by running Lion: decided `unified-mcp-rex-and-host-http-kit-rex-callback`: `canonical-rex-callback-event`. "Canonicalize rex_callback_event onto the 6-column schema (id, session_id, block_id, source, payload, ts) keyed by id across packages/rex/src/conductor.json, conductor-forms.ts, mcp-kernel.ts, and lion serve."
-- Holds when Lion is run: rule `canonical-rex-callback-event-invariant` holds. "Canonicalize rex_callback_event onto the 6-column schema (id, session_id, block_id, source, payload, ts) keyed by id across packages/rex/src/conductor.json, conductor-forms.ts, mcp-kernel.ts, and lion serve."
-- Holds when Lion is run: `canonical-rex-callback-event` is `supported`. "Canonicalize rex_callback_event onto the 6-column schema (id, session_id, block_id, source, payload, ts) keyed by id across packages/rex/src/conductor.json, conductor-forms.ts, mcp-kernel.ts, and lion serve."
-- Stated, not checked by running Lion: decided `unified-mcp-rex-and-host-http-kit-http-sse`: `acyclic-node-host-http-sse-kit`. "Extract an acyclic Node HTTP/SSE micro-kit in specs/rex/host-http.lion.json backed by a TLA+ behavioral model in specs/rex/loopback-http-kernel.lion.json, removing the cli/server.ts -> @lionlang/rex listenHttpServer import inversion."
-- Holds when Lion is run: rule `acyclic-node-host-http-sse-kit-invariant` holds. "Extract an acyclic Node HTTP/SSE micro-kit in specs/rex/host-http.lion.json backed by a TLA+ behavioral model in specs/rex/loopback-http-kernel.lion.json, removing the cli/server.ts -> @lionlang/rex listenHttpServer import inversion."
-- Holds when Lion is run: `acyclic-node-host-http-sse-kit` is `supported`. "Extract an acyclic Node HTTP/SSE micro-kit in specs/rex/host-http.lion.json backed by a TLA+ behavioral model in specs/rex/loopback-http-kernel.lion.json, removing the cli/server.ts -> @lionlang/rex listenHttpServer import inversion."
-
-<a id="unified-mcp-rex-and-host-http-kit-http-sse"></a>
-
-## unified-mcp-rex-and-host-http-kit-http-sse
-
-Now: `acyclic-node-host-http-sse-kit`.
-
-- 2026-12-07 `unified-mcp-rex-and-host-http-kit-http-sse`: `acyclic-node-host-http-sse-kit` over `duplicated-http-sse-helpers`: "Extract an acyclic Node HTTP/SSE micro-kit in specs/rex/host-http.lion.json backed by a TLA+ behavioral model in specs/rex/loopback-http-kernel.lion.json, removing the cli/server.ts -> @lionlang/rex listenHttpServer import inversion." (`unified-mcp-rex-and-host-http-kit.json`)
-
-<a id="unified-mcp-rex-and-host-http-kit-mcp-registry"></a>
-
-## unified-mcp-rex-and-host-http-kit-mcp-registry
-
-Now: `single-source-mcp-registry`.
-
-- 2026-12-07 `unified-mcp-rex-and-host-http-kit-mcp-registry`: `single-source-mcp-registry` over `dual-mcp-tools-json`: "Make specs/cli/mcp-protocol.lion.json the sole MCP tool registry and delete packages/cli/src/mcp-tools.json so all 18 CLI MCP tools plus citation and Rex tools share one strict schema." (`unified-mcp-rex-and-host-http-kit.json`)
-
-<a id="unified-mcp-rex-and-host-http-kit-rex-callback"></a>
-
-## unified-mcp-rex-and-host-http-kit-rex-callback
-
-Now: `canonical-rex-callback-event`.
-
-- 2026-12-07 `unified-mcp-rex-and-host-http-kit-rex-callback`: `canonical-rex-callback-event` over `split-5col-6col-rex-callback`: "Canonicalize rex_callback_event onto the 6-column schema (id, session_id, block_id, source, payload, ts) keyed by id across packages/rex/src/conductor.json, conductor-forms.ts, mcp-kernel.ts, and lion serve." (`unified-mcp-rex-and-host-http-kit.json`)
-
-<a id="unified-mcp-rex-and-host-http-kit-secret-scrubber"></a>
-
-## unified-mcp-rex-and-host-http-kit-secret-scrubber
-
-Now: `unified-secret-env-scrubber`.
-
-- 2026-12-07 `unified-mcp-rex-and-host-http-kit-secret-scrubber`: `unified-secret-env-scrubber` over `five-divergent-secret-scrubbers`: "Consolidate all 5 secret-env and credential scrubbers across rex, agent, and cli onto specs/rex/host-security.lion.json exported as @lionlang/rex/host-security." (`unified-mcp-rex-and-host-http-kit.json`)
-
-<a id="unified-mcp-rex-and-host-http-kit-typesafe-proxy"></a>
-
-## unified-mcp-rex-and-host-http-kit-typesafe-proxy
-
-Now: `unified-typesafe-proxy`.
-
-- 2026-12-07 `unified-mcp-rex-and-host-http-kit-typesafe-proxy`: `unified-typesafe-proxy` over `duplicated-typesafe-proxies`: "Unify the /api/typesafe/* proxy into @lionlang/typesafe-ai/proxy with bounded body size enforcement and response-header forwarding, wired into both cli/src/ui-commands.ts and repl/vite.config.ts." (`unified-mcp-rex-and-host-http-kit.json`)
 
 <a id="merge-queue-qa-settlement-parity-design"></a>
 
@@ -17569,96 +17508,3 @@ Recorded 2026-12-07 in `history/notes/unified-git-worktree-fs-and-agent-runner.j
 - Holds when Lion is run: `verified-worktree-lifecycle-and-isolated-commit-runner` is `supported`. "Introduce formally verified worktree-lifecycle-kernel.ts, worktree-lifecycle-tla.lion.json, and worktree-lifecycle.ts (`withTempWorktree`, `ensureWorktreeDepsInstalled`, `removeWorktreeCleanly`, `runIsolatedAgainstCommit`) unifying worktree lifecycles and cross-commit CLI runners"
 - Holds when Lion is run: `jaz-subq-pricing-and-agent-runner-unified` is `supported`. "Eliminate the 10x-20x SubQ pricing drift in jaz-eval-cli.ts by importing SUBQ_SAVANT_PRICING_PER_MILLION from @lionlang/agent/models"
 - Holds when Lion is run: `agent-runtime-interfaces-and-tool-catalog-deduped` is `supported`. "Deduplicate agent runtime-helpers.ts interfaces against context-helpers.ts and single-source tool descriptions between DEFAULT_TOOL_CATALOG and AGENT_TOOL_SCHEMAS"
-
-<a id="unified-core-lexical-search-and-query-stats-design"></a>
-
-## unified-core-lexical-search-and-query-stats-design
-
-Now: `unified-lexical-index-and-observer-query-stats`.
-
-- 2026-12-07 `unified-core-lexical-search-and-query-stats-design`: `unified-lexical-index-and-observer-query-stats` over `dual-search-engines-and-parallel-stats-loop`: "Consolidate @lionlang/core lexical search, edit distance, database copy/checkpoint helpers, spine range scans, and query stats onto single verified implementations: one cached LexicalIndex with pluggable analyzer, exact-tfidf and active Block-Max WAND BM25 scoring, exported bm25Idf/bm25TfNorm, unified bounded OSA editDistance in edit-distance-kernel, thin compatibility re-exports in fts.ts with describeRelation/dbApiError moved to datomic.ts, unified copyOf(..., mode) replacing buildShellDatabase/cloneDatabase, shared MerkleTracker blockStore and buildCheckpointSnapshot in journal.ts, LazyProllySpine and LsmSpine rangeLookup wired through spine-pushdown.ts, and an observer on runQueryBodies/flow replacing the parallel queryDatabaseWithStats loop." (`unified-core-lexical-search-and-query-stats.json`)
-
-<a id="unified-core-lexical-search-and-query-stats"></a>
-
-### Unified core LexicalIndex, active WAND pruning, wired spine range lookup, and observer-backed query stats
-
-Recorded 2026-12-07 in `history/notes/unified-core-lexical-search-and-query-stats.json`.
-
-**Context.** The code-redundancy audit identified Pillar 3 (unified-core-lexical-search-and-query-stats): fts.ts and search-index.ts implement parallel inverted-index engines with incompatible tokenizeText exports, search-index.ts hardcodes floor=0 making WAND pruning vacuous and lacks WeakMap caching and spine guards, levenshteinOsa duplicates edit-distance-kernel.ts, datomic.ts duplicates copyOf as buildShellDatabase and runs a parallel queryDatabaseWithStats loop that bypasses all query optimizations, and journal.ts duplicates checkpoint construction and ignores store.blockStore in MerkleTracker.
-
-**Decision.** Consolidate @lionlang/core lexical search, edit distance, database copy/checkpoint helpers, spine range scans, and query stats onto single verified implementations: one cached LexicalIndex with pluggable analyzer, exact-tfidf and active Block-Max WAND BM25 scoring, exported bm25Idf/bm25TfNorm, unified bounded OSA editDistance in edit-distance-kernel, thin compatibility re-exports in fts.ts with describeRelation/dbApiError moved to datomic.ts, unified copyOf(..., mode) replacing buildShellDatabase/cloneDatabase, shared MerkleTracker blockStore and buildCheckpointSnapshot in journal.ts, LazyProllySpine and LsmSpine rangeLookup wired through spine-pushdown.ts, and an observer on runQueryBodies/flow replacing the parallel queryDatabaseWithStats loop.
-
-**Consequences.** Flips cap-cr-core-lexical-search-and-stats to true, eliminates dual tokenizeText and dead WAND floor=0, gives query(..., { stats: true }) the exact same optimized execution plan as normal queries (including magic sets, Generic Join, range indexes, and spilled LsmSpine/LazyProllySpine pushdown), preserves exact integer exact-tfidf determinism and thin compatibility re-exports for @lionlang/core/logic/{fts,search-index}, and verifies zero performance regression via measure/bench/scale.
-
-**Alternatives considered.**
-
-- Keep fts.ts and search-index.ts as separate inverted-index engines and retain queryDatabaseWithStats, buildShellDatabase, cloneDatabase, and separate MerkleTracker blockStore. Maintains dual incompatible tokenizeText implementations, dead WAND floor=0 pruning, uncached searchRelation, duplicated Levenshtein/OSA DP loops, duplicated database cloning/checkpoint builders, and a parallel stats execution loop that bypasses magic sets, Generic Join, Free Join cover, SortedColumnIndex, and LsmSpine pushdown.
-
-**What it asserts, checked.**
-
-- Stated, not checked by running Lion: decided `unified-core-lexical-search-and-query-stats-design`: `unified-lexical-index-and-observer-query-stats`. "Consolidate @lionlang/core lexical search, edit distance, database copy/checkpoint helpers, spine range scans, and query stats onto single verified implementations: one cached LexicalIndex with pluggable analyzer, exact-tfidf and active Block-Max WAND BM25 scoring, exported bm25Idf/bm25TfNorm, unified bounded OSA editDistance in edit-distance-kernel, thin compatibility re-exports in fts.ts with describeRelation/dbApiError moved to datomic.ts, unified copyOf(..., mode) replacing buildShellDatabase/cloneDatabase, shared MerkleTracker blockStore and buildCheckpointSnapshot in journal.ts, LazyProllySpine and LsmSpine rangeLookup wired through spine-pushdown.ts, and an observer on runQueryBodies/flow replacing the parallel queryDatabaseWithStats loop."
-- Holds when Lion is run: rule `unified-core-lexical-search-and-query-stats-invariant` holds. "Consolidate @lionlang/core lexical search, edit distance, database copy/checkpoint helpers, spine range scans, and query stats onto single verified implementations: one cached LexicalIndex with pluggable analyzer, exact-tfidf and active Block-Max WAND BM25 scoring, exported bm25Idf/bm25TfNorm, unified bounded OSA editDistance in edit-distance-kernel, thin compatibility re-exports in fts.ts with describeRelation/dbApiError moved to datomic.ts, unified copyOf(..., mode) replacing buildShellDatabase/cloneDatabase, shared MerkleTracker blockStore and buildCheckpointSnapshot in journal.ts, LazyProllySpine and LsmSpine rangeLookup wired through spine-pushdown.ts, and an observer on runQueryBodies/flow replacing the parallel queryDatabaseWithStats loop."
-- Holds when Lion is run: `unified-core-lexical-search-and-query-stats` is `supported`. "Consolidate @lionlang/core lexical search, edit distance, database copy/checkpoint helpers, spine range scans, and query stats onto single verified implementations: one cached LexicalIndex with pluggable analyzer, exact-tfidf and active Block-Max WAND BM25 scoring, exported bm25Idf/bm25TfNorm, unified bounded OSA editDistance in edit-distance-kernel, thin compatibility re-exports in fts.ts with describeRelation/dbApiError moved to datomic.ts, unified copyOf(..., mode) replacing buildShellDatabase/cloneDatabase, shared MerkleTracker blockStore and buildCheckpointSnapshot in journal.ts, LazyProllySpine and LsmSpine rangeLookup wired through spine-pushdown.ts, and an observer on runQueryBodies/flow replacing the parallel queryDatabaseWithStats loop."
-
-<a id="decompose-mixed-host-monoliths-and-arch-policy-design"></a>
-
-## decompose-mixed-host-monoliths-and-arch-policy-design
-
-Now: `policy-arch-datalog-layer-and-cycle-enforced`.
-
-- 2026-12-07 `decompose-mixed-host-monoliths-and-arch-policy-design`: `policy-arch-datalog-layer-and-cycle-enforced` over `test-only-arch-datalog-checks`, `remove-stage0-bootstrap-seeds`: "evaluate .lion/model.json Datalog layer_violation and in_cycle rules directly inside bun run policy via specs/metrics/policy-living-arch-and-hook-hygiene.lion.json" (`decompose-mixed-host-monoliths-and-arch-policy.json`)
-
-<a id="decompose-mixed-host-monoliths-and-arch-policy"></a>
-
-### Decompose outer mixed host monoliths into verified Lion kernels and enforce .lion/model.json Datalog invariants in bun run policy
-
-Recorded 2026-12-07 in `history/notes/decompose-mixed-host-monoliths-and-arch-policy.json`.
-
-**Context.** Dogfooding research (df-decompose-mixed-host-monoliths-and-arch-policy) identified two concrete gaps: outer mixed host monoliths >= 500 LOC needed decomposition into pure Lion kernels and standalone formal/TLA+ models (caveat df-c-monolith-split-and-bootstrap-boundary requiring preservation of the Stage-0 bootstrap floor with 0 cycles), and bun run policy checked .lion/model.json verbatim anchors and Reflexion edges without evaluating its Datalog layer_violation and in_cycle rules directly.
-
-**Decision.** We will evaluate .lion/model.json Datalog layer_violation and in_cycle rules directly inside bun run policy via specs/metrics/policy-living-arch-and-hook-hygiene.lion.json, decompose outer mixed host monoliths into formally verified Lion kernels and standalone formal/TLA+ models while preserving the Stage-0 bootstrap boundary (specs/ui/verify-kernel.lion.json, specs/cli/client-kernel.lion.json, specs/cli/client-helpers.lion.json, specs/cli/client-types.lion.json, packages/agent/src/formal-spec.lion.json, packages/agent/src/tla-model.lion.json), and satisfy both dogfooding capability probes cap-df-monolith-loc-above-80 and cap-df-policy-evaluates-arch-datalog cleanly.
-
-**Consequences.** Living architecture Datalog invariants (layer_violation and in_cycle) are enforced automatically on every bun run policy run, outer packages (@lionlang/ui, @lionlang/cli, @lionlang/agent) gain verified Lion kernels and standalone formal/TLA+ models with packages/cli/src/client.ts slimmed from 704 to 549 LOC, Stage-0 seeds remain isolated with 0 cycles, and both dogfooding live capability probes flip to true.
-
-**Alternatives considered.**
-
-- Keep checking .lion/model.json Datalog layer_violation and in_cycle only inside packages/cli/src/tests/lion-self-arch.test.ts without running it in bun run policy. Leaves architectural layer and cycle regressions uncaught during fast policy checks and fails the cap-df-policy-evaluates-arch-datalog capability probe.
-- Eliminate Stage-0 bootstrap seeds (extract-ts-core.ts) to raise LOC extraction further. Violates df-c-monolith-split-and-bootstrap-boundary and creates a bootstrap cycle; Stage-0 seeds must remain strictly outside generated extraction.
-
-**What it asserts, checked.**
-
-- Stated, not checked by running Lion: decided `decompose-mixed-host-monoliths-and-arch-policy-design`: `policy-arch-datalog-layer-and-cycle-enforced`. "evaluate .lion/model.json Datalog layer_violation and in_cycle rules directly inside bun run policy via specs/metrics/policy-living-arch-and-hook-hygiene.lion.json"
-- Holds when Lion is run: rule `decompose-mixed-host-monoliths-and-arch-policy-invariant` holds. "decompose outer mixed host monoliths into formally verified Lion kernels and standalone formal/TLA+ models while preserving the Stage-0 bootstrap boundary"
-- Holds when Lion is run: `arch-policy-evaluates-datalog-layer-and-cycle` is `supported`. "evaluate .lion/model.json Datalog layer_violation and in_cycle rules directly inside bun run policy via specs/metrics/policy-living-arch-and-hook-hygiene.lion.json"
-- Holds when Lion is run: `outer-monolith-verified-kernels-and-tla` is `supported`. "decompose outer mixed host monoliths into formally verified Lion kernels and standalone formal/TLA+ models while preserving the Stage-0 bootstrap boundary"
-- Holds when Lion is run: `decompose-mixed-host-monoliths-and-arch-policy-ready` is `supported`. "satisfy both dogfooding capability probes cap-df-monolith-loc-above-80 and cap-df-policy-evaluates-arch-datalog cleanly"
-
-<a id="ops-process-log-progress-and-heartbeat-noise-design"></a>
-
-## ops-process-log-progress-and-heartbeat-noise-design
-
-Now: `streamed-merge-queue-gate-progress-and-deduped-annotated-worker-heartbeats`.
-
-- 2026-12-07 `ops-process-log-progress-and-heartbeat-noise-design`: `streamed-merge-queue-gate-progress-and-deduped-annotated-worker-heartbeats` over `silent-buffered-merge-queue-and-flooded-bare-worker-heartbeats`: "Split simple `&&`-chained regen and validation commands into formally verified gate pipelines that stream explicit `[merge-queue] <phase> [i/n] <gate>` progress lines asynchronously, and track the active worker verification gate while deduplicating repeated identical heartbeat log lines via formally proved Lion kernels." (`ops-process-log-progress-and-heartbeat-noise.json`)
-
-<a id="ops-process-log-progress-and-heartbeat-noise"></a>
-
-### Stream merge-queue phase/gate progress and deduplicate/annotate worker verification heartbeats
-
-Recorded 2026-12-07 in `history/notes/ops-process-log-progress-and-heartbeat-noise.json`.
-
-**Context.** In Mission Control's 80-line Managed Process Logs ring buffer, `bun run merge-queue` executed `effectiveRegenCmd` and `effectiveValidateCmd` as monolithic synchronous `spawnSync` commands with zero intermediate progress output, while `bun run worker` emitted identical `[worker-N] heartbeat <task> (running, lease renewed)` lines on every interval without indicating the active verification gate or deduplicating repeats.
-
-**Decision.** Split simple `&&`-chained regen and validation commands into formally verified gate pipelines that stream explicit `[merge-queue] <phase> [i/n] <gate>` progress lines asynchronously, and track the active worker verification gate while deduplicating repeated identical heartbeat log lines via formally proved Lion kernels.
-
-**Consequences.** Managed Process Logs in Mission Control display live step-by-step merge-queue regen/validation gate progress with elapsed times and concise, gate-annotated, deduplicated worker heartbeats while preserving full DB lease/heartbeat renewal and zero core LOC changes.
-
-**Alternatives considered.**
-
-- Leave merge-queue validation/regen as silent monolithic spawnSync calls and emit bare identical worker heartbeats on every interval. Managed Process Logs stay silent during multi-minute merge-queue regen/validation runs and get flooded with repeated identical `(running, lease renewed)` heartbeat lines that hide which verification gate is active and evict useful lines from the 80-line ring buffer.
-
-**What it asserts, checked.**
-
-- Stated, not checked by running Lion: decided `ops-process-log-progress-and-heartbeat-noise-design`: `streamed-merge-queue-gate-progress-and-deduped-annotated-worker-heartbeats`. "Split simple `&&`-chained regen and validation commands into formally verified gate pipelines that stream explicit `[merge-queue] <phase> [i/n] <gate>` progress lines asynchronously, and track the active worker verification gate while deduplicating repeated identical heartbeat log lines via formally proved Lion kernels."
-- Holds when Lion is run: rule `ops-process-log-progress-and-heartbeat-noise-invariant` holds. "Split simple `&&`-chained regen and validation commands into formally verified gate pipelines that stream explicit `[merge-queue] <phase> [i/n] <gate>` progress lines asynchronously, and track the active worker verification gate while deduplicating repeated identical heartbeat log lines via formally proved Lion kernels."
-- Holds when Lion is run: `ops-process-log-progress-and-heartbeat-noise-ready` is `supported`. "Split simple `&&`-chained regen and validation commands into formally verified gate pipelines that stream explicit `[merge-queue] <phase> [i/n] <gate>` progress lines asynchronously, and track the active worker verification gate while deduplicating repeated identical heartbeat log lines via formally proved Lion kernels."

@@ -172,7 +172,7 @@ interface Footprint {
 }
 
 export interface ModelProvers {
-  readonly bounds: (model: Model, target: unknown, goal: unknown, vars?: Vars) => LogicEffect<unknown>;
+  readonly bounds: (model: Model, target: unknown, goal: unknown, vars?: Vars, optimizeDirection?: "min" | "max") => LogicEffect<unknown>;
   readonly prove: (model: Model, goal: unknown, vars?: Vars, options?: unknown) => LogicEffect<unknown>;
   readonly sensitivity: (database: LogicDatabase, model: Model, goal: unknown, vars?: Vars) => LogicEffect<unknown>;
 }
@@ -1277,26 +1277,6 @@ export const retractWhere = (database: LogicDatabase, atoms: readonly Atom[], wh
   return yield* deleteFactEntries(database, entries, `Retracting ${these(entries.map((([atom]) => atom)))}`);
 });
 
-const copyFactsForMode = (database: LogicDatabase, copy: LogicDatabase, changing: Iterable<string>, resolved: DatabaseCopyMode): void => {
-  if (resolved === "shell") {
-    for (const name of database.relations.keys()) {
-      copy.facts.set(name, new TupleSet());
-    }
-    return;
-  }
-  for (const [name, facts] of database.facts) {
-    copy.facts.set(name, (resolved === "clone" ? facts.clone() : facts));
-  }
-  if (resolved === "assume") {
-    for (const name of changing) {
-      const facts = database.facts.get(name);
-      if (facts !== undefined) {
-        copy.facts.set(name, facts.clone());
-      }
-    }
-  }
-};
-
 /** Creates a derived `LogicDatabase` in one of three modes: `"assume"` (default: shares untouched facts and rules, clones `changing` facts, omits invariants), `"clone"` (deep-clones all facts, rules, invariants, revision, and txLog), or `"shell"` (copies declarations, schemas, definitions, rules, excisions, and nextTxId with empty `TupleSet`s and empty `txLog`). Boolean `true`/`false` are accepted as aliases for `"clone"`/`"assume"`. */
 export const copyOf = (database: LogicDatabase, changing: Iterable<string> = [], mode: DatabaseCopyMode | boolean = "assume"): LogicDatabase => {
   const resolved: DatabaseCopyMode = mode === true ? "clone" : (mode === false ? "assume" : mode);
@@ -1375,7 +1355,7 @@ const modelOf = (database: LogicDatabase) => {
     {
       const provers = registeredModelProvers;
       model.prove = (goal, vars, options) => provers.prove(model, goal, vars, options);
-      model.bounds = (target, goal, vars) => provers.bounds(model, target, goal, vars);
+      model.bounds = (target, goal, vars, optimizeDirection) => provers.bounds(model, target, goal, vars, optimizeDirection);
       model.sensitivity = (goal, vars) => provers.sensitivity(database, model, goal, vars);
     }
   }
@@ -1636,6 +1616,26 @@ const explainIn = (database: LogicDatabase, model: Model) =>
 /** Explains how a fact holds, or why it does not. */
 export const explainFact = (database: LogicDatabase, atom: Atom) =>
   reading(database, ((model) => (explainIn(database, model))(atom)));
+
+const copyFactsForMode = (database: LogicDatabase, copy: LogicDatabase, changing: Iterable<string>, resolved: DatabaseCopyMode): void => {
+  if (resolved === "shell") {
+    for (const name of database.relations.keys()) {
+      copy.facts.set(name, new TupleSet());
+    }
+    return;
+  }
+  for (const [name, facts] of database.facts) {
+    copy.facts.set(name, (resolved === "clone" ? facts.clone() : facts));
+  }
+  if (resolved === "assume") {
+    for (const name of changing) {
+      const facts = database.facts.get(name);
+      if (facts !== undefined) {
+        copy.facts.set(name, facts.clone());
+      }
+    }
+  }
+};
 
 /** The relations whose facts are candidates of a merge, not rows: those the rules give a rule that reads their facts, by a relation's declaration or by the rules that aggregate into it. */
 export const candidateRelations: (
