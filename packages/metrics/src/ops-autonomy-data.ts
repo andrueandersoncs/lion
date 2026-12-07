@@ -15,6 +15,7 @@ import { clampHttpByteRangeEnd, clampHttpByteRangeStart, isQaMediaFilenameAllowe
 import { withSharedQueueRetry } from "./queue-cli.ts";
 import { DEFAULT_AUTONOMY_GOALS, enqueueWorkTask, queryTaskProvenance, queryWorkFeatureWiring, queryWorkGoalFeedback, queryWorkGoals, queryWorkMetricSamples, queryWorkQaArtifacts, recordWorkGoalFeedback, upsertWorkGoal, type WorkFeatureWiringRow, type WorkGoalDirection, type WorkGoalFeedbackAction, type WorkGoalFeedbackRow, type WorkGoalRow, type WorkMetricSampleRow, type WorkQaArtifactRow, type WorkTaskProvenanceRow } from "./work-queue.ts";
 import { sanitizeBranchSegment } from "./worker-cli-helpers.ts";
+import { type OpsIterationSpeedSummary, readIterationSpeedSummary, summarizeIterationSpeed } from "./iteration-speed-telemetry.ts";
 
 export interface OpsGoalViewRow {
   readonly currentValue: number | null;
@@ -54,6 +55,7 @@ export interface OpsAutonomySnapshotSlice {
   readonly featureWiring: readonly WorkFeatureWiringRow[];
   readonly goalFeedback: readonly WorkGoalFeedbackRow[];
   readonly goals: readonly OpsGoalViewRow[];
+  readonly iterationSpeed: OpsIterationSpeedSummary;
   readonly liveLocks: readonly CoordLockRecord[];
   readonly liveSessions: readonly CoordSessionRecord[];
   readonly metricSamples: readonly WorkMetricSampleRow[];
@@ -106,7 +108,7 @@ export const sliceOpsPaginatedCollection = <T>(items: readonly T[], rawPage: num
   return { endIndex, "items": items.slice(startIndex, endIndex), page, pageSize, startIndex, total, totalPages };
 };
 
-const lookupLiveMetricValue = (metricName: string, alignedIdx: number, dims: OpsAutonomyDimensions, agentFrictionCount: number, latestSamples: ReadonlyMap<string, number>): number | null => {
+const lookupLiveMetricValue = (metricName: string, alignedIdx: number, dims: OpsAutonomyDimensions, agentFrictionCount: number, latestSamples: ReadonlyMap<string, number>, iterationSpeed: OpsIterationSpeedSummary): number | null => {
   if (metricName === "aligned_autonomy_index_pct") {
     {
       return alignedIdx >= 0 ? alignedIdx : null;
@@ -132,6 +134,20 @@ const lookupLiveMetricValue = (metricName: string, alignedIdx: number, dims: Ops
       return agentFrictionCount;
     }
   }
+  if (metricName === "iteration_speed_index_pct") {
+    return iterationSpeed.speedIndexPct >= 0 ? iterationSpeed.speedIndexPct : null;
+  }
+  if (metricName === "iteration_trend_delta_pct") {
+    return iterationSpeed.overallTrend !== "baseline" ? iterationSpeed.overallTrendDeltaPct : null;
+  }
+  if ((metricName === "iteration_merge_queue_p50_sec") || (metricName === "iteration_pre_commit_p50_sec") || (metricName === "iteration_worker_task_p50_sec")) {
+    const wantLoop = metricName === "iteration_merge_queue_p50_sec" ? "merge_queue" : (metricName === "iteration_pre_commit_p50_sec" ? "pre_commit" : "worker_task");
+    const found = iterationSpeed.loops.find(((lp) => lp.loopKind === wantLoop));
+    if ((found !== undefined) && (found.p50Ms >= 0)) {
+      return Math.round((found.p50Ms / 100)) / 10;
+    }
+    return null;
+  }
   const s = latestSamples.get(metricName);
   return s !== undefined ? s : null;
 };
@@ -143,6 +159,12 @@ export const collectOpsAutonomyData = async (session: LionRuntimeSession, storeP
   let goalFeedback: readonly WorkGoalFeedbackRow[] = [] as readonly WorkGoalFeedbackRow[];
   let qaArtifacts: readonly WorkQaArtifactRow[] = [] as readonly WorkQaArtifactRow[];
   let featureWiring: readonly WorkFeatureWiringRow[] = [] as readonly WorkFeatureWiringRow[];
+  let iterationSpeed: OpsIterationSpeedSummary = summarizeIterationSpeed([]);
+  try {
+    iterationSpeed = readIterationSpeedSummary(storePath, 1000);
+  } catch (_iterErr) {
+    iterationSpeed = summarizeIterationSpeed([]);
+  }
   try {
     {
       provenanceRows = await queryTaskProvenance(session);
@@ -268,8 +290,8 @@ export const collectOpsAutonomyData = async (session: LionRuntimeSession, storeP
       mergedGoals.set(g.goalId, g);
     }
   }
-  const goals: OpsGoalViewRow[] = (Array.from(mergedGoals.values())).map(((g) => ({ "currentValue": lookupLiveMetricValue(g.metricName, alignedAutonomyIndexPct, dimensions, stats.agentFrictionCount, latestSamples), "direction": g.direction, "feedbackCount": (fbCounts.get(g.goalId) ?? 0), "goalId": g.goalId, "kind": g.kind, "metricName": g.metricName, "status": g.status, "targetValue": g.targetValue, "title": g.title, "updatedMs": g.updatedMs })));
-  return { agentEvents, alignedAutonomyIndexPct, dimensions, featureWiring, goalFeedback, goals, liveLocks, liveSessions, metricSamples, provenanceByTask, provenanceRows, qaArtifacts, qaMediaByTask };
+  const goals: OpsGoalViewRow[] = (Array.from(mergedGoals.values())).map(((g) => ({ "currentValue": lookupLiveMetricValue(g.metricName, alignedAutonomyIndexPct, dimensions, stats.agentFrictionCount, latestSamples, iterationSpeed), "direction": g.direction, "feedbackCount": (fbCounts.get(g.goalId) ?? 0), "goalId": g.goalId, "kind": g.kind, "metricName": g.metricName, "status": g.status, "targetValue": g.targetValue, "title": g.title, "updatedMs": g.updatedMs })));
+  return { agentEvents, alignedAutonomyIndexPct, dimensions, featureWiring, goalFeedback, goals, iterationSpeed, liveLocks, liveSessions, metricSamples, provenanceByTask, provenanceRows, qaArtifacts, qaMediaByTask };
 };
 
 const mimeForQaMedia = (filename: string): string => {
@@ -432,6 +454,17 @@ export const handleOpsAutonomyAction = async (ctx: OpsAutonomyActionContext, act
       const res = await withSharedQueueRetry(ctx.repoRoot, ctx.storePath, (async (h) => captureQaVideoForTask(h.session, { "authToken": ctx.authToken, commitSha, epoch, "opsBaseUrl": ctx.opsBaseUrl, "repoRoot": ctx.repoRoot, "storePath": ctx.storePath, surface, targetUrl, taskId })));
       return { "handled": true, "message": (res.passed ? `Captured QA video ${res.videoFile ?? ""} for ${taskId} (0 errors)` : `QA capture FAILED for ${taskId}${res.fixTaskId ? ` — auto-enqueued ${res.fixTaskId}` : ""}`), "tone": (res.passed ? "ok" : "warn") };
     }
+  }
+  if (type === "optimize-iteration-bottleneck") {
+    const loopKind = (String((action.loopKind ?? "merge_queue"))).trim();
+    const phase = (String((action.phase ?? "total"))).trim();
+    const p50Ms = Number((action.p50Ms ?? 0));
+    const sharePct = Number((action.loopSharePct ?? 0));
+    const targetKey = `${loopKind}:${phase}`;
+    const taskId = `speed-${(sanitizeBranchSegment(targetKey)).slice(0, 28)}-${(String(Date.now())).slice(-5)}`;
+    const secLabel = p50Ms > 0 ? `${Math.round((p50Ms / 100)) / 10}s` : "measured";
+    await withSharedQueueRetry(ctx.repoRoot, ctx.storePath, (async (h) => await enqueueWorkTask(h.session, { "createdAtMs": Date.now(), "id": taskId, "magnitude": "M", "provenance": { "enqueuedBy": "mission-control-velocity", "goalId": "iteration-speed-fast", "originKind": "metric_hill_climb", "originRef": targetKey, "rationale": `Optimize iteration bottleneck ${targetKey} (median ${secLabel}, ${sharePct}% of loop) to improve iteration speeds over time` }, "title": `Accelerate iteration bottleneck ${targetKey} (median ${secLabel}, ${sharePct}% share)` })));
+    return { "handled": true, "message": `Enqueued velocity task ${taskId} targeting bottleneck ${targetKey}`, "tone": "ok" };
   }
   return { "handled": false };
 };

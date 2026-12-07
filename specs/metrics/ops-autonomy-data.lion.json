@@ -262,6 +262,27 @@
           ]
         ],
         [
+          "if",
+          ["=", "metricName", ["quote", "iteration_speed_index_pct"]],
+          ["return", ["cond", [["number/greaterThanOrEqualTo", [".", "iterationSpeed", "speedIndexPct"], 0], [".", "iterationSpeed", "speedIndexPct"]], ["else", ["null"]]]]
+        ],
+        [
+          "if",
+          ["=", "metricName", ["quote", "iteration_trend_delta_pct"]],
+          ["return", ["cond", [["!=", [".", "iterationSpeed", "overallTrend"], ["quote", "baseline"]], [".", "iterationSpeed", "overallTrendDeltaPct"]], ["else", ["null"]]]]
+        ],
+        [
+          "if",
+          ["or", ["=", "metricName", ["quote", "iteration_merge_queue_p50_sec"]], ["=", "metricName", ["quote", "iteration_pre_commit_p50_sec"]], ["=", "metricName", ["quote", "iteration_worker_task_p50_sec"]]],
+          [
+            "begin",
+            ["define", "wantLoop", ["cond", [["=", "metricName", ["quote", "iteration_merge_queue_p50_sec"]], ["quote", "merge_queue"]], [["=", "metricName", ["quote", "iteration_pre_commit_p50_sec"]], ["quote", "pre_commit"]], ["else", ["quote", "worker_task"]]]],
+            ["define", "found", [".call", [".", "iterationSpeed", "loops"], "find", ["lambda", ["lp"], ["=", [".", "lp", "loopKind"], "wantLoop"]]]],
+            ["if", ["and", ["!=", "found", ["undefined"]], ["number/greaterThanOrEqualTo", [".", "found", "p50Ms"], 0]], ["return", ["number/divide", [".call", ["global", "Math"], "round", ["number/divide", [".", "found", "p50Ms"], 100]], 10]]],
+            ["return", ["null"]]
+          ]
+        ],
+        [
           "define",
           "s",
           [
@@ -319,6 +340,10 @@
         [
           "latestSamples",
           "ReadonlyMap<string, number>"
+        ],
+        [
+          "iterationSpeed",
+          "OpsIterationSpeedSummary"
         ]
       ],
       "returns": "number | null",
@@ -398,6 +423,18 @@
             "readonly WorkFeatureWiringRow[]"
           ],
           "readonly WorkFeatureWiringRow[]"
+        ],
+        [
+          "let",
+          "iterationSpeed",
+          ["summarizeIterationSpeed", ["array/make"]],
+          "OpsIterationSpeedSummary"
+        ],
+        [
+          "try",
+          ["set!", "iterationSpeed", ["readIterationSpeedSummary", "storePath", 1000]],
+          "_iterErr",
+          ["set!", "iterationSpeed", ["summarizeIterationSpeed", ["array/make"]]]
         ],
         [
           "try",
@@ -1472,7 +1509,8 @@
                     "stats",
                     "agentFrictionCount"
                   ],
-                  "latestSamples"
+                  "latestSamples",
+                  "iterationSpeed"
                 ],
                 "direction": [
                   ".",
@@ -1542,6 +1580,7 @@
             "featureWiring": "featureWiring",
             "goalFeedback": "goalFeedback",
             "goals": "goals",
+            "iterationSpeed": "iterationSpeed",
             "liveLocks": "liveLocks",
             "liveSessions": "liveSessions",
             "metricSamples": "metricSamples",
@@ -3968,6 +4007,53 @@
           ]
         ],
         [
+          "if",
+          ["=", "type", ["quote", "optimize-iteration-bottleneck"]],
+          [
+            "begin",
+            ["define", "loopKind", [".call", ["ts/call", ["global", "String"], ["??", [".", "action", "loopKind"], ["quote", "merge_queue"]]], "trim"]],
+            ["define", "phase", [".call", ["ts/call", ["global", "String"], ["??", [".", "action", "phase"], ["quote", "total"]]], "trim"]],
+            ["define", "p50Ms", ["ts/call", ["global", "Number"], ["??", [".", "action", "p50Ms"], 0]]],
+            ["define", "sharePct", ["ts/call", ["global", "Number"], ["??", [".", "action", "loopSharePct"], 0]]],
+            ["define", "targetKey", ["template", "loopKind", ["quote", ":"], "phase"]],
+            ["define", "taskId", ["template", ["quote", "speed-"], [".call", ["sanitizeBranchSegment", "targetKey"], "slice", 0, 28], ["quote", "-"], [".call", ["ts/call", ["global", "String"], [".call", ["global", "Date"], "now"]], "slice", -5]]],
+            ["define", "secLabel", ["cond", [["number/greaterThan", "p50Ms", 0], ["template", ["number/divide", [".call", ["global", "Math"], "round", ["number/divide", "p50Ms", 100]], 10], ["quote", "s"]]], ["else", ["quote", "measured"]]]],
+            [
+              "ts/await",
+              [
+                "withSharedQueueRetry",
+                [".", "ctx", "repoRoot"],
+                [".", "ctx", "storePath"],
+                [
+                  "ts/async-lambda",
+                  ["h"],
+                  [
+                    "ts/await",
+                    [
+                      "enqueueWorkTask",
+                      [".", "h", "session"],
+                      {
+                        "createdAtMs": [".call", ["global", "Date"], "now"],
+                        "id": "taskId",
+                        "magnitude": ["quote", "M"],
+                        "provenance": {
+                          "enqueuedBy": ["quote", "mission-control-velocity"],
+                          "goalId": ["quote", "iteration-speed-fast"],
+                          "originKind": ["quote", "metric_hill_climb"],
+                          "originRef": "targetKey",
+                          "rationale": ["template", ["quote", "Optimize iteration bottleneck "], "targetKey", ["quote", " (median "], "secLabel", ["quote", ", "], "sharePct", ["quote", "% of loop) to improve iteration speeds over time"]]
+                        },
+                        "title": ["template", ["quote", "Accelerate iteration bottleneck "], "targetKey", ["quote", " (median "], "secLabel", ["quote", ", "], "sharePct", ["quote", "% share)"]]
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["return", { "handled": true, "message": ["template", ["quote", "Enqueued velocity task "], "taskId", ["quote", " targeting bottleneck "], "targetKey"], "tone": ["quote", "ok"] }]
+          ]
+        ],
+        [
           "return",
           {
             "handled": false
@@ -4104,13 +4190,24 @@
       "names": [
         "sanitizeBranchSegment"
       ]
+    },
+    {
+      "from": "./iteration-speed-telemetry.ts",
+      "fromSpec": "specs/metrics/iteration-speed-telemetry.lion.json",
+      "names": [
+        "readIterationSpeedSummary",
+        "summarizeIterationSpeed"
+      ],
+      "typeNames": [
+        "OpsIterationSpeedSummary"
+      ]
     }
   ],
   "interfaces": {
     "OpsGoalViewRow": "{\n  readonly currentValue: number | null;\n  readonly direction: WorkGoalDirection;\n  readonly feedbackCount: number;\n  readonly goalId: string;\n  readonly kind: string;\n  readonly metricName: string;\n  readonly status: string;\n  readonly targetValue: number;\n  readonly title: string;\n  readonly updatedMs: number;\n}",
     "OpsQaMediaSummary": "{\n  readonly passed: boolean;\n  readonly posterUrl?: string | undefined;\n  readonly summary: string;\n  readonly videoUrl?: string | undefined;\n}",
     "OpsAutonomyDimensions": "{\n  readonly activeAgents: number;\n  readonly autonomyRatePct: number;\n  readonly derivedClosureTasks: number;\n  readonly firstPassQaPct: number;\n  readonly intentAlignmentPct: number;\n  readonly totalEvents: number;\n  readonly totalTasks: number;\n  readonly zeroPromptClosurePct: number;\n}",
-    "OpsAutonomySnapshotSlice": "{\n  readonly agentEvents: readonly CoordAgentEventRecord[];\n  readonly alignedAutonomyIndexPct: number;\n  readonly dimensions: OpsAutonomyDimensions;\n  readonly featureWiring: readonly WorkFeatureWiringRow[];\n  readonly goalFeedback: readonly WorkGoalFeedbackRow[];\n  readonly goals: readonly OpsGoalViewRow[];\n  readonly liveLocks: readonly CoordLockRecord[];\n  readonly liveSessions: readonly CoordSessionRecord[];\n  readonly metricSamples: readonly WorkMetricSampleRow[];\n  readonly provenanceByTask: Readonly<Record<string, WorkTaskProvenanceRow>>;\n  readonly provenanceRows: readonly WorkTaskProvenanceRow[];\n  readonly qaArtifacts: readonly WorkQaArtifactRow[];\n  readonly qaMediaByTask: Readonly<Record<string, OpsQaMediaSummary>>;\n}",
+    "OpsAutonomySnapshotSlice": "{\n  readonly agentEvents: readonly CoordAgentEventRecord[];\n  readonly alignedAutonomyIndexPct: number;\n  readonly dimensions: OpsAutonomyDimensions;\n  readonly featureWiring: readonly WorkFeatureWiringRow[];\n  readonly goalFeedback: readonly WorkGoalFeedbackRow[];\n  readonly goals: readonly OpsGoalViewRow[];\n  readonly iterationSpeed: OpsIterationSpeedSummary;\n  readonly liveLocks: readonly CoordLockRecord[];\n  readonly liveSessions: readonly CoordSessionRecord[];\n  readonly metricSamples: readonly WorkMetricSampleRow[];\n  readonly provenanceByTask: Readonly<Record<string, WorkTaskProvenanceRow>>;\n  readonly provenanceRows: readonly WorkTaskProvenanceRow[];\n  readonly qaArtifacts: readonly WorkQaArtifactRow[];\n  readonly qaMediaByTask: Readonly<Record<string, OpsQaMediaSummary>>;\n}",
     "OpsAutonomyBaseStats": "{\n  readonly agentFrictionCount: number;\n  readonly completedTasks: number;\n  readonly firstPassQaPct: number | null;\n  readonly intentAlignmentPct: number | null;\n  readonly totalTasks: number;\n}",
     "OpsPaginatedSlice": "<T> {\n  readonly endIndex: number;\n  readonly items: readonly T[];\n  readonly page: number;\n  readonly pageSize: number;\n  readonly startIndex: number;\n  readonly total: number;\n  readonly totalPages: number;\n}",
     "OpsAutonomyActionContext": "{\n  readonly authToken?: string | undefined;\n  readonly opsBaseUrl?: string | undefined;\n  readonly repoRoot: string;\n  readonly storePath?: string | undefined;\n}",

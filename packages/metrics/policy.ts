@@ -15,6 +15,7 @@ import { collectRepoFacts, evaluateRepoPolicy, formatPolicyHint, loadPolicyProgr
 import { assertKnownFlags, readArguments, table } from "./src/report.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
 import { retireFloorEntryWithDecision, writeOrAppendRatchetSnapshots } from "./src/ratchet-retire-cli.ts";
+import { recordIterationTimingSafe } from "./src/iteration-speed-telemetry.ts";
 
 interface CeilingBudgetRow {
   readonly actual: number;
@@ -88,6 +89,7 @@ const printCeilingBudget = (rows: readonly CeilingBudgetRow[]): void => {
 };
 
 const main = Effect.gen(function* () {
+  const policyT0 = Date.now();
   const args = readArguments(process.argv.slice(2), ["retire-floor", "reason", "topic"]);
   assertKnownFlags("policy", args, ["budget", "json", "ratchet-snapshot", "retire-floor", "reason", "topic"]);
   const retireFloorId = args.option("retire-floor");
@@ -161,6 +163,7 @@ const main = Effect.gen(function* () {
       }
     }
   }
+  recordIterationTimingSafe({ "detail": "bun run policy", "durationMs": (Date.now() - policyT0), "loopKind": "inner_loop", "ok": report.ok, "phase": "policy", "source": "policy-cli" });
   if (!(report.ok)) {
     {
       process.exitCode = 1;

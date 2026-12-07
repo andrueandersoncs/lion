@@ -6,7 +6,7 @@
  */
 
 export { applyLoopbackHttpTimeouts, classifyLoopbackHttpAdmission, createSseHub, isAllowedCorsOrigin, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isLoopbackHost, isSameLoopbackOrigin, listenHttpServer, LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, LOOPBACK_HTTP_MAX_BODY_BYTES, LOOPBACK_HTTP_MAX_CONNECTIONS, LOOPBACK_HTTP_REQUEST_TIMEOUT_MS, loopbackAdmissionStatusCode, parseCookieValue, readBodyBounded, type SseHub, timingSafeTokenEqual } from "./admission.ts";
-export { ackCoordBoardFeedMessage, appendCoordAgentEvent, type CoordAgentEventRecord, type CoordLockRecord, type CoordSessionRecord, mergeCoordSessionsIntoPresence, readCoordAgentEvents, readCoordSnapshot, recordCoordBoardFeedMessage, releaseCoordSessionLocks, resolveCoordBoardFeedMessage, upsertCoordSession } from "./agent-coord-sqlite.ts";
+export { ackCoordBoardFeedMessage, appendCoordAgentEvent, appendCoordIterationTiming, appendCoordIterationTimingsBatch, type CoordAgentEventRecord, type CoordIterationTimingInput, type CoordIterationTimingRecord, type CoordLockRecord, type CoordSessionRecord, mergeCoordSessionsIntoPresence, readCoordAgentEvents, readCoordIterationTimings, readCoordSnapshot, recordCoordBoardFeedMessage, releaseCoordSessionLocks, resolveCoordBoardFeedMessage, resolveFastCoordRepoContext, upsertCoordSession } from "./agent-coord-sqlite.ts";
 export { auditMemorySurface, MEMORY_SURFACE_SCHEMA_FORMS, planMemoryApproveForSurface } from "./mcp-memory-tools.ts";
 export { extractErrorInfo, handleMcpRequest, type JsonRpcRequest, type JsonRpcResponse, type LionMcpOptions, LionRuntimeSession, type QuorumPeerConfig } from "./mcp.ts";
 export { exportOssieBundle, importOssieBundle, OSSIE_EXPORT_FILES, type OssieBundle } from "./ossie.ts";

@@ -18,6 +18,13 @@
       "names": [
         "readArguments"
       ]
+    },
+    {
+      "from": "./src/iteration-speed-telemetry.ts",
+      "fromSpec": "specs/metrics/iteration-speed-telemetry.lion.json",
+      "names": [
+        "recordIterationTimingSafe"
+      ]
     }
   ],
   "constants": [
@@ -172,26 +179,31 @@
             "ts/async-lambda",
             [],
             [
-              "ts/await",
+              "begin",
+              ["define", "affT0", [".call", ["global", "Date"], "now"]],
               [
-                "runAffectedCli",
+                "ts/await",
                 [
-                  "parseAffectedArgs",
+                  "runAffectedCli",
                   [
-                    ".call",
+                    "parseAffectedArgs",
                     [
-                      ".",
+                      ".call",
                       [
-                        "global",
-                        "process"
+                        ".",
+                        [
+                          "global",
+                          "process"
+                        ],
+                        "argv"
                       ],
-                      "argv"
-                    ],
-                    "slice",
-                    2
+                      "slice",
+                      2
+                    ]
                   ]
                 ]
-              ]
+              ],
+              ["recordIterationTimingSafe", { "detail": ["quote", "bun run affected"], "durationMs": ["number/subtract", [".call", ["global", "Date"], "now"], "affT0"], "loopKind": ["quote", "inner_loop"], "ok": ["=", ["??", [".", ["global", "process"], "exitCode"], 0], 0], "phase": ["quote", "affected"], "source": ["quote", "affected-cli"] }]
             ]
           ]
         ]

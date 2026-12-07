@@ -1,0 +1,51 @@
+[
+  {
+    "area": "metrics",
+    "case": "iteration-speed-monitoring",
+    "program": [
+      "begin",
+      ["define", "coord", ["repo/read", "packages/cli/src/agent-coord-sqlite.ts"]],
+      ["define", "kernel", ["repo/read", "packages/metrics/src/iteration-speed-kernel.ts"]],
+      ["define", "telemetry", ["repo/read", "packages/metrics/src/iteration-speed-telemetry.ts"]],
+      ["define", "prov", ["repo/read", "packages/metrics/src/work-provenance.ts"]],
+      ["define", "auton", ["repo/read", "packages/metrics/src/ops-autonomy-data.ts"]],
+      ["define", "mq", ["repo/read", "packages/metrics/src/merge-queue-cli-helpers.ts"]],
+      ["define", "wcli", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
+      ["define", "hook", ["repo/read", ".husky/pre-commit"]],
+      ["define", "app", ["repo/read", "packages/metrics/ops/app.lion.json"]],
+      ["define", "fproof", ["repo/read", "packages/metrics/ops/proofs/iteration-speed.formal.lion.json"]],
+      ["define", "tla", ["repo/read", "packages/metrics/ops/proofs/iteration-speed-tla.lion.json"]],
+      ["define", "pol", ["repo/read", "policy/invariants/iteration-speed-telemetry.json"]],
+      ["define", "agents", ["repo/read", "AGENTS.md"]],
+      ["define", "blog", ["repo/read", "docs/blog/iteration-speed-telemetry-and-velocity-monitoring.html"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "coord", ["quote", "lion_iteration_timings"]],
+            ["string/includes", "coord", ["quote", "appendCoordIterationTiming"]],
+            ["string/includes", "kernel", ["quote", "computeIterationSpeedIndexPct"]],
+            ["string/includes", "kernel", ["quote", "computeIterationTrendDeltaPct"]],
+            ["string/includes", "telemetry", ["quote", "summarizeIterationSpeed"]],
+            ["string/includes", "prov", ["quote", "iteration-speed-fast"]],
+            ["string/includes", "prov", ["quote", "iteration-landing-latency-sla"]],
+            ["string/includes", "auton", ["quote", "iterationSpeed"]],
+            ["string/includes", "auton", ["quote", "optimize-iteration-bottleneck"]],
+            ["string/includes", "mq", ["quote", "recordIterationTimingSafe"]],
+            ["string/includes", "wcli", ["quote", "recordIterationTimingSafe"]],
+            ["string/includes", "hook", ["quote", "record-iteration"]],
+            ["string/includes", "app", ["quote", "ops-iteration-speed-card"]],
+            ["string/includes", "fproof", ["quote", "proof/prove"]],
+            ["string/includes", "tla", ["quote", "proof/refines"]],
+            ["string/includes", "pol", ["quote", "iteration_speed_telemetry_problem"]],
+            ["string/includes", "agents", ["quote", "iteration-speed"]],
+            ["string/includes", "blog", ["quote", "Iteration Speed"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

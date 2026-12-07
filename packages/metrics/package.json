@@ -31,6 +31,7 @@
     "worker": "bun run worker.ts",
     "ops": "bun run ops.ts",
     "merge-queue": "bun run merge-queue.ts",
+    "record-iteration": "bun run record-iteration.ts",
     "proc-eval": "bun run proc-eval.ts",
     "jaz-eval": "bun run jaz-eval.ts",
     "skill-eval": "bun run skill-eval.ts",

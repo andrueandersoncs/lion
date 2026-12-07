@@ -808,6 +808,13 @@
         "retireFloorEntryWithDecision",
         "writeOrAppendRatchetSnapshots"
       ]
+    },
+    {
+      "from": "./src/iteration-speed-telemetry.ts",
+      "fromSpec": "specs/metrics/iteration-speed-telemetry.lion.json",
+      "names": [
+        "recordIterationTimingSafe"
+      ]
     }
   ],
   "interfaces": {
@@ -820,6 +827,11 @@
       "runtimeOnly": true,
       "value": [
         "effect/gen",
+        [
+          "define",
+          "policyT0",
+          [".call", ["global", "Date"], "now"]
+        ],
         [
           "define",
           "args",
@@ -1349,6 +1361,17 @@
               ]
             ]
           ]
+        ],
+        [
+          "recordIterationTimingSafe",
+          {
+            "detail": ["quote", "bun run policy"],
+            "durationMs": ["number/subtract", [".call", ["global", "Date"], "now"], "policyT0"],
+            "loopKind": ["quote", "inner_loop"],
+            "ok": [".", "report", "ok"],
+            "phase": ["quote", "policy"],
+            "source": ["quote", "policy-cli"]
+          }
         ],
         [
           "if",

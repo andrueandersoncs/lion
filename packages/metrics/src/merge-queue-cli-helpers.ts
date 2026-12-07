@@ -20,6 +20,7 @@ import type { MergeBatchValidationResult, MergeQueueCandidate } from "./merge-qu
 import { classifyConflicts, extractFailureDiagnostic, formatRegenFailedReason, generatedPathsOf, resolveFrictionConflictsInRepo, shouldRunBatchRegen } from "./regen.ts";
 import { type AgentRunnerKind, DEFAULT_WORKER_MODEL, runAgentPromptAsync } from "./agent-runner.ts";
 import { shouldRunCasConflictResolve, shouldRunConflictResolve } from "./worker-procedure-kernel.ts";
+import { normalizeIterationGatePhase, recordIterationTimingSafe } from "./iteration-speed-telemetry.ts";
 
 export { ensureWorktreeDepsInstalled } from "./worktree-lifecycle.ts";
 
@@ -177,6 +178,7 @@ export const runGatePipelineInDir = async (cwd: string, cmd: string, phase: stri
       const t0 = Date.now();
       const res = await runShellInDirAsync(cwd, step);
       const elapsed = Date.now() - t0;
+      recordIterationTimingSafe({ "detail": gate, "durationMs": elapsed, "loopKind": "merge_queue", "ok": res.ok, "phase": normalizeIterationGatePhase(phase, gate), "source": "merge-queue" }, { "storePath": options.storePath });
       if (!(res.ok)) {
         {
           emitMergeQueueProgress(options, formatMergeQueueProgressLine(phase, gate, stepNum, total, "failed", elapsed));
@@ -412,7 +414,9 @@ export const validateBatchInWorktree = async (resolveGeneratedFn: (wtDir: string
       emitMergeQueueProgress(options, formatMergeQueueProgressLine("deps", "installing worktree dependencies", 0, 0, "running", -1));
       const depsT0 = Date.now();
       ensureWorktreeDepsInstalled(wtDir);
-      emitMergeQueueProgress(options, formatMergeQueueProgressLine("deps", "worktree dependencies ready", 0, 0, "ok", (Date.now() - depsT0)));
+      const depsElapsed = Date.now() - depsT0;
+      recordIterationTimingSafe({ "detail": branchList, "durationMs": depsElapsed, "loopKind": "merge_queue", "ok": true, "phase": "deps", "source": "merge-queue" }, { "storePath": options.storePath });
+      emitMergeQueueProgress(options, formatMergeQueueProgressLine("deps", "worktree dependencies ready", 0, 0, "ok", depsElapsed));
       depsInstalled = true;
     }
   }
@@ -487,6 +491,8 @@ export const validateBatchInWorktree = async (resolveGeneratedFn: (wtDir: string
   }
   const mergedSha = resolveGitSha(wtDir, "HEAD");
   validatedShas.set(batchKey(batch), { "expectedBase": baseSha, mergedSha });
-  emitMergeQueueProgress(options, formatMergeQueueProgressLine("batch", `validated ${batch.length} branch(es) -> ${mergedSha.slice(0, 7)}`, 0, 0, "ok", (Date.now() - batchStartMs)));
+  const batchElapsed = Date.now() - batchStartMs;
+  recordIterationTimingSafe({ "detail": branchList, "durationMs": batchElapsed, "loopKind": "merge_queue", "ok": true, "phase": "total", "source": "merge-queue" }, { "storePath": options.storePath });
+  emitMergeQueueProgress(options, formatMergeQueueProgressLine("batch", `validated ${batch.length} branch(es) -> ${mergedSha.slice(0, 7)}`, 0, 0, "ok", batchElapsed));
   return { "ok": true };
 };

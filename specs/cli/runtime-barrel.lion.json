@@ -36,16 +36,22 @@
         "reExportNames": [
           "ackCoordBoardFeedMessage",
           "appendCoordAgentEvent",
+          "appendCoordIterationTiming",
+          "appendCoordIterationTimingsBatch",
           "mergeCoordSessionsIntoPresence",
           "readCoordAgentEvents",
+          "readCoordIterationTimings",
           "readCoordSnapshot",
           "recordCoordBoardFeedMessage",
           "releaseCoordSessionLocks",
           "resolveCoordBoardFeedMessage",
+          "resolveFastCoordRepoContext",
           "upsertCoordSession"
         ],
         "reExportTypeNames": [
           "CoordAgentEventRecord",
+          "CoordIterationTimingInput",
+          "CoordIterationTimingRecord",
           "CoordLockRecord",
           "CoordSessionRecord"
         ]

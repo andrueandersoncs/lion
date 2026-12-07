@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 689 questions have been decided, 428 records explain them, and of what the records assert, 2206 hold when Lion is run, 0 are broken, 864 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 690 questions have been decided, 429 records explain them, and of what the records assert, 2208 hold when Lion is run, 0 are broken, 865 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -695,6 +695,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`mission-control-autonomy-upgrade-design`](#mission-control-autonomy-upgrade-design) | `unified-closed-loop-mission-control-autonomy-and-core-holes` | [Core typed holes, unified site Updates view, agent-first app defaults, and closed-loop Mission Control autonomy](#mission-control-autonomy-upgrade) |
 | 2026-12-07 | [`ops-process-log-progress-and-heartbeat-noise-design`](#ops-process-log-progress-and-heartbeat-noise-design) | `streamed-merge-queue-gate-progress-and-deduped-annotated-worker-heartbeats` | [Stream merge-queue phase/gate progress and deduplicate/annotate worker verification heartbeats](#ops-process-log-progress-and-heartbeat-noise) |
 | 2026-12-07 | [`autonomous-memory-storage-design`](#autonomous-memory-storage-design) | `autonomous-host-memory-storage-and-self-healing-decay` | [Automatic trace memory storage, background reconciliation, and guardrail auto-decay in Mission Control](#autonomous-memory-storage) |
+| 2026-12-07 | [`iteration-speed-monitoring-design`](#iteration-speed-monitoring-design) | `iteration-speed-telemetry-and-ops-monitoring` | [Track, prove, and hill-climb iteration speeds in Mission Control](#iteration-speed-monitoring) |
 
 <a id="program-representation"></a>
 
@@ -17778,3 +17779,34 @@ Recorded 2026-12-07 in `history/notes/autonomous-memory-storage.json`.
 - Holds when Lion is run: `ops-autonomous-memory-reconcile-and-ui` is `supported`. "specs/metrics/ops-server.lion.json automatically reconciles legacy pending host-verified proposals, auto-rejects contaminated proposals, and auto-demotes flagged_demote noisy guardrails on the active Conductor background loop, while packages/metrics/ops/app.lion.json upgrades the Overview card to Autonomous Trace Memory showing stored guardrails and strategies with zero routine approval buttons."
 - Holds when Lion is run: rule `ops-autonomous-memory-proofs-and-policy-rule` holds. "packages/metrics/ops/formal-spec.lion.json, packages/metrics/ops/tla-model.lion.json, policy/invariants/autonomous-memory-storage.json, specs/metrics/policy-autonomous-memory-storage.lion.json, and specs/metrics/mutations.lion.json enforce autonomous memory storage, MINJA untrusted quarantine, contamination auto-rejection, and auto-demotion with formal proofs, TLA+ invariant/BMC/liveness/refinement checks, a standalone policy invariant, and targeted mutation anchors."
 - Holds when Lion is run: `ops-autonomous-memory-proofs-and-policy` is `supported`. "packages/metrics/ops/formal-spec.lion.json, packages/metrics/ops/tla-model.lion.json, policy/invariants/autonomous-memory-storage.json, specs/metrics/policy-autonomous-memory-storage.lion.json, and specs/metrics/mutations.lion.json enforce autonomous memory storage, MINJA untrusted quarantine, contamination auto-rejection, and auto-demotion with formal proofs, TLA+ invariant/BMC/liveness/refinement checks, a standalone policy invariant, and targeted mutation anchors."
+
+<a id="iteration-speed-monitoring-design"></a>
+
+## iteration-speed-monitoring-design
+
+Now: `iteration-speed-telemetry-and-ops-monitoring`.
+
+- 2026-12-07 `iteration-speed-monitoring-design`: `iteration-speed-telemetry-and-ops-monitoring` over `ad-hoc-log-files`, `wal-replay-per-gate-step`: "Implement a formally verified Iteration Speed telemetry and monitoring subsystem directly in Lion specs" (`iteration-speed-monitoring.json`)
+
+<a id="iteration-speed-monitoring"></a>
+
+### Track, prove, and hill-climb iteration speeds in Mission Control
+
+Recorded 2026-12-07 in `history/notes/iteration-speed-monitoring.json`.
+
+**Context.** Long pre-commit and merge-queue runs (e.g., 181.5s history write inside a 309s merge-queue batch and 5-18 minute full-monorepo pre-commit hooks) went unmonitored as a first-class Mission Control metric. Without continuous per-loop and per-phase timing capture, rolling trend comparison, and bottleneck attribution wired into Mission Control Goals and AGENTS.md, iteration speed regressions are not caught or systematically hill-climbed.
+
+**Decision.** Implement a formally verified Iteration Speed telemetry and monitoring subsystem directly in Lion specs: sub-2ms SQLite lion_iteration_timings capture in @lionlang/cli/runtime, a kernel-proved iteration-speed-kernel spec, automatic instrumentation across .husky/pre-commit, merge-queue, worker-cli, and inner-loop CLI tools, first-class Mission Control velocity goals (iteration-speed-fast and iteration-landing-latency-sla) with trend/bottleneck UI and one-click hill-climbing, formal/TLA+/comprehensiveness proof shards auto-discovered in #proofs, a standalone policy invariant, and updated AGENTS.md/docs/blog.
+
+**Consequences.** Every pre-commit hook, merge-queue batch, worker task, and instrumented inner-loop command automatically records wall-clock durations into <git-common-dir>/lion-project.sqlite, enabling Mission Control to track whether iteration speeds are improving over time and surface exact phase bottlenecks for autonomous hill-climbing.
+
+**Alternatives considered.**
+
+- Log timings to ad-hoc text files without Mission Control goals, trends, or formal proofs. Leaves regressions invisible, breaks cross-worktree aggregation, and fails to hill-climb iteration speed toward faster developer and agent velocity.
+- Commit full Lion WAL transactions on every individual git hook step. Adds seconds of WAL replay overhead to every commit gate and slows down the very iteration loop we are trying to accelerate.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `iteration-speed-monitoring-design`: `iteration-speed-telemetry-and-ops-monitoring`. "Implement a formally verified Iteration Speed telemetry and monitoring subsystem directly in Lion specs"
+- Holds when Lion is run: rule `iteration-speed-monitoring-invariant` holds. "Every pre-commit hook, merge-queue batch, worker task, and instrumented inner-loop command automatically records wall-clock durations into <git-common-dir>/lion-project.sqlite"
+- Holds when Lion is run: `iteration-speed-monitoring` is `supported`. "Track, prove, and hill-climb iteration speeds in Mission Control"
