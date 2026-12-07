@@ -79,6 +79,13 @@
       ]
     },
     {
+      "from": "./worktree-lifecycle.ts",
+      "names": [
+        "ensureWorktreeDepsInstalledAsync",
+        "removeWorktreeCleanly"
+      ]
+    },
+    {
       "from": "./hot-reload.ts",
       "names": [
         "computeCodeFingerprint",
@@ -205,14 +212,20 @@
     },
     {
       "from": "./worker-cli-helpers.ts",
+      "fromSpec": "specs/metrics/worker-cli-helpers.lion.json",
       "names": [
         "appendWorkerLogLine",
         "buildWorkerPrompt",
         "collectChangedRepoPaths",
+        "DEFAULT_HEARTBEAT_SUMMARY_EVERY",
+        "emitDedupedWorkerHeartbeat",
         "execCmdAsync",
         "findPriorWipContext",
+        "nextHeartbeatSuppressedCount",
         "resolveSharedWorkerRunsDir",
-        "sanitizeBranchSegment"
+        "runWorkerValidateGatePipeline",
+        "sanitizeBranchSegment",
+        "shouldEmitWorkerHeartbeatLog"
       ],
       "typeNames": [
         "WorkerResumeContext"
@@ -266,13 +279,6 @@
       "from": "../../agent/src/guardrail-utility-kernel.ts",
       "names": [
         "shouldDistillContrastiveBounce"
-      ]
-    },
-    {
-      "from": "./worktree-lifecycle.ts",
-      "names": [
-        "ensureWorktreeDepsInstalledAsync",
-        "removeWorktreeCleanly"
       ]
     },
     {
@@ -1005,6 +1011,26 @@
           "boolean"
         ],
         [
+          "let",
+          "activeGate",
+          [
+            "quote",
+            "setup"
+          ],
+          "string"
+        ],
+        [
+          "define",
+          "hbState",
+          {
+            "lastGate": [
+              "quote",
+              ""
+            ],
+            "suppressed": 0
+          }
+        ],
+        [
           "define",
           "workerPid",
           [
@@ -1370,65 +1396,17 @@
                         "lambda",
                         [],
                         [
-                          "begin",
+                          "emitDedupedWorkerHeartbeat",
+                          "hbState",
+                          "agentId",
                           [
-                            "appendWorkerLogLine",
-                            "workerLogPath",
-                            [
-                              "template",
-                              [
-                                "quote",
-                                "["
-                              ],
-                              "agentId",
-                              [
-                                "quote",
-                                "] heartbeat "
-                              ],
-                              [
-                                ".",
-                                "receipt",
-                                "taskId"
-                              ],
-                              [
-                                "quote",
-                                " (running, lease renewed)"
-                              ]
-                            ]
+                            ".",
+                            "receipt",
+                            "taskId"
                           ],
-                          [
-                            ".call",
-                            [
-                              ".",
-                              [
-                                "global",
-                                "process"
-                              ],
-                              "stderr"
-                            ],
-                            "write",
-                            [
-                              "template",
-                              [
-                                "quote",
-                                "["
-                              ],
-                              "agentId",
-                              [
-                                "quote",
-                                "] heartbeat "
-                              ],
-                              [
-                                ".",
-                                "receipt",
-                                "taskId"
-                              ],
-                              [
-                                "quote",
-                                " (running, lease renewed)\n"
-                              ]
-                            ]
-                          ]
+                          "activeGate",
+                          "workerLogPath",
+                          "DEFAULT_HEARTBEAT_SUMMARY_EVERY"
                         ]
                       ]
                     ],
@@ -2544,6 +2522,18 @@
                     ]
                   ],
                   [
+                    "set!",
+                    "activeGate",
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "verify:history-plan:"
+                      ],
+                      "topic"
+                    ]
+                  ],
+                  [
                     "define",
                     "pRes",
                     [
@@ -2658,6 +2648,14 @@
                 [
                   "begin",
                   [
+                    "set!",
+                    "activeGate",
+                    [
+                      "quote",
+                      "verify:vitest"
+                    ]
+                  ],
+                  [
                     "define",
                     "tRes",
                     [
@@ -2769,54 +2767,30 @@
                 [
                   "begin",
                   [
-                    ".call",
-                    [
-                      ".",
-                      [
-                        "global",
-                        "process"
-                      ],
-                      "stderr"
-                    ],
-                    "write",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "["
-                      ],
-                      "agentId",
-                      [
-                        "quote",
-                        "] running verification gate: "
-                      ],
-                      "effectiveValidateCmd",
-                      [
-                        "quote",
-                        "\n"
-                      ]
-                    ]
-                  ],
-                  [
                     "define",
                     "vRes",
                     [
                       "ts/await",
                       [
-                        "execCmdAsync",
+                        "runWorkerValidateGatePipeline",
+                        "wtDir",
+                        "effectiveValidateCmd",
+                        "agentId",
+                        "workerLogPath",
                         [
-                          "quote",
-                          "sh"
-                        ],
-                        [
-                          "array/make",
+                          "lambda",
                           [
-                            "quote",
-                            "-c"
+                            [
+                              "g",
+                              "string"
+                            ]
                           ],
-                          "effectiveValidateCmd"
-                        ],
-                        "wtDir"
+                          [
+                            "set!",
+                            "activeGate",
+                            "g"
+                          ]
+                        ]
                       ]
                     ]
                   ],
@@ -2836,25 +2810,9 @@
                         "define",
                         "comb",
                         [
-                          ".call",
-                          [
-                            "template",
-                            [
-                              ".",
-                              "vRes",
-                              "stdout"
-                            ],
-                            [
-                              "quote",
-                              "\n"
-                            ],
-                            [
-                              ".",
-                              "vRes",
-                              "stderr"
-                            ]
-                          ],
-                          "trim"
+                          ".",
+                          "vRes",
+                          "output"
                         ]
                       ],
                       [
@@ -3017,6 +2975,14 @@
               [
                 "block",
                 [
+                  "set!",
+                  "activeGate",
+                  [
+                    "quote",
+                    "deps-install"
+                  ]
+                ],
+                [
                   "if",
                   [
                     "existsSync",
@@ -3035,6 +3001,14 @@
                       "ensureWorktreeDepsInstalledAsync",
                       "wtDir"
                     ]
+                  ]
+                ],
+                [
+                  "set!",
+                  "activeGate",
+                  [
+                    "quote",
+                    "agent"
                   ]
                 ],
                 [
@@ -4162,6 +4136,18 @@
                       "number/add",
                       "selfRepairs",
                       1
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "activeGate",
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "self-repair:"
+                      ],
+                      "selfRepairs"
                     ]
                   ],
                   [
@@ -9360,6 +9346,54 @@
       ]
     },
     {
+      "name": "isWorkerHeartbeatDue",
+      "doc": "Checks whether a worker heartbeat log line should be emitted for the current gate under the default summary cadence.",
+      "export": true,
+      "params": [
+        [
+          "lastGate",
+          "string"
+        ],
+        [
+          "currentGate",
+          "string"
+        ],
+        [
+          "suppressed",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "shouldEmitWorkerHeartbeatLog",
+        "lastGate",
+        "currentGate",
+        "suppressed",
+        "DEFAULT_HEARTBEAT_SUMMARY_EVERY"
+      ]
+    },
+    {
+      "name": "advanceWorkerHeartbeatSuppressed",
+      "doc": "Computes the next suppressed duplicate heartbeat count after an emit or suppress decision.",
+      "export": true,
+      "params": [
+        [
+          "emitted",
+          "boolean"
+        ],
+        [
+          "suppressed",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "nextHeartbeatSuppressedCount",
+        "emitted",
+        "suppressed"
+      ]
+    },
+    {
       "name": "orchestrateFleetRound",
       "doc": "Runs one bottom-up progress-driven fleet orchestration round (stall termination, target deduplication, progress-weighted slot allocation, briefing, transfer, and combine selection).",
       "export": true,
@@ -9394,9 +9428,14 @@
       "names": [
         "appendWorkerLogLine",
         "buildWorkerPrompt",
+        "DEFAULT_HEARTBEAT_SUMMARY_EVERY",
+        "formatWorkerHeartbeatLogLine",
+        "nextHeartbeatSuppressedCount",
+        "normalizeWorkerGateLabel",
         "parsePorcelainZPaths",
         "resolveSharedWorkerRunsDir",
-        "sanitizeBranchSegment"
+        "sanitizeBranchSegment",
+        "shouldEmitWorkerHeartbeatLog"
       ],
       "typeNames": [
         "WorkerResumeContext"
@@ -9425,5 +9464,600 @@
       ]
     }
   ],
-  "theorems": []
+  "theorems": [
+    {
+      "name": "isWorkerHeartbeatDue emits on gate changes and suppresses intermediate ticks under default cadence",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "isWorkerHeartbeatDue",
+            [
+              "quote",
+              "setup"
+            ],
+            [
+              "quote",
+              "agent"
+            ],
+            0
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isWorkerHeartbeatDue",
+            [
+              "quote",
+              "agent"
+            ],
+            [
+              "quote",
+              "verify:typecheck"
+            ],
+            2
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isWorkerHeartbeatDue",
+            [
+              "quote",
+              "verify:typecheck"
+            ],
+            [
+              "quote",
+              "verify:typecheck"
+            ],
+            0
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isWorkerHeartbeatDue",
+            [
+              "quote",
+              "verify:typecheck"
+            ],
+            [
+              "quote",
+              "verify:typecheck"
+            ],
+            2
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isWorkerHeartbeatDue",
+            [
+              "quote",
+              "verify:typecheck"
+            ],
+            [
+              "quote",
+              "verify:typecheck"
+            ],
+            3
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "advanceWorkerHeartbeatSuppressed",
+            true,
+            3
+          ],
+          0
+        ],
+        [
+          "=",
+          [
+            "advanceWorkerHeartbeatSuppressed",
+            false,
+            2
+          ],
+          3
+        ]
+      ]
+    },
+    {
+      "name": "worker-cli heartbeat deduplication state machine preserves bounded suppression and tick conservation",
+      "kind": "invariant",
+      "spec": {
+        "vars": {
+          "ticks": "value/integer?",
+          "emitted": "value/integer?",
+          "suppressed": "value/integer?",
+          "gateId": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "ticks"
+                ]
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "emitted"
+                ]
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "suppressed"
+                ]
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "gateId"
+                ]
+              ],
+              0
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          [
+            "s",
+            "s2"
+          ],
+          [
+            "or",
+            [
+              "and",
+              [
+                "number/lessThan",
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "suppressed"
+                    ]
+                  ],
+                  1
+                ],
+                4
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "ticks"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "ticks"
+                    ]
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "emitted"
+                  ]
+                ],
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "emitted"
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "suppressed"
+                  ]
+                ],
+                [
+                  "advanceWorkerHeartbeatSuppressed",
+                  false,
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "suppressed"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "gateId"
+                  ]
+                ],
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "gateId"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "suppressed"
+                    ]
+                  ],
+                  1
+                ],
+                4
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "ticks"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "ticks"
+                    ]
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "emitted"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "emitted"
+                    ]
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "suppressed"
+                  ]
+                ],
+                [
+                  "advanceWorkerHeartbeatSuppressed",
+                  true,
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "suppressed"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "gateId"
+                  ]
+                ],
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "gateId"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "ticks"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "ticks"
+                    ]
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "emitted"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "emitted"
+                    ]
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "suppressed"
+                  ]
+                ],
+                [
+                  "advanceWorkerHeartbeatSuppressed",
+                  true,
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "suppressed"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "gateId"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "gateId"
+                    ]
+                  ],
+                  1
+                ]
+              ]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "ticks"
+                ]
+              ],
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "emitted"
+                ]
+              ],
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "suppressed"
+                ]
+              ],
+              0
+            ],
+            [
+              "number/lessThan",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "suppressed"
+                ]
+              ],
+              4
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "emitted"
+                ]
+              ],
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "ticks"
+                ]
+              ]
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "number/add",
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "emitted"
+                  ]
+                ],
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "suppressed"
+                  ]
+                ]
+              ],
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "ticks"
+                ]
+              ]
+            ]
+          ]
+        ]
+      }
+    }
+  ]
 }

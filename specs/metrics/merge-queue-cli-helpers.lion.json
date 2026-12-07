@@ -7,6 +7,7 @@
     {
       "from": "node:child_process",
       "names": [
+        "spawn",
         "spawnSync"
       ]
     },
@@ -94,7 +95,7 @@
   ],
   "interfaces": {
     "ConflictResolveContext": "{\n  readonly branch: string;\n  readonly conflictedFiles: readonly string[];\n  readonly targetBranch: string;\n  readonly worktreeDir: string;\n}",
-    "GitMergeCycleOptions": "{\n  readonly autoEnqueueReconcile?: boolean | undefined;\n  readonly autoPush?: boolean | undefined;\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches?: readonly string[] | undefined;\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly maxAttempts?: number | undefined;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxSlots?: number | undefined;\n  readonly maxWindow?: number | undefined;\n  readonly minEpoch?: number | undefined;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly refreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly requireVerificationGate?: boolean | undefined;\n  readonly resolveConflictBranch?: ((ctx: ConflictResolveContext) => Promise<{ readonly error?: string | undefined; readonly ok: boolean }>) | undefined;\n  readonly slotDir?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly useDb?: boolean | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly validateWorktree?: (worktreeDir: string, batch: readonly MergeQueueCandidate[]) => Promise<MergeBatchValidationResult>;\n  readonly window?: number | undefined;\n}"
+    "GitMergeCycleOptions": "{\n  readonly autoEnqueueReconcile?: boolean | undefined;\n  readonly autoPush?: boolean | undefined;\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches?: readonly string[] | undefined;\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly maxAttempts?: number | undefined;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxSlots?: number | undefined;\n  readonly maxWindow?: number | undefined;\n  readonly minEpoch?: number | undefined;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly onProgress?: ((line: string) => void) | undefined;\n  readonly quiet?: boolean | undefined;\n  readonly refreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly requireVerificationGate?: boolean | undefined;\n  readonly resolveConflictBranch?: ((ctx: ConflictResolveContext) => Promise<{ readonly error?: string | undefined; readonly ok: boolean }>) | undefined;\n  readonly slotDir?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly useDb?: boolean | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly validateWorktree?: (worktreeDir: string, batch: readonly MergeQueueCandidate[]) => Promise<MergeBatchValidationResult>;\n  readonly window?: number | undefined;\n}"
   },
   "constants": [],
   "functions": [
@@ -211,6 +212,339 @@
           "quote",
           ","
         ]
+      ]
+    },
+    {
+      "name": "hasComplexShellSyntax",
+      "export": false,
+      "doc": "Returns true when a shell command contains pipes, subshells, semicolons, newlines, or quotes that prevent safe top-level && splitting.",
+      "params": [
+        [
+          "cmd",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["string/includes", "cmd", ["quote", "||"]],
+        ["string/includes", "cmd", ["quote", "|"]],
+        ["string/includes", "cmd", ["quote", ";"]],
+        ["string/includes", "cmd", ["quote", "("]],
+        ["string/includes", "cmd", ["quote", ")"]],
+        ["string/includes", "cmd", ["quote", "\n"]],
+        ["string/includes", "cmd", ["quote", "\""]],
+        ["string/includes", "cmd", ["quote", "'"]]
+      ]
+    },
+    {
+      "name": "splitShellGateSteps",
+      "export": true,
+      "doc": "Splits a simple &&-chained shell pipeline into ordered gate commands while keeping complex shell expressions atomic.",
+      "params": [
+        [
+          "cmd",
+          "string"
+        ]
+      ],
+      "returns": "readonly string[]",
+      "body": [
+        "begin",
+        ["define", "trimmed", ["string/trim", "cmd"]],
+        [
+          "cond",
+          [["=", ["string/length", "trimmed"], 0], ["array/make"]],
+          [["hasComplexShellSyntax", "trimmed"], ["array/make", "trimmed"]],
+          [
+            "else",
+            [
+              "begin",
+              [
+                "define",
+                "parts",
+                [
+                  "array/filter",
+                  [
+                    "array/map",
+                    ["string/split", "trimmed", ["quote", "&&"]],
+                    ["lambda", ["p"], ["string/trim", "p"]]
+                  ],
+                  ["lambda", ["p"], ["number/greaterThan", ["string/length", "p"], 0]]
+                ]
+              ],
+              [
+                "cond",
+                [["number/greaterThan", ["array/length", "parts"], 0], "parts"],
+                ["else", ["array/make", "trimmed"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "labelGateCommand",
+      "export": true,
+      "doc": "Produces a concise human-readable gate label from a shell step command for Managed Process Logs and worker heartbeats.",
+      "params": [
+        [
+          "stepCmd",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "trimmed", ["string/trim", "stepCmd"]],
+        [
+          "define",
+          "raw",
+          [
+            "cond",
+            [["=", ["string/length", "trimmed"], 0], ["quote", "validate"]],
+            [["string/startsWith", "trimmed", ["quote", "bun run --cwd packages/"]], ["string/slice", "trimmed", 23]],
+            [["string/startsWith", "trimmed", ["quote", "bun run "]], ["string/slice", "trimmed", 8]],
+            [["string/startsWith", "trimmed", ["quote", "bunx "]], ["string/slice", "trimmed", 5]],
+            ["else", "trimmed"]
+          ]
+        ],
+        [
+          "cond",
+          [["number/greaterThan", ["string/length", "raw"], 48], ["string/slice", "raw", 0, 48]],
+          ["else", "raw"]
+        ]
+      ]
+    },
+    {
+      "name": "formatElapsedSecondsText",
+      "export": false,
+      "doc": "Formats non-negative milliseconds as a deterministic tenths-of-a-second string such as 1.4s.",
+      "params": [
+        [
+          "elapsedMs",
+          "number"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "clamped", ["cond", [["number/lessThan", "elapsedMs", 0], 0], ["else", "elapsedMs"]]],
+        ["define", "tenths", ["number/round", ["number/divide", "clamped", 100]]],
+        ["define", "whole", ["number/floor", ["number/divide", "tenths", 10]]],
+        ["define", "rem", ["number/subtract", "tenths", ["number/multiply", "whole", 10]]],
+        ["string/concat", ["number/toString", "whole"], ["quote", "."], ["number/toString", "rem"], ["quote", "s"]]
+      ]
+    },
+    {
+      "name": "formatMergeQueueProgressLine",
+      "export": true,
+      "doc": "Formats a structured [merge-queue] phase or gate progress line with optional [step/total] counters and elapsed seconds.",
+      "params": [
+        [
+          "phase",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ],
+        [
+          "stepIndex",
+          "number"
+        ],
+        [
+          "totalSteps",
+          "number"
+        ],
+        [
+          "status",
+          "string"
+        ],
+        [
+          "elapsedMs",
+          "number"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "pTrim", ["string/trim", "phase"]],
+        ["define", "dTrim", ["string/trim", "detail"]],
+        ["define", "cleanPhase", ["cond", [["=", ["string/length", "pTrim"], 0], ["quote", "phase"]], ["else", "pTrim"]]],
+        ["define", "cleanDetail", ["cond", [["=", ["string/length", "dTrim"], 0], ["quote", "step"]], ["else", "dTrim"]]],
+        ["define", "hasStep", ["and", ["number/greaterThan", "totalSteps", 0], ["number/greaterThanOrEqualTo", "stepIndex", 1]]],
+        ["define", "hasTime", ["and", ["number/greaterThanOrEqualTo", "elapsedMs", 0], ["or", ["=", "status", ["quote", "ok"]], ["=", "status", ["quote", "failed"]]]]],
+        [
+          "define",
+          "statusTag",
+          [
+            "cond",
+            ["hasTime", ["string/concat", ["quote", "("], "status", ["quote", ", "], ["formatElapsedSecondsText", "elapsedMs"], ["quote", ")"]]],
+            ["else", ["string/concat", ["quote", "("], "status", ["quote", ")"]]]
+          ]
+        ],
+        [
+          "cond",
+          [
+            "hasStep",
+            ["string/concat", ["quote", "[merge-queue] "], "cleanPhase", ["quote", " ["], ["number/toString", "stepIndex"], ["quote", "/"], ["number/toString", "totalSteps"], ["quote", "] "], "cleanDetail", ["quote", " "], "statusTag"]
+          ],
+          [
+            "else",
+            ["string/concat", ["quote", "[merge-queue] "], "cleanPhase", ["quote", ": "], "cleanDetail", ["quote", " "], "statusTag"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "emitMergeQueueProgress",
+      "export": true,
+      "doc": "Streams one merge-queue progress line to options.onProgress or process.stderr unless quiet mode is enabled.",
+      "params": [
+        [
+          "options",
+          "GitMergeCycleOptions"
+        ],
+        [
+          "line",
+          "string"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["!=", [".", "options", "onProgress"], ["undefined"]],
+          [
+            "block",
+            ["ts/call", [".", "options", "onProgress"], "line"],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["!=", [".", "options", "quiet"], true],
+          [
+            "stmt",
+            [".call", [".", ["global", "process"], "stderr"], "write", ["template", "line", ["quote", "\n"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "runShellInDirAsync",
+      "export": false,
+      "doc": "Executes one shell command asynchronously in cwd with cleanGitEnv without blocking the event loop.",
+      "params": [
+        [
+          "cwd",
+          "string"
+        ],
+        [
+          "cmd",
+          "string"
+        ]
+      ],
+      "returns": "Promise<{ readonly ok: boolean; readonly output: string }>",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "new",
+          "Promise<{ readonly ok: boolean; readonly output: string }>",
+          [
+            "lambda",
+            ["resolvePromise"],
+            [
+              "begin",
+              ["define", "child", ["spawn", ["quote", "sh"], ["array/make", ["quote", "-c"], "cmd"], { "cwd": "cwd", "env": ["cleanGitEnv"], "stdio": ["array/make", ["quote", "ignore"], ["quote", "pipe"], ["quote", "pipe"]] }]],
+              ["define", "chunks", ["array/make"], "string[]"],
+              [".call", [".", "child", "stdout"], "setEncoding", ["quote", "utf8"]],
+              [".call", [".", "child", "stderr"], "setEncoding", ["quote", "utf8"]],
+              [".call", [".", "child", "stdout"], "on", ["quote", "data"], ["lambda", ["c"], [".call", "chunks", "push", ["ts/call", ["global", "String"], "c"]]]],
+              [".call", [".", "child", "stderr"], "on", ["quote", "data"], ["lambda", ["c"], [".call", "chunks", "push", ["ts/call", ["global", "String"], "c"]]]],
+              ["let", "done", false, "boolean"],
+              [
+                "define",
+                "finish",
+                [
+                  "lambda",
+                  ["ok", "extraErr"],
+                  [
+                    "begin",
+                    ["if", "done", ["return"]],
+                    ["set!", "done", true],
+                    ["define", "joined", [".call", [".call", "chunks", "join", ["quote", ""]], "trim"]],
+                    ["ts/call", "resolvePromise", { "ok": "ok", "output": ["cond", [["=", "extraErr", ["undefined"]], "joined"], ["else", [".call", ["template", "joined", ["quote", "\n"], "extraErr"], "trim"]]] }]
+                  ]
+                ],
+                "(ok: boolean, extraErr: string | undefined) => void"
+              ],
+              [".call", "child", "on", ["quote", "error"], ["lambda", ["e"], ["ts/call", "finish", false, ["ts/call", ["global", "String"], "e"]]]],
+              [".call", "child", "on", ["quote", "close"], ["lambda", ["code"], ["ts/call", "finish", ["=", "code", 0], ["undefined"]]]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "runGatePipelineInDir",
+      "export": true,
+      "doc": "Runs a regen or validation shell command gate-by-gate asynchronously, streaming explicit [merge-queue] phase/gate start, pass, and fail lines with elapsed time.",
+      "async": true,
+      "params": [
+        [
+          "cwd",
+          "string"
+        ],
+        [
+          "cmd",
+          "string"
+        ],
+        [
+          "phase",
+          "string"
+        ],
+        [
+          "options",
+          "GitMergeCycleOptions"
+        ]
+      ],
+      "returns": "Promise<{ readonly failedGate?: string | undefined; readonly ok: boolean; readonly output: string }>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "steps", ["splitShellGateSteps", "cmd"]],
+        ["define", "total", [".", "steps", "length"]],
+        [
+          "for-range",
+          "i",
+          0,
+          "total",
+          [
+            "block",
+            ["define", "step", ["??", ["index", "steps", "i"], ["quote", ""]]],
+            ["define", "gate", ["labelGateCommand", "step"]],
+            ["define", "stepNum", ["number/add", "i", 1]],
+            ["emitMergeQueueProgress", "options", ["formatMergeQueueProgressLine", "phase", "gate", "stepNum", "total", ["quote", "running"], -1]],
+            ["define", "t0", [".call", ["global", "Date"], "now"]],
+            ["define", "res", ["ts/await", ["runShellInDirAsync", "cwd", "step"]]],
+            ["define", "elapsed", ["number/subtract", [".call", ["global", "Date"], "now"], "t0"]],
+            [
+              "if",
+              ["not", [".", "res", "ok"]],
+              [
+                "block",
+                ["emitMergeQueueProgress", "options", ["formatMergeQueueProgressLine", "phase", "gate", "stepNum", "total", ["quote", "failed"], "elapsed"]],
+                ["return", { "failedGate": "gate", "ok": false, "output": [".", "res", "output"] }]
+              ]
+            ],
+            ["emitMergeQueueProgress", "options", ["formatMergeQueueProgressLine", "phase", "gate", "stepNum", "total", ["quote", "ok"], "elapsed"]]
+          ]
+        ],
+        ["return", { "ok": true, "output": ["quote", ""] }]
       ]
     },
     {
@@ -2093,6 +2427,29 @@
       "runtimeOnly": true,
       "body": [
         "begin",
+        ["define", "batchStartMs", [".call", ["global", "Date"], "now"]],
+        ["define", "branchList", [".call", [".call", "batch", "map", ["lambda", ["b"], [".", "b", "branch"]]], "join", ["quote", ", "]]],
+        [
+          "emitMergeQueueProgress",
+          "options",
+          [
+            "formatMergeQueueProgressLine",
+            ["quote", "batch"],
+            [
+              "template",
+              [".", "batch", "length"],
+              ["quote", " branch(es): "],
+              "branchList",
+              ["quote", " @ "],
+              [".call", "baseSha", "slice", 0, 7],
+              ["if", ["number/greaterThan", "casTry", 0], ["template", ["quote", " [cas-retry "], "casTry", ["quote", "/3]"]], ["quote", ""]]
+            ],
+            0,
+            0,
+            ["quote", "running"],
+            -1
+          ]
+        ],
         [
           "define",
           "addRes",
@@ -3061,10 +3418,13 @@
           ],
           [
             "block",
+            ["emitMergeQueueProgress", "options", ["formatMergeQueueProgressLine", ["quote", "deps"], ["quote", "installing worktree dependencies"], 0, 0, ["quote", "running"], -1]],
+            ["define", "depsT0", [".call", ["global", "Date"], "now"]],
             [
               "ensureWorktreeDepsInstalled",
               "wtDir"
             ],
+            ["emitMergeQueueProgress", "options", ["formatMergeQueueProgressLine", ["quote", "deps"], ["quote", "worktree dependencies ready"], 0, 0, ["quote", "ok"], ["number/subtract", [".call", ["global", "Date"], "now"], "depsT0"]]],
             [
               "set!",
               "depsInstalled",
@@ -3087,9 +3447,17 @@
               "define",
               "rRes",
               [
-                "runShellInDir",
-                "wtDir",
-                "effectiveRegenCmd"
+                "ts/await",
+                [
+                  "runGatePipelineInDir",
+                  "wtDir",
+                  "effectiveRegenCmd",
+                  [
+                    "quote",
+                    "regen"
+                  ],
+                  "options"
+                ]
               ]
             ],
             [
@@ -3501,9 +3869,17 @@
                       "define",
                       "rRes2",
                       [
-                        "runShellInDir",
-                        "wtDir",
-                        "effectiveRegenCmd"
+                        "ts/await",
+                        [
+                          "runGatePipelineInDir",
+                          "wtDir",
+                          "effectiveRegenCmd",
+                          [
+                            "quote",
+                            "regen"
+                          ],
+                          "options"
+                        ]
                       ]
                     ],
                     [
@@ -3628,6 +4004,19 @@
                       ]
                     ]
                   ]
+                ],
+                [
+                  "emitMergeQueueProgress",
+                  "options",
+                  [
+                    "formatMergeQueueProgressLine",
+                    ["quote", "regen"],
+                    ["quote", "committed single-batch regen artifacts"],
+                    0,
+                    0,
+                    ["quote", "ok"],
+                    -1
+                  ]
                 ]
               ]
             ]
@@ -3651,6 +4040,8 @@
           ],
           [
             "block",
+            ["emitMergeQueueProgress", "options", ["formatMergeQueueProgressLine", ["quote", "validate"], ["quote", "custom-worktree-validator"], 1, 1, ["quote", "running"], -1]],
+            ["define", "valT0", [".call", ["global", "Date"], "now"]],
             [
               "define",
               "vRes",
@@ -3668,6 +4059,7 @@
                 ]
               ]
             ],
+            ["define", "valElapsed", ["number/subtract", [".call", ["global", "Date"], "now"], "valT0"]],
             [
               "if",
               [
@@ -3679,10 +4071,15 @@
                 ]
               ],
               [
-                "return",
-                "vRes"
+                "block",
+                ["emitMergeQueueProgress", "options", ["formatMergeQueueProgressLine", ["quote", "validate"], ["quote", "custom-worktree-validator"], 1, 1, ["quote", "failed"], "valElapsed"]],
+                [
+                  "return",
+                  "vRes"
+                ]
               ]
-            ]
+            ],
+            ["emitMergeQueueProgress", "options", ["formatMergeQueueProgressLine", ["quote", "validate"], ["quote", "custom-worktree-validator"], 1, 1, ["quote", "ok"], "valElapsed"]]
           ],
           [
             "if",
@@ -3699,9 +4096,17 @@
                 "define",
                 "shRes",
                 [
-                  "runShellInDir",
-                  "wtDir",
-                  "effectiveValidateCmd"
+                  "ts/await",
+                  [
+                    "runGatePipelineInDir",
+                    "wtDir",
+                    "effectiveValidateCmd",
+                    [
+                      "quote",
+                      "validate"
+                    ],
+                    "options"
+                  ]
                 ]
               ],
               [
@@ -3765,6 +4170,19 @@
           }
         ],
         [
+          "emitMergeQueueProgress",
+          "options",
+          [
+            "formatMergeQueueProgressLine",
+            ["quote", "batch"],
+            ["template", ["quote", "validated "], [".", "batch", "length"], ["quote", " branch(es) -> "], [".call", "mergedSha", "slice", 0, 7]],
+            0,
+            0,
+            ["quote", "ok"],
+            ["number/subtract", [".call", ["global", "Date"], "now"], "batchStartMs"]
+          ]
+        ],
+        [
           "return",
           {
             "ok": true
@@ -3773,7 +4191,40 @@
       ]
     }
   ],
-  "theorems": [],
+  "theorems": [
+    {
+      "name": "splitShellGateSteps splits simple && chains and preserves atomic quoted or piped commands",
+      "goal": [
+        "and",
+        ["=", ["array/length", ["splitShellGateSteps", ["quote", "   "]]], 0],
+        ["=", ["array/length", ["splitShellGateSteps", ["quote", "bun run extract --changed && bun run docs && bun run --cwd packages/site-runtime artifacts && bun run history write"]]], 4],
+        ["=", ["array/length", ["splitShellGateSteps", ["quote", "bun run extract --check && bun run typecheck && bun run policy && bun run check && bun run history check && bun run affected --run"]]], 6],
+        ["=", ["array/length", ["splitShellGateSteps", ["quote", "echo \"a && b\" | cat"]]], 1],
+        ["=", ["array/length", ["splitShellGateSteps", ["quote", "cmd1; cmd2 && cmd3"]]], 1]
+      ]
+    },
+    {
+      "name": "labelGateCommand produces concise readable gate names and fallback validate label",
+      "goal": [
+        "and",
+        ["=", ["labelGateCommand", ["quote", "bun run extract --check"]], ["quote", "extract --check"]],
+        ["=", ["labelGateCommand", ["quote", "bun run typecheck"]], ["quote", "typecheck"]],
+        ["=", ["labelGateCommand", ["quote", "bun run --cwd packages/site-runtime artifacts"]], ["quote", "site-runtime artifacts"]],
+        ["=", ["labelGateCommand", ["quote", "bunx vitest run a.test.ts"]], ["quote", "vitest run a.test.ts"]],
+        ["=", ["labelGateCommand", ["quote", "   "]], ["quote", "validate"]]
+      ]
+    },
+    {
+      "name": "formatMergeQueueProgressLine formats explicit phase/gate counters and tenths-of-a-second elapsed labels",
+      "goal": [
+        "and",
+        ["=", ["formatMergeQueueProgressLine", ["quote", "regen"], ["quote", "extract --changed"], 1, 4, ["quote", "running"], -1], ["quote", "[merge-queue] regen [1/4] extract --changed (running)"]],
+        ["=", ["formatMergeQueueProgressLine", ["quote", "validate"], ["quote", "typecheck"], 2, 6, ["quote", "ok"], 1250], ["quote", "[merge-queue] validate [2/6] typecheck (ok, 1.3s)"]],
+        ["=", ["formatMergeQueueProgressLine", ["quote", "validate"], ["quote", "policy"], 3, 6, ["quote", "failed"], 500], ["quote", "[merge-queue] validate [3/6] policy (failed, 0.5s)"]],
+        ["=", ["formatMergeQueueProgressLine", ["quote", "batch"], ["quote", "2 branch(es)"], 0, 0, ["quote", "running"], -1], ["quote", "[merge-queue] batch: 2 branch(es) (running)"]]
+      ]
+    }
+  ],
   "reExports": [
     {
       "from": "./worktree-lifecycle.ts",

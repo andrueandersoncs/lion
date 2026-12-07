@@ -189,9 +189,12 @@
     },
     {
       "from": "./merge-queue-cli-helpers.ts",
+      "fromSpec": "specs/metrics/merge-queue-cli-helpers.lion.json",
       "names": [
         "batchKey",
         "cleanupDetachedWorktree",
+        "emitMergeQueueProgress",
+        "formatMergeQueueProgressLine",
         "refreshResearchProbesAfterMerge",
         "resolveGitSha",
         "validateBatchInWorktree"
@@ -235,6 +238,27 @@
     }
   ],
   "functions": [
+    {
+      "name": "advanceMergePhaseStep",
+      "doc": "Monotonically advances a merge-queue phase gate counter up to total without exceeding total.",
+      "export": true,
+      "params": [
+        [
+          "step",
+          "number"
+        ],
+        [
+          "total",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "step", "total"], ["number/add", "step", 1]],
+        ["else", "total"]
+      ]
+    },
     {
       "name": "listBranchTouchedPaths",
       "doc": "Returns the relative repository paths modified by branch relative to targetBranch.",
@@ -3472,6 +3496,31 @@
           }
         ],
         [
+          "if",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "candidates",
+              "length"
+            ],
+            0
+          ],
+          [
+            "emitMergeQueueProgress",
+            "options",
+            [
+              "formatMergeQueueProgressLine",
+              ["quote", "cycle"],
+              ["template", [".", "candidates", "length"], ["quote", " candidate(s) targeting "], "targetBranch"],
+              0,
+              0,
+              ["quote", "running"],
+              -1
+            ]
+          ]
+        ],
+        [
           "define",
           "cycle",
           [
@@ -3811,6 +3860,19 @@
                               ]
                             ],
                             [
+                              "emitMergeQueueProgress",
+                              "options",
+                              [
+                                "formatMergeQueueProgressLine",
+                                ["quote", "cas-retry"],
+                                ["template", "targetBranch", ["quote", " moved, re-validating attempt "], "casTries", ["quote", "/3"]],
+                                0,
+                                0,
+                                ["quote", "running"],
+                                -1
+                              ]
+                            ],
+                            [
                               "define",
                               "retryWt",
                               [
@@ -3968,6 +4030,19 @@
                           "set!",
                           "currentTargetSha",
                           "shaToLand"
+                        ],
+                        [
+                          "emitMergeQueueProgress",
+                          "options",
+                          [
+                            "formatMergeQueueProgressLine",
+                            ["quote", "landed"],
+                            ["template", [".call", [".call", "batch", "map", ["lambda", ["b"], [".", "b", "branch"]]], "join", ["quote", ", "]], ["quote", " -> "], [".call", "shaToLand", "slice", 0, 7], ["quote", " on "], "targetBranch"],
+                            0,
+                            0,
+                            ["quote", "ok"],
+                            -1
+                          ]
                         ]
                       ]
                     ],
@@ -4065,15 +4140,30 @@
                     ]
                   ],
                   [
-                    "if",
+                    "begin",
                     [
-                      "and",
-                      "useDb",
+                      "emitMergeQueueProgress",
+                      "options",
                       [
-                        "not",
-                        "dryRun"
+                        "formatMergeQueueProgressLine",
+                        ["quote", "rejected"],
+                        ["template", [".", "item", "branch"], ["quote", ": "], [".call", "reason", "slice", 0, 120]],
+                        0,
+                        0,
+                        ["quote", "failed"],
+                        -1
                       ]
                     ],
+                    [
+                      "if",
+                      [
+                        "and",
+                        "useDb",
+                        [
+                          "not",
+                          "dryRun"
+                        ]
+                      ],
                     [
                       "block",
                       [
@@ -4203,6 +4293,7 @@
                         ]
                       ]
                     ]
+                  ]
                   ]
                 ],
                 "recordStatusOverride": [
@@ -6830,7 +6921,115 @@
       ]
     }
   ],
-  "theorems": [],
+  "theorems": [
+    {
+      "name": "default merge-queue regen and validation pipelines split into exact labeled gate steps",
+      "goal": [
+        "and",
+        ["=", ["array/length", ["splitShellGateSteps", ["quote", "bun run extract --changed && bun run docs && bun run --cwd packages/site-runtime artifacts && bun run history write"]]], 4],
+        ["=", ["array/length", ["splitShellGateSteps", ["quote", "bun run extract --check && bun run typecheck && bun run policy && bun run check && bun run history check && bun run affected --run"]]], 6],
+        ["=", ["labelGateCommand", ["quote", "bun run extract --changed"]], ["quote", "extract --changed"]],
+        ["=", ["labelGateCommand", ["quote", "bun run affected --run"]], ["quote", "affected --run"]],
+        ["=", ["formatMergeQueueProgressLine", ["quote", "regen"], ["quote", "docs"], 2, 4, ["quote", "ok"], 3400], ["quote", "[merge-queue] regen [2/4] docs (ok, 3.4s)"]]
+      ]
+    },
+    {
+      "name": "merge-queue phase/gate progress protocol preserves phase and step bounds with non-silent progress monotonicity",
+      "kind": "invariant",
+      "spec": {
+        "vars": {
+          "phase": "value/integer?",
+          "step": "value/integer?",
+          "total": "value/integer?",
+          "emitted": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", ["quote", "phase"]], 0],
+            ["=", ["object/get", "s", ["quote", "step"]], 0],
+            ["=", ["object/get", "s", ["quote", "total"]], 4],
+            ["=", ["object/get", "s", ["quote", "emitted"]], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", ["quote", "phase"]], 0],
+              ["=", ["object/get", "s2", ["quote", "phase"]], 1],
+              ["=", ["object/get", "s2", ["quote", "step"]], 0],
+              ["=", ["object/get", "s2", ["quote", "total"]], 4],
+              ["=", ["object/get", "s2", ["quote", "emitted"]], ["number/add", ["object/get", "s", ["quote", "emitted"]], 1]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", ["quote", "phase"]], 1],
+              ["number/lessThan", ["object/get", "s", ["quote", "step"]], ["object/get", "s", ["quote", "total"]]],
+              ["=", ["object/get", "s2", ["quote", "phase"]], 1],
+              ["=", ["object/get", "s2", ["quote", "step"]], ["advanceMergePhaseStep", ["object/get", "s", ["quote", "step"]], ["object/get", "s", ["quote", "total"]]]],
+              ["=", ["object/get", "s2", ["quote", "total"]], ["object/get", "s", ["quote", "total"]]],
+              ["=", ["object/get", "s2", ["quote", "emitted"]], ["number/add", ["object/get", "s", ["quote", "emitted"]], 2]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", ["quote", "phase"]], 1],
+              ["=", ["object/get", "s", ["quote", "step"]], ["object/get", "s", ["quote", "total"]]],
+              ["=", ["object/get", "s2", ["quote", "phase"]], 2],
+              ["=", ["object/get", "s2", ["quote", "step"]], 0],
+              ["=", ["object/get", "s2", ["quote", "total"]], 6],
+              ["=", ["object/get", "s2", ["quote", "emitted"]], ["number/add", ["object/get", "s", ["quote", "emitted"]], 1]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", ["quote", "phase"]], 2],
+              ["number/lessThan", ["object/get", "s", ["quote", "step"]], ["object/get", "s", ["quote", "total"]]],
+              ["=", ["object/get", "s2", ["quote", "phase"]], 2],
+              ["=", ["object/get", "s2", ["quote", "step"]], ["advanceMergePhaseStep", ["object/get", "s", ["quote", "step"]], ["object/get", "s", ["quote", "total"]]]],
+              ["=", ["object/get", "s2", ["quote", "total"]], ["object/get", "s", ["quote", "total"]]],
+              ["=", ["object/get", "s2", ["quote", "emitted"]], ["number/add", ["object/get", "s", ["quote", "emitted"]], 2]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", ["quote", "phase"]], 2],
+              ["=", ["object/get", "s", ["quote", "step"]], ["object/get", "s", ["quote", "total"]]],
+              ["=", ["object/get", "s2", ["quote", "phase"]], 3],
+              ["=", ["object/get", "s2", ["quote", "step"]], ["object/get", "s", ["quote", "step"]]],
+              ["=", ["object/get", "s2", ["quote", "total"]], ["object/get", "s", ["quote", "total"]]],
+              ["=", ["object/get", "s2", ["quote", "emitted"]], ["number/add", ["object/get", "s", ["quote", "emitted"]], 1]]
+            ],
+            [
+              "and",
+              ["or", ["=", ["object/get", "s", ["quote", "phase"]], 1], ["=", ["object/get", "s", ["quote", "phase"]], 2]],
+              ["=", ["object/get", "s2", ["quote", "phase"]], 4],
+              ["=", ["object/get", "s2", ["quote", "step"]], ["object/get", "s", ["quote", "step"]]],
+              ["=", ["object/get", "s2", ["quote", "total"]], ["object/get", "s", ["quote", "total"]]],
+              ["=", ["object/get", "s2", ["quote", "emitted"]], ["number/add", ["object/get", "s", ["quote", "emitted"]], 1]]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "phase"]], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", ["quote", "phase"]], 4],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "step"]], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", ["quote", "step"]], ["object/get", "s", ["quote", "total"]]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "total"]], 4],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "emitted"]], 0],
+            ["or", ["=", ["object/get", "s", ["quote", "phase"]], 0], ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "emitted"]], 1]]
+          ]
+        ]
+      }
+    }
+  ],
   "reExports": [
     {
       "from": "./agent-runner.ts",
@@ -6863,9 +7062,13 @@
     {
       "from": "./merge-queue-cli-helpers.ts",
       "names": [
+        "formatMergeQueueProgressLine",
+        "labelGateCommand",
         "refreshResearchProbesAfterMerge",
         "resolveGitSha",
-        "resolveHandwrittenMergeConflicts"
+        "resolveHandwrittenMergeConflicts",
+        "runGatePipelineInDir",
+        "splitShellGateSteps"
       ],
       "typeNames": [
         "ConflictResolveContext",
