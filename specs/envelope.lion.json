@@ -36,6 +36,7 @@
       "names": [
         "envelopeFailureReason",
         "envelopeIsValid",
+        "selectEnvelopeHashMode",
         "sortCanonicalValue"
       ]
     },
@@ -55,7 +56,9 @@
       "from": "@/modules/lib/encoding",
       "names": [
         "base64ToBytes",
-        "bytesToBase64"
+        "bytesToBase64",
+        "sha256HexBytes",
+        "sha256Utf8"
       ]
     },
     {
@@ -68,7 +71,7 @@
   "interfaces": {
     "SigningKeyPair": "{\n  readonly privateKey: CryptoKey;\n  readonly publicKey: CryptoKey;\n  readonly publicKeyJwk: PublicKeyJwk;\n}",
     "EnvelopePayload": "{\n  readonly claim?: unknown;\n  readonly issuer?: string;\n  readonly meta?: Readonly<Record<string, unknown>>;\n  /** SHA-256 hex digest of the canonical snapshot of the database at evaluation time. */\n  readonly modelHash: string;\n  /** Optional wire-encoded proof certificate, `proof/prove` result, or `why` tree. */\n  readonly proof?: unknown;\n  readonly query: unknown;\n  readonly result: unknown;\n  readonly timestampMs: number;\n}",
-    "ProofEnvelope": "{\n  readonly algorithm: \"Ed25519\" | \"unsigned\";\n  readonly payload: EnvelopePayload;\n  readonly payloadHash: string;\n  readonly publicKeyJwk?: PublicKeyJwk;\n  readonly signature?: string;\n  readonly version: 1;\n}",
+    "ProofEnvelope": "{\n  readonly algorithm: \"Ed25519\" | \"unsigned\";\n  readonly payload: EnvelopePayload;\n  readonly payloadHash: string;\n  readonly publicKeyJwk?: PublicKeyJwk;\n  readonly signature?: string;\n  readonly version: 1 | 2;\n}",
     "CreateEnvelopeOptions": "{\n  readonly claim?: unknown;\n  readonly database: LogicDatabase;\n  readonly issuer?: string;\n  readonly keyPair?: SigningKeyPair;\n  readonly meta?: Readonly<Record<string, unknown>>;\n  /** Optional precomputed Merkle root hash (e.g. from `snapshotDatabaseToProlly`). */\n  readonly modelHash?: string;\n  readonly proof?: unknown;\n  readonly query: unknown;\n  readonly result: unknown;\n  readonly timestampMs?: number;\n}",
     "EnvelopeVerification": "{\n  readonly hashValid: boolean;\n  readonly payloadHash: string;\n  readonly proofValid: boolean | null;\n  readonly reason?: string;\n  readonly signatureValid: boolean | null;\n  readonly valid: boolean;\n}"
   },
@@ -117,8 +120,8 @@
       ]
     },
     {
-      "name": "canonicalJson",
-      "doc": "Canonical JSON serialization with recursively sorted object keys.",
+      "name": "canonicalSortedJson",
+      "doc": "Canonical JSON serialization with recursively sorted object keys for already wire-encoded JSON values (no extra encodeWire pass).",
       "runtimeOnly": true,
       "params": [
         [
@@ -137,72 +140,78 @@
         [
           "sortCanonicalValue",
           [
-            "encodeWire",
+            "cond",
             [
-              "cond",
               [
+                "=",
+                "value",
                 [
-                  "=",
-                  "value",
-                  [
-                    "undefined"
-                  ]
-                ],
-                [
-                  "null"
+                  "undefined"
                 ]
               ],
               [
-                "else",
-                "value"
+                "null"
               ]
+            ],
+            [
+              "else",
+              "value"
             ]
           ]
         ]
       ]
     },
     {
-      "name": "bytesToHex",
-      "export": false,
+      "name": "canonicalWireJson",
+      "doc": "Single-pass canonical wire JSON serialization: encodes Lion values via encodeWire, recursively sorts object keys, and stringifies deterministically.",
       "runtimeOnly": true,
       "params": [
         [
-          "bytes",
-          "Uint8Array"
+          "value",
+          "unknown"
         ]
       ],
       "returns": "string",
       "body": [
-        ".call",
+        "canonicalSortedJson",
         [
-          ".call",
+          "encodeWire",
           [
-            "global",
-            "Array"
-          ],
-          "from",
-          "bytes",
-          [
-            "lambda",
+            "cond",
             [
-              "b"
+              [
+                "=",
+                "value",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "null"
+              ]
             ],
             [
-              ".call",
-              [
-                ".call",
-                "b",
-                "toString",
-                16
-              ],
-              "padStart",
-              2,
-              "0"
+              "else",
+              "value"
             ]
           ]
-        ],
-        "join",
-        ""
+        ]
+      ]
+    },
+    {
+      "name": "canonicalJson",
+      "doc": "Canonical JSON serialization with recursively sorted object keys (alias of canonicalWireJson; already applies encodeWire).",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "canonicalWireJson",
+        "value"
       ]
     },
     {
@@ -295,91 +304,43 @@
     },
     {
       "name": "sha256Hex",
-      "doc": "Computes the lowercase hex SHA-256 digest of a UTF-8 string via Web Crypto.",
+      "doc": "Computes the lowercase hex SHA-256 digest of a UTF-8 string or raw binary bytes using Lion's unified byte-safe FIPS 180-4 SHA-256 implementation.",
       "runtimeOnly": true,
       "params": [
         [
-          "text",
-          "string"
+          "input",
+          "string | Uint8Array"
         ]
       ],
       "returns": "Effect.Effect<string, LogicError>",
       "body": [
         ".call",
         "Effect",
-        "tryPromise",
+        "sync",
         [
-          "object/spread",
+          "lambda",
+          [],
           [
-            "kv",
-            "catch",
+            "cond",
             [
-              "lambda",
               [
-                "error"
+                "=",
+                [
+                  "typeof",
+                  "input"
+                ],
+                "string"
               ],
               [
-                "envelopeError",
-                [
-                  "quote",
-                  "SHA-256 hash"
-                ],
-                "error"
+                "sha256Utf8",
+                "input"
               ]
-            ]
-          ],
-          [
-            "kv",
-            "try",
+            ],
             [
-              "ts/async-lambda",
-              [],
+              "else",
               [
-                "begin",
-                [
-                  "define",
-                  "digest",
-                  [
-                    "ts/await",
-                    [
-                      ".call",
-                      [
-                        ".",
-                        [
-                          ".",
-                          [
-                            "global",
-                            "globalThis"
-                          ],
-                          "crypto"
-                        ],
-                        "subtle"
-                      ],
-                      "digest",
-                      "SHA-256",
-                      [
-                        ".call",
-                        [
-                          "new",
-                          "TextEncoder"
-                        ],
-                        "encode",
-                        "text"
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "return",
-                  [
-                    "bytesToHex",
-                    [
-                      "new",
-                      "Uint8Array",
-                      "digest"
-                    ]
-                  ]
-                ]
+                "sha256HexBytes",
+                "input"
               ]
             ]
           ]
@@ -574,20 +535,17 @@
               "modelHash"
             ],
             [
-              "yield*",
+              "sha256Utf8",
               [
-                "sha256Hex",
+                "canonicalWireJson",
                 [
-                  "canonicalJson",
+                  "yield*",
                   [
-                    "yield*",
+                    "saveDatabase",
                     [
-                      "saveDatabase",
-                      [
-                        ".",
-                        "options",
-                        "database"
-                      ]
+                      ".",
+                      "options",
+                      "database"
                     ]
                   ]
                 ]
@@ -810,13 +768,10 @@
           "define",
           "payloadHash",
           [
-            "yield*",
+            "sha256Utf8",
             [
-              "sha256Hex",
-              [
-                "canonicalJson",
-                "payload"
-              ]
+              "canonicalSortedJson",
+              "payload"
             ]
           ]
         ],
@@ -861,7 +816,7 @@
                 [
                   "kv",
                   "version",
-                  1
+                  2
                 ]
               ]
             ]
@@ -996,7 +951,7 @@
             [
               "kv",
               "version",
-              1
+              2
             ]
           ]
         ]
@@ -1252,18 +1207,68 @@
         "effect/gen",
         [
           "define",
+          "hashMode",
+          [
+            "selectEnvelopeHashMode",
+            [
+              ".",
+              "envelope",
+              "version"
+            ]
+          ]
+        ],
+        [
+          "define",
           "recomputedHash",
           [
-            "yield*",
+            "cond",
             [
-              "sha256Hex",
               [
-                "canonicalJson",
+                "=",
+                "hashMode",
                 [
-                  ".",
-                  "envelope",
-                  "payload"
+                  "quote",
+                  "v2-single-pass"
                 ]
+              ],
+              [
+                "sha256Utf8",
+                [
+                  "canonicalSortedJson",
+                  [
+                    ".",
+                    "envelope",
+                    "payload"
+                  ]
+                ]
+              ]
+            ],
+            [
+              [
+                "=",
+                "hashMode",
+                [
+                  "quote",
+                  "v1-compat"
+                ]
+              ],
+              [
+                "sha256Utf8",
+                [
+                  "canonicalWireJson",
+                  [
+                    ".",
+                    "envelope",
+                    "payload"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                ""
               ]
             ]
           ]
@@ -1272,12 +1277,26 @@
           "define",
           "hashValid",
           [
-            "=",
-            "recomputedHash",
+            "and",
             [
-              ".",
-              "envelope",
-              "payloadHash"
+              "not",
+              [
+                "=",
+                "hashMode",
+                [
+                  "quote",
+                  "unsupported"
+                ]
+              ]
+            ],
+            [
+              "=",
+              "recomputedHash",
+              [
+                ".",
+                "envelope",
+                "payloadHash"
+              ]
             ]
           ]
         ],

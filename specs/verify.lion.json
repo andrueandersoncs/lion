@@ -49,7 +49,14 @@
       "fromSpec": "specs/verify-kernel.lion.json",
       "names": [
         "classifyVerdictCode",
-        "meetsRequireProven"
+        "meetsRequireProven",
+        "selectReleaseCertHashMode"
+      ]
+    },
+    {
+      "from": "@/modules/lib/encoding",
+      "names": [
+        "sha256Utf8"
       ]
     },
     {
@@ -181,8 +188,9 @@
       ]
     },
     {
-      "name": "fnvHash",
-      "doc": "Deterministic pure 64-bit modular hex digest for interface-split proof cache keys and release certificates.",
+      "name": "legacyFnv64V1",
+      "doc": "Legacy v1 64-bit modular hex digest retained privately solely for backward read compatibility when verifying v1 release certificates.",
+      "export": false,
       "runtimeOnly": true,
       "params": [
         [
@@ -2709,7 +2717,7 @@
           "define",
           "artifactHash",
           [
-            "fnvHash",
+            "sha256Utf8",
             "artifactText"
           ]
         ],
@@ -2728,7 +2736,15 @@
             [
               "kv",
               "version",
-              1
+              2
+            ],
+            [
+              "kv",
+              "hashAlgorithm",
+              [
+                "quote",
+                "sha256"
+              ]
             ],
             [
               "kv",
@@ -2739,6 +2755,177 @@
               "kv",
               "entries",
               "entries"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "verifyReleaseCertArtifactHash",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "certificate",
+          "Record<string, unknown>"
+        ],
+        [
+          "artifactText",
+          "string | undefined"
+        ],
+        [
+          "failures",
+          "string[]"
+        ]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "define",
+          "certVersion",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  "typeof",
+                  [
+                    ".",
+                    "certificate",
+                    "version"
+                  ]
+                ],
+                "number"
+              ],
+              [
+                "as",
+                [
+                  ".",
+                  "certificate",
+                  "version"
+                ],
+                "number"
+              ]
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        [
+          "define",
+          "hashMode",
+          [
+            "selectReleaseCertHashMode",
+            "certVersion"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "hashMode",
+            [
+              "quote",
+              "unsupported"
+            ]
+          ],
+          [
+            "begin",
+            [
+              ".call",
+              "failures",
+              "push",
+              [
+                "proofSpecMsg",
+                [
+                  "quote",
+                  "proof/verify"
+                ],
+                [
+                  "quote",
+                  "version"
+                ],
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  "certVersion"
+                ]
+              ]
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "artifactText",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return"
+          ]
+        ],
+        [
+          "define",
+          "expectedHash",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "hashMode",
+                [
+                  "quote",
+                  "sha256"
+                ]
+              ],
+              [
+                "sha256Utf8",
+                "artifactText"
+              ]
+            ],
+            [
+              "else",
+              [
+                "legacyFnv64V1",
+                "artifactText"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "expectedHash",
+              [
+                ".",
+                "certificate",
+                "artifactHash"
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "failures",
+            "push",
+            [
+              "quote",
+              "Artifact hash mismatch."
             ]
           ]
         ]
@@ -2844,44 +3031,10 @@
           ]
         ],
         [
-          "if",
-          [
-            "and",
-            [
-              "not",
-              [
-                "=",
-                "artifactText",
-                [
-                  "undefined"
-                ]
-              ]
-            ],
-            [
-              "not",
-              [
-                "=",
-                [
-                  "fnvHash",
-                  "artifactText"
-                ],
-                [
-                  ".",
-                  "certificate",
-                  "artifactHash"
-                ]
-              ]
-            ]
-          ],
-          [
-            ".call",
-            "failures",
-            "push",
-            [
-              "quote",
-              "Artifact hash mismatch."
-            ]
-          ]
+          "verifyReleaseCertArtifactHash",
+          "certificate",
+          "artifactText",
+          "failures"
         ],
         [
           "let",

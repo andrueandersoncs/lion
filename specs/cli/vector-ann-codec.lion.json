@@ -22,9 +22,23 @@
       ]
     },
     {
+      "from": "@lionlang/core/modules/lib/encoding",
+      "names": [
+        "bytesToHex"
+      ]
+    },
+    {
       "from": "./vector-ann-kernel.ts",
       "names": [
         "pagedSlabPageCount"
+      ]
+    }
+  ],
+  "reExports": [
+    {
+      "from": "@lionlang/core/modules/lib/encoding",
+      "names": [
+        "bytesToHex"
       ]
     }
   ],
@@ -1553,83 +1567,6 @@
             "estDistSq": "estDistSq",
             "lowerBoundSq": "lowerBoundSq"
           }
-        ]
-      ]
-    },
-    {
-      "name": "bytesToHex",
-      "export": true,
-      "doc": "Encodes Uint8Array to lowercase hex string.",
-      "params": [
-        [
-          "bytes",
-          "Uint8Array"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "parts",
-          [
-            "as",
-            [
-              "array/make"
-            ],
-            "string[]"
-          ]
-        ],
-        [
-          "for-range",
-          "i",
-          0,
-          [
-            ".",
-            "bytes",
-            "length"
-          ],
-          [
-            ".call",
-            "parts",
-            "push",
-            [
-              ".call",
-              [
-                ".call",
-                [
-                  "??",
-                  [
-                    "index",
-                    "bytes",
-                    "i"
-                  ],
-                  0
-                ],
-                "toString",
-                16
-              ],
-              "padStart",
-              2,
-              [
-                "quote",
-                "0"
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            ".call",
-            "parts",
-            "join",
-            [
-              "quote",
-              ""
-            ]
-          ]
         ]
       ]
     },

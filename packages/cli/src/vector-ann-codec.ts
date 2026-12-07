@@ -7,7 +7,10 @@
 
 import type { LogicDatabase } from "@lionlang/core/logic/database";
 import { DEFAULT_BM25_B, DEFAULT_BM25_K1, type SearchHit, tokenizeText } from "@lionlang/core/logic/search-index";
+import { bytesToHex } from "@lionlang/core/modules/lib/encoding";
 import { pagedSlabPageCount } from "./vector-ann-kernel.ts";
+
+export { bytesToHex } from "@lionlang/core/modules/lib/encoding";
 
 export interface VectorRecordInput {
   readonly id: string;
@@ -252,15 +255,6 @@ export const rabitqEstimateDistance = (qResidual: readonly number[], qNorm: numb
   const errRadius = denom > 1e-9 ? (((qNorm * resNorm) * orth) / denom) : (qNorm * resNorm);
   const lowerBoundSq = Math.max(0, (estDistSq - (2 * errRadius)));
   return { estDistSq, lowerBoundSq };
-};
-
-/** Encodes Uint8Array to lowercase hex string. */
-export const bytesToHex = (bytes: Uint8Array): string => {
-  const parts = [] as string[];
-  for (let i = 0; i < bytes.length; i += 1) {
-    parts.push((((bytes[i] ?? 0)).toString(16)).padStart(2, "0"));
-  }
-  return parts.join("");
 };
 
 /** Decodes lowercase hex string into Uint8Array. */

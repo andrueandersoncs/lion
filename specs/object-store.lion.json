@@ -33,7 +33,8 @@
     {
       "from": "@/logic/prolly",
       "names": [
-        "collectProllyBlockHashes"
+        "collectProllyBlockHashes",
+        "verifyProllyBlock"
       ],
       "typeNames": [
         "BlockStore",
@@ -42,9 +43,10 @@
       ]
     },
     {
-      "from": "@/logic/envelope",
+      "from": "@/modules/lib/encoding",
       "names": [
-        "sha256Hex"
+        "sha256HexBytes",
+        "sha256Utf8"
       ]
     },
     {
@@ -1527,21 +1529,19 @@
                   "define",
                   "writeId",
                   [
-                    "yield*",
+                    "sha256Utf8",
                     [
-                      "sha256Hex",
+                      ".call",
                       [
-                        ".call",
+                        "global",
+                        "JSON"
+                      ],
+                      "stringify",
+                      [
+                        "object/spread",
                         [
-                          "global",
-                          "JSON"
-                        ],
-                        "stringify",
-                        [
-                          "object/spread",
-                          [
-                            "kv",
-                            "entries",
+                          "kv",
+                          "entries",
                             [
                               ".call",
                               "entries",
@@ -1632,8 +1632,7 @@
                         ]
                       ]
                     ]
-                  ]
-                ],
+                  ],
                 [
                   "define",
                   "record",
@@ -4076,66 +4075,11 @@
                   ]
                 ],
                 [
-                  "define",
-                  "actual",
+                  "yield*",
                   [
-                    "yield*",
-                    [
-                      "sha256Hex",
-                      [
-                        ".call",
-                        [
-                          "global",
-                          "JSON"
-                        ],
-                        "stringify",
-                        "node"
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "not",
-                    [
-                      "=",
-                      "actual",
-                      "hash"
-                    ]
-                  ],
-                  [
-                    "begin",
-                    [
-                      "return",
-                      [
-                        "yield*",
-                        [
-                          ".call",
-                          "Effect",
-                          "fail",
-                          [
-                            "new",
-                            "LogicError",
-                            [
-                              "object/spread",
-                              [
-                                "kv",
-                                "message",
-                                [
-                                  "objectStoreMsg",
-                                  [
-                                    "quote",
-                                    "Corrupt Prolly block"
-                                  ],
-                                  "hash"
-                                ]
-                              ]
-                            ]
-                          ]
-                        ]
-                      ]
-                    ]
+                    "verifyProllyBlock",
+                    "hash",
+                    "node"
                   ]
                 ],
                 [
@@ -7099,16 +7043,8 @@
                 "define",
                 "digest",
                 [
-                  "yield*",
-                  [
-                    "sha256Hex",
-                    [
-                      ".call",
-                      "decoder",
-                      "decode",
-                      "bytes"
-                    ]
-                  ]
+                  "sha256HexBytes",
+                  "bytes"
                 ]
               ],
               [
@@ -7338,16 +7274,8 @@
                 "define",
                 "digest",
                 [
-                  "yield*",
-                  [
-                    "sha256Hex",
-                    [
-                      ".call",
-                      "decoder",
-                      "decode",
-                      "bytes"
-                    ]
-                  ]
+                  "sha256HexBytes",
+                  "bytes"
                 ]
               ],
               [

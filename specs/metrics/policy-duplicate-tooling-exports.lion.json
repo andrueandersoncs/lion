@@ -219,6 +219,135 @@
           ]
         ],
         [
+          "for-of",
+          "cliRoot",
+          "TOOLING_CLI_ROOTS",
+          [
+            "block",
+            [
+              "define",
+              "cliDir",
+              [
+                "join",
+                "repoRoot",
+                "cliRoot"
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "existsSync",
+                  "cliDir"
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "for-of",
+              "entry",
+              [
+                "readdirSync",
+                "cliDir",
+                {
+                  "withFileTypes": true
+                }
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    ".call",
+                    "entry",
+                    "isFile"
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "entry",
+                      "name"
+                    ],
+                    "endsWith",
+                    [
+                      "quote",
+                      ".ts"
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "entry",
+                        "name"
+                      ],
+                      "endsWith",
+                      [
+                        "quote",
+                        ".test.ts"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "entry",
+                        "name"
+                      ],
+                      "endsWith",
+                      [
+                        "quote",
+                        ".d.ts"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "value/equals?",
+                      [
+                        ".",
+                        "entry",
+                        "name"
+                      ],
+                      [
+                        "quote",
+                        "vitest.config.ts"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "stmt",
+                  [
+                    ".call",
+                    "out",
+                    "push",
+                    [
+                      "join",
+                      "cliDir",
+                      [
+                        ".",
+                        "entry",
+                        "name"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
           "return",
           [
             ".call",
@@ -646,24 +775,6 @@
     {
       "body": [
         "begin",
-        [
-          "if",
-          [
-            ".call",
-            "sourceText",
-            "includes",
-            "GENERATED_MARKER"
-          ],
-          [
-            "block",
-            [
-              "return",
-              [
-                "array/make"
-              ]
-            ]
-          ]
-        ],
         [
           "define",
           "sf",
@@ -1095,11 +1206,26 @@
     },
     {
       "export": false,
-      "name": "GENERATED_MARKER",
+      "name": "TOOLING_CLI_ROOTS",
       "runtimeOnly": true,
       "value": [
-        "quote",
-        "Generated from specs/"
+        "as",
+        [
+          "array/make",
+          [
+            "quote",
+            "packages/history"
+          ],
+          [
+            "quote",
+            "packages/metrics"
+          ],
+          [
+            "quote",
+            "packages/site-runtime"
+          ]
+        ],
+        "const"
       ]
     },
     {

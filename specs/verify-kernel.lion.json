@@ -36,9 +36,56 @@
         ["=", "verdictCode", 4],
         ["and", ["=", "verdictCode", 2], ["value/equals?", "allowAssumed", true]]
       ]
+    },
+    {
+      "name": "selectReleaseCertHashMode",
+      "doc": "Maps a release certificate format version to its hash verification mode: v2 -> sha256, v1 -> legacy-v1 read compatibility, anything else -> unsupported.",
+      "params": [
+        ["version", "number"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["=", "version", 2], ["quote", "sha256"]],
+        [["=", "version", 1], ["quote", "legacy-v1"]],
+        ["else", ["quote", "unsupported"]]
+      ]
     }
   ],
   "theorems": [
+    {
+      "name": "selectReleaseCertHashMode routes v2 to sha256, v1 to legacy-v1, and fails closed on all other versions",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?v"],
+          [
+            "and",
+            ["schema/fits?", "?v", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                ["=", "?v", 2],
+                ["not", ["=", ["selectReleaseCertHashMode", "?v"], ["quote", "sha256"]]]
+              ],
+              [
+                "and",
+                ["=", "?v", 1],
+                ["not", ["=", ["selectReleaseCertHashMode", "?v"], ["quote", "legacy-v1"]]]
+              ],
+              [
+                "and",
+                ["not", ["=", "?v", 1]],
+                ["not", ["=", "?v", 2]],
+                ["not", ["=", ["selectReleaseCertHashMode", "?v"], ["quote", "unsupported"]]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
     {
       "name": "a failure always yields verdict code 0 and never satisfies --require proven",
       "goal": [

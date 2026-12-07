@@ -7,10 +7,9 @@
 
 import { Effect, flow, Record, Schema } from "effect";
 import { ArithmeticError, asNamedString, atLeast, KeyNotFoundError, type LogicError, logicError, missingKeyMsg, takes } from "@/errors/evaluation";
-import { readJson } from "@/evaluation/reading";
+import { readJson, stringifyLionJson } from "@/evaluation/reading";
 import { show as written } from "@/logic/terms";
 import { combining, over, overEffect } from "@/modules/lib/shared";
-import { NotJson } from "@/numbers/exact";
 import { RecordKeySchema } from "@/schemas/lion-expression";
 
 type ObjectModuleError = | IndexOutOfBoundsError
@@ -177,18 +176,7 @@ export const module = { "symbol": Symbol("object"), "get": takes([2, 3], ((obj: 
     current = getValueAtKey(current, key);
   }
   return current;
-}))), "json-stringify": takes([1, 3], ((value: unknown, replacer?: Parameters<typeof JSON.stringify>[1], space?: number): Effect.Effect<string, ArithmeticError | LogicError> => {
-  let text: unknown;
-  try {
-    text = JSON.stringify(value, replacer, space);
-  } catch (error) {
-    if (error instanceof NotJson) {
-      return Effect.fail(new ArithmeticError({ "message": error.message }));
-    }
-    throw error;
-  }
-  return (typeof text) === "string" ? Effect.succeed(text) : logicError(`${written(value)} has no JSON text.`);
-})), "json-parse": overEffect([Schema.String], readJson), "keys": over([Entries], Record.keys), "values": over([Entries], Record.values), "entries": over([Entries], Object.entries), "fromEntries": over([Schema.Array(Schema.Tuple([RecordKeySchema, Schema.Unknown]))], ((pairs) => {
+}))), "json-stringify": takes([1, 3], ((value: unknown, replacer?: Parameters<typeof JSON.stringify>[1], space?: number): Effect.Effect<string, ArithmeticError | LogicError> => Effect.flatMap(stringifyLionJson(value, replacer, space), ((text) => (typeof text) === "string" ? Effect.succeed(text) : logicError(`${written(value)} has no JSON text.`))))), "json-parse": overEffect([Schema.String], readJson), "keys": over([Entries], Record.keys), "values": over([Entries], Record.values), "entries": over([Entries], Object.entries), "fromEntries": over([Schema.Array(Schema.Tuple([RecordKeySchema, Schema.Unknown]))], ((pairs) => {
   const out: Record<string, unknown> = {  };
   for (const [key, value] of pairs) {
     out[key] = value;

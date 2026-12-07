@@ -9,6 +9,7 @@
 import { Effect } from "effect";
 import { errorMessage, LogicError } from "@/errors/evaluation";
 import { type ProllyEntry, type ProllyLeafNode, type ProllyNode, prollyOpError } from "@/logic/prolly";
+import { sha256Bytes } from "@/modules/lib/encoding";
 import { clampColumnarRowThreshold, COLUMNAR_BLOCK_VERSION, DEFAULT_COLUMNAR_ROW_THRESHOLD, deltaStepDecode, deltaStepEncode, isDictWorthwhile, isRleWorthwhile, LEGACY_BLOCK_VERSION, shouldAcceptCompressedBytes, shouldUseColumnarBlock } from "@/logic/spine-kernel";
 
 export interface BlockCodec {
@@ -119,12 +120,6 @@ export const isColumnarBlockV2 = (bytes: Uint8Array): boolean =>
 /** Inspects serialized Prolly block bytes to report format version (`1` or `2`), compression status, and byte size. */
 export const inspectProllyBlock = (bytes: Uint8Array): ProllyBlockInfo =>
   isColumnarBlockV2(bytes) ? { "byteLength": bytes.byteLength, "compressed": bytes[5] === 1, "version": COLUMNAR_BLOCK_VERSION as 2 } : { "byteLength": bytes.byteLength, "compressed": false, "version": LEGACY_BLOCK_VERSION as 1 };
-
-const sha256Raw = (bytes: Uint8Array, label: string): Effect.Effect<Uint8Array, LogicError> =>
-  Effect.tryPromise({ "catch": (err) => corruptBlockError(label, errorMessage(err)), "try": async () => {
-  const digest = await globalThis.crypto.subtle.digest("SHA-256", new Uint8Array(bytes));
-  return new Uint8Array(digest);
-} });
 
 const digestsMatch = (header: Uint8Array, actual: Uint8Array): boolean => {
   if (actual.byteLength !== 32) {
@@ -568,9 +563,8 @@ const decodeColumnarPayload = (payload: ColumnarLeafPayload, label: string): Eff
   return yield* Effect.fail(corruptBlockError(label, "unknown payload mode"));
 });
 
-const frameV2Block = (payloadBytes: Uint8Array, compressed: boolean): Effect.Effect<Uint8Array, LogicError> =>
-  Effect.gen(function* () {
-  const digest = yield* sha256Raw(payloadBytes, "v2 block encode");
+const frameV2Block = (payloadBytes: Uint8Array, compressed: boolean): Uint8Array => {
+  const digest = sha256Bytes(payloadBytes);
   const out = new Uint8Array((LCB2_HEADER_BYTES + payloadBytes.byteLength));
   out[0] = LCB2_MAGIC_0;
   out[1] = LCB2_MAGIC_1;
@@ -581,7 +575,7 @@ const frameV2Block = (payloadBytes: Uint8Array, compressed: boolean): Effect.Eff
   out.set(digest, 6);
   out.set(payloadBytes, LCB2_HEADER_BYTES);
   return out;
-});
+};
 
 /** Encodes a `ProllyNode` using version-2 column-transposed dictionary/RLE/delta + deflate-raw framing when it is a leaf meeting the row threshold (`>= 64` default) and strictly smaller than v1 UTF-8 JSON; otherwise returns v1 UTF-8 JSON bytes. */
 export const encodeProllyBlock = (node: ProllyNode, options: ColumnarBlockCodecOptions = {  }): Effect.Effect<Uint8Array, LogicError> =>
@@ -605,7 +599,7 @@ export const encodeProllyBlock = (node: ProllyNode, options: ColumnarBlockCodecO
       }
     }
   }
-  const framed = yield* frameV2Block(payloadBytes, compressed);
+  const framed = frameV2Block(payloadBytes, compressed);
   return shouldAcceptCompressedBytes(framed.byteLength, rawBytes.byteLength) ? framed : rawBytes;
 });
 
@@ -616,7 +610,7 @@ const decodeV2Block = (bytes: Uint8Array, label: string): Effect.Effect<ProllyNo
     return yield* Effect.fail(corruptBlockError(label, "invalid v2 flag"));
   }
   const payload = bytes.subarray(LCB2_HEADER_BYTES);
-  const actualDigest = yield* sha256Raw(payload, label);
+  const actualDigest = sha256Bytes(payload);
   if (!(digestsMatch(bytes, actualDigest))) {
     return yield* Effect.fail(corruptBlockError(label, "v2 SHA-256 mismatch"));
   }

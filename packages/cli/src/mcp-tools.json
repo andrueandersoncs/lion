@@ -263,9 +263,21 @@
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
+        "dryRun": {
+          "description": "If true with gc, compute GC candidates without deleting objects.",
+          "type": "boolean"
+        },
         "gc": {
           "description": "If true, also run object-store garbage collection.",
           "type": "boolean"
+        },
+        "graceMs": {
+          "description": "Minimum age in ms before obsolete snapshot or WAL objects are eligible for GC.",
+          "type": "number"
+        },
+        "orphanGraceMs": {
+          "description": "Minimum age in ms before orphan unreferenced objects are eligible for GC.",
+          "type": "number"
         }
       },
       "type": "object"

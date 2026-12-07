@@ -1,0 +1,49 @@
+[
+  {
+    "area": "record",
+    "case": "unified-core-codecs-and-binary-hashing-ready",
+    "program": [
+      "begin",
+      ["define", "enc", ["repo/read", "packages/core/src/modules/lib/encoding.ts"]],
+      ["define", "env", ["repo/read", "packages/core/src/logic/envelope.ts"]],
+      ["define", "prolly", ["repo/read", "packages/core/src/logic/prolly.ts"]],
+      ["define", "obj", ["repo/read", "packages/core/src/logic/object-store.ts"]],
+      ["define", "codec", ["repo/read", "packages/core/src/logic/columnar-block-codec.ts"]],
+      ["define", "ver", ["repo/read", "packages/core/src/logic/verify.ts"]],
+      ["define", "s3", ["repo/read", "packages/cli/src/s3-object-store.ts"]],
+      ["define", "readMod", ["repo/read", "packages/core/src/evaluation/reading.ts"]],
+      ["define", "objMod", ["repo/read", "packages/core/src/modules/object.ts"]],
+      ["define", "snap", ["repo/read", "packages/core/src/logic/snapshot-write.ts"]],
+      ["define", "arch", ["repo/read", "packages/cli/src/arch-ops.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "enc", "export const sha256Bytes"],
+            ["string/includes", "enc", "export const sha256HexBytes"],
+            ["string/includes", "enc", "export const sha256Utf8"],
+            ["string/includes", "enc", "export const bytesToHex"],
+            ["string/includes", "env", "export const canonicalWireJson"],
+            ["not", ["string/includes", "env", "crypto.subtle.digest(\"SHA-256\""]],
+            ["not", ["string/includes", "prolly", "canonicalJson(encodeWire("]],
+            ["string/includes", "prolly", "export const verifyProllyBlock"],
+            ["not", ["string/includes", "obj", "sha256Hex(decoder.decode(bytes))"]],
+            ["string/includes", "obj", "sha256HexBytes(bytes)"],
+            ["string/includes", "obj", "verifyProllyBlock("],
+            ["not", ["string/includes", "codec", "const sha256Raw"]],
+            ["not", ["string/includes", "s3", "const sha256HexBytes"]],
+            ["not", ["string/includes", "ver", "export const fnvHash"]],
+            ["string/includes", "ver", "selectReleaseCertHashMode"],
+            ["string/includes", "readMod", "export const stringifyLionJson"],
+            ["string/includes", "objMod", "stringifyLionJson("],
+            ["string/includes", "snap", "export const formatLionProgram"],
+            ["string/includes", "arch", "formatLionProgram("]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

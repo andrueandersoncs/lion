@@ -1345,6 +1345,10 @@
       "target": "packages/metrics/src/git-spawn-env-kernel.ts"
     },
     {
+      "spec": "specs/metrics/grammar-mcp-exhaustiveness-kernel.lion.json",
+      "target": "packages/metrics/src/grammar-mcp-exhaustiveness-kernel.ts"
+    },
+    {
       "spec": "specs/metrics/grid-cases.lion.json",
       "target": "packages/metrics/src/grid-cases.ts"
     },
@@ -1605,6 +1609,10 @@
       "target": "packages/metrics/src/policy/generated-artifacts-sync.ts"
     },
     {
+      "spec": "specs/metrics/policy-grammar-mcp-exhaustiveness.lion.json",
+      "target": "packages/metrics/src/policy/grammar-mcp-exhaustiveness.ts"
+    },
+    {
       "spec": "specs/metrics/policy-immutable-research-sources.lion.json",
       "target": "packages/metrics/src/policy/immutable-research-sources.ts"
     },
@@ -1755,6 +1763,10 @@
     {
       "spec": "specs/metrics/policy-unscaled-test-timeout.lion.json",
       "target": "packages/metrics/src/policy/unscaled-test-timeout.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-unused-kernel-exports.lion.json",
+      "target": "packages/metrics/src/policy/unused-kernel-exports.ts"
     },
     {
       "spec": "specs/metrics/policy-vitest-shared-config.lion.json",
@@ -2039,6 +2051,10 @@
     {
       "spec": "specs/metrics/universal-json-merge.lion.json",
       "target": "packages/metrics/src/universal-json-merge.ts"
+    },
+    {
+      "spec": "specs/metrics/unused-kernel-exports-kernel.lion.json",
+      "target": "packages/metrics/src/unused-kernel-exports-kernel.ts"
     },
     {
       "spec": "specs/metrics/variants.lion.json",
@@ -2942,6 +2958,7 @@
     "packages/metrics/src/gepa-procedure.ts",
     "packages/metrics/src/git-hook-changeset.ts",
     "packages/metrics/src/git-spawn-env-kernel.ts",
+    "packages/metrics/src/grammar-mcp-exhaustiveness-kernel.ts",
     "packages/metrics/src/grid-cases.ts",
     "packages/metrics/src/grid.ts",
     "packages/metrics/src/harness-stats-kernel.ts",
@@ -3007,6 +3024,7 @@
     "packages/metrics/src/policy/external-cli-contracts.ts",
     "packages/metrics/src/policy/extract-bootstrap-safety.ts",
     "packages/metrics/src/policy/generated-artifacts-sync.ts",
+    "packages/metrics/src/policy/grammar-mcp-exhaustiveness.ts",
     "packages/metrics/src/policy/immutable-research-sources.ts",
     "packages/metrics/src/policy/lion-app-formal-artifacts.ts",
     "packages/metrics/src/policy/living-arch-and-hook-hygiene.ts",
@@ -3045,6 +3063,7 @@
     "packages/metrics/src/policy/unisolated-process-global-test.ts",
     "packages/metrics/src/policy/unsanitized-git-spawn.ts",
     "packages/metrics/src/policy/unscaled-test-timeout.ts",
+    "packages/metrics/src/policy/unused-kernel-exports.ts",
     "packages/metrics/src/policy/vitest-shared-config.ts",
     "packages/metrics/src/policy/wal-relation-arity-evolution.ts",
     "packages/metrics/src/policy/worker-autonomy-guards.ts",
@@ -3116,6 +3135,7 @@
     "packages/metrics/src/turbo-test-deps-kernel.ts",
     "packages/metrics/src/universal-json-merge-kernel.ts",
     "packages/metrics/src/universal-json-merge.ts",
+    "packages/metrics/src/unused-kernel-exports-kernel.ts",
     "packages/metrics/src/variants.ts",
     "packages/metrics/src/verification-overlays-kernel.ts",
     "packages/metrics/src/verification-overlays.ts",

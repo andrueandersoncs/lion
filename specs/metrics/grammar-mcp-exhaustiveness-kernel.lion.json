@@ -1,0 +1,93 @@
+{
+  "module": "metrics-grammar-mcp-exhaustiveness-kernel",
+  "target": "packages/metrics/src/grammar-mcp-exhaustiveness-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified decision kernel checking JSON Schema $defs reference resolution, grammar single-source option/form coverage, and MCP handler argument schema exhaustiveness.",
+  "functions": [
+    {
+      "name": "isDanglingDefsRef",
+      "doc": "Returns true iff ref points into #/$defs/ while the target definition key is absent from $defs.",
+      "params": [
+        ["ref", "string"],
+        ["hasDef", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["string/startsWith", "ref", ["quote", "#/$defs/"]],
+        ["not", "hasDef"]
+      ]
+    },
+    {
+      "name": "isUndeclaredHandlerArg",
+      "doc": "Returns true iff an MCP tool handler reads an argument property that is missing from the tool's declared inputSchema.properties.",
+      "params": [
+        ["readByHandler", "boolean"],
+        ["declaredInSchema", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": ["and", "readByHandler", ["not", "declaredInSchema"]]
+    },
+    {
+      "name": "isSchemaSurfaceMissing",
+      "doc": "Returns true iff a canonical grammar form or option required by single-source tables is absent from the emitted JSON Schema.",
+      "params": [
+        ["requiredBySource", "boolean"],
+        ["presentInSchema", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": ["and", "requiredBySource", ["not", "presentInSchema"]]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "isDanglingDefsRef catches unresolved #/$defs/ references and ignores resolved or non-defs refs",
+      "goal": [
+        "and",
+        ["=", ["isDanglingDefsRef", ["quote", "#/$defs/Form!="], false], true],
+        ["=", ["isDanglingDefsRef", ["quote", "#/$defs/FormNotEqual"], true], false],
+        ["=", ["isDanglingDefsRef", ["quote", "https://json-schema.org/draft/2020-12/schema"], false], false]
+      ]
+    },
+    {
+      "name": "isUndeclaredHandlerArg holds if and only if readByHandler is true and declaredInSchema is false",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?read", "?decl"],
+          [
+            "and",
+            ["in", "?read", ["quote", [true, false]]],
+            ["in", "?decl", ["quote", [true, false]]],
+            [
+              "!=",
+              ["isUndeclaredHandlerArg", "?read", "?decl"],
+              ["and", "?read", ["not", "?decl"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isSchemaSurfaceMissing holds if and only if requiredBySource is true and presentInSchema is false",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?req", "?pres"],
+          [
+            "and",
+            ["in", "?req", ["quote", [true, false]]],
+            ["in", "?pres", ["quote", [true, false]]],
+            [
+              "!=",
+              ["isSchemaSurfaceMissing", "?req", "?pres"],
+              ["and", "?req", ["not", "?pres"]]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

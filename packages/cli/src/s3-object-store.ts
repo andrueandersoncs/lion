@@ -7,6 +7,7 @@
 
 import { ConflictError, LogicError } from "@lionlang/core/errors/evaluation";
 import { type ConditionalWriteProbeResult, type ObjectStore, probeObjectStoreConditionalWrites, sliceByteRange } from "@lionlang/core/logic/object-store";
+import { bytesToHex, sha256HexBytes } from "@lionlang/core/modules/lib/encoding";
 import { Effect } from "effect";
 
 export interface S3ObjectStoreOptions {
@@ -324,23 +325,6 @@ export const mergeWarmSetEntries = (previous: readonly WarmSetEntry[], current: 
   return out.slice(0, maxEntries);
 };
 
-const toHex = (bytes: Uint8Array): string => {
-  let out = "";
-  for (let i = 0; i < bytes.length; i += 1) {
-    {
-      const b = bytes[i] ?? 0;
-      out = `${out}${(b.toString(16)).padStart(2, "0")}`;
-    }
-  }
-  return out;
-};
-
-const sha256HexBytes = async (data: Uint8Array): Promise<string> => {
-  const buf = data.buffer.slice(data.byteOffset, (data.byteOffset + data.byteLength)) as ArrayBuffer;
-  const digest = await globalThis.crypto.subtle.digest("SHA-256", buf);
-  return toHex(new Uint8Array(digest));
-};
-
 const hmacSha256 = async (key: Uint8Array, message: string): Promise<Uint8Array> => {
   const keyBuf = key.buffer.slice(key.byteOffset, (key.byteOffset + key.byteLength)) as ArrayBuffer;
   const cryptoKey = await globalThis.crypto.subtle.importKey("raw", keyBuf, { "hash": "SHA-256", "name": "HMAC" }, false, ["sign"]);
@@ -411,7 +395,7 @@ export const signSigV4Headers = async (params: SigV4Params): Promise<Record<stri
   const dates = formatAmzDate(new Date());
   const amzDate = dates.amzDate;
   const dateStamp = dates.dateStamp;
-  const payloadHash = await sha256HexBytes(params.body);
+  const payloadHash = sha256HexBytes(params.body);
   const headers = { "host": params.url.host, "x-amz-content-sha256": payloadHash, "x-amz-date": amzDate } as Record<string, string>;
   if (params.sessionToken !== undefined) {
     (headers)["x-amz-security-token"] = params.sessionToken;
@@ -440,13 +424,13 @@ export const signSigV4Headers = async (params: SigV4Params): Promise<Record<stri
   const canonicalQuery = queryParts.join("&");
   const canonicalRequest = ([params.method, params.url.pathname, canonicalQuery, canonicalHeaders, signedHeaders, payloadHash]).join("\n");
   const scope = `${dateStamp}/${params.region}/s3/aws4_request`;
-  const reqHash = await sha256HexBytes(utf8.encode(canonicalRequest));
+  const reqHash = sha256HexBytes(utf8.encode(canonicalRequest));
   const stringToSign = (["AWS4-HMAC-SHA256", amzDate, scope, reqHash]).join("\n");
   const kDate = await hmacSha256(utf8.encode(`${"AWS4"}${params.secretAccessKey}`), dateStamp);
   const kRegion = await hmacSha256(kDate, params.region);
   const kService = await hmacSha256(kRegion, "s3");
   const kSigning = await hmacSha256(kService, "aws4_request");
-  const signature = toHex((await hmacSha256(kSigning, stringToSign)));
+  const signature = bytesToHex((await hmacSha256(kSigning, stringToSign)));
   headers.authorization = `AWS4-HMAC-SHA256 Credential=${params.accessKeyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
   return headers;
 };
