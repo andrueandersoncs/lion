@@ -1786,6 +1786,11 @@
               [
                 "programOrJson",
                 "unknown"
+              ],
+              [
+                "incomplete",
+                "",
+                false
               ]
             ],
             [
@@ -1810,24 +1815,53 @@
                       "Effect",
                       "runSync",
                       [
-                        "run",
-                        "program",
-                        "safeStdlib",
-                        {
-                          "database": [
-                            ".",
-                            "journal",
-                            "database"
-                          ],
-                          "limits": [
-                            ".",
-                            "options",
-                            "queryLimits"
-                          ],
-                          "permissions": {
-                            "readOnly": true
-                          }
-                        }
+                        "cond",
+                        [
+                          "incomplete",
+                          [
+                            "runIncomplete",
+                            "program",
+                            "safeStdlib",
+                            {
+                              "database": [
+                                ".",
+                                "journal",
+                                "database"
+                              ],
+                              "limits": [
+                                ".",
+                                "options",
+                                "queryLimits"
+                              ],
+                              "permissions": {
+                                "readOnly": true
+                              }
+                            }
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "run",
+                            "program",
+                            "safeStdlib",
+                            {
+                              "database": [
+                                ".",
+                                "journal",
+                                "database"
+                              ],
+                              "limits": [
+                                ".",
+                                "options",
+                                "queryLimits"
+                              ],
+                              "permissions": {
+                                "readOnly": true
+                              }
+                            }
+                          ]
+                        ]
                       ]
                     ]
                   ],
@@ -5651,6 +5685,15 @@
                               "args",
                               "program"
                             ]
+                          ],
+                          [
+                            "=",
+                            [
+                              ".",
+                              "args",
+                              "incomplete"
+                            ],
+                            true
                           ]
                         ]
                       ]
@@ -5891,6 +5934,15 @@
                               "args",
                               "program"
                             ]
+                          ],
+                          [
+                            "=",
+                            [
+                              ".",
+                              "args",
+                              "incomplete"
+                            ],
+                            true
                           ]
                         ]
                       ]
@@ -14067,6 +14119,12 @@
       "from": "@lionlang/core/evaluation/evaluate",
       "names": [
         "run"
+      ]
+    },
+    {
+      "from": "@lionlang/core/evaluation/incomplete",
+      "names": [
+        "runIncomplete"
       ]
     },
     {

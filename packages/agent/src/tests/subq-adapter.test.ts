@@ -604,12 +604,20 @@ describe("@lionlang/agent SubQ Savant Chat Completions integration", () => {
         providerOverride === "subq" ||
         providerOverride === "subquadratic" ||
         (providerOverride !== "fireworks" && hasSubqKey);
+      const expectFireworks =
+        providerOverride === "fireworks" || (!expectSubq && hasFireworks);
+      let expectedProvider: "agy" | "fireworks" | "subq" = "agy";
+      if (expectSubq) {
+        expectedProvider = "subq";
+      } else if (expectFireworks) {
+        expectedProvider = "fireworks";
+      }
 
-      expect(resolved.provider).toBe(expectSubq ? "subq" : "fireworks");
+      expect(resolved.provider).toBe(expectedProvider);
       expect(resolved.compactThreshold).toBe(
-        expectSubq
-          ? SUBQ_DEFAULT_COMPACT_THRESHOLD
-          : FIREWORKS_DEFAULT_COMPACT_THRESHOLD
+        expectFireworks
+          ? FIREWORKS_DEFAULT_COMPACT_THRESHOLD
+          : SUBQ_DEFAULT_COMPACT_THRESHOLD
       );
       if (expectSubq) {
         expect(resolved.modelId).toBe(SUBQ_DEFAULT_MODEL_ID);

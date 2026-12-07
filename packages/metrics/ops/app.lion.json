@@ -4973,6 +4973,3971 @@
   ],
   [
     "define",
+    "clamp_page_size",
+    [
+      "lambda",
+      [
+        "raw"
+      ],
+      [
+        "cond",
+        [
+          [
+            "=",
+            "raw",
+            null
+          ],
+          20
+        ],
+        [
+          [
+            "number/lessThan",
+            "raw",
+            5
+          ],
+          5
+        ],
+        [
+          [
+            "number/greaterThan",
+            "raw",
+            100
+          ],
+          100
+        ],
+        [
+          "else",
+          [
+            "number/floor",
+            "raw"
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "compute_total_pages",
+    [
+      "lambda",
+      [
+        "total",
+        "size"
+      ],
+      [
+        "cond",
+        [
+          [
+            "number/lessThanOrEqualTo",
+            "total",
+            0
+          ],
+          1
+        ],
+        [
+          "else",
+          [
+            "number/floor",
+            [
+              "number/divide",
+              [
+                "number/subtract",
+                [
+                  "number/add",
+                  "total",
+                  "size"
+                ],
+                1
+              ],
+              "size"
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "clamp_page",
+    [
+      "lambda",
+      [
+        "raw",
+        "total_pages"
+      ],
+      [
+        "cond",
+        [
+          [
+            "=",
+            "raw",
+            null
+          ],
+          1
+        ],
+        [
+          [
+            "number/lessThan",
+            "raw",
+            1
+          ],
+          1
+        ],
+        [
+          [
+            "number/greaterThan",
+            "raw",
+            "total_pages"
+          ],
+          "total_pages"
+        ],
+        [
+          "else",
+          [
+            "number/floor",
+            "raw"
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "origin_badge_tone",
+    [
+      "lambda",
+      [
+        "okind"
+      ],
+      [
+        "cond",
+        [
+          [
+            "=",
+            "okind",
+            [
+              "quote",
+              "human"
+            ]
+          ],
+          [
+            "quote",
+            "accent"
+          ]
+        ],
+        [
+          [
+            "=",
+            "okind",
+            [
+              "quote",
+              "qa_fix"
+            ]
+          ],
+          [
+            "quote",
+            "error"
+          ]
+        ],
+        [
+          [
+            "=",
+            "okind",
+            [
+              "quote",
+              "metric_hill_climb"
+            ]
+          ],
+          [
+            "quote",
+            "ok"
+          ]
+        ],
+        [
+          [
+            "=",
+            "okind",
+            [
+              "quote",
+              "goal"
+            ]
+          ],
+          [
+            "quote",
+            "ok"
+          ]
+        ],
+        [
+          [
+            "=",
+            "okind",
+            [
+              "quote",
+              "research"
+            ]
+          ],
+          [
+            "quote",
+            "accent"
+          ]
+        ],
+        [
+          [
+            "=",
+            "okind",
+            [
+              "quote",
+              "followup"
+            ]
+          ],
+          [
+            "quote",
+            "warn"
+          ]
+        ],
+        [
+          [
+            "=",
+            "okind",
+            [
+              "quote",
+              "cleanup"
+            ]
+          ],
+          [
+            "quote",
+            "warn"
+          ]
+        ],
+        [
+          [
+            "=",
+            "okind",
+            [
+              "quote",
+              "wire_up"
+            ]
+          ],
+          [
+            "quote",
+            "warn"
+          ]
+        ],
+        [
+          [
+            "=",
+            "okind",
+            [
+              "quote",
+              "qa_capture"
+            ]
+          ],
+          [
+            "quote",
+            "accent"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "muted"
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "paginate_table",
+    [
+      "lambda",
+      [
+        "table_key",
+        "table_props",
+        "default_size"
+      ],
+      [
+        "begin",
+        [
+          "define",
+          "st",
+          "ops/ui_state"
+        ],
+        [
+          "define",
+          "pages_map",
+          [
+            "object/get",
+            "st",
+            [
+              "quote",
+              "pages"
+            ],
+            null
+          ]
+        ],
+        [
+          "define",
+          "sizes_map",
+          [
+            "object/get",
+            "st",
+            [
+              "quote",
+              "pageSizes"
+            ],
+            null
+          ]
+        ],
+        [
+          "define",
+          "raw_size",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "sizes_map",
+                null
+              ],
+              "default_size"
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "sizes_map",
+                "table_key",
+                "default_size"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "size",
+          [
+            "clamp_page_size",
+            "raw_size"
+          ]
+        ],
+        [
+          "define",
+          "all_rows",
+          [
+            "object/get",
+            "table_props",
+            [
+              "quote",
+              "rows"
+            ],
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "total",
+          [
+            "array/length",
+            "all_rows"
+          ]
+        ],
+        [
+          "define",
+          "total_pages",
+          [
+            "compute_total_pages",
+            "total",
+            "size"
+          ]
+        ],
+        [
+          "define",
+          "raw_page",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "pages_map",
+                null
+              ],
+              1
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "pages_map",
+                "table_key",
+                1
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "page",
+          [
+            "clamp_page",
+            "raw_page",
+            "total_pages"
+          ]
+        ],
+        [
+          "define",
+          "start_idx",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "total",
+                0
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "number/multiply",
+                [
+                  "number/subtract",
+                  "page",
+                  1
+                ],
+                "size"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "end_raw",
+          [
+            "number/add",
+            "start_idx",
+            "size"
+          ]
+        ],
+        [
+          "define",
+          "end_idx",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                "end_raw",
+                "total"
+              ],
+              "total"
+            ],
+            [
+              "else",
+              "end_raw"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "paged_rows",
+          [
+            "array/slice",
+            "all_rows",
+            "start_idx",
+            "end_idx"
+          ]
+        ],
+        [
+          "define",
+          "next_props",
+          [
+            "object/set",
+            "table_props",
+            [
+              "quote",
+              "rows"
+            ],
+            "paged_rows"
+          ]
+        ],
+        [
+          "define",
+          "prev_page",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                "page",
+                1
+              ],
+              [
+                "number/subtract",
+                "page",
+                1
+              ]
+            ],
+            [
+              "else",
+              1
+            ]
+          ]
+        ],
+        [
+          "define",
+          "next_page",
+          [
+            "cond",
+            [
+              [
+                "number/lessThan",
+                "page",
+                "total_pages"
+              ],
+              [
+                "number/add",
+                "page",
+                1
+              ]
+            ],
+            [
+              "else",
+              "total_pages"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "range_label",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "total",
+                0
+              ],
+              [
+                "quote",
+                "0 items · Page 1 / 1"
+              ]
+            ],
+            [
+              "else",
+              [
+                "string/concat",
+                [
+                  "quote",
+                  "Showing "
+                ],
+                [
+                  "number/toString",
+                  [
+                    "number/add",
+                    "start_idx",
+                    1
+                  ]
+                ],
+                [
+                  "quote",
+                  "–"
+                ],
+                [
+                  "number/toString",
+                  "end_idx"
+                ],
+                [
+                  "quote",
+                  " of "
+                ],
+                [
+                  "number/toString",
+                  "total"
+                ],
+                [
+                  "quote",
+                  " · Page "
+                ],
+                [
+                  "number/toString",
+                  "page"
+                ],
+                [
+                  "quote",
+                  " / "
+                ],
+                [
+                  "number/toString",
+                  "total_pages"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "ui/stack",
+          {
+            "gap": [
+              "quote",
+              "xs"
+            ],
+            "id": [
+              "string/concat",
+              [
+                "quote",
+                "pg-wrap-"
+              ],
+              "table_key"
+            ]
+          },
+          [
+            "ui/table",
+            "next_props"
+          ],
+          [
+            "ui/row",
+            {
+              "gap": [
+                "quote",
+                "xs"
+              ],
+              "id": [
+                "string/concat",
+                [
+                  "quote",
+                  "pg-bar-"
+                ],
+                "table_key"
+              ]
+            },
+            [
+              "ui/text",
+              {
+                "id": [
+                  "string/concat",
+                  [
+                    "quote",
+                    "pg-info-"
+                  ],
+                  "table_key"
+                ],
+                "tone": [
+                  "quote",
+                  "muted"
+                ]
+              },
+              "range_label"
+            ],
+            [
+              "ui/button",
+              {
+                "action": {
+                  "page": "prev_page",
+                  "tableKey": "table_key",
+                  "type": [
+                    "quote",
+                    "set-page"
+                  ]
+                },
+                "disabled": [
+                  "number/lessThanOrEqualTo",
+                  "page",
+                  1
+                ],
+                "id": [
+                  "string/concat",
+                  [
+                    "quote",
+                    "pg-prev-"
+                  ],
+                  "table_key"
+                ],
+                "label": [
+                  "quote",
+                  "Prev"
+                ],
+                "variant": [
+                  "quote",
+                  "ghost"
+                ]
+              }
+            ],
+            [
+              "ui/button",
+              {
+                "action": {
+                  "page": "next_page",
+                  "tableKey": "table_key",
+                  "type": [
+                    "quote",
+                    "set-page"
+                  ]
+                },
+                "disabled": [
+                  "number/greaterThanOrEqualTo",
+                  "page",
+                  "total_pages"
+                ],
+                "id": [
+                  "string/concat",
+                  [
+                    "quote",
+                    "pg-next-"
+                  ],
+                  "table_key"
+                ],
+                "label": [
+                  "quote",
+                  "Next"
+                ],
+                "variant": [
+                  "quote",
+                  "ghost"
+                ]
+              }
+            ],
+            [
+              "ui/button",
+              {
+                "action": {
+                  "pageSize": 10,
+                  "tableKey": "table_key",
+                  "type": [
+                    "quote",
+                    "set-page-size"
+                  ]
+                },
+                "id": [
+                  "string/concat",
+                  [
+                    "quote",
+                    "pg-sz10-"
+                  ],
+                  "table_key"
+                ],
+                "label": [
+                  "quote",
+                  "10/pg"
+                ],
+                "variant": [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      "size",
+                      10
+                    ],
+                    [
+                      "quote",
+                      "secondary"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "quote",
+                      "ghost"
+                    ]
+                  ]
+                ]
+              }
+            ],
+            [
+              "ui/button",
+              {
+                "action": {
+                  "pageSize": 20,
+                  "tableKey": "table_key",
+                  "type": [
+                    "quote",
+                    "set-page-size"
+                  ]
+                },
+                "id": [
+                  "string/concat",
+                  [
+                    "quote",
+                    "pg-sz20-"
+                  ],
+                  "table_key"
+                ],
+                "label": [
+                  "quote",
+                  "20/pg"
+                ],
+                "variant": [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      "size",
+                      20
+                    ],
+                    [
+                      "quote",
+                      "secondary"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "quote",
+                      "ghost"
+                    ]
+                  ]
+                ]
+              }
+            ],
+            [
+              "ui/button",
+              {
+                "action": {
+                  "pageSize": 50,
+                  "tableKey": "table_key",
+                  "type": [
+                    "quote",
+                    "set-page-size"
+                  ]
+                },
+                "id": [
+                  "string/concat",
+                  [
+                    "quote",
+                    "pg-sz50-"
+                  ],
+                  "table_key"
+                ],
+                "label": [
+                  "quote",
+                  "50/pg"
+                ],
+                "variant": [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      "size",
+                      50
+                    ],
+                    [
+                      "quote",
+                      "secondary"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "quote",
+                      "ghost"
+                    ]
+                  ]
+                ]
+              }
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "build_goals_autonomy_section",
+    [
+      "lambda",
+      [
+        "snap",
+        "state"
+      ],
+      [
+        "begin",
+        [
+          "define",
+          "ad",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "autonomyData"
+            ],
+            null
+          ]
+        ],
+        [
+          "define",
+          "d",
+          [
+            "object/get",
+            "state",
+            [
+              "quote",
+              "drafts"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "aligned_idx",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "ad",
+                null
+              ],
+              -1
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "ad",
+                [
+                  "quote",
+                  "alignedAutonomyIndexPct"
+                ],
+                -1
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "dims",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "ad",
+                null
+              ],
+              null
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "ad",
+                [
+                  "quote",
+                  "dimensions"
+                ],
+                null
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "goals",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "ad",
+                null
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "ad",
+                [
+                  "quote",
+                  "goals"
+                ],
+                [
+                  "array/make"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "feedback",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "ad",
+                null
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "ad",
+                [
+                  "quote",
+                  "goalFeedback"
+                ],
+                [
+                  "array/make"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "intent_pct",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "dims",
+                null
+              ],
+              -1
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "dims",
+                [
+                  "quote",
+                  "intentAlignmentPct"
+                ],
+                -1
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "qa_pct",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "dims",
+                null
+              ],
+              -1
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "dims",
+                [
+                  "quote",
+                  "firstPassQaPct"
+                ],
+                -1
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "auto_rate",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "dims",
+                null
+              ],
+              100
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "dims",
+                [
+                  "quote",
+                  "autonomyRatePct"
+                ],
+                100
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "closure_pct",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "dims",
+                null
+              ],
+              100
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "dims",
+                [
+                  "quote",
+                  "zeroPromptClosurePct"
+                ],
+                100
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "derived_cnt",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "dims",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "dims",
+                [
+                  "quote",
+                  "derivedClosureTasks"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "idx_label",
+          [
+            "cond",
+            [
+              [
+                "number/lessThan",
+                "aligned_idx",
+                0
+              ],
+              [
+                "quote",
+                "Unmeasured (need QA)"
+              ]
+            ],
+            [
+              "else",
+              [
+                "string/concat",
+                [
+                  "number/toString",
+                  "aligned_idx"
+                ],
+                [
+                  "quote",
+                  "%"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "idx_tone",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThanOrEqualTo",
+                "aligned_idx",
+                90
+              ],
+              [
+                "quote",
+                "ok"
+              ]
+            ],
+            [
+              [
+                "number/greaterThanOrEqualTo",
+                "aligned_idx",
+                60
+              ],
+              [
+                "quote",
+                "accent"
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                "warn"
+              ]
+            ]
+          ]
+        ],
+        [
+          "ui/card",
+          {
+            "id": [
+              "quote",
+              "ops-goals-autonomy-card"
+            ],
+            "subtitle": [
+              "quote",
+              "Hill-climbing toward 100% perfectly-aligned autonomy. Every queued task traces to a goal or metric; operator feedback immediately steers autonomous workers."
+            ],
+            "title": [
+              "quote",
+              "Aligned Autonomy Index (Target: 100%) & Logical Goals"
+            ]
+          },
+          [
+            "ui/stack",
+            {
+              "gap": [
+                "quote",
+                "md"
+              ],
+              "id": [
+                "quote",
+                "ops-goals-autonomy-stack"
+              ]
+            },
+            [
+              "ui/grid",
+              {
+                "className": [
+                  "quote",
+                  "ops-kpi-grid"
+                ],
+                "columns": 4,
+                "gap": [
+                  "quote",
+                  "sm"
+                ],
+                "id": [
+                  "quote",
+                  "ops-autonomy-kpi-grid"
+                ]
+              },
+              [
+                "ui/metric",
+                {
+                  "caption": [
+                    "quote",
+                    "Target: 100% · geometric composite (all 4 dimensions)"
+                  ],
+                  "id": [
+                    "quote",
+                    "ops-kpi-autonomy-idx"
+                  ],
+                  "label": [
+                    "quote",
+                    "Aligned Autonomy Index"
+                  ],
+                  "tone": "idx_tone",
+                  "value": "idx_label"
+                }
+              ],
+              [
+                "ui/metric",
+                {
+                  "caption": [
+                    "quote",
+                    "Human QA & intent alignment signals"
+                  ],
+                  "id": [
+                    "quote",
+                    "ops-kpi-intent-align"
+                  ],
+                  "label": [
+                    "quote",
+                    "Intent Alignment"
+                  ],
+                  "tone": [
+                    "cond",
+                    [
+                      [
+                        "number/greaterThanOrEqualTo",
+                        "intent_pct",
+                        90
+                      ],
+                      [
+                        "quote",
+                        "ok"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "accent"
+                      ]
+                    ]
+                  ],
+                  "value": [
+                    "cond",
+                    [
+                      [
+                        "number/lessThan",
+                        "intent_pct",
+                        0
+                      ],
+                      [
+                        "quote",
+                        "Pending"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "string/concat",
+                        [
+                          "number/toString",
+                          "intent_pct"
+                        ],
+                        [
+                          "quote",
+                          "%"
+                        ]
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "ui/metric",
+                {
+                  "caption": [
+                    "quote",
+                    "Landed UI/CLI tasks passing live QA first try"
+                  ],
+                  "id": [
+                    "quote",
+                    "ops-kpi-first-qa"
+                  ],
+                  "label": [
+                    "quote",
+                    "First-Pass QA"
+                  ],
+                  "tone": [
+                    "cond",
+                    [
+                      [
+                        "number/greaterThanOrEqualTo",
+                        "qa_pct",
+                        90
+                      ],
+                      [
+                        "quote",
+                        "ok"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "accent"
+                      ]
+                    ]
+                  ],
+                  "value": [
+                    "cond",
+                    [
+                      [
+                        "number/lessThan",
+                        "qa_pct",
+                        0
+                      ],
+                      [
+                        "quote",
+                        "Pending"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "string/concat",
+                        [
+                          "number/toString",
+                          "qa_pct"
+                        ],
+                        [
+                          "quote",
+                          "%"
+                        ]
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "ui/metric",
+                {
+                  "caption": [
+                    "string/concat",
+                    [
+                      "number/toString",
+                      "derived_cnt"
+                    ],
+                    [
+                      "quote",
+                      " auto-closure tasks · "
+                    ],
+                    [
+                      "number/toString",
+                      "auto_rate"
+                    ],
+                    [
+                      "quote",
+                      "% completion"
+                    ]
+                  ],
+                  "id": [
+                    "quote",
+                    "ops-kpi-closure"
+                  ],
+                  "label": [
+                    "quote",
+                    "Zero-Prompt Closure"
+                  ],
+                  "tone": [
+                    "quote",
+                    "ok"
+                  ],
+                  "value": [
+                    "string/concat",
+                    [
+                      "number/toString",
+                      "closure_pct"
+                    ],
+                    [
+                      "quote",
+                      "%"
+                    ]
+                  ]
+                }
+              ]
+            ],
+            [
+              "paginate_table",
+              [
+                "quote",
+                "ops-goals-table"
+              ],
+              {
+                "columns": [
+                  "array/make",
+                  {
+                    "key": [
+                      "quote",
+                      "title"
+                    ],
+                    "label": [
+                      "quote",
+                      "Goal / Objective"
+                    ]
+                  },
+                  {
+                    "key": [
+                      "quote",
+                      "metric"
+                    ],
+                    "label": [
+                      "quote",
+                      "Metric"
+                    ]
+                  },
+                  {
+                    "key": [
+                      "quote",
+                      "current"
+                    ],
+                    "label": [
+                      "quote",
+                      "Current"
+                    ]
+                  },
+                  {
+                    "key": [
+                      "quote",
+                      "target"
+                    ],
+                    "label": [
+                      "quote",
+                      "Target"
+                    ]
+                  },
+                  {
+                    "key": [
+                      "quote",
+                      "status"
+                    ],
+                    "label": [
+                      "quote",
+                      "Status"
+                    ]
+                  },
+                  {
+                    "key": [
+                      "quote",
+                      "fb"
+                    ],
+                    "label": [
+                      "quote",
+                      "Feedback"
+                    ]
+                  },
+                  {
+                    "key": [
+                      "quote",
+                      "ctrl"
+                    ],
+                    "label": [
+                      "quote",
+                      "Steer / Hill-Climb"
+                    ]
+                  }
+                ],
+                "id": [
+                  "quote",
+                  "ops-goals-table"
+                ],
+                "rowKey": [
+                  "quote",
+                  "id"
+                ],
+                "rows": [
+                  "array/map",
+                  "goals",
+                  [
+                    "lambda",
+                    [
+                      "g"
+                    ],
+                    [
+                      "begin",
+                      [
+                        "define",
+                        "gid",
+                        [
+                          "object/get",
+                          "g",
+                          [
+                            "quote",
+                            "goalId"
+                          ],
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "gtitle",
+                        [
+                          "object/get",
+                          "g",
+                          [
+                            "quote",
+                            "title"
+                          ],
+                          "gid"
+                        ]
+                      ],
+                      [
+                        "define",
+                        "gmetric",
+                        [
+                          "object/get",
+                          "g",
+                          [
+                            "quote",
+                            "metricName"
+                          ],
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "gcur",
+                        [
+                          "object/get",
+                          "g",
+                          [
+                            "quote",
+                            "currentValue"
+                          ],
+                          null
+                        ]
+                      ],
+                      [
+                        "define",
+                        "gtgt",
+                        [
+                          "object/get",
+                          "g",
+                          [
+                            "quote",
+                            "targetValue"
+                          ],
+                          100
+                        ]
+                      ],
+                      [
+                        "define",
+                        "gdir",
+                        [
+                          "object/get",
+                          "g",
+                          [
+                            "quote",
+                            "direction"
+                          ],
+                          [
+                            "quote",
+                            "up"
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "gst",
+                        [
+                          "object/get",
+                          "g",
+                          [
+                            "quote",
+                            "status"
+                          ],
+                          [
+                            "quote",
+                            "active"
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "gfb",
+                        [
+                          "object/get",
+                          "g",
+                          [
+                            "quote",
+                            "feedbackCount"
+                          ],
+                          0
+                        ]
+                      ],
+                      {
+                        "ctrl": [
+                          "ui/row",
+                          {
+                            "gap": [
+                              "quote",
+                              "xs"
+                            ],
+                            "id": [
+                              "string/concat",
+                              [
+                                "quote",
+                                "ops-g-act-"
+                              ],
+                              "gid"
+                            ]
+                          },
+                          [
+                            "ui/button",
+                            {
+                              "action": {
+                                "feedbackAction": [
+                                  "quote",
+                                  "endorse"
+                                ],
+                                "goalId": "gid",
+                                "note": [
+                                  "string/concat",
+                                  [
+                                    "quote",
+                                    "Endorsed goal "
+                                  ],
+                                  "gid"
+                                ],
+                                "type": [
+                                  "quote",
+                                  "goal-feedback"
+                                ]
+                              },
+                              "id": [
+                                "string/concat",
+                                [
+                                  "quote",
+                                  "ops-g-end-"
+                                ],
+                                "gid"
+                              ],
+                              "label": [
+                                "quote",
+                                "Endorse"
+                              ],
+                              "tone": [
+                                "quote",
+                                "ok"
+                              ],
+                              "variant": [
+                                "quote",
+                                "ghost"
+                              ]
+                            }
+                          ],
+                          [
+                            "ui/button",
+                            {
+                              "action": {
+                                "feedbackAction": [
+                                  "quote",
+                                  "boost_priority"
+                                ],
+                                "goalId": "gid",
+                                "note": [
+                                  "string/concat",
+                                  [
+                                    "quote",
+                                    "Boosted priority of "
+                                  ],
+                                  "gid"
+                                ],
+                                "type": [
+                                  "quote",
+                                  "goal-feedback"
+                                ]
+                              },
+                              "id": [
+                                "string/concat",
+                                [
+                                  "quote",
+                                  "ops-g-bst-"
+                                ],
+                                "gid"
+                              ],
+                              "label": [
+                                "quote",
+                                "Boost"
+                              ],
+                              "tone": [
+                                "quote",
+                                "accent"
+                              ],
+                              "variant": [
+                                "quote",
+                                "ghost"
+                              ]
+                            }
+                          ],
+                          [
+                            "ui/button",
+                            {
+                              "action": {
+                                "goalId": "gid",
+                                "metricName": "gmetric",
+                                "title": "gtitle",
+                                "type": [
+                                  "quote",
+                                  "hill-climb-goal"
+                                ]
+                              },
+                              "id": [
+                                "string/concat",
+                                [
+                                  "quote",
+                                  "ops-g-hc-"
+                                ],
+                                "gid"
+                              ],
+                              "label": [
+                                "quote",
+                                "Hill-Climb"
+                              ],
+                              "variant": [
+                                "quote",
+                                "secondary"
+                              ]
+                            }
+                          ],
+                          [
+                            "ui/button",
+                            {
+                              "action": {
+                                "feedbackAction": [
+                                  "cond",
+                                  [
+                                    [
+                                      "=",
+                                      "gst",
+                                      [
+                                        "quote",
+                                        "paused"
+                                      ]
+                                    ],
+                                    [
+                                      "quote",
+                                      "resume"
+                                    ]
+                                  ],
+                                  [
+                                    "else",
+                                    [
+                                      "quote",
+                                      "pause"
+                                    ]
+                                  ]
+                                ],
+                                "goalId": "gid",
+                                "type": [
+                                  "quote",
+                                  "goal-feedback"
+                                ]
+                              },
+                              "id": [
+                                "string/concat",
+                                [
+                                  "quote",
+                                  "ops-g-tgl-"
+                                ],
+                                "gid"
+                              ],
+                              "label": [
+                                "cond",
+                                [
+                                  [
+                                    "=",
+                                    "gst",
+                                    [
+                                      "quote",
+                                      "paused"
+                                    ]
+                                  ],
+                                  [
+                                    "quote",
+                                    "Resume"
+                                  ]
+                                ],
+                                [
+                                  "else",
+                                  [
+                                    "quote",
+                                    "Pause"
+                                  ]
+                                ]
+                              ],
+                              "variant": [
+                                "quote",
+                                "ghost"
+                              ]
+                            }
+                          ]
+                        ],
+                        "current": [
+                          "cond",
+                          [
+                            [
+                              "=",
+                              "gcur",
+                              null
+                            ],
+                            [
+                              "quote",
+                              "—"
+                            ]
+                          ],
+                          [
+                            "else",
+                            [
+                              "number/toString",
+                              "gcur"
+                            ]
+                          ]
+                        ],
+                        "fb": [
+                          "number/toString",
+                          "gfb"
+                        ],
+                        "id": "gid",
+                        "metric": "gmetric",
+                        "status": [
+                          "ui/badge",
+                          {
+                            "id": [
+                              "string/concat",
+                              [
+                                "quote",
+                                "ops-g-st-"
+                              ],
+                              "gid"
+                            ],
+                            "tone": [
+                              "cond",
+                              [
+                                [
+                                  "=",
+                                  "gst",
+                                  [
+                                    "quote",
+                                    "active"
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  "ok"
+                                ]
+                              ],
+                              [
+                                [
+                                  "=",
+                                  "gst",
+                                  [
+                                    "quote",
+                                    "paused"
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  "warn"
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  "quote",
+                                  "muted"
+                                ]
+                              ]
+                            ]
+                          },
+                          "gst"
+                        ],
+                        "target": [
+                          "string/concat",
+                          "gdir",
+                          [
+                            "quote",
+                            " → "
+                          ],
+                          [
+                            "number/toString",
+                            "gtgt"
+                          ]
+                        ],
+                        "title": "gtitle"
+                      }
+                    ]
+                  ]
+                ]
+              },
+              10
+            ],
+            [
+              "ui/grid",
+              {
+                "columns": 2,
+                "gap": [
+                  "quote",
+                  "md"
+                ],
+                "id": [
+                  "quote",
+                  "ops-goal-forms-grid"
+                ]
+              },
+              [
+                "ui/card",
+                {
+                  "id": [
+                    "quote",
+                    "ops-goal-feedback-form-card"
+                  ],
+                  "subtitle": [
+                    "quote",
+                    "Your feedback updates goals immediately and is injected into autonomous worker prompts."
+                  ],
+                  "title": [
+                    "quote",
+                    "Give Goal / Metric Alignment Feedback"
+                  ]
+                },
+                [
+                  "ui/grid",
+                  {
+                    "columns": 2,
+                    "gap": [
+                      "quote",
+                      "sm"
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-goal-fb-grid"
+                    ]
+                  },
+                  [
+                    "ui/input",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-in-gfb-id"
+                      ],
+                      "label": [
+                        "quote",
+                        "Goal ID"
+                      ],
+                      "onChange": {
+                        "debounce": true,
+                        "field": [
+                          "quote",
+                          "goalFeedbackGoalId"
+                        ],
+                        "type": [
+                          "quote",
+                          "update-draft"
+                        ]
+                      },
+                      "placeholder": [
+                        "quote",
+                        "aligned-autonomy-100"
+                      ],
+                      "value": [
+                        "object/get",
+                        "d",
+                        [
+                          "quote",
+                          "goalFeedbackGoalId"
+                        ],
+                        [
+                          "quote",
+                          "aligned-autonomy-100"
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/select",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-in-gfb-act"
+                      ],
+                      "label": [
+                        "quote",
+                        "Feedback Action"
+                      ],
+                      "onChange": {
+                        "field": [
+                          "quote",
+                          "goalFeedbackAction"
+                        ],
+                        "type": [
+                          "quote",
+                          "update-draft"
+                        ]
+                      },
+                      "options": [
+                        "array/make",
+                        [
+                          "quote",
+                          "endorse"
+                        ],
+                        [
+                          "quote",
+                          "steer_intent"
+                        ],
+                        [
+                          "quote",
+                          "boost_priority"
+                        ],
+                        [
+                          "quote",
+                          "adjust_target"
+                        ],
+                        [
+                          "quote",
+                          "pause"
+                        ],
+                        [
+                          "quote",
+                          "resume"
+                        ]
+                      ],
+                      "value": [
+                        "object/get",
+                        "d",
+                        [
+                          "quote",
+                          "goalFeedbackAction"
+                        ],
+                        [
+                          "quote",
+                          "steer_intent"
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/input",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-in-gfb-note"
+                      ],
+                      "label": [
+                        "quote",
+                        "Guidance / Intent Note"
+                      ],
+                      "onChange": {
+                        "debounce": true,
+                        "field": [
+                          "quote",
+                          "goalFeedbackNote"
+                        ],
+                        "type": [
+                          "quote",
+                          "update-draft"
+                        ]
+                      },
+                      "placeholder": [
+                        "quote",
+                        "Prioritize zero-config defaults and clear UI video QA"
+                      ],
+                      "value": [
+                        "object/get",
+                        "d",
+                        [
+                          "quote",
+                          "goalFeedbackNote"
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/input",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-in-gfb-target"
+                      ],
+                      "label": [
+                        "quote",
+                        "Target Override (optional)"
+                      ],
+                      "onChange": {
+                        "debounce": true,
+                        "field": [
+                          "quote",
+                          "goalFeedbackTarget"
+                        ],
+                        "type": [
+                          "quote",
+                          "update-draft"
+                        ]
+                      },
+                      "placeholder": [
+                        "quote",
+                        "100"
+                      ],
+                      "value": [
+                        "object/get",
+                        "d",
+                        [
+                          "quote",
+                          "goalFeedbackTarget"
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  "ui/row",
+                  {
+                    "gap": [
+                      "quote",
+                      "sm"
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-gfb-btn-row"
+                    ]
+                  },
+                  [
+                    "ui/button",
+                    {
+                      "action": {
+                        "type": [
+                          "quote",
+                          "goal-feedback"
+                        ]
+                      },
+                      "id": [
+                        "quote",
+                        "ops-btn-submit-gfb"
+                      ],
+                      "label": [
+                        "quote",
+                        "Submit Goal Feedback"
+                      ],
+                      "variant": [
+                        "quote",
+                        "primary"
+                      ]
+                    }
+                  ]
+                ]
+              ],
+              [
+                "ui/card",
+                {
+                  "id": [
+                    "quote",
+                    "ops-goal-upsert-card"
+                  ],
+                  "subtitle": [
+                    "quote",
+                    "Define a new visible metric or logical goal for the fleet to hill-climb."
+                  ],
+                  "title": [
+                    "quote",
+                    "Add / Update Goal"
+                  ]
+                },
+                [
+                  "ui/grid",
+                  {
+                    "columns": 2,
+                    "gap": [
+                      "quote",
+                      "sm"
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-goal-up-grid"
+                    ]
+                  },
+                  [
+                    "ui/input",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-in-g-id"
+                      ],
+                      "label": [
+                        "quote",
+                        "Goal ID"
+                      ],
+                      "onChange": {
+                        "debounce": true,
+                        "field": [
+                          "quote",
+                          "goalId"
+                        ],
+                        "type": [
+                          "quote",
+                          "update-draft"
+                        ]
+                      },
+                      "placeholder": [
+                        "quote",
+                        "zero-friction-cli"
+                      ],
+                      "value": [
+                        "object/get",
+                        "d",
+                        [
+                          "quote",
+                          "goalId"
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/input",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-in-g-title"
+                      ],
+                      "label": [
+                        "quote",
+                        "Goal Title"
+                      ],
+                      "onChange": {
+                        "debounce": true,
+                        "field": [
+                          "quote",
+                          "goalTitle"
+                        ],
+                        "type": [
+                          "quote",
+                          "update-draft"
+                        ]
+                      },
+                      "placeholder": [
+                        "quote",
+                        "Eliminate CLI option bloat across all Lion apps"
+                      ],
+                      "value": [
+                        "object/get",
+                        "d",
+                        [
+                          "quote",
+                          "goalTitle"
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/input",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-in-g-metric"
+                      ],
+                      "label": [
+                        "quote",
+                        "Metric Name"
+                      ],
+                      "onChange": {
+                        "debounce": true,
+                        "field": [
+                          "quote",
+                          "goalMetricName"
+                        ],
+                        "type": [
+                          "quote",
+                          "update-draft"
+                        ]
+                      },
+                      "placeholder": [
+                        "quote",
+                        "cli_default_on_pct"
+                      ],
+                      "value": [
+                        "object/get",
+                        "d",
+                        [
+                          "quote",
+                          "goalMetricName"
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/input",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-in-g-target"
+                      ],
+                      "label": [
+                        "quote",
+                        "Target Value"
+                      ],
+                      "onChange": {
+                        "debounce": true,
+                        "field": [
+                          "quote",
+                          "goalTargetValue"
+                        ],
+                        "type": [
+                          "quote",
+                          "update-draft"
+                        ]
+                      },
+                      "placeholder": [
+                        "quote",
+                        "100"
+                      ],
+                      "value": [
+                        "object/get",
+                        "d",
+                        [
+                          "quote",
+                          "goalTargetValue"
+                        ],
+                        [
+                          "quote",
+                          "100"
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  "ui/row",
+                  {
+                    "gap": [
+                      "quote",
+                      "sm"
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-goal-up-btn-row"
+                    ]
+                  },
+                  [
+                    "ui/select",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-in-g-dir"
+                      ],
+                      "label": [
+                        "quote",
+                        "Direction"
+                      ],
+                      "onChange": {
+                        "field": [
+                          "quote",
+                          "goalDirection"
+                        ],
+                        "type": [
+                          "quote",
+                          "update-draft"
+                        ]
+                      },
+                      "options": [
+                        "array/make",
+                        [
+                          "quote",
+                          "up"
+                        ],
+                        [
+                          "quote",
+                          "down"
+                        ],
+                        [
+                          "quote",
+                          "target"
+                        ]
+                      ],
+                      "value": [
+                        "object/get",
+                        "d",
+                        [
+                          "quote",
+                          "goalDirection"
+                        ],
+                        [
+                          "quote",
+                          "up"
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/button",
+                    {
+                      "action": {
+                        "type": [
+                          "quote",
+                          "upsert-goal"
+                        ]
+                      },
+                      "id": [
+                        "quote",
+                        "ops-btn-upsert-goal"
+                      ],
+                      "label": [
+                        "quote",
+                        "Save Goal"
+                      ],
+                      "variant": [
+                        "quote",
+                        "secondary"
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "number/greaterThan",
+                  [
+                    "array/length",
+                    "feedback"
+                  ],
+                  0
+                ],
+                [
+                  "paginate_table",
+                  [
+                    "quote",
+                    "ops-goal-feedback-table"
+                  ],
+                  {
+                    "columns": [
+                      "array/make",
+                      {
+                        "key": [
+                          "quote",
+                          "goalId"
+                        ],
+                        "label": [
+                          "quote",
+                          "Goal"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "action"
+                        ],
+                        "label": [
+                          "quote",
+                          "Action"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "note"
+                        ],
+                        "label": [
+                          "quote",
+                          "Operator Guidance"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "target"
+                        ],
+                        "label": [
+                          "quote",
+                          "Target Override"
+                        ]
+                      }
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-goal-feedback-table"
+                    ],
+                    "rowKey": [
+                      "quote",
+                      "id"
+                    ],
+                    "rows": [
+                      "array/map",
+                      "feedback",
+                      [
+                        "lambda",
+                        [
+                          "f"
+                        ],
+                        {
+                          "action": [
+                            "object/get",
+                            "f",
+                            [
+                              "quote",
+                              "action"
+                            ],
+                            [
+                              "quote",
+                              "endorse"
+                            ]
+                          ],
+                          "goalId": [
+                            "object/get",
+                            "f",
+                            [
+                              "quote",
+                              "goalId"
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ],
+                          "id": [
+                            "object/get",
+                            "f",
+                            [
+                              "quote",
+                              "feedbackId"
+                            ],
+                            [
+                              "quote",
+                              "fb"
+                            ]
+                          ],
+                          "note": [
+                            "short_text",
+                            [
+                              "object/get",
+                              "f",
+                              [
+                                "quote",
+                                "note"
+                              ],
+                              [
+                                "quote",
+                                ""
+                              ]
+                            ],
+                            120
+                          ],
+                          "target": [
+                            "cond",
+                            [
+                              [
+                                "=",
+                                [
+                                  "object/get",
+                                  "f",
+                                  [
+                                    "quote",
+                                    "targetOverride"
+                                  ],
+                                  null
+                                ],
+                                null
+                              ],
+                              [
+                                "quote",
+                                "—"
+                              ]
+                            ],
+                            [
+                              "else",
+                              [
+                                "number/toString",
+                                [
+                                  "object/get",
+                                  "f",
+                                  [
+                                    "quote",
+                                    "targetOverride"
+                                  ],
+                                  0
+                                ]
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  10
+                ]
+              ],
+              [
+                "else",
+                null
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "build_agent_activity_section",
+    [
+      "lambda",
+      [
+        "snap",
+        "scope_pfx"
+      ],
+      [
+        "begin",
+        [
+          "define",
+          "ad",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "autonomyData"
+            ],
+            null
+          ]
+        ],
+        [
+          "define",
+          "sessions",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "ad",
+                null
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "ad",
+                [
+                  "quote",
+                  "liveSessions"
+                ],
+                [
+                  "array/make"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "events",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "ad",
+                null
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "ad",
+                [
+                  "quote",
+                  "agentEvents"
+                ],
+                [
+                  "array/make"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "tel",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "telemetry"
+            ],
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ms_list",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "milestones"
+            ],
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "al",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "alignment"
+            ],
+            null
+          ]
+        ],
+        [
+          "define",
+          "signals",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "al",
+                null
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "al",
+                [
+                  "quote",
+                  "recentSignals"
+                ],
+                [
+                  "array/make"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "ui/card",
+          {
+            "id": [
+              "string/concat",
+              "scope_pfx",
+              [
+                "quote",
+                "ops-all-agents-card"
+              ]
+            ],
+            "subtitle": [
+              "string/concat",
+              [
+                "number/toString",
+                [
+                  "array/length",
+                  "sessions"
+                ]
+              ],
+              [
+                "quote",
+                " live agent session(s) · "
+              ],
+              [
+                "number/toString",
+                [
+                  "array/length",
+                  "events"
+                ]
+              ],
+              [
+                "quote",
+                " recent hook/tool event(s) · "
+              ],
+              [
+                "number/toString",
+                [
+                  "array/length",
+                  "tel"
+                ]
+              ],
+              [
+                "quote",
+                " telemetry run(s) · "
+              ],
+              [
+                "number/toString",
+                [
+                  "array/length",
+                  "ms_list"
+                ]
+              ],
+              [
+                "quote",
+                " milestone(s)"
+              ]
+            ],
+            "title": [
+              "quote",
+              "Full Live Agent Activity & Telemetry (All Sessions, Tools & Signals)"
+            ]
+          },
+          [
+            "ui/stack",
+            {
+              "gap": [
+                "quote",
+                "md"
+              ],
+              "id": [
+                "string/concat",
+                "scope_pfx",
+                [
+                  "quote",
+                  "ops-all-agents-stack"
+                ]
+              ]
+            },
+            [
+              "ui/text",
+              {
+                "id": [
+                  "string/concat",
+                  "scope_pfx",
+                  [
+                    "quote",
+                    "ops-sess-hdr"
+                  ]
+                ],
+                "tone": [
+                  "quote",
+                  "accent"
+                ]
+              },
+              [
+                "quote",
+                "Active Agent Sessions (Antigravity, Claude, Codex, Workers, Researchers, Subagents)"
+              ]
+            ],
+            [
+              "paginate_table",
+              [
+                "string/concat",
+                "scope_pfx",
+                [
+                  "quote",
+                  "ops-live-sessions-table"
+                ]
+              ],
+              {
+                "columns": [
+                  "array/make",
+                  {
+                    "key": [
+                      "quote",
+                      "agent"
+                    ],
+                    "label": [
+                      "quote",
+                      "Agent"
+                    ]
+                  },
+                  {
+                    "key": [
+                      "quote",
+                      "host"
+                    ],
+                    "label": [
+                      "quote",
+                      "Host"
+                    ]
+                  },
+                  {
+                    "key": [
+                      "quote",
+                      "status"
+                    ],
+                    "label": [
+                      "quote",
+                      "Status"
+                    ]
+                  },
+                  {
+                    "key": [
+                      "quote",
+                      "branch"
+                    ],
+                    "label": [
+                      "quote",
+                      "Branch"
+                    ]
+                  },
+                  {
+                    "key": [
+                      "quote",
+                      "focus"
+                    ],
+                    "label": [
+                      "quote",
+                      "Current Task / Intent"
+                    ]
+                  }
+                ],
+                "id": [
+                  "string/concat",
+                  "scope_pfx",
+                  [
+                    "quote",
+                    "ops-live-sessions-table"
+                  ]
+                ],
+                "rowKey": [
+                  "quote",
+                  "id"
+                ],
+                "rows": [
+                  "array/map",
+                  "sessions",
+                  [
+                    "lambda",
+                    [
+                      "s"
+                    ],
+                    [
+                      "begin",
+                      [
+                        "define",
+                        "aid",
+                        [
+                          "object/get",
+                          "s",
+                          [
+                            "quote",
+                            "agentId"
+                          ],
+                          [
+                            "quote",
+                            "agent"
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "sst",
+                        [
+                          "object/get",
+                          "s",
+                          [
+                            "quote",
+                            "status"
+                          ],
+                          [
+                            "quote",
+                            "active"
+                          ]
+                        ]
+                      ],
+                      {
+                        "agent": "aid",
+                        "branch": [
+                          "short_text",
+                          [
+                            "object/get",
+                            "s",
+                            [
+                              "quote",
+                              "branch"
+                            ],
+                            [
+                              "quote",
+                              "—"
+                            ]
+                          ],
+                          36
+                        ],
+                        "focus": [
+                          "short_text",
+                          [
+                            "cond",
+                            [
+                              [
+                                "number/greaterThan",
+                                [
+                                  "string/length",
+                                  [
+                                    "object/get",
+                                    "s",
+                                    [
+                                      "quote",
+                                      "intent"
+                                    ],
+                                    [
+                                      "quote",
+                                      ""
+                                    ]
+                                  ]
+                                ],
+                                0
+                              ],
+                              [
+                                "object/get",
+                                "s",
+                                [
+                                  "quote",
+                                  "intent"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ],
+                            [
+                              "else",
+                              [
+                                "object/get",
+                                "s",
+                                [
+                                  "quote",
+                                  "taskId"
+                                ],
+                                [
+                                  "quote",
+                                  "—"
+                                ]
+                              ]
+                            ]
+                          ],
+                          90
+                        ],
+                        "host": [
+                          "object/get",
+                          "s",
+                          [
+                            "quote",
+                            "host"
+                          ],
+                          [
+                            "quote",
+                            "agent"
+                          ]
+                        ],
+                        "id": "aid",
+                        "status": [
+                          "ui/badge",
+                          {
+                            "id": [
+                              "string/concat",
+                              "scope_pfx",
+                              [
+                                "quote",
+                                "sess-st-"
+                              ],
+                              "aid"
+                            ],
+                            "tone": [
+                              "cond",
+                              [
+                                [
+                                  "=",
+                                  "sst",
+                                  [
+                                    "quote",
+                                    "active"
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  "ok"
+                                ]
+                              ],
+                              [
+                                [
+                                  "=",
+                                  "sst",
+                                  [
+                                    "quote",
+                                    "idle"
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  "accent"
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  "quote",
+                                  "muted"
+                                ]
+                              ]
+                            ]
+                          },
+                          "sst"
+                        ]
+                      }
+                    ]
+                  ]
+                ]
+              },
+              10
+            ],
+            [
+              "ui/text",
+              {
+                "id": [
+                  "string/concat",
+                  "scope_pfx",
+                  [
+                    "quote",
+                    "ops-ev-hdr"
+                  ]
+                ],
+                "tone": [
+                  "quote",
+                  "accent"
+                ]
+              },
+              [
+                "quote",
+                "Live Agent Event Stream (Sessions, Claims, Edits, Commits, Merges)"
+              ]
+            ],
+            [
+              "paginate_table",
+              [
+                "string/concat",
+                "scope_pfx",
+                [
+                  "quote",
+                  "ops-agent-events-table"
+                ]
+              ],
+              {
+                "columns": [
+                  "array/make",
+                  {
+                    "key": [
+                      "quote",
+                      "agent"
+                    ],
+                    "label": [
+                      "quote",
+                      "Agent"
+                    ]
+                  },
+                  {
+                    "key": [
+                      "quote",
+                      "kind"
+                    ],
+                    "label": [
+                      "quote",
+                      "Event"
+                    ]
+                  },
+                  {
+                    "key": [
+                      "quote",
+                      "target"
+                    ],
+                    "label": [
+                      "quote",
+                      "Tool / Path"
+                    ]
+                  },
+                  {
+                    "key": [
+                      "quote",
+                      "detail"
+                    ],
+                    "label": [
+                      "quote",
+                      "Detail"
+                    ]
+                  },
+                  {
+                    "key": [
+                      "quote",
+                      "branch"
+                    ],
+                    "label": [
+                      "quote",
+                      "Branch"
+                    ]
+                  }
+                ],
+                "id": [
+                  "string/concat",
+                  "scope_pfx",
+                  [
+                    "quote",
+                    "ops-agent-events-table"
+                  ]
+                ],
+                "rowKey": [
+                  "quote",
+                  "id"
+                ],
+                "rows": [
+                  "array/map",
+                  "events",
+                  [
+                    "lambda",
+                    [
+                      "ev"
+                    ],
+                    {
+                      "agent": [
+                        "short_text",
+                        [
+                          "object/get",
+                          "ev",
+                          [
+                            "quote",
+                            "agentId"
+                          ],
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ],
+                        28
+                      ],
+                      "branch": [
+                        "short_text",
+                        [
+                          "object/get",
+                          "ev",
+                          [
+                            "quote",
+                            "branch"
+                          ],
+                          [
+                            "quote",
+                            "—"
+                          ]
+                        ],
+                        28
+                      ],
+                      "detail": [
+                        "short_text",
+                        [
+                          "object/get",
+                          "ev",
+                          [
+                            "quote",
+                            "detail"
+                          ],
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ],
+                        90
+                      ],
+                      "id": [
+                        "object/get",
+                        "ev",
+                        [
+                          "quote",
+                          "eventId"
+                        ],
+                        [
+                          "quote",
+                          "ev"
+                        ]
+                      ],
+                      "kind": [
+                        "object/get",
+                        "ev",
+                        [
+                          "quote",
+                          "eventKind"
+                        ],
+                        [
+                          "quote",
+                          "event"
+                        ]
+                      ],
+                      "target": [
+                        "short_text",
+                        [
+                          "object/get",
+                          "ev",
+                          [
+                            "quote",
+                            "pathOrTool"
+                          ],
+                          [
+                            "quote",
+                            "—"
+                          ]
+                        ],
+                        40
+                      ]
+                    }
+                  ]
+                ]
+              },
+              10
+            ],
+            [
+              "cond",
+              [
+                [
+                  "number/greaterThan",
+                  [
+                    "array/length",
+                    "tel"
+                  ],
+                  0
+                ],
+                [
+                  "ui/stack",
+                  {
+                    "gap": [
+                      "quote",
+                      "xs"
+                    ],
+                    "id": [
+                      "string/concat",
+                      "scope_pfx",
+                      [
+                        "quote",
+                        "ops-tel-wrap"
+                      ]
+                    ]
+                  },
+                  [
+                    "ui/text",
+                    {
+                      "id": [
+                        "string/concat",
+                        "scope_pfx",
+                        [
+                          "quote",
+                          "ops-tel-hdr"
+                        ]
+                      ],
+                      "tone": [
+                        "quote",
+                        "muted"
+                      ]
+                    },
+                    [
+                      "quote",
+                      "Procedure Telemetry (Turns, Tokens, Cost, AFI / HFI)"
+                    ]
+                  ],
+                  [
+                    "paginate_table",
+                    [
+                      "string/concat",
+                      "scope_pfx",
+                      [
+                        "quote",
+                        "ops-telemetry-table"
+                      ]
+                    ],
+                    {
+                      "columns": [
+                        "array/make",
+                        {
+                          "key": [
+                            "quote",
+                            "runId"
+                          ],
+                          "label": [
+                            "quote",
+                            "Run"
+                          ]
+                        },
+                        {
+                          "key": [
+                            "quote",
+                            "agent"
+                          ],
+                          "label": [
+                            "quote",
+                            "Agent"
+                          ]
+                        },
+                        {
+                          "key": [
+                            "quote",
+                            "mag"
+                          ],
+                          "label": [
+                            "quote",
+                            "Mag"
+                          ]
+                        },
+                        {
+                          "key": [
+                            "quote",
+                            "turns"
+                          ],
+                          "label": [
+                            "quote",
+                            "Turns"
+                          ]
+                        },
+                        {
+                          "key": [
+                            "quote",
+                            "tokens"
+                          ],
+                          "label": [
+                            "quote",
+                            "Tokens"
+                          ]
+                        },
+                        {
+                          "key": [
+                            "quote",
+                            "afiHfi"
+                          ],
+                          "label": [
+                            "quote",
+                            "AFI / HFI"
+                          ]
+                        },
+                        {
+                          "key": [
+                            "quote",
+                            "passed"
+                          ],
+                          "label": [
+                            "quote",
+                            "Result"
+                          ]
+                        }
+                      ],
+                      "id": [
+                        "string/concat",
+                        "scope_pfx",
+                        [
+                          "quote",
+                          "ops-telemetry-table"
+                        ]
+                      ],
+                      "rowKey": [
+                        "quote",
+                        "id"
+                      ],
+                      "rows": [
+                        "array/map",
+                        "tel",
+                        [
+                          "lambda",
+                          [
+                            "tr"
+                          ],
+                          {
+                            "afiHfi": [
+                              "string/concat",
+                              [
+                                "number/toString",
+                                [
+                                  "object/get",
+                                  "tr",
+                                  [
+                                    "quote",
+                                    "afi"
+                                  ],
+                                  0
+                                ]
+                              ],
+                              [
+                                "quote",
+                                " / "
+                              ],
+                              [
+                                "number/toString",
+                                [
+                                  "object/get",
+                                  "tr",
+                                  [
+                                    "quote",
+                                    "hfi"
+                                  ],
+                                  0
+                                ]
+                              ]
+                            ],
+                            "agent": [
+                              "object/get",
+                              "tr",
+                              [
+                                "quote",
+                                "agentId"
+                              ],
+                              [
+                                "quote",
+                                ""
+                              ]
+                            ],
+                            "id": [
+                              "object/get",
+                              "tr",
+                              [
+                                "quote",
+                                "runId"
+                              ],
+                              [
+                                "quote",
+                                "run"
+                              ]
+                            ],
+                            "mag": [
+                              "object/get",
+                              "tr",
+                              [
+                                "quote",
+                                "magnitude"
+                              ],
+                              [
+                                "quote",
+                                "M"
+                              ]
+                            ],
+                            "passed": [
+                              "cond",
+                              [
+                                [
+                                  "=",
+                                  [
+                                    "object/get",
+                                    "tr",
+                                    [
+                                      "quote",
+                                      "passed"
+                                    ],
+                                    false
+                                  ],
+                                  true
+                                ],
+                                [
+                                  "quote",
+                                  "PASS"
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  "quote",
+                                  "FAIL"
+                                ]
+                              ]
+                            ],
+                            "runId": [
+                              "short_text",
+                              [
+                                "object/get",
+                                "tr",
+                                [
+                                  "quote",
+                                  "runId"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ],
+                              32
+                            ],
+                            "tokens": [
+                              "number/toString",
+                              [
+                                "object/get",
+                                "tr",
+                                [
+                                  "quote",
+                                  "tokens"
+                                ],
+                                0
+                              ]
+                            ],
+                            "turns": [
+                              "number/toString",
+                              [
+                                "object/get",
+                                "tr",
+                                [
+                                  "quote",
+                                  "turns"
+                                ],
+                                0
+                              ]
+                            ]
+                          }
+                        ]
+                      ]
+                    },
+                    10
+                  ]
+                ]
+              ],
+              [
+                "else",
+                null
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "number/greaterThan",
+                  [
+                    "array/length",
+                    "signals"
+                  ],
+                  0
+                ],
+                [
+                  "ui/stack",
+                  {
+                    "gap": [
+                      "quote",
+                      "xs"
+                    ],
+                    "id": [
+                      "string/concat",
+                      "scope_pfx",
+                      [
+                        "quote",
+                        "ops-sig-wrap"
+                      ]
+                    ]
+                  },
+                  [
+                    "ui/text",
+                    {
+                      "id": [
+                        "string/concat",
+                        "scope_pfx",
+                        [
+                          "quote",
+                          "ops-sig-hdr"
+                        ]
+                      ],
+                      "tone": [
+                        "quote",
+                        "muted"
+                      ]
+                    },
+                    [
+                      "quote",
+                      "Recent Intent Alignment Signals"
+                    ]
+                  ],
+                  [
+                    "paginate_table",
+                    [
+                      "string/concat",
+                      "scope_pfx",
+                      [
+                        "quote",
+                        "ops-signals-table"
+                      ]
+                    ],
+                    {
+                      "columns": [
+                        "array/make",
+                        {
+                          "key": [
+                            "quote",
+                            "taskId"
+                          ],
+                          "label": [
+                            "quote",
+                            "Task"
+                          ]
+                        },
+                        {
+                          "key": [
+                            "quote",
+                            "kind"
+                          ],
+                          "label": [
+                            "quote",
+                            "Kind"
+                          ]
+                        },
+                        {
+                          "key": [
+                            "quote",
+                            "aligned"
+                          ],
+                          "label": [
+                            "quote",
+                            "Aligned"
+                          ]
+                        },
+                        {
+                          "key": [
+                            "quote",
+                            "note"
+                          ],
+                          "label": [
+                            "quote",
+                            "Note"
+                          ]
+                        }
+                      ],
+                      "id": [
+                        "string/concat",
+                        "scope_pfx",
+                        [
+                          "quote",
+                          "ops-signals-table"
+                        ]
+                      ],
+                      "rowKey": [
+                        "quote",
+                        "id"
+                      ],
+                      "rows": [
+                        "array/map",
+                        "signals",
+                        [
+                          "lambda",
+                          [
+                            "sg"
+                          ],
+                          {
+                            "aligned": [
+                              "cond",
+                              [
+                                [
+                                  "=",
+                                  [
+                                    "object/get",
+                                    "sg",
+                                    [
+                                      "quote",
+                                      "aligned"
+                                    ],
+                                    false
+                                  ],
+                                  true
+                                ],
+                                [
+                                  "quote",
+                                  "Aligned"
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  "quote",
+                                  "Misaligned"
+                                ]
+                              ]
+                            ],
+                            "id": [
+                              "object/get",
+                              "sg",
+                              [
+                                "quote",
+                                "signalId"
+                              ],
+                              [
+                                "quote",
+                                "sig"
+                              ]
+                            ],
+                            "kind": [
+                              "object/get",
+                              "sg",
+                              [
+                                "quote",
+                                "kind"
+                              ],
+                              [
+                                "quote",
+                                ""
+                              ]
+                            ],
+                            "note": [
+                              "short_text",
+                              [
+                                "object/get",
+                                "sg",
+                                [
+                                  "quote",
+                                  "note"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ],
+                              100
+                            ],
+                            "taskId": [
+                              "object/get",
+                              "sg",
+                              [
+                                "quote",
+                                "taskId"
+                              ],
+                              [
+                                "quote",
+                                "—"
+                              ]
+                            ]
+                          }
+                        ]
+                      ]
+                    },
+                    10
+                  ]
+                ]
+              ],
+              [
+                "else",
+                null
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
     "build_alignment_section",
     [
       "lambda",
@@ -6289,7 +10254,11 @@
                     ]
                   ],
                   [
-                    "ui/table",
+                    "paginate_table",
+                    [
+                      "quote",
+                      "ops-proposed-principles-table"
+                    ],
                     {
                       "columns": [
                         "array/make",
@@ -6453,7 +10422,8 @@
                           ]
                         ]
                       ]
-                    }
+                    },
+                    10
                   ]
                 ]
               ],
@@ -6463,7 +10433,11 @@
               ]
             ],
             [
-              "ui/table",
+              "paginate_table",
+              [
+                "quote",
+                "ops-principles-table"
+              ],
               {
                 "columns": [
                   "array/make",
@@ -6669,7 +10643,8 @@
                     ]
                   ]
                 ]
-              }
+              },
+              10
             ],
             [
               "ui/grid",
@@ -7212,7 +11187,11 @@
                   ]
                 ],
                 [
-                  "ui/table",
+                  "paginate_table",
+                  [
+                    "quote",
+                    "ops-qa-pending-table"
+                  ],
                   {
                     "columns": [
                       "array/make",
@@ -7641,7 +11620,8 @@
                         ]
                       ]
                     ]
-                  }
+                  },
+                  10
                 ],
                 [
                   "build_qa_inspector_panel",
@@ -7929,6 +11909,11 @@
             "state"
           ],
           [
+            "build_goals_autonomy_section",
+            "snap",
+            "state"
+          ],
+          [
             "ui/grid",
             {
               "columns": 2,
@@ -8049,7 +12034,11 @@
                           0
                         ],
                         [
-                          "ui/table",
+                          "paginate_table",
+                          [
+                            "quote",
+                            "ops-ov-live-workers-table"
+                          ],
                           {
                             "columns": [
                               "array/make",
@@ -8104,12 +12093,7 @@
                             ],
                             "rows": [
                               "array/map",
-                              [
-                                "array/slice",
-                                "live_workers",
-                                0,
-                                8
-                              ],
+                              "live_workers",
                               [
                                 "lambda",
                                 [
@@ -8230,7 +12214,8 @@
                                 ]
                               ]
                             ]
-                          }
+                          },
+                          10
                         ]
                       ],
                       [
@@ -8250,7 +12235,11 @@
                           0
                         ],
                         [
-                          "ui/table",
+                          "paginate_table",
+                          [
+                            "quote",
+                            "ops-ov-proc-table"
+                          ],
                           {
                             "columns": [
                               "array/make",
@@ -8295,12 +12284,7 @@
                             ],
                             "rows": [
                               "array/map",
-                              [
-                                "array/slice",
-                                "procs",
-                                0,
-                                6
-                              ],
+                              "procs",
                               [
                                 "lambda",
                                 [
@@ -8513,7 +12497,8 @@
                                 ]
                               ]
                             ]
-                          }
+                          },
+                          10
                         ]
                       ],
                       [
@@ -8533,7 +12518,11 @@
                           0
                         ],
                         [
-                          "ui/table",
+                          "paginate_table",
+                          [
+                            "quote",
+                            "ops-ov-queue-table"
+                          ],
                           {
                             "columns": [
                               "array/make",
@@ -8568,12 +12557,7 @@
                             ],
                             "rows": [
                               "array/map",
-                              [
-                                "array/slice",
-                                "other_active_tasks",
-                                0,
-                                6
-                              ],
+                              "other_active_tasks",
                               [
                                 "lambda",
                                 [
@@ -8644,7 +12628,8 @@
                                 ]
                               ]
                             ]
-                          }
+                          },
+                          10
                         ]
                       ],
                       [
@@ -8715,7 +12700,11 @@
                 [
                   "else",
                   [
-                    "ui/table",
+                    "paginate_table",
+                    [
+                      "quote",
+                      "ops-ov-runs-table"
+                    ],
                     {
                       "columns": [
                         "array/make",
@@ -8770,12 +12759,7 @@
                       ],
                       "rows": [
                         "array/map",
-                        [
-                          "array/slice",
-                          "runs",
-                          0,
-                          6
-                        ],
+                        "runs",
                         [
                           "lambda",
                           [
@@ -8899,7 +12883,8 @@
                           ]
                         ]
                       ]
-                    }
+                    },
+                    10
                   ]
                 ]
               ]
@@ -9385,7 +13370,11 @@
                     [
                       "else",
                       [
-                        "ui/table",
+                        "paginate_table",
+                        [
+                          "quote",
+                          "ops-ov-tm-props-table"
+                        ],
                         {
                           "columns": [
                             "array/make",
@@ -9440,12 +13429,7 @@
                           ],
                           "rows": [
                             "array/map",
-                            [
-                              "array/slice",
-                              "tm_props",
-                              0,
-                              6
-                            ],
+                            "tm_props",
                             [
                               "lambda",
                               [
@@ -9589,7 +13573,8 @@
                               ]
                             ]
                           ]
-                        }
+                        },
+                        10
                       ]
                     ]
                   ],
@@ -9672,7 +13657,11 @@
                     [
                       "else",
                       [
-                        "ui/table",
+                        "paginate_table",
+                        [
+                          "quote",
+                          "ops-ov-tm-guardrail-table"
+                        ],
                         {
                           "columns": [
                             "array/make",
@@ -9737,12 +13726,7 @@
                           ],
                           "rows": [
                             "array/map",
-                            [
-                              "array/slice",
-                              "tm_gutil",
-                              0,
-                              5
-                            ],
+                            "tm_gutil",
                             [
                               "lambda",
                               [
@@ -10021,12 +14005,21 @@
                               ]
                             ]
                           ]
-                        }
+                        },
+                        10
                       ]
                     ]
                   ]
                 ]
               ]
+            ]
+          ],
+          [
+            "build_agent_activity_section",
+            "snap",
+            [
+              "quote",
+              "ov-"
             ]
           ]
         ]
@@ -10152,6 +14145,232 @@
             ],
             [
               "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ad",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "autonomyData"
+            ],
+            null
+          ]
+        ],
+        [
+          "define",
+          "prov_map",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "ad",
+                null
+              ],
+              null
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "ad",
+                [
+                  "quote",
+                  "provenanceByTask"
+                ],
+                null
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "origin_filter",
+          [
+            "object/get",
+            "d",
+            [
+              "quote",
+              "queueOriginFilter"
+            ],
+            [
+              "quote",
+              "all"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "goal_filter",
+          [
+            "object/get",
+            "d",
+            [
+              "quote",
+              "queueGoalFilter"
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "define",
+          "filtered_tasks",
+          [
+            "array/filter",
+            "tasks",
+            [
+              "lambda",
+              [
+                "t"
+              ],
+              [
+                "begin",
+                [
+                  "define",
+                  "tid",
+                  [
+                    "object/get",
+                    "t",
+                    [
+                      "quote",
+                      "id"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "pr",
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        "prov_map",
+                        null
+                      ],
+                      null
+                    ],
+                    [
+                      "else",
+                      [
+                        "object/get",
+                        "prov_map",
+                        "tid",
+                        null
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "okind",
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        "pr",
+                        null
+                      ],
+                      [
+                        "quote",
+                        "backlog"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "object/get",
+                        "pr",
+                        [
+                          "quote",
+                          "originKind"
+                        ],
+                        [
+                          "quote",
+                          "backlog"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "ogid",
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        "pr",
+                        null
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "object/get",
+                        "pr",
+                        [
+                          "quote",
+                          "goalId"
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "and",
+                  [
+                    "or",
+                    [
+                      "=",
+                      "origin_filter",
+                      [
+                        "quote",
+                        "all"
+                      ]
+                    ],
+                    [
+                      "=",
+                      "okind",
+                      "origin_filter"
+                    ]
+                  ],
+                  [
+                    "or",
+                    [
+                      "=",
+                      [
+                        "string/length",
+                        "goal_filter"
+                      ],
+                      0
+                    ],
+                    [
+                      "string/includes",
+                      "ogid",
+                      "goal_filter"
+                    ]
+                  ]
+                ]
+              ]
             ]
           ]
         ],
@@ -10366,6 +14585,200 @@
                     ]
                   ]
                 }
+              ],
+              [
+                "ui/select",
+                {
+                  "id": [
+                    "quote",
+                    "ops-in-task-origin-kind"
+                  ],
+                  "label": [
+                    "quote",
+                    "Origin / Provenance"
+                  ],
+                  "onChange": {
+                    "field": [
+                      "quote",
+                      "taskOriginKind"
+                    ],
+                    "type": [
+                      "quote",
+                      "update-draft"
+                    ]
+                  },
+                  "options": [
+                    "array/make",
+                    [
+                      "quote",
+                      "human"
+                    ],
+                    [
+                      "quote",
+                      "goal_optimization"
+                    ],
+                    [
+                      "quote",
+                      "metric_hill_climb"
+                    ],
+                    [
+                      "quote",
+                      "research"
+                    ],
+                    [
+                      "quote",
+                      "followup"
+                    ],
+                    [
+                      "quote",
+                      "cleanup"
+                    ],
+                    [
+                      "quote",
+                      "wire_up"
+                    ],
+                    [
+                      "quote",
+                      "qa_capture"
+                    ],
+                    [
+                      "quote",
+                      "qa_fix"
+                    ]
+                  ],
+                  "value": [
+                    "object/get",
+                    "d",
+                    [
+                      "quote",
+                      "taskOriginKind"
+                    ],
+                    [
+                      "quote",
+                      "human"
+                    ]
+                  ]
+                }
+              ],
+              [
+                "ui/input",
+                {
+                  "id": [
+                    "quote",
+                    "ops-in-task-origin-ref"
+                  ],
+                  "label": [
+                    "quote",
+                    "Traced From (Ref / Task / Run ID)"
+                  ],
+                  "onChange": {
+                    "debounce": true,
+                    "field": [
+                      "quote",
+                      "taskOriginRef"
+                    ],
+                    "type": [
+                      "quote",
+                      "update-draft"
+                    ]
+                  },
+                  "placeholder": [
+                    "quote",
+                    "ops-ui or parent-task-id"
+                  ],
+                  "value": [
+                    "object/get",
+                    "d",
+                    [
+                      "quote",
+                      "taskOriginRef"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                }
+              ],
+              [
+                "ui/input",
+                {
+                  "id": [
+                    "quote",
+                    "ops-in-task-goal"
+                  ],
+                  "label": [
+                    "quote",
+                    "Target Goal ID"
+                  ],
+                  "onChange": {
+                    "debounce": true,
+                    "field": [
+                      "quote",
+                      "taskGoalId"
+                    ],
+                    "type": [
+                      "quote",
+                      "update-draft"
+                    ]
+                  },
+                  "placeholder": [
+                    "quote",
+                    "aligned-autonomy-100"
+                  ],
+                  "value": [
+                    "object/get",
+                    "d",
+                    [
+                      "quote",
+                      "taskGoalId"
+                    ],
+                    [
+                      "quote",
+                      "aligned-autonomy-100"
+                    ]
+                  ]
+                }
+              ],
+              [
+                "ui/input",
+                {
+                  "id": [
+                    "quote",
+                    "ops-in-task-rationale"
+                  ],
+                  "label": [
+                    "quote",
+                    "Rationale (why this task exists)"
+                  ],
+                  "onChange": {
+                    "debounce": true,
+                    "field": [
+                      "quote",
+                      "taskRationale"
+                    ],
+                    "type": [
+                      "quote",
+                      "update-draft"
+                    ]
+                  },
+                  "placeholder": [
+                    "quote",
+                    "Directly requested by operator / hill-climbing autonomy metric"
+                  ],
+                  "value": [
+                    "object/get",
+                    "d",
+                    [
+                      "quote",
+                      "taskRationale"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                }
               ]
             ],
             [
@@ -10418,6 +14831,17 @@
                   "number/toString",
                   [
                     "array/length",
+                    "filtered_tasks"
+                  ]
+                ],
+                [
+                  "quote",
+                  " shown of "
+                ],
+                [
+                  "number/toString",
+                  [
+                    "array/length",
                     "tasks"
                   ]
                 ],
@@ -10438,7 +14862,7 @@
                 ],
                 [
                   "quote",
-                  " claimable · oldest-first FIFO + bounded expedite ("
+                  " claimable · FIFO + bounded expedite ("
                 ],
                 [
                   "number/toString",
@@ -10486,25 +14910,147 @@
                     ],
                     [
                       "quote",
-                      " · yielding next slot to oldest FIFO)"
+                      " · yielding next slot to oldest FIFO) · provenance & goal traced"
                     ]
                   ],
                   [
                     "else",
                     [
                       "quote",
-                      ")"
+                      ") · provenance & goal traced"
                     ]
                   ]
                 ]
               ],
               "title": [
                 "quote",
-                "All Queued Items"
+                "All Queued Items (With Mandatory Provenance)"
               ]
             },
             [
-              "ui/table",
+              "ui/grid",
+              {
+                "columns": 2,
+                "gap": [
+                  "quote",
+                  "sm"
+                ],
+                "id": [
+                  "quote",
+                  "ops-tasks-filter-grid"
+                ]
+              },
+              [
+                "ui/select",
+                {
+                  "id": [
+                    "quote",
+                    "ops-tasks-origin-filter"
+                  ],
+                  "label": [
+                    "quote",
+                    "Filter by Origin"
+                  ],
+                  "onChange": {
+                    "field": [
+                      "quote",
+                      "queueOriginFilter"
+                    ],
+                    "type": [
+                      "quote",
+                      "update-draft"
+                    ]
+                  },
+                  "options": [
+                    "array/make",
+                    [
+                      "quote",
+                      "all"
+                    ],
+                    [
+                      "quote",
+                      "human"
+                    ],
+                    [
+                      "quote",
+                      "research"
+                    ],
+                    [
+                      "quote",
+                      "followup"
+                    ],
+                    [
+                      "quote",
+                      "cleanup"
+                    ],
+                    [
+                      "quote",
+                      "wire_up"
+                    ],
+                    [
+                      "quote",
+                      "qa_capture"
+                    ],
+                    [
+                      "quote",
+                      "qa_fix"
+                    ],
+                    [
+                      "quote",
+                      "metric_hill_climb"
+                    ],
+                    [
+                      "quote",
+                      "goal_optimization"
+                    ],
+                    [
+                      "quote",
+                      "self_eval"
+                    ],
+                    [
+                      "quote",
+                      "backlog"
+                    ]
+                  ],
+                  "value": "origin_filter"
+                }
+              ],
+              [
+                "ui/input",
+                {
+                  "id": [
+                    "quote",
+                    "ops-tasks-goal-filter"
+                  ],
+                  "label": [
+                    "quote",
+                    "Filter by Goal ID"
+                  ],
+                  "onChange": {
+                    "debounce": true,
+                    "field": [
+                      "quote",
+                      "queueGoalFilter"
+                    ],
+                    "type": [
+                      "quote",
+                      "update-draft"
+                    ]
+                  },
+                  "placeholder": [
+                    "quote",
+                    "aligned-autonomy-100"
+                  ],
+                  "value": "goal_filter"
+                }
+              ]
+            ],
+            [
+              "paginate_table",
+              [
+                "quote",
+                "ops-tasks-table"
+              ],
               {
                 "columns": [
                   "array/make",
@@ -10521,21 +15067,41 @@
                   {
                     "key": [
                       "quote",
-                      "lane"
+                      "origin"
                     ],
                     "label": [
                       "quote",
-                      "Lane"
+                      "Origin"
                     ]
                   },
                   {
                     "key": [
                       "quote",
-                      "mag"
+                      "originFrom"
                     ],
                     "label": [
                       "quote",
-                      "Mag"
+                      "Traced From"
+                    ]
+                  },
+                  {
+                    "key": [
+                      "quote",
+                      "goal"
+                    ],
+                    "label": [
+                      "quote",
+                      "Goal"
+                    ]
+                  },
+                  {
+                    "key": [
+                      "quote",
+                      "lane"
+                    ],
+                    "label": [
+                      "quote",
+                      "Lane"
                     ]
                   },
                   {
@@ -10575,7 +15141,7 @@
                     ],
                     "label": [
                       "quote",
-                      "Brief"
+                      "Brief & Rationale"
                     ]
                   },
                   {
@@ -10599,7 +15165,7 @@
                 ],
                 "rows": [
                   "array/map",
-                  "tasks",
+                  "filtered_tasks",
                   [
                     "lambda",
                     [
@@ -10673,6 +15239,195 @@
                           "task_lane_badge_info",
                           "t",
                           "tid"
+                        ]
+                      ],
+                      [
+                        "define",
+                        "pr",
+                        [
+                          "cond",
+                          [
+                            [
+                              "=",
+                              "prov_map",
+                              null
+                            ],
+                            null
+                          ],
+                          [
+                            "else",
+                            [
+                              "object/get",
+                              "prov_map",
+                              "tid",
+                              null
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "okind",
+                        [
+                          "cond",
+                          [
+                            [
+                              "=",
+                              "pr",
+                              null
+                            ],
+                            [
+                              "quote",
+                              "backlog"
+                            ]
+                          ],
+                          [
+                            "else",
+                            [
+                              "object/get",
+                              "pr",
+                              [
+                                "quote",
+                                "originKind"
+                              ],
+                              [
+                                "quote",
+                                "backlog"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "oref",
+                        [
+                          "cond",
+                          [
+                            [
+                              "=",
+                              "pr",
+                              null
+                            ],
+                            [
+                              "quote",
+                              "legacy-queue"
+                            ]
+                          ],
+                          [
+                            "else",
+                            [
+                              "object/get",
+                              "pr",
+                              [
+                                "quote",
+                                "originRef"
+                              ],
+                              [
+                                "quote",
+                                "—"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "oby",
+                        [
+                          "cond",
+                          [
+                            [
+                              "=",
+                              "pr",
+                              null
+                            ],
+                            [
+                              "quote",
+                              "system"
+                            ]
+                          ],
+                          [
+                            "else",
+                            [
+                              "object/get",
+                              "pr",
+                              [
+                                "quote",
+                                "enqueuedBy"
+                              ],
+                              [
+                                "quote",
+                                "system"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "ogid",
+                        [
+                          "cond",
+                          [
+                            [
+                              "=",
+                              "pr",
+                              null
+                            ],
+                            [
+                              "quote",
+                              "aligned-autonomy-100"
+                            ]
+                          ],
+                          [
+                            "else",
+                            [
+                              "object/get",
+                              "pr",
+                              [
+                                "quote",
+                                "goalId"
+                              ],
+                              [
+                                "quote",
+                                "—"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "orat",
+                        [
+                          "cond",
+                          [
+                            [
+                              "=",
+                              "pr",
+                              null
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ],
+                          [
+                            "else",
+                            [
+                              "object/get",
+                              "pr",
+                              [
+                                "quote",
+                                "rationale"
+                              ],
+                              [
+                                "quote",
+                                ""
+                              ]
+                            ]
+                          ]
                         ]
                       ],
                       {
@@ -10896,6 +15651,11 @@
                             ]
                           ]
                         ],
+                        "goal": [
+                          "short_text",
+                          "ogid",
+                          24
+                        ],
                         "id": "tid",
                         "lane": [
                           "ui/badge",
@@ -10926,12 +15686,75 @@
                             ]
                           ]
                         ],
-                        "mag": [
-                          "object/get",
-                          "t",
+                        "origin": [
+                          "ui/badge",
+                          {
+                            "id": [
+                              "string/concat",
+                              [
+                                "quote",
+                                "q-orig-"
+                              ],
+                              "tid"
+                            ],
+                            "tone": [
+                              "origin_badge_tone",
+                              "okind"
+                            ]
+                          },
+                          "okind"
+                        ],
+                        "originFrom": [
+                          "string/concat",
+                          [
+                            "short_text",
+                            "oref",
+                            24
+                          ],
                           [
                             "quote",
-                            "magnitude"
+                            " · by "
+                          ],
+                          [
+                            "short_text",
+                            "oby",
+                            18
+                          ]
+                        ],
+                        "owner": [
+                          "cond",
+                          [
+                            [
+                              "not",
+                              [
+                                "=",
+                                "agent",
+                                null
+                              ]
+                            ],
+                            [
+                              "string/concat",
+                              "agent",
+                              [
+                                "quote",
+                                " (e"
+                              ],
+                              [
+                                "number/toString",
+                                "epoch"
+                              ],
+                              [
+                                "quote",
+                                ")"
+                              ]
+                            ]
+                          ],
+                          [
+                            "else",
+                            [
+                              "quote",
+                              "—"
+                            ]
                           ]
                         ],
                         "qaGate": [
@@ -11024,42 +15847,6 @@
                             ]
                           ]
                         ],
-                        "owner": [
-                          "cond",
-                          [
-                            [
-                              "not",
-                              [
-                                "=",
-                                "agent",
-                                null
-                              ]
-                            ],
-                            [
-                              "string/concat",
-                              "agent",
-                              [
-                                "quote",
-                                " (e"
-                              ],
-                              [
-                                "number/toString",
-                                "epoch"
-                              ],
-                              [
-                                "quote",
-                                ")"
-                              ]
-                            ]
-                          ],
-                          [
-                            "else",
-                            [
-                              "quote",
-                              "—"
-                            ]
-                          ]
-                        ],
                         "status": [
                           "ui/badge",
                           {
@@ -11090,22 +15877,63 @@
                           ]
                         ],
                         "title": [
-                          "short_text",
+                          "cond",
                           [
-                            "object/get",
-                            "t",
                             [
-                              "quote",
-                              "title"
+                              "number/greaterThan",
+                              [
+                                "string/length",
+                                "orat"
+                              ],
+                              0
+                            ],
+                            [
+                              "string/concat",
+                              [
+                                "short_text",
+                                [
+                                  "object/get",
+                                  "t",
+                                  [
+                                    "quote",
+                                    "title"
+                                  ]
+                                ],
+                                68
+                              ],
+                              [
+                                "quote",
+                                " — "
+                              ],
+                              [
+                                "short_text",
+                                "orat",
+                                48
+                              ]
                             ]
                           ],
-                          90
+                          [
+                            "else",
+                            [
+                              "short_text",
+                              [
+                                "object/get",
+                                "t",
+                                [
+                                  "quote",
+                                  "title"
+                                ]
+                              ],
+                              90
+                            ]
+                          ]
                         ]
                       }
                     ]
                   ]
                 ]
-              }
+              },
+              10
             ]
           ],
           [
@@ -11132,7 +15960,11 @@
                   ]
                 },
                 [
-                  "ui/table",
+                  "paginate_table",
+                  [
+                    "quote",
+                    "ops-locks-table"
+                  ],
                   {
                     "columns": [
                       "array/make",
@@ -11186,7 +16018,8 @@
                       "pathPrefix"
                     ],
                     "rows": "locks"
-                  }
+                  },
+                  10
                 ]
               ]
             ],
@@ -11244,7 +16077,11 @@
                   0
                 ],
                 [
-                  "ui/table",
+                  "paginate_table",
+                  [
+                    "quote",
+                    "ops-child-approvals-table"
+                  ],
                   {
                     "columns": [
                       "array/make",
@@ -11309,12 +16146,7 @@
                     ],
                     "rows": [
                       "array/map",
-                      [
-                        "array/slice",
-                        "pending_approvals",
-                        0,
-                        12
-                      ],
+                      "pending_approvals",
                       [
                         "lambda",
                         [
@@ -11478,7 +16310,8 @@
                         ]
                       ]
                     ]
-                  }
+                  },
+                  10
                 ]
               ],
               [
@@ -11514,7 +16347,11 @@
                   0
                 ],
                 [
-                  "ui/table",
+                  "paginate_table",
+                  [
+                    "quote",
+                    "ops-child-decisions-table"
+                  ],
                   {
                     "columns": [
                       "array/make",
@@ -11569,12 +16406,7 @@
                     ],
                     "rows": [
                       "array/map",
-                      [
-                        "array/slice",
-                        "approval_decisions",
-                        0,
-                        8
-                      ],
+                      "approval_decisions",
                       [
                         "lambda",
                         [
@@ -11674,7 +16506,8 @@
                         ]
                       ]
                     ]
-                  }
+                  },
+                  10
                 ]
               ],
               [
@@ -11732,7 +16565,11 @@
                   0
                 ],
                 [
-                  "ui/table",
+                  "paginate_table",
+                  [
+                    "quote",
+                    "ops-stalled-table"
+                  ],
                   {
                     "columns": [
                       "array/make",
@@ -11857,7 +16694,8 @@
                         }
                       ]
                     ]
-                  }
+                  },
+                  10
                 ]
               ],
               [
@@ -12027,7 +16865,11 @@
                   0
                 ],
                 [
-                  "ui/table",
+                  "paginate_table",
+                  [
+                    "quote",
+                    "ops-board-table"
+                  ],
                   {
                     "columns": [
                       "array/make",
@@ -12082,12 +16924,7 @@
                     ],
                     "rows": [
                       "array/map",
-                      [
-                        "array/slice",
-                        "board_posts",
-                        0,
-                        12
-                      ],
+                      "board_posts",
                       [
                         "lambda",
                         [
@@ -12219,7 +17056,8 @@
                         ]
                       ]
                     ]
-                  }
+                  },
+                  10
                 ]
               ],
               [
@@ -12286,7 +17124,11 @@
                   ]
                 },
                 [
-                  "ui/table",
+                  "paginate_table",
+                  [
+                    "quote",
+                    "ops-briefs-table"
+                  ],
                   {
                     "columns": [
                       "array/make",
@@ -12351,12 +17193,7 @@
                     ],
                     "rows": [
                       "array/map",
-                      [
-                        "array/slice",
-                        "briefs",
-                        0,
-                        12
-                      ],
+                      "briefs",
                       [
                         "lambda",
                         [
@@ -12530,7 +17367,8 @@
                         ]
                       ]
                     ]
-                  }
+                  },
+                  10
                 ]
               ]
             ],
@@ -13026,7 +17864,11 @@
                   ]
                 },
                 [
-                  "ui/table",
+                  "paginate_table",
+                  [
+                    "quote",
+                    "ops-active-workers-table"
+                  ],
                   {
                     "columns": [
                       "array/make",
@@ -13333,7 +18175,8 @@
                         ]
                       ]
                     ]
-                  }
+                  },
+                  10
                 ]
               ]
             ],
@@ -14503,7 +19346,11 @@
                           0
                         ],
                         [
-                          "ui/table",
+                          "paginate_table",
+                          [
+                            "quote",
+                            "ops-fleet-slots-table"
+                          ],
                           {
                             "columns": [
                               "array/make",
@@ -14620,7 +19467,8 @@
                                 }
                               ]
                             ]
-                          }
+                          },
+                          10
                         ]
                       ],
                       [
@@ -14770,7 +19618,11 @@
                   ]
                 },
                 [
-                  "ui/table",
+                  "paginate_table",
+                  [
+                    "quote",
+                    "ops-worker-leases-table"
+                  ],
                   {
                     "columns": [
                       "array/make",
@@ -14975,7 +19827,8 @@
                         ]
                       ]
                     ]
-                  }
+                  },
+                  10
                 ]
               ]
             ],
@@ -15417,7 +20270,11 @@
                     ]
                   },
                   [
-                    "ui/table",
+                    "paginate_table",
+                    [
+                      "quote",
+                      "ops-runs-table"
+                    ],
                     {
                       "columns": [
                         "array/make",
@@ -15688,7 +20545,8 @@
                           ]
                         ]
                       ]
-                    }
+                    },
+                    10
                   ],
                   [
                     "cond",
@@ -16210,7 +21068,11 @@
                   ]
                 },
                 [
-                  "ui/table",
+                  "paginate_table",
+                  [
+                    "quote",
+                    "ops-friction-table"
+                  ],
                   {
                     "columns": [
                       "array/make",
@@ -16253,19 +21115,23 @@
                       "quote",
                       "id"
                     ],
-                    "rows": [
-                      "array/slice",
-                      "frics",
-                      0,
-                      15
-                    ]
-                  }
+                    "rows": "frics"
+                  },
+                  10
                 ]
               ]
             ],
             [
               "else",
               null
+            ]
+          ],
+          [
+            "build_agent_activity_section",
+            "snap",
+            [
+              "quote",
+              "wk-"
             ]
           ]
         ]
@@ -17300,7 +22166,11 @@
                   0
                 ],
                 [
-                  "ui/table",
+                  "paginate_table",
+                  [
+                    "quote",
+                    "ops-inbox-table"
+                  ],
                   {
                     "columns": [
                       "array/make",
@@ -17733,7 +22603,8 @@
                         ]
                       ]
                     ]
-                  }
+                  },
+                  10
                 ]
               ],
               [
@@ -18295,7 +23166,11 @@
                     ]
                   },
                   [
-                    "ui/table",
+                    "paginate_table",
+                    [
+                      "quote",
+                      "ops-research-runs-table"
+                    ],
                     {
                       "columns": [
                         "array/make",
@@ -18633,7 +23508,8 @@
                           ]
                         ]
                       ]
-                    }
+                    },
+                    10
                   ],
                   [
                     "cond",
@@ -18707,7 +23583,11 @@
                   ]
                 },
                 [
-                  "ui/table",
+                  "paginate_table",
+                  [
+                    "quote",
+                    "ops-scout-leads-table"
+                  ],
                   {
                     "columns": [
                       "array/make",
@@ -18772,12 +23652,7 @@
                     ],
                     "rows": [
                       "array/map",
-                      [
-                        "array/slice",
-                        "leads",
-                        0,
-                        15
-                      ],
+                      "leads",
                       [
                         "lambda",
                         [
@@ -18939,7 +23814,8 @@
                         ]
                       ]
                     ]
-                  }
+                  },
+                  10
                 ]
               ]
             ],
@@ -19009,7 +23885,11 @@
               ]
             },
             [
-              "ui/table",
+              "paginate_table",
+              [
+                "quote",
+                "ops-frontier-table"
+              ],
               {
                 "columns": "matrix_cols",
                 "id": [
@@ -19021,7 +23901,8 @@
                   "id"
                 ],
                 "rows": "matrix_rows"
-              }
+              },
+              10
             ]
           ],
           [
@@ -19059,12 +23940,7 @@
                       "number/toString",
                       [
                         "array/length",
-                        [
-                          "array/slice",
-                          "filtered_roadmap",
-                          0,
-                          50
-                        ]
+                        "filtered_roadmap"
                       ]
                     ],
                     [
@@ -19245,7 +24121,11 @@
               [
                 "else",
                 [
-                  "ui/table",
+                  "paginate_table",
+                  [
+                    "quote",
+                    "ops-roadmap-table"
+                  ],
                   {
                     "columns": [
                       "array/make",
@@ -19310,12 +24190,7 @@
                     ],
                     "rows": [
                       "array/map",
-                      [
-                        "array/slice",
-                        "filtered_roadmap",
-                        0,
-                        50
-                      ],
+                      "filtered_roadmap",
                       [
                         "lambda",
                         [
@@ -19561,7 +24436,8 @@
                         ]
                       ]
                     ]
-                  }
+                  },
+                  10
                 ]
               ]
             ]
@@ -20784,7 +25660,11 @@
               [
                 "else",
                 [
-                  "ui/table",
+                  "paginate_table",
+                  [
+                    "quote",
+                    "ops-mq-table"
+                  ],
                   {
                     "columns": [
                       "array/make",
@@ -21704,7 +26584,8 @@
                         ]
                       ]
                     ]
-                  }
+                  },
+                  10
                 ]
               ]
             ]
@@ -21782,7 +26663,11 @@
                   [
                     "else",
                     [
-                      "ui/table",
+                      "paginate_table",
+                      [
+                        "quote",
+                        "ops-res-br-table"
+                      ],
                       {
                         "columns": [
                           "array/make",
@@ -22153,7 +27038,8 @@
                             ]
                           ]
                         ]
-                      }
+                      },
+                      10
                     ]
                   ]
                 ]
@@ -22202,7 +27088,11 @@
                   ]
                 },
                 [
-                  "ui/table",
+                  "paginate_table",
+                  [
+                    "quote",
+                    "ops-work-br-table"
+                  ],
                   {
                     "columns": [
                       "array/make",
@@ -22522,7 +27412,8 @@
                         ]
                       ]
                     ]
-                  }
+                  },
+                  10
                 ]
               ]
             ],
@@ -22584,7 +27475,11 @@
                       0
                     ],
                     [
-                      "ui/table",
+                      "paginate_table",
+                      [
+                        "quote",
+                        "ops-vg-table"
+                      ],
                       {
                         "columns": [
                           "array/make",
@@ -22659,12 +27554,7 @@
                         ],
                         "rows": [
                           "array/map",
-                          [
-                            "array/slice",
-                            "v_gates",
-                            0,
-                            15
-                          ],
+                          "v_gates",
                           [
                             "lambda",
                             [
@@ -22819,7 +27709,8 @@
                             ]
                           ]
                         ]
-                      }
+                      },
+                      10
                     ]
                   ],
                   [
@@ -24307,6 +29198,33 @@
                       "ghost"
                     ]
                   }
+                ],
+                [
+                  "ui/button",
+                  {
+                    "action": {
+                      "preset": [
+                        "quote",
+                        "typed-hole-demo"
+                      ],
+                      "type": [
+                        "quote",
+                        "board-eval-preset"
+                      ]
+                    },
+                    "id": [
+                      "quote",
+                      "ops-bp-holes"
+                    ],
+                    "label": [
+                      "quote",
+                      "Typed-Hole Demo"
+                    ],
+                    "variant": [
+                      "quote",
+                      "ghost"
+                    ]
+                  }
                 ]
               ],
               [
@@ -24382,6 +29300,38 @@
                       "quote",
                       "accent"
                     ]
+                  }
+                ],
+                [
+                  "ui/toggle",
+                  {
+                    "checked": [
+                      "object/get",
+                      "d",
+                      [
+                        "quote",
+                        "boardEvalIncomplete"
+                      ],
+                      false
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-b-eval-incomplete"
+                    ],
+                    "label": [
+                      "quote",
+                      "Live Incomplete Eval (Typed Holes)"
+                    ],
+                    "onChange": {
+                      "field": [
+                        "quote",
+                        "boardEvalIncomplete"
+                      ],
+                      "type": [
+                        "quote",
+                        "update-draft"
+                      ]
+                    }
                   }
                 ]
               ],
@@ -24612,7 +29562,11 @@
                   ]
                 },
                 [
-                  "ui/table",
+                  "paginate_table",
+                  [
+                    "quote",
+                    "ops-board-open-table"
+                  ],
                   {
                     "columns": [
                       "array/make",
@@ -24687,12 +29641,7 @@
                     ],
                     "rows": [
                       "array/map",
-                      [
-                        "array/slice",
-                        "open_items",
-                        0,
-                        20
-                      ],
+                      "open_items",
                       [
                         "lambda",
                         [
@@ -24835,7 +29784,8 @@
                         ]
                       ]
                     ]
-                  }
+                  },
+                  10
                 ]
               ]
             ],
@@ -24882,7 +29832,11 @@
                   ]
                 },
                 [
-                  "ui/table",
+                  "paginate_table",
+                  [
+                    "quote",
+                    "ops-board-claims-table"
+                  ],
                   {
                     "columns": [
                       "array/make",
@@ -24937,12 +29891,7 @@
                     ],
                     "rows": [
                       "array/map",
-                      [
-                        "array/slice",
-                        "claims",
-                        0,
-                        20
-                      ],
+                      "claims",
                       [
                         "lambda",
                         [
@@ -25105,7 +30054,8 @@
                         ]
                       ]
                     ]
-                  }
+                  },
+                  10
                 ]
               ]
             ],
@@ -25197,7 +30147,11 @@
               [
                 "else",
                 [
-                  "ui/table",
+                  "paginate_table",
+                  [
+                    "quote",
+                    "ops-board-feed-table"
+                  ],
                   {
                     "columns": [
                       "array/make",
@@ -25272,12 +30226,7 @@
                     ],
                     "rows": [
                       "array/map",
-                      [
-                        "array/slice",
-                        "visible_msgs",
-                        0,
-                        30
-                      ],
+                      "visible_msgs",
                       [
                         "lambda",
                         [
@@ -25622,7 +30571,8 @@
                         ]
                       ]
                     ]
-                  }
+                  },
+                  10
                 ]
               ]
             ]
@@ -25665,7 +30615,11 @@
                   ]
                 },
                 [
-                  "ui/table",
+                  "paginate_table",
+                  [
+                    "quote",
+                    "ops-board-presence-table"
+                  ],
                   {
                     "columns": [
                       "array/make",
@@ -25729,7 +30683,8 @@
                       "agentId"
                     ],
                     "rows": "presence"
-                  }
+                  },
+                  10
                 ]
               ]
             ],
@@ -26611,7 +31566,11 @@
               [
                 "else",
                 [
-                  "ui/table",
+                  "paginate_table",
+                  [
+                    "quote",
+                    "ops-proofs-table"
+                  ],
                   {
                     "className": [
                       "quote",
@@ -26807,7 +31766,8 @@
                         ]
                       ]
                     ]
-                  }
+                  },
+                  10
                 ]
               ]
             ]
@@ -28241,6 +33201,208 @@
             ],
             [
               "define",
+              "ad",
+              [
+                "object/get",
+                "ops/snapshot",
+                [
+                  "quote",
+                  "autonomyData"
+                ],
+                null
+              ]
+            ],
+            [
+              "define",
+              "media_map",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "ad",
+                    null
+                  ],
+                  null
+                ],
+                [
+                  "else",
+                  [
+                    "object/get",
+                    "ad",
+                    [
+                      "quote",
+                      "qaMediaByTask"
+                    ],
+                    null
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "qmedia",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "media_map",
+                    null
+                  ],
+                  null
+                ],
+                [
+                  "else",
+                  [
+                    "object/get",
+                    "media_map",
+                    "qid",
+                    null
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "qvideo",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "qmedia",
+                    null
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "object/get",
+                    "qmedia",
+                    [
+                      "quote",
+                      "videoUrl"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "qposter",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "qmedia",
+                    null
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "object/get",
+                    "qmedia",
+                    [
+                      "quote",
+                      "posterUrl"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "qmpass",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "qmedia",
+                    null
+                  ],
+                  true
+                ],
+                [
+                  "else",
+                  [
+                    "object/get",
+                    "qmedia",
+                    [
+                      "quote",
+                      "passed"
+                    ],
+                    true
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "qmsum",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "qmedia",
+                    null
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "object/get",
+                    "qmedia",
+                    [
+                      "quote",
+                      "summary"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "has_video",
+              [
+                "number/greaterThan",
+                [
+                  "string/length",
+                  "qvideo"
+                ],
+                0
+              ]
+            ],
+            [
+              "define",
               "has_blog",
               [
                 "and",
@@ -28394,6 +33556,142 @@
                   ]
                 ],
                 [
+                  "cond",
+                  [
+                    "has_video",
+                    [
+                      "ui/stack",
+                      {
+                        "gap": [
+                          "quote",
+                          "xs"
+                        ],
+                        "id": [
+                          "quote",
+                          "ops-qa-media-wrap"
+                        ]
+                      },
+                      [
+                        "ui/row",
+                        {
+                          "gap": [
+                            "quote",
+                            "sm"
+                          ],
+                          "id": [
+                            "quote",
+                            "ops-qa-media-hdr"
+                          ]
+                        },
+                        [
+                          "ui/badge",
+                          {
+                            "id": [
+                              "quote",
+                              "ops-qa-media-badge"
+                            ],
+                            "tone": [
+                              "cond",
+                              [
+                                "qmpass",
+                                [
+                                  "quote",
+                                  "ok"
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  "quote",
+                                  "warn"
+                                ]
+                              ]
+                            ]
+                          },
+                          [
+                            "cond",
+                            [
+                              "qmpass",
+                              [
+                                "quote",
+                                "Automated QA Video: PASS"
+                              ]
+                            ],
+                            [
+                              "else",
+                              [
+                                "quote",
+                                "Automated QA Video: FAILURE CAUGHT"
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "ui/text",
+                          {
+                            "id": [
+                              "quote",
+                              "ops-qa-media-summary"
+                            ],
+                            "tone": [
+                              "quote",
+                              "muted"
+                            ]
+                          },
+                          "qmsum"
+                        ]
+                      ],
+                      [
+                        "ui/media",
+                        {
+                          "caption": [
+                            "string/concat",
+                            [
+                              "quote",
+                              "Recorded Playwright QA walkthrough for "
+                            ],
+                            "qid"
+                          ],
+                          "id": [
+                            "quote",
+                            "ops-qa-video-player"
+                          ],
+                          "mediaKind": [
+                            "quote",
+                            "video"
+                          ],
+                          "poster": "qposter",
+                          "src": "qvideo"
+                        }
+                      ]
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "ui/alert",
+                      {
+                        "id": [
+                          "quote",
+                          "ops-qa-no-video-alert"
+                        ],
+                        "title": [
+                          "quote",
+                          "QA Video Walkthrough Not Yet Recorded"
+                        ],
+                        "tone": [
+                          "quote",
+                          "warn"
+                        ]
+                      },
+                      [
+                        "quote",
+                        "Click 'Capture QA Video' below to run automated headless Playwright verification and embed the video walkthrough directly here."
+                      ]
+                    ]
+                  ]
+                ],
+                [
                   "ui/row",
                   {
                     "gap": [
@@ -28405,6 +33703,45 @@
                       "ops-qa-inspector-links"
                     ]
                   },
+                  [
+                    "ui/button",
+                    {
+                      "action": {
+                        "commitSha": "qsha",
+                        "surface": "qsurf",
+                        "taskId": "qid",
+                        "type": [
+                          "quote",
+                          "capture-qa-video"
+                        ]
+                      },
+                      "id": [
+                        "quote",
+                        "ops-qa-insp-capture-video"
+                      ],
+                      "label": [
+                        "cond",
+                        [
+                          "has_video",
+                          [
+                            "quote",
+                            "Re-record QA Video"
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "quote",
+                            "Capture QA Video"
+                          ]
+                        ]
+                      ],
+                      "variant": [
+                        "quote",
+                        "secondary"
+                      ]
+                    }
+                  ],
                   [
                     "cond",
                     [

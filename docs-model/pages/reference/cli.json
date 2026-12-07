@@ -166,6 +166,13 @@
                         "Load `--database` without ever writing changes back to disk, even if the program asserts or retracts facts or rules."
                       ],
                       "entry": "--read-only"
+                    },
+                    {
+                      "cells": [
+                        "`--incomplete`",
+                        "Evaluate an incomplete Lion program containing typed holes (`func/hole`, `\"?\"`, or invalid subexpressions) via `@lionlang/core/evaluation/incomplete` (`runIncomplete`), returning partial values, captured lexical scope bindings, expected types, completion percentage, and fail-closed proof status."
+                      ],
+                      "entry": "--incomplete"
                     }
                   ],
                   "inline": true
@@ -1143,8 +1150,8 @@
                     },
                     {
                       "cells": [
-                        "`lion holes <file>`",
-                        "Lists all unfilled typed (`func/hole`), pending-refactor (`pending_N`), and merge-conflict (`conflict_N`) holes with JSON pointers."
+                        "`lion holes <file> [--live] [--fill <pointer> <json>]`",
+                        "Lists all unfilled typed (`func/hole`), pending-refactor (`pending_N`), and merge-conflict (`conflict_N`) holes with JSON pointers. Pass `--live` to run `@lionlang/core/evaluation/incomplete` (`runIncomplete`) and inspect partial values + captured lexical bindings; pass `--fill <pointer> <json>` to atomically fill a hole."
                       ],
                       "entry": "lion holes"
                     },
@@ -1213,8 +1220,8 @@
                     },
                     {
                       "cells": [
-                        "`lion anchor [check] [--root <dir>] [--model <file>] [--evidence <file>] [--reflexion] [--strict-secrets] [--deny-dir <dir>]`",
-                        "Verifies verbatim byte-for-byte code-snippet anchors symlink-safely with exact-case and anti-self-reference (`.lion/`) checks plus credential-secret linting. Pass `--reflexion` for two-sided static import Reflexion checking against modeled edges (automatically matching workspace package granularity for monorepo models or file-level granularity for module models, reporting `convergent`, `divergent`, and `absent` edges)."
+                        "`lion anchor [check] [--root <dir>] [--model <file>] [--evidence <file>] [--no-reflexion] [--strict-secrets] [--deny-dir <dir>]`",
+                        "Verifies verbatim byte-for-byte code-snippet anchors symlink-safely with exact-case and anti-self-reference (`.lion/`) checks plus credential-secret linting. Two-sided static import Reflexion checking against modeled edges is **ON by default** (pass `--no-reflexion` to disable), automatically matching workspace package or file granularity and reporting `convergent`, `divergent`, and `absent` edges."
                       ],
                       "entry": "lion anchor"
                     },
@@ -1276,8 +1283,8 @@
                     },
                     {
                       "cells": [
-                        "`lion contract-diff <baseline> <proposed> [--strategy BACKWARD|FORWARD|FULL|NONE] [--markdown] [--fail-on-breaking] [--root <dir>]`",
-                        "Compares two AsyncAPI 3.0, OpenAPI 3.1, Apache Avro 1.12, or JSON Schema contracts (JSON or YAML, with symlink-safe root-contained local `$ref` resolution) via `@lionlang/core` `schema/includes?` after reader-default relaxation, classifying `schema_breaking_change`, `message_removed`, `producer_removed`, and `consumer_removed` blast radius and failing CI when `--fail-on-breaking` detects breaking changes. Also supports `--scope-domain <domain>` on `lion mcp` and `lion serve` for native `db/filter` subgraph isolation and offline `ui://lion/arch/<scope>` MCP App views."
+                        "`lion contract-diff <baseline> <proposed> [--strategy BACKWARD|FORWARD|FULL|NONE] [--markdown] [--no-fail-on-breaking] [--root <dir>]`",
+                        "Compares two AsyncAPI 3.0, OpenAPI 3.1, Apache Avro 1.12, or JSON Schema contracts (JSON or YAML, with symlink-safe root-contained local `$ref` resolution) via `@lionlang/core` `schema/includes?` after reader-default relaxation, classifying `schema_breaking_change`, `message_removed`, `producer_removed`, and `consumer_removed` blast radius and failing CI by default on breaking changes (pass `--no-fail-on-breaking` to inspect without failing). Also supports `--scope-domain <domain>` on `lion mcp` and `lion serve` for native `db/filter` subgraph isolation and offline `ui://lion/arch/<scope>` MCP App views."
                       ],
                       "entry": "lion contract-diff"
                     },

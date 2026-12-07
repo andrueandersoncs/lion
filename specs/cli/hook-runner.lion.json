@@ -43,6 +43,7 @@
       "from": "./agent-coord-sqlite.ts",
       "fromSpec": "specs/cli/agent-coord-sqlite.lion.json",
       "names": [
+        "appendCoordAgentEvent",
         "checkAndAcquireCoordLock",
         "formatCoordPeerBriefing",
         "listUnreadCoordFeedMessages",
@@ -7401,6 +7402,60 @@
           }
         ]
       ]
+    },
+    {
+      "name": "runCoordEventLogContributor",
+      "export": false,
+      "params": [
+        [
+          "ctx",
+          "HookRunContext"
+        ]
+      ],
+      "returns": "HookContribution | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "repoCtx", ["resolveFastCoordRepoContext", [".", "ctx", "cwd"], false]],
+        ["if", ["=", "repoCtx", ["undefined"]], ["return", ["undefined"]]],
+        ["define", "agentId", ["coordAgentIdForHook", [".", "ctx", "host"], [".", "ctx", "sessionId"]]],
+        ["define", "toolName", ["extractToolName", [".", "ctx", "payload"]]],
+        ["define", "rawTarget", ["extractTargetFilePath", [".", "ctx", "payload"]]],
+        ["define", "relPath", ["normalizeRepoRelativePath", [".", "repoCtx", "repoRoot"], "rawTarget"]],
+        ["define", "pathOrTool", ["cond", [["number/greaterThan", [".", "relPath", "length"], 0], ["template", "toolName", ["quote", ":"], "relPath"]], ["else", "toolName"]]],
+        ["define", "intent", ["extractUserIntent", [".", "ctx", "payload"]]],
+        ["define", "detail", ["cond", [["number/greaterThan", [".", "intent", "length"], 0], [".call", "intent", "slice", 0, 220]], ["else", ["template", [".", "ctx", "event"], ["quote", " "], "pathOrTool"]]]],
+        ["define", "storePath", [".", "repoCtx", "storePath"]],
+        ["define", "branch", [".", "repoCtx", "branch"]],
+        ["define", "host", [".", "ctx", "host"]],
+        ["define", "eventKind", [".", "ctx", "event"]],
+        [
+          "return",
+          {
+            "alwaysCommit": [
+              "lambda",
+              [],
+              [
+                "try",
+                [
+                  "appendCoordAgentEvent",
+                  "storePath",
+                  {
+                    "agentId": "agentId",
+                    "branch": "branch",
+                    "detail": "detail",
+                    "eventKind": "eventKind",
+                    "host": "host",
+                    "pathOrTool": "pathOrTool"
+                  }
+                ],
+                "err",
+                ["begin"]
+              ]
+            ]
+          }
+        ]
+      ]
     }
   ],
   "constants": [
@@ -7529,6 +7584,42 @@
           ],
           "priority": 40,
           "run": "runPostToolReadTraceContributor"
+        },
+        {
+          "enforces": false,
+          "events": [
+            "array/make",
+            [
+              "quote",
+              "SessionStart"
+            ],
+            [
+              "quote",
+              "PreInvocation"
+            ],
+            [
+              "quote",
+              "PreToolUse"
+            ],
+            [
+              "quote",
+              "PostToolUse"
+            ],
+            [
+              "quote",
+              "Stop"
+            ],
+            [
+              "quote",
+              "SubagentStop"
+            ]
+          ],
+          "id": [
+            "quote",
+            "lion-coord-event-log"
+          ],
+          "priority": 45,
+          "run": "runCoordEventLogContributor"
         },
         {
           "enforces": false,

@@ -258,8 +258,8 @@ const errorMessage = (error: unknown) => {
 
 const initialLivePreference = () =>
   typeof localStorage === "undefined"
-    ? false
-    : localStorage.getItem("lion-editor-live") === "true";
+    ? true
+    : localStorage.getItem("lion-editor-live") !== "false";
 
 /**
  * Framework-agnostic observable editor controller managing CanonicalDocument,
@@ -285,7 +285,7 @@ export function createEditorController(
   let selectionHistory: readonly string[] = ["$"];
   let selectionIndex = 0;
   let evaluation: EvaluationState = INITIAL_EVALUATION;
-  let holePreview = false;
+  let holePreview = true;
   let live = initialLivePreference();
   let fileIdentity: FileIdentity = {
     direct: false,

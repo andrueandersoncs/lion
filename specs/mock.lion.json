@@ -7,7 +7,14 @@
     {
       "from": "effect",
       "names": [
-        "Effect"
+        "Effect",
+        "Option"
+      ]
+    },
+    {
+      "from": "@/services/evaluation",
+      "names": [
+        "LionEnvironmentService"
       ]
     },
     {
@@ -397,23 +404,107 @@
         [
           "return",
           [
-            "logicError",
+            "effect/gen",
             [
-              "template",
+              "define",
+              "envOpt",
               [
-                "quote",
-                "Unfilled hole \""
+                "yield*",
+                [
+                  ".call",
+                  "Effect",
+                  "serviceOption",
+                  "LionEnvironmentService"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  ".call",
+                  "Option",
+                  "isSome",
+                  "envOpt"
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "envOpt",
+                        "value"
+                      ],
+                      "holes"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
               ],
-              "label",
               [
-                "quote",
-                "\""
-              ],
-              "expPart",
-              "metaPart",
+                "block",
+                [
+                  "define",
+                  "collector",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "envOpt",
+                      "value"
+                    ],
+                    "holes"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    ".call",
+                    "collector",
+                    "recordRuntimeHole",
+                    "name",
+                    "expected",
+                    "meta",
+                    [
+                      ".",
+                      "envOpt",
+                      "value"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
               [
-                "quote",
-                "."
+                "yield*",
+                [
+                  "logicError",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "Unfilled hole \""
+                    ],
+                    "label",
+                    [
+                      "quote",
+                      "\""
+                    ],
+                    "expPart",
+                    "metaPart",
+                    [
+                      "quote",
+                      "."
+                    ]
+                  ]
+                ]
               ]
             ]
           ]

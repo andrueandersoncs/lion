@@ -339,7 +339,7 @@ export const recordAndCheckOpsSelfEval = async (repoRoot: string, storePath: str
   const existing = await queryRows(h.session, ["query", ["work/task", ["quote", taskId], "?_t", "?_m", "?_s", "?_ts"]]);
   if (existing.length === 0) {
     {
-      await enqueueWorkTask(h.session, { "id": taskId, "magnitude": "M", title });
+      await enqueueWorkTask(h.session, { "id": taskId, "magnitude": "M", "provenance": { "enqueuedBy": "ops-self-eval-conductor", "goalId": "aligned-autonomy-100", "originKind": "self_eval", "originRef": headSha, "rationale": title }, title });
       enqueuedTaskId = taskId;
     }
   }
@@ -612,7 +612,7 @@ export const checkPolicyCeilingHeadroom = async (repoRoot: string, storePath: st
       const hasOpen = openIds.has(tid);
       if (shouldEnqueueCeilingSplitTask(item.usedPctBps, thresholdBps, hasOpen)) {
         const pctStr = ((item.usedPctBps / 100)).toFixed(1);
-        await enqueueWorkTask(h.session, { "createdAtMs": Date.now(), "id": tid, "magnitude": "M", "title": `Proactively split ${item.subject} (${item.actual}/${item.ceiling} lines, ${pctStr}% ceiling) into cohesive helper module` });
+        await enqueueWorkTask(h.session, { "createdAtMs": Date.now(), "id": tid, "magnitude": "M", "provenance": { "enqueuedBy": "ops-ceiling-conductor", "goalId": "zero-agent-friction", "originKind": "policy_ceiling", "originRef": item.subject, "rationale": `Proactive modular split before ceiling breach: ${item.subject} at ${pctStr}%` }, "title": `Proactively split ${item.subject} (${item.actual}/${item.ceiling} lines, ${pctStr}% ceiling) into cohesive helper module` });
         enqueuedTaskId = tid;
         break;
       }
@@ -747,7 +747,7 @@ export const checkAlignmentEvalHealth = async (repoRoot: string, storePath: stri
       const ex = await queryRows(h.session, ["query", ["work/task", ["quote", tid], "?_t", "?_m", "?_s", "?_ts"]]);
       if (ex.length === 0) {
         {
-          await enqueueWorkTask(h.session, { "id": tid, "magnitude": "M", "title": `Investigate and fix Intent Alignment / First-Pass QA regression at ${shortSha} (alignment=${alignmentScorePct ?? -1}%, firstPassQa=${firstPassQaPct ?? -1}%, verdicts=${alignmentVerdicts})` });
+          await enqueueWorkTask(h.session, { "id": tid, "magnitude": "M", "provenance": { "enqueuedBy": "ops-alignment-conductor", "goalId": "intent-alignment-100", "originKind": "alignment_eval", "originRef": shortSha, "rationale": `Intent alignment / First-Pass QA regression at ${shortSha} (alignment=${alignmentScorePct ?? -1}%, firstPassQa=${firstPassQaPct ?? -1}%)` }, "title": `Investigate and fix Intent Alignment / First-Pass QA regression at ${shortSha} (alignment=${alignmentScorePct ?? -1}%, firstPassQa=${firstPassQaPct ?? -1}%, verdicts=${alignmentVerdicts})` });
           enqueuedAlignmentTaskId = tid;
         }
       }

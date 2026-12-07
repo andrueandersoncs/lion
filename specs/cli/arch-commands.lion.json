@@ -476,7 +476,7 @@
               "denyDir": [".call", [".call", "Flag", "String", ["quote", "deny-dir"]], "pipe", [".call", "Flag", "withDefault", ["quote", ".lion"]]],
               "evidence": [".call", [".call", "Flag", "String", ["quote", "evidence"]], "pipe", [".", "Flag", "optional"]],
               "model": [".call", [".call", "Flag", "String", ["quote", "model"]], "pipe", [".", "Flag", "optional"]],
-              "reflexion": [".call", [".call", "Flag", "Boolean", ["quote", "reflexion"]], "pipe", [".call", "Flag", "withDefault", false]],
+              "reflexion": [".call", [".call", "Flag", "Boolean", ["quote", "reflexion"]], "pipe", [".call", "Flag", "withDefault", true]],
               "root": [".call", [".call", "Flag", "String", ["quote", "root"]], "pipe", [".call", "Flag", "withDefault", ["quote", "."]]],
               "strictSecrets": [".call", [".call", "Flag", "Boolean", ["quote", "strict-secrets"]], "pipe", [".call", "Flag", "withDefault", true]]
             },
@@ -664,7 +664,7 @@
               "staticGraph": [".call", [".call", "Flag", "Boolean", ["quote", "static-graph"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Emit a compact offline single-file graph/diff viewer without bundling the full runtime"]], [".call", "Flag", "withDefault", false]],
               "theme": [".call", [".call", "Flag", "String", ["quote", "theme"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Color theme preset: dark or light"]], [".call", "Flag", "withDefault", ["quote", "dark"]]],
               "title": [".call", [".call", "Flag", "String", ["quote", "title"]], "pipe", [".call", "Flag", "withDescription", ["quote", "HTML document title for the public artifact"]], [".call", "Flag", "withDefault", ["quote", "Lion Public Artifact"]]],
-              "viewerUrl": [".call", [".call", "Flag", "String", ["quote", "viewer-url"]], "pipe", [".call", "Flag", "withDefault", ["quote", "https://lionlang.org/view.html"]]]
+              "viewerUrl": [".call", [".call", "Flag", "String", ["quote", "viewer-url"]], "pipe", [".call", "Flag", "withDefault", ["quote", "https://lionlang.dev/view.html"]]]
             },
             [
               "lambda",

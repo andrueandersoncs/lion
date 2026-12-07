@@ -5,7 +5,8 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
+import { LionEnvironmentService } from "@/services/evaluation";
 import { logicError, takes } from "@/errors/evaluation";
 import { call } from "@/evaluation/special-forms/function";
 import { isPlainObject, show } from "@/logic/terms";
@@ -41,7 +42,16 @@ export const runHole = (name: unknown, expected?: unknown, meta?: unknown) => {
   const label = (typeof name) === "string" ? name : show(name);
   const expPart = expected === undefined ? "" : ` (expected ${show(expected)})`;
   const metaPart = meta === undefined ? "" : ` ${show(meta)}`;
-  return logicError(`Unfilled hole "${label}"${expPart}${metaPart}.`);
+  return Effect.gen(function* () {
+  const envOpt = yield* Effect.serviceOption(LionEnvironmentService);
+  if (Option.isSome(envOpt) && (envOpt.value.holes !== undefined)) {
+    {
+      const collector = envOpt.value.holes;
+      return collector.recordRuntimeHole(name, expected, meta, envOpt.value);
+    }
+  }
+  return yield* logicError(`Unfilled hole "${label}"${expPart}${metaPart}.`);
+});
 };
 
 /** Synthesizes a test-only in-memory mock from an abstract model and method contracts (`requires`, `update`, `returns`, `ensures`). Refuses instantiation outside `testMode: true`. */

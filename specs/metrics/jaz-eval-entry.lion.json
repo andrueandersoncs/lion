@@ -41,6 +41,10 @@
         ],
         [
           "quote",
+          "no-stage-proposals"
+        ],
+        [
+          "quote",
           "stage-proposals"
         ]
       ]
@@ -587,12 +591,42 @@
               "prop",
               "stageProposals",
               [
-                ".call",
-                "args",
-                "flag",
+                "or",
                 [
-                  "quote",
-                  "stage-proposals"
+                  ".call",
+                  "args",
+                  "flag",
+                  [
+                    "quote",
+                    "stage-proposals"
+                  ]
+                ],
+                [
+                  "and",
+                  [
+                    "not",
+                    "dryRun"
+                  ],
+                  [
+                    "!=",
+                    "provider",
+                    [
+                      "quote",
+                      "dry-run"
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      ".call",
+                      "args",
+                      "flag",
+                      [
+                        "quote",
+                        "no-stage-proposals"
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ],

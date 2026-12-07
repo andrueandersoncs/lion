@@ -41,7 +41,7 @@ describe("Unified @lionlang/agent runner across workers, evals, Mission Control,
       expect(resolveRunnerKind("agy")).toBe("agy");
       expect(resolveRunnerKind("claude")).toBe("agy");
       expect(resolveRunnerKind("cmd")).toBe("cmd");
-      expect(resolveRunnerKind(unknownName)).toBe("agy");
+      expect(resolveRunnerKind(unknownName)).toBe("lion");
 
       expect(isLionAgentRunner("lion-agent")).toBe(true);
       expect(isLionAgentRunner("lion")).toBe(true);

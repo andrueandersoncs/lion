@@ -128,7 +128,31 @@ export interface CoordPresenceViewItem {
   readonly updatedAtMs: number;
 }
 
-const COORD_SQLITE_SCHEMA: string = "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 2000; CREATE TABLE IF NOT EXISTS lion_agent_sessions (agent_id TEXT PRIMARY KEY, host TEXT NOT NULL, worktree TEXT NOT NULL, branch TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', intent TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'active', pid INTEGER NOT NULL DEFAULT 0, started_at_ms INTEGER NOT NULL, heartbeat_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, last_brief_hash TEXT NOT NULL DEFAULT ''); CREATE TABLE IF NOT EXISTS lion_agent_locks (path TEXT NOT NULL, agent_id TEXT NOT NULL, mode TEXT NOT NULL DEFAULT 'write', task_id TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', acquired_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, PRIMARY KEY (path, agent_id)); CREATE TABLE IF NOT EXISTS lion_board_feed (msg_id TEXT PRIMARY KEY, channel TEXT NOT NULL, author TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL, mentions_csv TEXT NOT NULL DEFAULT '', task_id TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', resolved INTEGER NOT NULL DEFAULT 0, created_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_board_feed_acks (msg_id TEXT NOT NULL, agent_id TEXT NOT NULL, ack_at_ms INTEGER NOT NULL, PRIMARY KEY (msg_id, agent_id));";
+export interface CoordAgentEventRecord {
+  readonly agentId: string;
+  readonly branch: string;
+  readonly detail: string;
+  readonly eventId: string;
+  readonly eventKind: string;
+  readonly host: string;
+  readonly pathOrTool: string;
+  readonly recordedAtMs: number;
+  readonly taskId: string;
+}
+
+export interface CoordAgentEventInput {
+  readonly agentId: string;
+  readonly branch?: string | undefined;
+  readonly detail?: string | undefined;
+  readonly eventId?: string | undefined;
+  readonly eventKind: string;
+  readonly host: string;
+  readonly pathOrTool?: string | undefined;
+  readonly recordedAtMs?: number | undefined;
+  readonly taskId?: string | undefined;
+}
+
+const COORD_SQLITE_SCHEMA: string = "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 2000; CREATE TABLE IF NOT EXISTS lion_agent_sessions (agent_id TEXT PRIMARY KEY, host TEXT NOT NULL, worktree TEXT NOT NULL, branch TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', intent TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'active', pid INTEGER NOT NULL DEFAULT 0, started_at_ms INTEGER NOT NULL, heartbeat_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, last_brief_hash TEXT NOT NULL DEFAULT ''); CREATE TABLE IF NOT EXISTS lion_agent_locks (path TEXT NOT NULL, agent_id TEXT NOT NULL, mode TEXT NOT NULL DEFAULT 'write', task_id TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', acquired_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, PRIMARY KEY (path, agent_id)); CREATE TABLE IF NOT EXISTS lion_board_feed (msg_id TEXT PRIMARY KEY, channel TEXT NOT NULL, author TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL, mentions_csv TEXT NOT NULL DEFAULT '', task_id TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', resolved INTEGER NOT NULL DEFAULT 0, created_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_board_feed_acks (msg_id TEXT NOT NULL, agent_id TEXT NOT NULL, ack_at_ms INTEGER NOT NULL, PRIMARY KEY (msg_id, agent_id)); CREATE TABLE IF NOT EXISTS lion_agent_events (event_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, host TEXT NOT NULL, event_kind TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', path_or_tool TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', recorded_at_ms INTEGER NOT NULL);";
 
 /** Normalizes a file path relative to repoRoot with forward slashes, returning empty string if empty or outside repoRoot. */
 export const normalizeRepoRelativePath = (repoRoot: string, rawPath: string): string => {
@@ -491,4 +515,32 @@ export const mergeCoordSessionsIntoPresence = (basePresence: readonly CoordPrese
   const presence = (Array.from(byAgent.values())).sort(((a, b) => b.updatedAtMs - a.updatedAtMs));
   const activeAgents = (presence.filter(((p) => p.status !== "offline"))).length;
   return { activeAgents, presence };
+};
+
+/** Appends a live agent activity event into lion_agent_events (auto-pruned to the latest 1000 rows for bounded <2ms hook/worker telemetry). */
+export const appendCoordAgentEvent = (storePath: string, input: CoordAgentEventInput): void => {
+  const now = input.recordedAtMs ?? Date.now();
+  const evId = input.eventId ?? `ev-${now}-${((Math.random()).toString(36)).slice(2, 8)}`;
+  const db = openCoordSqlite(storePath);
+  try {
+    (db.prepare("INSERT OR REPLACE INTO lion_agent_events (event_id, agent_id, host, event_kind, task_id, path_or_tool, detail, branch, recorded_at_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")).run(evId, input.agentId, input.host, input.eventKind, ((input.taskId ?? "")).slice(0, 120), ((input.pathOrTool ?? "")).slice(0, 200), ((input.detail ?? "")).slice(0, 320), ((input.branch ?? "")).slice(0, 120), now);
+    (db.prepare("DELETE FROM lion_agent_events WHERE event_id NOT IN (SELECT event_id FROM lion_agent_events ORDER BY recorded_at_ms DESC LIMIT 1000)")).run();
+  } finally {
+    db.close();
+  }
+};
+
+/** Reads recent live agent activity events from lion_agent_events ordered newest-first for Mission Control visibility. */
+export const readCoordAgentEvents = (storePath: string, limit = 250): readonly CoordAgentEventRecord[] => {
+  if ((storePath !== ":memory:") && !(existsSync(storePath))) {
+    return [];
+  }
+  const safeLimit = Math.max(1, Math.min(1000, Math.floor(limit)));
+  const db = openCoordSqlite(storePath);
+  try {
+    const rows = (db.prepare("SELECT event_id, agent_id, host, event_kind, task_id, path_or_tool, detail, branch, recorded_at_ms FROM lion_agent_events ORDER BY recorded_at_ms DESC LIMIT ?")).all(safeLimit) as readonly Record<string, unknown>[];
+    return rows.map(((r) => ({ "agentId": String((r.agent_id ?? "")), "branch": String((r.branch ?? "")), "detail": String((r.detail ?? "")), "eventId": String((r.event_id ?? "")), "eventKind": String((r.event_kind ?? "")), "host": String((r.host ?? "")), "pathOrTool": String((r.path_or_tool ?? "")), "recordedAtMs": Number((r.recorded_at_ms ?? 0)), "taskId": String((r.task_id ?? "")) })));
+  } finally {
+    db.close();
+  }
 };

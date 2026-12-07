@@ -1,0 +1,379 @@
+{
+  "module": "metrics-ops-autonomy-kernel",
+  "target": "packages/metrics/src/ops-autonomy-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified pure arithmetic and state-gate kernel for Mission Control pagination, Aligned Autonomy Index (0..100 or -1 unmeasured), task provenance gating, post-landing depth<=1 closure, and QA fix triggering.",
+  "imports": [],
+  "constants": [
+    {
+      "name": "DEFAULT_OPS_PAGE_SIZE",
+      "export": true,
+      "type": "number",
+      "value": 20
+    },
+    {
+      "name": "MIN_OPS_PAGE_SIZE",
+      "export": true,
+      "type": "number",
+      "value": 5
+    },
+    {
+      "name": "MAX_OPS_PAGE_SIZE",
+      "export": true,
+      "type": "number",
+      "value": 100
+    }
+  ],
+  "functions": [
+    {
+      "name": "clampOpsPageSize",
+      "export": true,
+      "doc": "Clamps a Mission Control table page size into [5, 100], defaulting non-positive inputs to 20.",
+      "params": [["rawSize", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "rawSize", 0], 20],
+        [["number/lessThan", "rawSize", 5], 5],
+        [["number/greaterThan", "rawSize", 100], 100],
+        ["else", "rawSize"]
+      ]
+    },
+    {
+      "name": "computeOpsTotalPages",
+      "export": true,
+      "doc": "Computes total pages (>= 1) for a collection of totalItems with clamped pageSize.",
+      "params": [
+        ["totalItems", "number"],
+        ["rawPageSize", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "size", ["clampOpsPageSize", "rawPageSize"]],
+        [
+          "cond",
+          [["number/lessThanOrEqualTo", "totalItems", 0], 1],
+          ["else", ["number/floor", ["number/divide", ["number/add", ["number/subtract", "totalItems", 1], "size"], "size"]]]
+        ]
+      ]
+    },
+    {
+      "name": "clampOpsPage",
+      "export": true,
+      "doc": "Clamps a 1-based page number into [1, max(1, totalPages)].",
+      "params": [
+        ["rawPage", "number"],
+        ["totalPages", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "maxPage", ["cond", [["number/lessThan", "totalPages", 1], 1], ["else", "totalPages"]]],
+        [
+          "cond",
+          [["number/lessThan", "rawPage", 1], 1],
+          [["number/greaterThan", "rawPage", "maxPage"], "maxPage"],
+          ["else", "rawPage"]
+        ]
+      ]
+    },
+    {
+      "name": "computeOpsPageStart",
+      "export": true,
+      "doc": "Computes 0-based inclusive slice start index for a paginated collection.",
+      "params": [
+        ["rawPage", "number"],
+        ["rawPageSize", "number"],
+        ["totalItems", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "size", ["clampOpsPageSize", "rawPageSize"]],
+        ["define", "totalPages", ["computeOpsTotalPages", "totalItems", "size"]],
+        ["define", "page", ["clampOpsPage", "rawPage", "totalPages"]],
+        ["number/multiply", ["number/subtract", "page", 1], "size"]
+      ]
+    },
+    {
+      "name": "computeOpsPageEnd",
+      "export": true,
+      "doc": "Computes 0-based exclusive slice end index bounded by max(0, totalItems).",
+      "params": [
+        ["rawPage", "number"],
+        ["rawPageSize", "number"],
+        ["totalItems", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "safeTotal", ["cond", [["number/lessThan", "totalItems", 0], 0], ["else", "totalItems"]]],
+        ["define", "size", ["clampOpsPageSize", "rawPageSize"]],
+        ["define", "start", ["computeOpsPageStart", "rawPage", "size", "safeTotal"]],
+        ["define", "cand", ["number/add", "start", "size"]],
+        ["cond", [["number/greaterThan", "cand", "safeTotal"], "safeTotal"], ["else", "cand"]]
+      ]
+    },
+    {
+      "name": "weightedAutonomyTerm",
+      "export": true,
+      "doc": "Clamps a measured percentage score into [0, 100] and scales it by its non-negative autonomy dimension weight.",
+      "params": [
+        ["pct", "number"],
+        ["weight", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "number/multiply",
+        [
+          "cond",
+          [["number/lessThan", "pct", 0], 0],
+          [["number/greaterThan", "pct", 100], 100],
+          ["else", "pct"]
+        ],
+        "weight"
+      ]
+    },
+    {
+      "name": "computeAlignedAutonomyIndexPct",
+      "export": true,
+      "doc": "Computes Lion's honest Aligned Autonomy Index in [0, 100] (35% intent alignment, 30% first-pass QA, 20% autonomy execution rate, 15% zero-prompt post-landing closure), returning -1 whenever any dimension is unmeasured (< 0).",
+      "params": [
+        ["intentAlignmentPct", "number"],
+        ["firstPassQaPct", "number"],
+        ["autonomyRatePct", "number"],
+        ["zeroPromptClosurePct", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            ["number/lessThan", "intentAlignmentPct", 0],
+            ["number/lessThan", "firstPassQaPct", 0],
+            ["number/lessThan", "autonomyRatePct", 0],
+            ["number/lessThan", "zeroPromptClosurePct", 0]
+          ],
+          -1
+        ],
+        [
+          "else",
+          [
+            "number/floor",
+            [
+              "number/divide",
+              [
+                "number/add",
+                ["weightedAutonomyTerm", "intentAlignmentPct", 35],
+                ["weightedAutonomyTerm", "firstPassQaPct", 30],
+                ["weightedAutonomyTerm", "autonomyRatePct", 20],
+                ["weightedAutonomyTerm", "zeroPromptClosurePct", 15]
+              ],
+              100
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isCompleteTaskProvenance",
+      "export": true,
+      "doc": "Returns true iff a work/task provenance record has a valid origin kind, non-empty origin ref, non-empty enqueuedBy actor, and non-empty rationale.",
+      "params": [
+        ["validOriginKind", "boolean"],
+        ["hasOriginRef", "boolean"],
+        ["hasEnqueuedBy", "boolean"],
+        ["hasRationale", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": ["and", "validOriginKind", "hasOriginRef", "hasEnqueuedBy", "hasRationale"]
+    },
+    {
+      "name": "canSpawnPostLandingTask",
+      "export": true,
+      "doc": "Loop-free post-landing closure gate: strictly permits automatic cleanup, wire-up, or QA capture tasks iff the landed parent task is NOT itself a derived post-landing task (depth <= 1) and the deterministic idempotency key does not already exist.",
+      "params": [
+        ["isDerivedParent", "boolean"],
+        ["alreadyExists", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": ["and", ["not", "isDerivedParent"], ["not", "alreadyExists"]]
+    },
+    {
+      "name": "shouldTriggerQaFixTask",
+      "export": true,
+      "doc": "Returns true iff automated Playwright QA failed (!passed) and no fix task already exists for that task+commit.",
+      "params": [
+        ["passed", "boolean"],
+        ["fixAlreadyExists", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": ["and", ["not", "passed"], ["not", "fixAlreadyExists"]]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "clampOpsPageSize stays strictly within [5, 100]",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?s", "value/integer?"]],
+          [
+            "or",
+            ["number/lessThan", ["clampOpsPageSize", "?s"], 5],
+            ["number/greaterThan", ["clampOpsPageSize", "?s"], 100]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampOpsPage stays strictly within [1, max(1, totalPages)]",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?p", "value/integer?"], ["?tp", "value/integer?"]],
+          [
+            "or",
+            ["number/lessThan", ["clampOpsPage", "?p", "?tp"], 1],
+            [
+              "and",
+              ["number/greaterThanOrEqualTo", "?tp", 1],
+              ["number/greaterThan", ["clampOpsPage", "?p", "?tp"], "?tp"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeOpsTotalPages is always at least 1 across all item counts and canonical page sizes",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            [["?n", "value/integer?"]],
+            [
+              "or",
+              ["number/lessThan", ["computeOpsTotalPages", "?n", 5], 1],
+              ["number/lessThan", ["computeOpsTotalPages", "?n", 20], 1],
+              ["number/lessThan", ["computeOpsTotalPages", "?n", 100], 1]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            [["?s", "value/integer?"]],
+            ["not", ["=", ["computeOpsTotalPages", 0, "?s"], 1]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeAlignedAutonomyIndexPct is honest (-1) whenever any component is unmeasured",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?a", "value/integer?"], ["?b", "value/integer?"], ["?c", "value/integer?"], ["?d", "value/integer?"]],
+          [
+            "and",
+            [
+              "or",
+              ["number/lessThan", "?a", 0],
+              ["number/lessThan", "?b", 0],
+              ["number/lessThan", "?c", 0],
+              ["number/lessThan", "?d", 0]
+            ],
+            ["not", ["=", ["computeAlignedAutonomyIndexPct", "?a", "?b", "?c", "?d"], -1]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeAlignedAutonomyIndexPct is strictly bounded in [0, 100] when all components are measured",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?a", "value/integer?"], ["?b", "value/integer?"], ["?c", "value/integer?"], ["?d", "value/integer?"]],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "?a", 0],
+            ["number/greaterThanOrEqualTo", "?b", 0],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/greaterThanOrEqualTo", "?d", 0],
+            [
+              "or",
+              ["number/lessThan", ["computeAlignedAutonomyIndexPct", "?a", "?b", "?c", "?d"], 0],
+              ["number/greaterThan", ["computeAlignedAutonomyIndexPct", "?a", "?b", "?c", "?d"], 100]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeAlignedAutonomyIndexPct reaches 100 iff every measured dimension is at least 100",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?a", "value/integer?"], ["?b", "value/integer?"], ["?c", "value/integer?"], ["?d", "value/integer?"]],
+          [
+            "not",
+            [
+              "=",
+              ["=", ["computeAlignedAutonomyIndexPct", "?a", "?b", "?c", "?d"], 100],
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?a", 100],
+                ["number/greaterThanOrEqualTo", "?b", 100],
+                ["number/greaterThanOrEqualTo", "?c", 100],
+                ["number/greaterThanOrEqualTo", "?d", 100]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "canSpawnPostLandingTask strictly forbids depth > 1 loops and duplicate enqueues",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?derived", "value/boolean?"], ["?exists", "value/boolean?"]],
+          [
+            "and",
+            ["or", "?derived", "?exists"],
+            ["canSpawnPostLandingTask", "?derived", "?exists"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldTriggerQaFixTask triggers iff QA failed and no fix exists",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?passed", "value/boolean?"], ["?exists", "value/boolean?"]],
+          [
+            "not",
+            [
+              "=",
+              ["shouldTriggerQaFixTask", "?passed", "?exists"],
+              ["and", ["not", "?passed"], ["not", "?exists"]]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

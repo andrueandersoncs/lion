@@ -80,6 +80,7 @@
         ["quote", "packages/ui/src/bindings.ts"],
         ["quote", "packages/ui/src/compile.ts"],
         ["quote", "packages/ui/src/geometry-scene.ts"],
+        ["quote", "packages/ui/src/hole-inspect.ts"],
         ["quote", "packages/ui/src/html.ts"],
         ["quote", "packages/ui/src/oracle.ts"],
         ["quote", "packages/ui/src/proof-inspect.ts"],

@@ -129,6 +129,10 @@
                   "description": "Minimum journal revision required on the serving replica.",
                   "type": "integer"
                 },
+                "incomplete": {
+                  "description": "Evaluate incomplete programs with core typed-hole live membranes (func/hole, ?).",
+                  "type": "boolean"
+                },
                 "program": {
                   "description": "Lion JSON expression to evaluate read-only."
                 },

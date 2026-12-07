@@ -48,6 +48,8 @@
         "predeclare"
       ],
       "typeNames": [
+        "Environment",
+        "HoleRuntimeCollector",
         "Scope"
       ]
     },
@@ -136,7 +138,7 @@
     }
   ],
   "interfaces": {
-    "RunOptions": "{\n  /**\n   * Relations, schemas, facts, and rules to start from. Defaults to an empty\n   * database. The database's relations and schemas are bound by name, unless\n   * the environment binds the same name.\n   */\n  readonly database?: LogicDatabase;\n  /** Cooperative execution limits (`maxSteps`, `maxDurationMs`, `maxFacts`). */\n  readonly limits?: ExecutionLimits;\n  /** Called on exit (success or failure) with execution usage metrics. */\n  readonly onMetrics?: (metrics: ExecutionMetrics) => void;\n  /** Fine-grained write capabilities for persistent database mutations. */\n  readonly permissions?: DatabasePermissions;\n}"
+    "RunOptions": "{\n  /**\n   * Relations, schemas, facts, and rules to start from. Defaults to an empty\n   * database. The database's relations and schemas are bound by name, unless\n   * the environment binds the same name.\n   */\n  readonly database?: LogicDatabase;\n  /** Optional typed-hole collector for live incomplete evaluation (`undefined` in strict mode). */\n  readonly holes?: HoleRuntimeCollector;\n  /** Cooperative execution limits (`maxSteps`, `maxDurationMs`, `maxFacts`). */\n  readonly limits?: ExecutionLimits;\n  /** Called on exit (success or failure) with execution usage metrics. */\n  readonly onMetrics?: (metrics: ExecutionMetrics) => void;\n  /** Optional hook receiving the top lexical environment once evaluated (used for single-pass live scope capture). */\n  readonly onTopEnvironment?: (top: Environment) => void;\n  /** Fine-grained write capabilities for persistent database mutations. */\n  readonly permissions?: DatabasePermissions;\n}"
   },
   "functions": [
     {
@@ -301,6 +303,10 @@
         [
           "meter?",
           "ExecutionMeter"
+        ],
+        [
+          "holes?",
+          "HoleRuntimeCollector"
         ]
       ],
       "returns": "",
@@ -316,7 +322,8 @@
               "undefined"
             ],
             true,
-            "meter"
+            "meter",
+            "holes"
           ]
         ],
         [
@@ -533,11 +540,17 @@
                               "environment"
                             ]
                           ],
-                          "meter"
+                          "meter",
+                          [
+                            ".",
+                            "options",
+                            "holes"
+                          ]
                         ]
                       ],
                       [
-                        "return",
+                        "define",
+                        "ran",
                         [
                           ".call",
                           [
@@ -572,6 +585,61 @@
                             "provideService",
                             "LionEnvironmentService",
                             "top"
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "onTopEnv",
+                        [
+                          ".",
+                          "options",
+                          "onTopEnvironment"
+                        ]
+                      ],
+                      [
+                        "return",
+                        [
+                          "cond",
+                          [
+                            [
+                              "=",
+                              "onTopEnv",
+                              [
+                                "undefined"
+                              ]
+                            ],
+                            "ran"
+                          ],
+                          [
+                            "else",
+                            [
+                              ".call",
+                              "ran",
+                              "pipe",
+                              [
+                                ".call",
+                                "Effect",
+                                "onExit",
+                                [
+                                  "lambda",
+                                  [],
+                                  [
+                                    ".call",
+                                    "Effect",
+                                    "sync",
+                                    [
+                                      "lambda",
+                                      [],
+                                      [
+                                        "onTopEnv",
+                                        "top"
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
                           ]
                         ]
                       ]

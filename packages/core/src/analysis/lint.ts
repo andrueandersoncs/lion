@@ -10,6 +10,7 @@ import { pathToPointer, type StructuralPath } from "@/analysis/analyze";
 import { valueAtPointer } from "@/analysis/autofix-patch";
 import { walkLionAst } from "@/evaluation/ast-walk";
 import { run } from "@/evaluation/evaluate";
+import { describeExtractedHole } from "@/evaluation/incomplete";
 import { listWrittenAsCall } from "@/logic/compile";
 import type { LogicDatabase } from "@/logic/database";
 import { keyColumns } from "@/logic/model";
@@ -145,11 +146,10 @@ export const lintProgram = (program: unknown, declared: readonly string[] = [], 
 export const extractHoles = (program: unknown): readonly { readonly kind: "hole" | "pending" | "conflict"; readonly meta: unknown; readonly name: string; readonly pointer: string; readonly schema: unknown }[] => {
   const holes = [] as Array<{ readonly kind: "hole" | "pending" | "conflict"; readonly meta: unknown; readonly name: string; readonly pointer: string; readonly schema: unknown }>;
   walkLionAst(program, ((node, ctx) => {
-  if (Array.isArray(node) && (node[0] === "func/hole") && (node.length >= 2)) {
+  const desc = describeExtractedHole(node, pathToPointer(ctx.path));
+  if (desc !== null) {
     {
-      const hName = (typeof node[1]) === "string" ? node[1] : JSON.stringify(node[1]);
-      const hKind = (hName.startsWith("pending_") ? "pending" : (hName.startsWith("conflict_") ? "conflict" : "hole")) as "hole" | "pending" | "conflict";
-      holes.push({ "kind": hKind, "meta": (node[3] ?? null), "name": hName, "pointer": pathToPointer(ctx.path), "schema": (node[2] ?? null) });
+      holes.push(desc);
       return false;
     }
   }

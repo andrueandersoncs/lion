@@ -16,8 +16,10 @@
 import { Effect } from "effect";
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { commitFactRev, qStr, queryExpediteState, queryRows } from "./work-queue-hitl.ts";
+import { buildMissingRelationDeclForm, validateTaskProvenance, type WorkTaskProvenanceInput } from "./work-provenance.ts";
 
 export { approveWorkBrief, buildMilestoneHandoffContext, decideWorkChildApproval, expediteWorkTask, postBoardMessage, queryBoardPosts, queryChildApprovalDecisions, queryExpediteState, queryPendingChildApprovals, queryRows, queryStalledTasks, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, recordChildApprovalRequest, recordVerificationGate, recordWorkBrief, recordWorkMilestone, unexpediteWorkTask, type WorkBoardPostInput, type WorkBoardPostRow, type WorkBriefInput, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkChildApprovalPendingRow, type WorkChildApprovalRequestInput, type WorkExpediteEntry, type WorkExpediteState, type WorkMilestoneInput, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateInput, type WorkVerificationGateRow } from "./work-queue-hitl.ts";
+export { DEFAULT_AUTONOMY_GOALS, DEFAULT_NORTH_STAR_GOAL_ID, ensureDefaultAutonomyGoals, inferDefaultTaskProvenance, isValidTaskOriginKindValue, normalizeTaskOriginKind, queryTaskProvenance, queryWorkFeatureWiring, queryWorkGoalFeedback, queryWorkGoals, queryWorkMetricSamples, queryWorkQaArtifacts, recordWorkFeatureWiring, recordWorkGoalFeedback, recordWorkMetricSample, recordWorkQaArtifact, upsertWorkGoal, VALID_TASK_ORIGIN_KINDS, validateTaskProvenance, type WorkFeatureWiringInput, type WorkFeatureWiringRow, type WorkGoalDirection, type WorkGoalFeedbackAction, type WorkGoalFeedbackInput, type WorkGoalFeedbackRow, type WorkGoalInput, type WorkGoalRow, type WorkGoalStatus, type WorkMetricSampleInput, type WorkMetricSampleRow, type WorkQaArtifactInput, type WorkQaArtifactKind, type WorkQaArtifactRow, type WorkTaskOriginKind, type WorkTaskProvenanceInput, type WorkTaskProvenanceRow } from "./work-provenance.ts";
 
 export interface WorkScopeLockInput {
   readonly mode: "read" | "write";
@@ -30,6 +32,7 @@ export interface WorkTaskInput {
   readonly expedited?: boolean | undefined;
   readonly id: string;
   readonly magnitude: "XS" | "S" | "M" | "L" | "P-N";
+  readonly provenance?: WorkTaskProvenanceInput | undefined;
   readonly title: string;
 }
 
@@ -215,6 +218,12 @@ export const enqueueWorkTask = async (session: LionRuntimeSession, task: WorkTas
     atoms.push(["work/blocks", qStr(blocker), qStr(task.id)]);
   }
   const forms: unknown[] = [];
+  const prov = validateTaskProvenance(task.id, task.title, task.provenance);
+  const provDecl = buildMissingRelationDeclForm(session, "work/task_provenance");
+  if (provDecl !== undefined) {
+    forms.push(provDecl);
+  }
+  atoms.push(["work/task_provenance", qStr(prov.taskId), qStr(prov.originKind), qStr(prov.originRef), qStr(prov.enqueuedBy), qStr(prov.rationale), qStr(prov.goalId), prov.recordedMs]);
   if (task.expedited === true) {
     if (!(session.database.relations.has("work/task_expedite"))) {
       forms.push(["relation", "work/task_expedite", ["task_id", "active", "reason", "updated_at"], { "certified": true, "key": ["task_id"] }]);

@@ -35,12 +35,19 @@
         "from": "./agent-coord-sqlite.ts",
         "reExportNames": [
           "ackCoordBoardFeedMessage",
+          "appendCoordAgentEvent",
           "mergeCoordSessionsIntoPresence",
+          "readCoordAgentEvents",
           "readCoordSnapshot",
           "recordCoordBoardFeedMessage",
           "releaseCoordSessionLocks",
           "resolveCoordBoardFeedMessage",
           "upsertCoordSession"
+        ],
+        "reExportTypeNames": [
+          "CoordAgentEventRecord",
+          "CoordLockRecord",
+          "CoordSessionRecord"
         ]
       },
       {

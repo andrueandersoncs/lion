@@ -1,0 +1,200 @@
+[
+  "begin",
+  [
+    "define",
+    "p_closure_inv",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "depth"], 0],
+            ["=", ["object/get", "s", "phase"], 0],
+            ["=", ["object/get", "s", "qaPassed"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "depth"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "depth"], 1],
+            ["or", ["not", ["=", ["object/get", "s", "phase"], 3]], ["=", ["object/get", "s", "qaPassed"], 1]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 0],
+              ["=", ["object/get", "s", "depth"], 0],
+              ["=", ["object/get", "s2", "depth"], 1],
+              ["=", ["object/get", "s2", "phase"], 1],
+              ["=", ["object/get", "s2", "qaPassed"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 1],
+              ["=", ["object/get", "s2", "depth"], ["object/get", "s", "depth"]],
+              ["=", ["object/get", "s2", "phase"], 2],
+              ["=", ["object/get", "s2", "qaPassed"], 0]
+            ],
+            [
+              "and",
+              ["or", ["=", ["object/get", "s", "phase"], 1], ["=", ["object/get", "s", "phase"], 2]],
+              ["=", ["object/get", "s2", "depth"], ["object/get", "s", "depth"]],
+              ["=", ["object/get", "s2", "phase"], 3],
+              ["=", ["object/get", "s2", "qaPassed"], 1]
+            ]
+          ]
+        ],
+        "vars": {
+          "depth": "value/integer?",
+          "phase": "value/integer?",
+          "qaPassed": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_closure_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": ["lambda", ["s"], ["=", ["object/get", "s", "depth"], 0]],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          ["=", ["object/get", "s2", "depth"], ["number/add", ["object/get", "s", "depth"], 1]]
+        ],
+        "property": ["lambda", ["s"], ["number/lessThanOrEqualTo", ["object/get", "s", "depth"], 1]],
+        "vars": { "depth": "value/integer?" }
+      }
+    ]
+  ],
+  [
+    "define",
+    "qa_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          ["and", ["=", "action", ["quote", "capture_video_and_fail"]], ["=", ["object/get", "s", "state"], 0]],
+          { "state": 1 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "worker_fixes_qa_failure"]], ["=", ["object/get", "s", "state"], 1]],
+          { "state": 2 }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_qa_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", ["quote", "stutter"], ["quote", "capture_video_and_fail"], ["quote", "worker_fixes_qa_failure"]],
+        "init": ["array/make", { "state": 0 }],
+        "p": ["lambda", ["s"], ["=", ["object/get", "s", "state"], 0]],
+        "q": ["lambda", ["s"], ["=", ["object/get", "s", "state"], 2]],
+        "step": "qa_step",
+        "wf": ["array/make", ["quote", "capture_video_and_fail"], ["quote", "worker_fixes_qa_failure"]]
+      }
+    ]
+  ],
+  [
+    "define",
+    "goal_concrete_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          ["and", ["=", "action", ["quote", "give_feedback"]], ["=", ["object/get", "s", "fb"], 0]],
+          { "aligned": 0, "fb": 1 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "hill_climb"]], ["=", ["object/get", "s", "fb"], 1], ["=", ["object/get", "s", "aligned"], 0]],
+          { "aligned": 1, "fb": 1 }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_goal_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["lambda", ["a"], ["=", ["object/get", "a", "aligned"], 0]],
+          "step": [
+            "lambda",
+            ["a", "a2"],
+            [
+              "or",
+              ["=", ["object/get", "a2", "aligned"], ["object/get", "a", "aligned"]],
+              ["and", ["=", ["object/get", "a", "aligned"], 0], ["=", ["object/get", "a2", "aligned"], 1]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", ["quote", "stutter"], ["quote", "give_feedback"], ["quote", "hill_climb"]],
+          "init": ["array/make", { "aligned": 0, "fb": 0 }],
+          "step": "goal_concrete_step"
+        },
+        "map": ["lambda", ["s"], { "aligned": ["object/get", "s", "aligned"] }],
+        "maxStates": 32
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "Post-landing closure depth <= 1 and closed state requires QA pass"],
+      "holds": ["object/get", "p_closure_inv", "proved"],
+      "kind": ["quote", "proof/invariant"],
+      "name": ["quote", "tla:post_landing_closure_safety"],
+      "valid": ["proof/valid?", "p_closure_inv"]
+    },
+    {
+      "detail": ["quote", "Injected-bug negative BMC catches recursive cleanup spawn exceeding depth 1"],
+      "holds": ["boolean/not", ["object/get", "p_buggy_closure_bmc", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:buggy_recursive_cleanup_counterexample"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_closure_bmc", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "Under weak fairness every landed QA item eventually reaches verified closed state"],
+      "holds": ["object/get", "p_qa_liveness", "holds"],
+      "kind": ["quote", "proof/liveness"],
+      "name": ["quote", "tla:qa_capture_and_fix_liveness"],
+      "valid": ["proof/valid?", "p_qa_liveness"]
+    },
+    {
+      "detail": ["quote", "Concrete goal-feedback + hill-climb protocol refines monotonic alignment spec"],
+      "holds": ["object/get", "p_goal_refines", "refines"],
+      "kind": ["quote", "proof/refines"],
+      "name": ["quote", "tla:goal_feedback_steering_refines"],
+      "valid": ["proof/valid?", "p_goal_refines"]
+    }
+  ]
+]

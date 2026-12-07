@@ -9,7 +9,9 @@ import { readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
 import { extractHoles } from "@lionlang/core/analysis/lint";
+import { runIncomplete } from "@lionlang/core/evaluation/incomplete";
 import { readJson } from "@lionlang/core/evaluation/reading";
+import { stdlib } from "@lionlang/core/modules";
 import { createOsc7501Reporter } from "@lionlang/rex";
 import { Console, Effect, Option } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
@@ -35,10 +37,17 @@ export const viewCommand = (Command.make("view", { "file": (Argument.String("fil
   return yield* Console.log(viewProgram(prog, { "level": clamped, "proofs": args.proofs, "select": Option.getOrUndefined(args.select) }));
 })).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Inspect a Lion JSON program at progressive levels of detail (0=map, 1=interfaces, 2=source) or dependency slice"));
 
-export const holesCommand = (Command.make("holes", { "file": (Argument.String("file")).pipe(Argument.withDescription("Path to a Lion JSON program")) }, ((args) => (Effect.gen(function* () {
+export const holesCommand = (Command.make("holes", { "file": (Argument.String("file")).pipe(Argument.withDescription("Path to a Lion JSON program")), "live": (Flag.Boolean("live")).pipe(Flag.withDescription("Evaluate live incomplete membranes and include live lexical scope bindings and partial result"), Flag.withDefault(false)) }, ((args) => (Effect.gen(function* () {
   const raw = yield* Effect.tryPromise({ "catch": toUserError, "try": (() => readFile(args.file, "utf8")) });
   const prog = yield* (readJson(raw)).pipe(Effect.mapError(toUserError));
-  return yield* Console.log(JSON.stringify(extractHoles(prog), null, 2));
+  const staticHoles = extractHoles(prog);
+  if (args.live) {
+    {
+      const liveReport = yield* runIncomplete(prog, stdlib);
+      return yield* Console.log(JSON.stringify({ "holes": staticHoles, "live": liveReport }, null, 2));
+    }
+  }
+  return yield* Console.log(JSON.stringify(staticHoles, null, 2));
 })).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("List all unfilled typed, pending-change, and merge-conflict func/hole expressions in a Lion JSON program"));
 
 export const editCommand = (Command.make("edit", { "file": (Argument.String("file")).pipe(Argument.withDescription("Target Lion JSON program file to edit")), "form": (Flag.String("form")).pipe(Flag.withDescription("Replacement or new Lion JSON form"), Flag.optional), "name": (Flag.String("name")).pipe(Flag.withDescription("Definition name to replace"), Flag.optional), "pending": (Flag.Boolean("pending")).pipe(Flag.withDescription("Convert broken call sites on arity change into pending_N holes"), Flag.withDefault(false)), "proofs": (Flag.Boolean("proofs")).pipe(Flag.withDescription("Replace hidden proof material explicitly"), Flag.withDefault(false)), "rm": (Flag.String("rm")).pipe(Flag.withDescription("Remove definition by name"), Flag.optional) }, ((args) => (Effect.gen(function* () {

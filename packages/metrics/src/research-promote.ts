@@ -321,7 +321,7 @@ export const promoteRoadmapCandidatesToQueue = async (options: PromoteCandidates
               continue;
             }
           }
-          await enqueueWorkTask(handle.session, { blockedBy, "createdAtMs": Date.now(), "id": item.taskId, "magnitude": item.magnitude, "title": taskTitle });
+          await enqueueWorkTask(handle.session, { blockedBy, "createdAtMs": Date.now(), "id": item.taskId, "magnitude": item.magnitude, "provenance": { "enqueuedBy": "research-promote", "goalId": "aligned-autonomy-100", "originKind": "research", "originRef": `${item.runId}:${item.candidateId}`, "rationale": `Promoted research candidate ${item.candidateId} (verdict=${item.verdict}, stage=${item.stage})` }, "title": taskTitle });
           existingIds.add(item.taskId);
           existingTokenSets.push(candTokens);
           enqueuedCount += 1;

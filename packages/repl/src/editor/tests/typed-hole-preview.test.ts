@@ -320,7 +320,7 @@ describe("typed-hole-live-incomplete-eval (@lionlang/repl)", () => {
       Effect.promise(async () => {
         const controller = createEditorController();
         try {
-          expect(controller.holePreview).toBe(false);
+          expect(controller.holePreview).toBe(true);
           const brokenDoc = JSON.stringify([
             "begin",
             ["define", "ok_val", ["number/add", a, b]],
@@ -346,12 +346,7 @@ describe("typed-hole-live-incomplete-eval (@lionlang/repl)", () => {
             });
           });
 
-          // Strict mode rejects invalid-lion
-          await expect(controller.runEvaluation("explicit")).rejects.toThrow();
-
-          // Opt-in hole preview succeeds and evaluates ok_val live!
-          controller.setHolePreview(true);
-          expect(controller.holePreview).toBe(true);
+          // Default live hole preview succeeds and evaluates ok_val live!
           await controller.runEvaluation("explicit");
           expect(controller.evaluation.status).toBe("succeeded");
           expect(controller.evaluation.result).toBe(a + b);
@@ -359,6 +354,11 @@ describe("typed-hole-live-incomplete-eval (@lionlang/repl)", () => {
           expect(controller.evaluation.holeReport?.holes[0]?.kind).toBe(
             "non_empty_error"
           );
+
+          // Toggling strict mode off rejects invalid-lion
+          controller.setHolePreview(false);
+          expect(controller.holePreview).toBe(false);
+          await expect(controller.runEvaluation("explicit")).rejects.toThrow();
         } finally {
           controller.dispose();
         }
