@@ -7,16 +7,17 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { computeEffectiveCommitFiles, evaluateFeatDocsPolicy, readAndConsumeCommitSource, recordPrepareCommitSource } from "./src/git-hook-changeset.ts";
+import { runMetricsCli } from "./src/report.ts";
 
 /** Executes prepare-commit-msg source recording or amend-aware commit-msg feat-docs validation. */
 export const runGitHookCheckCli = (argv: readonly string[], cwd: string): number => {
-  const cmd = argv[0];
-  if (cmd === "--prepare-commit-msg") {
-    recordPrepareCommitSource(cwd, argv[2], argv[3]);
+  const args = runMetricsCli({ "knownFlags": ["commit-msg", "prepare-commit-msg"], "name": "git-hook-check" }, argv);
+  if (args.flag("prepare-commit-msg")) {
+    recordPrepareCommitSource(cwd, args.rest[1], args.rest[2]);
     return 0;
   }
-  if (cmd === "--commit-msg") {
-    const msgFile = argv[1];
+  if (args.flag("commit-msg")) {
+    const msgFile = args.rest[0];
     if (!(msgFile) || !(existsSync(msgFile))) {
       return 0;
     }

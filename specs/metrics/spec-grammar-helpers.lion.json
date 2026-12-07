@@ -3,6 +3,12 @@
   "target": "packages/metrics/src/spec-grammar-helpers.ts",
   "tier": "compiled-module",
   "description": "Standalone spec AST binding extraction, const-reassignment static analyzer, and bare undefined/null string detector extracted from spec-grammar-rules to keep both modules concise and acyclic.",
+  "imports": [
+    {
+      "from": "./extract-ts-core.ts",
+      "names": ["SPEC_DIALECT_TABLE"]
+    }
+  ],
   "constants": [
     {
       "name": "IDENT_TOKEN_REGEX",
@@ -39,41 +45,7 @@
       "export": true,
       "type": "ReadonlySet<string>",
       "runtimeOnly": true,
-      "value": [
-        "new",
-        "Set",
-        [
-          "array/make",
-          [
-            "quote",
-            "global"
-          ],
-          [
-            "quote",
-            "null"
-          ],
-          [
-            "quote",
-            "quote"
-          ],
-          [
-            "quote",
-            "raw"
-          ],
-          [
-            "quote",
-            "regex"
-          ],
-          [
-            "quote",
-            "ts/bigint"
-          ],
-          [
-            "quote",
-            "undefined"
-          ]
-        ]
-      ]
+      "value": [".", "SPEC_DIALECT_TABLE", "skipSpecHeads"]
     }
   ],
   "functions": [

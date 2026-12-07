@@ -19,12 +19,18 @@
         "getModifiers",
         "isAsExpression",
         "isIdentifier",
+        "isNumericLiteral",
         "isParenthesizedExpression",
+        "isPropertyAssignment",
         "isSatisfiesExpression",
         "isStringLiteral",
         "SyntaxKind"
       ],
       "typeNames": ["Expression", "Node", "PropertyName", "SourceFile"]
+    },
+    {
+      "from": "./repo-scan-context.ts",
+      "names": ["getDefaultRepoScanContext", "walkAstNodes"]
     }
   ],
   "constants": [
@@ -162,6 +168,61 @@
                 ["stmt", [".call", "out", "push", "full"]]
               ]
             ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "findNumericTimeoutProperties",
+      "export": true,
+      "doc": "Finds raw numeric literal `timeout: <ms>` property assignments >= minMs using the TypeScript AST (immune to comments, strings, and scaled helper calls).",
+      "params": [
+        ["sourceText", "string"],
+        ["minMs", "number"]
+      ],
+      "returns": "readonly { readonly line: number; readonly ms: number }[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "ctx", ["getDefaultRepoScanContext", ["quote", "."]]],
+        ["define", "sf", [".call", "ctx", "parseSourceText", ["quote", "timeout-scan.test.ts"], "sourceText"]],
+        ["define", "hits", ["as", ["array/make"], "{ readonly line: number; readonly ms: number }[]"]],
+        [
+          "walkAstNodes",
+          "sf",
+          [
+            "lambda",
+            [["node", "Node"]],
+            [
+              "if",
+              ["and", ["isPropertyAssignment", "node"], ["=", ["propNameText", [".", "node", "name"]], ["quote", "timeout"]]],
+              [
+                "begin",
+                ["define", "init", ["unwrapExpr", [".", "node", "initializer"]]],
+                [
+                  "if",
+                  ["isNumericLiteral", "init"],
+                  [
+                    "begin",
+                    ["define", "ms", ["ts/call", ["global", "Number"], [".", "init", "text"]]],
+                    [
+                      "if",
+                      ["and", [".call", ["global", "Number"], "isFinite", "ms"], ["number/greaterThanOrEqualTo", "ms", "minMs"]],
+                      [".call", "hits", "push", { "line": ["lineNumberOf", "sf", "node"], "ms": "ms" }]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "hits",
+            "sort",
+            ["lambda", ["a", "b"], ["number/subtract", [".", "a", "line"], [".", "b", "line"]]]
           ]
         ]
       ]

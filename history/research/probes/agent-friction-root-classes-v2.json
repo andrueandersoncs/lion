@@ -110,7 +110,8 @@
             ["value/equals?", ["array/length", "stampSpec"], 1],
             ["string/includes", "metricsDist", ".lion-src-hash"],
             ["string/includes", "metricsDist", "computePackageSrcHash"],
-            ["string/includes", "historyDist", "isPackageDistContentFresh"],
+            ["string/includes", "metricsDist", "isPackageDistContentFresh"],
+            ["string/includes", "historyDist", "inspectDistFreshness"],
             ["string/includes", "rootPkg", "stamp-dist.ts"]
           ],
           ["quote", "supported"]

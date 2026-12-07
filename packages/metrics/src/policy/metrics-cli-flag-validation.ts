@@ -37,10 +37,10 @@ export const auditCliFlagValidationSource = (relPath: string, sourceText: string
         {
           const expr = node.expression;
           const calleeName = isIdentifier(expr) ? expr.text : (isPropertyAccessExpression(expr) ? expr.name.text : "");
-          if (calleeName === "readArguments") {
+          if ((calleeName === "readArguments") || (calleeName === "runMetricsCli")) {
             usesReadArguments = true;
           }
-          if ((calleeName === "assertKnownFlags") || (calleeName === "unknownFlags")) {
+          if ((calleeName === "assertKnownFlags") || (calleeName === "unknownFlags") || (calleeName === "runMetricsCli")) {
             validated = true;
           }
         }

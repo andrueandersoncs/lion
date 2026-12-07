@@ -22,6 +22,12 @@ export interface Arguments {
   readonly unknownFlags: (knownFlags: readonly string[]) => readonly string[];
 }
 
+export interface MetricsCliSpec {
+  readonly knownFlags: readonly string[];
+  readonly name: string;
+  readonly options?: readonly string[] | undefined;
+}
+
 export const count = (value: number | undefined): string =>
   value === undefined ? "n/a" : value.toLocaleString("en-US");
 
@@ -129,4 +135,11 @@ export const parseOptionalNum = (raw: string | undefined): number | undefined =>
   }
   const n = Number(raw);
   return Number.isFinite(n) ? n : undefined;
+};
+
+/** Parses CLI words via readArguments and validates unknown flags via assertKnownFlags in one canonical helper. */
+export const runMetricsCli = (spec: MetricsCliSpec, argv: readonly string[]): Arguments => {
+  const args = readArguments(argv, (spec.options ?? ([] as readonly string[])));
+  assertKnownFlags(spec.name, args, spec.knownFlags);
+  return args;
 };

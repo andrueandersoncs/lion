@@ -1,611 +1,81 @@
 {
-  "description": "Modular AST-based policy extension verifying that every collector module under `packages/metrics/src/policy/*.ts` (excluding `extensions.ts`, `types.ts`, and tests) exports at least one `PolicyExtensionSpec` so `discoverPolicyExtensions()` never silently skips a mistyped collector. This module itself is auto-discovered with zero edits to `extensions.ts`.",
-  "functions": [
+  "module": "metrics-policy-extension-exports",
+  "target": "packages/metrics/src/policy/policy-extension-exports.ts",
+  "tier": "compiled-module",
+  "description": "Modular AST-based policy extension verifying that every collector module under `packages/metrics/src/policy/*.ts` exports a `PolicyExtensionSpec`, delegating AST inspection to `./policy-modularity.ts`.",
+  "imports": [
     {
-      "body": [
-        "begin",
-        [
-          "define",
-          "inner",
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "../policy-extensions-loader.ts",
+      "names": ["discoverPolicyExtensionFiles"]
+    },
+    {
+      "from": "../repo-scan-context.ts",
+      "names": ["getDefaultRepoScanContext"]
+    },
+    {
+      "from": "./policy-modularity.ts",
+      "names": ["hasExportedPolicyExtensionSpec"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "constants": [
+    {
+      "name": "POLICY_EXT_DIR",
+      "export": false,
+      "value": ["quote", "packages/metrics/src/policy"]
+    },
+    {
+      "name": "moduleExportsPolicyExtension",
+      "export": true,
+      "doc": "Delegates PolicyExtensionSpec export detection to hasExportedPolicyExtensionSpec in policy-modularity.ts.",
+      "value": "hasExportedPolicyExtensionSpec"
+    },
+    {
+      "name": "policyExtensionExportsExtension",
+      "export": true,
+      "afterFunctions": true,
+      "type": "PolicyExtensionSpec",
+      "value": {
+        "collectAtoms": ["lambda", [["repoRoot", "string"]], ["collectPolicyExtensionExportAtoms", "repoRoot"]],
+        "formatHint": [
+          "lambda",
+          [["violation", "PolicyViolationHintInput"]],
           [
             "cond",
             [
+              ["=", [".", "violation", "kind"], ["quote", "policy-extension-missing-export"]],
               [
-                "or",
-                [
-                  "isAsExpression",
-                  "expr"
-                ],
-                [
-                  "isSatisfiesExpression",
-                  "expr"
-                ]
-              ],
-              [
-                ".",
-                "expr",
-                "expression"
+                "template",
+                ["quote", "export a `PolicyExtensionSpec` object (`{ collectAtoms, name }`) from "],
+                [".", "violation", "subject"],
+                ["quote", " so `discoverPolicyExtensions()` auto-loads it (or remove the unused module)"]
               ]
             ],
-            [
-              "else",
-              "expr"
-            ]
+            ["else", ["undefined"]]
           ]
         ],
-        [
-          "if",
-          [
-            "not",
-            [
-              "isObjectLiteralExpression",
-              "inner"
-            ]
-          ],
-          [
-            "block",
-            [
-              "return",
-              false
-            ]
-          ]
-        ],
-        [
-          "define",
-          "propNames",
-          [
-            "new",
-            "Set<string>"
-          ]
-        ],
-        [
-          "for-of",
-          "prop",
-          [
-            ".",
-            "inner",
-            "properties"
-          ],
-          [
-            "block",
-            [
-              "if",
-              [
-                "and",
-                [
-                  "or",
-                  [
-                    "or",
-                    [
-                      "isPropertyAssignment",
-                      "prop"
-                    ],
-                    [
-                      "isShorthandPropertyAssignment",
-                      "prop"
-                    ]
-                  ],
-                  [
-                    "isMethodDeclaration",
-                    "prop"
-                  ]
-                ],
-                [
-                  "or",
-                  [
-                    "isIdentifier",
-                    [
-                      ".",
-                      "prop",
-                      "name"
-                    ]
-                  ],
-                  [
-                    "isStringLiteral",
-                    [
-                      ".",
-                      "prop",
-                      "name"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "block",
-                [
-                  ".call",
-                  "propNames",
-                  "add",
-                  [
-                    ".",
-                    [
-                      ".",
-                      "prop",
-                      "name"
-                    ],
-                    "text"
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "and",
-            [
-              ".call",
-              "propNames",
-              "has",
-              [
-                "quote",
-                "name"
-              ]
-            ],
-            [
-              ".call",
-              "propNames",
-              "has",
-              [
-                "quote",
-                "collectAtoms"
-              ]
-            ]
-          ]
-        ]
-      ],
-      "export": false,
-      "name": "objectLiteralHasExtensionShape",
-      "params": [
-        [
-          "expr",
-          "Expression"
-        ]
-      ],
-      "returns": "boolean",
-      "runtimeOnly": true
-    },
+        "name": ["quote", "policy-extension-exports"]
+      }
+    }
+  ],
+  "functions": [
     {
-      "body": [
-        "and",
-        [
-          "and",
-          [
-            "and",
-            [
-              "not",
-              [
-                "=",
-                [
-                  ".",
-                  "decl",
-                  "type"
-                ],
-                [
-                  "undefined"
-                ]
-              ]
-            ],
-            [
-              "isTypeReferenceNode",
-              [
-                ".",
-                "decl",
-                "type"
-              ]
-            ]
-          ],
-          [
-            "isIdentifier",
-            [
-              ".",
-              [
-                ".",
-                "decl",
-                "type"
-              ],
-              "typeName"
-            ]
-          ]
-        ],
-        [
-          "=",
-          [
-            ".",
-            [
-              ".",
-              [
-                ".",
-                "decl",
-                "type"
-              ],
-              "typeName"
-            ],
-            "text"
-          ],
-          [
-            "quote",
-            "PolicyExtensionSpec"
-          ]
-        ]
-      ],
-      "export": false,
-      "name": "declarationTypeIsExtensionSpec",
-      "params": [
-        [
-          "decl",
-          "VariableDeclaration"
-        ]
-      ],
-      "returns": "boolean",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "or",
-        [
-          "declarationTypeIsExtensionSpec",
-          "decl"
-        ],
-        [
-          "and",
-          [
-            "not",
-            [
-              "=",
-              [
-                ".",
-                "decl",
-                "initializer"
-              ],
-              [
-                "undefined"
-              ]
-            ]
-          ],
-          [
-            "objectLiteralHasExtensionShape",
-            [
-              ".",
-              "decl",
-              "initializer"
-            ]
-          ]
-        ]
-      ],
-      "export": false,
-      "name": "isPolicySpecDeclaration",
-      "params": [
-        [
-          "decl",
-          "VariableDeclaration"
-        ]
-      ],
-      "returns": "boolean",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "begin",
-        [
-          "define",
-          "isExp",
-          [
-            "hasExportModifier",
-            "stmt"
-          ]
-        ],
-        [
-          "for-of",
-          "decl",
-          [
-            ".",
-            [
-              ".",
-              "stmt",
-              "declarationList"
-            ],
-            "declarations"
-          ],
-          [
-            "block",
-            [
-              "if",
-              [
-                "not",
-                [
-                  "isPolicySpecDeclaration",
-                  "decl"
-                ]
-              ],
-              [
-                "block",
-                [
-                  "continue"
-                ]
-              ]
-            ],
-            [
-              "if",
-              "isExp",
-              [
-                "block",
-                [
-                  "return",
-                  true
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "isIdentifier",
-                [
-                  ".",
-                  "decl",
-                  "name"
-                ]
-              ],
-              [
-                "block",
-                [
-                  ".call",
-                  "localSpecs",
-                  "add",
-                  [
-                    ".",
-                    [
-                      ".",
-                      "decl",
-                      "name"
-                    ],
-                    "text"
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          false
-        ]
-      ],
-      "export": false,
-      "name": "scanVariableStatementForSpecs",
-      "params": [
-        [
-          "stmt",
-          "VariableStatement"
-        ],
-        [
-          "localSpecs",
-          "Set<string>"
-        ]
-      ],
-      "returns": "boolean",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "or",
-            [
-              "=",
-              [
-                ".",
-                "stmt",
-                "exportClause"
-              ],
-              [
-                "undefined"
-              ]
-            ],
-            [
-              "not",
-              [
-                "isNamedExports",
-                [
-                  ".",
-                  "stmt",
-                  "exportClause"
-                ]
-              ]
-            ]
-          ],
-          [
-            "block",
-            [
-              "return",
-              false
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            ".call",
-            [
-              ".",
-              [
-                ".",
-                "stmt",
-                "exportClause"
-              ],
-              "elements"
-            ],
-            "some",
-            [
-              "lambda",
-              [
-                "spec"
-              ],
-              [
-                ".call",
-                "localSpecs",
-                "has",
-                [
-                  ".",
-                  [
-                    "??",
-                    [
-                      ".",
-                      "spec",
-                      "propertyName"
-                    ],
-                    [
-                      ".",
-                      "spec",
-                      "name"
-                    ]
-                  ],
-                  "text"
-                ]
-              ]
-            ]
-          ]
-        ]
-      ],
-      "export": false,
-      "name": "exportClauseIncludesLocalSpec",
-      "params": [
-        [
-          "stmt",
-          "ExportDeclaration"
-        ],
-        [
-          "localSpecs",
-          "ReadonlySet<string>"
-        ]
-      ],
-      "returns": "boolean",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "begin",
-        [
-          "define",
-          "sf",
-          [
-            "createSourceFile",
-            [
-              "quote",
-              "policy-ext.ts"
-            ],
-            "source",
-            [
-              ".",
-              "ScriptTarget",
-              "Latest"
-            ],
-            true
-          ]
-        ],
-        [
-          "define",
-          "localSpecs",
-          [
-            "new",
-            "Set<string>"
-          ]
-        ],
-        [
-          "for-of",
-          "stmt",
-          [
-            ".",
-            "sf",
-            "statements"
-          ],
-          [
-            "block",
-            [
-              "if",
-              [
-                "and",
-                [
-                  "isVariableStatement",
-                  "stmt"
-                ],
-                [
-                  "scanVariableStatementForSpecs",
-                  "stmt",
-                  "localSpecs"
-                ]
-              ],
-              [
-                "block",
-                [
-                  "return",
-                  true
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "and",
-                [
-                  "isExportDeclaration",
-                  "stmt"
-                ],
-                [
-                  "exportClauseIncludesLocalSpec",
-                  "stmt",
-                  "localSpecs"
-                ]
-              ],
-              [
-                "block",
-                [
-                  "return",
-                  true
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          false
-        ]
-      ],
+      "name": "collectPolicyExtensionExportAtoms",
       "export": true,
-      "name": "moduleExportsPolicyExtension",
-      "params": [
-        [
-          "source",
-          "string"
-        ]
-      ],
-      "returns": "boolean",
-      "runtimeOnly": true
-    },
-    {
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
       "body": [
         "begin",
-        [
-          "define",
-          "dir",
-          [
-            "join",
-            "repoRoot",
-            "POLICY_EXT_DIR"
-          ]
-        ],
-        [
-          "define",
-          "files",
-          [
-            "discoverPolicyExtensionFiles",
-            "dir"
-          ]
-        ],
+        ["define", "dir", ["join", "repoRoot", "POLICY_EXT_DIR"]],
+        ["define", "files", ["discoverPolicyExtensionFiles", "dir"]],
+        ["define", "ctx", ["getDefaultRepoScanContext", "repoRoot"]],
         [
           "return",
           [
@@ -614,224 +84,17 @@
             "map",
             [
               "lambda",
-              [
-                "file"
-              ],
+              ["file"],
               [
                 "begin",
-                [
-                  "define",
-                  "rel",
-                  [
-                    "template",
-                    "POLICY_EXT_DIR",
-                    [
-                      "quote",
-                      "/"
-                    ],
-                    "file"
-                  ]
-                ],
-                [
-                  "define",
-                  "source",
-                  [
-                    "readFileSync",
-                    [
-                      "join",
-                      "dir",
-                      "file"
-                    ],
-                    [
-                      "quote",
-                      "utf8"
-                    ]
-                  ]
-                ],
-                [
-                  "return",
-                  [
-                    "array/make",
-                    [
-                      "quote",
-                      "policy_extension_ast_export"
-                    ],
-                    [
-                      "array/make",
-                      [
-                        "quote",
-                        "quote"
-                      ],
-                      "rel"
-                    ],
-                    [
-                      "moduleExportsPolicyExtension",
-                      "source"
-                    ]
-                  ]
-                ]
+                ["define", "rel", ["template", "POLICY_EXT_DIR", ["quote", "/"], "file"]],
+                ["define", "source", [".call", "ctx", "readText", "rel"]],
+                ["return", ["array/make", ["quote", "policy_extension_ast_export"], ["array/make", ["quote", "quote"], "rel"], ["hasExportedPolicyExtensionSpec", "source"]]]
               ]
             ]
           ]
         ]
-      ],
-      "export": true,
-      "name": "collectPolicyExtensionExportAtoms",
-      "params": [
-        [
-          "repoRoot",
-          "string"
-        ]
-      ],
-      "returns": "readonly unknown[]",
-      "runtimeOnly": true
-    }
-  ],
-  "module": "metrics-policy-policy-extension-exports",
-  "target": "packages/metrics/src/policy/policy-extension-exports.ts",
-  "theorems": [],
-  "tier": "compiled-module",
-  "imports": [
-    {
-      "from": "node:fs",
-      "names": [
-        "readFileSync"
       ]
-    },
-    {
-      "from": "node:path",
-      "names": [
-        "join"
-      ]
-    },
-    {
-      "from": "../policy-ast-helpers.ts",
-      "names": [
-        "hasExportModifier"
-      ]
-    },
-    {
-      "from": "../policy-extensions-loader.ts",
-      "names": [
-        "discoverPolicyExtensionFiles"
-      ]
-    },
-    {
-      "from": "./types.ts",
-      "typeNames": [
-        "PolicyExtensionSpec",
-        "PolicyViolationHintInput"
-      ]
-    },
-    {
-      "from": "typescript",
-      "names": [
-        "ScriptTarget",
-        "createSourceFile",
-        "isAsExpression",
-        "isExportDeclaration",
-        "isIdentifier",
-        "isMethodDeclaration",
-        "isNamedExports",
-        "isObjectLiteralExpression",
-        "isPropertyAssignment",
-        "isSatisfiesExpression",
-        "isShorthandPropertyAssignment",
-        "isStringLiteral",
-        "isTypeReferenceNode",
-        "isVariableStatement"
-      ],
-      "typeNames": [
-        "ExportDeclaration",
-        "Expression",
-        "VariableDeclaration",
-        "VariableStatement"
-      ]
-    }
-  ],
-  "constants": [
-    {
-      "export": false,
-      "name": "POLICY_EXT_DIR",
-      "runtimeOnly": true,
-      "value": [
-        "quote",
-        "packages/metrics/src/policy"
-      ]
-    },
-    {
-      "export": true,
-      "name": "policyExtensionExportsExtension",
-      "runtimeOnly": true,
-      "type": "PolicyExtensionSpec",
-      "value": {
-        "collectAtoms": [
-          "lambda",
-          [
-            [
-              "repoRoot",
-              "string"
-            ]
-          ],
-          [
-            "collectPolicyExtensionExportAtoms",
-            "repoRoot"
-          ]
-        ],
-        "formatHint": [
-          "lambda",
-          [
-            [
-              "violation",
-              "PolicyViolationHintInput"
-            ]
-          ],
-          [
-            "cond",
-            [
-              [
-                "=",
-                [
-                  ".",
-                  "violation",
-                  "kind"
-                ],
-                [
-                  "quote",
-                  "policy-extension-missing-export"
-                ]
-              ],
-              [
-                "template",
-                [
-                  "quote",
-                  "export a `PolicyExtensionSpec` object (`{ collectAtoms, name }`) from "
-                ],
-                [
-                  ".",
-                  "violation",
-                  "subject"
-                ],
-                [
-                  "quote",
-                  " so `discoverPolicyExtensions()` auto-loads it (or remove the unused module)"
-                ]
-              ]
-            ],
-            [
-              "else",
-              [
-                "undefined"
-              ]
-            ]
-          ]
-        ],
-        "name": [
-          "quote",
-          "policy-extension-exports"
-        ]
-      },
-      "afterFunctions": true
     }
   ]
 }

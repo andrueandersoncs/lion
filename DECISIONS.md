@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 669 questions have been decided, 418 records explain them, and of what the records assert, 2149 hold when Lion is run, 0 are broken, 844 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 674 questions have been decided, 419 records explain them, and of what the records assert, 2155 hold when Lion is run, 0 are broken, 849 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -675,6 +675,11 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`unused-kernel-exports-policy-gate`](#unused-kernel-exports-policy-gate) | `unused-kernel-exports-policy-gate` | [Enforce structural and semantic redundancy policy gates across kernels, tooling exports, CLIs, grammar, and MCP](#structural-semantic-redundancy-policy-gates) |
 | 2026-12-07 | [`fifo-expedite-and-hot-reload-resilience-design`](#fifo-expedite-and-hot-reload-resilience-design) | `bounded-expedite-lane-and-hot-reload-resilience` | [Add starvation-free expedite lane, hot-reload dist auto-rebuild, and auto-drain crash-loop circuit breaker](#fifo-expedite-and-hot-reload-resilience) |
 | 2026-12-07 | [`unified-core-codecs-and-binary-hashing-design`](#unified-core-codecs-and-binary-hashing-design) | `unified-core-codecs-and-binary-hashing` | [Unify @lionlang/core & @lionlang/cli codecs, byte-safe SHA-256, and canonical formatters](#unified-core-codecs-and-binary-hashing) |
+| 2026-12-07 | [`shared-repo-scan-context-and-ts-module-graph`](#shared-repo-scan-context-and-ts-module-graph) | `shared-repo-scan-context-and-ts-module-graph` | [Unify repo scanning, dist freshness, policy parsing, semantic merging, spec dialect tables, and metrics CLI flags](#unified-repo-scan-dist-freshness-and-tooling-spine) |
+| 2026-12-07 | [`single-dist-freshness-pipeline-and-cache-dedup`](#single-dist-freshness-pipeline-and-cache-dedup) | `single-dist-freshness-pipeline-and-cache-dedup` | [Unify repo scanning, dist freshness, policy parsing, semantic merging, spec dialect tables, and metrics CLI flags](#unified-repo-scan-dist-freshness-and-tooling-spine) |
+| 2026-12-07 | [`single-gitattributes-parser-policy-dedup-and-recursive-spec-trust`](#single-gitattributes-parser-policy-dedup-and-recursive-spec-trust) | `single-gitattributes-parser-policy-dedup-and-recursive-spec-trust` | [Unify repo scanning, dist freshness, policy parsing, semantic merging, spec dialect tables, and metrics CLI flags](#unified-repo-scan-dist-freshness-and-tooling-spine) |
+| 2026-12-07 | [`unified-metrics-cli-flag-parsing`](#unified-metrics-cli-flag-parsing) | `unified-metrics-cli-flag-parsing` | [Unify repo scanning, dist freshness, policy parsing, semantic merging, spec dialect tables, and metrics CLI flags](#unified-repo-scan-dist-freshness-and-tooling-spine) |
+| 2026-12-07 | [`unified-semantic-merger-and-stage0-spec-dialect-table`](#unified-semantic-merger-and-stage0-spec-dialect-table) | `unified-semantic-merger-and-stage0-spec-dialect-table` | [Unify repo scanning, dist freshness, policy parsing, semantic merging, spec dialect tables, and metrics CLI flags](#unified-repo-scan-dist-freshness-and-tooling-spine) |
 
 <a id="program-representation"></a>
 
@@ -17318,3 +17323,74 @@ Recorded 2026-12-07 in `history/notes/unified-core-codecs-and-binary-hashing.jso
 - Stated, not checked by running Lion: decided `unified-core-codecs-and-binary-hashing-design`: `unified-core-codecs-and-binary-hashing`. "unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility"
 - Holds when Lion is run: rule `unified-core-codecs-and-binary-hashing-invariant` holds. "unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility"
 - Holds when Lion is run: `unified-core-codecs-and-binary-hashing-ready` is `supported`. "unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility"
+
+<a id="shared-repo-scan-context-and-ts-module-graph"></a>
+
+## shared-repo-scan-context-and-ts-module-graph
+
+Now: `shared-repo-scan-context-and-ts-module-graph`.
+
+- 2026-12-07 `shared-repo-scan-context-and-ts-module-graph`: `shared-repo-scan-context-and-ts-module-graph` over `duplicated-ast-scanners-and-closure-resolvers`: "A shared RepoScanContext backed by a formally verified tooling-spine-kernel caches parsed TypeScript SourceFiles and file text with stat-validated freshness, while ts-module-graph.ts unifies relative TS closure, star re-exports, and AST function-clone collection across metrics and history." (`unified-repo-scan-dist-freshness-and-tooling-spine.json`)
+
+<a id="unified-repo-scan-dist-freshness-and-tooling-spine"></a>
+
+### Unify repo scanning, dist freshness, policy parsing, semantic merging, spec dialect tables, and metrics CLI flags
+
+Recorded 2026-12-07 in `history/notes/unified-repo-scan-dist-freshness-and-tooling-spine.json`.
+
+**Context.** The code-redundancy architectural audit (Pillar 8) found 28 modules invoking ts.createSourceFile independently, duplicated TS closure and probe-AST helpers between metrics and history, three parallel dist-freshness pipelines, three .gitattributes parsers and a legacy regex timeout scanner in policy.ts, duplicated policy-extension export scanning, duplicated JSON caches in history/cache.ts, duplicated spec dialect tables, and 11 root metrics CLIs bypassing readArguments.
+
+**Decision.** Implement unified-repo-scan-dist-freshness-and-tooling-spine across @lionlang/metrics and @lionlang/history while preserving acyclic package edges and Stage-0 bootstrap independence. A shared RepoScanContext backed by a formally verified tooling-spine-kernel caches parsed TypeScript SourceFiles and file text with stat-validated freshness, while ts-module-graph.ts unifies relative TS closure, star re-exports, and AST function-clone collection across metrics and history. A single inspectDistFreshness pipeline backed by verified kernel predicate isDistPackageStale unifies findStaleBuiltPackages, findStaleDistBuiltPackageNames, and history checkBuiltDistFreshness, while history/cache.ts factors out a shared versioned JSON cache helper. Policy scanning uses listSpecFilesRecursive in spec-proof-trust.ts, collapses the three .gitattributes parsers in policy.ts into one canonical parser without parseGitattributesMergeDrivers, delegates findRawTestTimeouts to the shared AST timeout helper, and delegates policy-extension-exports.ts to policy-modularity.ts. mergeLionProgramJson supports conflict hooks backed by verified kernel classifyThreeWayMergeConflict while Stage-0-safe extract-ts-barrel.ts hosts the canonical SPEC_DIALECT_TABLE shared by extract-ts-core, spec-grammar-helpers, and spec-grammar-rules with zero Stage-0 bootstrap inversion. A shared runMetricsCli helper in report.ts unifies CLI argument parsing and unknown-flag validation across all non-bootstrap packages/metrics/*.ts root CLIs, retiring all 11 legacy_bypassing_metrics_cli exemptions.
+
+**Consequences.** Consolidates Type-3/Type-4 redundancy across @lionlang/metrics and @lionlang/history onto one verified tooling spine while preserving strict package acyclicity, Stage-0 bootstrap independence, and full backwards-compatible policy/history coverage.
+
+**Alternatives considered.**
+
+- Leave 28 TS AST scanners, 3 dist-freshness pipelines, 3 .gitattributes parsers, duplicated history/metrics closure and cache helpers, and 11 bypassing metrics CLIs ununified. Type-3/Type-4 mechanism duplication across metrics and history causes drift bugs, redundant file/AST re-parsing, inconsistent dist-freshness checks, and unvalidated CLI flag bypasses.
+- Move SpecDialectTable into spec-generated Stage-1 lion-compiler or introduce a metrics -> history dependency edge. Either creates a circular Stage-0 bootstrap dependency (breaking bun run extract --bootstrap) or a metrics <-> history package cycle.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `shared-repo-scan-context-and-ts-module-graph`: `shared-repo-scan-context-and-ts-module-graph`. "A shared RepoScanContext backed by a formally verified tooling-spine-kernel caches parsed TypeScript SourceFiles and file text with stat-validated freshness, while ts-module-graph.ts unifies relative TS closure, star re-exports, and AST function-clone collection across metrics and history."
+- Holds when Lion is run: `unified-semantic-merger-and-stage0-spec-dialect-table` is `supported`. "mergeLionProgramJson supports conflict hooks backed by verified kernel classifyThreeWayMergeConflict while Stage-0-safe extract-ts-barrel.ts hosts the canonical SPEC_DIALECT_TABLE shared by extract-ts-core, spec-grammar-helpers, and spec-grammar-rules with zero Stage-0 bootstrap inversion."
+- Holds when Lion is run: `unified-metrics-cli-flag-parsing` is `supported`. "A shared runMetricsCli helper in report.ts unifies CLI argument parsing and unknown-flag validation across all non-bootstrap packages/metrics/*.ts root CLIs, retiring all 11 legacy_bypassing_metrics_cli exemptions."
+- Stated, not checked by running Lion: decided `single-dist-freshness-pipeline-and-cache-dedup`: `single-dist-freshness-pipeline-and-cache-dedup`. "A single inspectDistFreshness pipeline backed by verified kernel predicate isDistPackageStale unifies findStaleBuiltPackages, findStaleDistBuiltPackageNames, and history checkBuiltDistFreshness, while history/cache.ts factors out a shared versioned JSON cache helper."
+- Stated, not checked by running Lion: decided `single-gitattributes-parser-policy-dedup-and-recursive-spec-trust`: `single-gitattributes-parser-policy-dedup-and-recursive-spec-trust`. "Policy scanning uses listSpecFilesRecursive in spec-proof-trust.ts, collapses the three .gitattributes parsers in policy.ts into one canonical parser without parseGitattributesMergeDrivers, delegates findRawTestTimeouts to the shared AST timeout helper, and delegates policy-extension-exports.ts to policy-modularity.ts."
+- Stated, not checked by running Lion: decided `unified-semantic-merger-and-stage0-spec-dialect-table`: `unified-semantic-merger-and-stage0-spec-dialect-table`. "mergeLionProgramJson supports conflict hooks backed by verified kernel classifyThreeWayMergeConflict while Stage-0-safe extract-ts-barrel.ts hosts the canonical SPEC_DIALECT_TABLE shared by extract-ts-core, spec-grammar-helpers, and spec-grammar-rules with zero Stage-0 bootstrap inversion."
+- Stated, not checked by running Lion: decided `unified-metrics-cli-flag-parsing`: `unified-metrics-cli-flag-parsing`. "A shared runMetricsCli helper in report.ts unifies CLI argument parsing and unknown-flag validation across all non-bootstrap packages/metrics/*.ts root CLIs, retiring all 11 legacy_bypassing_metrics_cli exemptions."
+- Holds when Lion is run: rule `unified-repo-scan-dist-freshness-and-tooling-spine-invariant` holds. "Implement unified-repo-scan-dist-freshness-and-tooling-spine across @lionlang/metrics and @lionlang/history while preserving acyclic package edges and Stage-0 bootstrap independence."
+- Holds when Lion is run: `shared-repo-scan-context-and-ts-module-graph` is `supported`. "A shared RepoScanContext backed by a formally verified tooling-spine-kernel caches parsed TypeScript SourceFiles and file text with stat-validated freshness, while ts-module-graph.ts unifies relative TS closure, star re-exports, and AST function-clone collection across metrics and history."
+- Holds when Lion is run: `single-dist-freshness-pipeline-and-cache-dedup` is `supported`. "A single inspectDistFreshness pipeline backed by verified kernel predicate isDistPackageStale unifies findStaleBuiltPackages, findStaleDistBuiltPackageNames, and history checkBuiltDistFreshness, while history/cache.ts factors out a shared versioned JSON cache helper."
+- Holds when Lion is run: `single-gitattributes-parser-policy-dedup-and-recursive-spec-trust` is `supported`. "Policy scanning uses listSpecFilesRecursive in spec-proof-trust.ts, collapses the three .gitattributes parsers in policy.ts into one canonical parser without parseGitattributesMergeDrivers, delegates findRawTestTimeouts to the shared AST timeout helper, and delegates policy-extension-exports.ts to policy-modularity.ts."
+
+<a id="single-dist-freshness-pipeline-and-cache-dedup"></a>
+
+## single-dist-freshness-pipeline-and-cache-dedup
+
+Now: `single-dist-freshness-pipeline-and-cache-dedup`.
+
+- 2026-12-07 `single-dist-freshness-pipeline-and-cache-dedup`: `single-dist-freshness-pipeline-and-cache-dedup` over `three-parallel-dist-freshness-pipelines`: "A single inspectDistFreshness pipeline backed by verified kernel predicate isDistPackageStale unifies findStaleBuiltPackages, findStaleDistBuiltPackageNames, and history checkBuiltDistFreshness, while history/cache.ts factors out a shared versioned JSON cache helper." (`unified-repo-scan-dist-freshness-and-tooling-spine.json`)
+
+<a id="single-gitattributes-parser-policy-dedup-and-recursive-spec-trust"></a>
+
+## single-gitattributes-parser-policy-dedup-and-recursive-spec-trust
+
+Now: `single-gitattributes-parser-policy-dedup-and-recursive-spec-trust`.
+
+- 2026-12-07 `single-gitattributes-parser-policy-dedup-and-recursive-spec-trust`: `single-gitattributes-parser-policy-dedup-and-recursive-spec-trust` over `three-gitattributes-parsers-and-regex-timeout-scanner`: "Policy scanning uses listSpecFilesRecursive in spec-proof-trust.ts, collapses the three .gitattributes parsers in policy.ts into one canonical parser without parseGitattributesMergeDrivers, delegates findRawTestTimeouts to the shared AST timeout helper, and delegates policy-extension-exports.ts to policy-modularity.ts." (`unified-repo-scan-dist-freshness-and-tooling-spine.json`)
+
+<a id="unified-metrics-cli-flag-parsing"></a>
+
+## unified-metrics-cli-flag-parsing
+
+Now: `unified-metrics-cli-flag-parsing`.
+
+- 2026-12-07 `unified-metrics-cli-flag-parsing`: `unified-metrics-cli-flag-parsing` over `ad-hoc-process-argv-parsing`: "A shared runMetricsCli helper in report.ts unifies CLI argument parsing and unknown-flag validation across all non-bootstrap packages/metrics/*.ts root CLIs, retiring all 11 legacy_bypassing_metrics_cli exemptions." (`unified-repo-scan-dist-freshness-and-tooling-spine.json`)
+
+<a id="unified-semantic-merger-and-stage0-spec-dialect-table"></a>
+
+## unified-semantic-merger-and-stage0-spec-dialect-table
+
+Now: `unified-semantic-merger-and-stage0-spec-dialect-table`.
+
+- 2026-12-07 `unified-semantic-merger-and-stage0-spec-dialect-table`: `unified-semantic-merger-and-stage0-spec-dialect-table` over `duplicated-dialect-tables-and-unhooked-mergers`: "mergeLionProgramJson supports conflict hooks backed by verified kernel classifyThreeWayMergeConflict while Stage-0-safe extract-ts-barrel.ts hosts the canonical SPEC_DIALECT_TABLE shared by extract-ts-core, spec-grammar-helpers, and spec-grammar-rules with zero Stage-0 bootstrap inversion." (`unified-repo-scan-dist-freshness-and-tooling-spine.json`)

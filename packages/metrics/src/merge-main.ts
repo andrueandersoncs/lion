@@ -10,6 +10,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cleanGitEnv, gitEnvForCwd } from "./git-env.ts";
+import { runMetricsCli } from "./report.ts";
 import { isArtifactGeneratedPath, regenActionsFor, resolveGitDir } from "./merge-driver.ts";
 import { classifyConflicts } from "./regen.ts";
 
@@ -144,76 +145,40 @@ const parseRetryValue = (raw: string | undefined, fallback: number): number => {
   return Number.isFinite(parsed) && (parsed >= 0) ? Math.min(MAX_MERGE_RETRIES, Math.floor(parsed)) : fallback;
 };
 
-const readNamedOption = (argv: readonly string[], index: number, prefix: string): | { readonly advance: number; readonly value: string | undefined }
-  | undefined => {
-  const arg = argv[index] ?? "";
-  if (arg === prefix) {
-    {
-      const next = argv[(index + 1)];
-      const hasValue = (next !== undefined) && !(next.startsWith("--"));
-      return { "advance": (hasValue ? 1 : 0), "value": (hasValue ? next : undefined) };
-    }
-  }
-  if (arg.startsWith(`${prefix}=`)) {
-    {
-      return { "advance": 0, "value": arg.slice((prefix.length + 1)) };
-    }
-  }
-  return undefined;
-};
-
 export const parseMergeMainArgs = (argv: readonly string[]): MergeMainCliOptions => {
-  let checkOnly = false;
-  let continueMerge = false;
-  let maxRetries = DEFAULT_MERGE_RETRIES;
-  let traceUnmapped = false;
-  let viaMergeQueue = false;
-  let waitSeconds = 0;
+  const normalized = [] as string[];
   for (let i = 0; i < argv.length; i += 1) {
     {
       const arg = argv[i] ?? "";
-      if ((arg === "--check") || (arg === "--dry-run")) {
+      if (arg === "--wait") {
         {
-          checkOnly = true;
-          continue;
+          const next = argv[(i + 1)];
+          if ((next === undefined) || next.startsWith("--")) {
+            {
+              normalized.push(`--wait=${DEFAULT_WAIT_SECONDS}`);
+              continue;
+            }
+          }
         }
       }
-      if (arg === "--continue") {
+      if (arg === "--retries") {
         {
-          continueMerge = true;
-          continue;
+          const next = argv[(i + 1)];
+          if ((next === undefined) || next.startsWith("--")) {
+            {
+              normalized.push(`--retries=${DEFAULT_MERGE_RETRIES}`);
+              continue;
+            }
+          }
         }
       }
-      if (arg === "--trace-unmapped") {
-        {
-          traceUnmapped = true;
-          continue;
-        }
-      }
-      if (arg === "--via-merge-queue") {
-        {
-          viaMergeQueue = true;
-          continue;
-        }
-      }
-      const waitOpt = readNamedOption(argv, i, "--wait");
-      if (waitOpt !== undefined) {
-        {
-          waitSeconds = parseWaitValue(waitOpt.value);
-          i += waitOpt.advance;
-          continue;
-        }
-      }
-      const retryOpt = readNamedOption(argv, i, "--retries");
-      if (retryOpt !== undefined) {
-        {
-          maxRetries = parseRetryValue(retryOpt.value, maxRetries);
-          i += retryOpt.advance;
-        }
-      }
+      normalized.push(arg);
     }
   }
-  return { checkOnly, continueMerge, maxRetries, traceUnmapped, viaMergeQueue, waitSeconds };
+  const args = runMetricsCli({ "knownFlags": ["check", "continue", "dry-run", "trace-unmapped", "via-merge-queue"], "name": "merge-main", "options": ["retries", "wait"] }, normalized);
+  const waitRaw = args.option("wait");
+  const retriesRaw = args.option("retries");
+  return { "checkOnly": (args.flag("check") || args.flag("dry-run")), "continueMerge": args.flag("continue"), "maxRetries": (retriesRaw === undefined ? DEFAULT_MERGE_RETRIES : parseRetryValue(retriesRaw, DEFAULT_MERGE_RETRIES)), "traceUnmapped": args.flag("trace-unmapped"), "viaMergeQueue": args.flag("via-merge-queue"), "waitSeconds": (waitRaw === undefined ? 0 : parseWaitValue(waitRaw)) };
 };
 
 export const formatUnmappedTestsAdvisory = (unmappedTests: readonly string[]): string | undefined => {

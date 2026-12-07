@@ -8,6 +8,7 @@
 import { join } from "node:path";
 import { Effect } from "effect";
 import { load } from "./src/lion.ts";
+import { runMetricsCli } from "./src/report.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
 import { programsOf } from "./src/variants.ts";
 
@@ -26,7 +27,8 @@ const main = Effect.gen(function* () {
   return Effect.map(lint(program), ((linted) => linted.map(((each) => ({ ...(each), where })))));
 }));
   const warned = found.flat();
-  if (process.argv.includes("--json")) {
+  const cliArgs = runMetricsCli({ "knownFlags": ["json"], "name": "variants" }, process.argv.slice(2));
+  if (cliArgs.flag("json")) {
     {
       console.log(JSON.stringify({ "programs": programs.length, warned }, null, 2));
       return;

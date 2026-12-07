@@ -44,6 +44,12 @@
       ]
     },
     {
+      "from": "./src/report.ts",
+      "names": [
+        "runMetricsCli"
+      ]
+    },
+    {
       "from": "./src/sources.ts",
       "names": [
         "CORE",
@@ -173,23 +179,20 @@
           ]
         ],
         [
-          "if",
+          "define",
+          "cliArgs",
           [
-            ".call",
-            [
-              ".",
-              [
-                "global",
-                "process"
-              ],
-              "argv"
-            ],
-            "includes",
-            [
-              "quote",
-              "--json"
-            ]
-          ],
+            "runMetricsCli",
+            {
+              "knownFlags": ["array/make", ["quote", "json"]],
+              "name": ["quote", "pairs"]
+            },
+            [".call", [".", ["global", "process"], "argv"], "slice", 2]
+          ]
+        ],
+        [
+          "if",
+          [".call", "cliArgs", "flag", ["quote", "json"]],
           [
             "block",
             [
