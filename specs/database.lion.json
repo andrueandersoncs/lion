@@ -257,7 +257,7 @@
     "private:Upkeep": "{\n  readonly after: Effect.Effect<void, never, LionEnvironmentService>;\n  readonly undone: Effect.Effect<void, never, LionEnvironmentService>;\n}",
     "private:Program": "{\n  readonly invariants: readonly Invariant[];\n  readonly rules: readonly CompiledRule[];\n}",
     "private:Footprint": "{\n  /**\n   * The relations that hold only facts, and whose rows a goal of the\n   * invariant matches.\n   */\n  readonly direct: ReadonlySet<string>;\n  /**\n   * True when what the invariant reads cannot be told: its goal, or a rule\n   * behind a relation it reads, holds a function that may read anything.\n   */\n  readonly opaque: boolean;\n  /**\n   * Every relation the invariant reads any other way: asked about, under\n   * \"not\" or by a schema, derived by rules or computed, or read by those.\n   */\n  readonly others: ReadonlySet<string>;\n}",
-    "ModelProvers": "{\n  readonly bounds: (model: Model, target: unknown, goal: unknown, vars?: Vars) => LogicEffect<unknown>;\n  readonly prove: (model: Model, goal: unknown, vars?: Vars, options?: unknown) => LogicEffect<unknown>;\n  readonly sensitivity: (database: LogicDatabase, model: Model, goal: unknown, vars?: Vars) => LogicEffect<unknown>;\n}"
+    "ModelProvers": "{\n  readonly bounds: (model: Model, target: unknown, goal: unknown, vars?: Vars, optimizeDirection?: \"min\" | \"max\") => LogicEffect<unknown>;\n  readonly prove: (model: Model, goal: unknown, vars?: Vars, options?: unknown) => LogicEffect<unknown>;\n  readonly sensitivity: (database: LogicDatabase, model: Model, goal: unknown, vars?: Vars) => LogicEffect<unknown>;\n}"
   },
   "types": {
     "private:Merge": "readonly (readonly [number, MergeKind])[]",
@@ -14556,7 +14556,8 @@
                 [
                   "target",
                   "goal",
-                  "vars"
+                  "vars",
+                  "optimizeDirection"
                 ],
                 [
                   ".call",
@@ -14565,7 +14566,8 @@
                   "model",
                   "target",
                   "goal",
-                  "vars"
+                  "vars",
+                  "optimizeDirection"
                 ]
               ]
             ],

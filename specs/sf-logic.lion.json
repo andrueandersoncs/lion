@@ -118,7 +118,7 @@
       ]
     },
     {
-      "from": "@/logic/proof",
+      "from": "@/logic/verify",
       "names": [
         "certifyMergeAci"
       ]

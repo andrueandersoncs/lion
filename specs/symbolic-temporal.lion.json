@@ -25,12 +25,17 @@
     {
       "from": "@/logic/bmc",
       "names": [
-        "buildSymbolicState",
         "combineForm",
+        "dischargeObligation",
+        "evalSymbolicFormula"
+      ]
+    },
+    {
+      "from": "@/logic/transition-spec",
+      "names": [
+        "buildSymbolicState",
         "decodeWitnessPair",
         "decodeWitnessState",
-        "dischargeObligation",
-        "evalSymbolicFormula",
         "optionalFunctionField",
         "proofSpecError",
         "requireFunctionField",

@@ -172,7 +172,7 @@ interface Footprint {
 }
 
 export interface ModelProvers {
-  readonly bounds: (model: Model, target: unknown, goal: unknown, vars?: Vars) => LogicEffect<unknown>;
+  readonly bounds: (model: Model, target: unknown, goal: unknown, vars?: Vars, optimizeDirection?: "min" | "max") => LogicEffect<unknown>;
   readonly prove: (model: Model, goal: unknown, vars?: Vars, options?: unknown) => LogicEffect<unknown>;
   readonly sensitivity: (database: LogicDatabase, model: Model, goal: unknown, vars?: Vars) => LogicEffect<unknown>;
 }
@@ -1360,7 +1360,7 @@ const modelOf = (database: LogicDatabase) => {
     {
       const provers = registeredModelProvers;
       model.prove = (goal, vars, options) => provers.prove(model, goal, vars, options);
-      model.bounds = (target, goal, vars) => provers.bounds(model, target, goal, vars);
+      model.bounds = (target, goal, vars, optimizeDirection) => provers.bounds(model, target, goal, vars, optimizeDirection);
       model.sensitivity = (goal, vars) => provers.sensitivity(database, model, goal, vars);
     }
   }

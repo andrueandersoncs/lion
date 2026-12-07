@@ -8,7 +8,8 @@
 import { Effect } from "effect";
 import { writing } from "@/evaluation/asking";
 import { apply } from "@/evaluation/special-forms/function";
-import { buildSymbolicState, combineForm, decodeWitnessPair, decodeWitnessState, dischargeObligation, evalSymbolicFormula, optionalFunctionField, proofSpecError, requireFunctionField, validateVarsSpec } from "@/logic/bmc";
+import { combineForm, dischargeObligation, evalSymbolicFormula } from "@/logic/bmc";
+import { buildSymbolicState, decodeWitnessPair, decodeWitnessState, optionalFunctionField, proofSpecError, requireFunctionField, validateVarsSpec } from "@/logic/transition-spec";
 import type { LogicDatabase } from "@/logic/database";
 import { Model } from "@/logic/model";
 import { numCall, type PdrOps, resolveNumericOps } from "@/logic/pdr";

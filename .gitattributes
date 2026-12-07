@@ -69,7 +69,6 @@ tsconfig.*.json !merge
 # BEGIN LION-SPEC-TARGETS (managed by `bun run extract` from policy/spec-targets.json)
 .gitattributes merge=lion-generated
 biome.jsonc merge=lion-generated
-policy/spec-targets.json merge=lion-generated
 packages/agent/src/agy-session-kernel.ts merge=lion-generated
 packages/agent/src/agy-transport.ts merge=lion-generated
 packages/agent/src/board-kernel.ts merge=lion-generated
@@ -275,6 +274,7 @@ packages/core/src/logic/temporal.ts merge=lion-generated
 packages/core/src/logic/terms.ts merge=lion-generated
 packages/core/src/logic/trace-kernel.ts merge=lion-generated
 packages/core/src/logic/trace.ts merge=lion-generated
+packages/core/src/logic/transition-spec.ts merge=lion-generated
 packages/core/src/logic/transport-kernel.ts merge=lion-generated
 packages/core/src/logic/transport.ts merge=lion-generated
 packages/core/src/logic/verify-kernel.ts merge=lion-generated
@@ -730,4 +730,5 @@ packages/ui/src/verify.ts merge=lion-generated
 packages/ui/src/viewport-controller.ts merge=lion-generated
 packages/ui/src/viewport-kernel.ts merge=lion-generated
 packages/ui/src/worker-rpc.ts merge=lion-generated
+policy/spec-targets.json merge=lion-generated
 # END LION-SPEC-TARGETS

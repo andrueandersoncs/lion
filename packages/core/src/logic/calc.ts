@@ -8,7 +8,7 @@
 
 import { Effect } from "effect";
 import { expects, type LogicError } from "@/errors/evaluation";
-import { proofSpecError } from "@/logic/bmc";
+import { proofSpecError } from "@/logic/transition-spec";
 import { checkCalcCertificate as checkCalcKernel } from "@/logic/calc-kernel";
 import { type CalcOp, composeCalcOp, isValidCalcOp, negateCalcOp } from "@/logic/calc-ops";
 import { runSimplifier } from "@/logic/simp";

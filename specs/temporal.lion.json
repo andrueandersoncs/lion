@@ -29,13 +29,6 @@
       ]
     },
     {
-      "from": "@/logic/bmc",
-      "names": [
-        "optionsObjectError",
-        "proofSpecError"
-      ]
-    },
-    {
       "from": "@/logic/compile",
       "names": [
         "compileQuery"
@@ -62,7 +55,6 @@
         "isLtlSpec",
         "isNonNegInt",
         "isStringList",
-        "parseCertEdge",
         "parseNegatedLtl",
         "reconstructPath",
         "shortestPath"
@@ -71,6 +63,18 @@
         "BfsNode",
         "LtlCheckResult",
         "LtlEdge"
+      ]
+    },
+    {
+      "from": "@/logic/transition-spec",
+      "names": [
+        "encodeCanonicalEdge",
+        "optionsObjectError",
+        "parseCanonicalEdge",
+        "proofSpecError"
+      ],
+      "typeNames": [
+        "CanonicalEdgeTuple"
       ]
     },
     {
@@ -1590,7 +1594,7 @@
           [
             "array/make"
           ],
-          "[number, number, number][]"
+          "CanonicalEdgeTuple[]"
         ],
         [
           "for-of",
@@ -1632,16 +1636,11 @@
                 "compactEdges",
                 "push",
                 [
-                  "array/make",
+                  "encodeCanonicalEdge",
                   [
                     ".",
                     "edge",
                     "from"
-                  ],
-                  [
-                    ".",
-                    "edge",
-                    "to"
                   ],
                   [
                     "internAction",
@@ -1650,6 +1649,11 @@
                       "edge",
                       "action"
                     ]
+                  ],
+                  [
+                    ".",
+                    "edge",
+                    "to"
                   ]
                 ]
               ]
@@ -1994,7 +1998,7 @@
             "define",
             "parsed",
             [
-              "parseCertEdge",
+              "parseCanonicalEdge",
               "raw",
               [
                 ".",
@@ -2005,8 +2009,7 @@
                 ".",
                 "cert",
                 "actions"
-              ],
-              false
+              ]
             ]
           ],
           [

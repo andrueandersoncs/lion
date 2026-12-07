@@ -6,12 +6,14 @@
  */
 
 import { Effect } from "effect";
-import { dischargeObligation, optionsObjectError } from "@/logic/bmc";
+import { dischargeObligation } from "@/logic/bmc";
+import { optionsObjectError } from "@/logic/transition-spec";
 import type { LogicDatabase } from "@/logic/database";
 import { Model } from "@/logic/model";
 import { verifyProof } from "@/logic/proof";
 import { DeferredCall, isPlainObject, LogicForm, LogicVariable } from "@/logic/terms";
-import { hasReplayableRefinementFields, isInvariantSourceKind, unwrapTransportSource } from "@/logic/transport-kernel";
+import { unwrapInnerProof } from "@/logic/proof-kernel";
+import { hasReplayableRefinementFields, isInvariantSourceKind } from "@/logic/transport-kernel";
 import type { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluationError } from "@/types/evaluation";
 import { proofSpecLogicError } from "@/logic/solver";
@@ -29,7 +31,7 @@ const mappedKeyHasVars = (rawKey: string, vars: readonly string[]): boolean => {
 };
 
 const transportViaRefinement = (source: unknown, refinement: unknown): Effect.Effect<Record<string, unknown>, EvaluationError> => {
-  const inner = unwrapTransportSource(source);
+  const inner = unwrapInnerProof(source);
   if (!(isPlainObject(inner)) || !(isInvariantSourceKind(inner.kind))) {
     return transportError("refinement mode", "requires invariant source");
   }
@@ -73,7 +75,7 @@ const transportViaEquivalence = (database: LogicDatabase, source: unknown, eqSpe
   if (!(isPlainObject(eqSpec))) {
     return yield* transportError("equivalence option", "requires spec object");
   }
-  const sourceInner = unwrapTransportSource(source);
+  const sourceInner = unwrapInnerProof(source);
   const sourceKind = isPlainObject(sourceInner) && ((typeof sourceInner.kind) === "string") ? sourceInner.kind : "proof";
   if ((eqSpec.leftInverse !== undefined) && (eqSpec.rightInverse !== undefined)) {
     return yield* transportPreProvedEquivalence(source, sourceKind, eqSpec.leftInverse, eqSpec.rightInverse);

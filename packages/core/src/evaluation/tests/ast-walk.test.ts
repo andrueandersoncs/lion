@@ -27,7 +27,7 @@ import {
   MARKOV_EFFECT_OPS,
 } from "@/logic/calm-kernel";
 import { fits } from "@/logic/fit";
-import { certifyMergeAci } from "@/logic/proof";
+import { certifyMergeAci } from "@/logic/verify";
 import {
   flipComparisonOp,
   isInclusiveRangeOp,

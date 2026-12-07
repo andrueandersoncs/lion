@@ -7,11 +7,11 @@
  */
 
 import { Effect } from "effect";
-import { expectsField, mustReturn } from "@/errors/evaluation";
+import { mustReturn } from "@/errors/evaluation";
 import { call } from "@/evaluation/special-forms/function";
-import { optionsObjectError, proofSpecError } from "@/logic/bmc";
 import { isPlainObject, sameValue, show } from "@/logic/terms";
 import { checkTraceCertificate as checkTraceKernel } from "@/logic/trace-kernel";
+import { optionsObjectError, parseTransitionSystemSpec, proofSpecError, requireFunctionField } from "@/logic/transition-spec";
 import type { EvaluationError } from "@/types/evaluation";
 
 export interface TraceStepRecord {
@@ -85,22 +85,6 @@ const normalizeTraceEntries = (raw: unknown): Effect.Effect<readonly { readonly 
   return Effect.succeed((raw).map(((entry) => isPlainObject(entry) && ("state" in entry) ? { ...((typeof entry.action) === "string" ? { "action": entry.action } : {}), "state": entry.state } : { "state": entry })));
 };
 
-/** Validates the optional `actions` map of named transition predicates. */
-const parseActionsMap = (raw: unknown): Effect.Effect<Readonly<Record<string, unknown>> | undefined, EvaluationError> => {
-  if (raw === undefined) {
-    return Effect.succeed(undefined);
-  }
-  if (!(isPlainObject(raw)) || ((Object.keys(raw)).length === 0)) {
-    return proofSpecError("proof/trace", "actions", show(raw));
-  }
-  for (const fn of Object.values(raw)) {
-    if ((typeof fn) !== "function") {
-      return proofSpecError("proof/trace", "actions", show(fn));
-    }
-  }
-  return Effect.succeed(raw);
-};
-
 /** Tries named action predicates (hinted action first) and returns the first firing action name. */
 const matchNamedActions = (prev: unknown, cur: unknown, hintAction: string | undefined, actions: Readonly<Record<string, unknown>>): Effect.Effect<string | undefined, EvaluationError> =>
   Effect.gen(function* () {
@@ -142,16 +126,9 @@ const parseTraceSpec = (spec: unknown): Effect.Effect<ParsedTraceSpec, Evaluatio
     return yield* optionsObjectError("proof/trace", spec);
   }
   const entries = yield* normalizeTraceEntries(spec.trace);
-  const initFn = spec.init;
-  if ((typeof initFn) !== "function") {
-    return yield* expectsField("proof/trace", "init", "a function", initFn);
-  }
-  const actions = yield* parseActionsMap(spec.actions);
-  const nextFn = spec.next;
-  if ((actions === undefined) && ((typeof nextFn) !== "function")) {
-    return yield* proofSpecError("proof/trace", "transition", "missing next/actions");
-  }
-  return { "actionPropFn": ((typeof spec.actionProperty) === "function" ? spec.actionProperty : undefined), actions, entries, initFn, "invFn": ((typeof spec.invariant) === "function" ? spec.invariant : undefined), "mapFn": ((typeof spec.map) === "function" ? spec.map : undefined), nextFn, "stuttering": ((typeof spec.stuttering) === "boolean" ? spec.stuttering : true) };
+  const initFn = yield* requireFunctionField(spec, "init", "proof/trace");
+  const trans = yield* parseTransitionSystemSpec(spec, "proof/trace");
+  return { "actionPropFn": ((typeof spec.actionProperty) === "function" ? spec.actionProperty : undefined), "actions": trans.actions, entries, initFn, "invFn": ((typeof spec.invariant) === "function" ? spec.invariant : undefined), "mapFn": ((typeof spec.map) === "function" ? spec.map : undefined), "nextFn": trans.nextFn, "stuttering": ((typeof spec.stuttering) === "boolean" ? spec.stuttering : true) };
 });
 
 /** Checks a single trace step against transition, actionProperty, and invariant predicates. */
