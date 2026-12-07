@@ -131,7 +131,7 @@ describe("worker-autonomy-guards modular policy invariant", () => {
           full,
           [
             `// ${seed}`,
-            "const keep = [reconcileMergeQueueInRepo, isExternalMergeQueueLockActive, shouldAutoDrainWorkers, computeAutoDrainSlots, shouldPauseConductorSpawnsForHotReload];",
+            "const keep = [reconcileMergeQueueInRepo, isExternalMergeQueueLockActive, shouldAutoDrainWorkers, computeAutoDrainSlots, shouldPauseConductorSpawnsForHotReload, shouldTripAutoDrainCircuitBreaker];",
             "const maybeTriggerScheduledResearch = () => { spawnManaged('research', []); spawnManaged('scout', []); };",
             "const maybeAutoDrainWorkers = () => false;",
             "const runBackgroundTick = async () => { maybeAutoDrainWorkers(); evaluateOpsHotReloadTick(); };",

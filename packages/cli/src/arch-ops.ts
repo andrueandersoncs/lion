@@ -11,6 +11,9 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { type ArchCatalogSnapshot, type ArchitectureDiffBlastRadiusReport, checkDirectionalSchemaCompat, computeArchitectureDiffBlastRadius, renderArchitectureDiffMarkdown, type SchemaCompatCheckResult } from "./arch-diff.ts";
 import { classifyReflexionEdgeStatus, effectiveSnippetCap, isDeclarativeCommutativeHead, SNIPPET_MAX_CHARS } from "./arch-kernel.ts";
+import { sortCanonicalValue } from "@lionlang/core/logic/envelope-kernel";
+import { formatLionProgram } from "@lionlang/core/logic/snapshot";
+import { containsCredentialSecretPattern, redactCredentialSecrets } from "@lionlang/rex/host-security";
 import { buildShareEnvelopeJson, exceedsShareUrlBudget, extractShareFragmentPayload, formatShareUrl, fromBase64Url, isValidShareWord, toBase64Url, validateShareEnvelope } from "@lionlang/ui/share-codec";
 
 export interface CodeAnchorRecord {
@@ -58,13 +61,9 @@ export interface MarkdownDiffOptions {
   readonly snippetCap?: number | undefined;
 }
 
-const CREDENTIAL_URI_RE: RegExp = /:\/\/([^\s:/$]+):([^\s/@$]+)@/g;
-
-const CREDENTIAL_TOKEN_RE: RegExp = /(?:sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|Bearer\s+[A-Za-z0-9._-]{16,}|(?:api[_-]?key|password|secret|token)\s*[:=]\s*["']?[^\s"'$}{]{8,})/gi;
-
 const TS_IMPORT_RE: RegExp = /from\s+["']([^"']+)["']/g;
 
-const GIT_ENV_STRIP_KEYS = ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES"] as const;
+const GIT_ENV_STRIP_KEYS = ["GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_COMMON_DIR", "GIT_CONFIG", "GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS", "GIT_DIR", "GIT_GRAFT_FILE", "GIT_IMPLICIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_NO_REPLACE_OBJECTS", "GIT_OBJECT_DIRECTORY", "GIT_PREFIX", "GIT_REPLACE_REF_BASE", "GIT_SHALLOW_FILE", "GIT_WORK_TREE"] as const;
 
 /** Returns a sanitized environment object stripping inherited git hook repository overrides. */
 export const cleanGitEnv = (): NodeJS.ProcessEnv => {
@@ -79,19 +78,13 @@ export const cleanGitEnv = (): NodeJS.ProcessEnv => {
 };
 
 /** Returns true iff text contains an embedded URI credential or API secret pattern (ignoring ${VAR} placeholders). */
-export const containsCredentialSecret = (text: string): boolean => {
-  CREDENTIAL_URI_RE.lastIndex = 0;
-  CREDENTIAL_TOKEN_RE.lastIndex = 0;
-  const uriHit = CREDENTIAL_URI_RE.test(text);
-  const tokHit = CREDENTIAL_TOKEN_RE.test(text);
-  return uriHit || tokHit;
-};
+export const containsCredentialSecret = (text: string): boolean =>
+  containsCredentialSecretPattern(text);
 
 /** Redacts credential secrets and caps a code snippet excerpt cleanly for PR Markdown reports. */
 export const scrubCredentialSnippet = (text: string, maxChars: number = SNIPPET_MAX_CHARS): string => {
   const cap = effectiveSnippetCap(maxChars);
-  const step1 = (text.trim()).replace(CREDENTIAL_URI_RE, "://[REDACTED]@");
-  const clean = step1.replace(CREDENTIAL_TOKEN_RE, "[REDACTED]");
+  const clean = redactCredentialSecrets(text.trim());
   if (clean.length <= cap) {
     return clean;
   }
@@ -556,25 +549,13 @@ export const verifyAnchorsInRepo = (options: { readonly denyDir?: string | undef
 
 /** Canonically sorts pure declarative commutative fact/relation/rule blocks while strictly preserving imperative define/set!/begin statement order. */
 export const canonicalizeDeclarativeForm = (program: unknown): unknown => {
-  const sortObjKeys = (val: unknown): unknown => {
-  if (Array.isArray(val)) {
-    return val.map(((x) => sortObjKeys(x)));
-  }
-  if ((typeof (val) === "object" && (val) !== null && !Array.isArray(val)) && !(((val) === null))) {
-    const rec = val as Record<string, unknown>;
-    const sortedKeys = (Object.keys(rec)).sort();
-    const entries = sortedKeys.map(((k) => [k, sortObjKeys((rec)[k])]));
-    return Object.fromEntries(entries);
-  }
-  return val;
-};
   if (!(Array.isArray(program)) || (program[0] !== "begin")) {
-    return sortObjKeys(program);
+    return sortCanonicalValue(program);
   }
   const items = program.slice(1);
   const allDeclarative = items.every(((it) => (typeof (it) === "string") || (Array.isArray(it) && (typeof (it[0]) === "string") && isDeclarativeCommutativeHead(it[0]))));
   const normForm = (f: unknown): unknown => {
-  const s = sortObjKeys(f);
+  const s = sortCanonicalValue(f);
   if (Array.isArray(s) && (s[0] === "fact")) {
     {
       const rows = s.slice(1);
@@ -622,42 +603,8 @@ export const canonicalizeDeclarativeForm = (program: unknown): unknown => {
 };
 
 /** Formats a Lion JSON program into a deterministic, diff-friendly canonical one-fact-per-line string. */
-export const formatCanonicalLionJson = (program: unknown): string => {
-  const canon = canonicalizeDeclarativeForm(program);
-  if (Array.isArray(canon) && (canon[0] === "begin")) {
-    {
-      const lines = ["[", "  \"begin\","];
-      const forms = canon.slice(1);
-      let i = 0;
-      while (i < (forms).length) {
-        {
-          const f = forms[i];
-          const comma = (i + 1) < (forms).length ? "," : "";
-          if (Array.isArray(f) && (f[0] === "fact") && ((f).length > 2)) {
-            {
-              (lines).push("  [\"fact\",");
-              let j = 1;
-              while (j < (f).length) {
-                {
-                  const fc = (j + 1) < (f).length ? "," : "";
-                  (lines).push(`    ${JSON.stringify(f[j])}${fc}`);
-                  j += 1;
-                }
-              }
-              (lines).push(`  ]${comma}`);
-            }
-          } else {
-            (lines).push(`  ${JSON.stringify(f)}${comma}`);
-          }
-          i += 1;
-        }
-      }
-      (lines).push("]");
-      return `${lines.join("\n")}\n`;
-    }
-  }
-  return `${JSON.stringify(canon, null, 2)}\n`;
-};
+export const formatCanonicalLionJson = (program: unknown): string =>
+  formatLionProgram(canonicalizeDeclarativeForm(program), { "mode": "canonical" });
 
 /** Splits a Lion architecture program into separated canonical model.json and evidence.json programs. */
 export const splitModelAndEvidence = (program: unknown): { readonly evidence: unknown; readonly model: unknown } => {

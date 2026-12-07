@@ -78,7 +78,7 @@
     "program": [
       "begin",
       ["define", "cliSpecs", ["repo/files", "specs/cli"]],
-      ["define", "tools", ["repo/read", "packages/cli/src/mcp-tools.json"]],
+      ["define", "tools", ["repo/read", "packages/cli/src/mcp-protocol.ts"]],
       ["define", "mcp", ["repo/read", "packages/cli/src/mcp.ts"]],
       [
         "cond",

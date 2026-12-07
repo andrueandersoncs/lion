@@ -31,13 +31,13 @@
       ]
     },
     {
-      "from": "../../cli/src/mcp.ts",
+      "from": "@lionlang/cli/runtime",
       "typeNames": [
         "LionRuntimeSession"
       ]
     },
     {
-      "from": "../../cli/src/storage.ts",
+      "from": "@lionlang/cli/storage",
       "names": [
         "SqliteObjectStore"
       ]
@@ -87,11 +87,13 @@
         "DEFAULT_NORTH_STAR_GOAL_ID",
         "enqueueMergeItem",
         "enqueueWorkTask",
+        "expediteWorkTask",
         "normalizeTaskOriginKind",
         "queryClaimableWork",
         "recordWorkFriction",
         "releaseWorkLease",
         "renewWorkLease",
+        "unexpediteWorkTask",
         "queryRows as querySimpleRows"
       ],
       "typeNames": [
@@ -111,7 +113,7 @@
     "SharedQueueSessionOptions": "{\n  readonly readOnly?: boolean;\n}",
     "SharedQueueSessionHandle": "{\n  readonly close: () => void;\n  readonly session: LionRuntimeSession;\n  readonly storePath: string;\n}",
     "QueueStatusSnapshot": "{\n  readonly claimable: readonly WorkClaimableTask[];\n  readonly expiredLeases: readonly Record<string, unknown>[];\n  readonly liveLeases: readonly Record<string, unknown>[];\n  readonly mergeItems: readonly Record<string, unknown>[];\n  readonly scopeLocks: readonly Record<string, unknown>[];\n  readonly storePath: string;\n  readonly tasks: readonly Record<string, unknown>[];\n}",
-    "QueueCliOptions": "{\n  readonly agentId?: string | undefined;\n  readonly baseSha?: string | undefined;\n  readonly blockedBy: readonly string[];\n  readonly branch?: string | undefined;\n  readonly category?: string | undefined;\n  readonly command: string;\n  readonly enqueuedBy?: string | undefined;\n  readonly epoch?: number | undefined;\n  readonly goalId?: string | undefined;\n  readonly headSha?: string | undefined;\n  readonly help: boolean;\n  readonly intervalMs?: number | undefined;\n  readonly iterations?: number | undefined;\n  readonly json: boolean;\n  readonly magnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly next: boolean;\n  readonly nowMs?: number | undefined;\n  readonly originKind?: string | undefined;\n  readonly originRef?: string | undefined;\n  readonly rationale?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly scopes: readonly string[];\n  readonly source: \"agent\" | \"human\";\n  readonly storePath?: string | undefined;\n  readonly summary?: string | undefined;\n  readonly targetId?: string | undefined;\n  readonly title?: string | undefined;\n  readonly ttlMs?: number | undefined;\n  readonly turn: number;\n  readonly unknownFlags: readonly string[];\n}"
+    "QueueCliOptions": "{\n  readonly agentId?: string | undefined;\n  readonly baseSha?: string | undefined;\n  readonly blockedBy: readonly string[];\n  readonly branch?: string | undefined;\n  readonly category?: string | undefined;\n  readonly command: string;\n  readonly enqueuedBy?: string | undefined;\n  readonly epoch?: number | undefined;\n  readonly expedite?: boolean | undefined;\n  readonly goalId?: string | undefined;\n  readonly headSha?: string | undefined;\n  readonly help: boolean;\n  readonly intervalMs?: number | undefined;\n  readonly iterations?: number | undefined;\n  readonly json: boolean;\n  readonly magnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly next: boolean;\n  readonly nowMs?: number | undefined;\n  readonly originKind?: string | undefined;\n  readonly originRef?: string | undefined;\n  readonly rationale?: string | undefined;\n  readonly reason?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly scopes: readonly string[];\n  readonly source: \"agent\" | \"human\";\n  readonly storePath?: string | undefined;\n  readonly summary?: string | undefined;\n  readonly targetId?: string | undefined;\n  readonly title?: string | undefined;\n  readonly ttlMs?: number | undefined;\n  readonly turn: number;\n  readonly unknownFlags: readonly string[];\n}"
   },
   "constants": [
     {
@@ -132,7 +134,7 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: bun run queue <command> [id] [options]\n\nCommands:\n  enqueue <id>         --title <text> [--mag XS|S|M|L|P-N] [--blocked-by a,b]\n  claim [id|--next]    --agent <id> [--scope write:path,read:path] [--ttl <ms>]\n  renew <id>           --agent <id> --epoch <n> [--ttl <ms>]\n  complete <id>        --agent <id> --epoch <n>\n  release <id>         --agent <id> --epoch <n>\n  clock                [--now <ms>]\n  compact              Compact shared SQLite WAL into a Prolly checkpoint and GC superseded WAL/manifests\n  status               Show tasks, claimable queue, leases, scope locks, merge items\n  watch                [--interval <ms>] [--iterations <n>] Live swarm dashboard\n  friction <id>        --agent <id> --category <cat> --summary <text> [--source agent|human] [--turn <n>]\n  enqueue-merge <id>   --branch <name> --base <sha> --head <sha> --epoch <n>\n\nGlobal options:\n  --store <path>       Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --json               Emit structured JSON output\n  --help               Show this help message\n"
+        "Usage: bun run queue <command> [id] [options]\n\nCommands:\n  enqueue <id>         --title <text> [--mag XS|S|M|L|P-N] [--blocked-by a,b] [--expedite]\n  expedite <id>        [--reason <text>] Prioritize task in starvation-free expedite lane\n  unexpedite <id>      Return task to standard oldest-first FIFO lane\n  claim [id|--next]    --agent <id> [--scope write:path,read:path] [--ttl <ms>]\n  renew <id>           --agent <id> --epoch <n> [--ttl <ms>]\n  complete <id>        --agent <id> --epoch <n>\n  release <id>         --agent <id> --epoch <n>\n  clock                [--now <ms>]\n  compact              Compact shared SQLite WAL into a Prolly checkpoint and GC superseded WAL/manifests\n  status               Show tasks, claimable queue, leases, scope locks, merge items\n  watch                [--interval <ms>] [--iterations <n>] Live swarm dashboard\n  friction <id>        --agent <id> --category <cat> --summary <text> [--source agent|human] [--turn <n>]\n  enqueue-merge <id>   --branch <name> --base <sha> --head <sha> --epoch <n>\n\nGlobal options:\n  --store <path>       Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --json               Emit structured JSON output\n  --help               Show this help message\n"
       ]
     },
     {
@@ -2345,35 +2347,217 @@
       "export": true,
       "async": true,
       "params": [
-        ["session", "LionRuntimeSession"],
-        ["wallNowMs", "number", [".call", ["global", "Date"], "now"]]
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "wallNowMs",
+          "number",
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
+        ]
       ],
       "returns": "Promise<ReadonlySet<string>>",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "rows", ["ts/await", ["querySimpleRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/lease"], ["quote", "?task_id"], ["quote", "?_agent"], ["quote", "?_epoch"], ["quote", "?expires_at"]]]]]],
-        ["define", "maxExpByTask", ["new", "Map<string, number>"]],
+        [
+          "define",
+          "rows",
+          [
+            "ts/await",
+            [
+              "querySimpleRows",
+              "session",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "query"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "work/lease"
+                  ],
+                  [
+                    "quote",
+                    "?task_id"
+                  ],
+                  [
+                    "quote",
+                    "?_agent"
+                  ],
+                  [
+                    "quote",
+                    "?_epoch"
+                  ],
+                  [
+                    "quote",
+                    "?expires_at"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "maxExpByTask",
+          [
+            "new",
+            "Map<string, number>"
+          ]
+        ],
         [
           "for-of",
           "row",
           "rows",
           [
             "block",
-            ["define", "tid", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "task_id"]], ["quote", ""]]]],
-            ["define", "exp", ["ts/call", ["global", "Number"], ["??", ["index", "row", ["quote", "expires_at"]], 0]]],
-            ["define", "prev", ["??", [".call", "maxExpByTask", "get", "tid"], -1]],
-            ["if", ["and", ["number/greaterThan", [".", "tid", "length"], 0], ["number/greaterThan", "exp", "prev"]], [".call", "maxExpByTask", "set", "tid", "exp"]]
+            [
+              "define",
+              "tid",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "row",
+                    [
+                      "quote",
+                      "task_id"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "exp",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "row",
+                    [
+                      "quote",
+                      "expires_at"
+                    ]
+                  ],
+                  0
+                ]
+              ]
+            ],
+            [
+              "define",
+              "prev",
+              [
+                "??",
+                [
+                  ".call",
+                  "maxExpByTask",
+                  "get",
+                  "tid"
+                ],
+                -1
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "tid",
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  "exp",
+                  "prev"
+                ]
+              ],
+              [
+                ".call",
+                "maxExpByTask",
+                "set",
+                "tid",
+                "exp"
+              ]
+            ]
           ]
         ],
-        ["define", "expired", ["new", "Set<string>"]],
+        [
+          "define",
+          "expired",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
         [
           "for-of",
           "entry",
-          [".call", "maxExpByTask", "entries"],
-          ["if", ["isLeaseWallClockExpired", ["index", "entry", 1], "wallNowMs"], [".call", "expired", "add", ["index", "entry", 0]]]
+          [
+            ".call",
+            "maxExpByTask",
+            "entries"
+          ],
+          [
+            "if",
+            [
+              "isLeaseWallClockExpired",
+              [
+                "index",
+                "entry",
+                1
+              ],
+              "wallNowMs"
+            ],
+            [
+              ".call",
+              "expired",
+              "add",
+              [
+                "index",
+                "entry",
+                0
+              ]
+            ]
+          ]
         ],
-        ["return", "expired"]
+        [
+          "return",
+          "expired"
+        ]
       ]
     },
     {
@@ -3032,6 +3216,15 @@
                       "blockedBy"
                     ],
                     "createdAtMs": "nowMs",
+                    "expedited": [
+                      "=",
+                      [
+                        ".",
+                        "args",
+                        "expedite"
+                      ],
+                      true
+                    ],
                     "id": "id",
                     "magnitude": [
                       ".",
@@ -3116,6 +3309,150 @@
                 [
                   "quote",
                   "] (rev "
+                ],
+                "rev",
+                [
+                  "quote",
+                  ")"
+                ]
+              ]
+            ],
+            [
+              "return",
+              "out"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              "cmd",
+              [
+                "quote",
+                "expedite"
+              ]
+            ],
+            [
+              "=",
+              "cmd",
+              [
+                "quote",
+                "unexpedite"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "taskId",
+              [
+                "requireArg",
+                [
+                  ".",
+                  "args",
+                  "targetId"
+                ],
+                [
+                  "quote",
+                  "<taskId>"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "rev",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "cmd",
+                    [
+                      "quote",
+                      "expedite"
+                    ]
+                  ],
+                  [
+                    "ts/await",
+                    [
+                      "expediteWorkTask",
+                      [
+                        ".",
+                        "handle",
+                        "session"
+                      ],
+                      "taskId",
+                      [
+                        "??",
+                        [
+                          ".",
+                          "args",
+                          "reason"
+                        ],
+                        [
+                          "quote",
+                          "operator"
+                        ]
+                      ],
+                      "nowMs"
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "ts/await",
+                    [
+                      "unexpediteWorkTask",
+                      [
+                        ".",
+                        "handle",
+                        "session"
+                      ],
+                      "taskId",
+                      "nowMs"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "out",
+              {
+                "action": "cmd",
+                "revision": "rev",
+                "storePath": [
+                  ".",
+                  "handle",
+                  "storePath"
+                ],
+                "taskId": "taskId"
+              }
+            ],
+            [
+              "emitOutput",
+              [
+                ".",
+                "args",
+                "json"
+              ],
+              "out",
+              [
+                "template",
+                "cmd",
+                [
+                  "quote",
+                  " "
+                ],
+                "taskId",
+                [
+                  "quote",
+                  " (rev "
                 ],
                 "rev",
                 [

@@ -1,0 +1,27 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "hot-reload-stale-dist-auto-drain-crash-loop",
+      "agent",
+      "metrics",
+      "promoted",
+      "history/notes/fifo-expedite-and-hot-reload-resilience.json",
+      "probe:hot-reload-dist-freshness-and-auto-drain-breaker"
+    ]
+  ],
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "strict-fifo-backlog-operator-expedite-deadlock",
+      "human",
+      "metrics",
+      "promoted",
+      "history/notes/fifo-expedite-and-hot-reload-resilience.json",
+      "probe:expedite-lane-starvation-free-aging"
+    ]
+  ]
+]

@@ -13,13 +13,7 @@
 //   bun run extract --schema [--out <file.json>]    emit Draft 2020-12 JSON Schema for specs/**/*.lion.json
 //   bun run extract --lift <file.ts> [--out <spec>] lift strict TypeScript source into a LionModuleSpec JSON
 import { spawnSync } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  renameSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 import { Effect } from "effect";
@@ -30,7 +24,7 @@ import {
   STATEMENT_ONLY_FORMS,
   SUPPORTED_SPEC_OPERATORS,
 } from "./src/extract-ts-core.ts";
-import { assertWorktreeGitHealthy } from "./src/git-env.ts";
+import { assertWorktreeGitHealthy, writeFileAtomic } from "./src/git-env.ts";
 import type {
   MutatedSourceParseError,
   Mutation,
@@ -175,10 +169,7 @@ export const runStage0Emit = (
       ? readFileSync(targetAbs, "utf8")
       : "";
     if (existing !== code) {
-      mkdirSync(dirname(targetAbs), { recursive: true });
-      const tmpAbs = `${targetAbs}.tmp.${process.pid}`;
-      writeFileSync(tmpAbs, code, "utf8");
-      renameSync(tmpAbs, targetAbs);
+      writeFileAtomic(targetAbs, code, "utf8");
       emitted.push(spec.target);
     }
   }
@@ -239,10 +230,7 @@ export const preSyncDriftedBootstrapSpecs = (
         ? readFileSync(targetAbs, "utf8")
         : "";
       if (!existsSync(targetAbs) || hasExecutableSpecDrift(existing, code)) {
-        mkdirSync(dirname(targetAbs), { recursive: true });
-        const tmpAbs = `${targetAbs}.tmp.${process.pid}`;
-        writeFileSync(tmpAbs, code, "utf8");
-        renameSync(tmpAbs, targetAbs);
+        writeFileAtomic(targetAbs, code, "utf8");
         emittedTargets.push(spec.target);
         syncedSpecPaths.push(absPath);
       }

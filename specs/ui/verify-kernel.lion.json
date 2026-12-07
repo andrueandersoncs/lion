@@ -1,0 +1,177 @@
+{
+  "module": "ui-verify-kernel",
+  "target": "packages/ui/src/verify-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified pure decision kernel for @lionlang/ui/verify: fail-closed hard-pass gating, interaction-flow bundle soundness, rubric threshold monotonicity, and multi-column grid row width bounds.",
+  "functions": [
+    {
+      "name": "computeHardPass",
+      "doc": "Fail-closed formal verification verdict: returns true iff zero hard violations exist and both layout and interaction flow proofs passed.",
+      "params": [
+        ["violationCount", "number"],
+        ["layoutOk", "boolean"],
+        ["flowOk", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["=", "violationCount", 0],
+        "layoutOk",
+        "flowOk"
+      ]
+    },
+    {
+      "name": "isFlowBundleAllProved",
+      "doc": "Fail-closed interaction flow bundle verdict: every present invariant, BMC check, and all liveness obligations must succeed.",
+      "params": [
+        ["hasInvariant", "boolean"],
+        ["invariantProved", "boolean"],
+        ["hasBmc", "boolean"],
+        ["bmcProved", "boolean"],
+        ["failedLivenessCount", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["or", ["not", "hasInvariant"], "invariantProved"],
+        ["or", ["not", "hasBmc"], "bmcProved"],
+        ["=", "failedLivenessCount", 0]
+      ]
+    },
+    {
+      "name": "isRubricScorePassing",
+      "doc": "Returns true iff an empirical rubric score meets or exceeds its declared passing threshold.",
+      "params": [
+        ["score", "number"],
+        ["threshold", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "number/greaterThanOrEqualTo",
+        "score",
+        "threshold"
+      ]
+    },
+    {
+      "name": "gridRowRequiredWidth",
+      "doc": "Exact minimum horizontal width needed for cols equal grid columns of width cellRequiredPx separated by gapPx.",
+      "params": [
+        ["cols", "number"],
+        ["cellRequiredPx", "number"],
+        ["gapPx", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "number/add",
+        ["number/multiply", "cols", "cellRequiredPx"],
+        ["number/multiply", ["number/subtract", "cols", 1], "gapPx"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "computeHardPass is fail-closed whenever any violation exists or layout or flow fails",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?v", "?l", "?f"],
+          [
+            "and",
+            ["schema/fits?", "?v", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?v", 0],
+            ["in", "?l", ["quote", [true, false]]],
+            ["in", "?f", ["quote", [true, false]]],
+            [
+              "or",
+              ["number/greaterThan", "?v", 0],
+              ["=", "?l", false],
+              ["=", "?f", false]
+            ],
+            ["=", ["computeHardPass", "?v", "?l", "?f"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isFlowBundleAllProved rejects any failed invariant, failed BMC, or failed liveness obligation",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?hi", "?ip", "?hb", "?bp", "?fl"],
+          [
+            "and",
+            ["in", "?hi", ["quote", [true, false]]],
+            ["in", "?ip", ["quote", [true, false]]],
+            ["in", "?hb", ["quote", [true, false]]],
+            ["in", "?bp", ["quote", [true, false]]],
+            ["schema/fits?", "?fl", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?fl", 0],
+            [
+              "or",
+              ["and", ["=", "?hi", true], ["=", "?ip", false]],
+              ["and", ["=", "?hb", true], ["=", "?bp", false]],
+              ["number/greaterThan", "?fl", 0]
+            ],
+            ["=", ["isFlowBundleAllProved", "?hi", "?ip", "?hb", "?bp", "?fl"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isRubricScorePassing is monotonic in score for any fixed threshold",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?s1", "?s2", "?t"],
+          [
+            "and",
+            ["schema/fits?", "?s1", "value/integer?"],
+            ["schema/fits?", "?s2", "value/integer?"],
+            ["schema/fits?", "?t", "value/integer?"],
+            ["number/lessThanOrEqualTo", "?s1", "?s2"],
+            ["=", ["isRubricScorePassing", "?s1", "?t"], true],
+            ["=", ["isRubricScorePassing", "?s2", "?t"], false]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "gridRowRequiredWidth equals cellRequiredPx for a single-column grid regardless of gap",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?w", "?g"],
+          [
+            "and",
+            ["schema/fits?", "?w", "value/integer?"],
+            ["schema/fits?", "?g", "value/integer?"],
+            ["not", ["=", ["gridRowRequiredWidth", 1, "?w", "?g"], "?w"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "gridRowRequiredWidth is strictly positive whenever cols >= 1, cellRequiredPx > 0, and gap >= 0",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?c", "?w", "?g"],
+          [
+            "and",
+            ["in", "?c", ["quote", [1, 2, 3, 4]]],
+            ["schema/fits?", "?w", "value/integer?"],
+            ["schema/fits?", "?g", "value/integer?"],
+            ["number/greaterThan", "?w", 0],
+            ["number/greaterThanOrEqualTo", "?g", 0],
+            ["number/lessThan", ["gridRowRequiredWidth", "?c", "?w", "?g"], "?w"]
+          ]
+        ]
+      ]
+    }
+  ]
+}

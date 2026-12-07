@@ -10,16 +10,16 @@ import { existsSync, unlinkSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import type { UiNode } from "@lionlang/ui/types";
-import { LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, LOOPBACK_HTTP_MAX_CONNECTIONS, LOOPBACK_HTTP_REQUEST_TIMEOUT_MS } from "../../cli/src/admission.ts";
+import { isLoopbackHost, LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, LOOPBACK_HTTP_MAX_CONNECTIONS, LOOPBACK_HTTP_REQUEST_TIMEOUT_MS } from "@lionlang/cli/runtime";
 import { createOsc7501Reporter, type OscStreamWriter, shouldEnableRexSupervision } from "@lionlang/rex";
 import { applyOpsAutonomyAction, computeCodeFingerprint, evaluateOpsHotReloadTick, loadOrPreserveOpsToken, OPS_WATCHED_PATHS, restoreOpsBootAutonomy, savePersistedOpsAutonomy, syncOpsRoadmapIfChanged } from "./hot-reload.ts";
 import { gitExec, isExternalMergeQueueLockActive, reconcileMergeQueueInRepo } from "./merge-queue-cli.ts";
 import { dispatchOpsBoardAction } from "./ops-board.ts";
 import { decideOpsScheduledResearchSpawn, formatOpsCompactDbMessage, formatOpsSelfEvalToast, type OpsConductorStatus, type OpsSelfEvalEntry, readOpsConductorStatus, releaseOpsConductorLease, runOpsScheduledCompaction, runOpsSelfEvalCycle, shouldLaunchOpsAutoCompaction, shouldLaunchOpsScheduledSelfEval, tryAcquireOrRenewOpsConductor } from "./ops-conductor.ts";
-import { buildOpsJazEvalArgs, clampOpsPort, computeAutoDrainSlots, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, isLoopbackHost, normalizeOpsJazEvalSuite, shouldAdvanceWorkClock, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldPauseConductorSpawnsForHotReload, shouldRunConductorAutonomy, shouldSpawnOpsJazEval, shouldTriggerScheduledResearch } from "./ops-kernel.ts";
+import { buildOpsJazEvalArgs, clampOpsPort, computeAutoDrainRetryCooldownMs, computeAutoDrainSlots, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, normalizeOpsJazEvalSuite, shouldAdvanceWorkClock, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldPauseConductorSpawnsForHotReload, shouldRunConductorAutonomy, shouldSpawnOpsJazEval, shouldTriggerScheduledResearch, shouldTripAutoDrainCircuitBreaker } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsSnapshot } from "./ops-snapshot.ts";
 import { archiveWorkerRunReportFiles, broadcastOpsSseClients, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsResearchSpawnSpec, buildOpsWorkerCmdArgs, computeDirtyOpsSseTabs, computeOpsTabFingerprint, createDefaultOpsUiState, evaluateOpsRequestAdmission, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, persistOpsTokenFile, runOpsFormalVerificationAsync, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet } from "./ops-ui.ts";
-import { applyOpsUiLocalAction, autoIntegratePendingResearchBranches, buildOpsAutoLandSpawnArgs, handleOpsAlignmentAction, handleOpsHttpApiRoute, type ManagedProcRecord, prepareOpsRetryRun, runOpsBranchAction, runOpsQueueAndInboxActions, spawnOpsManagedProcess, stopManagedOpsProcess } from "./ops-server-helpers.ts";
+import { applyOpsUiLocalAction, applyOpsWorkerExitCircuitBreaker, autoIntegratePendingResearchBranches, buildOpsAutoLandSpawnArgs, handleOpsAlignmentAction, handleOpsHttpApiRoute, type ManagedProcRecord, prepareOpsRetryRun, runOpsBranchAction, runOpsQueueAndInboxActions, spawnOpsManagedProcess, stopManagedOpsProcess } from "./ops-server-helpers.ts";
 import { handleOpsAutonomyAction } from "./ops-autonomy-data.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { loadResearchRoadmapAsync, type RoadmapCandidateItem } from "./research-promote.ts";
@@ -170,7 +170,10 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   return broadcastOpsSseClients(sseClients, rev, targetTab, renderForTab, (responseTab === undefined ? dirtyTabs : undefined));
 };
-  const spawnManaged = (kind: ManagedProcRecord["kind"], args: readonly string[]) => spawnOpsManagedProcess({ "broadcastUi": (() => broadcastUi()), buildCurrentSnapshot, "getLatestSnap": (() => latestSnap), "nextProcId": ((k: ManagedProcRecord["kind"]) => {
+  const spawnManaged = (kind: ManagedProcRecord["kind"], args: readonly string[]) => spawnOpsManagedProcess({ "broadcastUi": (() => broadcastUi()), buildCurrentSnapshot, "getLatestSnap": (() => latestSnap), "onProcessExit": ((rec: ManagedProcRecord, elapsedMs: number) => {
+  const cb = applyOpsWorkerExitCircuitBreaker(uiState.autonomy, rec, elapsedMs);
+  uiState = { ...(uiState), "autonomy": cb.autonomy, "toast": cb.toast ?? uiState.toast };
+}), "nextProcId": ((k: ManagedProcRecord["kind"]) => {
   procSeq += 1;
   return `${k}-${procSeq}`;
 }), procs, repoRoot, "reportSubagent": ((id: string, st: "completed" | "error" | "inferring", lbl: string) => osc7501.reportSubagent(id, st, lbl)), "setLatestSnap": ((s: OpsSnapshot) => {
@@ -198,9 +201,8 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   const autonomyRes = await handleOpsAutonomyAction({ authToken, "opsBaseUrl": `http://${host}:${boundPort}`, repoRoot, storePath }, action, (uiState.pages ?? {  }), (uiState.pageSizes ?? {  }), ((uiState.drafts as unknown) as Record<string, unknown>));
   if (autonomyRes.handled) {
-    if ((autonomyRes.nextPages !== undefined) || (autonomyRes.nextPageSizes !== undefined)) {
-      uiState = { ...(uiState), ...(autonomyRes.nextPages !== undefined ? { "pages": autonomyRes.nextPages } : {}), ...(autonomyRes.nextPageSizes !== undefined ? { "pageSizes": autonomyRes.nextPageSizes } : {}) };
-    } else {
+    uiState = (autonomyRes.nextPages !== undefined) || (autonomyRes.nextPageSizes !== undefined) ? { ...(uiState), ...(autonomyRes.nextPages !== undefined ? { "pages": autonomyRes.nextPages } : {}), ...(autonomyRes.nextPageSizes !== undefined ? { "pageSizes": autonomyRes.nextPageSizes } : {}) } : uiState;
+    if ((autonomyRes.nextPages === undefined) && (autonomyRes.nextPageSizes === undefined)) {
       latestSnap = await buildCurrentSnapshot();
     }
     return autonomyRes.message ?? "Updated Mission Control state";
@@ -212,16 +214,14 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     return "Acquired active Mission Control conductor lease";
   }
   if (type === "run-jaz-eval") {
-    {
-      const suite = normalizeOpsJazEvalSuite(String((action["suite"] ?? "trace-memory")));
-      const runningEval = (procs.filter(((p) => (p.status === "running") && p.command.includes("jaz-eval")))).length;
-      const evalModel = uiState.drafts.workerModel ?? "gemini-4-neon-medium";
-      if (!(shouldSpawnOpsJazEval(runningEval, true, evalModel.startsWith("gemini-4-neon")))) {
-        return runningEval > 0 ? "A jaz-eval staging run is already in progress" : "Refused jaz-eval: model must be a Gemini 4 Neon model";
-      }
-      spawnManaged("worker", buildOpsJazEvalArgs(suite, evalModel, (storePath ?? "")));
-      return `Started live jaz-eval (${suite}, ${evalModel}) with --stage-proposals`;
+    const suite = normalizeOpsJazEvalSuite(String((action["suite"] ?? "trace-memory")));
+    const runningEval = (procs.filter(((p) => (p.status === "running") && p.command.includes("jaz-eval")))).length;
+    const evalModel = uiState.drafts.workerModel ?? "gemini-4-neon-medium";
+    if (!(shouldSpawnOpsJazEval(runningEval, true, evalModel.startsWith("gemini-4-neon")))) {
+      return runningEval > 0 ? "A jaz-eval staging run is already in progress" : "Refused jaz-eval: model must be a Gemini 4 Neon model";
     }
+    spawnManaged("worker", buildOpsJazEvalArgs(suite, evalModel, (storePath ?? "")));
+    return `Started live jaz-eval (${suite}, ${evalModel}) with --stage-proposals`;
   }
   if (type === "run-self-eval") {
     if (selfEvalInFlight) {
@@ -252,13 +252,11 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   {
     const localRes = applyOpsUiLocalAction(uiState, type, value, action);
     if (localRes.handled) {
-      {
-        uiState = localRes.uiState;
-        if (localRes.clearToastTimer === true) {
-          toastSetAtMs = 0;
-        }
-        return localRes.message ?? "OK";
+      uiState = localRes.uiState;
+      if (localRes.clearToastTimer === true) {
+        toastSetAtMs = 0;
       }
+      return localRes.message ?? "OK";
     }
   }
   if (type === "archive-run") {
@@ -281,7 +279,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return `Archived ${rr.rid} and started retry worker for ${rr.tid}`;
     }
   }
-  if ((type === "set-auto-drain") || (type === "set-auto-land") || (type === "set-auto-push") || (type === "set-auto-upgrade") || (type === "set-autonomy")) {
+  if ((type === "set-auto-drain") || (type === "reset-auto-drain-breaker") || (type === "set-auto-land") || (type === "set-auto-push") || (type === "set-auto-upgrade") || (type === "set-autonomy")) {
     {
       const autoRes = applyOpsAutonomyAction(uiState, stateFilePath, type, value, action);
       uiState = autoRes.uiState;
@@ -485,7 +483,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
 };
   const maybeAutoDrainWorkers = () => {
   const autoCfg = uiState.autonomy;
-  if (!(autoCfg.autoDrainWorkers)) {
+  if (!(autoCfg.autoDrainWorkers) || shouldTripAutoDrainCircuitBreaker((autoCfg.autoDrainFastFailures ?? 0), DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES)) {
     return false;
   }
   const claimableCount = latestSnap.claimableCount;
@@ -494,7 +492,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const rawConc = Number(uiState.drafts.workerConcurrency);
   const targetConc = Number.isFinite(rawConc) && (rawConc > 0) ? Math.floor(rawConc) : 1;
   const nowMs = Date.now();
-  const cooldownMs = 30_000;
+  const cooldownMs = computeAutoDrainRetryCooldownMs(30_000, (autoCfg.autoDrainFastFailures ?? 0), 120_000);
   const elapsedMs = autoCfg.lastAutoDrainAtMs === 0 ? cooldownMs : (nowMs - autoCfg.lastAutoDrainAtMs);
   if (!(shouldAutoDrainWorkers(autoCfg.autoDrainWorkers, claimableCount, runningWorkers, aliveWorkers, targetConc, elapsedMs, cooldownMs))) {
     return false;

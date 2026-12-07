@@ -48,6 +48,8 @@
     {
       "from": "@/logic/datomic",
       "names": [
+        "dbApiError",
+        "describeRelation",
         "filterDatabase",
         "historyOf",
         "pullFromDatabase",
@@ -55,27 +57,20 @@
         "txRangeOf",
         "viewDatabaseAsOf",
         "viewDatabaseSince"
-      ]
-    },
-    {
-      "from": "@/logic/fts",
-      "names": [
-        "dbApiError",
-        "describeRelation",
-        "searchFulltext"
       ],
       "typeNames": [
-        "DescribeRelationOptions",
-        "SearchRelationOptions"
+        "DescribeRelationOptions"
       ]
     },
     {
       "from": "@/logic/search-index",
       "names": [
+        "searchFulltext",
         "searchRelation"
       ],
       "typeNames": [
-        "SearchOptions"
+        "SearchOptions",
+        "SearchRelationOptions"
       ]
     },
     {

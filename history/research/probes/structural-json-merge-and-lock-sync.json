@@ -67,7 +67,7 @@
           [
             "and",
             ["repo/includes-tokens?", "lockSrc", ["quote", ["resolveSharedMergeLockPath", "acquireSharedMergeLockBlocking", ".merge.lock"]]],
-            ["repo/includes-tokens?", "mmLib", ["quote", ["viaMergeQueue", "--via-merge-queue"]]],
+            ["repo/includes-tokens?", "mmLib", ["quote", ["viaMergeQueue", "via-merge-queue"]]],
             ["repo/includes-tokens?", "mmCli", ["quote", ["acquireSharedMergeLockBlocking", "resolveSharedMergeLockPath", "viaMergeQueue"]]]
           ],
           ["quote", "supported"]

@@ -9,7 +9,8 @@
       "names": [
         "existsSync",
         "readFileSync",
-        "readdirSync"
+        "readdirSync",
+        "statSync"
       ]
     },
     {
@@ -52,7 +53,7 @@
     }
   ],
   "interfaces": {
-    "OpsWorkerRunReport": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly agentLatency?: { readonly modelMs: number; readonly parallelReadCalls: number; readonly parallelReadWaves: number; readonly reconcileMs: number; readonly toolMs: number; readonly totalTurns: number } | undefined;\n  readonly cacheHitPct?: number | undefined;\n  readonly contrastiveDistillEligible?: boolean | undefined;\n  readonly blogUrls: readonly string[];\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly costUsd: number;\n  readonly epoch: number;\n  readonly error: string | undefined;\n  readonly finalText: string;\n  readonly id: string;\n  readonly magnitude: string;\n  readonly missingDeliverables: readonly string[];\n  readonly ok: boolean;\n  readonly resumedFromBranch: string | undefined;\n  readonly selfRepairs?: number | undefined;\n  readonly taskId: string;\n  readonly taskTitle: string | undefined;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly wipSaved: boolean;\n}",
+    "OpsWorkerRunReport": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly agentLatency?: { readonly modelMs: number; readonly parallelReadCalls: number; readonly parallelReadWaves: number; readonly reconcileMs: number; readonly toolMs: number; readonly totalTurns: number } | undefined;\n  readonly cacheHitPct?: number | undefined;\n  readonly contrastiveDistillEligible?: boolean | undefined;\n  readonly blogUrls: readonly string[];\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly costUsd: number;\n  readonly epoch: number;\n  readonly error: string | undefined;\n  readonly finalText: string;\n  readonly finishedAt?: string | undefined;\n  readonly id: string;\n  readonly magnitude: string;\n  readonly missingDeliverables: readonly string[];\n  readonly mtimeMs?: number | undefined;\n  readonly ok: boolean;\n  readonly resumedFromBranch: string | undefined;\n  readonly selfRepairs?: number | undefined;\n  readonly taskId: string;\n  readonly taskTitle: string | undefined;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly wipSaved: boolean;\n}",
     "OpsInboxItem": "{\n  readonly addedAt: string;\n  readonly branchName?: string | undefined;\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly notes: string;\n  readonly qualityScore?: string | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly runId?: string | undefined;\n  readonly status?: string | undefined;\n  readonly title: string;\n  readonly url: string;\n}",
     "OpsResearchRunReport": "{\n  readonly autoPromotedCount?: number | undefined;\n  readonly branchDeleted?: boolean | undefined;\n  readonly branchName: string;\n  readonly candidatesCount: number;\n  readonly changedFiles: readonly string[];\n  readonly closedObligationsCount: number;\n  readonly commitSha: string;\n  readonly completedAt: string;\n  readonly costCents: number;\n  readonly costUsd: number;\n  readonly criticApplied?: boolean | undefined;\n  readonly domain: string;\n  readonly error: string | undefined;\n  readonly explorerAvailable?: boolean | undefined;\n  readonly externalPublishersCount: number;\n  readonly failingGates: readonly string[];\n  readonly id: string;\n  readonly landedOnMain?: boolean | undefined;\n  readonly leadId: string;\n  readonly level: string;\n  readonly liveCapProbesCount: number;\n  readonly merged?: boolean | undefined;\n  readonly mergedSha?: string | undefined;\n  readonly ok: boolean;\n  readonly passedCount: number;\n  readonly phase?: string | undefined;\n  readonly promotedTaskIds?: readonly string[] | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly repairAttempted: boolean;\n  readonly reportMarkdown: string;\n  readonly selfReviewApproved?: boolean | undefined;\n  readonly selfReviewDepthScore?: number | undefined;\n  readonly selfReviewSummary?: string | undefined;\n  readonly selfReviewVerdict?: string | undefined;\n  readonly slug: string;\n  readonly title: string;\n  readonly tokens: number;\n  readonly totalCount: number;\n  readonly turns: number;\n  readonly url: string;\n  readonly verdictSummary: string;\n  readonly wipSaved: boolean;\n}",
     "OpsScoutLeadItem": "{\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly source: string;\n  readonly title: string;\n  readonly url: string;\n}",
@@ -60,6 +61,303 @@
   },
   "constants": [],
   "functions": [
+    {
+      "name": "resolveWorkerRunSortTimestampMs",
+      "export": true,
+      "doc": "Resolves the effective non-negative sort timestamp (ms) for a worker run report, preferring positive finishedAtMs over filesystem mtimeMs.",
+      "params": [
+        [
+          "finishedAtMs",
+          "number"
+        ],
+        [
+          "mtimeMs",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "number/greaterThan",
+            "finishedAtMs",
+            0
+          ],
+          "finishedAtMs"
+        ],
+        [
+          [
+            "number/greaterThan",
+            "mtimeMs",
+            0
+          ],
+          "mtimeMs"
+        ],
+        [
+          "else",
+          0
+        ]
+      ]
+    },
+    {
+      "name": "compareWorkerRunRecency",
+      "export": true,
+      "doc": "Total-order newest-first comparator for worker run reports: strictly prefers higher effective timestamp (finishedAtMs or mtimeMs), then lower directory rank (shared before legacy), then deterministic tieBreak.",
+      "params": [
+        [
+          "aFinishedAtMs",
+          "number"
+        ],
+        [
+          "aMtimeMs",
+          "number"
+        ],
+        [
+          "bFinishedAtMs",
+          "number"
+        ],
+        [
+          "bMtimeMs",
+          "number"
+        ],
+        [
+          "aDirRank",
+          "number"
+        ],
+        [
+          "bDirRank",
+          "number"
+        ],
+        [
+          "tieBreak",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "number/greaterThan",
+            [
+              "resolveWorkerRunSortTimestampMs",
+              "aFinishedAtMs",
+              "aMtimeMs"
+            ],
+            [
+              "resolveWorkerRunSortTimestampMs",
+              "bFinishedAtMs",
+              "bMtimeMs"
+            ]
+          ],
+          -1
+        ],
+        [
+          [
+            "number/lessThan",
+            [
+              "resolveWorkerRunSortTimestampMs",
+              "aFinishedAtMs",
+              "aMtimeMs"
+            ],
+            [
+              "resolveWorkerRunSortTimestampMs",
+              "bFinishedAtMs",
+              "bMtimeMs"
+            ]
+          ],
+          1
+        ],
+        [
+          [
+            "number/lessThan",
+            "aDirRank",
+            "bDirRank"
+          ],
+          -1
+        ],
+        [
+          [
+            "number/greaterThan",
+            "aDirRank",
+            "bDirRank"
+          ],
+          1
+        ],
+        [
+          [
+            "number/lessThan",
+            "tieBreak",
+            0
+          ],
+          -1
+        ],
+        [
+          [
+            "number/greaterThan",
+            "tieBreak",
+            0
+          ],
+          1
+        ],
+        [
+          "else",
+          0
+        ]
+      ]
+    },
+    {
+      "name": "parseWorkerRunFinishedAtMs",
+      "export": true,
+      "doc": "Parses an optional finishedAt/completedAt timestamp (epoch ms number or ISO-8601 string) into positive epoch milliseconds, returning 0 when absent or invalid.",
+      "params": [
+        [
+          "rawVal",
+          "unknown"
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            [
+              "typeof",
+              "rawVal"
+            ],
+            [
+              "quote",
+              "number"
+            ]
+          ],
+          [
+            "return",
+            [
+              "if",
+              [
+                "and",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "isFinite",
+                  "rawVal"
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    "as",
+                    "rawVal",
+                    "number"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "as",
+                "rawVal",
+                "number"
+              ],
+              0
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              "typeof",
+              "rawVal"
+            ],
+            [
+              "quote",
+              "string"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "trimmed",
+              [
+                ".call",
+                [
+                  "as",
+                  "rawVal",
+                  "string"
+                ],
+                "trim"
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                [
+                  ".",
+                  "trimmed",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "return",
+                0
+              ]
+            ],
+            [
+              "define",
+              "parsed",
+              [
+                ".call",
+                [
+                  "global",
+                  "Date"
+                ],
+                "parse",
+                "trimmed"
+              ]
+            ],
+            [
+              "return",
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    "isFinite",
+                    "parsed"
+                  ],
+                  [
+                    "number/greaterThan",
+                    "parsed",
+                    0
+                  ]
+                ],
+                "parsed",
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          0
+        ]
+      ]
+    },
     {
       "name": "readWorkerRunReports",
       "export": true,
@@ -121,22 +419,20 @@
         ],
         [
           "define",
-          "seenIds",
-          [
-            "new",
-            "Set<string>"
-          ]
-        ],
-        [
-          "define",
-          "out",
+          "candidates",
           [
             "as",
             [
               "array/make"
             ],
-            "OpsWorkerRunReport[]"
+            "{ readonly dirRank: number; readonly file: string; readonly finishedAtMs: number; readonly mtimeMs: number; readonly report: OpsWorkerRunReport }[]"
           ]
+        ],
+        [
+          "let",
+          "dirRank",
+          0,
+          "number"
         ],
         [
           "for-of",
@@ -144,6 +440,20 @@
           "dirs",
           [
             "block",
+            [
+              "define",
+              "currentDirRank",
+              "dirRank"
+            ],
+            [
+              "set!",
+              "dirRank",
+              [
+                "number/add",
+                "dirRank",
+                1
+              ]
+            ],
             [
               "if",
               [
@@ -163,61 +473,96 @@
               [
                 ".call",
                 [
-                  ".call",
+                  "readdirSync",
+                  "dir"
+                ],
+                "filter",
+                [
+                  "lambda",
                   [
-                    "readdirSync",
-                    "dir"
-                  ],
-                  "filter",
-                  [
-                    "lambda",
                     [
+                      "f",
+                      "string"
+                    ]
+                  ],
+                  [
+                    "and",
+                    [
+                      ".call",
+                      "f",
+                      "endsWith",
                       [
-                        "f",
-                        "string"
+                        "quote",
+                        ".json"
                       ]
                     ],
                     [
-                      "and",
+                      "!=",
+                      "f",
                       [
-                        ".call",
-                        "f",
-                        "endsWith",
-                        [
-                          "quote",
-                          ".json"
-                        ]
-                      ],
-                      [
-                        "!=",
-                        "f",
-                        [
-                          "quote",
-                          "fleet-state.json"
-                        ]
+                        "quote",
+                        "fleet-state.json"
                       ]
                     ]
                   ]
-                ],
-                "sort"
+                ]
               ]
             ],
             [
               "for-of",
               "f",
-              [
-                ".call",
-                [
-                  ".call",
-                  "files",
-                  "slice"
-                ],
-                "reverse"
-              ],
+              "files",
               [
                 "try",
                 [
                   "block",
+                  [
+                    "define",
+                    "fullPath",
+                    [
+                      "join",
+                      "dir",
+                      "f"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "rawMtime",
+                    [
+                      ".",
+                      [
+                        "statSync",
+                        "fullPath"
+                      ],
+                      "mtimeMs"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "mtimeMs",
+                    [
+                      "if",
+                      [
+                        "and",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Number"
+                          ],
+                          "isFinite",
+                          "rawMtime"
+                        ],
+                        [
+                          "number/greaterThan",
+                          "rawMtime",
+                          0
+                        ]
+                      ],
+                      "rawMtime",
+                      0
+                    ]
+                  ],
                   [
                     "define",
                     "raw",
@@ -232,11 +577,7 @@
                         "parse",
                         [
                           "readFileSync",
-                          [
-                            "join",
-                            "dir",
-                            "f"
-                          ],
+                          "fullPath",
                           [
                             "quote",
                             "utf8"
@@ -306,91 +647,143 @@
                     ]
                   ],
                   [
-                    "if",
+                    "define",
+                    "rawFinished",
                     [
-                      ".call",
-                      "seenIds",
-                      "has",
-                      "rid"
-                    ],
-                    [
-                      "continue"
+                      "??",
+                      [
+                        "index",
+                        "raw",
+                        [
+                          "quote",
+                          "finishedAt"
+                        ]
+                      ],
+                      [
+                        "index",
+                        "raw",
+                        [
+                          "quote",
+                          "completedAt"
+                        ]
+                      ]
                     ]
                   ],
                   [
-                    ".call",
-                    "seenIds",
-                    "add",
-                    "rid"
+                    "define",
+                    "finishedAtMs",
+                    [
+                      "parseWorkerRunFinishedAtMs",
+                      "rawFinished"
+                    ]
                   ],
                   [
-                    ".call",
-                    "out",
-                    "push",
-                    {
-                      "afi": [
-                        "ts/call",
-                        [
-                          "global",
-                          "Number"
-                        ],
-                        [
-                          "??",
-                          [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "afi"
-                            ]
-                          ],
-                          0
-                        ]
+                    "define",
+                    "finishedAt",
+                    [
+                      "if",
+                      [
+                        "number/greaterThan",
+                        "finishedAtMs",
+                        0
                       ],
-                      "agentId": [
-                        "ts/call",
+                      [
+                        "if",
                         [
-                          "global",
-                          "String"
-                        ],
-                        [
-                          "??",
+                          "=",
                           [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "agentId"
-                            ]
+                            "typeof",
+                            "rawFinished"
                           ],
                           [
                             "quote",
-                            "worker"
-                          ]
-                        ]
-                      ],
-                      "blogUrls": [
-                        "if",
-                        [
-                          ".call",
-                          [
-                            "global",
-                            "Array"
-                          ],
-                          "isArray",
-                          [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "blogUrls"
-                            ]
+                            "string"
                           ]
                         ],
                         [
                           ".call",
                           [
                             "as",
+                            "rawFinished",
+                            "string"
+                          ],
+                          "trim"
+                        ],
+                        [
+                          ".call",
+                          [
+                            "new",
+                            "Date",
+                            "finishedAtMs"
+                          ],
+                          "toISOString"
+                        ]
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "candidates",
+                    "push",
+                    {
+                      "dirRank": "currentDirRank",
+                      "file": "f",
+                      "finishedAtMs": "finishedAtMs",
+                      "mtimeMs": "mtimeMs",
+                      "report": {
+                        "afi": [
+                          "ts/call",
+                          [
+                            "global",
+                            "Number"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "afi"
+                              ]
+                            ],
+                            0
+                          ]
+                        ],
+                        "agentId": [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "agentId"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "worker"
+                            ]
+                          ]
+                        ],
+                        "blogUrls": [
+                          "if",
+                          [
+                            ".call",
+                            [
+                              "global",
+                              "Array"
+                            ],
+                            "isArray",
                             [
                               "index",
                               "raw",
@@ -398,76 +791,76 @@
                                 "quote",
                                 "blogUrls"
                               ]
-                            ],
-                            "unknown[]"
+                            ]
                           ],
-                          "map",
                           [
-                            "lambda",
+                            ".call",
                             [
+                              "as",
                               [
-                                "x",
-                                "unknown"
+                                "index",
+                                "raw",
+                                [
+                                  "quote",
+                                  "blogUrls"
+                                ]
+                              ],
+                              "unknown[]"
+                            ],
+                            "map",
+                            [
+                              "lambda",
+                              [
+                                [
+                                  "x",
+                                  "unknown"
+                                ]
+                              ],
+                              [
+                                "ts/call",
+                                [
+                                  "global",
+                                  "String"
+                                ],
+                                "x"
+                              ]
+                            ]
+                          ],
+                          [
+                            "array/make"
+                          ]
+                        ],
+                        "branch": [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "branch"
                               ]
                             ],
                             [
-                              "ts/call",
-                              [
-                                "global",
-                                "String"
-                              ],
-                              "x"
-                            ]
-                          ]
-                        ],
-                        [
-                          "array/make"
-                        ]
-                      ],
-                      "branch": [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        [
-                          "??",
-                          [
-                            "index",
-                            "raw",
-                            [
                               "quote",
-                              "branch"
-                            ]
-                          ],
-                          [
-                            "quote",
-                            ""
-                          ]
-                        ]
-                      ],
-                      "changedFiles": [
-                        "if",
-                        [
-                          ".call",
-                          [
-                            "global",
-                            "Array"
-                          ],
-                          "isArray",
-                          [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "changedFiles"
+                              ""
                             ]
                           ]
                         ],
-                        [
-                          ".call",
+                        "changedFiles": [
+                          "if",
                           [
-                            "as",
+                            ".call",
+                            [
+                              "global",
+                              "Array"
+                            ],
+                            "isArray",
                             [
                               "index",
                               "raw",
@@ -475,153 +868,85 @@
                                 "quote",
                                 "changedFiles"
                               ]
-                            ],
-                            "unknown[]"
-                          ],
-                          "map",
-                          [
-                            "lambda",
-                            [
-                              [
-                                "x",
-                                "unknown"
-                              ]
-                            ],
-                            [
-                              "ts/call",
-                              [
-                                "global",
-                                "String"
-                              ],
-                              "x"
                             ]
+                          ],
+                          [
+                            ".call",
+                            [
+                              "as",
+                              [
+                                "index",
+                                "raw",
+                                [
+                                  "quote",
+                                  "changedFiles"
+                                ]
+                              ],
+                              "unknown[]"
+                            ],
+                            "map",
+                            [
+                              "lambda",
+                              [
+                                [
+                                  "x",
+                                  "unknown"
+                                ]
+                              ],
+                              [
+                                "ts/call",
+                                [
+                                  "global",
+                                  "String"
+                                ],
+                                "x"
+                              ]
+                            ]
+                          ],
+                          [
+                            "array/make"
                           ]
                         ],
-                        [
-                          "array/make"
-                        ]
-                      ],
-                      "costUsd": [
-                        "ts/call",
-                        [
-                          "global",
-                          "Number"
-                        ],
-                        [
-                          "??",
+                        "costUsd": [
+                          "ts/call",
                           [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "costUsd"
-                            ]
+                            "global",
+                            "Number"
                           ],
-                          0
-                        ]
-                      ],
-                      "epoch": "ep",
-                      "error": [
-                        "if",
-                        [
-                          "=",
                           [
-                            "typeof",
+                            "??",
                             [
                               "index",
                               "raw",
                               [
                                 "quote",
-                                "error"
+                                "costUsd"
                               ]
-                            ]
-                          ],
-                          [
-                            "quote",
-                            "string"
+                            ],
+                            0
                           ]
                         ],
-                        [
-                          "as",
+                        "epoch": "ep",
+                        "error": [
+                          "if",
                           [
-                            "index",
-                            "raw",
+                            "=",
+                            [
+                              "typeof",
+                              [
+                                "index",
+                                "raw",
+                                [
+                                  "quote",
+                                  "error"
+                                ]
+                              ]
+                            ],
                             [
                               "quote",
-                              "error"
+                              "string"
                             ]
                           ],
-                          "string"
-                        ],
-                        [
-                          "undefined"
-                        ]
-                      ],
-                      "finalText": [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        [
-                          "??",
-                          [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "finalText"
-                            ]
-                          ],
-                          [
-                            "quote",
-                            ""
-                          ]
-                        ]
-                      ],
-                      "id": "rid",
-                      "magnitude": [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        [
-                          "??",
-                          [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "magnitude"
-                            ]
-                          ],
-                          [
-                            "quote",
-                            "S"
-                          ]
-                        ]
-                      ],
-                      "missingDeliverables": [
-                        "if",
-                        [
-                          ".call",
-                          [
-                            "global",
-                            "Array"
-                          ],
-                          "isArray",
-                          [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "missingDeliverables"
-                            ]
-                          ]
-                        ],
-                        [
-                          ".call",
                           [
                             "as",
                             [
@@ -629,52 +954,162 @@
                               "raw",
                               [
                                 "quote",
-                                "missingDeliverables"
+                                "error"
                               ]
                             ],
-                            "unknown[]"
+                            "string"
                           ],
-                          "map",
                           [
-                            "lambda",
+                            "undefined"
+                          ]
+                        ],
+                        "finalText": [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
                             [
+                              "index",
+                              "raw",
                               [
-                                "x",
-                                "unknown"
+                                "quote",
+                                "finalText"
                               ]
                             ],
                             [
-                              "ts/call",
-                              [
-                                "global",
-                                "String"
-                              ],
-                              "x"
+                              "quote",
+                              ""
                             ]
                           ]
                         ],
-                        [
-                          "array/make"
-                        ]
-                      ],
-                      "ok": [
-                        "=",
-                        [
-                          "index",
-                          "raw",
+                        "finishedAt": "finishedAt",
+                        "id": "rid",
+                        "magnitude": [
+                          "ts/call",
                           [
-                            "quote",
-                            "ok"
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "magnitude"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "S"
+                            ]
                           ]
                         ],
-                        true
-                      ],
-                      "resumedFromBranch": [
-                        "if",
-                        [
+                        "missingDeliverables": [
+                          "if",
+                          [
+                            ".call",
+                            [
+                              "global",
+                              "Array"
+                            ],
+                            "isArray",
+                            [
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "missingDeliverables"
+                              ]
+                            ]
+                          ],
+                          [
+                            ".call",
+                            [
+                              "as",
+                              [
+                                "index",
+                                "raw",
+                                [
+                                  "quote",
+                                  "missingDeliverables"
+                                ]
+                              ],
+                              "unknown[]"
+                            ],
+                            "map",
+                            [
+                              "lambda",
+                              [
+                                [
+                                  "x",
+                                  "unknown"
+                                ]
+                              ],
+                              [
+                                "ts/call",
+                                [
+                                  "global",
+                                  "String"
+                                ],
+                                "x"
+                              ]
+                            ]
+                          ],
+                          [
+                            "array/make"
+                          ]
+                        ],
+                        "mtimeMs": [
+                          "if",
+                          [
+                            "number/greaterThan",
+                            "mtimeMs",
+                            0
+                          ],
+                          "mtimeMs",
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        "ok": [
                           "=",
                           [
-                            "typeof",
+                            "index",
+                            "raw",
+                            [
+                              "quote",
+                              "ok"
+                            ]
+                          ],
+                          true
+                        ],
+                        "resumedFromBranch": [
+                          "if",
+                          [
+                            "=",
+                            [
+                              "typeof",
+                              [
+                                "index",
+                                "raw",
+                                [
+                                  "quote",
+                                  "resumedFromBranch"
+                                ]
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "string"
+                            ]
+                          ],
+                          [
+                            "as",
                             [
                               "index",
                               "raw",
@@ -682,55 +1117,55 @@
                                 "quote",
                                 "resumedFromBranch"
                               ]
-                            ]
+                            ],
+                            "string"
                           ],
                           [
-                            "quote",
-                            "string"
+                            "undefined"
                           ]
                         ],
-                        [
-                          "as",
+                        "selfRepairs": [
+                          "ts/call",
                           [
-                            "index",
-                            "raw",
+                            "global",
+                            "Number"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "selfRepairs"
+                              ]
+                            ],
+                            0
+                          ]
+                        ],
+                        "taskId": "tid",
+                        "taskTitle": [
+                          "if",
+                          [
+                            "=",
+                            [
+                              "typeof",
+                              [
+                                "index",
+                                "raw",
+                                [
+                                  "quote",
+                                  "taskTitle"
+                                ]
+                              ]
+                            ],
                             [
                               "quote",
-                              "resumedFromBranch"
+                              "string"
                             ]
                           ],
-                          "string"
-                        ],
-                        [
-                          "undefined"
-                        ]
-                      ],
-                      "selfRepairs": [
-                        "ts/call",
-                        [
-                          "global",
-                          "Number"
-                        ],
-                        [
-                          "??",
                           [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "selfRepairs"
-                            ]
-                          ],
-                          0
-                        ]
-                      ],
-                      "taskId": "tid",
-                      "taskTitle": [
-                        "if",
-                        [
-                          "=",
-                          [
-                            "typeof",
+                            "as",
                             [
                               "index",
                               "raw",
@@ -738,132 +1173,132 @@
                                 "quote",
                                 "taskTitle"
                               ]
-                            ]
-                          ],
-                          [
-                            "quote",
+                            ],
                             "string"
+                          ],
+                          [
+                            "undefined"
                           ]
                         ],
-                        [
-                          "as",
+                        "tokens": [
+                          "ts/call",
                           [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "taskTitle"
-                            ]
+                            "global",
+                            "Number"
                           ],
-                          "string"
-                        ],
-                        [
-                          "undefined"
-                        ]
-                      ],
-                      "tokens": [
-                        "ts/call",
-                        [
-                          "global",
-                          "Number"
-                        ],
-                        [
-                          "??",
                           [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "tokens"
-                            ]
-                          ],
-                          0
-                        ]
-                      ],
-                      "turns": [
-                        "ts/call",
-                        [
-                          "global",
-                          "Number"
-                        ],
-                        [
-                          "??",
-                          [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "turns"
-                            ]
-                          ],
-                          0
-                        ]
-                      ],
-                      "wipSaved": [
-                        "=",
-                        [
-                          "index",
-                          "raw",
-                          [
-                            "quote",
-                            "wipSaved"
-                          ]
-                        ],
-                        true
-                      ],
-                      "agentLatency": [
-                        "if",
-                        [
-                          "and",
-                          [
-                            "!=",
+                            "??",
                             [
                               "index",
                               "raw",
                               [
                                 "quote",
-                                "agentLatency"
+                                "tokens"
                               ]
                             ],
-                            [
-                              "undefined"
-                            ]
+                            0
+                          ]
+                        ],
+                        "turns": [
+                          "ts/call",
+                          [
+                            "global",
+                            "Number"
                           ],
                           [
-                            "!=",
+                            "??",
                             [
                               "index",
                               "raw",
                               [
                                 "quote",
-                                "agentLatency"
+                                "turns"
                               ]
                             ],
-                            null
+                            0
                           ]
                         ],
-                        [
-                          "as",
-                          [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "agentLatency"
-                            ]
-                          ],
-                          "{ readonly modelMs: number; readonly parallelReadCalls: number; readonly parallelReadWaves: number; readonly reconcileMs: number; readonly toolMs: number; readonly totalTurns: number }"
-                        ],
-                        [
-                          "undefined"
-                        ]
-                      ],
-                      "cacheHitPct": [
-                        "if",
-                        [
+                        "wipSaved": [
                           "=",
                           [
-                            "typeof",
+                            "index",
+                            "raw",
+                            [
+                              "quote",
+                              "wipSaved"
+                            ]
+                          ],
+                          true
+                        ],
+                        "agentLatency": [
+                          "if",
+                          [
+                            "and",
+                            [
+                              "!=",
+                              [
+                                "index",
+                                "raw",
+                                [
+                                  "quote",
+                                  "agentLatency"
+                                ]
+                              ],
+                              [
+                                "undefined"
+                              ]
+                            ],
+                            [
+                              "!=",
+                              [
+                                "index",
+                                "raw",
+                                [
+                                  "quote",
+                                  "agentLatency"
+                                ]
+                              ],
+                              null
+                            ]
+                          ],
+                          [
+                            "as",
+                            [
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "agentLatency"
+                              ]
+                            ],
+                            "{ readonly modelMs: number; readonly parallelReadCalls: number; readonly parallelReadWaves: number; readonly reconcileMs: number; readonly toolMs: number; readonly totalTurns: number }"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        "cacheHitPct": [
+                          "if",
+                          [
+                            "=",
+                            [
+                              "typeof",
+                              [
+                                "index",
+                                "raw",
+                                [
+                                  "quote",
+                                  "cacheHitPct"
+                                ]
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "number"
+                            ]
+                          ],
+                          [
+                            "as",
                             [
                               "index",
                               "raw",
@@ -871,41 +1306,26 @@
                                 "quote",
                                 "cacheHitPct"
                               ]
-                            ]
+                            ],
+                            "number"
                           ],
                           [
-                            "quote",
-                            "number"
+                            "undefined"
                           ]
                         ],
-                        [
-                          "as",
+                        "contrastiveDistillEligible": [
+                          "=",
                           [
                             "index",
                             "raw",
                             [
                               "quote",
-                              "cacheHitPct"
+                              "contrastiveDistillEligible"
                             ]
                           ],
-                          "number"
-                        ],
-                        [
-                          "undefined"
+                          true
                         ]
-                      ],
-                      "contrastiveDistillEligible": [
-                        "=",
-                        [
-                          "index",
-                          "raw",
-                          [
-                            "quote",
-                            "contrastiveDistillEligible"
-                          ]
-                        ],
-                        true
-                      ]
+                      }
                     }
                   ]
                 ],
@@ -913,6 +1333,142 @@
                 [
                   "undefined"
                 ]
+              ]
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "candidates",
+          "sort",
+          [
+            "lambda",
+            [
+              [
+                "a",
+                "{ readonly dirRank: number; readonly file: string; readonly finishedAtMs: number; readonly mtimeMs: number; readonly report: OpsWorkerRunReport }"
+              ],
+              [
+                "b",
+                "{ readonly dirRank: number; readonly file: string; readonly finishedAtMs: number; readonly mtimeMs: number; readonly report: OpsWorkerRunReport }"
+              ]
+            ],
+            [
+              "compareWorkerRunRecency",
+              [
+                ".",
+                "a",
+                "finishedAtMs"
+              ],
+              [
+                ".",
+                "a",
+                "mtimeMs"
+              ],
+              [
+                ".",
+                "b",
+                "finishedAtMs"
+              ],
+              [
+                ".",
+                "b",
+                "mtimeMs"
+              ],
+              [
+                ".",
+                "a",
+                "dirRank"
+              ],
+              [
+                ".",
+                "b",
+                "dirRank"
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "b",
+                  "file"
+                ],
+                "localeCompare",
+                [
+                  ".",
+                  "a",
+                  "file"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "seenIds",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "out",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "OpsWorkerRunReport[]"
+          ]
+        ],
+        [
+          "for-of",
+          "cand",
+          "candidates",
+          [
+            "block",
+            [
+              "if",
+              [
+                ".call",
+                "seenIds",
+                "has",
+                [
+                  ".",
+                  [
+                    ".",
+                    "cand",
+                    "report"
+                  ],
+                  "id"
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              ".call",
+              "seenIds",
+              "add",
+              [
+                ".",
+                [
+                  ".",
+                  "cand",
+                  "report"
+                ],
+                "id"
+              ]
+            ],
+            [
+              ".call",
+              "out",
+              "push",
+              [
+                ".",
+                "cand",
+                "report"
               ]
             ]
           ]
@@ -4041,5 +4597,396 @@
       ]
     }
   ],
-  "theorems": []
+  "theorems": [
+    {
+      "name": "resolveWorkerRunSortTimestampMs prefers positive finishedAtMs over mtimeMs, falls back to positive mtimeMs, and is always non-negative",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?f",
+            "?m"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?f",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?m",
+              "value/integer?"
+            ],
+            [
+              "or",
+              [
+                "number/lessThan",
+                [
+                  "resolveWorkerRunSortTimestampMs",
+                  "?f",
+                  "?m"
+                ],
+                0
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  "?f",
+                  0
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "resolveWorkerRunSortTimestampMs",
+                      "?f",
+                      "?m"
+                    ],
+                    "?f"
+                  ]
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/lessThanOrEqualTo",
+                  "?f",
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  "?m",
+                  0
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "resolveWorkerRunSortTimestampMs",
+                      "?f",
+                      "?m"
+                    ],
+                    "?m"
+                  ]
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/lessThanOrEqualTo",
+                  "?f",
+                  0
+                ],
+                [
+                  "number/lessThanOrEqualTo",
+                  "?m",
+                  0
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "resolveWorkerRunSortTimestampMs",
+                      "?f",
+                      "?m"
+                    ],
+                    0
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "compareWorkerRunRecency strictly orders newer worker reports ahead of older reports regardless of directory rank or filename tie-breaker",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?af",
+            "?am",
+            "?bf",
+            "?bm",
+            "?ad",
+            "?bd",
+            "?tie"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?af",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?am",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?bf",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?bm",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?ad",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?bd",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?tie",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThan",
+              [
+                "resolveWorkerRunSortTimestampMs",
+                "?af",
+                "?am"
+              ],
+              [
+                "resolveWorkerRunSortTimestampMs",
+                "?bf",
+                "?bm"
+              ]
+            ],
+            [
+              "or",
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "compareWorkerRunRecency",
+                    "?af",
+                    "?am",
+                    "?bf",
+                    "?bm",
+                    "?ad",
+                    "?bd",
+                    "?tie"
+                  ],
+                  -1
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "compareWorkerRunRecency",
+                    "?bf",
+                    "?bm",
+                    "?af",
+                    "?am",
+                    "?bd",
+                    "?ad",
+                    "?tie"
+                  ],
+                  1
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "compareWorkerRunRecency is reflexive, antisymmetric, range-bounded in [-1, 1], and prefers shared directory on equal timestamps",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?af",
+            "?am",
+            "?bf",
+            "?bm",
+            "?ad",
+            "?bd",
+            "?tie"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?af",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?am",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?bf",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?bm",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?ad",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?bd",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?tie",
+              "value/integer?"
+            ],
+            [
+              "or",
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "compareWorkerRunRecency",
+                    "?af",
+                    "?am",
+                    "?af",
+                    "?am",
+                    "?ad",
+                    "?ad",
+                    0
+                  ],
+                  0
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "number/add",
+                    [
+                      "compareWorkerRunRecency",
+                      "?af",
+                      "?am",
+                      "?bf",
+                      "?bm",
+                      "?ad",
+                      "?bd",
+                      "?tie"
+                    ],
+                    [
+                      "compareWorkerRunRecency",
+                      "?bf",
+                      "?bm",
+                      "?af",
+                      "?am",
+                      "?bd",
+                      "?ad",
+                      [
+                        "number/subtract",
+                        0,
+                        "?tie"
+                      ]
+                    ]
+                  ],
+                  0
+                ]
+              ],
+              [
+                "number/lessThan",
+                [
+                  "compareWorkerRunRecency",
+                  "?af",
+                  "?am",
+                  "?bf",
+                  "?bm",
+                  "?ad",
+                  "?bd",
+                  "?tie"
+                ],
+                -1
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "compareWorkerRunRecency",
+                  "?af",
+                  "?am",
+                  "?bf",
+                  "?bm",
+                  "?ad",
+                  "?bd",
+                  "?tie"
+                ],
+                1
+              ],
+              [
+                "and",
+                [
+                  "=",
+                  [
+                    "resolveWorkerRunSortTimestampMs",
+                    "?af",
+                    "?am"
+                  ],
+                  [
+                    "resolveWorkerRunSortTimestampMs",
+                    "?bf",
+                    "?bm"
+                  ]
+                ],
+                [
+                  "number/lessThan",
+                  "?ad",
+                  "?bd"
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "compareWorkerRunRecency",
+                      "?af",
+                      "?am",
+                      "?bf",
+                      "?bm",
+                      "?ad",
+                      "?bd",
+                      "?tie"
+                    ],
+                    -1
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
 }

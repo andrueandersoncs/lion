@@ -3,6 +3,12 @@
   "target": "packages/metrics/src/semantic-merge-engines.ts",
   "tier": "compiled-module",
   "description": "Pure zero-I/O 3-way semantic merge engines and compact Lion JSON formatter extracted from merge-driver.ts.",
+  "imports": [
+    {
+      "from": "./tooling-spine-kernel.ts",
+      "names": ["classifyThreeWayMergeConflict"]
+    }
+  ],
   "types": {
     "SemanticMergeResult": "| {\n      readonly conflicts: readonly [];\n      readonly merged: string;\n      readonly ok: true;\n    }\n  | {\n      readonly conflicts: readonly string[];\n      readonly merged?: undefined;\n      readonly ok: false;\n      readonly reason: string;\n    }",
     "FrictionMergeResult": "SemanticMergeResult",
@@ -12,7 +18,7 @@
   },
   "interfaces": {
     "LionFactDocMergeSpec": "{\n  readonly keyOf: (atom: unknown) => string | undefined;\n  readonly label: string;\n  readonly preferOursOnConflict?: boolean | undefined;\n  readonly rejectDuplicateKeys?: boolean | undefined;\n  readonly requireEmptyPrefix?: boolean | undefined;\n}",
-    "LionProgramMergeOptions": "{\n  readonly factKeyOf?: ((atom: unknown) => string | undefined) | undefined;\n  readonly label?: string | undefined;\n  readonly latticeRatchets?: boolean | undefined;\n  readonly preferOursOnConflict?: boolean | undefined;\n  readonly singletonFactRelations?: ReadonlySet<string> | undefined;\n}",
+    "LionProgramMergeOptions": "{\n  readonly factKeyOf?: ((atom: unknown) => string | undefined) | undefined;\n  readonly label?: string | undefined;\n  readonly latticeRatchets?: boolean | undefined;\n  readonly onConflict?: ((base: unknown, ours: unknown, theirs: unknown) => unknown | undefined) | undefined;\n  readonly preferOursOnConflict?: boolean | undefined;\n  readonly singletonFactRelations?: ReadonlySet<string> | undefined;\n}",
     "private:FactDocEntry": "{\n  readonly item: unknown;\n  readonly key: string;\n}",
     "private:ParsedLionFactDoc": "{\n  readonly entries: readonly FactDocEntry[];\n  readonly prefix: readonly unknown[];\n}",
     "private:ResearchReadmeRow": "{\n  readonly item: string;\n  readonly key: string;\n}",
@@ -194,22 +200,29 @@
           ]
         ],
         [
-          "if",
+          "define",
+          "action",
           [
-            "or",
+            "classifyThreeWayMergeConflict",
             ["value/equals?", "oursSerialized", "theirsSerialized"],
-            ["value/equals?", "theirsSerialized", "baseSerialized"]
-          ],
+            ["value/equals?", "theirsSerialized", "baseSerialized"],
+            ["value/equals?", "oursSerialized", "baseSerialized"],
+            "preferOursOnConflict"
+          ]
+        ],
+        [
+          "if",
+          ["=", "action", 0],
           ["return", { "item": "ours", "ok": true }]
         ],
         [
           "if",
-          ["value/equals?", "oursSerialized", "baseSerialized"],
+          ["=", "action", 1],
           ["return", { "item": "theirs", "ok": true }]
         ],
         [
           "if",
-          "preferOursOnConflict",
+          ["=", "action", 2],
           ["return", { "item": ["??", "ours", "theirs"], "ok": true }]
         ],
         ["return", { "ok": false }]
@@ -1856,6 +1869,20 @@
         ],
         [
           "define",
+          "conflictHook",
+          [
+            "cond",
+            [["value/equals?", "options", ["undefined"]], ["undefined"]],
+            [
+              ["not", ["value/equals?", [".", "options", "onConflict"], ["undefined"]]],
+              [".", "options", "onConflict"]
+            ],
+            ["useLattice", "mergeLatticeRatchet"],
+            ["else", ["undefined"]]
+          ]
+        ],
+        [
+          "define",
           "factRes",
           [
             "mergeOrderedKeyedEntries",
@@ -1863,11 +1890,7 @@
             [".", "oursFacts", "entries"],
             [".", "theirsFacts", "entries"],
             "preferOurs",
-            [
-              "cond",
-              ["useLattice", "mergeLatticeRatchet"],
-              ["else", ["undefined"]]
-            ]
+            "conflictHook"
           ]
         ],
         [".call", "conflicts", "push", ["spread", [".", "factRes", "conflicts"]]],

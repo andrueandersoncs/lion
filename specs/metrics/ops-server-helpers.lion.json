@@ -52,8 +52,12 @@
       "from": "./ops-kernel.ts",
       "names": [
         "classifyRejectedMergeItem",
+        "DEFAULT_AUTO_DRAIN_FAST_FAIL_MS",
+        "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES",
         "isSafeOpsDocRelPath",
+        "nextAutoDrainFastFailureStreak",
         "shouldEvictManagedProc",
+        "shouldTripAutoDrainCircuitBreaker",
         "validateInboxUrl"
       ]
     },
@@ -82,6 +86,7 @@
         "writeOpsSseHandshake"
       ],
       "typeNames": [
+        "OpsAutonomyState",
         "OpsUiState"
       ]
     },
@@ -112,10 +117,12 @@
         "advanceWorkClock",
         "enqueueMergeItem",
         "enqueueWorkTask",
+        "expediteWorkTask",
         "normalizeTaskOriginKind",
         "queryRows",
         "releaseWorkLease",
-        "reopenWorkTaskForRetry"
+        "reopenWorkTaskForRetry",
+        "unexpediteWorkTask"
       ]
     },
     {
@@ -170,7 +177,7 @@
   ],
   "interfaces": {
     "ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  startedAt: string;\n  status: \"exited\" | \"running\" | \"stopped\";\n}",
-    "OpsManagedSpawnContext": "{\n  readonly broadcastUi: () => unknown;\n  readonly buildCurrentSnapshot: () => Promise<OpsSnapshot>;\n  readonly getLatestSnap: () => OpsSnapshot;\n  readonly nextProcId: (kind: ManagedProcRecord[\"kind\"]) => string;\n  readonly procs: ManagedProcRecord[];\n  readonly repoRoot: string;\n  readonly reportSubagent: (id: string, state: \"completed\" | \"error\" | \"inferring\", label: string) => void;\n  readonly setLatestSnap: (snap: OpsSnapshot) => void;\n  readonly snapshotProcs: () => readonly OpsManagedProcess[];\n  readonly sseClients: ReadonlyMap<ServerResponse, OpsUiState[\"activeTab\"]>;\n}",
+    "OpsManagedSpawnContext": "{\n  readonly broadcastUi: () => unknown;\n  readonly buildCurrentSnapshot: () => Promise<OpsSnapshot>;\n  readonly getLatestSnap: () => OpsSnapshot;\n  readonly nextProcId: (kind: ManagedProcRecord[\"kind\"]) => string;\n  readonly onProcessExit?: ((rec: ManagedProcRecord, elapsedMs: number) => void) | undefined;\n  readonly procs: ManagedProcRecord[];\n  readonly repoRoot: string;\n  readonly reportSubagent: (id: string, state: \"completed\" | \"error\" | \"inferring\", label: string) => void;\n  readonly setLatestSnap: (snap: OpsSnapshot) => void;\n  readonly snapshotProcs: () => readonly OpsManagedProcess[];\n  readonly sseClients: ReadonlyMap<ServerResponse, OpsUiState[\"activeTab\"]>;\n}",
     "OpsQueueInboxActionContext": "{\n  readonly drafts: OpsUiState[\"drafts\"];\n  readonly repoRoot: string;\n  readonly storePath: string | undefined;\n}",
     "OpsHttpApiRouteContext": "{\n  readonly broadcastUi: (tab?: OpsUiState[\"activeTab\"]) => UiNode | undefined;\n  readonly buildCurrentSnapshot: () => Promise<OpsSnapshot>;\n  readonly getRev: () => number;\n  readonly getUiState: () => OpsUiState;\n  readonly handleAction: (action: Record<string, unknown>, value: unknown) => Promise<string>;\n  readonly renderForTab: (tab: OpsUiState[\"activeTab\"]) => UiNode;\n  readonly repoRoot: string;\n  readonly setLatestSnap: (snap: OpsSnapshot) => void;\n  readonly setToast: (message: string, tone: \"error\" | \"ok\") => void;\n  readonly sseClients: Map<ServerResponse, OpsUiState[\"activeTab\"]>;\n  readonly storePath?: string | undefined;\n}"
   },
@@ -356,6 +363,11 @@
             "inferring"
           ],
           "cmdText"
+        ],
+        [
+          "define",
+          "startedMs",
+          [".call", ["global", "Date"], "now"]
         ],
         [
           "let",
@@ -752,6 +764,11 @@
                 "cmdText"
               ],
               [
+                "if",
+                ["!=", [".", "ctx", "onProcessExit"], ["undefined"]],
+                [".call", "ctx", "onProcessExit", "rec", ["number/subtract", [".call", ["global", "Date"], "now"], "startedMs"]]
+              ],
+              [
                 ".call",
                 [
                   ".call",
@@ -790,6 +807,32 @@
           "return",
           "rec"
         ]
+      ]
+    },
+    {
+      "name": "applyOpsWorkerExitCircuitBreaker",
+      "doc": "Updates the Mission Control auto-drain fast-crash circuit breaker on managed worker exit: resets on clean or sustained runs, increments streak on fast crashes, and trips autoDrainWorkers with the last crash line once DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES is reached.",
+      "export": true,
+      "params": [
+        ["autonomy", "OpsAutonomyState"],
+        ["rec", "ManagedProcRecord"],
+        ["elapsedMs", "number"]
+      ],
+      "returns": "{ readonly autonomy: OpsAutonomyState; readonly toast?: { readonly message: string; readonly tone: \"error\" } | undefined }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["!=", [".", "rec", "kind"], ["quote", "worker"]], ["return", { "autonomy": "autonomy" }]],
+        ["define", "code", ["??", [".", "rec", "exitCode"], 1]],
+        ["define", "prevFails", ["??", [".", "autonomy", "autoDrainFastFailures"], 0]],
+        ["define", "nextFails", ["nextAutoDrainFastFailureStreak", "prevFails", "code", "elapsedMs", "DEFAULT_AUTO_DRAIN_FAST_FAIL_MS"]],
+        ["define", "tripped", ["shouldTripAutoDrainCircuitBreaker", "nextFails", "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES"]],
+        ["define", "tailLines", [".call", [".", "rec", "logLines"], "filter", ["lambda", ["l"], ["and", ["not", [".call", "l", "startsWith", ["quote", "[started]"]]], ["not", [".call", "l", "startsWith", ["quote", "[exited"]]]]]]],
+        ["define", "lastLine", ["??", ["index", "tailLines", ["number/subtract", [".", "tailLines", "length"], 1]], ["template", ["quote", "worker exited code "], "code"]]],
+        ["define", "crashSummary", ["cond", [["number/greaterThan", "nextFails", 0], [".call", "lastLine", "slice", 0, 220]], ["else", ["quote", ""]]]],
+        ["define", "nextAuto", ["object/spread", "autonomy", { "autoDrainCircuitTripped": "tripped", "autoDrainFastFailures": "nextFails", "autoDrainLastCrash": "crashSummary", "autoDrainWorkers": ["if", "tripped", false, [".", "autonomy", "autoDrainWorkers"]] }]],
+        ["if", "tripped", ["return", { "autonomy": "nextAuto", "toast": { "message": ["template", ["quote", "Auto-drain circuit breaker tripped after "], "nextFails", ["quote", " fast worker crashes: "], "crashSummary"], "tone": ["quote", "error"] } }]],
+        ["return", { "autonomy": "nextAuto" }]
       ]
     },
     {
@@ -1086,6 +1129,27 @@
                 ]
               }
             ]
+          ]
+        ],
+        [
+          "if",
+          ["=", "type", ["quote", "expedite-task"]],
+          [
+            "block",
+            ["define", "tid", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "taskId"]], ["quote", ""]]]],
+            ["define", "reason", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "reason"]], ["quote", "operator"]]]],
+            ["ts/await", ["withSharedQueueRetry", [".", "ctx", "repoRoot"], [".", "ctx", "storePath"], ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["expediteWorkTask", [".", "h", "session"], "tid", "reason"]]]]],
+            ["return", { "message": ["template", ["quote", "Expedited task "], "tid", ["quote", " (starvation-free priority lane)"]] }]
+          ]
+        ],
+        [
+          "if",
+          ["=", "type", ["quote", "unexpedite-task"]],
+          [
+            "block",
+            ["define", "tid", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "taskId"]], ["quote", ""]]]],
+            ["ts/await", ["withSharedQueueRetry", [".", "ctx", "repoRoot"], [".", "ctx", "storePath"], ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["unexpediteWorkTask", [".", "h", "session"], "tid"]]]]],
+            ["return", { "message": ["template", ["quote", "Returned task "], "tid", ["quote", " to standard oldest-first FIFO lane"]] }]
           ]
         ],
         [

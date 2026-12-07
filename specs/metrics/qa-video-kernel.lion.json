@@ -27,7 +27,7 @@
   "functions": [
     {
       "name": "isSafeQaMediaCharCode",
-      "export": true,
+      "export": false,
       "doc": "Returns true iff ASCII character code is in [A-Za-z0-9._-] for safe QA media filenames.",
       "params": [["code", "number"]],
       "returns": "boolean",

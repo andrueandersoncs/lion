@@ -8,8 +8,8 @@
 import { Effect, Result } from "effect";
 import { ConflictError, errorMessage, LogicError } from "@/errors/evaluation";
 import { type JournalCheckpoint, type JournalEntry, type JournalStore, selectLatestCheckpoint } from "@/logic/journal";
-import { type BlockStore, collectProllyBlockHashes, type ProllyNode, type ProllyRoot } from "@/logic/prolly";
-import { sha256Hex } from "@/logic/envelope";
+import { type BlockStore, collectProllyBlockHashes, type ProllyNode, type ProllyRoot, verifyProllyBlock } from "@/logic/prolly";
+import { sha256HexBytes, sha256Utf8 } from "@/modules/lib/encoding";
 import { type BlockCodec, columnarBlockCodec } from "@/logic/columnar-block-codec";
 
 export interface ObjectStore {
@@ -363,7 +363,7 @@ export const writeCommitMarker = (store: ObjectStore, prefix: string, fileNames:
     if (bytes === undefined) {
       return yield* Effect.fail(new LogicError({ "message": objectStoreMsg("commit", `missing ${norm}${name}`) }));
     }
-    const digest = yield* sha256Hex(decoder.decode(bytes));
+    const digest = sha256HexBytes(bytes);
     files.push({ name, "sha256": digest, "size": bytes.byteLength });
   }
   const marker = { files, "format": 1 as const } as CommitMarker;
@@ -385,7 +385,7 @@ export const verifyCommitMarker = (store: ObjectStore, prefix: string): Effect.E
     if ((bytes === undefined) || (bytes.byteLength !== f.size)) {
       return false;
     }
-    const digest = yield* sha256Hex(decoder.decode(bytes));
+    const digest = sha256HexBytes(bytes);
     if (digest !== f.sha256) {
       return false;
     }
@@ -609,7 +609,7 @@ export class ObjectStoreJournalStore implements JournalStore {
     return Effect.gen({ self: this }, function* () {
   yield* this.ensureActiveWriter();
   yield* checkFailpoint("wal.put.before");
-  const writeId = yield* sha256Hex(JSON.stringify({ "entries": entries.map(((entry) => ({ "baseRevision": entry.baseRevision, "idempotencyKey": entry.idempotencyKey, "meta": entry.meta, "program": entry.program, "result": entry.result, "revision": entry.revision }))), "writerEpoch": this._writerEpoch, "writerInstanceId": this.writerInstanceId }));
+  const writeId = sha256Utf8(JSON.stringify({ "entries": entries.map(((entry) => ({ "baseRevision": entry.baseRevision, "idempotencyKey": entry.idempotencyKey, "meta": entry.meta, "program": entry.program, "result": entry.result, "revision": entry.revision }))), "writerEpoch": this._writerEpoch, "writerInstanceId": this.writerInstanceId }));
   const record = (entries.length === 1 ? { "entry": last, writeId, "writerEpoch": this._writerEpoch } : { entries, writeId, "writerEpoch": this._writerEpoch }) as StoredWalRecord;
   const walPath = this.seqPath("wal", last.revision);
   const putResult = yield* Effect.result(this.objectStore.putIfNotExists(walPath, encodeJson(record)));
@@ -782,10 +782,7 @@ export class ObjectStoreBlockStore implements BlockStore {
     return undefined;
   }
   const node = yield* this.codec.decode(bytes, `Prolly block ${hash}`);
-  const actual = yield* sha256Hex(JSON.stringify(node));
-  if (actual !== hash) {
-    return yield* Effect.fail(new LogicError({ "message": objectStoreMsg("Corrupt Prolly block", hash) }));
-  }
+  yield* verifyProllyBlock(hash, node);
   this.known.add(hash);
   return node;
 });

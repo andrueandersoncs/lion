@@ -6,7 +6,7 @@
  */
 
 import { Effect } from "effect";
-import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
+import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { isCompleteTaskProvenance } from "./ops-autonomy-kernel.ts";
 import { qStr, queryRows } from "./work-queue-hitl.ts";
 

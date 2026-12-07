@@ -23,13 +23,10 @@
       ]
     },
     {
-      "from": "../../cli/src/mcp.ts",
+      "from": "@lionlang/cli/runtime",
       "typeNames": [
         "LionRuntimeSession"
-      ]
-    },
-    {
-      "from": "../../cli/src/mcp-memory-tools.ts",
+      ],
       "names": [
         "MEMORY_SURFACE_SCHEMA_FORMS",
         "planMemoryApproveForSurface"

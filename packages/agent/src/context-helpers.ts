@@ -10,6 +10,7 @@ import type { ExecutionLimits } from "@lionlang/core/evaluation/sandbox";
 import type { LogicDatabase } from "@lionlang/core/logic/database";
 import { quoteData } from "@lionlang/core/logic/reconcile";
 import { safeStdlib } from "@lionlang/core/modules";
+import { filterSafeSubprocessEnv } from "@lionlang/rex/host-security";
 import { Effect } from "effect";
 import type { AgentHost, AgentModelResponse, MiddleTruncateOptions, ShellEnvironmentPolicy, ShellExecResult, SubagentInvokeRequest, ToolCatalogEntry } from "./runtime.ts";
 
@@ -92,17 +93,13 @@ export interface FrozenMemoryEpoch {
   readonly snapshot: AgentMemorySnapshot;
 }
 
-interface ContextIndex {
+export interface ContextIndex {
   readonly encryptedByTurn: ReadonlyMap<number, string>;
   readonly repliedCallIds: ReadonlySet<string>;
   readonly reqsByTurn: ReadonlyMap<number, readonly StoredToolRequestRow[]>;
   readonly resultBySeq: ReadonlyMap<number, StoredToolResultRow>;
   readonly unsafeById: ReadonlyMap<string, string>;
 }
-
-const SENSITIVE_ENV_KEY_RE: RegExp = /(?:^|_)(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|PRIVATE)(?:$|_)/i;
-
-const CORE_SHELL_ENV_KEYS: ReadonlySet<string> = new Set(["HOME", "LANG", "LC_ALL", "PATH", "PWD", "SHELL", "TERM", "TMPDIR", "TZ", "USER"]);
 
 export const DEFAULT_REIFIED_SYSTEM_PROMPT: string = "You run inside Lion's declarative reactive agent loop with an immutable append-only Lion journal, safe workspace/policy enforcement, lion-eval introspection, and isolated CoW subagent-invoke delegation.";
 
@@ -160,29 +157,8 @@ export const listMemoryEntries = (files: ReadonlyMap<string, string>, prefix: st
 };
 
 /** Filters environment variables for opt-in shell-exec subprocesses, stripping sensitive credential variables by default. */
-export const filterShellEnv = (sourceEnv: Readonly<Record<string, string | undefined>>, policy: ShellEnvironmentPolicy = {}): Record<string, string> => {
-  const inherit = policy.inherit ?? "all";
-  const allow = new Set((policy.allowEnvKeys ?? []));
-  const out = {  } as Record<string, string>;
-  if (inherit !== "none") {
-    for (const entry of Object.entries(sourceEnv)) {
-      const key = entry[0];
-      const val = entry[1];
-      const allowed = allow.has(key);
-      const skipCore = (inherit === "core") && !(CORE_SHELL_ENV_KEYS.has(key)) && !(allowed);
-      const skipSensitive = SENSITIVE_ENV_KEY_RE.test(key) && !(allowed);
-      if ((val !== undefined) && !(skipCore) && !(skipSensitive)) {
-        (out)[key] = val;
-      }
-    }
-  }
-  if (policy.extraEnv !== undefined) {
-    for (const entry of Object.entries(policy.extraEnv)) {
-      (out)[entry[0]] = entry[1];
-    }
-  }
-  return out;
-};
+export const filterShellEnv = (sourceEnv: Readonly<Record<string, string | undefined>>, policy: ShellEnvironmentPolicy = {}): Record<string, string> =>
+  filterSafeSubprocessEnv(sourceEnv, { ...((policy.allowEnvKeys === undefined ? {  } : { "allowEnvKeys": policy.allowEnvKeys })), ...((policy.extraEnv === undefined ? {  } : { "extraEnv": policy.extraEnv })), "inherit": policy.inherit ?? "all" });
 
 export const formatShellCloseResult = (params: { readonly chunks: readonly Buffer[]; readonly clampedTimeoutS: number; readonly code: number | null; readonly durationMs: number; readonly killed: boolean; readonly maxCaptureBytes: number; readonly overflowed: boolean }): ShellExecResult => {
   const rawText = (Buffer.concat(params.chunks)).toString("utf8");

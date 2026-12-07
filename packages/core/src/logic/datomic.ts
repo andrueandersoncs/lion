@@ -1,20 +1,20 @@
 // Generated from specs/datomic.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Datomic & DataScript-inspired capabilities for Lion: declarative explicit-stack `pull`, temporal views (`as-of` / `since`), composable `filter` views, queryable transaction log/history, and opt-in per-clause `query-stats` profiling.
+ * Datomic & DataScript-inspired capabilities for Lion: declarative explicit-stack `pull`, temporal views (`as-of` / `since`), composable `filter` views, queryable transaction log/history, bounded relation introspection (`db/describe`), and observer-backed per-clause `query-stats` profiling.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { Effect } from "effect";
-import { type LogicError, logicError, producedNonData } from "@/errors/evaluation";
-import type { CompiledQuery } from "@/logic/compile";
-import { ensureSpinesHydrated, LogicDatabase, reading, type TxDatom, type TxRecord } from "@/logic/database";
-import { dbApiError } from "@/logic/fts";
-import { each, type LogicEffect, type Tuple, TupleSet, type Vars } from "@/logic/model";
+import { type LogicError, logicError } from "@/errors/evaluation";
+import type { Literal } from "@/logic/compile";
+import { copyOf, ensureSpinesHydrated, type LogicDatabase, type TxDatom, type TxRecord } from "@/logic/database";
+import { clampDescribeCount } from "@/logic/fts-kernel";
+import { type QueryObserver, type Tuple, TupleSet } from "@/logic/model";
 import { discoverForeignKeys } from "@/logic/ontology";
 import { clampPullLimit, isReverseRefName, shouldRecursePull } from "@/logic/pull-kernel";
 import { applyDatomAdded, txInRange, visibleAsOf, visibleSince } from "@/logic/temporal-view-kernel";
-import { Atom, cartesianProductWarningMsg, isGroundValue, isPlainObject, type RelationInfo, show, termVariables, valueKey } from "@/logic/terms";
+import { Atom, cartesianProductWarningMsg, isPlainObject, type RelationInfo, show, termVariables, valueKey } from "@/logic/terms";
 
 export interface ClauseStats {
   readonly bindsIn: readonly string[];
@@ -40,11 +40,56 @@ export interface QueryStatsReport {
   readonly warnings: readonly QueryStatsWarning[];
 }
 
+export interface QueryStatsCollector extends QueryObserver {
+  readonly finish: (resultCount: number) => QueryStatsReport;
+}
+
+export interface DescribeRelationOptions {
+  readonly cursor?: number;
+  readonly includeSamples?: boolean;
+  readonly limit?: number;
+}
+
+export interface NumericBound {
+  readonly max: number;
+  readonly min: number;
+}
+
+export interface RelationDescription {
+  readonly columns: readonly string[];
+  readonly cursor: number;
+  readonly fulltext?: readonly string[];
+  readonly nextCursor: number | null;
+  readonly numericBounds: Readonly<Record<string, NumericBound>>;
+  readonly observedTypes: Readonly<Record<string, readonly string[]>>;
+  readonly payloadFields: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+  readonly relation: string;
+  readonly sampledRows: number;
+  readonly samples?: readonly Readonly<Record<string, unknown>>[];
+  readonly totalRows: number;
+  readonly truncated: boolean;
+}
+
 export interface FilterDatomInput {
   readonly meta?: Readonly<Record<string, unknown>>;
   readonly relation: string;
   readonly tuple: Tuple;
   readonly tx?: number;
+}
+
+interface ObservedStepAcc {
+  readonly bindsIn: Set<string>;
+  readonly bindsOut: Set<string>;
+  readonly end: number;
+  readonly literals: readonly Literal[];
+  ms: number;
+  rowsIn: number;
+  rowsOut: number;
+}
+
+interface ObservedBody {
+  readonly body: readonly Literal[];
+  readonly steps: Map<number, ObservedStepAcc>;
 }
 
 interface PullTarget {
@@ -108,26 +153,8 @@ export const historyOf = (database: LogicDatabase, relationName?: string): reado
   return out;
 };
 
-const buildShellDatabase = (source: LogicDatabase): LogicDatabase => {
-  const view = new LogicDatabase({ "goalDirected": source.goalDirected });
-  for (const [name, rel] of source.relations) {
-    view.relations.set(name, rel);
-    view.facts.set(name, new TupleSet());
-  }
-  for (const [name, sch] of source.schemas) {
-    view.schemas.set(name, sch);
-  }
-  for (const [name, def] of source.definitions) {
-    view.definitions.set(name, def);
-  }
-  view.rules = [...(source.rules)];
-  view.excisions = [...(source.excisions)];
-  view.nextTxId = source.nextTxId;
-  return view;
-};
-
 const replayTemporalView = (source: LogicDatabase, txCutoff: number, mode: "as-of" | "since"): LogicDatabase => {
-  const view = buildShellDatabase(source);
+  const view = copyOf(source, [], "shell");
   const keptLog: TxRecord[] = [];
   for (const rec of source.txLog) {
     const include = mode === "as-of" ? visibleAsOf(rec.tx, txCutoff) : visibleSince(rec.tx, txCutoff);
@@ -171,7 +198,7 @@ export const viewDatabaseSince = (database: LogicDatabase, txCutoff: number): Lo
 export const filterDatabase = <E, R>(database: LogicDatabase, predicate: (datom: FilterDatomInput) => Effect.Effect<boolean, E, R>): Effect.Effect<LogicDatabase, E | LogicError, R> =>
   Effect.gen(function* () {
   yield* ensureSpinesHydrated(database);
-  const view = buildShellDatabase(database);
+  const view = copyOf(database, [], "shell");
   const latestTx = new Map<string, { readonly meta?: Readonly<Record<string, unknown>>; readonly tx: number }>();
   for (const rec of database.txLog) {
     for (const datom of rec.txData) {
@@ -489,71 +516,246 @@ export const pullFromDatabase = (database: LogicDatabase, relationName: string, 
   return rootOut;
 });
 
-const boundVarNames = (answers: readonly Vars[]): readonly string[] => {
-  const names = new Set<string>();
-  if (answers.length > 0) {
-    {
-      const first = answers[0] as Vars;
-      for (const k of first.keys()) {
-        names.add(k);
-      }
+/** Formats a structured database API error message for `db/*` operations. */
+export const dbApiError = (op: string, kind: string, detail: string): Effect.Effect<never, LogicError> =>
+  logicError(`${op} database error (${kind}): ${detail}.`);
+
+const unknownRelationError = (op: string, relationName: string): Effect.Effect<never, LogicError> =>
+  dbApiError(op, "unknown relation", relationName);
+
+export const tupleToRow = (relation: RelationInfo, tuple: Tuple): Record<string, unknown> => {
+  const row: Record<string, unknown> = {  };
+  for (let i = 0; i < relation.columns.length; i += 1) {
+    1;
+    const col = relation.columns[i];
+    if (col !== undefined) {
+      row[col] = tuple[i];
     }
   }
-  return ([...(names)]).sort();
+  return row;
 };
 
-/** Executes a compiled query while collecting opt-in per-clause cardinality, timing, binding flow, and unbound-variable expansion warnings. */
-export const queryDatabaseWithStats = (database: LogicDatabase, compiled: CompiledQuery): LogicEffect<{ readonly rows: readonly Record<string, unknown>[]; readonly stats: QueryStatsReport }> =>
-  reading(database, ((model) => Effect.gen(function* () {
+const valueKindOf = (val: unknown): string => {
+  if (val === null) {
+    return "null";
+  }
+  if (Array.isArray(val)) {
+    return "array";
+  }
+  return typeof val;
+};
+
+const recordPayloadShape = (val: unknown, prefix: string, depth: number, fieldTypes: Map<string, Set<string>>): void => {
+  if ((depth > 2) || !(isPlainObject(val))) {
+    return;
+  }
+  for (const [k, v] of Object.entries(val)) {
+    const path = prefix === "" ? k : `${prefix}.${k}`;
+    let types = fieldTypes.get(path);
+    if (types === undefined) {
+      types = new Set<string>();
+      fieldTypes.set(path, types);
+    }
+    types.add(valueKindOf(v));
+    if (isPlainObject(v) && (depth < 2)) {
+      recordPayloadShape(v, path, (depth + 1), fieldTypes);
+    }
+  }
+};
+
+const recordTupleColumnStats = (tuple: Tuple, colCount: number, colTypes: Set<string>[], colPayloads: Map<string, Set<string>>[], colMins: (number | undefined)[], colMaxs: (number | undefined)[]): void => {
+  for (let j = 0; j < colCount; j += 1) {
+    1;
+    const v = tuple[j];
+    const ts = colTypes[j];
+    if (ts !== undefined) {
+      ts.add(valueKindOf(v));
+    }
+    const pm = colPayloads[j];
+    if ((pm !== undefined) && isPlainObject(v)) {
+      recordPayloadShape(v, "", 0, pm);
+    }
+    if (((typeof v) === "number") && Number.isFinite(v)) {
+      const curMin = colMins[j];
+      const curMax = colMaxs[j];
+      if ((curMin === undefined) || (v < curMin)) {
+        colMins[j] = v;
+      }
+      if ((curMax === undefined) || (v > curMax)) {
+        colMaxs[j] = v;
+      }
+    }
+  }
+};
+
+const summarizePayloadFieldMap = (pm: Map<string, Set<string>>): Readonly<Record<string, readonly string[]>> => {
+  const rec: Record<string, readonly string[]> = {  };
+  for (const fp of (Array.from(pm.keys())).sort()) {
+    const ft = pm.get(fp);
+    if (ft !== undefined) {
+      rec[fp] = (Array.from(ft)).sort();
+    }
+  }
+  return rec;
+};
+
+const summarizeRelationColumns = (columns: readonly string[], colTypes: readonly Set<string>[], colPayloads: readonly Map<string, Set<string>>[], colMins: readonly (number | undefined)[], colMaxs: readonly (number | undefined)[]): { readonly numericBounds: Record<string, NumericBound>; readonly observedTypes: Record<string, readonly string[]>; readonly payloadFields: Record<string, Readonly<Record<string, readonly string[]>>> } => {
+  const observedTypes: Record<string, readonly string[]> = {  };
+  const payloadFields: Record<string, Readonly<Record<string, readonly string[]>>> = {  };
+  const numericBounds: Record<string, NumericBound> = {  };
+  for (let k = 0; k < columns.length; k += 1) {
+    1;
+    const colName = columns[k];
+    if (colName !== undefined) {
+      const ts = colTypes[k];
+      observedTypes[colName] = ts === undefined ? [] : (Array.from(ts)).sort();
+      const pm = colPayloads[k];
+      if ((pm !== undefined) && (pm.size > 0)) {
+        payloadFields[colName] = summarizePayloadFieldMap(pm);
+      }
+      const mn = colMins[k];
+      const mx = colMaxs[k];
+      if ((mn !== undefined) && (mx !== undefined)) {
+        numericBounds[colName] = { "max": mx, "min": mn };
+      }
+    }
+  }
+  return { numericBounds, observedTypes, payloadFields };
+};
+
+const describeOneRelation = (database: LogicDatabase, relation: RelationInfo, options: DescribeRelationOptions): RelationDescription => {
+  const set = database.facts.get(relation.name);
+  const rows = set === undefined ? [] : Array.from(set.values());
+  const totalRows = rows.length;
+  const cursor = Math.max(0, (options.cursor ?? 0));
+  const limit = options.limit ?? 200;
+  const sampledRows = clampDescribeCount(totalRows, cursor, limit);
+  const truncated = (cursor + sampledRows) < totalRows;
+  const nextCursor = truncated ? (cursor + sampledRows) : null;
+  const colTypes: Set<string>[] = [];
+  const colPayloads: Map<string, Set<string>>[] = [];
+  const colMins: (number | undefined)[] = [];
+  const colMaxs: (number | undefined)[] = [];
+  for (let c = 0; c < relation.columns.length; c += 1) {
+    1;
+    colTypes.push(new Set<string>());
+    colPayloads.push(new Map<string, Set<string>>());
+    colMins.push(undefined);
+    colMaxs.push(undefined);
+  }
+  const samples: Record<string, unknown>[] = [];
+  const end = cursor + sampledRows;
+  for (let idx = cursor; idx < end; idx += 1) {
+    1;
+    const tuple = rows[idx];
+    if (tuple !== undefined) {
+      if (options.includeSamples === true) {
+        samples.push(tupleToRow(relation, tuple));
+      }
+      recordTupleColumnStats(tuple, relation.columns.length, colTypes, colPayloads, colMins, colMaxs);
+    }
+  }
+  const colStats = summarizeRelationColumns(relation.columns, colTypes, colPayloads, colMins, colMaxs);
+  return { "columns": Array.from(relation.columns), cursor, ...((relation.fulltext === undefined ? {  } : { "fulltext": Array.from(relation.fulltext) })), nextCursor, "numericBounds": colStats.numericBounds, "observedTypes": colStats.observedTypes, "payloadFields": colStats.payloadFields, "relation": relation.name, sampledRows, ...((options.includeSamples === true ? { samples } : {  })), totalRows, truncated };
+};
+
+/** Introspects observed types, nested JSON payload fields, numeric bounds, and optional sample rows for one relation or all declared relations, respecting the active database view (`db/filter`, `db/as-of`, `assuming`). */
+export const describeRelation = (database: LogicDatabase, relationName?: string, options: DescribeRelationOptions = {  }): Effect.Effect<RelationDescription | readonly RelationDescription[], LogicError> =>
+  Effect.gen(function* () {
+  if (relationName === undefined) {
+    const names = (Array.from(database.relations.keys())).sort();
+    const out: RelationDescription[] = [];
+    for (const n of names) {
+      const rel = database.relations.get(n);
+      if (rel !== undefined) {
+        out.push(describeOneRelation(database, rel, options));
+      }
+    }
+    return out;
+  }
+  const relation = database.relations.get(relationName);
+  if (relation === undefined) {
+    return yield* unknownRelationError("db/describe", relationName);
+  }
+  return describeOneRelation(database, relation, options);
+});
+
+const formatObservedClause = (literals: readonly Literal[]): string =>
+  literals.length === 1 ? show(literals[0]) : (literals.map(((lit) => show(lit)))).join(" & ");
+
+const collectCartesianWarnings = (literals: readonly Literal[], bindsIn: readonly string[], clauseText: string, warnings: QueryStatsWarning[]): void => {
+  if (bindsIn.length === 0) {
+    return;
+  }
+  const known = new Set<string>(bindsIn);
+  for (const lit of literals) {
+    if (lit instanceof Atom) {
+      const litVars = termVariables(lit);
+      const sharesVar = litVars.some(((v) => known.has(v)));
+      if (!(sharesVar) && (litVars.length > 0)) {
+        const label = literals.length === 1 ? clauseText : show(lit);
+        warnings.push({ "clause": label, "kind": "unbound-vars", "message": cartesianProductWarningMsg(label) });
+      }
+      for (const v of litVars) {
+        known.add(v);
+      }
+    }
+  }
+};
+
+const finalizeObservedBody = (rec: ObservedBody, clauses: ClauseStats[], warnings: QueryStatsWarning[]): void => {
+  let pos = 0;
+  while (pos < rec.body.length) {
+    const step = rec.steps.get(pos);
+    if (step === undefined) {
+      const lit = rec.body[pos] as Literal;
+      clauses.push({ "bindsIn": [], "bindsOut": [], "clause": show(lit), "expansion": 0, "ms": 0, "rowsIn": 0, "rowsOut": 0 });
+      pos += 1;
+      continue;
+    }
+    const bindsIn = ([...(step.bindsIn)]).sort();
+    const bindsOut = ([...(step.bindsOut)]).sort();
+    const clauseText = formatObservedClause(step.literals);
+    const expansion = step.rowsIn === 0 ? 0 : (step.rowsOut / step.rowsIn);
+    collectCartesianWarnings(step.literals, bindsIn, clauseText, warnings);
+    clauses.push({ bindsIn, bindsOut, "clause": clauseText, expansion, "ms": step.ms, "rowsIn": step.rowsIn, "rowsOut": step.rowsOut });
+    pos = Math.max((pos + 1), step.end);
+  }
+};
+
+/** Creates a `QueryObserver` that attaches directly to `runQueryBodies`/`flow` so `query(..., { stats: true })` executes the exact optimized query plan (magic sets, Generic Join, IEJoin, SortedColumnIndex, and spilled spine pushdown) while collecting per-clause stats and Cartesian-join warnings. */
+export const createQueryStatsObserver = (): QueryStatsCollector => {
   const tStart = performance.now();
+  let observedBodies: ObservedBody[] = [];
+  return { "beginBody": ((body: readonly Literal[]) => observedBodies.push({ body, "steps": new Map<number, ObservedStepAcc>() })), "finish": ((resultCount: number) => {
   const clauses: ClauseStats[] = [];
   const warnings: QueryStatsWarning[] = [];
-  const distinctRows = new Map<string, Record<string, unknown>>();
-  for (const body of compiled.bodies) {
-    let current: Vars[] = [new Map<string, unknown>()];
-    for (const lit of body) {
-      const rowsIn = current.length;
-      const bindsIn = boundVarNames(current);
-      const cStart = performance.now();
-      const next: Vars[] = [];
-      for (const vars of current) {
-        yield* each(model, [lit], ((batch) => Effect.sync((() => {
-  for (const ans of batch) {
-    next.push(ans);
+  for (const rec of observedBodies) {
+    finalizeObservedBody(rec, clauses, warnings);
   }
-}))), vars);
-      }
-      const ms = performance.now() - cStart;
-      const rowsOut = next.length;
-      const bindsOut = boundVarNames(next);
-      const expansion = rowsIn === 0 ? 0 : (rowsOut / rowsIn);
-      const clauseText = show(lit);
-      if ((lit instanceof Atom) && (bindsIn.length > 0)) {
-        {
-          const litVars = termVariables(lit);
-          const sharesVar = litVars.some(((v) => bindsIn.includes(v)));
-          if (!(sharesVar) && (litVars.length > 0)) {
-            {
-              warnings.push({ "clause": clauseText, "kind": "unbound-vars", "message": cartesianProductWarningMsg(clauseText) });
-            }
-          }
-        }
-      }
-      clauses.push({ bindsIn, bindsOut, "clause": clauseText, expansion, ms, rowsIn, rowsOut });
-      current = next;
-    }
-    for (const vars of current) {
-      const row = Object.fromEntries(compiled.outputs.flatMap(((name) => vars.has(name) ? [[name, vars.get(name)]] : [])));
-      if (!(isGroundValue(row))) {
-        {
-          return yield* logicError(producedNonData("The query", row));
-        }
-      }
-      distinctRows.set(valueKey(row), row);
-    }
-  }
-  const rows = [...(distinctRows.values())];
   const totalMs = performance.now() - tStart;
   const topExpansions = (([...(clauses)]).sort(((a, b) => b.expansion - a.expansion))).slice(0, 5);
-  return { rows, "stats": { clauses, "resultCount": rows.length, topExpansions, totalMs, warnings } };
-})));
+  return { clauses, resultCount, topExpansions, totalMs, warnings };
+}), "onStep": ((at: number, end: number, literals: readonly Literal[], rowsIn: number, bindsIn: readonly string[], rowsOut: number, bindsOut: readonly string[], ms: number) => {
+  const curBody = observedBodies[(observedBodies.length - 1)];
+  if (curBody === undefined) {
+    return;
+  }
+  let acc = curBody.steps.get(at);
+  if (acc === undefined) {
+    acc = { "bindsIn": new Set<string>(), "bindsOut": new Set<string>(), end, literals, "ms": 0, "rowsIn": 0, "rowsOut": 0 };
+    curBody.steps.set(at, acc);
+  }
+  acc.rowsIn = acc.rowsIn + rowsIn;
+  acc.rowsOut = acc.rowsOut + rowsOut;
+  acc.ms = acc.ms + ms;
+  for (const b of bindsIn) {
+    acc.bindsIn.add(b);
+  }
+  for (const b of bindsOut) {
+    acc.bindsOut.add(b);
+  }
+}), "reset": (() => {
+  observedBodies = [];
+}) };
+};

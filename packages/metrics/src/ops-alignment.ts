@@ -5,11 +5,11 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import { Effect } from "effect";
 import { gitExec } from "./hot-reload.ts";
-import { alignmentMisalignmentWeight, buildQaVerificationTarget, classifyQaSurfaceFromPath, computeAlignmentScorePct, computeAutonomyRatePct, isValidGitCommitSha, type OpsQaSurface, shouldProposePrincipleFromMismatch, taskRequiresManualQa } from "./ops-kernel.ts";
+import { alignmentMisalignmentWeight, buildQaVerificationTarget, classifyQaSurfaceFromPath, computeAlignmentScorePct, computeAutonomyRatePct, isValidGitCommitSha, mergeQaSurfaces, type OpsQaSurface, selectQaDiffMode, selectQaPreviewPathSource, shouldProposePrincipleFromMismatch, taskRequiresManualQa } from "./ops-kernel.ts";
 import { extractTaskIdFromMergeItem, queryRows, settleMergeItemAndTaskAtomic, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkMergeSettleRequest } from "./work-queue.ts";
+import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 
 export interface OpsQaSurfaceClassification {
   readonly requiresManualQa: boolean;
@@ -110,14 +110,68 @@ const QA_COMMIT_INSPECTION_CACHE: Map<string, OpsQaCommitInspection> = new Map<s
 const qStr = (s: string): readonly ["quote", string] =>
   ["quote", s];
 
-const SURFACE_PRIORITY_TABLE: Readonly<Record<string, number>> = {
-  "cli": 2,
-  "ui": 3,
-  "user-facing": 1,
+/** Extracts write-scoped repository paths embedded in [scope:write:path1,path2,read:path3] directives inside a queued work/task title, ignoring read-only paths. */
+export const extractWriteScopePathsFromTitle = (title: string): readonly string[] => {
+  const out = [] as string[];
+  let cursor: number = 0;
+  while (cursor < title.length) {
+    {
+      const start = title.indexOf("[scope:", cursor);
+      if (start < 0) {
+        break;
+      }
+      const end = title.indexOf("]", start);
+      if (end < 0) {
+        break;
+      }
+      const body = (title.slice((start + 7), end)).trim();
+      let mode: string = "write";
+      for (const rawTok of body.split(",")) {
+        {
+          const tok = rawTok.trim();
+          if (tok.length === 0) {
+            continue;
+          }
+          if (tok.startsWith("write:")) {
+            {
+              mode = "write";
+              const wp = (tok.slice(6)).trim();
+              if (wp.length > 0) {
+                out.push(wp);
+              }
+            }
+          } else if (tok.startsWith("read:")) {
+            mode = "read";
+          } else if (mode === "write") {
+            out.push(tok);
+          }
+        }
+      }
+      cursor = end + 1;
+    }
+  }
+  return out;
 };
 
-const surfacePriority = (s: OpsQaSurface): number =>
-  SURFACE_PRIORITY_TABLE[s] ?? 0;
+/** Returns true iff a cleaned title token explicitly names a repository path under packages/, specs/, policy/, docs-model/, research/, or skills/. */
+const isKnownRepoPathToken = (tok: string): boolean =>
+  tok.startsWith("packages/") || tok.startsWith("specs/") || tok.startsWith("policy/") || tok.startsWith("docs-model/") || tok.startsWith("research/") || tok.startsWith("skills/");
+
+/** Extracts explicit repository paths mentioned outside [scope:...] tags in a task title so unscoped tasks classify via the exact same path kernel as post-land merge-queue settlement. */
+export const extractMentionedRepoPathsFromTitle = (title: string): readonly string[] => {
+  const stripped = title.replace(new RegExp("\\[scope:[^\\]]*\\]", "gi"), " ");
+  const parts = stripped.split(new RegExp("[\\s,;()\\[\\]{}`'\"+]+"));
+  const out = [] as string[];
+  for (const raw of parts) {
+    {
+      const tok = (raw.trim()).replace(new RegExp("^\\./|[.:]+$", "g"), "");
+      if (isKnownRepoPathToken(tok)) {
+        out.push(tok);
+      }
+    }
+  }
+  return out;
+};
 
 /** Normalizes a human QA failure mismatch category into one of the four certified misalignment kinds (defaulting unknown input to wrong_intent). */
 export const normalizeMismatchKind = (raw: string): "defect_regression" | "mental_model_gap" | "overengineered_scope" | "wrong_intent" => {
@@ -147,9 +201,7 @@ export const classifyPathsQaSurface = (paths: readonly string[], title: string):
           if (surf !== "internal") {
             {
               ufSet.add(p);
-              if (surfacePriority(surf) > surfacePriority(bestSurface)) {
-                bestSurface = surf;
-              }
+              bestSurface = mergeQaSurfaces(bestSurface, surf);
             }
           }
         }
@@ -162,29 +214,37 @@ export const classifyPathsQaSurface = (paths: readonly string[], title: string):
   return { requiresManualQa, "surface": bestSurface, touchedSummary, "userFacingFiles": ufFiles.slice(0, 12) };
 };
 
-/** Previews a queued task's expected QA tier from its scope prefixes and title before git diff is available. */
+/** Previews a queued task's expected QA tier using the exact same canonical path classifier as post-land merge-queue settlement: strictly honors explicit or inline [scope:write:...] paths (never overridden by prose keywords), falling back to explicitly mentioned repo paths only when no scope is declared. */
 export const classifyTaskQaSurfacePreview = (title: string, scopePrefixes: readonly string[]): { readonly requiresManualQa: boolean; readonly surface: OpsQaSurface } => {
-  const fromScope = classifyPathsQaSurface(scopePrefixes, title);
-  if (fromScope.surface !== "internal") {
-    return { "requiresManualQa": fromScope.requiresManualQa, "surface": fromScope.surface };
-  }
-  const lower = title.toLowerCase();
-  const inferred: OpsQaSurface = lower.includes("packages/ui") || lower.includes("specs/ui") || lower.includes("packages/repl") || lower.includes("ops/app") || lower.includes("mission control") || lower.includes("dashboard") ? "ui" : (lower.includes("packages/cli") || lower.includes("specs/cli") || lower.includes("packages/rex") || lower.includes("cli subcommand") || lower.includes("cli flag") ? "cli" : (lower.includes("site-runtime") || lower.includes("playground") || lower.includes("viewer") ? "user-facing" : "internal"));
-  return { "requiresManualQa": taskRequiresManualQa(inferred, title), "surface": inferred };
+  const inlineScopes = extractWriteScopePathsFromTitle(title);
+  const mentionedPaths = extractMentionedRepoPathsFromTitle(title);
+  const source = selectQaPreviewPathSource(scopePrefixes.length, inlineScopes.length, mentionedPaths.length);
+  const effectivePaths = source === "scope_paths" ? [...(scopePrefixes), ...(inlineScopes)] : (source === "mentioned_paths" ? mentionedPaths : ([] as readonly string[]));
+  const cls = classifyPathsQaSurface(effectivePaths, title);
+  return { "requiresManualQa": cls.requiresManualQa, "surface": cls.surface };
 };
 
-/** Inspects committed files on a landing branch (git diff --name-only baseSha..headSha) and classifies whether the merged branch requires live manual QA. */
-export const classifyBranchQaSurface = (repoRoot: string, baseSha: string, headSha: string, taskTitle: string): OpsQaSurfaceClassification => {
+/** Inspects committed files on a landing branch using explicit touchedPaths or contamination-free 3-dot merge-base diff (baseSha...headSha) and classifies whether the merged branch requires live manual QA. */
+export const classifyBranchQaSurface = (repoRoot: string, baseSha: string, headSha: string, taskTitle: string, explicitPaths: readonly string[] = []): OpsQaSurfaceClassification => {
   let paths: string[] = [];
-  if ((baseSha.length > 0) && (headSha.length > 0)) {
+  const mode = selectQaDiffMode((explicitPaths.length > 0), (baseSha.length > 0), (headSha.length > 0), (baseSha === headSha));
+  if (mode === "explicit_paths") {
+    paths = [...(explicitPaths)];
+  } else if (mode === "three_dot_diff") {
     {
-      const dRes = gitExec(repoRoot, ["diff", "--name-only", `${baseSha}..${headSha}`]);
+      const dRes = gitExec(repoRoot, ["diff", "--name-only", `${baseSha}...${headSha}`]);
       if (dRes.ok) {
         paths = ((dRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0));
+      } else {
+        {
+          const fbRes = gitExec(repoRoot, ["show", "-m", "--first-parent", "--pretty=format:", "--name-only", headSha]);
+          if (fbRes.ok) {
+            paths = ((fbRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0));
+          }
+        }
       }
     }
-  }
-  if ((paths.length === 0) && (headSha.length > 0)) {
+  } else if (mode === "head_show") {
     {
       const sRes = gitExec(repoRoot, ["show", "-m", "--first-parent", "--pretty=format:", "--name-only", headSha]);
       if (sRes.ok) {
@@ -195,8 +255,8 @@ export const classifyBranchQaSurface = (repoRoot: string, baseSha: string, headS
   return classifyPathsQaSurface(paths, taskTitle);
 };
 
-/** Atomically settles a merged branch via settleMergeItemAndTaskAtomic while classifying committed branch paths so UI/user-facing/CLI tasks pause in awaiting_qa and internal tasks auto-complete to done. */
-export const settleMergedItemWithSelectiveQa = async (session: LionRuntimeSession, repoRoot: string, req: Omit<WorkMergeSettleRequest, "outcome">): Promise<{ readonly quarantined: boolean; readonly revision: number; readonly taskId: string | undefined; readonly taskStatus: string | undefined }> => {
+/** Atomically settles a merged branch via settleMergeItemAndTaskAtomic while classifying committed branch paths (preferring pre-computed touchedPaths or 3-dot merge-base diff) so UI/user-facing/CLI tasks pause in awaiting_qa and internal tasks auto-complete to done. */
+export const settleMergedItemWithSelectiveQa = async (session: LionRuntimeSession, repoRoot: string, req: Omit<WorkMergeSettleRequest, "outcome"> & { readonly touchedPaths?: readonly string[] | undefined }): Promise<{ readonly quarantined: boolean; readonly revision: number; readonly taskId: string | undefined; readonly taskStatus: string | undefined }> => {
   const taskId = extractTaskIdFromMergeItem(req.id, req.branch);
   let title: string = "";
   if (taskId !== undefined) {
@@ -208,7 +268,7 @@ export const settleMergedItemWithSelectiveQa = async (session: LionRuntimeSessio
       }
     }
   }
-  const cls = classifyBranchQaSurface(repoRoot, req.baseSha, req.headSha, title);
+  const cls = classifyBranchQaSurface(repoRoot, req.baseSha, req.headSha, title, (req.touchedPaths ?? []));
   return await settleMergeItemAndTaskAtomic(session, { "agentId": req.agentId, "baseSha": req.baseSha, "branch": req.branch, "epoch": req.epoch, "headSha": req.headSha, "id": req.id, "maxAttempts": req.maxAttempts, "outcome": "merged", "qaSurface": cls.surface, "qaTouchedSummary": cls.touchedSummary, "reason": req.reason, "requiresManualQa": cls.requiresManualQa });
 };
 

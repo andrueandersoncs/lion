@@ -11,14 +11,14 @@ import { existsSync, mkdirSync, statSync } from "node:fs";
 import { dirname } from "node:path";
 import { ObjectStoreJournalStore } from "@lionlang/core/logic/object-store";
 import { Effect } from "effect";
-import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
-import { SqliteObjectStore } from "../../cli/src/storage.ts";
+import type { LionRuntimeSession } from "@lionlang/cli/runtime";
+import { SqliteObjectStore } from "@lionlang/cli/storage";
 import { acquireSharedWriteLock, isTransientWalFenceError, openRepoBrain, releasePidLockFile } from "./mcp-repo.ts";
 import { computeSharedQueueBackoffMs, SHARED_QUEUE_RETRY_DEFAULT_ATTEMPTS } from "./merge-queue-lock-kernel.ts";
 import { isLeaseWallClockExpired } from "./ops-kernel.ts";
 import { assertSafeProjectDbWritePath, resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { REPOSITORY } from "./sources.ts";
-import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, DEFAULT_NORTH_STAR_GOAL_ID, enqueueMergeItem, enqueueWorkTask, normalizeTaskOriginKind, queryClaimableWork, queryRows as querySimpleRows, recordWorkFriction, releaseWorkLease, renewWorkLease, type WorkClaimableTask, type WorkLeaseReceipt, type WorkScopeLockInput } from "./work-queue.ts";
+import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, DEFAULT_NORTH_STAR_GOAL_ID, enqueueMergeItem, enqueueWorkTask, expediteWorkTask, normalizeTaskOriginKind, queryClaimableWork, queryRows as querySimpleRows, recordWorkFriction, releaseWorkLease, renewWorkLease, unexpediteWorkTask, type WorkClaimableTask, type WorkLeaseReceipt, type WorkScopeLockInput } from "./work-queue.ts";
 import { clampWorkerConcurrency as clampOccRetries } from "./agent-runner.ts";
 
 export { clampWorkerConcurrency as clampOccRetries } from "./agent-runner.ts";
@@ -53,6 +53,7 @@ export interface QueueCliOptions {
   readonly command: string;
   readonly enqueuedBy?: string | undefined;
   readonly epoch?: number | undefined;
+  readonly expedite?: boolean | undefined;
   readonly goalId?: string | undefined;
   readonly headSha?: string | undefined;
   readonly help: boolean;
@@ -65,6 +66,7 @@ export interface QueueCliOptions {
   readonly originKind?: string | undefined;
   readonly originRef?: string | undefined;
   readonly rationale?: string | undefined;
+  readonly reason?: string | undefined;
   readonly repoRoot?: string | undefined;
   readonly scopes: readonly string[];
   readonly source: "agent" | "human";
@@ -81,7 +83,7 @@ export const MIN_LEASE_TTL_MS: number = 1000;
 
 export const MAX_LEASE_TTL_MS: number = 86_400_000;
 
-const QUEUE_CLI_USAGE: string = "Usage: bun run queue <command> [id] [options]\n\nCommands:\n  enqueue <id>         --title <text> [--mag XS|S|M|L|P-N] [--blocked-by a,b]\n  claim [id|--next]    --agent <id> [--scope write:path,read:path] [--ttl <ms>]\n  renew <id>           --agent <id> --epoch <n> [--ttl <ms>]\n  complete <id>        --agent <id> --epoch <n>\n  release <id>         --agent <id> --epoch <n>\n  clock                [--now <ms>]\n  compact              Compact shared SQLite WAL into a Prolly checkpoint and GC superseded WAL/manifests\n  status               Show tasks, claimable queue, leases, scope locks, merge items\n  watch                [--interval <ms>] [--iterations <n>] Live swarm dashboard\n  friction <id>        --agent <id> --category <cat> --summary <text> [--source agent|human] [--turn <n>]\n  enqueue-merge <id>   --branch <name> --base <sha> --head <sha> --epoch <n>\n\nGlobal options:\n  --store <path>       Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --json               Emit structured JSON output\n  --help               Show this help message\n";
+const QUEUE_CLI_USAGE: string = "Usage: bun run queue <command> [id] [options]\n\nCommands:\n  enqueue <id>         --title <text> [--mag XS|S|M|L|P-N] [--blocked-by a,b] [--expedite]\n  expedite <id>        [--reason <text>] Prioritize task in starvation-free expedite lane\n  unexpedite <id>      Return task to standard oldest-first FIFO lane\n  claim [id|--next]    --agent <id> [--scope write:path,read:path] [--ttl <ms>]\n  renew <id>           --agent <id> --epoch <n> [--ttl <ms>]\n  complete <id>        --agent <id> --epoch <n>\n  release <id>         --agent <id> --epoch <n>\n  clock                [--now <ms>]\n  compact              Compact shared SQLite WAL into a Prolly checkpoint and GC superseded WAL/manifests\n  status               Show tasks, claimable queue, leases, scope locks, merge items\n  watch                [--interval <ms>] [--iterations <n>] Live swarm dashboard\n  friction <id>        --agent <id> --category <cat> --summary <text> [--source agent|human] [--turn <n>]\n  enqueue-merge <id>   --branch <name> --base <sha> --head <sha> --epoch <n>\n\nGlobal options:\n  --store <path>       Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --json               Emit structured JSON output\n  --help               Show this help message\n";
 
 const SHARED_STORE_CHAINS: Map<string, Promise<unknown>> = new Map();
 
@@ -399,9 +401,18 @@ const dispatchQueueCommand = async (handle: { readonly close: () => void; readon
     {
       const id = requireArg(args.targetId, "<taskId>");
       const title = requireArg(args.title, "--title");
-      const rev = await enqueueWorkTask(handle.session, { "blockedBy": args.blockedBy, "createdAtMs": nowMs, id, "magnitude": args.magnitude, "provenance": { "enqueuedBy": (args.enqueuedBy ?? (args.agentId ?? "queue-cli")), "goalId": (args.goalId ?? DEFAULT_NORTH_STAR_GOAL_ID), "originKind": normalizeTaskOriginKind(args.originKind, "human"), "originRef": (args.originRef ?? id), "rationale": (args.rationale ?? title) }, title });
+      const rev = await enqueueWorkTask(handle.session, { "blockedBy": args.blockedBy, "createdAtMs": nowMs, "expedited": (args.expedite === true), id, "magnitude": args.magnitude, "provenance": { "enqueuedBy": (args.enqueuedBy ?? (args.agentId ?? "queue-cli")), "goalId": (args.goalId ?? DEFAULT_NORTH_STAR_GOAL_ID), "originKind": normalizeTaskOriginKind(args.originKind, "human"), "originRef": (args.originRef ?? id), "rationale": (args.rationale ?? title) }, title });
       const out = { id, "magnitude": args.magnitude, "revision": rev, "storePath": handle.storePath, title };
       emitOutput(args.json, out, `Enqueued task ${id} [${args.magnitude}] (rev ${rev})`);
+      return out;
+    }
+  }
+  if ((cmd === "expedite") || (cmd === "unexpedite")) {
+    {
+      const taskId = requireArg(args.targetId, "<taskId>");
+      const rev = cmd === "expedite" ? (await expediteWorkTask(handle.session, taskId, (args.reason ?? "operator"), nowMs)) : (await unexpediteWorkTask(handle.session, taskId, nowMs));
+      const out = { "action": cmd, "revision": rev, "storePath": handle.storePath, taskId };
+      emitOutput(args.json, out, `${cmd} ${taskId} (rev ${rev})`);
       return out;
     }
   }

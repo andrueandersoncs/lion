@@ -15,6 +15,10 @@
     {
       "from": "node:path",
       "names": ["dirname"]
+    },
+    {
+      "from": "@lionlang/rex/host-security",
+      "names": ["isSensitiveEnvName"]
     }
   ],
   "interfaces": {
@@ -36,16 +40,6 @@
       "value": [
         "quote",
         "Local diagnostic bundle only (not uploaded). Secrets, auth headers, private keys, session nonces, and home-directory paths have been redacted, but conversation messages and tool outputs may still contain domain data—review before sharing."
-      ]
-    },
-    {
-      "name": "SECRET_ENV_NAME_RE",
-      "export": false,
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "TOKEN|KEY|SECRET|PASSW|CREDENTIAL|AUTH(?!ORS?(?![A-Z]))",
-        "i"
       ]
     },
     {
@@ -329,7 +323,7 @@
             [
               "and",
               ["not", ["=", "rawValue", ["undefined"]]],
-              [".call", "SECRET_ENV_NAME_RE", "test", "key"],
+              ["isSensitiveEnvName", "key"],
               ["isSubstantiveSecret", "rawValue"]
             ],
             ["stmt", [".call", "secrets", "add", "rawValue"]]

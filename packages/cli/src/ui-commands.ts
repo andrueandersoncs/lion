@@ -9,14 +9,15 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import http from "node:http";
 import { basename, extname, join as joinPath, resolve as resolveFsPath, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildRexCallbackProgram, classifyLoopbackHttpAdmission, createOsc7501Reporter, createOsc7577Reporter, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isSameLoopbackOrigin, LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, LOOPBACK_HTTP_MAX_BODY_BYTES, LOOPBACK_HTTP_MAX_CONNECTIONS, LOOPBACK_HTTP_REQUEST_TIMEOUT_MS, loopbackAdmissionStatusCode, openInRexBrowser, runRexCliAction, startRexBridge } from "@lionlang/rex";
-import { isLoopbackHost } from "./admission.ts";
+import { buildRexCallbackProgram, createOsc7501Reporter, createOsc7577Reporter, openInRexBrowser, runRexCliAction, startRexBridge } from "@lionlang/rex";
+import { classifyLoopbackHttpAdmission, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isLoopbackHost, isSameLoopbackOrigin, LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, LOOPBACK_HTTP_MAX_BODY_BYTES, LOOPBACK_HTTP_MAX_CONNECTIONS, LOOPBACK_HTTP_REQUEST_TIMEOUT_MS, loopbackAdmissionStatusCode } from "./admission.ts";
 import { compileToHtml, compileToReact } from "@lionlang/ui/compile";
 import { applySkillsToSpec, BUILTIN_SKILLS, calibrateSkills, type CalibrationExamples, type UiUxSkill } from "@lionlang/ui/skills";
 import { uiTreeToSpec, type UiUxSpec, type UiUxVerificationResult, verifyUiProgram, verifyUiUx } from "@lionlang/ui/verify";
 import { Console, Effect, Option } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 import { isSafeStaticCandidate, replMimeType, typesafeProxyMethod } from "./repl-server-kernel.ts";
+import { handleTypesafeProxyRequest } from "@lionlang/typesafe-ai/proxy";
 
 const specArg = (Argument.String("spec")).pipe(Argument.withDescription("Path to a Lion UI program (.json) or a formal UiUxSpec (.json)"));
 
@@ -88,63 +89,15 @@ const resolveSkills = (names: readonly string[]): Effect.Effect<readonly UiUxSki
 
 const proxyTypesafeRequest = async (req: http.IncomingMessage, res: http.ServerResponse, rawUrl: string): Promise<void> => {
   const routePath = (rawUrl.slice(("/api/typesafe/").length)).replace(LEADING_SLASHES_RE, "");
-  const method = typesafeProxyMethod(routePath);
-  const auth = req.headers.authorization;
-  if (!(method)) {
+  if (typesafeProxyMethod(routePath) === "") {
     {
       res.writeHead(404, { "Content-Type": "application/json" });
       res.end("{\"error\":\"Unknown TypeSafe API route.\"}");
       return;
     }
   }
-  if (req.method !== method) {
-    {
-      res.writeHead(405, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ "error": `Expected ${method}.` }));
-      return;
-    }
-  }
-  if (!(auth)) {
-    {
-      res.writeHead(401, { "Content-Type": "application/json" });
-      res.end("{\"error\":\"A TypeSafe API key is required.\"}");
-      return;
-    }
-  }
-  try {
-    {
-      const chunks = [] as Buffer[];
-      let totalBytes: number = 0;
-      for await (const c of req) {
-        {
-          const buf = Buffer.isBuffer(c) ? c : Buffer.from(c);
-          totalBytes += buf.byteLength;
-          if (totalBytes > LOOPBACK_HTTP_MAX_BODY_BYTES) {
-            {
-              res.writeHead(413, { "Cache-Control": "no-store", "Content-Type": "application/json", "X-Content-Type-Options": "nosniff" });
-              res.end("{\"error\":\"Request body exceeds 256 KB limit.\"}");
-              return;
-            }
-          }
-          chunks.push(buf);
-        }
-      }
-      const headers = new Headers({ "Accept": "application/json", "Authorization": auth });
-      if ((typeof req.headers["content-type"]) === "string") {
-        {
-          headers.set("Content-Type", req.headers["content-type"]);
-        }
-      }
-      const upstream = await fetch(`https://api.typesafe.ai/${routePath}`, { ...((method === "POST" ? { "body": (Buffer.concat(chunks)).toString("utf8") } : {  })), headers, method });
-      res.writeHead(upstream.status, { "Cache-Control": "no-store", "Content-Type": (upstream.headers.get("content-type") ?? "application/json") });
-      res.end(Buffer.from((await upstream.arrayBuffer())));
-    }
-  } catch (_err) {
-    {
-      res.writeHead(502, { "Content-Type": "application/json" });
-      res.end("{\"error\":\"The TypeSafe API could not be reached.\"}");
-    }
-  }
+  await handleTypesafeProxyRequest(req, res, { "maxBodyBytes": LOOPBACK_HTTP_MAX_BODY_BYTES });
+  return;
 };
 
 export const serveBuiltRepl = async (replDirUrl: URL, hostName: string, portNum: number): Promise<http.Server> => {

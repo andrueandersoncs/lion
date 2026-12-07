@@ -4,6 +4,8 @@ export default defineConfig({
   entry: [
     "src/index.ts",
     "src/cli-contract-kernel.ts",
+    "src/host-http.ts",
+    "src/host-security.ts",
     "src/loopback-http-kernel.ts",
     "src/osc-kernel.ts",
     "src/osc.ts",

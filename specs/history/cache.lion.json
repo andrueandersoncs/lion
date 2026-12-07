@@ -1211,380 +1211,107 @@
     {
       "body": [
         "begin",
-        [
-          "if",
-          [
-            "not",
-            [
-              "existsSync",
-              "file"
-            ]
-          ],
-          [
-            "block",
-            [
-              "return",
-              {}
-            ]
-          ]
-        ],
+        ["if", ["not", ["existsSync", "file"]], ["return", {}]],
         [
           "try",
           [
-            "block",
-            [
-              "define",
-              "parsed",
-              [
-                "as",
-                [
-                  ".call",
-                  [
-                    "global",
-                    "JSON"
-                  ],
-                  "parse",
-                  [
-                    "readFileSync",
-                    "file",
-                    [
-                      "quote",
-                      "utf8"
-                    ]
-                  ]
-                ],
-                "ProbeCacheFile"
-              ]
-            ],
+            "begin",
+            ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "file", ["quote", "utf8"]]], "{ readonly entries?: Record<string, T>; readonly version?: number }"]],
             [
               "return",
               [
-                "cond",
-                [
-                  [
-                    "and",
-                    [
-                      "and",
-                      [
-                        "=",
-                        [
-                          ".",
-                          "parsed",
-                          "version"
-                        ],
-                        "CACHE_VERSION"
-                      ],
-                      [
-                        "=",
-                        [
-                          "typeof",
-                          [
-                            ".",
-                            "parsed",
-                            "entries"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "object"
-                        ]
-                      ]
-                    ],
-                    [
-                      "not",
-                      [
-                        "=",
-                        [
-                          ".",
-                          "parsed",
-                          "entries"
-                        ],
-                        [
-                          "null"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    ".",
-                    "parsed",
-                    "entries"
-                  ]
-                ],
-                [
-                  "else",
-                  {}
-                ]
+                "if",
+                ["and", ["=", [".", "parsed", "version"], "CACHE_VERSION"], ["=", ["typeof", [".", "parsed", "entries"]], ["quote", "object"]], ["!=", [".", "parsed", "entries"], null]],
+                ["as", [".", "parsed", "entries"], "Record<string, T>"],
+                {}
               ]
             ]
           ],
           "_err",
+          ["return", {}]
+        ]
+      ],
+      "export": false,
+      "name": "readVersionedEntryCacheFile",
+      "params": [["file", "string"]],
+      "returns": "Record<string, T>",
+      "runtimeOnly": true,
+      "typeParams": "T"
+    },
+    {
+      "body": [
+        "begin",
+        ["define", "local", ["ts/call-t", "readVersionedEntryCacheFile", "T", ["join", ["cacheDirOf", "repository", "folder"], "fileName"]]],
+        ["define", "sharedDir", ["sharedHistoryCacheDir", "repository", "folder"]],
+        ["if", ["=", "sharedDir", ["undefined"]], ["return", "local"]],
+        ["define", "shared", ["ts/call-t", "readVersionedEntryCacheFile", "T", ["join", "sharedDir", "fileName"]]],
+        ["return", ["object/spread", ["...", "shared"], ["...", "local"]]]
+      ],
+      "export": false,
+      "name": "readVersionedEntryCache",
+      "params": [
+        ["repository", "string"],
+        ["fileName", "string"],
+        ["folder", "string", "RESEARCH"]
+      ],
+      "returns": "Record<string, T>",
+      "runtimeOnly": true,
+      "typeParams": "T"
+    },
+    {
+      "body": [
+        "begin",
+        ["define", "localFile", ["join", ["cacheDirOf", "repository", "folder"], "fileName"]],
+        ["define", "payload", { "entries": "entries", "version": "CACHE_VERSION" }],
+        ["writeHistoryFileAtomic", "localFile", ["template", [".call", ["global", "JSON"], "stringify", "payload"], ["quote", "\n"]]],
+        ["define", "sharedDir", ["sharedHistoryCacheDir", "repository", "folder"]],
+        [
+          "if",
+          ["!=", "sharedDir", ["undefined"]],
           [
-            "block",
+            "try",
             [
-              "return",
-              {}
-            ]
+              "begin",
+              ["define", "sharedFile", ["join", "sharedDir", "fileName"]],
+              ["define", "merged", { "entries": ["object/spread", ["...", ["ts/call-t", "readVersionedEntryCacheFile", "T", "sharedFile"]], ["...", "entries"]], "version": "CACHE_VERSION" }],
+              ["writeHistoryFileAtomic", "sharedFile", ["template", [".call", ["global", "JSON"], "stringify", "merged"], ["quote", "\n"]]]
+            ],
+            "_err",
+            ["block"]
           ]
         ]
       ],
       "export": false,
-      "name": "readProbeCacheFile",
+      "name": "writeVersionedEntryCache",
       "params": [
-        [
-          "file",
-          "string"
-        ]
+        ["repository", "string"],
+        ["fileName", "string"],
+        ["entries", "Record<string, T>"],
+        ["folder", "string", "RESEARCH"]
       ],
-      "returns": "Record<string, CachedProbeEntry>",
-      "runtimeOnly": true
+      "returns": "void",
+      "runtimeOnly": true,
+      "typeParams": "T"
     },
     {
-      "body": [
-        "begin",
-        [
-          "define",
-          "local",
-          [
-            "readProbeCacheFile",
-            [
-              "join",
-              [
-                "cacheDirOf",
-                "repository",
-                "folder"
-              ],
-              [
-                "quote",
-                "probes.json"
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "sharedDir",
-          [
-            "sharedHistoryCacheDir",
-            "repository",
-            "folder"
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            "sharedDir",
-            [
-              "undefined"
-            ]
-          ],
-          [
-            "block",
-            [
-              "return",
-              "local"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "shared",
-          [
-            "readProbeCacheFile",
-            [
-              "join",
-              "sharedDir",
-              [
-                "quote",
-                "probes.json"
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "object/spread",
-            [
-              "...",
-              "shared"
-            ],
-            [
-              "...",
-              "local"
-            ]
-          ]
-        ]
-      ],
+      "body": ["ts/call-t", "readVersionedEntryCache", "CachedProbeEntry", "repository", ["quote", "probes.json"], "folder"],
       "export": true,
       "name": "readProbeCache",
       "params": [
-        [
-          "repository",
-          "string"
-        ],
-        [
-          "folder",
-          "string",
-          "RESEARCH"
-        ]
+        ["repository", "string"],
+        ["folder", "string", "RESEARCH"]
       ],
       "returns": "Record<string, CachedProbeEntry>",
       "runtimeOnly": true
     },
     {
-      "body": [
-        "begin",
-        [
-          "define",
-          "localFile",
-          [
-            "join",
-            [
-              "cacheDirOf",
-              "repository",
-              "folder"
-            ],
-            [
-              "quote",
-              "probes.json"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "payload",
-          {
-            "entries": "entries",
-            "version": "CACHE_VERSION"
-          }
-        ],
-        [
-          "writeHistoryFileAtomic",
-          "localFile",
-          [
-            "template",
-            [
-              ".call",
-              [
-                "global",
-                "JSON"
-              ],
-              "stringify",
-              "payload"
-            ],
-            [
-              "quote",
-              "\n"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "sharedDir",
-          [
-            "sharedHistoryCacheDir",
-            "repository",
-            "folder"
-          ]
-        ],
-        [
-          "if",
-          [
-            "not",
-            [
-              "=",
-              "sharedDir",
-              [
-                "undefined"
-              ]
-            ]
-          ],
-          [
-            "block",
-            [
-              "try",
-              [
-                "block",
-                [
-                  "define",
-                  "sharedFile",
-                  [
-                    "join",
-                    "sharedDir",
-                    [
-                      "quote",
-                      "probes.json"
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "merged",
-                  {
-                    "entries": [
-                      "object/spread",
-                      [
-                        "...",
-                        [
-                          "readProbeCacheFile",
-                          "sharedFile"
-                        ]
-                      ],
-                      [
-                        "...",
-                        "entries"
-                      ]
-                    ],
-                    "version": "CACHE_VERSION"
-                  }
-                ],
-                [
-                  "writeHistoryFileAtomic",
-                  "sharedFile",
-                  [
-                    "template",
-                    [
-                      ".call",
-                      [
-                        "global",
-                        "JSON"
-                      ],
-                      "stringify",
-                      "merged"
-                    ],
-                    [
-                      "quote",
-                      "\n"
-                    ]
-                  ]
-                ]
-              ],
-              "_err",
-              [
-                "block"
-              ]
-            ]
-          ]
-        ]
-      ],
+      "body": ["writeVersionedEntryCache", "repository", ["quote", "probes.json"], "entries", "folder"],
       "export": true,
       "name": "writeProbeCache",
       "params": [
-        [
-          "repository",
-          "string"
-        ],
-        [
-          "entries",
-          "Record<string, CachedProbeEntry>"
-        ],
-        [
-          "folder",
-          "string",
-          "RESEARCH"
-        ]
+        ["repository", "string"],
+        ["entries", "Record<string, CachedProbeEntry>"],
+        ["folder", "string", "RESEARCH"]
       ],
       "returns": "void",
       "runtimeOnly": true
@@ -3314,372 +3041,24 @@
       "runtimeOnly": true
     },
     {
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "not",
-            [
-              "existsSync",
-              "file"
-            ]
-          ],
-          [
-            "block",
-            [
-              "return",
-              {}
-            ]
-          ]
-        ],
-        [
-          "try",
-          [
-            "block",
-            [
-              "define",
-              "parsed",
-              [
-                "as",
-                [
-                  ".call",
-                  [
-                    "global",
-                    "JSON"
-                  ],
-                  "parse",
-                  [
-                    "readFileSync",
-                    "file",
-                    [
-                      "quote",
-                      "utf8"
-                    ]
-                  ]
-                ],
-                "QueryCacheFile"
-              ]
-            ],
-            [
-              "return",
-              [
-                "cond",
-                [
-                  [
-                    "and",
-                    [
-                      "and",
-                      [
-                        "=",
-                        [
-                          ".",
-                          "parsed",
-                          "version"
-                        ],
-                        "CACHE_VERSION"
-                      ],
-                      [
-                        "=",
-                        [
-                          "typeof",
-                          [
-                            ".",
-                            "parsed",
-                            "entries"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "object"
-                        ]
-                      ]
-                    ],
-                    [
-                      "not",
-                      [
-                        "=",
-                        [
-                          ".",
-                          "parsed",
-                          "entries"
-                        ],
-                        [
-                          "null"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    ".",
-                    "parsed",
-                    "entries"
-                  ]
-                ],
-                [
-                  "else",
-                  {}
-                ]
-              ]
-            ]
-          ],
-          "_err",
-          [
-            "block",
-            [
-              "return",
-              {}
-            ]
-          ]
-        ]
-      ],
-      "export": false,
-      "name": "readQueryCacheFile",
-      "params": [
-        [
-          "file",
-          "string"
-        ]
-      ],
-      "returns": "Record<string, CachedQueryEntry>",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "begin",
-        [
-          "define",
-          "local",
-          [
-            "readQueryCacheFile",
-            [
-              "join",
-              [
-                "cacheDirOf",
-                "repository",
-                "folder"
-              ],
-              [
-                "quote",
-                "queries.json"
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "sharedDir",
-          [
-            "sharedHistoryCacheDir",
-            "repository",
-            "folder"
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            "sharedDir",
-            [
-              "undefined"
-            ]
-          ],
-          [
-            "block",
-            [
-              "return",
-              "local"
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "object/spread",
-            [
-              "...",
-              [
-                "readQueryCacheFile",
-                [
-                  "join",
-                  "sharedDir",
-                  [
-                    "quote",
-                    "queries.json"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "...",
-              "local"
-            ]
-          ]
-        ]
-      ],
+      "body": ["ts/call-t", "readVersionedEntryCache", "CachedQueryEntry", "repository", ["quote", "queries.json"], "folder"],
       "export": true,
       "name": "readQueryCache",
       "params": [
-        [
-          "repository",
-          "string"
-        ],
-        [
-          "folder",
-          "string",
-          "RESEARCH"
-        ]
+        ["repository", "string"],
+        ["folder", "string", "RESEARCH"]
       ],
       "returns": "Record<string, CachedQueryEntry>",
       "runtimeOnly": true
     },
     {
-      "body": [
-        "begin",
-        [
-          "define",
-          "payload",
-          {
-            "entries": "entries",
-            "version": "CACHE_VERSION"
-          }
-        ],
-        [
-          "writeHistoryFileAtomic",
-          [
-            "join",
-            [
-              "cacheDirOf",
-              "repository",
-              "folder"
-            ],
-            [
-              "quote",
-              "queries.json"
-            ]
-          ],
-          [
-            "template",
-            [
-              ".call",
-              [
-                "global",
-                "JSON"
-              ],
-              "stringify",
-              "payload"
-            ],
-            [
-              "quote",
-              "\n"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "sharedDir",
-          [
-            "sharedHistoryCacheDir",
-            "repository",
-            "folder"
-          ]
-        ],
-        [
-          "if",
-          [
-            "not",
-            [
-              "=",
-              "sharedDir",
-              [
-                "undefined"
-              ]
-            ]
-          ],
-          [
-            "block",
-            [
-              "try",
-              [
-                "block",
-                [
-                  "define",
-                  "sharedFile",
-                  [
-                    "join",
-                    "sharedDir",
-                    [
-                      "quote",
-                      "queries.json"
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "merged",
-                  {
-                    "entries": [
-                      "object/spread",
-                      [
-                        "...",
-                        [
-                          "readQueryCacheFile",
-                          "sharedFile"
-                        ]
-                      ],
-                      [
-                        "...",
-                        "entries"
-                      ]
-                    ],
-                    "version": "CACHE_VERSION"
-                  }
-                ],
-                [
-                  "writeHistoryFileAtomic",
-                  "sharedFile",
-                  [
-                    "template",
-                    [
-                      ".call",
-                      [
-                        "global",
-                        "JSON"
-                      ],
-                      "stringify",
-                      "merged"
-                    ],
-                    [
-                      "quote",
-                      "\n"
-                    ]
-                  ]
-                ]
-              ],
-              "_err",
-              [
-                "block"
-              ]
-            ]
-          ]
-        ]
-      ],
+      "body": ["writeVersionedEntryCache", "repository", ["quote", "queries.json"], "entries", "folder"],
       "export": true,
       "name": "writeQueryCache",
       "params": [
-        [
-          "repository",
-          "string"
-        ],
-        [
-          "entries",
-          "Record<string, CachedQueryEntry>"
-        ],
-        [
-          "folder",
-          "string",
-          "RESEARCH"
-        ]
+        ["repository", "string"],
+        ["entries", "Record<string, CachedQueryEntry>"],
+        ["folder", "string", "RESEARCH"]
       ],
       "returns": "void",
       "runtimeOnly": true
@@ -3767,10 +3146,8 @@
   ],
   "interfaces": {
     "CachedProbeEntry": "{\n  readonly fingerprint: string;\n  readonly is: string;\n  readonly line: string;\n  readonly says: Said | undefined;\n}",
-    "private:ProbeCacheFile": "{\n  readonly entries: Record<string, CachedProbeEntry>;\n  readonly version: number;\n}",
     "CachedHistoryReport": "{\n  readonly checkText: string;\n  readonly fingerprint: string;\n  readonly ok: boolean;\n  readonly pages: Pages;\n  readonly version: number;\n  readonly writeText: string;\n}",
-    "CachedQueryEntry": "{\n  readonly fingerprint: string;\n  readonly value: unknown;\n}",
-    "private:QueryCacheFile": "{\n  readonly entries: Record<string, CachedQueryEntry>;\n  readonly version: number;\n}"
+    "CachedQueryEntry": "{\n  readonly fingerprint: string;\n  readonly value: unknown;\n}"
   },
   "constants": [
     {

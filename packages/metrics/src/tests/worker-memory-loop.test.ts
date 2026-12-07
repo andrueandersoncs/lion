@@ -2,11 +2,13 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
+import {
+  LionRuntimeSession,
+  MEMORY_SURFACE_SCHEMA_FORMS,
+} from "@lionlang/cli/runtime";
 import { verifyUiTree } from "@lionlang/ui/verify";
 import { Arbitrary, Effect, Schema } from "effect";
 import type { ModelAdapter } from "../../../agent/src/runtime.ts";
-import { LionRuntimeSession } from "../../../cli/src/mcp.ts";
-import { MEMORY_SURFACE_SCHEMA_FORMS } from "../../../cli/src/mcp-memory-tools.ts";
 import { TRACE_SCHEMA_FORMS } from "../../../cli/src/trace-ingest.ts";
 import { parseJazEvalArgs } from "../../jaz-eval.ts";
 import {

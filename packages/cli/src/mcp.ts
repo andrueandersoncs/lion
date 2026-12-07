@@ -103,7 +103,6 @@ import { Cause, Effect, Exit } from "effect";
 import cliPackageJson from "../package.json" with { type: "json" };
 import {
   computeFactsSinceWritten,
-  FACTS_SINCE_WRITTEN_TOOL,
   type FactsSinceWrittenResult,
   type ParsedFactsSinceWrittenArgs,
   parseFactsSinceWrittenArgs,
@@ -116,13 +115,13 @@ import {
   type JsonRpcResponse,
   type LionMcpOptions,
   optionalString,
+  TOOL_DEFINITIONS as PROTOCOL_TOOL_DEFINITIONS,
   PROTOCOL_VERSION,
   type ProllyDiffItem,
   prollyEntryKind,
   type QuorumPeerConfig,
   TRAILING_SLASHES,
 } from "./mcp-protocol.ts";
-import rawToolDefinitions from "./mcp-tools.json" with { type: "json" };
 import {
   listMcpUiResources,
   readMcpUiResource,
@@ -141,16 +140,23 @@ export type {
   QuorumPeerConfig,
 } from "./mcp-protocol.ts";
 
-const TOOL_DEFINITIONS = [
-  ...rawToolDefinitions,
-  FACTS_SINCE_WRITTEN_TOOL,
+interface McpToolDefinition {
+  readonly description: string;
+  readonly inputSchema: Readonly<Record<string, unknown>>;
+  readonly name: string;
+}
+
+const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
+  ...PROTOCOL_TOOL_DEFINITIONS,
   ...REX_MCP_TOOLS,
 ].map((tool) => ({
   ...tool,
+  description: String(tool.description ?? ""),
   inputSchema: {
-    ...tool.inputSchema,
+    ...(tool.inputSchema as Readonly<Record<string, unknown>>),
     additionalProperties: false,
   },
+  name: String(tool.name),
 }));
 
 export const extractErrorInfo = (
@@ -2140,8 +2146,12 @@ const dispatchTool = (
 
 const ALLOWED_TOOL_ARGS: ReadonlyMap<string, ReadonlySet<string>> = new Map(
   TOOL_DEFINITIONS.map((tool) => [
-    tool.name,
-    new Set(Object.keys(tool.inputSchema.properties)),
+    tool.name as string,
+    new Set(
+      Object.keys(
+        (tool.inputSchema.properties ?? {}) as Readonly<Record<string, unknown>>
+      )
+    ),
   ])
 );
 

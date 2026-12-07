@@ -8,15 +8,13 @@
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
-import { readCoordSnapshot } from "../../cli/src/agent-coord-sqlite.ts";
-import { auditMemorySurface } from "../../cli/src/mcp-memory-tools.ts";
 import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { openSharedQueueSession, queryQueueStatus, queryWallClockExpiredLeaseTaskIds, type SharedQueueSessionHandle } from "./queue-cli.ts";
 import { inspectResearchBranchDetail, type ResearchBranchDetail } from "./research-land.ts";
 import { loadResearchRoadmap, type RoadmapCandidateItem } from "./research-promote.ts";
 import { REPOSITORY } from "./sources.ts";
-import { compareClaimableTasksFifo, dedupeMergeItemsByBranch, extractTaskIdFromMergeItem, queryBoardPosts, queryChildApprovalDecisions, queryPendingChildApprovals, queryRows, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, type WorkBoardPostRow, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkChildApprovalPendingRow, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateRow } from "./work-queue.ts";
+import { compareClaimableTasksFifo, dedupeMergeItemsByBranch, DEFAULT_MAX_CONSECUTIVE_EXPEDITED, extractTaskIdFromMergeItem, queryBoardPosts, queryChildApprovalDecisions, queryExpediteState, queryPendingChildApprovals, queryRows, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, shouldYieldExpediteLane, type WorkBoardPostRow, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkChildApprovalPendingRow, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateRow } from "./work-queue.ts";
 import type { BoardSnapshot } from "../../agent/src/board.ts";
 import { collectOpsBoardFromSession } from "./ops-board.ts";
 import { collectOpsAutonomyData, type OpsAutonomySnapshotSlice } from "./ops-autonomy-data.ts";
@@ -27,15 +25,19 @@ import { loadOpsEvalStatus, type OpsConductorStatus, type OpsDbHealth, type OpsS
 import { classifyWorkTaskLane, opsQueueDisplayGroup, type OpsTaskLane, workTaskLaneLabel } from "./ops-kernel.ts";
 import { type OpsInboxItem, type OpsResearchBudget, type OpsResearchRunReport, type OpsScoutLeadItem, type OpsWorkerRunReport, readLatestScoutLeads, readResearchBudget, readResearchInbox, readResearchRunReports, readWorkerLogTail, readWorkerRunReports } from "./ops-snapshot-readers.ts";
 import { collectGuardrailUtilityRows, type GuardrailUtilityRow } from "./worker-memory-loop.ts";
+import { resolveGitCommonDir } from "./git-env.ts";
+import { auditMemorySurface, readCoordSnapshot } from "@lionlang/cli/runtime";
 
 export { isLocalPidAlive } from "./hot-reload.ts";
 export { readResearchExplorerHtml } from "./research-self-review.ts";
 export { resolveSharedWorkerRunsDir } from "./worker-cli.ts";
-export { type OpsInboxItem, type OpsResearchBudget, type OpsResearchRunReport, type OpsScoutLeadItem, type OpsWorkerRunReport, readLatestScoutLeads, readResearchInbox, readWorkerLogTail } from "./ops-snapshot-readers.ts";
+export { compareWorkerRunRecency, type OpsInboxItem, type OpsResearchBudget, type OpsResearchRunReport, type OpsScoutLeadItem, type OpsWorkerRunReport, parseWorkerRunFinishedAtMs, readLatestScoutLeads, readResearchInbox, readWorkerLogTail, readWorkerRunReports, resolveWorkerRunSortTimestampMs } from "./ops-snapshot-readers.ts";
 
 export interface OpsTaskItem {
   readonly blockedBy: readonly string[];
   readonly createdAt: number;
+  readonly expedited?: boolean | undefined;
+  readonly expeditedAt?: number | undefined;
   readonly hasExpiredLease: boolean;
   readonly id: string;
   readonly isBlocked: boolean;
@@ -187,6 +189,9 @@ export interface OpsSnapshot {
   readonly claimableCount: number;
   readonly conductor?: OpsConductorStatus | undefined;
   readonly dbHealth?: OpsDbHealth | undefined;
+  readonly expediteMaxStreak?: number | undefined;
+  readonly expediteStreak?: number | undefined;
+  readonly expediteYielding?: boolean | undefined;
   readonly fleetState?: LiveFleetStateSnapshot | undefined;
   readonly frictionEvents: readonly OpsFrictionItem[];
   readonly frontier: OpsFrontierSummary;
@@ -230,10 +235,8 @@ const readGitRefSignature = (repoRoot: string): string => {
   if (info === undefined) {
     {
       const gdRes = gitExec(repoRoot, ["rev-parse", "--absolute-git-dir"]);
-      const cdRes = gitExec(repoRoot, ["rev-parse", "--git-common-dir"]);
       const gd = gdRes.ok && (gdRes.stdout.length > 0) ? gdRes.stdout : join(repoRoot, ".git");
-      const rawCd = cdRes.ok && (cdRes.stdout.length > 0) ? cdRes.stdout : gd;
-      const cd = rawCd.startsWith("/") ? rawCd : join(repoRoot, rawCd);
+      const cd = resolveGitCommonDir(repoRoot) ?? gd;
       info = { "commonDir": cd, "gitDir": gd };
       GIT_DIR_INFO_CACHE.set(repoRoot, info);
     }
@@ -324,6 +327,8 @@ export const collectOpsSnapshot = async (options: {
   const repoRoot = options.repoRoot ?? REPOSITORY;
   const resolvedStore = resolveSharedProjectDbPath(repoRoot, options.storePath);
   const tasks = [] as OpsTaskItem[];
+  let expediteStreak: number = 0;
+  let expediteYielding: boolean = false;
   const scopeLocks = [] as OpsScopeLockItem[];
   const mergeItems = [] as OpsMergeItem[];
   const telemetry = [] as OpsTelemetryItem[];
@@ -455,15 +460,22 @@ export const collectOpsSnapshot = async (options: {
         blockedSet.add(String((b["id"] ?? "")));
       }
       const claimableSet = new Set<string>();
+      const expState = await queryExpediteState(handle.session);
+      expediteStreak = expState.consecutiveExpedited;
       const claimableOrderById = new Map<string, number>();
       let claimableRankIdx = 0;
+      let hasNormalClaimable: boolean = false;
       for (const c of qSnap.claimable) {
         {
           claimableRankIdx += 1;
+          if (c.expedited !== true) {
+            hasNormalClaimable = true;
+          }
           claimableSet.add(c.taskId);
           claimableOrderById.set(c.taskId, claimableRankIdx);
         }
       }
+      expediteYielding = shouldYieldExpediteLane(expediteStreak, DEFAULT_MAX_CONSECUTIVE_EXPEDITED, hasNormalClaimable);
       claimableCount = qSnap.claimable.length;
       const leaseByTask = new Map<string, { readonly agent: string; readonly epoch: number }>();
       for (const l of qSnap.liveLeases) {
@@ -487,7 +499,7 @@ export const collectOpsSnapshot = async (options: {
           const st = String((t["status"] ?? "open"));
           const liveLease = leaseByTask.get(tid);
           const lease = liveLease ?? (st === "claimed" ? expiredLeaseByTask.get(tid) : undefined);
-          tasks.push({ "blockedBy": (depsByTask.get(tid) ?? []), "createdAt": Number((t["created_at"] ?? 0)), "hasExpiredLease": ((st === "claimed") && expiredSet.has(tid)), "id": tid, "isBlocked": blockedSet.has(tid), "isClaimable": claimableSet.has(tid), "leaseAgent": (lease !== undefined ? lease.agent : undefined), "leaseEpoch": (lease !== undefined ? lease.epoch : undefined), "magnitude": String((t["magnitude"] ?? "S")), "status": st, "qaSurface": (classifyTaskQaSurfacePreview(String((t["title"] ?? tid)), [])).surface, "requiresManualQa": (classifyTaskQaSurfacePreview(String((t["title"] ?? tid)), [])).requiresManualQa, "scheduleLane": workTaskLaneLabel(classifyWorkTaskLane(tid)), "scheduleOrder": claimableOrderById.get(tid), "title": String((t["title"] ?? tid)) });
+          tasks.push({ "blockedBy": (depsByTask.get(tid) ?? []), "createdAt": Number((t["created_at"] ?? 0)), "hasExpiredLease": ((st === "claimed") && expiredSet.has(tid)), "id": tid, "isBlocked": blockedSet.has(tid), "isClaimable": claimableSet.has(tid), "leaseAgent": (lease !== undefined ? lease.agent : undefined), "leaseEpoch": (lease !== undefined ? lease.epoch : undefined), "magnitude": String((t["magnitude"] ?? "S")), "status": st, "qaSurface": (classifyTaskQaSurfacePreview(String((t["title"] ?? tid)), [])).surface, "requiresManualQa": (classifyTaskQaSurfacePreview(String((t["title"] ?? tid)), [])).requiresManualQa, "scheduleLane": workTaskLaneLabel(classifyWorkTaskLane(tid)), "expedited": expState.expeditedByTask.has(tid), "expeditedAt": (expState.expeditedByTask.get(tid))?.updatedAt, "scheduleOrder": claimableOrderById.get(tid), "title": String((t["title"] ?? tid)) });
         }
       }
       tasks.sort(((a: OpsTaskItem, b: OpsTaskItem) => {
@@ -767,5 +779,5 @@ export const collectOpsSnapshot = async (options: {
       traceMemory = { ...(traceMemory), "avgCacheHitPct": cacheN > 0 ? (Math.round(((sumCache / cacheN) * 10)) / 10) : 0, "avgModelMs": latN > 0 ? Math.round((sumModel / latN)) : 0, "avgReconcileMs": latN > 0 ? Math.round((sumRec / latN)) : 0, "avgToolMs": latN > 0 ? Math.round((sumTool / latN)) : 0, "latencySampleCount": latN, "totalParallelReadCalls": sumCalls, "totalParallelReadWaves": sumWaves };
     }
   }
-  return { "alignment": alignmentSnapshot, autonomyData, boardPosts, branches, "budget": readResearchBudget(repoRoot), childApprovalDecisions, claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, pendingChildApprovals, "processes": (options.processes ?? []), "researchRuns": (readResearchRunReports(repoRoot, resolvedStore)).map(((r: OpsResearchRunReport) => r.ok && (r.phase !== "merged") && (r.phase !== "landed") && mergedBranchSet.has(r.branchName) && !(resBranchSet.has(r.branchName)) ? { ...(r), "landedOnMain": true, "merged": true, "phase": "merged" } : r)), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, workerRuns, "board": boardSnapshot, "conductor": readOpsConductorStatus(repoRoot, resolvedStore), "selfEval": loadOpsEvalStatus(repoRoot, resolvedStore), "dbHealth": readOpsDbHealth(repoRoot, resolvedStore, dbRevision) };
+  return { "alignment": alignmentSnapshot, autonomyData, boardPosts, branches, "budget": readResearchBudget(repoRoot), childApprovalDecisions, claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, pendingChildApprovals, "processes": (options.processes ?? []), "researchRuns": (readResearchRunReports(repoRoot, resolvedStore)).map(((r: OpsResearchRunReport) => r.ok && (r.phase !== "merged") && (r.phase !== "landed") && mergedBranchSet.has(r.branchName) && !(resBranchSet.has(r.branchName)) ? { ...(r), "landedOnMain": true, "merged": true, "phase": "merged" } : r)), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, workerRuns, "board": boardSnapshot, "conductor": readOpsConductorStatus(repoRoot, resolvedStore), "selfEval": loadOpsEvalStatus(repoRoot, resolvedStore), "dbHealth": readOpsDbHealth(repoRoot, resolvedStore, dbRevision), "expediteMaxStreak": DEFAULT_MAX_CONSECUTIVE_EXPEDITED, expediteStreak, expediteYielding };
 };

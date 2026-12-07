@@ -7,6 +7,8 @@
  * - [prove] classifyThreeWayAstMerge resolves single-side edits and identical edits deterministically and fails closed on divergent edits unless preferOurs is true (proved: true, proof/valid?: true)
  */
 
+import { classifyThreeWayMergeConflict } from "./tooling-spine-kernel.ts";
+
 interface OpsProofKeyedItem {
   readonly item: unknown;
   readonly key: string;
@@ -30,18 +32,8 @@ export const isOpsProofProgramPath = (repoPath: string): boolean =>
   (repoPath === OPS_FORMAL_SPEC_PATH) || (repoPath === OPS_TLA_MODEL_PATH);
 
 /** Kernel-proved 3-way AST merge resolution code: 0 = keep ours (ours==theirs or theirs==base), 1 = keep theirs (ours==base), 2 = prefer-ours conflict fallback, 3 = fail-closed conflict. */
-export const classifyThreeWayAstMerge = (oursEqTheirs: boolean, theirsEqBase: boolean, oursEqBase: boolean, preferOurs: boolean): number => {
-  if (oursEqTheirs || theirsEqBase) {
-    return 0;
-  }
-  if (oursEqBase) {
-    return 1;
-  }
-  if (preferOurs) {
-    return 2;
-  }
-  return 3;
-};
+export const classifyThreeWayAstMerge = (oursEqTheirs: boolean, theirsEqBase: boolean, oursEqBase: boolean, preferOurs: boolean): number =>
+  classifyThreeWayMergeConflict(oursEqTheirs, theirsEqBase, oursEqBase, preferOurs);
 
 const extractProofCheckName = (entry: unknown): string | undefined => {
   if (((typeof entry) !== "object") || (entry === null) || Array.isArray(entry)) {

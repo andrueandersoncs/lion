@@ -5,7 +5,7 @@
   "description": "Bounded automatic FOLLOWUP task extraction and deduplicated SQLite work/task enqueueing for completed autonomous worker runs.",
   "imports": [
     {
-      "from": "../../cli/src/mcp.ts",
+      "from": "@lionlang/cli/runtime",
       "typeNames": [
         "LionRuntimeSession"
       ]
@@ -1834,11 +1834,36 @@
                           "magnitude"
                         ],
                         "provenance": {
-                          "enqueuedBy": ["quote", "worker-followups"],
-                          "goalId": ["quote", "zero-prompt-closure-100"],
-                          "originKind": ["quote", "followup"],
+                          "enqueuedBy": [
+                            "quote",
+                            "worker-followups"
+                          ],
+                          "goalId": [
+                            "quote",
+                            "zero-prompt-closure-100"
+                          ],
+                          "originKind": [
+                            "quote",
+                            "followup"
+                          ],
                           "originRef": "parentTaskId",
-                          "rationale": ["template", ["quote", "Automatic followup from "], "parentTaskId", ["quote", ": "], [".", "fu", "title"]]
+                          "rationale": [
+                            "template",
+                            [
+                              "quote",
+                              "Automatic followup from "
+                            ],
+                            "parentTaskId",
+                            [
+                              "quote",
+                              ": "
+                            ],
+                            [
+                              ".",
+                              "fu",
+                              "title"
+                            ]
+                          ]
                         },
                         "title": [
                           ".",

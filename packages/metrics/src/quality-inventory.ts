@@ -7,8 +7,10 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { extname, join, relative } from "node:path";
-import { createSourceFile, forEachChild, isArrowFunction, isFunctionDeclaration, isFunctionExpression, isIdentifier, isVariableDeclaration, type Node, ScriptKind, ScriptTarget } from "typescript";
-import { type CloneGroup, type CloneItem, countTsNodes, normalizeTsNode, sha16, walkRepoFiles } from "./quality-analysis.ts";
+import { ScriptKind } from "typescript";
+import { type CloneGroup, type CloneItem, walkRepoFiles } from "./quality-analysis.ts";
+import { getDefaultRepoScanContext } from "./repo-scan-context.ts";
+import { collectFunctionClonesFromSourceFile } from "./ts-module-graph.ts";
 
 export interface RepoFileEntry {
   readonly ext: string;
@@ -158,6 +160,7 @@ const nonCodeReason = (topDir: string, ext: string): string => {
 
 /** Analyzes every remaining implementation file across JS/MJS scripts, Python clients, TS tests/configs, and JSON models, and explicitly accounts for all non-code repository files. */
 export const analyzeAuxiliaryImplementations = (repoRoot: string, inventory: WholeRepoInventory, alreadyAnalyzed: ReadonlySet<string>): AuxiliaryAnalysis => {
+  const scanCtx = getDefaultRepoScanContext(repoRoot);
   const analyzedFiles: (readonly [string, string])[] = [];
   const accountedNonCode: (readonly [string, string])[] = [];
   const invalidJsonFiles: string[] = [];
@@ -181,8 +184,7 @@ export const analyzeAuxiliaryImplementations = (repoRoot: string, inventory: Who
         {
           if (isJsImpl || isTsImpl) {
             {
-              const text = readFileSync(join(repoRoot, p), "utf8");
-              createSourceFile(p, text, ScriptTarget.Latest, true, (isJsImpl ? ScriptKind.JS : ScriptKind.TS));
+              scanCtx.parseSourceFile(p, (isJsImpl ? ScriptKind.JS : ScriptKind.TS));
               analyzedFiles.push([p, "eval-harness-audit"]);
               continue;
             }
@@ -202,51 +204,15 @@ export const analyzeAuxiliaryImplementations = (repoRoot: string, inventory: Who
       }
       if (isTsImpl) {
         {
-          const text = readFileSync(join(repoRoot, p), "utf8");
-          createSourceFile(p, text, ScriptTarget.Latest, true);
+          scanCtx.parseSourceFile(p);
           analyzedFiles.push([p, "ts-script-and-test-ast"]);
           continue;
         }
       }
       if (isJsImpl) {
         {
-          const text = readFileSync(join(repoRoot, p), "utf8");
-          const sf = createSourceFile(p, text, ScriptTarget.Latest, true, ScriptKind.JS);
-          const visit = (node: Node) => {
-  if ((isFunctionDeclaration(node) || isArrowFunction(node) || isFunctionExpression(node)) && (node.body !== undefined)) {
-    {
-      const body = node.body as Node;
-      const nodes = countTsNodes(body);
-      if (nodes >= 18) {
-        {
-          nonTrivialScriptFunctions += 1;
-          let name: string = "(anonymous)";
-          if (isFunctionDeclaration(node) && (node.name !== undefined)) {
-            name = node.name.text;
-          } else if (isVariableDeclaration(node.parent) && isIdentifier(node.parent.name)) {
-            name = node.parent.name.text;
-          }
-          const lmap = new Map<string, string>();
-          let pidx: number = 0;
-          for (const param of node.parameters) {
-            {
-              if (isIdentifier(param.name)) {
-                lmap.set(param.name.text, `$p${pidx}`);
-              }
-              pidx += 1;
-            }
-          }
-          const h = sha16(JSON.stringify(normalizeTsNode(body, lmap)));
-          const bucket = cloneMap.get(h) ?? [];
-          bucket.push({ "location": p, name, nodes });
-          cloneMap.set(h, bucket);
-        }
-      }
-    }
-  }
-  forEachChild(node, visit);
-};
-          visit(sf);
+          const sf = scanCtx.parseSourceFile(p, ScriptKind.JS);
+          nonTrivialScriptFunctions += collectFunctionClonesFromSourceFile(sf, p, cloneMap);
           analyzedFiles.push([p, "js-script-ast"]);
           continue;
         }

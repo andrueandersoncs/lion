@@ -1,0 +1,61 @@
+{
+  "module": "cli-client-types",
+  "target": "packages/cli/src/client-types.ts",
+  "tier": "compiled-module",
+  "description": "Typed HTTP and SSE client SDK interfaces, method options, and wire result types extracted from packages/cli/src/client.ts.",
+  "imports": [
+    {
+      "from": "@lionlang/core/logic/json-schema",
+      "typeNames": ["ProgramSchemaMode"]
+    },
+    {
+      "from": "@lionlang/core/logic/ontology",
+      "typeNames": ["EmptyFilterDiagnostic", "ForeignKeyEdge", "JoinHop", "OntologySearchHit"]
+    },
+    {
+      "from": "@lionlang/core/logic/prolly",
+      "typeNames": ["ProllyRoot"]
+    },
+    {
+      "from": "@lionlang/core/logic/quorum",
+      "typeNames": ["QuorumStatus"]
+    },
+    {
+      "from": "./ossie",
+      "typeNames": ["OssieBundle"]
+    }
+  ],
+  "types": {
+    "FetchLike": "(\n  input: Parameters<typeof fetch>[0],\n  init?: Parameters<typeof fetch>[1]\n) => Promise<Response>",
+    "LionQuorumStatus": "| { readonly enabled: false }\n  | (QuorumStatus & { readonly enabled: true })",
+    "LionAllocateThreadOptions": "| { readonly actor?: string; readonly instance: string; readonly name?: string }\n  | { readonly forkState?: boolean; readonly name?: string; readonly parentThreadId: string }",
+    "LionImportOssieInput": "| Partial<OssieBundle>\n  | { readonly mappingYaml?: string; readonly ontologyYaml?: string; readonly semanticModelYaml: string }"
+  },
+  "interfaces": {
+    "LionClientOptions": "{\n  readonly authToken?: string;\n  readonly baseUrl: string;\n  readonly fetchFn?: FetchLike;\n  /** Default max retries for `commitWithRetry` on 409 ConflictError (default 8). */\n  readonly maxOccRetries?: number;\n  readonly tenantId?: string;\n}",
+    "LionCommitResult": "{\n  readonly changed: boolean;\n  readonly deduplicated?: boolean;\n  readonly metrics: Record<string, unknown>;\n  readonly revision: number;\n  readonly value: unknown;\n}",
+    "LionCommitReceipt": "{\n  readonly found: true;\n  readonly idempotencyKey: string;\n  readonly revision: number;\n  readonly value: unknown;\n}",
+    "LionEvalResult": "{\n  readonly diagnostics?: readonly EmptyFilterDiagnostic[];\n  readonly metrics: Record<string, unknown>;\n  readonly revision: number;\n  readonly value: unknown;\n}",
+    "LionProllyDiffItem": "{\n  readonly beforeForm?: unknown;\n  readonly confluent?: boolean;\n  readonly form: unknown;\n  readonly key: string;\n  readonly kind: \"define\" | \"fact\" | \"invariant\" | \"relation\" | \"rule\" | \"schema\";\n  readonly relation?: string;\n}",
+    "LionProllyDiffResult": "{\n  readonly added: readonly LionProllyDiffItem[];\n  readonly confluentAdded: number;\n  readonly coordinatedAdded: number;\n  readonly fetchedBlocks: number;\n  readonly identical: boolean;\n  readonly localRoot: ProllyRoot;\n  readonly remoteRoot: ProllyRoot;\n  readonly removed: readonly LionProllyDiffItem[];\n  readonly revision: number;\n  readonly roundTrips: number;\n  readonly updated: readonly LionProllyDiffItem[];\n}",
+    "LionWatchEvent": "{\n  readonly added?: readonly unknown[];\n  readonly answers?: readonly unknown[];\n  readonly error?: string;\n  readonly event: \"delta\" | \"error\" | \"initial\";\n  readonly removed?: readonly unknown[];\n  readonly revision?: number;\n  readonly tag?: string;\n}",
+    "LionHealthResult": "{\n  readonly mode: string;\n  readonly ok: boolean;\n  readonly revision: number;\n}",
+    "LionCommitOptions": "{\n  readonly branch?: string;\n  readonly expectedRevision?: number;\n  readonly idempotencyKey?: string;\n  readonly meta?: Readonly<Record<string, unknown>>;\n}",
+    "LionCommitRetryOptions": "{\n  readonly branch?: string;\n  readonly maxRetries?: number;\n  readonly meta?: Readonly<Record<string, unknown>>;\n}",
+    "LionBranchArgs": "{\n  readonly action: \"delete\" | \"fork\" | \"list\" | \"merge\";\n  readonly name?: string;\n  readonly requireBaseRevision?: boolean;\n}",
+    "LionSchemaOptions": "{\n  readonly branch?: string;\n  readonly mode?: ProgramSchemaMode;\n  readonly strict?: boolean;\n}",
+    "LionDiffProllyOptions": "{\n  readonly branch?: string;\n  readonly peerBranch?: string;\n  readonly peerUrl?: string;\n  readonly targetBranch?: string;\n}",
+    "LionSearchOntologyOptions": "{\n  readonly branch?: string;\n  readonly limit?: number;\n  readonly seenRelations?: readonly string[];\n}",
+    "LionSearchOntologyResult": "{\n  readonly hits: readonly OntologySearchHit[];\n  readonly query: string;\n  readonly revision: number;\n}",
+    "LionDiscoverFksOptions": "{\n  readonly branch?: string;\n  readonly includeInferred?: boolean;\n}",
+    "LionDiscoverFksResult": "{\n  readonly foreignKeys: readonly ForeignKeyEdge[];\n  readonly revision: number;\n}",
+    "LionJoinPathResult": "{\n  readonly found: boolean;\n  readonly from: string;\n  readonly path: readonly JoinHop[];\n  readonly revision: number;\n  readonly to: string;\n}",
+    "LionExportOssieOptions": "{\n  readonly branch?: string;\n  readonly includeInferred?: boolean;\n  readonly modelName?: string;\n}",
+    "LionExportOssieResult": "{\n  readonly files: OssieBundle;\n  readonly format: \"ossie\";\n  readonly revision: number;\n}",
+    "LionListThreadsFilter": "{\n  readonly actor?: string;\n  readonly instance?: string;\n}",
+    "LionMergeThreadOptions": "{\n  readonly idempotencyKey?: string;\n  readonly requireBaseRevision?: boolean;\n}",
+    "LionWatchOptions": "{\n  readonly branch?: string;\n  readonly signal?: AbortSignal;\n}"
+  },
+  "functions": [],
+  "theorems": []
+}

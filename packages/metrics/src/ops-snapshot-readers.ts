@@ -3,9 +3,12 @@
  * Acyclic filesystem/report reader helpers for Lion Mission Control snapshots (worker runs, research runs, scout leads, frontier matrix, inbox, budget, and worker log tails).
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] resolveWorkerRunSortTimestampMs prefers positive finishedAtMs over mtimeMs, falls back to positive mtimeMs, and is always non-negative (proved: true, proof/valid?: true)
+ * - [prove] compareWorkerRunRecency strictly orders newer worker reports ahead of older reports regardless of directory rank or filename tie-breaker (proved: true, proof/valid?: true)
+ * - [prove] compareWorkerRunRecency is reflexive, antisymmetric, range-bounded in [-1, 1], and prefers shared directory on equal timestamps (proved: true, proof/valid?: true)
  */
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { defaultResearchLedgerPath, readResearchLedgerSnapshot } from "./research-ledger.ts";
 import { extractVerdictExcerpt } from "./research-quality-kernel.ts";
@@ -26,9 +29,11 @@ export interface OpsWorkerRunReport {
   readonly epoch: number;
   readonly error: string | undefined;
   readonly finalText: string;
+  readonly finishedAt?: string | undefined;
   readonly id: string;
   readonly magnitude: string;
   readonly missingDeliverables: readonly string[];
+  readonly mtimeMs?: number | undefined;
   readonly ok: boolean;
   readonly resumedFromBranch: string | undefined;
   readonly selfRepairs?: number | undefined;
@@ -116,35 +121,103 @@ export interface OpsResearchBudget {
   readonly weeklyCapCents: number;
 }
 
+/** Resolves the effective non-negative sort timestamp (ms) for a worker run report, preferring positive finishedAtMs over filesystem mtimeMs. */
+export const resolveWorkerRunSortTimestampMs = (finishedAtMs: number, mtimeMs: number): number => {
+  if (finishedAtMs > 0) {
+    return finishedAtMs;
+  }
+  if (mtimeMs > 0) {
+    return mtimeMs;
+  }
+  return 0;
+};
+
+/** Total-order newest-first comparator for worker run reports: strictly prefers higher effective timestamp (finishedAtMs or mtimeMs), then lower directory rank (shared before legacy), then deterministic tieBreak. */
+export const compareWorkerRunRecency = (aFinishedAtMs: number, aMtimeMs: number, bFinishedAtMs: number, bMtimeMs: number, aDirRank: number, bDirRank: number, tieBreak: number): number => {
+  if (resolveWorkerRunSortTimestampMs(aFinishedAtMs, aMtimeMs) > resolveWorkerRunSortTimestampMs(bFinishedAtMs, bMtimeMs)) {
+    return -1;
+  }
+  if (resolveWorkerRunSortTimestampMs(aFinishedAtMs, aMtimeMs) < resolveWorkerRunSortTimestampMs(bFinishedAtMs, bMtimeMs)) {
+    return 1;
+  }
+  if (aDirRank < bDirRank) {
+    return -1;
+  }
+  if (aDirRank > bDirRank) {
+    return 1;
+  }
+  if (tieBreak < 0) {
+    return -1;
+  }
+  if (tieBreak > 0) {
+    return 1;
+  }
+  return 0;
+};
+
+/** Parses an optional finishedAt/completedAt timestamp (epoch ms number or ISO-8601 string) into positive epoch milliseconds, returning 0 when absent or invalid. */
+export const parseWorkerRunFinishedAtMs = (rawVal: unknown): number => {
+  if ((typeof rawVal) === "number") {
+    return Number.isFinite(rawVal) && ((rawVal as number) > 0) ? (rawVal as number) : 0;
+  }
+  if ((typeof rawVal) === "string") {
+    {
+      const trimmed = ((rawVal as string)).trim();
+      if (trimmed.length === 0) {
+        return 0;
+      }
+      const parsed = Date.parse(trimmed);
+      return Number.isFinite(parsed) && (parsed > 0) ? parsed : 0;
+    }
+  }
+  return 0;
+};
+
 export const readWorkerRunReports = (repoRoot: string, storePath: string | undefined = undefined): readonly OpsWorkerRunReport[] => {
   const sharedDir = resolveSharedWorkerRunsDir(repoRoot, storePath);
   const legacyDir = join(repoRoot, ".cache/worker-runs");
   const dirs = sharedDir === legacyDir ? [sharedDir] : [sharedDir, legacyDir];
-  const seenIds = new Set<string>();
-  const out = [] as OpsWorkerRunReport[];
+  const candidates = [] as { readonly dirRank: number; readonly file: string; readonly finishedAtMs: number; readonly mtimeMs: number; readonly report: OpsWorkerRunReport }[];
+  let dirRank: number = 0;
   for (const dir of dirs) {
     {
+      const currentDirRank = dirRank;
+      dirRank += 1;
       if (!(existsSync(dir))) {
         continue;
       }
-      const files = ((readdirSync(dir)).filter(((f: string) => f.endsWith(".json") && (f !== "fleet-state.json")))).sort();
-      for (const f of (files.slice()).reverse()) {
+      const files = (readdirSync(dir)).filter(((f: string) => f.endsWith(".json") && (f !== "fleet-state.json")));
+      for (const f of files) {
         try {
           {
-            const raw = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, unknown>;
+            const fullPath = join(dir, f);
+            const rawMtime = (statSync(fullPath)).mtimeMs;
+            const mtimeMs = Number.isFinite(rawMtime) && (rawMtime > 0) ? rawMtime : 0;
+            const raw = JSON.parse(readFileSync(fullPath, "utf8")) as Record<string, unknown>;
             const tid = String((raw["taskId"] ?? f));
             const ep = Number((raw["epoch"] ?? 1));
             const rid = `${tid}-e${ep}`;
-            if (seenIds.has(rid)) {
-              continue;
-            }
-            seenIds.add(rid);
-            out.push({ "afi": Number((raw["afi"] ?? 0)), "agentId": String((raw["agentId"] ?? "worker")), "blogUrls": (Array.isArray(raw["blogUrls"]) ? ((raw["blogUrls"] as unknown[])).map(((x: unknown) => String(x))) : []), "branch": String((raw["branch"] ?? "")), "changedFiles": (Array.isArray(raw["changedFiles"]) ? ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x))) : []), "costUsd": Number((raw["costUsd"] ?? 0)), "epoch": ep, "error": ((typeof raw["error"]) === "string" ? (raw["error"] as string) : undefined), "finalText": String((raw["finalText"] ?? "")), "id": rid, "magnitude": String((raw["magnitude"] ?? "S")), "missingDeliverables": (Array.isArray(raw["missingDeliverables"]) ? ((raw["missingDeliverables"] as unknown[])).map(((x: unknown) => String(x))) : []), "ok": (raw["ok"] === true), "resumedFromBranch": ((typeof raw["resumedFromBranch"]) === "string" ? (raw["resumedFromBranch"] as string) : undefined), "selfRepairs": Number((raw["selfRepairs"] ?? 0)), "taskId": tid, "taskTitle": ((typeof raw["taskTitle"]) === "string" ? (raw["taskTitle"] as string) : undefined), "tokens": Number((raw["tokens"] ?? 0)), "turns": Number((raw["turns"] ?? 0)), "wipSaved": (raw["wipSaved"] === true), "agentLatency": ((raw["agentLatency"] !== undefined) && (raw["agentLatency"] !== null) ? (raw["agentLatency"] as { readonly modelMs: number; readonly parallelReadCalls: number; readonly parallelReadWaves: number; readonly reconcileMs: number; readonly toolMs: number; readonly totalTurns: number }) : undefined), "cacheHitPct": ((typeof raw["cacheHitPct"]) === "number" ? (raw["cacheHitPct"] as number) : undefined), "contrastiveDistillEligible": (raw["contrastiveDistillEligible"] === true) });
+            const rawFinished = raw["finishedAt"] ?? raw["completedAt"];
+            const finishedAtMs = parseWorkerRunFinishedAtMs(rawFinished);
+            const finishedAt = finishedAtMs > 0 ? ((typeof rawFinished) === "string" ? ((rawFinished as string)).trim() : (new Date(finishedAtMs)).toISOString()) : undefined;
+            candidates.push({ "dirRank": currentDirRank, "file": f, finishedAtMs, mtimeMs, "report": { "afi": Number((raw["afi"] ?? 0)), "agentId": String((raw["agentId"] ?? "worker")), "blogUrls": (Array.isArray(raw["blogUrls"]) ? ((raw["blogUrls"] as unknown[])).map(((x: unknown) => String(x))) : []), "branch": String((raw["branch"] ?? "")), "changedFiles": (Array.isArray(raw["changedFiles"]) ? ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x))) : []), "costUsd": Number((raw["costUsd"] ?? 0)), "epoch": ep, "error": ((typeof raw["error"]) === "string" ? (raw["error"] as string) : undefined), "finalText": String((raw["finalText"] ?? "")), finishedAt, "id": rid, "magnitude": String((raw["magnitude"] ?? "S")), "missingDeliverables": (Array.isArray(raw["missingDeliverables"]) ? ((raw["missingDeliverables"] as unknown[])).map(((x: unknown) => String(x))) : []), "mtimeMs": (mtimeMs > 0 ? mtimeMs : undefined), "ok": (raw["ok"] === true), "resumedFromBranch": ((typeof raw["resumedFromBranch"]) === "string" ? (raw["resumedFromBranch"] as string) : undefined), "selfRepairs": Number((raw["selfRepairs"] ?? 0)), "taskId": tid, "taskTitle": ((typeof raw["taskTitle"]) === "string" ? (raw["taskTitle"] as string) : undefined), "tokens": Number((raw["tokens"] ?? 0)), "turns": Number((raw["turns"] ?? 0)), "wipSaved": (raw["wipSaved"] === true), "agentLatency": ((raw["agentLatency"] !== undefined) && (raw["agentLatency"] !== null) ? (raw["agentLatency"] as { readonly modelMs: number; readonly parallelReadCalls: number; readonly parallelReadWaves: number; readonly reconcileMs: number; readonly toolMs: number; readonly totalTurns: number }) : undefined), "cacheHitPct": ((typeof raw["cacheHitPct"]) === "number" ? (raw["cacheHitPct"] as number) : undefined), "contrastiveDistillEligible": (raw["contrastiveDistillEligible"] === true) } });
           }
         } catch (parseErr) {
           undefined;
         }
       }
+    }
+  }
+  candidates.sort(((a: { readonly dirRank: number; readonly file: string; readonly finishedAtMs: number; readonly mtimeMs: number; readonly report: OpsWorkerRunReport }, b: { readonly dirRank: number; readonly file: string; readonly finishedAtMs: number; readonly mtimeMs: number; readonly report: OpsWorkerRunReport }) => compareWorkerRunRecency(a.finishedAtMs, a.mtimeMs, b.finishedAtMs, b.mtimeMs, a.dirRank, b.dirRank, b.file.localeCompare(a.file))));
+  const seenIds = new Set<string>();
+  const out = [] as OpsWorkerRunReport[];
+  for (const cand of candidates) {
+    {
+      if (seenIds.has(cand.report.id)) {
+        continue;
+      }
+      seenIds.add(cand.report.id);
+      out.push(cand.report);
     }
   }
   return out;

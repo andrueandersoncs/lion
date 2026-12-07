@@ -8,7 +8,7 @@
       [
         "cond",
         [
-          ["repo/includes-tokens?", "src", ["quote", ["restoreDatabaseSnapshot", "cloneDatabase", "spines.size === 0"]]],
+          ["repo/includes-tokens?", "src", ["quote", ["restoreDatabaseSnapshot", "copyOf", "spines.size === 0"]]],
           ["quote", "supported"]
         ],
         ["else", ["quote", "missing"]]

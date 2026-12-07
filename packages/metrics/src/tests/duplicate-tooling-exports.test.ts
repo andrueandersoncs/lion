@@ -148,11 +148,108 @@ describe("duplicate-tooling-exports modular Lion policy extension", () => {
     { arbitrary: { runs: 24 } }
   );
 
-  it("ignores generated specs/*.lion.json compiler outputs", () => {
-    const generated = [
-      "// Generated from specs/lion-compiler.lion.json — DO NOT EDIT.",
-      "export const compileExpr = (x: unknown) => x;",
-    ].join("\n");
-    expect(extractNonDelegatingExportedFunctions(generated)).toEqual([]);
-  });
+  it.effect.prop(
+    "scans spec-generated files and root CLIs while allowlisting only explicit Stage-0 bootstrap pairs",
+    {
+      rawFnName: fnNameArb,
+      caseKind: Arbitrary.schema(
+        Schema.Literals([
+          "generated-duplicate",
+          "root-cli-duplicate",
+          "bootstrap-pair-allowed",
+          "bootstrap-third-copy-flagged",
+        ])
+      ),
+    },
+    ({ rawFnName, caseKind }) =>
+      Effect.gen(function* () {
+        const root = mkdtempSync(join(tmpdir(), "lion-dup-gen-"));
+        try {
+          mkdirSync(join(root, "packages/metrics/src"), { recursive: true });
+          mkdirSync(join(root, "packages/history/src"), { recursive: true });
+
+          if (caseKind === "generated-duplicate") {
+            const genSrc = [
+              "// Generated from specs/metrics/foo.lion.json by `bun run extract`. Do not edit by hand.",
+              `export const ${rawFnName} = (x: number): number => x + 1;`,
+            ].join("\n");
+            writeFileSync(join(root, "packages/metrics/src/a.ts"), genSrc);
+            writeFileSync(join(root, "packages/history/src/b.ts"), genSrc);
+          } else if (caseKind === "root-cli-duplicate") {
+            const src = `export const ${rawFnName} = (x: number): number => x + 1;\n`;
+            writeFileSync(join(root, "packages/metrics/cli-tool.ts"), src);
+            writeFileSync(join(root, "packages/metrics/src/helper.ts"), src);
+          } else {
+            const bootSrc =
+              "export const isBootstrapTargetPath = (p: string): boolean => p.startsWith('packages/');\n";
+            writeFileSync(join(root, "packages/metrics/extract.ts"), bootSrc);
+            writeFileSync(
+              join(root, "packages/metrics/src/extract-bootstrap-kernel.ts"),
+              bootSrc
+            );
+            if (caseKind === "bootstrap-third-copy-flagged") {
+              writeFileSync(
+                join(root, "packages/history/src/extra-copy.ts"),
+                bootSrc
+              );
+            }
+          }
+
+          const atoms = duplicateToolingExportsExtension.collectAtoms(root, []);
+          const invariantProgram = JSON.parse(
+            readFileSync(
+              join(
+                REPOSITORY,
+                "policy/invariants/duplicate-tooling-exports.json"
+              ),
+              "utf8"
+            )
+          ) as unknown[];
+          const db = new LogicDatabase();
+          yield* run(
+            [
+              "begin",
+              [
+                "relation",
+                "policy_hint",
+                ["kind", "template"],
+                { key: ["kind"] },
+              ],
+              [
+                "relation",
+                "policy_violation",
+                ["kind", "subject", "detail"],
+                { key: ["kind", "subject", "detail"] },
+              ],
+              ...invariantProgram.slice(1),
+              ...(atoms.length === 0 ? [] : [["fact", ...atoms]]),
+            ] as never,
+            stdlib,
+            { database: db }
+          );
+          const violations = (yield* run(
+            [
+              "query",
+              [
+                "policy_violation",
+                "duplicate-tooling-export",
+                "?sym",
+                "?detail",
+              ],
+            ] as never,
+            stdlib,
+            { database: db }
+          )) as readonly { readonly detail: string; readonly sym: string }[];
+
+          if (caseKind === "bootstrap-pair-allowed") {
+            expect(violations).toEqual([]);
+          } else {
+            expect(violations.length).toBeGreaterThan(0);
+          }
+        } finally {
+          rmSync(root, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 16 } }
+  );
 });

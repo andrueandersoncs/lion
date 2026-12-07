@@ -15,7 +15,7 @@ export const QA_VIDEO_HEIGHT: number = 720;
 export const QA_MEDIA_MAX_BYTES: number = 52_428_800;
 
 /** Returns true iff ASCII character code is in [A-Za-z0-9._-] for safe QA media filenames. */
-export const isSafeQaMediaCharCode = (code: number): boolean =>
+const isSafeQaMediaCharCode = (code: number): boolean =>
   ((code >= 97) && (code <= 122)) || ((code >= 65) && (code <= 90)) || ((code >= 48) && (code <= 57)) || (code === 45) || (code === 46) || (code === 95);
 
 /** Returns true iff filename ends with an allowed QA media extension (.webm, .mp4, .png, .webp). */

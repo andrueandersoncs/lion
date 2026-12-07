@@ -15,6 +15,17 @@
       "typeNames": [
         "JournalStore"
       ]
+    },
+    {
+      "from": "./context-helpers.ts",
+      "typeNames": [
+        "AgentContextMessage",
+        "AgentL0Entry",
+        "AgentMemoryDecision",
+        "AgentMemoryNote",
+        "AgentMemorySnapshot",
+        "AgentToolCall"
+      ]
     }
   ],
   "types": {
@@ -24,13 +35,6 @@
   "interfaces": {
     "ShellEnvironmentPolicy": "{\n  readonly allowEnvKeys?: readonly string[];\n  readonly extraEnv?: Readonly<Record<string, string>>;\n  readonly inherit?: \"all\" | \"core\" | \"none\";\n}",
     "MiddleTruncateOptions": "{\n  readonly maxChars: number;\n  readonly onSpill?: (spillId: string, fullText: string) => void;\n  readonly spillId?: string;\n}",
-    "AgentContextMessage": "{\n  readonly blocked?: boolean;\n  readonly content: string;\n  readonly encryptedReasoning?: string;\n  readonly role: string;\n  readonly seq: number;\n  readonly tokens: number;\n  readonly toolCallId?: string;\n  readonly toolCalls?: readonly AgentToolCall[];\n  readonly toolName?: string;\n}",
-    "AgentToolCall": "{\n  readonly args: Readonly<Record<string, unknown>>;\n  readonly id: string;\n  readonly tool: string;\n}",
-    "AgentMemoryDecision": "{\n  readonly choice: string;\n  readonly id: string;\n  readonly topic: string;\n}",
-    "AgentMemoryNote": "{\n  readonly content: string;\n  readonly id: string;\n  readonly topic: string;\n}",
-    "AgentMemorySnapshot": "{\n  readonly decisions: readonly AgentMemoryDecision[];\n  readonly notes: readonly AgentMemoryNote[];\n}",
-    "AgentL0Entry": "{\n  readonly content: string;\n  readonly expiresAfterSeq: number | null;\n  readonly id: string;\n  readonly lastUsedSeq: number;\n  readonly sourceSeqs: readonly number[];\n  readonly topic: string;\n  readonly usageCount: number;\n}",
-    "ConsolidationCheckpoint": "{\n  readonly expected?: unknown;\n  readonly goal: unknown;\n  readonly id: string;\n}",
     "ConsolidationVariant": "{\n  readonly id: string;\n  readonly program: unknown;\n}",
     "ConsolidationVariantScore": "{\n  readonly applied: boolean;\n  readonly error?: string;\n  readonly heldOutErrors: number;\n  readonly heldOutPassed: number;\n  readonly id: string;\n  readonly rejectedRegression: boolean;\n  readonly trainErrors: number;\n  readonly trainPassed: number;\n}",
     "ConsolidationResult": "{\n  readonly baselineHeldOutErrors: number;\n  readonly baselineTrainErrors: number;\n  readonly promoted: boolean;\n  readonly promotionError?: string;\n  readonly revision: number;\n  readonly scores: readonly ConsolidationVariantScore[];\n  readonly winnerId: string | null;\n}",
@@ -46,11 +50,6 @@
     "AgentModelUsage": "{\n  readonly cachedTokens?: number;\n  readonly completionTokens?: number;\n  readonly promptTokens?: number;\n  readonly reasoningTokens?: number;\n}",
     "AgentModelResponse": "{\n  readonly encryptedReasoning?: string;\n  readonly finishReason?: string;\n  readonly model?: string;\n  readonly reasoning?: string;\n  readonly text?: string;\n  readonly toolCalls?: readonly AgentToolCall[];\n  readonly usage?: AgentModelUsage;\n}",
     "AgentUsageSummary": "{\n  readonly cachedTokens: number;\n  readonly calls: number;\n  readonly completionTokens: number;\n  readonly promptTokens: number;\n  readonly reasoningTokens: number;\n}",
-    "StoredToolRequestRow": "{\n  readonly args: Readonly<Record<string, unknown>>;\n  readonly id: string;\n  readonly tool: string;\n  readonly turn_seq: number;\n}",
-    "StoredToolResultRow": "{\n  readonly call_id: string;\n  readonly content: string;\n  readonly seq: number;\n  readonly status: string;\n  readonly tool: string;\n}",
-    "StoredReasoningRow": "{\n  readonly format: string;\n  readonly trace: string;\n  readonly turn_seq: number;\n}",
-    "FrozenMemoryEpoch": "{\n  readonly cutoff: number;\n  readonly decisionKeys: ReadonlyMap<string, string>;\n  readonly noteKeys: ReadonlyMap<string, string>;\n  readonly snapshot: AgentMemorySnapshot;\n}",
-    "ContextIndex": "{\n  readonly encryptedByTurn: ReadonlyMap<number, string>;\n  readonly repliedCallIds: ReadonlySet<string>;\n  readonly reqsByTurn: ReadonlyMap<number, readonly StoredToolRequestRow[]>;\n  readonly resultBySeq: ReadonlyMap<number, StoredToolResultRow>;\n  readonly unsafeById: ReadonlyMap<string, string>;\n}",
     "MultiEditOperation": "{\n  readonly newString: string;\n  readonly oldString: string;\n}"
   },
   "constants": [
@@ -2041,6 +2040,20 @@
         "filterShellEnv",
         "listMemoryEntries",
         "truncateMiddleWithSpill"
+      ],
+      "typeNames": [
+        "AgentContextMessage",
+        "AgentL0Entry",
+        "AgentMemoryDecision",
+        "AgentMemoryNote",
+        "AgentMemorySnapshot",
+        "AgentToolCall",
+        "ConsolidationCheckpoint",
+        "ContextIndex",
+        "FrozenMemoryEpoch",
+        "StoredReasoningRow",
+        "StoredToolRequestRow",
+        "StoredToolResultRow"
       ]
     }
   ]

@@ -7,8 +7,9 @@
 
 import type { ExecutionLimits } from "@lionlang/core/evaluation/sandbox";
 import type { JournalStore } from "@lionlang/core/logic/journal";
+import type { AgentContextMessage, AgentL0Entry, AgentMemoryDecision, AgentMemoryNote, AgentMemorySnapshot, AgentToolCall } from "./context-helpers.ts";
 
-export { AGENT_CONTRACT_REFINEMENT_PROGRAM, filterShellEnv, listMemoryEntries, truncateMiddleWithSpill } from "./context-helpers.ts";
+export { AGENT_CONTRACT_REFINEMENT_PROGRAM, type AgentContextMessage, type AgentL0Entry, type AgentMemoryDecision, type AgentMemoryNote, type AgentMemorySnapshot, type AgentToolCall, type ConsolidationCheckpoint, type ContextIndex, filterShellEnv, type FrozenMemoryEpoch, listMemoryEntries, type StoredReasoningRow, type StoredToolRequestRow, type StoredToolResultRow, truncateMiddleWithSpill } from "./context-helpers.ts";
 
 export interface ShellEnvironmentPolicy {
   readonly allowEnvKeys?: readonly string[];
@@ -20,57 +21,6 @@ export interface MiddleTruncateOptions {
   readonly maxChars: number;
   readonly onSpill?: (spillId: string, fullText: string) => void;
   readonly spillId?: string;
-}
-
-export interface AgentContextMessage {
-  readonly blocked?: boolean;
-  readonly content: string;
-  readonly encryptedReasoning?: string;
-  readonly role: string;
-  readonly seq: number;
-  readonly tokens: number;
-  readonly toolCallId?: string;
-  readonly toolCalls?: readonly AgentToolCall[];
-  readonly toolName?: string;
-}
-
-export interface AgentToolCall {
-  readonly args: Readonly<Record<string, unknown>>;
-  readonly id: string;
-  readonly tool: string;
-}
-
-export interface AgentMemoryDecision {
-  readonly choice: string;
-  readonly id: string;
-  readonly topic: string;
-}
-
-export interface AgentMemoryNote {
-  readonly content: string;
-  readonly id: string;
-  readonly topic: string;
-}
-
-export interface AgentMemorySnapshot {
-  readonly decisions: readonly AgentMemoryDecision[];
-  readonly notes: readonly AgentMemoryNote[];
-}
-
-export interface AgentL0Entry {
-  readonly content: string;
-  readonly expiresAfterSeq: number | null;
-  readonly id: string;
-  readonly lastUsedSeq: number;
-  readonly sourceSeqs: readonly number[];
-  readonly topic: string;
-  readonly usageCount: number;
-}
-
-export interface ConsolidationCheckpoint {
-  readonly expected?: unknown;
-  readonly goal: unknown;
-  readonly id: string;
 }
 
 export interface ConsolidationVariant {
@@ -201,42 +151,6 @@ export interface AgentUsageSummary {
   readonly completionTokens: number;
   readonly promptTokens: number;
   readonly reasoningTokens: number;
-}
-
-export interface StoredToolRequestRow {
-  readonly args: Readonly<Record<string, unknown>>;
-  readonly id: string;
-  readonly tool: string;
-  readonly turn_seq: number;
-}
-
-export interface StoredToolResultRow {
-  readonly call_id: string;
-  readonly content: string;
-  readonly seq: number;
-  readonly status: string;
-  readonly tool: string;
-}
-
-export interface StoredReasoningRow {
-  readonly format: string;
-  readonly trace: string;
-  readonly turn_seq: number;
-}
-
-export interface FrozenMemoryEpoch {
-  readonly cutoff: number;
-  readonly decisionKeys: ReadonlyMap<string, string>;
-  readonly noteKeys: ReadonlyMap<string, string>;
-  readonly snapshot: AgentMemorySnapshot;
-}
-
-export interface ContextIndex {
-  readonly encryptedByTurn: ReadonlyMap<number, string>;
-  readonly repliedCallIds: ReadonlySet<string>;
-  readonly reqsByTurn: ReadonlyMap<number, readonly StoredToolRequestRow[]>;
-  readonly resultBySeq: ReadonlyMap<number, StoredToolResultRow>;
-  readonly unsafeById: ReadonlyMap<string, string>;
 }
 
 export interface MultiEditOperation {

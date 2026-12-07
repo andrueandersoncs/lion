@@ -1,0 +1,43 @@
+[
+  {
+    "area": "logic",
+    "case": "unified-core-lexical-search-and-query-stats",
+    "program": [
+      "begin",
+      ["define", "search", ["repo/read", "packages/core/src/logic/search-index.ts"]],
+      ["define", "fts", ["repo/read", "packages/core/src/logic/fts.ts"]],
+      ["define", "datomic", ["repo/read", "packages/core/src/logic/datomic.ts"]],
+      ["define", "database", ["repo/read", "packages/core/src/logic/database.ts"]],
+      ["define", "journal", ["repo/read", "packages/core/src/logic/journal.ts"]],
+      ["define", "pushdown", ["repo/read", "packages/core/src/logic/spine-pushdown.ts"]],
+      ["define", "prolly", ["repo/read", "packages/core/src/logic/prolly.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "search", "export class LexicalIndex"],
+            ["string/includes", "search", "export const bm25Idf"],
+            ["string/includes", "search", "export const bm25TfNorm"],
+            ["string/includes", "search", "editDistance"],
+            ["not", ["string/includes", "search", "scoreTermBlocks(term, idf, avgdl, k1, b, 0, singleTerm"]],
+            ["not", ["string/includes", "fts", "export const tokenizeText"]],
+            ["not", ["string/includes", "fts", "export const describeRelation"]],
+            ["string/includes", "datomic", "export const describeRelation"],
+            ["string/includes", "datomic", "export const dbApiError"],
+            ["string/includes", "datomic", "export const createQueryStatsObserver"],
+            ["not", ["string/includes", "datomic", "export const queryDatabaseWithStats"]],
+            ["not", ["string/includes", "datomic", "const buildShellDatabase"]],
+            ["string/includes", "database", "observer?: QueryObserver"],
+            ["not", ["string/includes", "journal", "const cloneDatabase"]],
+            ["string/includes", "journal", "buildCheckpointSnapshot"],
+            ["string/includes", "pushdown", "spine.rangeLookup"],
+            ["string/includes", "prolly", "rangeLookup("]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

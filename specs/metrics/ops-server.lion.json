@@ -41,12 +41,13 @@
       ]
     },
     {
-      "from": "../../cli/src/admission.ts",
+      "from": "@lionlang/cli/runtime",
       "names": [
         "LOOPBACK_HTTP_HEADERS_TIMEOUT_MS",
         "LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS",
         "LOOPBACK_HTTP_MAX_CONNECTIONS",
-        "LOOPBACK_HTTP_REQUEST_TIMEOUT_MS"
+        "LOOPBACK_HTTP_REQUEST_TIMEOUT_MS",
+        "isLoopbackHost"
       ]
     },
     {
@@ -108,12 +109,13 @@
     {
       "from": "./ops-kernel.ts",
       "names": [
+        "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES",
         "HOT_RELOAD_EXIT_CODE",
         "buildOpsJazEvalArgs",
         "clampOpsPort",
+        "computeAutoDrainRetryCooldownMs",
         "computeAutoDrainSlots",
         "isAllowedOpsAction",
-        "isLoopbackHost",
         "normalizeOpsJazEvalSuite",
         "shouldAdvanceWorkClock",
         "shouldAutoDrainWorkers",
@@ -121,7 +123,8 @@
         "shouldPauseConductorSpawnsForHotReload",
         "shouldRunConductorAutonomy",
         "shouldSpawnOpsJazEval",
-        "shouldTriggerScheduledResearch"
+        "shouldTriggerScheduledResearch",
+        "shouldTripAutoDrainCircuitBreaker"
       ]
     },
     {
@@ -165,6 +168,7 @@
       "from": "./ops-server-helpers.ts",
       "names": [
         "applyOpsUiLocalAction",
+        "applyOpsWorkerExitCircuitBreaker",
         "autoIntegratePendingResearchBranches",
         "buildOpsAutoLandSpawnArgs",
         "handleOpsAlignmentAction",
@@ -1447,6 +1451,64 @@
                   [],
                   "latestSnap"
                 ],
+                "onProcessExit": [
+                  "lambda",
+                  [
+                    [
+                      "rec",
+                      "ManagedProcRecord"
+                    ],
+                    [
+                      "elapsedMs",
+                      "number"
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "cb",
+                      [
+                        "applyOpsWorkerExitCircuitBreaker",
+                        [
+                          ".",
+                          "uiState",
+                          "autonomy"
+                        ],
+                        "rec",
+                        "elapsedMs"
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "uiState",
+                      [
+                        "object/spread",
+                        "uiState",
+                        {
+                          "autonomy": [
+                            ".",
+                            "cb",
+                            "autonomy"
+                          ],
+                          "toast": [
+                            "??",
+                            [
+                              ".",
+                              "cb",
+                              "toast"
+                            ],
+                            [
+                              ".",
+                              "uiState",
+                              "toast"
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                ],
                 "nextProcId": [
                   "lambda",
                   [
@@ -1764,18 +1826,25 @@
                 [
                   "begin",
                   [
-                    "if",
-                    ["or", ["!=", [".", "autonomyRes", "nextPages"], ["undefined"]], ["!=", [".", "autonomyRes", "nextPageSizes"], ["undefined"]]],
+                    "set!",
+                    "uiState",
                     [
-                      "set!",
-                      "uiState",
+                      "cond",
                       [
-                        "object/spread",
-                        "uiState",
-                        ["when", ["!=", [".", "autonomyRes", "nextPages"], ["undefined"]], "pages", [".", "autonomyRes", "nextPages"]],
-                        ["when", ["!=", [".", "autonomyRes", "nextPageSizes"], ["undefined"]], "pageSizes", [".", "autonomyRes", "nextPageSizes"]]
-                      ]
-                    ],
+                        ["or", ["!=", [".", "autonomyRes", "nextPages"], ["undefined"]], ["!=", [".", "autonomyRes", "nextPageSizes"], ["undefined"]]],
+                        [
+                          "object/spread",
+                          "uiState",
+                          ["when", ["!=", [".", "autonomyRes", "nextPages"], ["undefined"]], "pages", [".", "autonomyRes", "nextPages"]],
+                          ["when", ["!=", [".", "autonomyRes", "nextPageSizes"], ["undefined"]], "pageSizes", [".", "autonomyRes", "nextPageSizes"]]
+                        ]
+                      ],
+                      ["else", "uiState"]
+                    ]
+                  ],
+                  [
+                    "if",
+                    ["and", ["=", [".", "autonomyRes", "nextPages"], ["undefined"]], ["=", [".", "autonomyRes", "nextPageSizes"], ["undefined"]]],
                     ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]]
                   ],
                   ["return", ["??", [".", "autonomyRes", "message"], ["quote", "Updated Mission Control state"]]]
@@ -1848,7 +1917,7 @@
                   ]
                 ],
                 [
-                  "block",
+                  "begin",
                   [
                     "define",
                     "suite",
@@ -2172,7 +2241,7 @@
                     "handled"
                   ],
                   [
-                    "block",
+                    "begin",
                     [
                       "set!",
                       "uiState",
@@ -2502,6 +2571,14 @@
                     [
                       "quote",
                       "set-auto-drain"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "type",
+                    [
+                      "quote",
+                      "reset-auto-drain-breaker"
                     ]
                   ],
                   [
@@ -4698,11 +4775,27 @@
               [
                 "if",
                 [
-                  "not",
+                  "or",
                   [
-                    ".",
-                    "autoCfg",
-                    "autoDrainWorkers"
+                    "not",
+                    [
+                      ".",
+                      "autoCfg",
+                      "autoDrainWorkers"
+                    ]
+                  ],
+                  [
+                    "shouldTripAutoDrainCircuitBreaker",
+                    [
+                      "??",
+                      [
+                        ".",
+                        "autoCfg",
+                        "autoDrainFastFailures"
+                      ],
+                      0
+                    ],
+                    "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES"
                   ]
                 ],
                 [
@@ -4874,7 +4967,20 @@
               [
                 "define",
                 "cooldownMs",
-                30000
+                [
+                  "computeAutoDrainRetryCooldownMs",
+                  30000,
+                  [
+                    "??",
+                    [
+                      ".",
+                      "autoCfg",
+                      "autoDrainFastFailures"
+                    ],
+                    0
+                  ],
+                  120000
+                ]
               ],
               [
                 "define",

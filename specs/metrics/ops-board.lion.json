@@ -9,29 +9,100 @@
           "snap",
           [
             "collectBoardSnapshotFromDatabase",
-            [".", "session", "database"],
-            [".", "session", "revision"],
-            { "limit": 60, "storePath": "storePath" }
+            [
+              ".",
+              "session",
+              "database"
+            ],
+            [
+              ".",
+              "session",
+              "revision"
+            ],
+            {
+              "limit": 60,
+              "storePath": "storePath"
+            }
           ]
         ],
         [
           "try",
           [
             "begin",
-            ["define", "coord", ["readCoordSnapshot", "storePath"]],
-            ["define", "merged", ["mergeCoordSessionsIntoPresence", [".", "snap", "presence"], [".", "coord", "sessions"]]],
+            [
+              "define",
+              "coord",
+              [
+                "readCoordSnapshot",
+                "storePath"
+              ]
+            ],
+            [
+              "define",
+              "merged",
+              [
+                "mergeCoordSessionsIntoPresence",
+                [
+                  ".",
+                  "snap",
+                  "presence"
+                ],
+                [
+                  ".",
+                  "coord",
+                  "sessions"
+                ]
+              ]
+            ],
             [
               "return",
               [
                 "object/spread",
-                ["...", "snap"],
-                ["prop", "presence", [".", "merged", "presence"]],
-                ["prop", "stats", ["object/spread", ["...", [".", "snap", "stats"]], ["prop", "activeAgents", [".", "merged", "activeAgents"]]]]
+                [
+                  "...",
+                  "snap"
+                ],
+                [
+                  "prop",
+                  "presence",
+                  [
+                    ".",
+                    "merged",
+                    "presence"
+                  ]
+                ],
+                [
+                  "prop",
+                  "stats",
+                  [
+                    "object/spread",
+                    [
+                      "...",
+                      [
+                        ".",
+                        "snap",
+                        "stats"
+                      ]
+                    ],
+                    [
+                      "prop",
+                      "activeAgents",
+                      [
+                        ".",
+                        "merged",
+                        "activeAgents"
+                      ]
+                    ]
+                  ]
+                ]
               ]
             ]
           ],
           "_coordErr",
-          ["return", "snap"]
+          [
+            "return",
+            "snap"
+          ]
         ]
       ],
       "export": true,
@@ -324,31 +395,107 @@
               "wantIncomplete",
               [
                 "or",
-                ["=", [".", [".", "params", "action"], "incomplete"], true],
-                ["=", [".", [".", "params", "drafts"], "boardEvalIncomplete"], true],
-                ["=", "presetKey", ["quote", "typed-hole-demo"]]
+                [
+                  "=",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "params",
+                      "action"
+                    ],
+                    "incomplete"
+                  ],
+                  true
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "params",
+                      "drafts"
+                    ],
+                    "boardEvalIncomplete"
+                  ],
+                  true
+                ],
+                [
+                  "=",
+                  "presetKey",
+                  [
+                    "quote",
+                    "typed-hole-demo"
+                  ]
+                ]
               ]
             ],
             [
               "let",
               "parsedAst",
-              ["as", ["undefined"], "unknown"]
+              [
+                "as",
+                [
+                  "undefined"
+                ],
+                "unknown"
+              ]
             ],
             [
               "try",
-              ["set!", "parsedAst", [".call", ["global", "JSON"], "parse", "rawQuery"]],
+              [
+                "set!",
+                "parsedAst",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "JSON"
+                  ],
+                  "parse",
+                  "rawQuery"
+                ]
+              ],
               "_pErr",
-              ["set!", "parsedAst", ["undefined"]]
+              [
+                "set!",
+                "parsedAst",
+                [
+                  "undefined"
+                ]
+              ]
             ],
             [
               "if",
               [
                 "and",
-                ["!=", "parsedAst", ["undefined"]],
+                [
+                  "!=",
+                  "parsedAst",
+                  [
+                    "undefined"
+                  ]
+                ],
                 [
                   "or",
                   "wantIncomplete",
-                  ["number/greaterThan", [".", [".", ["lowerAstWithTypedHoles", "parsedAst"], "holes"], "length"], 0]
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      [
+                        ".",
+                        [
+                          "lowerAstWithTypedHoles",
+                          "parsedAst"
+                        ],
+                        "holes"
+                      ],
+                      "length"
+                    ],
+                    0
+                  ]
                 ]
               ],
               [
@@ -364,23 +511,81 @@
                       "runIncomplete",
                       "parsedAst",
                       "safeStdlib",
-                      { "database": [".", [".", [".", "params", "replicaHandle"], "session"], "database"] }
+                      {
+                        "database": [
+                          ".",
+                          [
+                            ".",
+                            [
+                              ".",
+                              "params",
+                              "replicaHandle"
+                            ],
+                            "session"
+                          ],
+                          "database"
+                        ]
+                      }
                     ]
                   ]
                 ],
-                ["define", "incJson", [".call", ["global", "JSON"], "stringify", "incReport", ["null"], 2]],
+                [
+                  "define",
+                  "incJson",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "JSON"
+                    ],
+                    "stringify",
+                    "incReport",
+                    [
+                      "null"
+                    ],
+                    2
+                  ]
+                ],
                 [
                   "define",
                   "incSummary",
                   [
                     "template",
-                    ["quote", "Typed-hole incomplete eval ("],
-                    [".", [".", "incReport", "holes"], "length"],
-                    ["quote", " hole(s), completion="],
-                    [".", "incReport", "completionPct"],
-                    ["quote", "%, complete="],
-                    [".", "incReport", "complete"],
-                    ["quote", ")"]
+                    [
+                      "quote",
+                      "Typed-hole incomplete eval ("
+                    ],
+                    [
+                      ".",
+                      [
+                        ".",
+                        "incReport",
+                        "holes"
+                      ],
+                      "length"
+                    ],
+                    [
+                      "quote",
+                      " hole(s), completion="
+                    ],
+                    [
+                      ".",
+                      "incReport",
+                      "completionPct"
+                    ],
+                    [
+                      "quote",
+                      "%, complete="
+                    ],
+                    [
+                      ".",
+                      "incReport",
+                      "complete"
+                    ],
+                    [
+                      "quote",
+                      ")"
+                    ]
                   ]
                 ],
                 [
@@ -391,19 +596,101 @@
                       "prop",
                       "boardEvalResult",
                       {
-                        "engine": ["quote", "typed-hole-incomplete"],
-                        "holds": [".", "incReport", "complete"],
+                        "engine": [
+                          "quote",
+                          "typed-hole-incomplete"
+                        ],
+                        "holds": [
+                          ".",
+                          "incReport",
+                          "complete"
+                        ],
                         "ok": true,
-                        "outputJson": ["cond", [["number/greaterThan", [".", "incJson", "length"], 4000], ["template", [".call", "incJson", "slice", 0, 3999], ["quote", "…"]]], ["else", "incJson"]],
+                        "outputJson": [
+                          "cond",
+                          [
+                            [
+                              "number/greaterThan",
+                              [
+                                ".",
+                                "incJson",
+                                "length"
+                              ],
+                              4000
+                            ],
+                            [
+                              "template",
+                              [
+                                ".call",
+                                "incJson",
+                                "slice",
+                                0,
+                                3999
+                              ],
+                              [
+                                "quote",
+                                "…"
+                              ]
+                            ]
+                          ],
+                          [
+                            "else",
+                            "incJson"
+                          ]
+                        ],
                         "queryJson": "rawQuery",
-                        "revision": [".", [".", [".", "params", "replicaHandle"], "session"], "revision"],
+                        "revision": [
+                          ".",
+                          [
+                            ".",
+                            [
+                              ".",
+                              "params",
+                              "replicaHandle"
+                            ],
+                            "session"
+                          ],
+                          "revision"
+                        ],
                         "summary": "incSummary",
-                        "valid": [".", "incReport", "complete"]
+                        "valid": [
+                          ".",
+                          "incReport",
+                          "complete"
+                        ]
                       }
                     ],
-                    ["when", ["!=", "presetQuery", ["undefined"]], "draftPatch", { "boardEvalQuery": "presetQuery" }],
-                    ["prop", "message", ["template", ["quote", "Evaluated: "], "incSummary"]],
-                    ["prop", "refreshSnapshot", false]
+                    [
+                      "when",
+                      [
+                        "!=",
+                        "presetQuery",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      "draftPatch",
+                      {
+                        "boardEvalQuery": "presetQuery"
+                      }
+                    ],
+                    [
+                      "prop",
+                      "message",
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "Evaluated: "
+                        ],
+                        "incSummary"
+                      ]
+                    ],
+                    [
+                      "prop",
+                      "refreshSnapshot",
+                      false
+                    ]
                   ]
                 ]
               ]
@@ -1763,20 +2050,60 @@
               "try",
               [
                 "recordCoordBoardFeedMessage",
-                ["??", [".", "params", "storePath"], [".", [".", "params", "replicaHandle"], "storePath"]],
+                [
+                  "??",
+                  [
+                    ".",
+                    "params",
+                    "storePath"
+                  ],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "params",
+                      "replicaHandle"
+                    ],
+                    "storePath"
+                  ]
+                ],
                 {
                   "author": "author",
                   "body": "body",
                   "channel": "channel",
                   "kind": "kind",
                   "mentions": "mentions",
-                  "msgId": ["??", [".", "postRes", "messageId"], ["template", ["quote", "msg-"], [".call", ["global", "Date"], "now"]]],
+                  "msgId": [
+                    "??",
+                    [
+                      ".",
+                      "postRes",
+                      "messageId"
+                    ],
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "msg-"
+                      ],
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Date"
+                        ],
+                        "now"
+                      ]
+                    ]
+                  ],
                   "path": "path",
                   "taskId": "taskId"
                 }
               ],
               "_feedErr",
-              ["begin"]
+              [
+                "begin"
+              ]
             ],
             [
               "define",
@@ -2243,9 +2570,32 @@
             ],
             [
               "try",
-              ["ackCoordBoardFeedMessage", ["??", [".", "params", "storePath"], [".", [".", "params", "replicaHandle"], "storePath"]], "msgId", "agentId"],
+              [
+                "ackCoordBoardFeedMessage",
+                [
+                  "??",
+                  [
+                    ".",
+                    "params",
+                    "storePath"
+                  ],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "params",
+                      "replicaHandle"
+                    ],
+                    "storePath"
+                  ]
+                ],
+                "msgId",
+                "agentId"
+              ],
               "_feedAckErr",
-              ["begin"]
+              [
+                "begin"
+              ]
             ],
             [
               "return",
@@ -2567,9 +2917,31 @@
             ],
             [
               "try",
-              ["resolveCoordBoardFeedMessage", ["??", [".", "params", "storePath"], [".", [".", "params", "replicaHandle"], "storePath"]], "msgId"],
+              [
+                "resolveCoordBoardFeedMessage",
+                [
+                  "??",
+                  [
+                    ".",
+                    "params",
+                    "storePath"
+                  ],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "params",
+                      "replicaHandle"
+                    ],
+                    "storePath"
+                  ]
+                ],
+                "msgId"
+              ],
               "_feedResErr",
-              ["begin"]
+              [
+                "begin"
+              ]
             ],
             [
               "return",
@@ -2828,19 +3200,6 @@
   "tier": "compiled-module",
   "imports": [
     {
-      "from": "@lionlang/core/evaluation/incomplete",
-      "names": [
-        "lowerAstWithTypedHoles",
-        "runIncomplete"
-      ]
-    },
-    {
-      "from": "@lionlang/core/modules",
-      "names": [
-        "safeStdlib"
-      ]
-    },
-    {
       "from": "../../agent/src/board.ts",
       "names": [
         "collectBoardSnapshotFromDatabase",
@@ -2858,23 +3217,6 @@
       ]
     },
     {
-      "from": "../../cli/src/agent-coord-sqlite.ts",
-      "fromSpec": "specs/cli/agent-coord-sqlite.lion.json",
-      "names": [
-        "ackCoordBoardFeedMessage",
-        "mergeCoordSessionsIntoPresence",
-        "readCoordSnapshot",
-        "recordCoordBoardFeedMessage",
-        "resolveCoordBoardFeedMessage"
-      ]
-    },
-    {
-      "from": "../../cli/src/mcp.ts",
-      "typeNames": [
-        "LionRuntimeSession"
-      ]
-    },
-    {
       "from": "effect",
       "names": [
         "Effect"
@@ -2887,6 +3229,32 @@
       ],
       "typeNames": [
         "SharedQueueSessionHandle"
+      ]
+    },
+    {
+      "from": "@lionlang/cli/runtime",
+      "names": [
+        "ackCoordBoardFeedMessage",
+        "mergeCoordSessionsIntoPresence",
+        "readCoordSnapshot",
+        "recordCoordBoardFeedMessage",
+        "resolveCoordBoardFeedMessage"
+      ],
+      "typeNames": [
+        "LionRuntimeSession"
+      ]
+    },
+    {
+      "from": "@lionlang/core/evaluation/incomplete",
+      "names": [
+        "lowerAstWithTypedHoles",
+        "runIncomplete"
+      ]
+    },
+    {
+      "from": "@lionlang/core/modules",
+      "names": [
+        "safeStdlib"
       ]
     }
   ],

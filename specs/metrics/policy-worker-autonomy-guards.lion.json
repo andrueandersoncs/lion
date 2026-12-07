@@ -203,7 +203,7 @@
           "checkRequiredTokens",
           "repoRoot",
           ["quote", "packages/core/src/logic/journal.ts"],
-          ["array/make", ["quote", "restoreDatabaseSnapshot"], ["quote", "cloneDatabase"], ["quote", "spines.size === 0"]],
+          ["array/make", ["quote", "restoreDatabaseSnapshot"], ["quote", "copyOf"], ["quote", "spines.size === 0"]],
           ["quote", "JournaledDatabase must restore in-memory snapshots on rollback instead of replaying the full WAL"],
           "findings"
         ],
@@ -251,8 +251,8 @@
           "checkRequiredTokens",
           "repoRoot",
           ["quote", "packages/metrics/src/work-queue.ts"],
-          ["array/make", ["quote", "settleMergeItemAndTaskAtomic"], ["quote", "compareClaimableTasksFifo"]],
-          ["quote", "work-queue must provide atomic merge-item settlement and strict oldest-first FIFO claimable task ordering via compareClaimableTasksFifo"],
+          ["array/make", ["quote", "settleMergeItemAndTaskAtomic"], ["quote", "compareClaimableTasksFifo"], ["quote", "shouldYieldExpediteLane"]],
+          ["quote", "work-queue must provide atomic merge-item settlement, oldest-first FIFO claimable task ordering via compareClaimableTasksFifo, and starvation-free expedite aging via shouldYieldExpediteLane"],
           "findings"
         ],
         [
@@ -299,8 +299,8 @@
           "checkRequiredTokens",
           "repoRoot",
           ["quote", "packages/metrics/src/ops-server.ts"],
-          ["array/make", ["quote", "reconcileMergeQueueInRepo"], ["quote", "isExternalMergeQueueLockActive"], ["quote", "shouldAutoDrainWorkers"], ["quote", "computeAutoDrainSlots"], ["quote", "shouldPauseConductorSpawnsForHotReload"]],
-          ["quote", "ops-server must guard external merge locks, reconcile stuck merge states, drain-gate spawns before hot-reload via shouldPauseConductorSpawnsForHotReload, and guard auto-drain worker waves with shouldAutoDrainWorkers + computeAutoDrainSlots"],
+          ["array/make", ["quote", "reconcileMergeQueueInRepo"], ["quote", "isExternalMergeQueueLockActive"], ["quote", "shouldAutoDrainWorkers"], ["quote", "computeAutoDrainSlots"], ["quote", "shouldPauseConductorSpawnsForHotReload"], ["quote", "shouldTripAutoDrainCircuitBreaker"]],
+          ["quote", "ops-server must guard external merge locks, reconcile stuck merge states, drain-gate spawns before hot-reload via shouldPauseConductorSpawnsForHotReload, guard auto-drain worker waves with shouldAutoDrainWorkers + computeAutoDrainSlots, and enforce the fast-crash circuit breaker via shouldTripAutoDrainCircuitBreaker"],
           "findings"
         ],
         [
@@ -312,8 +312,8 @@
           "checkRequiredTokens",
           "repoRoot",
           ["quote", "packages/metrics/src/hot-reload.ts"],
-          ["array/make", ["quote", "checkoutPending"], ["quote", "inspectCheckoutUpgradeState"], ["quote", "ops-server-helpers.ts"]],
-          ["quote", "hot-reload must detect pending main-ref fast-forwards while runningProcs > 0 via checkoutPending and watch ops-server-helpers.ts"],
+          ["array/make", ["quote", "checkoutPending"], ["quote", "inspectCheckoutUpgradeState"], ["quote", "ops-server-helpers.ts"], ["quote", "ensureFreshBuiltPackagesForHotReload"], ["quote", "refreshStaleBuiltPackages"]],
+          ["quote", "hot-reload must detect pending main-ref fast-forwards while runningProcs > 0 via checkoutPending, watch ops-server-helpers.ts, and auto-rebuild stale workspace dist/ packages via ensureFreshBuiltPackagesForHotReload + refreshStaleBuiltPackages"],
           "findings"
         ],
         [

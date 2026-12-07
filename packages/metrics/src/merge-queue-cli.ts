@@ -20,7 +20,7 @@ import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { isProcessAlive, openSharedQueueSession, queryQueueStatus, releasePidLockFile, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { reachMapStatus } from "./reach.ts";
 import { classifyConflicts, generatedPathsOf, isGeneratedPath, resolveFrictionConflictsInRepo } from "./regen.ts";
-import { settleMergedItemWithSelectiveQa } from "./ops-alignment.ts";
+import { reconcileFalsePositivePendingQa, settleMergedItemWithSelectiveQa } from "./ops-alignment.ts";
 import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { finalizeLandedResearchBranch } from "./research-self-review.ts";
 import { REPOSITORY } from "./sources.ts";
@@ -30,7 +30,7 @@ import { canEnqueueReconcile } from "./worker-procedure-kernel.ts";
 import { checkMergeCandidateVerificationGate } from "./worker-verifier.ts";
 import { batchKey, cleanupDetachedWorktree, type GitMergeCycleOptions, refreshResearchProbesAfterMerge, resolveGitSha, validateBatchInWorktree } from "./merge-queue-cli-helpers.ts";
 import { runPostLandingClosureOnSession } from "./post-landing-closure.ts";
-import { appendCoordAgentEvent } from "../../cli/src/agent-coord-sqlite.ts";
+import { appendCoordAgentEvent } from "@lionlang/cli/runtime";
 
 export { clampWorkerConcurrency as clampMergeWindow } from "./agent-runner.ts";
 export { gitExec } from "./hot-reload.ts";
@@ -397,7 +397,7 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
   if (useDb) {
     await withSharedQueueRetry(repoRoot, options.storePath, (async (h: SharedQueueSessionHandle) => {
   for (const mergedItem of batch) {
-    await settleMergedItemWithSelectiveQa(h.session, repoRoot, { "agentId": "merge-queue", "baseSha": mergedItem.baseSha, "branch": mergedItem.branch, "epoch": mergedItem.epoch, "headSha": mergedItem.headSha, "id": mergedItem.id, maxAttempts });
+    await settleMergedItemWithSelectiveQa(h.session, repoRoot, { "agentId": "merge-queue", "baseSha": mergedItem.baseSha, "branch": mergedItem.branch, "epoch": mergedItem.epoch, "headSha": mergedItem.headSha, "id": mergedItem.id, maxAttempts, "touchedPaths": mergedItem.touchedPaths });
   }
 }));
   }
@@ -539,6 +539,30 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
           undefined;
         }
       }
+    }
+  }
+  if (!(dryRun) && useDb) {
+    try {
+      {
+        const qaProbeH = await openSharedQueueSession(repoRoot, options.storePath, { "readOnly": true });
+        let hasPendingQa: boolean = false;
+        try {
+          {
+            const qaRows = await queryRows(qaProbeH.session, ["query", ["work/task", "?id", "?_t", "?_m", ["quote", "awaiting_qa"], "?_ts"]]);
+            hasPendingQa = qaRows.length > 0;
+            qaProbeH.close();
+          }
+        } catch (qaProbeErr) {
+          {
+            qaProbeH.close();
+          }
+        }
+        if (hasPendingQa) {
+          await withSharedQueueRetry(repoRoot, options.storePath, (async (h: SharedQueueSessionHandle) => await reconcileFalsePositivePendingQa(h.session, repoRoot)));
+        }
+      }
+    } catch (qaRecErr) {
+      undefined;
     }
   }
   let pushed: boolean = false;

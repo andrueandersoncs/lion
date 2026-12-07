@@ -66,11 +66,11 @@ export const readJson = (text: string): Effect.Effect<unknown, LogicError> =>
   }
 }));
 
-/** A value as JSON text, each number with its digits, or a failure when it holds a fraction no decimal writes, such as 1/3. */
-export const writeJson = (value: unknown, space?: number | string): Effect.Effect<string, ArithmeticError> =>
+/** Single NotJson-aware JSON stringifier shared by writeJson and object/json-stringify; returns undefined when JSON.stringify produces no text (e.g. top-level undefined or function). */
+export const stringifyLionJson = (value: unknown, replacer?: Parameters<typeof JSON.stringify>[1], space?: number | string): Effect.Effect<string | undefined, ArithmeticError> =>
   Effect.suspend((() => {
   try {
-    return Effect.succeed(JSON.stringify((value === undefined ? null : value), null, space));
+    return Effect.succeed(JSON.stringify(value, replacer, space));
   } catch (error) {
     if (error instanceof NotJson) {
       return Effect.fail(new ArithmeticError({ "message": error.message }));
@@ -78,6 +78,10 @@ export const writeJson = (value: unknown, space?: number | string): Effect.Effec
     throw error;
   }
 }));
+
+/** A value as JSON text, each number with its digits, or a failure when it holds a fraction no decimal writes, such as 1/3. */
+export const writeJson = (value: unknown, space?: number | string): Effect.Effect<string, ArithmeticError> =>
+  Effect.map(stringifyLionJson((value === undefined ? null : value), null, space), ((text) => text ?? "null"));
 
 /** Raised by the reader for a number with more digits than text may write. */
 class TooLong extends Error {}

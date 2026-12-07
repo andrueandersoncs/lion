@@ -7,6 +7,7 @@
  */
 
 import type { RexEventRecord } from "./events.ts";
+import { buildRexCallbackFact } from "./mcp-kernel.ts";
 
 export interface RexHostFactInput {
   readonly active: boolean;
@@ -86,8 +87,8 @@ export const buildUpsertCanvasTileForm = (t: RexCanvasTileFactInput): unknown =>
 export const buildUpsertCanvasEdgeForm = (e: RexCanvasEdgeFactInput): unknown =>
   ["fact", ["rex_canvas_edge", ["quote", e.id], ["quote", e.from_tile], ["quote", e.to_tile], ["quote", e.label]]];
 
-export const buildRecordCallbackForm = (seq: number, blockId: string, sessionId: string, source: string, payloadJson: string): unknown =>
-  ["fact", ["rex_callback_event", seq, ["quote", blockId], ["quote", sessionId], ["quote", source], ["quote", payloadJson]]];
+export const buildRecordCallbackForm = (id: string, sessionId: string, blockId: string, source: string, payloadJson: string, timestampMs: number): unknown =>
+  buildRexCallbackFact(id, sessionId, blockId, source, payloadJson, timestampMs);
 
 export const buildProposedWriteFactForm = (proposalId: string, blockId: string, text: string, approved: boolean): unknown =>
   ["fact", ["proposed_rex_write", ["quote", proposalId], ["quote", blockId], ["quote", text], approved]];

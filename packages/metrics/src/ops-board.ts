@@ -5,14 +5,13 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { lowerAstWithTypedHoles, runIncomplete } from "@lionlang/core/evaluation/incomplete";
-import { safeStdlib } from "@lionlang/core/modules";
 import { type BoardSnapshot, collectBoardSnapshotFromDatabase, createJournalBoard, evaluateAndCertifyBoardProof } from "../../agent/src/board.ts";
 import { createSqliteSharedBoard } from "../../agent/src/board-sqlite.ts";
-import { ackCoordBoardFeedMessage, mergeCoordSessionsIntoPresence, readCoordSnapshot, recordCoordBoardFeedMessage, resolveCoordBoardFeedMessage } from "../../cli/src/agent-coord-sqlite.ts";
-import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import { Effect } from "effect";
 import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
+import { ackCoordBoardFeedMessage, type LionRuntimeSession, mergeCoordSessionsIntoPresence, readCoordSnapshot, recordCoordBoardFeedMessage, resolveCoordBoardFeedMessage } from "@lionlang/cli/runtime";
+import { lowerAstWithTypedHoles, runIncomplete } from "@lionlang/core/evaluation/incomplete";
+import { safeStdlib } from "@lionlang/core/modules";
 
 export interface OpsBoardEvalResult {
   readonly engine: string;

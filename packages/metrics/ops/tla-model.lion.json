@@ -27926,6 +27926,246 @@
     ]
   ],
   [
+    "define",
+    "expedite_aging_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["and", ["number/lessThan", "s", 3], ["=", "act", "dispatch_expedite"]], ["number/add", "s", 1]],
+        [["and", ["number/lessThanOrEqualTo", "s", 3], ["=", "act", "dispatch_normal"]], 4],
+        ["else", "s"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "expedite_bounded_aging_safety_proof",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          ["and", ["=", ["object/get", "s", "streak"], 0], ["=", ["object/get", "s", "starved"], 0]]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          ["and", ["number/greaterThanOrEqualTo", ["object/get", "s", "streak"], 0], ["number/lessThanOrEqualTo", ["object/get", "s", "streak"], 3], ["=", ["object/get", "s", "starved"], 0]]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s", "streak"], 3],
+              ["=", ["object/get", "s2", "streak"], ["number/add", ["object/get", "s", "streak"], 1]],
+              ["=", ["object/get", "s2", "starved"], ["object/get", "s", "starved"]]
+            ],
+            [
+              "and",
+              ["number/greaterThanOrEqualTo", ["object/get", "s", "streak"], 0],
+              ["=", ["object/get", "s2", "streak"], 0],
+              ["=", ["object/get", "s2", "starved"], ["object/get", "s", "starved"]]
+            ]
+          ]
+        ],
+        "vars": {
+          "starved": "value/integer?",
+          "streak": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "expedite_unbounded_starvation_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 5,
+        "init": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "streak"], 0]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          ["=", ["object/get", "s2", "streak"], ["number/add", ["object/get", "s", "streak"], 1]]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/lessThanOrEqualTo", ["object/get", "s", "streak"], 3]
+        ],
+        "vars": ["array/make", "streak"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "expedite_normal_fifo_liveness_proof",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "dispatch_expedite", "dispatch_normal"],
+        "init": ["array/make", 0],
+        "p": 0,
+        "q": 4,
+        "step": "expedite_aging_step",
+        "wf": ["array/make", "dispatch_expedite", "dispatch_normal"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "expedite_bounded_aging_refines_proof",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", 0],
+          "step": ["lambda", ["a1", "a2"], ["or", ["=", "a2", "a1"], ["and", ["=", "a1", 0], ["=", "a2", 1]]]]
+        },
+        "concrete": {
+          "actions": ["array/make", "dispatch_expedite", "dispatch_normal"],
+          "init": ["array/make", 0],
+          "step": "expedite_aging_step"
+        },
+        "map": ["lambda", ["s"], ["cond", [["=", "s", 4], 1], ["else", 0]]]
+      }
+    ]
+  ],
+  [
+    "define",
+    "auto_drain_breaker_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["and", ["number/lessThan", "s", 3], ["=", "act", "fast_crash"]], ["number/add", "s", 1]],
+        [["and", ["=", "s", 3], ["=", "act", "hot_reload_dist_rebuild"]], 4],
+        ["else", "s"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "auto_drain_breaker_bounds_crashes_proof",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          ["and", ["=", ["object/get", "s", "crashes"], 0], ["=", ["object/get", "s", "tripped"], 0]]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          ["and", ["number/greaterThanOrEqualTo", ["object/get", "s", "crashes"], 0], ["number/lessThanOrEqualTo", ["object/get", "s", "crashes"], 3]]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "tripped"], 0],
+              ["number/lessThan", ["object/get", "s", "crashes"], 2],
+              ["=", ["object/get", "s2", "crashes"], ["number/add", ["object/get", "s", "crashes"], 1]],
+              ["=", ["object/get", "s2", "tripped"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "tripped"], 0],
+              ["=", ["object/get", "s", "crashes"], 2],
+              ["=", ["object/get", "s2", "crashes"], 3],
+              ["=", ["object/get", "s2", "tripped"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "tripped"], 1],
+              ["=", ["object/get", "s2", "crashes"], 0],
+              ["=", ["object/get", "s2", "tripped"], 0]
+            ]
+          ]
+        ],
+        "vars": {
+          "crashes": "value/integer?",
+          "tripped": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "auto_drain_unbounded_crash_loop_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 5,
+        "init": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "crashes"], 0]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          ["=", ["object/get", "s2", "crashes"], ["number/add", ["object/get", "s", "crashes"], 1]]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/lessThanOrEqualTo", ["object/get", "s", "crashes"], 3]
+        ],
+        "vars": ["array/make", "crashes"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "auto_drain_breaker_recovery_liveness_proof",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "fast_crash", "hot_reload_dist_rebuild"],
+        "init": ["array/make", 3],
+        "p": 3,
+        "q": 4,
+        "step": "auto_drain_breaker_step",
+        "wf": ["array/make", "hot_reload_dist_rebuild"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "auto_drain_breaker_refines_proof",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", 0],
+          "step": ["lambda", ["a1", "a2"], ["or", ["=", "a2", "a1"], ["and", ["=", "a1", 0], ["=", "a2", 1]], ["and", ["=", "a1", 1], ["=", "a2", 2]]]]
+        },
+        "concrete": {
+          "actions": ["array/make", "fast_crash", "hot_reload_dist_rebuild"],
+          "init": ["array/make", 0],
+          "step": "auto_drain_breaker_step"
+        },
+        "map": ["lambda", ["s"], ["cond", [["=", "s", 4], 2], [["=", "s", 3], 1], ["else", 0]]]
+      }
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": [
@@ -32112,6 +32352,86 @@
         "proof/valid?",
         "hot_reload_drain_liveness"
       ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Bounded expedite aging never allows more than 3 consecutive expedited dispatches before yielding to normal FIFO"
+      ],
+      "holds": ["=", ["object/get", "expedite_bounded_aging_safety_proof", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "expedite_bounded_aging_safety"],
+      "valid": ["proof/valid?", "expedite_bounded_aging_safety_proof"]
+    },
+    {
+      "detail": [
+        "quote",
+        "Negative BMC catches injected unbounded-expedite starvation bug exceeding quota 3 with counterexample trace"
+      ],
+      "holds": ["and", ["=", ["object/get", "expedite_unbounded_starvation_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "expedite_unbounded_starvation_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "expedite_unbounded_starvation_bug_caught"],
+      "valid": ["=", ["object/get", "expedite_unbounded_starvation_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": [
+        "quote",
+        "Under WF(dispatch_expedite, dispatch_normal), every waiting oldest normal FIFO task is guaranteed dispatch despite continuous expedited arrivals"
+      ],
+      "holds": ["=", ["object/get", "expedite_normal_fifo_liveness_proof", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "expedite_normal_fifo_liveness"],
+      "valid": ["proof/valid?", "expedite_normal_fifo_liveness_proof"]
+    },
+    {
+      "detail": [
+        "quote",
+        "Concrete bounded-aging expedite scheduler refines the abstract starvation-free queue specification"
+      ],
+      "holds": ["=", ["object/get", "expedite_bounded_aging_refines_proof", "proved"], true],
+      "kind": ["quote", "TLA+ proof/refines"],
+      "name": ["quote", "expedite_bounded_aging_refines"],
+      "valid": ["proof/valid?", "expedite_bounded_aging_refines_proof"]
+    },
+    {
+      "detail": [
+        "quote",
+        "Auto-drain fast-crash circuit breaker bounds consecutive worker startup crashes at 3 and blocks unbounded overnight spawn storms"
+      ],
+      "holds": ["=", ["object/get", "auto_drain_breaker_bounds_crashes_proof", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "auto_drain_breaker_bounds_crashes"],
+      "valid": ["proof/valid?", "auto_drain_breaker_bounds_crashes_proof"]
+    },
+    {
+      "detail": [
+        "quote",
+        "Negative BMC catches injected unguarded auto-drain crash loop exceeding crash bound 3 with counterexample trace"
+      ],
+      "holds": ["and", ["=", ["object/get", "auto_drain_unbounded_crash_loop_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "auto_drain_unbounded_crash_loop_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "auto_drain_unbounded_crash_loop_bug_caught"],
+      "valid": ["=", ["object/get", "auto_drain_unbounded_crash_loop_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": [
+        "quote",
+        "Under WF(hot_reload_dist_rebuild), a tripped auto-drain circuit breaker recovers cleanly after stale dist rebuild and hot-reload"
+      ],
+      "holds": ["=", ["object/get", "auto_drain_breaker_recovery_liveness_proof", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "auto_drain_breaker_recovery_liveness"],
+      "valid": ["proof/valid?", "auto_drain_breaker_recovery_liveness_proof"]
+    },
+    {
+      "detail": [
+        "quote",
+        "Concrete auto-drain fast-crash breaker and hot-reload dist recovery refines the abstract bounded-retry supervisor"
+      ],
+      "holds": ["=", ["object/get", "auto_drain_breaker_refines_proof", "proved"], true],
+      "kind": ["quote", "TLA+ proof/refines"],
+      "name": ["quote", "auto_drain_breaker_refines"],
+      "valid": ["proof/valid?", "auto_drain_breaker_refines_proof"]
     }
   ]
 ]

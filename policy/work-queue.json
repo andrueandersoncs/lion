@@ -3,17 +3,28 @@
   [
     "relation",
     "work/task",
-    ["id", "title", "magnitude", "status", "created_at"],
+    [
+      "id",
+      "title",
+      "magnitude",
+      "status",
+      "created_at"
+    ],
     {
       "certified": true,
       "description": "Tracked unit of engineering work in the CALM-partitioned multi-agent queue (status: open, claimed, done, blocked, cancelled)",
-      "key": ["id"]
+      "key": [
+        "id"
+      ]
     }
   ],
   [
     "relation",
     "work/blocks",
-    ["blocker_id", "blocked_id"],
+    [
+      "blocker_id",
+      "blocked_id"
+    ],
     {
       "certified": true,
       "description": "Directed dependency edge: blocker_id must reach status done before blocked_id becomes claimable"
@@ -22,97 +33,179 @@
   [
     "relation",
     "work/clock",
-    ["id", "now_ms"],
+    [
+      "id",
+      "now_ms"
+    ],
     {
       "certified": true,
       "description": "Conductor-maintained logical clock anchor (id = now) used to derive active vs expired leases deterministically",
-      "key": ["id"]
+      "key": [
+        "id"
+      ]
     }
   ],
   [
     "relation",
     "work/lease",
-    ["task_id", "agent_id", "epoch", "expires_at"],
+    [
+      "task_id",
+      "agent_id",
+      "epoch",
+      "expires_at"
+    ],
     {
       "certified": true,
       "description": "Fenced exclusive ownership lease on a work/task with monotonic Kleppmann epoch token and TTL expiry",
-      "key": ["task_id"]
+      "key": [
+        "task_id"
+      ]
     }
   ],
   [
     "relation",
     "work/scope_lock",
-    ["task_id", "agent_id", "path_prefix", "mode"],
+    [
+      "task_id",
+      "agent_id",
+      "path_prefix",
+      "mode"
+    ],
     {
       "certified": true,
       "description": "Declared read or write path scope lock held by an active agent task",
-      "key": ["task_id", "path_prefix"]
+      "key": [
+        "task_id",
+        "path_prefix"
+      ]
     }
   ],
   [
     "relation",
     "work/observation",
-    ["agent_id", "path", "observed_hash", "epoch"],
+    [
+      "agent_id",
+      "path",
+      "observed_hash",
+      "epoch"
+    ],
     {
       "certified": true,
       "description": "File content hash observed by an agent when forming a belief or plan",
-      "key": ["agent_id", "path"]
+      "key": [
+        "agent_id",
+        "path"
+      ]
     }
   ],
   [
     "relation",
     "work/friction_event",
-    ["id", "agent_id", "source", "category", "summary", "turn"],
+    [
+      "id",
+      "agent_id",
+      "source",
+      "category",
+      "summary",
+      "turn"
+    ],
     {
       "certified": true,
       "description": "Append-only agent or human friction event captured during a task run for AFI/HFI scoring",
-      "key": ["id"]
+      "key": [
+        "id"
+      ]
     }
   ],
   [
     "relation",
     "work/telemetry",
-    ["run_id", "agent_id", "magnitude", "turns", "tokens", "cost_usd", "afi", "hfi", "passed"],
+    [
+      "run_id",
+      "agent_id",
+      "magnitude",
+      "turns",
+      "tokens",
+      "cost_usd",
+      "afi",
+      "hfi",
+      "passed"
+    ],
     {
       "certified": true,
       "description": "Recorded per-run procedure effectiveness metrics for GEPA hill-climbing",
-      "key": ["run_id"]
+      "key": [
+        "run_id"
+      ]
     }
   ],
   [
     "relation",
     "work/merge_item",
-    ["id", "branch", "base_sha", "head_sha", "epoch", "status"],
+    [
+      "id",
+      "branch",
+      "base_sha",
+      "head_sha",
+      "epoch",
+      "status"
+    ],
     {
       "certified": true,
       "description": "Fenced speculative merge-queue item (status: queued, testing, merged, rejected, bisected)",
-      "key": ["id"]
+      "key": [
+        "id"
+      ]
     }
   ],
   [
     "relation",
     "work/merge_rejection",
-    ["branch", "item_id", "epoch", "reason", "conflicted_files", "updated_at"],
+    [
+      "branch",
+      "item_id",
+      "epoch",
+      "reason",
+      "conflicted_files",
+      "updated_at"
+    ],
     {
       "certified": true,
       "description": "Structured merge-queue rejection diagnostic keyed by branch (reason and comma-separated conflicted file paths) for Mission Control inspection and remediation",
-      "key": ["branch"]
+      "key": [
+        "branch"
+      ]
     }
   ],
   [
     "relation",
     "work/worker_heartbeat",
-    ["agent_id", "task_id", "epoch", "pid", "branch", "phase", "updated_at"],
+    [
+      "agent_id",
+      "task_id",
+      "epoch",
+      "pid",
+      "branch",
+      "phase",
+      "updated_at"
+    ],
     {
       "certified": true,
       "description": "Live worker process liveness heartbeat (phase: running, validating, stopped) recorded in the shared SQLite Project DB so Mission Control observes external and surviving workers across restarts",
-      "key": ["agent_id"]
+      "key": [
+        "agent_id"
+      ]
     }
   ],
   [
     "relation",
     "work/scope_conflict",
-    ["t1", "t2", "p1", "p2"],
+    [
+      "t1",
+      "t2",
+      "p1",
+      "p2"
+    ],
     {
       "certified": true,
       "description": "Derived conflict between two distinct tasks holding overlapping path scope locks where at least one is write"
@@ -120,49 +213,237 @@
   ],
   [
     "rule",
-    ["work/scope_conflict", "?t1", "?t2", "?p", "?p"],
-    ["work/scope_lock", "?t1", "?_a1", "?p", ["quote", "write"]],
-    ["work/scope_lock", "?t2", "?_a2", "?p", "?_m2"],
-    ["not", ["=", "?t1", "?t2"]]
+    [
+      "work/scope_conflict",
+      "?t1",
+      "?t2",
+      "?p",
+      "?p"
+    ],
+    [
+      "work/scope_lock",
+      "?t1",
+      "?_a1",
+      "?p",
+      [
+        "quote",
+        "write"
+      ]
+    ],
+    [
+      "work/scope_lock",
+      "?t2",
+      "?_a2",
+      "?p",
+      "?_m2"
+    ],
+    [
+      "not",
+      [
+        "=",
+        "?t1",
+        "?t2"
+      ]
+    ]
   ],
   [
     "rule",
-    ["work/scope_conflict", "?t1", "?t2", "?p1", "?p2"],
-    ["work/scope_lock", "?t1", "?_a1", "?p1", ["quote", "write"]],
-    ["work/scope_lock", "?t2", "?_a2", "?p2", "?_m2"],
-    ["not", ["=", "?t1", "?t2"]],
-    ["string/endsWith", "?p1", ["quote", "/"]],
-    ["string/startsWith", "?p2", "?p1"]
+    [
+      "work/scope_conflict",
+      "?t1",
+      "?t2",
+      "?p1",
+      "?p2"
+    ],
+    [
+      "work/scope_lock",
+      "?t1",
+      "?_a1",
+      "?p1",
+      [
+        "quote",
+        "write"
+      ]
+    ],
+    [
+      "work/scope_lock",
+      "?t2",
+      "?_a2",
+      "?p2",
+      "?_m2"
+    ],
+    [
+      "not",
+      [
+        "=",
+        "?t1",
+        "?t2"
+      ]
+    ],
+    [
+      "string/endsWith",
+      "?p1",
+      [
+        "quote",
+        "/"
+      ]
+    ],
+    [
+      "string/startsWith",
+      "?p2",
+      "?p1"
+    ]
   ],
   [
     "rule",
-    ["work/scope_conflict", "?t1", "?t2", "?p1", "?p2"],
-    ["work/scope_lock", "?t1", "?_a1", "?p1", ["quote", "write"]],
-    ["work/scope_lock", "?t2", "?_a2", "?p2", "?_m2"],
-    ["not", ["=", "?t1", "?t2"]],
-    ["string/startsWith", "?p2", ["string/concat", "?p1", ["quote", "/"]]]
+    [
+      "work/scope_conflict",
+      "?t1",
+      "?t2",
+      "?p1",
+      "?p2"
+    ],
+    [
+      "work/scope_lock",
+      "?t1",
+      "?_a1",
+      "?p1",
+      [
+        "quote",
+        "write"
+      ]
+    ],
+    [
+      "work/scope_lock",
+      "?t2",
+      "?_a2",
+      "?p2",
+      "?_m2"
+    ],
+    [
+      "not",
+      [
+        "=",
+        "?t1",
+        "?t2"
+      ]
+    ],
+    [
+      "string/startsWith",
+      "?p2",
+      [
+        "string/concat",
+        "?p1",
+        [
+          "quote",
+          "/"
+        ]
+      ]
+    ]
   ],
   [
     "rule",
-    ["work/scope_conflict", "?t1", "?t2", "?p1", "?p2"],
-    ["work/scope_lock", "?t1", "?_a1", "?p1", "?_m1"],
-    ["work/scope_lock", "?t2", "?_a2", "?p2", ["quote", "write"]],
-    ["not", ["=", "?t1", "?t2"]],
-    ["string/endsWith", "?p1", ["quote", "/"]],
-    ["string/startsWith", "?p2", "?p1"]
+    [
+      "work/scope_conflict",
+      "?t1",
+      "?t2",
+      "?p1",
+      "?p2"
+    ],
+    [
+      "work/scope_lock",
+      "?t1",
+      "?_a1",
+      "?p1",
+      "?_m1"
+    ],
+    [
+      "work/scope_lock",
+      "?t2",
+      "?_a2",
+      "?p2",
+      [
+        "quote",
+        "write"
+      ]
+    ],
+    [
+      "not",
+      [
+        "=",
+        "?t1",
+        "?t2"
+      ]
+    ],
+    [
+      "string/endsWith",
+      "?p1",
+      [
+        "quote",
+        "/"
+      ]
+    ],
+    [
+      "string/startsWith",
+      "?p2",
+      "?p1"
+    ]
   ],
   [
     "rule",
-    ["work/scope_conflict", "?t1", "?t2", "?p1", "?p2"],
-    ["work/scope_lock", "?t1", "?_a1", "?p1", "?_m1"],
-    ["work/scope_lock", "?t2", "?_a2", "?p2", ["quote", "write"]],
-    ["not", ["=", "?t1", "?t2"]],
-    ["string/startsWith", "?p2", ["string/concat", "?p1", ["quote", "/"]]]
+    [
+      "work/scope_conflict",
+      "?t1",
+      "?t2",
+      "?p1",
+      "?p2"
+    ],
+    [
+      "work/scope_lock",
+      "?t1",
+      "?_a1",
+      "?p1",
+      "?_m1"
+    ],
+    [
+      "work/scope_lock",
+      "?t2",
+      "?_a2",
+      "?p2",
+      [
+        "quote",
+        "write"
+      ]
+    ],
+    [
+      "not",
+      [
+        "=",
+        "?t1",
+        "?t2"
+      ]
+    ],
+    [
+      "string/startsWith",
+      "?p2",
+      [
+        "string/concat",
+        "?p1",
+        [
+          "quote",
+          "/"
+        ]
+      ]
+    ]
   ],
   [
     "relation",
     "work/lease_active",
-    ["task_id", "agent_id", "epoch"],
+    [
+      "task_id",
+      "agent_id",
+      "epoch"
+    ],
     {
       "certified": true,
       "description": "Derived currently live lease whose expires_at exceeds the conductor work/clock"
@@ -170,16 +451,52 @@
   ],
   [
     "rule",
-    ["work/lease_active", "?t", "?a", "?e"],
-    ["work/task", "?t", "?_title", "?_mag", ["quote", "claimed"], "?_ts"],
-    ["work/lease", "?t", "?a", "?e", "?exp"],
-    ["work/clock", ["quote", "now"], "?now"],
-    ["number/greaterThan", "?exp", "?now"]
+    [
+      "work/lease_active",
+      "?t",
+      "?a",
+      "?e"
+    ],
+    [
+      "work/task",
+      "?t",
+      "?_title",
+      "?_mag",
+      [
+        "quote",
+        "claimed"
+      ],
+      "?_ts"
+    ],
+    [
+      "work/lease",
+      "?t",
+      "?a",
+      "?e",
+      "?exp"
+    ],
+    [
+      "work/clock",
+      [
+        "quote",
+        "now"
+      ],
+      "?now"
+    ],
+    [
+      "number/greaterThan",
+      "?exp",
+      "?now"
+    ]
   ],
   [
     "relation",
     "work/lease_active_claimed",
-    ["task_id", "agent_id", "epoch"],
+    [
+      "task_id",
+      "agent_id",
+      "epoch"
+    ],
     {
       "certified": true,
       "description": "Derived currently live lease strictly for tasks in claimed status (safe migration alias for persisted SQLite journals)"
@@ -187,16 +504,52 @@
   ],
   [
     "rule",
-    ["work/lease_active_claimed", "?t", "?a", "?e"],
-    ["work/task", "?t", "?_title", "?_mag", ["quote", "claimed"], "?_ts"],
-    ["work/lease", "?t", "?a", "?e", "?exp"],
-    ["work/clock", ["quote", "now"], "?now"],
-    ["number/greaterThan", "?exp", "?now"]
+    [
+      "work/lease_active_claimed",
+      "?t",
+      "?a",
+      "?e"
+    ],
+    [
+      "work/task",
+      "?t",
+      "?_title",
+      "?_mag",
+      [
+        "quote",
+        "claimed"
+      ],
+      "?_ts"
+    ],
+    [
+      "work/lease",
+      "?t",
+      "?a",
+      "?e",
+      "?exp"
+    ],
+    [
+      "work/clock",
+      [
+        "quote",
+        "now"
+      ],
+      "?now"
+    ],
+    [
+      "number/greaterThan",
+      "?exp",
+      "?now"
+    ]
   ],
   [
     "relation",
     "work/lease_expired",
-    ["task_id", "agent_id", "epoch"],
+    [
+      "task_id",
+      "agent_id",
+      "epoch"
+    ],
     {
       "certified": true,
       "description": "Derived expired lease eligible for fenced reclamation at a strictly higher epoch"
@@ -204,16 +557,52 @@
   ],
   [
     "rule",
-    ["work/lease_expired", "?t", "?a", "?e"],
-    ["work/task", "?t", "?_title", "?_mag", ["quote", "claimed"], "?_ts"],
-    ["work/lease", "?t", "?a", "?e", "?exp"],
-    ["work/clock", ["quote", "now"], "?now"],
-    ["number/lessThanOrEqualTo", "?exp", "?now"]
+    [
+      "work/lease_expired",
+      "?t",
+      "?a",
+      "?e"
+    ],
+    [
+      "work/task",
+      "?t",
+      "?_title",
+      "?_mag",
+      [
+        "quote",
+        "claimed"
+      ],
+      "?_ts"
+    ],
+    [
+      "work/lease",
+      "?t",
+      "?a",
+      "?e",
+      "?exp"
+    ],
+    [
+      "work/clock",
+      [
+        "quote",
+        "now"
+      ],
+      "?now"
+    ],
+    [
+      "number/lessThanOrEqualTo",
+      "?exp",
+      "?now"
+    ]
   ],
   [
     "relation",
     "work/lease_expired_claimed",
-    ["task_id", "agent_id", "epoch"],
+    [
+      "task_id",
+      "agent_id",
+      "epoch"
+    ],
     {
       "certified": true,
       "description": "Derived expired lease strictly for tasks in claimed status (safe migration alias for persisted SQLite journals)"
@@ -221,16 +610,50 @@
   ],
   [
     "rule",
-    ["work/lease_expired_claimed", "?t", "?a", "?e"],
-    ["work/task", "?t", "?_title", "?_mag", ["quote", "claimed"], "?_ts"],
-    ["work/lease", "?t", "?a", "?e", "?exp"],
-    ["work/clock", ["quote", "now"], "?now"],
-    ["number/lessThanOrEqualTo", "?exp", "?now"]
+    [
+      "work/lease_expired_claimed",
+      "?t",
+      "?a",
+      "?e"
+    ],
+    [
+      "work/task",
+      "?t",
+      "?_title",
+      "?_mag",
+      [
+        "quote",
+        "claimed"
+      ],
+      "?_ts"
+    ],
+    [
+      "work/lease",
+      "?t",
+      "?a",
+      "?e",
+      "?exp"
+    ],
+    [
+      "work/clock",
+      [
+        "quote",
+        "now"
+      ],
+      "?now"
+    ],
+    [
+      "number/lessThanOrEqualTo",
+      "?exp",
+      "?now"
+    ]
   ],
   [
     "relation",
     "work/blocked",
-    ["task_id"],
+    [
+      "task_id"
+    ],
     {
       "certified": true,
       "description": "Derived task blocked by at least one incomplete upstream blocker in work/blocks"
@@ -238,15 +661,43 @@
   ],
   [
     "rule",
-    ["work/blocked", "?blocked"],
-    ["work/blocks", "?blocker", "?blocked"],
-    ["work/task", "?blocker", "?_title", "?_mag", "?st", "?_ts"],
-    ["not", ["=", "?st", ["quote", "done"]]]
+    [
+      "work/blocked",
+      "?blocked"
+    ],
+    [
+      "work/blocks",
+      "?blocker",
+      "?blocked"
+    ],
+    [
+      "work/task",
+      "?blocker",
+      "?_title",
+      "?_mag",
+      "?st",
+      "?_ts"
+    ],
+    [
+      "not",
+      [
+        "=",
+        "?st",
+        [
+          "quote",
+          "done"
+        ]
+      ]
+    ]
   ],
   [
     "relation",
     "work/claimable",
-    ["task_id", "title", "magnitude"],
+    [
+      "task_id",
+      "title",
+      "magnitude"
+    ],
     {
       "certified": true,
       "description": "Derived open task that is unblocked and holds no active lease"
@@ -254,58 +705,181 @@
   ],
   [
     "rule",
-    ["work/claimable", "?id", "?title", "?mag"],
-    ["work/task", "?id", "?title", "?mag", ["quote", "open"], "?_ts"],
-    ["not", ["work/blocked", "?id"]],
-    ["not", ["work/lease_active", "?id", "?_a", "?_e"]]
+    [
+      "work/claimable",
+      "?id",
+      "?title",
+      "?mag"
+    ],
+    [
+      "work/task",
+      "?id",
+      "?title",
+      "?mag",
+      [
+        "quote",
+        "open"
+      ],
+      "?_ts"
+    ],
+    [
+      "not",
+      [
+        "work/blocked",
+        "?id"
+      ]
+    ],
+    [
+      "not",
+      [
+        "work/lease_active",
+        "?id",
+        "?_a",
+        "?_e"
+      ]
+    ]
   ],
   [
     "rule",
-    ["work/claimable", "?id", "?title", "?mag"],
-    ["work/task", "?id", "?title", "?mag", ["quote", "claimed"], "?_ts"],
-    ["not", ["work/blocked", "?id"]],
-    ["work/lease_expired", "?id", "?_a", "?_e"]
+    [
+      "work/claimable",
+      "?id",
+      "?title",
+      "?mag"
+    ],
+    [
+      "work/task",
+      "?id",
+      "?title",
+      "?mag",
+      [
+        "quote",
+        "claimed"
+      ],
+      "?_ts"
+    ],
+    [
+      "not",
+      [
+        "work/blocked",
+        "?id"
+      ]
+    ],
+    [
+      "work/lease_expired",
+      "?id",
+      "?_a",
+      "?_e"
+    ]
   ],
   [
     "invariant",
     [
       "and",
-      ["was", ["work/lease", "?t", "?_a1", "?e1", "?_x1"]],
-      ["work/lease", "?t", "?_a2", "?e2", "?_x2"],
-      ["number/lessThan", "?e2", "?e1"]
+      [
+        "was",
+        [
+          "work/lease",
+          "?t",
+          "?_a1",
+          "?e1",
+          "?_x1"
+        ]
+      ],
+      [
+        "work/lease",
+        "?t",
+        "?_a2",
+        "?e2",
+        "?_x2"
+      ],
+      [
+        "number/lessThan",
+        "?e2",
+        "?e1"
+      ]
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
   ],
   [
     "invariant",
     [
       "and",
-      ["was", ["work/lease", "?t", "?a1", "?e1", "?_x1"]],
-      ["work/lease", "?t", "?a2", "?e2", "?_x2"],
-      ["not", ["=", "?a1", "?a2"]],
-      ["number/lessThanOrEqualTo", "?e2", "?e1"]
+      [
+        "was",
+        [
+          "work/lease",
+          "?t",
+          "?a1",
+          "?e1",
+          "?_x1"
+        ]
+      ],
+      [
+        "work/lease",
+        "?t",
+        "?a2",
+        "?e2",
+        "?_x2"
+      ],
+      [
+        "not",
+        [
+          "=",
+          "?a1",
+          "?a2"
+        ]
+      ],
+      [
+        "number/lessThanOrEqualTo",
+        "?e2",
+        "?e1"
+      ]
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
   ],
   [
     "invariant",
-    ["graph/cycles", "work/blocks", "?_c", "?_cyc"],
-    { "assert": "none" }
+    [
+      "graph/cycles",
+      "work/blocks",
+      "?_c",
+      "?_cyc"
+    ],
+    {
+      "assert": "none"
+    }
   ],
   [
     "relation",
     "work/board_post",
-    ["post_id", "task_id", "author", "kind", "body", "created_ms"],
+    [
+      "post_id",
+      "task_id",
+      "author",
+      "kind",
+      "body",
+      "created_ms"
+    ],
     {
       "certified": true,
       "description": "Append-only CALM typed coordination board post (status|blocker|handoff|verifier|watchdog|human)",
-      "key": ["post_id"]
+      "key": [
+        "post_id"
+      ]
     }
   ],
   [
     "relation",
     "work/board_post_count",
-    ["task_id", "count"],
+    [
+      "task_id",
+      "count"
+    ],
     {
       "certified": true,
       "description": "Derived count of coordination board posts per task used to enforce bounded channel cap"
@@ -313,13 +887,31 @@
   ],
   [
     "rule",
-    ["work/board_post_count", "?task_id", ["aggregate/count", "?pid"]],
-    ["work/board_post", "?pid", "?task_id", "?_author", "?_kind", "?_body", "?_ts"]
+    [
+      "work/board_post_count",
+      "?task_id",
+      [
+        "aggregate/count",
+        "?pid"
+      ]
+    ],
+    [
+      "work/board_post",
+      "?pid",
+      "?task_id",
+      "?_author",
+      "?_kind",
+      "?_body",
+      "?_ts"
+    ]
   ],
   [
     "relation",
     "work/latest_board_post_ms",
-    ["task_id", "ts"],
+    [
+      "task_id",
+      "ts"
+    ],
     {
       "certified": true,
       "description": "Derived latest timestamp of any coordination board post for a task"
@@ -327,23 +919,48 @@
   ],
   [
     "rule",
-    ["work/latest_board_post_ms", "?task_id", ["aggregate/max", "?ts"]],
-    ["work/board_post", "?_pid", "?task_id", "?_author", "?_kind", "?_body", "?ts"]
+    [
+      "work/latest_board_post_ms",
+      "?task_id",
+      [
+        "aggregate/max",
+        "?ts"
+      ]
+    ],
+    [
+      "work/board_post",
+      "?_pid",
+      "?task_id",
+      "?_author",
+      "?_kind",
+      "?_body",
+      "?ts"
+    ]
   ],
   [
     "relation",
     "work/stall_threshold",
-    ["key", "ms"],
+    [
+      "key",
+      "ms"
+    ],
     {
       "certified": true,
       "description": "Zero-token watchdog idle duration threshold in milliseconds before flagging a claimed task as stalled",
-      "key": ["key"]
+      "key": [
+        "key"
+      ]
     }
   ],
   [
     "relation",
     "work/stalled_task",
-    ["task_id", "agent_id", "epoch", "reason"],
+    [
+      "task_id",
+      "agent_id",
+      "epoch",
+      "reason"
+    ],
     {
       "certified": true,
       "description": "Zero-token deterministic Datalog watchdog flagging claimed tasks with expired leases or silence exceeding work/stall_threshold"
@@ -351,40 +968,189 @@
   ],
   [
     "rule",
-    ["work/stalled_task", "?t", "?a", "?e", ["quote", "lease_expired"]],
-    ["work/task", "?t", "?_title", "?_mag", ["quote", "claimed"], "?_ts"],
-    ["work/lease_expired", "?t", "?a", "?e"]
+    [
+      "work/stalled_task",
+      "?t",
+      "?a",
+      "?e",
+      [
+        "quote",
+        "lease_expired"
+      ]
+    ],
+    [
+      "work/task",
+      "?t",
+      "?_title",
+      "?_mag",
+      [
+        "quote",
+        "claimed"
+      ],
+      "?_ts"
+    ],
+    [
+      "work/lease_expired",
+      "?t",
+      "?a",
+      "?e"
+    ]
   ],
   [
     "rule",
-    ["work/stalled_task", "?t", "?a", "?e", ["quote", "no_recent_progress"]],
-    ["work/task", "?t", "?_title", "?_mag", ["quote", "claimed"], "?_created"],
-    ["work/lease_active", "?t", "?a", "?e"],
-    ["work/latest_board_post_ms", "?t", "?last_ts"],
-    ["work/clock", ["quote", "now"], "?now"],
-    ["work/stall_threshold", ["quote", "default"], "?thresh"],
-    ["number/greaterThan", "?thresh", 0],
-    ["number/greaterThanOrEqualTo", ["number/subtract", "?now", "?last_ts"], "?thresh"]
+    [
+      "work/stalled_task",
+      "?t",
+      "?a",
+      "?e",
+      [
+        "quote",
+        "no_recent_progress"
+      ]
+    ],
+    [
+      "work/task",
+      "?t",
+      "?_title",
+      "?_mag",
+      [
+        "quote",
+        "claimed"
+      ],
+      "?_created"
+    ],
+    [
+      "work/lease_active",
+      "?t",
+      "?a",
+      "?e"
+    ],
+    [
+      "work/latest_board_post_ms",
+      "?t",
+      "?last_ts"
+    ],
+    [
+      "work/clock",
+      [
+        "quote",
+        "now"
+      ],
+      "?now"
+    ],
+    [
+      "work/stall_threshold",
+      [
+        "quote",
+        "default"
+      ],
+      "?thresh"
+    ],
+    [
+      "number/greaterThan",
+      "?thresh",
+      0
+    ],
+    [
+      "number/greaterThanOrEqualTo",
+      [
+        "number/subtract",
+        "?now",
+        "?last_ts"
+      ],
+      "?thresh"
+    ]
   ],
   [
     "rule",
-    ["work/stalled_task", "?t", "?a", "?e", ["quote", "no_progress_since_claim"]],
-    ["work/task", "?t", "?_title", "?_mag", ["quote", "claimed"], "?created"],
-    ["work/lease_active", "?t", "?a", "?e"],
-    ["not", ["work/board_post", "?_pid", "?t", "?_au", "?_k", "?_b", "?_pts"]],
-    ["work/clock", ["quote", "now"], "?now"],
-    ["work/stall_threshold", ["quote", "default"], "?thresh"],
-    ["number/greaterThan", "?thresh", 0],
-    ["number/greaterThanOrEqualTo", ["number/subtract", "?now", "?created"], "?thresh"]
+    [
+      "work/stalled_task",
+      "?t",
+      "?a",
+      "?e",
+      [
+        "quote",
+        "no_progress_since_claim"
+      ]
+    ],
+    [
+      "work/task",
+      "?t",
+      "?_title",
+      "?_mag",
+      [
+        "quote",
+        "claimed"
+      ],
+      "?created"
+    ],
+    [
+      "work/lease_active",
+      "?t",
+      "?a",
+      "?e"
+    ],
+    [
+      "not",
+      [
+        "work/board_post",
+        "?_pid",
+        "?t",
+        "?_au",
+        "?_k",
+        "?_b",
+        "?_pts"
+      ]
+    ],
+    [
+      "work/clock",
+      [
+        "quote",
+        "now"
+      ],
+      "?now"
+    ],
+    [
+      "work/stall_threshold",
+      [
+        "quote",
+        "default"
+      ],
+      "?thresh"
+    ],
+    [
+      "number/greaterThan",
+      "?thresh",
+      0
+    ],
+    [
+      "number/greaterThanOrEqualTo",
+      [
+        "number/subtract",
+        "?now",
+        "?created"
+      ],
+      "?thresh"
+    ]
   ],
   [
     "invariant",
     [
       "and",
-      ["work/board_post_count", "?_t", "?c"],
-      ["number/greaterThan", "?c", 64]
+      [
+        "work/board_post_count",
+        "?_t",
+        "?c"
+      ],
+      [
+        "number/greaterThan",
+        "?c",
+        64
+      ]
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
   ],
   [
     "relation",
@@ -403,13 +1169,19 @@
     {
       "certified": true,
       "description": "Independent post-implementation verification gate certifying distinct verifier identity, model, SHA-256 evidence hash, zero cheating flags, and declarative integrity mode before merge",
-      "key": ["task_id", "epoch"]
+      "key": [
+        "task_id",
+        "epoch"
+      ]
     }
   ],
   [
     "relation",
     "work/verification_gate_satisfied",
-    ["task_id", "epoch"],
+    [
+      "task_id",
+      "epoch"
+    ],
     {
       "certified": true,
       "description": "Derived current-epoch verification gate satisfied by a distinct verifier with non-empty evidence hash and zero cheating flags"
@@ -417,22 +1189,52 @@
   ],
   [
     "rule",
-    ["work/verification_gate_satisfied", "?t", "?e"],
+    [
+      "work/verification_gate_satisfied",
+      "?t",
+      "?e"
+    ],
     [
       "work/verification_gate",
       "?t",
       "?e",
       "?v",
       "?_model",
-      ["quote", "passed"],
+      [
+        "quote",
+        "passed"
+      ],
       "?hash",
       0,
       "?_mode",
       "?_ms"
     ],
-    ["not", ["=", "?hash", ["quote", ""]]],
-    ["work/lease", "?t", "?worker", "?e", "?_exp"],
-    ["not", ["=", "?v", "?worker"]]
+    [
+      "not",
+      [
+        "=",
+        "?hash",
+        [
+          "quote",
+          ""
+        ]
+      ]
+    ],
+    [
+      "work/lease",
+      "?t",
+      "?worker",
+      "?e",
+      "?_exp"
+    ],
+    [
+      "not",
+      [
+        "=",
+        "?v",
+        "?worker"
+      ]
+    ]
   ],
   [
     "invariant",
@@ -444,15 +1246,26 @@
         "?e",
         "?v",
         "?_m",
-        ["quote", "passed"],
+        [
+          "quote",
+          "passed"
+        ],
         "?_h",
         "?_c",
         "?_mode",
         "?_ts"
       ],
-      ["work/lease", "?t", "?v", "?e", "?_exp"]
+      [
+        "work/lease",
+        "?t",
+        "?v",
+        "?e",
+        "?_exp"
+      ]
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
   ],
   [
     "invariant",
@@ -464,15 +1277,24 @@
         "?_e",
         "?_v",
         "?_m",
-        ["quote", "passed"],
+        [
+          "quote",
+          "passed"
+        ],
         "?_h",
         "?flags",
         "?_mode",
         "?_ts"
       ],
-      ["number/greaterThan", "?flags", 0]
+      [
+        "number/greaterThan",
+        "?flags",
+        0
+      ]
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
   ],
   [
     "invariant",
@@ -482,13 +1304,21 @@
       "?_e",
       "?_v",
       "?_m",
-      ["quote", "passed"],
-      ["quote", ""],
+      [
+        "quote",
+        "passed"
+      ],
+      [
+        "quote",
+        ""
+      ],
       "?_flags",
       "?_mode",
       "?_ts"
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
   ],
   [
     "relation",
@@ -505,13 +1335,20 @@
     {
       "certified": true,
       "description": "HITL campaign scoping brief specifying scope summary, objective acceptance command, and approval state (draft|approved|rejected) for L/P-N campaigns",
-      "key": ["brief_id"]
+      "key": [
+        "brief_id"
+      ]
     }
   ],
   [
     "relation",
     "work/brief_pending",
-    ["brief_id", "task_id", "scope_summary", "acceptance_cmd"],
+    [
+      "brief_id",
+      "task_id",
+      "scope_summary",
+      "acceptance_cmd"
+    ],
     {
       "certified": true,
       "description": "Derived draft campaign briefs awaiting one-click HITL approval"
@@ -519,8 +1356,26 @@
   ],
   [
     "rule",
-    ["work/brief_pending", "?bid", "?tid", "?scope", "?cmd"],
-    ["work/brief", "?bid", "?tid", "?scope", "?cmd", ["quote", "draft"], "?_by", "?_ts"]
+    [
+      "work/brief_pending",
+      "?bid",
+      "?tid",
+      "?scope",
+      "?cmd"
+    ],
+    [
+      "work/brief",
+      "?bid",
+      "?tid",
+      "?scope",
+      "?cmd",
+      [
+        "quote",
+        "draft"
+      ],
+      "?_by",
+      "?_ts"
+    ]
   ],
   [
     "relation",
@@ -537,13 +1392,18 @@
     {
       "certified": true,
       "description": "Structured clean-context successor handoff milestone anchored to Project DB facts and git SHA without prose drift",
-      "key": ["milestone_id"]
+      "key": [
+        "milestone_id"
+      ]
     }
   ],
   [
     "relation",
     "work/latest_milestone_ms",
-    ["task_id", "ts"],
+    [
+      "task_id",
+      "ts"
+    ],
     {
       "certified": true,
       "description": "Derived latest milestone timestamp per task"
@@ -551,13 +1411,36 @@
   ],
   [
     "rule",
-    ["work/latest_milestone_ms", "?tid", ["aggregate/max", "?ts"]],
-    ["work/milestone", "?_mid", "?tid", "?_ep", "?_sha", "?_sum", "?_ob", "?ts"]
+    [
+      "work/latest_milestone_ms",
+      "?tid",
+      [
+        "aggregate/max",
+        "?ts"
+      ]
+    ],
+    [
+      "work/milestone",
+      "?_mid",
+      "?tid",
+      "?_ep",
+      "?_sha",
+      "?_sum",
+      "?_ob",
+      "?ts"
+    ]
   ],
   [
     "relation",
     "work/latest_milestone",
-    ["task_id", "milestone_id", "epoch", "git_sha", "summary", "open_obligations"],
+    [
+      "task_id",
+      "milestone_id",
+      "epoch",
+      "git_sha",
+      "summary",
+      "open_obligations"
+    ],
     {
       "certified": true,
       "description": "Derived most recent structured clean-context milestone per task"
@@ -565,9 +1448,30 @@
   ],
   [
     "rule",
-    ["work/latest_milestone", "?tid", "?mid", "?ep", "?sha", "?sum", "?ob"],
-    ["work/latest_milestone_ms", "?tid", "?ts"],
-    ["work/milestone", "?mid", "?tid", "?ep", "?sha", "?sum", "?ob", "?ts"]
+    [
+      "work/latest_milestone",
+      "?tid",
+      "?mid",
+      "?ep",
+      "?sha",
+      "?sum",
+      "?ob"
+    ],
+    [
+      "work/latest_milestone_ms",
+      "?tid",
+      "?ts"
+    ],
+    [
+      "work/milestone",
+      "?mid",
+      "?tid",
+      "?ep",
+      "?sha",
+      "?sum",
+      "?ob",
+      "?ts"
+    ]
   ],
   [
     "relation",
@@ -584,7 +1488,9 @@
     {
       "certified": true,
       "description": "Bubbled subagent tool approval request awaiting a non-delegable human operator decision in Mission Control",
-      "key": ["request_id"]
+      "key": [
+        "request_id"
+      ]
     }
   ],
   [
@@ -600,7 +1506,9 @@
     {
       "certified": true,
       "description": "Human-only (non-delegable) approval or denial decision for a bubbled work/child_approval_request",
-      "key": ["request_id"]
+      "key": [
+        "request_id"
+      ]
     }
   ],
   [
@@ -622,38 +1530,133 @@
   ],
   [
     "rule",
-    ["work/child_approval_pending", "?req", "?tid", "?child", "?cid", "?tool", "?args", "?ts"],
-    ["work/child_approval_request", "?req", "?tid", "?child", "?cid", "?tool", "?args", "?ts"],
-    ["not", ["work/child_approval_decision", "?req", "?_dec", "?_by", "?_note", "?_dts"]]
+    [
+      "work/child_approval_pending",
+      "?req",
+      "?tid",
+      "?child",
+      "?cid",
+      "?tool",
+      "?args",
+      "?ts"
+    ],
+    [
+      "work/child_approval_request",
+      "?req",
+      "?tid",
+      "?child",
+      "?cid",
+      "?tool",
+      "?args",
+      "?ts"
+    ],
+    [
+      "not",
+      [
+        "work/child_approval_decision",
+        "?req",
+        "?_dec",
+        "?_by",
+        "?_note",
+        "?_dts"
+      ]
+    ]
   ],
   [
     "invariant",
     [
       "and",
-      ["work/child_approval_request", "?req", "?_tid", "?child", "?_cid", "?_tool", "?_args", "?_rts"],
-      ["work/child_approval_decision", "?req", "?_dec", "?child", "?_note", "?_dts"]
+      [
+        "work/child_approval_request",
+        "?req",
+        "?_tid",
+        "?child",
+        "?_cid",
+        "?_tool",
+        "?_args",
+        "?_rts"
+      ],
+      [
+        "work/child_approval_decision",
+        "?req",
+        "?_dec",
+        "?child",
+        "?_note",
+        "?_dts"
+      ]
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
   ],
   [
     "invariant",
-    ["work/child_approval_decision", "?_req", "?_dec", ["quote", ""], "?_note", "?_dts"],
-    { "assert": "none" }
+    [
+      "work/child_approval_decision",
+      "?_req",
+      "?_dec",
+      [
+        "quote",
+        ""
+      ],
+      "?_note",
+      "?_dts"
+    ],
+    {
+      "assert": "none"
+    }
   ],
   [
     "invariant",
     [
       "and",
-      ["work/child_approval_decision", "?_req", "?dec", "?_by", "?_note", "?_dts"],
-      ["not", ["=", "?dec", ["quote", "approve"]]],
-      ["not", ["=", "?dec", ["quote", "deny"]]]
+      [
+        "work/child_approval_decision",
+        "?_req",
+        "?dec",
+        "?_by",
+        "?_note",
+        "?_dts"
+      ],
+      [
+        "not",
+        [
+          "=",
+          "?dec",
+          [
+            "quote",
+            "approve"
+          ]
+        ]
+      ],
+      [
+        "not",
+        [
+          "=",
+          "?dec",
+          [
+            "quote",
+            "deny"
+          ]
+        ]
+      ]
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
   ],
   [
     "invariant",
-    ["work/scope_conflict", "?t1", "?t2", "?p1", "?p2"],
-    { "assert": "none" }
+    [
+      "work/scope_conflict",
+      "?t1",
+      "?t2",
+      "?p1",
+      "?p2"
+    ],
+    {
+      "assert": "none"
+    }
   ],
   [
     "relation",
@@ -670,7 +1673,10 @@
     {
       "certified": true,
       "description": "Selective post-merge QA gate record: UI, user-facing, and CLI merges enter manual_qa (awaiting_qa) while internal merges record auto_done",
-      "key": ["task_id", "epoch"]
+      "key": [
+        "task_id",
+        "epoch"
+      ]
     }
   ],
   [
@@ -687,7 +1693,10 @@
     {
       "certified": true,
       "description": "Human-only (conductor ACL) live QA verdict on a merged UI/user-facing/CLI task (verdict: aligned|misaligned; mismatch_kind: none|wrong_intent|mental_model_gap|defect_regression|overengineered_scope)",
-      "key": ["task_id", "epoch"]
+      "key": [
+        "task_id",
+        "epoch"
+      ]
     }
   ],
   [
@@ -708,10 +1717,51 @@
   ],
   [
     "rule",
-    ["work/qa_pending", "?tid", "?ep", "?sha", "?surf", "?touched", "?ts"],
-    ["work/task", "?tid", "?_title", "?_mag", ["quote", "awaiting_qa"], "?_created"],
-    ["work/qa_gate", "?tid", "?ep", "?sha", "?surf", "?touched", ["quote", "manual_qa"], "?ts"],
-    ["not", ["work/qa_review", "?tid", "?ep", "?_v", "?_mk", "?_note", "?_rts"]]
+    [
+      "work/qa_pending",
+      "?tid",
+      "?ep",
+      "?sha",
+      "?surf",
+      "?touched",
+      "?ts"
+    ],
+    [
+      "work/task",
+      "?tid",
+      "?_title",
+      "?_mag",
+      [
+        "quote",
+        "awaiting_qa"
+      ],
+      "?_created"
+    ],
+    [
+      "work/qa_gate",
+      "?tid",
+      "?ep",
+      "?sha",
+      "?surf",
+      "?touched",
+      [
+        "quote",
+        "manual_qa"
+      ],
+      "?ts"
+    ],
+    [
+      "not",
+      [
+        "work/qa_review",
+        "?tid",
+        "?ep",
+        "?_v",
+        "?_mk",
+        "?_note",
+        "?_rts"
+      ]
+    ]
   ],
   [
     "relation",
@@ -726,7 +1776,9 @@
     {
       "certified": true,
       "description": "Human-only (conductor ACL) living user understanding and intention principle injected into autonomous worker prompts",
-      "key": ["principle_id"]
+      "key": [
+        "principle_id"
+      ]
     }
   ],
   [
@@ -743,46 +1795,267 @@
     {
       "certified": true,
       "description": "Human-only (conductor ACL) direct intent/understanding alignment observation (aligned: 1 or 0) recorded from Mission Control or CLI",
-      "key": ["signal_id"]
+      "key": [
+        "signal_id"
+      ]
     }
   ],
   [
     "invariant",
     [
       "and",
-      ["work/qa_gate", "?_tid", "?_ep", "?_sha", "?_surf", "?_touched", "?mode", "?_ts"],
-      ["not", ["=", "?mode", ["quote", "manual_qa"]]],
-      ["not", ["=", "?mode", ["quote", "auto_done"]]]
+      [
+        "work/qa_gate",
+        "?_tid",
+        "?_ep",
+        "?_sha",
+        "?_surf",
+        "?_touched",
+        "?mode",
+        "?_ts"
+      ],
+      [
+        "not",
+        [
+          "=",
+          "?mode",
+          [
+            "quote",
+            "manual_qa"
+          ]
+        ]
+      ],
+      [
+        "not",
+        [
+          "=",
+          "?mode",
+          [
+            "quote",
+            "auto_done"
+          ]
+        ]
+      ]
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
   ],
   [
     "invariant",
     [
       "and",
-      ["work/qa_review", "?_tid", "?_ep", "?v", "?_mk", "?_note", "?_ts"],
-      ["not", ["=", "?v", ["quote", "aligned"]]],
-      ["not", ["=", "?v", ["quote", "misaligned"]]]
+      [
+        "work/qa_review",
+        "?_tid",
+        "?_ep",
+        "?v",
+        "?_mk",
+        "?_note",
+        "?_ts"
+      ],
+      [
+        "not",
+        [
+          "=",
+          "?v",
+          [
+            "quote",
+            "aligned"
+          ]
+        ]
+      ],
+      [
+        "not",
+        [
+          "=",
+          "?v",
+          [
+            "quote",
+            "misaligned"
+          ]
+        ]
+      ]
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
   ],
   [
     "invariant",
     [
       "and",
-      ["work/qa_review", "?_tid", "?_ep", ["quote", "aligned"], "?mk", "?_note", "?_ts"],
-      ["not", ["=", "?mk", ["quote", "none"]]]
+      [
+        "work/qa_review",
+        "?_tid",
+        "?_ep",
+        [
+          "quote",
+          "aligned"
+        ],
+        "?mk",
+        "?_note",
+        "?_ts"
+      ],
+      [
+        "not",
+        [
+          "=",
+          "?mk",
+          [
+            "quote",
+            "none"
+          ]
+        ]
+      ]
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
   ],
   [
     "invariant",
     [
       "and",
-      ["work/qa_review", "?_tid", "?_ep", ["quote", "misaligned"], "?mk", "?_note", "?_ts"],
-      ["or", ["=", "?mk", ["quote", "none"]], ["=", "?mk", ["quote", ""]]]
+      [
+        "work/qa_review",
+        "?_tid",
+        "?_ep",
+        [
+          "quote",
+          "misaligned"
+        ],
+        "?mk",
+        "?_note",
+        "?_ts"
+      ],
+      [
+        "or",
+        [
+          "=",
+          "?mk",
+          [
+            "quote",
+            "none"
+          ]
+        ],
+        [
+          "=",
+          "?mk",
+          [
+            "quote",
+            ""
+          ]
+        ]
+      ]
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
+  ],
+  [
+    "fact",
+    [
+      "work/clock",
+      [
+        "quote",
+        "now"
+      ],
+      0
+    ],
+    [
+      "work/stall_threshold",
+      [
+        "quote",
+        "default"
+      ],
+      900000
+    ]
+  ],
+  [
+    "relation",
+    "work/task_expedite",
+    [
+      "task_id",
+      "active",
+      "reason",
+      "updated_at"
+    ],
+    {
+      "certified": true,
+      "description": "Human-only (conductor ACL) operator expedite flag on a work/task (active: 1 = expedited, 0 = normal FIFO) governed by starvation-free bounded consecutive aging",
+      "key": [
+        "task_id"
+      ]
+    }
+  ],
+  [
+    "relation",
+    "work/expedite_streak",
+    [
+      "slot",
+      "consecutive",
+      "updated_at"
+    ],
+    {
+      "certified": true,
+      "description": "Bounded consecutive expedited-claim counter ensuring the oldest normal FIFO task always advances after at most DEFAULT_MAX_CONSECUTIVE_EXPEDITED expedited claims",
+      "key": [
+        "slot"
+      ]
+    }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      [
+        "work/task_expedite",
+        "?_tid",
+        "?active",
+        "?_reason",
+        "?_ts"
+      ],
+      [
+        "not",
+        [
+          "=",
+          "?active",
+          0
+        ]
+      ],
+      [
+        "not",
+        [
+          "=",
+          "?active",
+          1
+        ]
+      ]
+    ],
+    {
+      "assert": "none"
+    }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      [
+        "work/expedite_streak",
+        "?_slot",
+        "?c",
+        "?_ts"
+      ],
+      [
+        "number/lessThan",
+        "?c",
+        0
+      ]
+    ],
+    {
+      "assert": "none"
+    }
   ],
   [
     "relation",
@@ -799,13 +2072,17 @@
     {
       "certified": true,
       "description": "Mandatory provenance lineage for every enqueued work/task (origin_kind, origin_ref, enqueued_by, rationale, linked goal_id, timestamp)",
-      "key": ["task_id"]
+      "key": [
+        "task_id"
+      ]
     }
   ],
   [
     "relation",
     "work/task_unattributed",
-    ["task_id"],
+    [
+      "task_id"
+    ],
     {
       "certified": true,
       "description": "Derived legacy or unattributed work/task rows lacking a companion work/task_provenance fact"
@@ -813,9 +2090,31 @@
   ],
   [
     "rule",
-    ["work/task_unattributed", "?tid"],
-    ["work/task", "?tid", "?_title", "?_mag", "?_st", "?_ts"],
-    ["not", ["work/task_provenance", "?tid", "?_ok", "?_or", "?_by", "?_rat", "?_gid", "?_rts"]]
+    [
+      "work/task_unattributed",
+      "?tid"
+    ],
+    [
+      "work/task",
+      "?tid",
+      "?_title",
+      "?_mag",
+      "?_st",
+      "?_ts"
+    ],
+    [
+      "not",
+      [
+        "work/task_provenance",
+        "?tid",
+        "?_ok",
+        "?_or",
+        "?_by",
+        "?_rat",
+        "?_gid",
+        "?_rts"
+      ]
+    ]
   ],
   [
     "relation",
@@ -833,7 +2132,9 @@
     {
       "certified": true,
       "description": "Visible logical goal or hill-climbing metric target in Mission Control (direction: up|down|target; status: active|achieved|paused|retired)",
-      "key": ["goal_id"]
+      "key": [
+        "goal_id"
+      ]
     }
   ],
   [
@@ -850,7 +2151,9 @@
     {
       "certified": true,
       "description": "Time-series measurement sample feeding Mission Control goal and Aligned Autonomy Index hill-climbing",
-      "key": ["sample_id"]
+      "key": [
+        "sample_id"
+      ]
     }
   ],
   [
@@ -868,7 +2171,9 @@
     {
       "certified": true,
       "description": "Human operator alignment feedback on a Mission Control goal/metric (action: endorse|adjust_target|boost_priority|steer_intent|pause|resume)",
-      "key": ["feedback_id"]
+      "key": [
+        "feedback_id"
+      ]
     }
   ],
   [
@@ -888,7 +2193,9 @@
     {
       "certified": true,
       "description": "Automated Playwright QA video, poster screenshot, or oracle report attached to a landed work/task for human QA inspection (kind: video|poster|report; passed: 0|1)",
-      "key": ["artifact_id"]
+      "key": [
+        "artifact_id"
+      ]
     }
   ],
   [
@@ -905,46 +2212,180 @@
     {
       "certified": true,
       "description": "Tracks immediate dogfood wiring of every shipped Lion feature into Mission Control (bun run ops) and AGENTS.md",
-      "key": ["feature_id"]
+      "key": [
+        "feature_id"
+      ]
     }
   ],
   [
     "invariant",
     [
       "and",
-      ["work/goal", "?_gid", "?_t", "?_k", "?_m", "?_tv", "?dir", "?_st", "?_ts"],
-      ["not", ["=", "?dir", ["quote", "up"]]],
-      ["not", ["=", "?dir", ["quote", "down"]]],
-      ["not", ["=", "?dir", ["quote", "target"]]]
+      [
+        "work/goal",
+        "?_gid",
+        "?_t",
+        "?_k",
+        "?_m",
+        "?_tv",
+        "?dir",
+        "?_st",
+        "?_ts"
+      ],
+      [
+        "not",
+        [
+          "=",
+          "?dir",
+          [
+            "quote",
+            "up"
+          ]
+        ]
+      ],
+      [
+        "not",
+        [
+          "=",
+          "?dir",
+          [
+            "quote",
+            "down"
+          ]
+        ]
+      ],
+      [
+        "not",
+        [
+          "=",
+          "?dir",
+          [
+            "quote",
+            "target"
+          ]
+        ]
+      ]
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
   ],
   [
     "invariant",
     [
       "and",
-      ["work/goal", "?_gid", "?_t", "?_k", "?_m", "?_tv", "?_dir", "?st", "?_ts"],
-      ["not", ["=", "?st", ["quote", "active"]]],
-      ["not", ["=", "?st", ["quote", "achieved"]]],
-      ["not", ["=", "?st", ["quote", "paused"]]],
-      ["not", ["=", "?st", ["quote", "retired"]]]
+      [
+        "work/goal",
+        "?_gid",
+        "?_t",
+        "?_k",
+        "?_m",
+        "?_tv",
+        "?_dir",
+        "?st",
+        "?_ts"
+      ],
+      [
+        "not",
+        [
+          "=",
+          "?st",
+          [
+            "quote",
+            "active"
+          ]
+        ]
+      ],
+      [
+        "not",
+        [
+          "=",
+          "?st",
+          [
+            "quote",
+            "achieved"
+          ]
+        ]
+      ],
+      [
+        "not",
+        [
+          "=",
+          "?st",
+          [
+            "quote",
+            "paused"
+          ]
+        ]
+      ],
+      [
+        "not",
+        [
+          "=",
+          "?st",
+          [
+            "quote",
+            "retired"
+          ]
+        ]
+      ]
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
   ],
   [
     "invariant",
     [
       "and",
-      ["work/qa_artifact", "?_aid", "?_tid", "?_ep", "?_sha", "?kind", "?_file", "?_sum", "?_pass", "?_ts"],
-      ["not", ["=", "?kind", ["quote", "video"]]],
-      ["not", ["=", "?kind", ["quote", "poster"]]],
-      ["not", ["=", "?kind", ["quote", "report"]]]
+      [
+        "work/qa_artifact",
+        "?_aid",
+        "?_tid",
+        "?_ep",
+        "?_sha",
+        "?kind",
+        "?_file",
+        "?_sum",
+        "?_pass",
+        "?_ts"
+      ],
+      [
+        "not",
+        [
+          "=",
+          "?kind",
+          [
+            "quote",
+            "video"
+          ]
+        ]
+      ],
+      [
+        "not",
+        [
+          "=",
+          "?kind",
+          [
+            "quote",
+            "poster"
+          ]
+        ]
+      ],
+      [
+        "not",
+        [
+          "=",
+          "?kind",
+          [
+            "quote",
+            "report"
+          ]
+        ]
+      ]
     ],
-    { "assert": "none" }
-  ],
-  [
-    "fact",
-    ["work/clock", ["quote", "now"], 0],
-    ["work/stall_threshold", ["quote", "default"], 900000]
+    {
+      "assert": "none"
+    }
   ]
 ]

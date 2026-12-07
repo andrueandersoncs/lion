@@ -5,13 +5,15 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+import { SPEC_DIALECT_TABLE } from "./extract-ts-core.ts";
+
 const IDENT_TOKEN_REGEX = /[A-Za-z_$][A-Za-z0-9_$]*/g;
 
 const LEADING_DOTS_REGEX = /^\.\.\./;
 
 const TRAILING_OPT_REGEX = /\?$/;
 
-export const SKIP_SPEC_HEADS: ReadonlySet<string> = new Set(["global", "null", "quote", "raw", "regex", "ts/bigint", "undefined"]);
+export const SKIP_SPEC_HEADS: ReadonlySet<string> = SPEC_DIALECT_TABLE.skipSpecHeads;
 
 export const extractBoundNames = (raw: unknown): readonly string[] => {
   if ((typeof raw) === "string") {

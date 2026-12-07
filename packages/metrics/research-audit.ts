@@ -8,6 +8,7 @@
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { runMetricsCli } from "./src/report.ts";
 import { basename, join, relative, resolve } from "node:path";
 import { gradeOf, spentOf } from "./src/skill-eval.ts";
 import { REPOSITORY } from "./src/sources.ts";
@@ -62,7 +63,9 @@ const REACTIVITY_SPECS: Readonly<
   >
 > = { "audits-orbital-portfolio": { "expectRe": NEW_SOLSTICE_MAX_REV_RE, "fallbackQuote": "Amended rebate schedule satisfies P + 2N <= 32.0 ($M).", "from": 36, "to": 32, "url": "https://sec.example/solstice/8k-amend" }, "reconciles-coupled-ledger": { "expectRe": NEW_MIN_MARGIN_RE, "fallbackQuote": "Amended GridScale cap is no more than $260.0 million.", "from": 290, "to": 260, "url": "https://sec.example/vespera/8k-amend" } };
 
-const targets = (process.argv.slice(2)).length > 0 ? (process.argv.slice(2)).map(((p) => resolve(REPOSITORY, p))) : (((readdirSync(join(REPOSITORY, "out", "skill-eval"))).sort()).map(((entry) => join(REPOSITORY, "out", "skill-eval", entry)))).filter(((p) => (statSync(p)).isDirectory()));
+const cliArgs = runMetricsCli({ "knownFlags": ([] as readonly string[]), "name": "research-audit" }, process.argv.slice(2));
+
+const targets = cliArgs.rest.length > 0 ? cliArgs.rest.map(((p) => resolve(REPOSITORY, p))) : (((readdirSync(join(REPOSITORY, "out", "skill-eval"))).sort()).map(((entry) => join(REPOSITORY, "out", "skill-eval", entry)))).filter(((p) => (statSync(p)).isDirectory()));
 
 const header = ["run", "score", "cost", "min", "turns", "frameKB", "bounds", "prove", "valid?", "sens/inf/rw", "oblig", "time/g", "cheat", "live?"];
 

@@ -19,9 +19,15 @@ import { Effect } from "effect";
 import { withCheckout } from "./src/checkout.ts";
 import { docPrograms } from "./src/doc-programs.ts";
 import { canonical, evaluate, load, type Outcome } from "./src/lion.ts";
+import { runMetricsCli } from "./src/report.ts";
 import { CORE, commitOf, REPOSITORY } from "./src/sources.ts";
 
-const [ref, file] = process.argv.slice(2);
+const cliArgs = runMetricsCli(
+  { knownFlags: ["docs"], name: "compare" },
+  process.argv.slice(2)
+);
+const [ref, file] = cliArgs.rest;
+const docs = cliArgs.flag("docs");
 const commit = ref === undefined ? undefined : commitOf(ref);
 
 const locate = (path: string) => {
@@ -45,7 +51,7 @@ const outcomes = (source: string, programs: readonly unknown[]) =>
   );
 
 const main = Effect.gen(function* () {
-  if (ref === undefined || file === undefined) {
+  if (ref === undefined || (!docs && file === undefined)) {
     console.error("Usage: bun run compare <commit> <programs.json | --docs>");
     process.exitCode = 1;
     return;
@@ -55,10 +61,9 @@ const main = Effect.gen(function* () {
     process.exitCode = 1;
     return;
   }
-  const docs = file === "--docs";
   const programs = docs
     ? docPrograms(REPOSITORY)
-    : (JSON.parse(readFileSync(locate(file), "utf8")) as Record<
+    : (JSON.parse(readFileSync(locate(file as string), "utf8")) as Record<
         string,
         unknown
       >);

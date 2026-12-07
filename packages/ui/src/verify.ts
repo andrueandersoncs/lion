@@ -18,6 +18,7 @@ import { lowerUiToVNode } from "./lower-ui.ts";
 import { isUiNode, type UiChild, type UiKind, type UiNode } from "./types.ts";
 import { emitLoweredVNodeFacts, VDOM_DATALOG_RULES, VDOM_RELATION_DECLS } from "./vdom-verify.ts";
 import { wcagContrastThreshold } from "./verify-color-kernel.ts";
+import { computeHardPass, gridRowRequiredWidth, isFlowBundleAllProved, isRubricScorePassing } from "./verify-kernel.ts";
 
 export type { ColorStrategy, ConcentricRadiiSpec, CraftBudgetsSpec, DesignIntentSpec, FontTokensSpec, LineHeightTokensSpec, MotionKind, MotionSpec, MotionTransitionSpec, RuleWaiverSpec, SurfaceMode } from "./craft-rules.ts";
 
@@ -845,7 +846,7 @@ export const synthesizeResponsiveLayout = (req: LayoutSynthesisRequirements): Ef
   const base = Math.max(1, Math.trunc(req.spacingBase));
   const padding = Math.ceil((req.minPadding / base)) * base;
   const gap = Math.ceil((req.minGap / base)) * base;
-  const neededMultiColWidth = ((2 * padding) + ((req.columns - 1) * gap)) + (req.columns * req.minColumnWidth);
+  const neededMultiColWidth = (2 * padding) + gridRowRequiredWidth(req.columns, req.minColumnWidth, gap);
   const env = { ...(stdlib) };
   const program = ["proof/optimize", "min", "?bp", ["and", ["schema/fits?", "?bp", "value/integer?"], ["number/greaterThanOrEqualTo", "?bp", req.viewportMin], ["number/lessThanOrEqualTo", "?bp", req.viewportMax], ["number/greaterThanOrEqualTo", "?bp", neededMultiColWidth]]];
   const opt = (yield* run(program, env)) as Record<string, unknown>;
@@ -987,7 +988,7 @@ export const createTypeSafeRubricEvaluator = (typeSafeBindings: Readonly<Record<
   const __d11 = extractNumericJudgment(raw, rubric.targetValue);
   const rationale = __d11.rationale;
   const score = __d11.score;
-  return { "id": rubric.id, "passed": (score >= rubric.threshold), rationale, score, "threshold": rubric.threshold };
+  return { "id": rubric.id, "passed": isRubricScorePassing(score, rubric.threshold), rationale, score, "threshold": rubric.threshold };
 });
 };
 
@@ -1017,10 +1018,8 @@ const isFlowBundleProved = (flowProof: FlowProofBundle | undefined): boolean => 
       return true;
     }
   }
-  const invOk = (flowProof.invariant === undefined) || flowProof.invariant.proved;
-  const bmcOk = (flowProof.bmc === undefined) || flowProof.bmc.proved;
-  const liveOk = flowProof.liveness.every(((item) => item.proved));
-  return (invOk && bmcOk) && liveOk;
+  const failedLiveness = (flowProof.liveness.filter(((item) => !(item.proved)))).length;
+  return isFlowBundleAllProved((flowProof.invariant !== undefined), (flowProof.invariant?.proved === true), (flowProof.bmc !== undefined), (flowProof.bmc?.proved === true), failedLiveness);
 };
 
 const pickPrimaryProofCertificate = (layoutProof: SymbolicLayoutProof | undefined, flowProof: FlowProofBundle | undefined): unknown | undefined => {
@@ -1108,7 +1107,7 @@ export const verifyUiUx = (spec: UiUxSpec, options: VerifyUiUxOptions = {  }): E
   const flowProof = spec.flow === undefined ? undefined : (yield* verifyInteractionFlow(spec.flow, env));
   const layoutOk = (layoutProof === undefined) || layoutProof.proved;
   const flowOk = isFlowBundleProved(flowProof);
-  const hardPassed = ((violations.length === 0) && layoutOk) && flowOk;
+  const hardPassed = computeHardPass(violations.length, layoutOk, flowOk);
   const empirical = ((spec.rubrics?.length ?? 0) > 0) && options.rubricEvaluator ? (yield* evaluateSoftRubrics(spec, options.rubricEvaluator)) : undefined;
   const envelope = yield* maybeSignVerification(spec, db, options, { flowOk, flowProof, hardPassed, layoutOk, layoutProof, "unverifiedCount": unverifiedBoundaries.length, "violationCount": violations.length });
   return assembleVerificationResult({ contrastChecks, empirical, envelope, flowProof, hardPassed, layoutProof, "specId": spec.id, unverifiedBoundaries, violations, waivedViolations });

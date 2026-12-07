@@ -2,7 +2,7 @@
   "module": "metrics-policy-living-arch-and-hook-hygiene",
   "target": "packages/metrics/src/policy/living-arch-and-hook-hygiene.ts",
   "tier": "compiled-module",
-  "description": "Modular policy collector enforcing living-architecture verbatim anchor + workspace Reflexion convergence on every commit, .gitignore .lion/* allowlist hygiene, and .husky/pre-commit git add -u safety.",
+  "description": "Modular policy collector enforcing living-architecture verbatim anchor + workspace Reflexion convergence, direct .lion/model.json Datalog layer_violation and in_cycle evaluation, .gitignore .lion/* allowlist hygiene, and .husky/pre-commit git add -u safety.",
   "imports": [
     {
       "from": "node:fs",
@@ -11,6 +11,26 @@
     {
       "from": "node:path",
       "names": ["join", "resolve"]
+    },
+    {
+      "from": "@lionlang/core/evaluation/evaluate",
+      "names": ["run"]
+    },
+    {
+      "from": "@lionlang/core/evaluation/reading",
+      "names": ["readJson"]
+    },
+    {
+      "from": "@lionlang/core/logic/database",
+      "names": ["LogicDatabase"]
+    },
+    {
+      "from": "@lionlang/core/modules",
+      "names": ["stdlib"]
+    },
+    {
+      "from": "effect",
+      "names": ["Effect"]
     },
     {
       "from": "../../../cli/src/arch-ops.ts",
@@ -25,6 +45,9 @@
       "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
     }
   ],
+  "interfaces": {
+    "ArchModelDatalogProblem": "{\n  readonly kind: \"layer_violation\" | \"in_cycle\";\n  readonly message: string;\n  readonly subject: string;\n}"
+  },
   "constants": [
     {
       "name": "REQUIRED_DOT_LION_ALLOWLIST",
@@ -52,6 +75,116 @@
     }
   ],
   "functions": [
+    {
+      "name": "evaluateArchModelDatalog",
+      "export": true,
+      "doc": "Evaluates a .lion/model.json program inside Lion LogicDatabase and reports any derived Datalog layer_violation or in_cycle rows.",
+      "params": [["modelRaw", "string"]],
+      "returns": "readonly ArchModelDatalogProblem[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "problems", ["as", ["array/make"], "ArchModelDatalogProblem[]"]],
+        ["define", "modelExpr", [".call", "Effect", "runSync", ["readJson", "modelRaw"]]],
+        ["define", "db", ["new", "LogicDatabase"]],
+        [".call", "Effect", "runSync", ["run", "modelExpr", "stdlib", { "database": "db" }]],
+        [
+          "if",
+          [".call", [".", "db", "relations"], "has", ["quote", "layer_violation"]],
+          [
+            "block",
+            [
+              "define",
+              "lvRows",
+              [
+                "as",
+                [
+                  ".call",
+                  "Effect",
+                  "runSync",
+                  [
+                    "run",
+                    [
+                      "array/make",
+                      ["quote", "find"],
+                      { "reason": ["quote", "?r"], "src": ["quote", "?s"], "tgt": ["quote", "?t"] },
+                      ["array/make", ["quote", "layer_violation"], ["quote", "?s"], ["quote", "?t"], ["quote", "?r"]]
+                    ],
+                    "stdlib",
+                    { "database": "db" }
+                  ]
+                ],
+                "readonly { readonly reason: unknown; readonly src: unknown; readonly tgt: unknown }[]"
+              ]
+            ],
+            [
+              "for-of",
+              "row",
+              "lvRows",
+              [
+                "array/push!",
+                "problems",
+                {
+                  "kind": ["quote", "layer_violation"],
+                  "message": ["ts/call", ["global", "String"], [".", "row", "reason"]],
+                  "subject": ["template", ["ts/call", ["global", "String"], [".", "row", "src"]], ["quote", " -> "], ["ts/call", ["global", "String"], [".", "row", "tgt"]]]
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [".call", [".", "db", "relations"], "has", ["quote", "in_cycle"]],
+          [
+            "block",
+            [
+              "define",
+              "cycleNodes",
+              [
+                "as",
+                [
+                  ".call",
+                  "Effect",
+                  "runSync",
+                  [
+                    "run",
+                    [
+                      "array/make",
+                      ["quote", "find"],
+                      ["quote", "?n"],
+                      ["array/make", ["quote", "in_cycle"], ["quote", "?n"]]
+                    ],
+                    "stdlib",
+                    { "database": "db" }
+                  ]
+                ],
+                "readonly unknown[]"
+              ]
+            ],
+            [
+              "for-of",
+              "node",
+              "cycleNodes",
+              [
+                "block",
+                ["define", "nodeId", ["ts/call", ["global", "String"], "node"]],
+                [
+                  "array/push!",
+                  "problems",
+                  {
+                    "kind": ["quote", "in_cycle"],
+                    "message": ["template", ["quote", "architecture cycle involves "], "nodeId"],
+                    "subject": "nodeId"
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "problems"]
+      ]
+    },
     {
       "name": "auditGitignoreForDotLion",
       "export": true,
@@ -124,7 +257,7 @@
     {
       "name": "collectLivingArchAndHookHygieneAtoms",
       "export": true,
-      "doc": "Collects living_arch_problem, gitignore_blanket_ignores_dot_lion, and precommit_hook_unsafe_git_add Lion fact atoms for a repository.",
+      "doc": "Collects living_arch_problem (anchors, Reflexion, and Datalog layer_violation/in_cycle), gitignore_blanket_ignores_dot_lion, and precommit_hook_unsafe_git_add Lion fact atoms for a repository.",
       "params": [["repoRoot", "string"]],
       "returns": "readonly unknown[]",
       "runtimeOnly": true,
@@ -141,7 +274,8 @@
             "try",
             [
               "block",
-              ["define", "modelJson", [".call", ["global", "JSON"], "parse", ["readFileSync", "modelPath", ["quote", "utf8"]]]],
+              ["define", "modelRaw", ["readFileSync", "modelPath", ["quote", "utf8"]]],
+              ["define", "modelJson", [".call", ["global", "JSON"], "parse", "modelRaw"]],
               ["define", "evJson", ["cond", [["existsSync", "evidencePath"], [".call", ["global", "JSON"], "parse", ["readFileSync", "evidencePath", ["quote", "utf8"]]]], ["else", "modelJson"]]],
               ["define", "evidence", ["extractAnchorsFromJson", "evJson"]],
               ["define", "modeledEdges", ["extractModeledEdgesFromJson", "modelJson"]],
@@ -151,6 +285,12 @@
                 "prob",
                 [".", "summary", "problems"],
                 ["array/push!", "atoms", ["array/make", ["quote", "living_arch_problem"], ["array/make", ["quote", "quote"], [".", "prob", "subject"]], ["array/make", ["quote", "quote"], [".", "prob", "kind"]], ["array/make", ["quote", "quote"], [".", "prob", "message"]]]]
+              ],
+              [
+                "for-of",
+                "dprob",
+                ["evaluateArchModelDatalog", "modelRaw"],
+                ["array/push!", "atoms", ["array/make", ["quote", "living_arch_problem"], ["array/make", ["quote", "quote"], [".", "dprob", "subject"]], ["array/make", ["quote", "quote"], [".", "dprob", "kind"]], ["array/make", ["quote", "quote"], [".", "dprob", "message"]]]]
               ]
             ],
             "err",

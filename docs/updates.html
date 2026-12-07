@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=a02e926e05">
+    <link rel="stylesheet" href="styles.css?v=985bb202f8">
     <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 
@@ -62,8 +62,8 @@
     .updates-empty { padding: 1.5rem; text-align: center; color: var(--muted); border: 1px dashed var(--border); border-radius: 12px; }
 
     </style>
-    <script type="module" src="script.js?v=a02e926e05"></script>
-    <script type="module" src="updates.js?v=a02e926e05"></script>
+    <script type="module" src="script.js?v=985bb202f8"></script>
+    <script type="module" src="updates.js?v=985bb202f8"></script>
   </head>
   <body class="updates-page">
     <!-- Generated from docs-model/blog/, research/runs/, improvement/notes/, and history/releases/ by `bun run docs`. Do not edit by hand. -->
@@ -105,7 +105,7 @@
     </header>
     <section class="updates-kpis" aria-label="Summary counts">
       <div class="updates-kpi">
-        <div class="updates-kpi-val">92</div>
+        <div class="updates-kpi-val">95</div>
         <div class="updates-kpi-lbl">Engineering Blog Posts</div>
         <a class="updates-kpi-sub" href="blog.html">Full blog index →</a>
       </div>
@@ -145,8 +145,8 @@
     </details>
     <div class="updates-controls">
       <div class="updates-tabs" role="group" aria-label="Filter updates by category">
-        <button type="button" class="updates-tab is-active" data-updates-filter="all" aria-pressed="true">All (193)</button>
-        <button type="button" class="updates-tab" data-updates-filter="blog" aria-pressed="false">Blog (92)</button>
+        <button type="button" class="updates-tab is-active" data-updates-filter="all" aria-pressed="true">All (196)</button>
+        <button type="button" class="updates-tab" data-updates-filter="blog" aria-pressed="false">Blog (95)</button>
         <button type="button" class="updates-tab" data-updates-filter="research" aria-pressed="false">Research (48)</button>
         <button type="button" class="updates-tab" data-updates-filter="improvement" aria-pressed="false">Improvement</button>
         <button type="button" class="updates-tab" data-updates-filter="changelog" aria-pressed="false">Changelog (33)</button>
@@ -154,6 +154,16 @@
       <input id="updates-search" class="updates-search" type="search" placeholder="Filter updates by title, tag, or topic..." aria-label="Filter updates">
     </div>
     <div id="updates-feed" class="updates-feed">
+      <a class="update-card" href="blog/ops-qa-gate-classification-parity.html" data-kind="blog" data-search="Unifying Pre-Land QA Gate Previews and Post-Land Merge-Queue Classification Eliminates badge-vs-settlement divergence in Lion Mission Control by unifying #queue QA Gate previews and post-land merge-queue awaiting_qa classification onto one formally verified path ke… mission-control · qa · merge-queue mission-control qa merge-queue formal-verification tla+ dogfooding blog">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-blog">Blog</span>
+          <span>2026-12-07</span>
+          <span>·</span>
+          <span>mission-control · qa · merge-queue</span>
+        </div>
+        <h2 class="update-title">Unifying Pre-Land QA Gate Previews and Post-Land Merge-Queue Classification</h2>
+        <p class="update-summary">Eliminates badge-vs-settlement divergence in Lion Mission Control by unifying #queue QA Gate previews and post-land merge-queue awaiting_qa classification onto one formally verified path ke…</p>
+      </a>
       <a class="update-card" href="blog/mission-control-autonomy-and-core-typed-holes.html" data-kind="blog" data-search="Core Typed-Hole Evaluation, Agent-First App Defaults, and Closed-Loop Mission Control Autonomy Lifts typed-hole live incomplete evaluation into @lionlang/core across every Lion app, consolidates lionlang.dev navigation into a unified paginated Updates view, fixes silently disabled de… typed-holes · mission-control · autonomy typed-holes mission-control autonomy formal-verification tla+ dogfooding blog">
         <div class="update-card-top">
           <span class="update-kind update-kind-blog">Blog</span>
@@ -163,6 +173,26 @@
         </div>
         <h2 class="update-title">Core Typed-Hole Evaluation, Agent-First App Defaults, and Closed-Loop Mission Control Autonomy</h2>
         <p class="update-summary">Lifts typed-hole live incomplete evaluation into @lionlang/core across every Lion app, consolidates lionlang.dev navigation into a unified paginated Updates view, fixes silently disabled de…</p>
+      </a>
+      <a class="update-card" href="blog/fifo-expedite-and-hot-reload-resilience.html" data-kind="blog" data-search="Starvation-Free Expedite Lanes, Hot-Reload Dist Auto-Rebuild &amp; Auto-Drain Crash-Loop Circuit Breakers Added a formally proved bounded-aging expedite lane (3 expedited claims before yielding a guaranteed slot to oldest-first FIFO) atop generic workers, automatic SHA-256 stale-dist rebuilds i… work-queue · expedite · hot-reload work-queue expedite hot-reload circuit-breaker tla+ mission-control blog">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-blog">Blog</span>
+          <span>2026-12-07</span>
+          <span>·</span>
+          <span>work-queue · expedite · hot-reload</span>
+        </div>
+        <h2 class="update-title">Starvation-Free Expedite Lanes, Hot-Reload Dist Auto-Rebuild &amp; Auto-Drain Crash-Loop Circuit Breakers</h2>
+        <p class="update-summary">Added a formally proved bounded-aging expedite lane (3 expedited claims before yielding a guaranteed slot to oldest-first FIFO) atop generic workers, automatic SHA-256 stale-dist rebuilds i…</p>
+      </a>
+      <a class="update-card" href="blog/decompose-mixed-host-monoliths-and-arch-policy.html" data-kind="blog" data-search="Decomposing Outer Host Monoliths into Verified Lion Kernels and Enforcing .lion/model.json Datalog Rules in Policy We decomposed outer mixed host monoliths into formally verified Lion kernels and standalone formal/TLA+ suites (lifting LOC extraction above 87% across 664 generated modules while shrinking… architecture · datalog · dogfooding architecture datalog dogfooding formal-verification tla+ blog">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-blog">Blog</span>
+          <span>2026-12-07</span>
+          <span>·</span>
+          <span>architecture · datalog · dogfooding</span>
+        </div>
+        <h2 class="update-title">Decomposing Outer Host Monoliths into Verified Lion Kernels and Enforcing .lion/model.json Datalog Rules in Policy</h2>
+        <p class="update-summary">We decomposed outer mixed host monoliths into formally verified Lion kernels and standalone formal/TLA+ suites (lifting LOC extraction above 87% across 664 generated modules while shrinking…</p>
       </a>
       <a class="update-card" href="research.html#run=high-friction-area" data-kind="research" data-search="High-Friction Area: `merge` (21 Lessons), `build` (7 Lessons) &amp; `ai` (11 Lessons) — Root-Cause Audit &amp; Structural Failure-Class Elimination in Lion Run:** `high-friction-area` (active demand-pull target `lion://demand-pull/pull-friction-area-merge`, MAP-Elites niche `distributed_local_first / ux_pattern`, extending the prior `build` au… research/runs/high-friction-area research high-friction-area research">
         <div class="update-card-top">
@@ -2087,7 +2117,7 @@
     </div>
     <p id="updates-empty" class="updates-empty" hidden>No updates match the current filter.</p>
     <div class="updates-pager" aria-label="Pagination">
-      <span id="updates-page-status">Showing 193 updates</span>
+      <span id="updates-page-status">Showing 196 updates</span>
       <div class="updates-pager-btns">
         <button id="updates-prev" class="updates-btn" type="button">← Previous</button>
         <button id="updates-next" class="updates-btn" type="button">Next →</button>

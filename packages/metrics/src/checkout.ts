@@ -9,23 +9,15 @@ import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Effect } from "effect";
+import { cleanGitEnv } from "./git-env.ts";
 import { REPOSITORY } from "./sources.ts";
+import { removeWorktreeCleanly } from "./worktree-lifecycle.ts";
 
 const git = (...args: string[]): Buffer =>
-  execFileSync("git", args, { "cwd": REPOSITORY, "stdio": "pipe" });
+  execFileSync("git", args, { "cwd": REPOSITORY, "env": cleanGitEnv(), "stdio": "pipe" });
 
-export const removeCheckout = (directory: string): void => {
-  try {
-    {
-      git("worktree", "remove", "--force", directory);
-    }
-  } catch (_err) {
-    {
-      rmSync(directory, { "force": true, "recursive": true });
-    }
-  }
-  git("worktree", "prune");
-};
+export const removeCheckout = (directory: string): void =>
+  removeWorktreeCleanly(REPOSITORY, directory, { "prune": true });
 
 export const withCheckout = <A,E,R>(commit: string, use: (directory: string) => Effect.Effect<A, E, R>): Effect.Effect<A, E, R> => {
   const directory = join(REPOSITORY, "out/metrics", commit.slice(0, 12));

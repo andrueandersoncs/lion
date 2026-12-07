@@ -42,6 +42,7 @@
     }
   ],
   "interfaces": {
+    "FormatLionProgramOptions": "{\n  /** Layout mode: `\"snapshot\"` (compact header, default) or `\"canonical\"` (diff-friendly multiline `begin` block for `lion fmt`). */\n  readonly mode?: \"canonical\" | \"snapshot\";\n}",
     "SnapshotOptions": "{\n  /**\n   * Names bound where the snapshot will be evaluated. A string equal to one\n   * of them is written inside `quote`, so it stays a string when loaded.\n   */\n  readonly isBound?: (name: string) => boolean;\n}"
   },
   "functions": [
@@ -1053,19 +1054,460 @@
       ]
     },
     {
-      "name": "formatSnapshot",
-      "doc": "Formats a Lion database snapshot program as readable deterministic JSON with one fact per line.",
-      "export": true,
+      "name": "formatCanonicalFactLines",
+      "export": false,
       "runtimeOnly": true,
       "params": [
         [
-          "program",
+          "factForm",
+          "readonly unknown[]"
+        ],
+        [
+          "comma",
+          "string"
+        ],
+        [
+          "lines",
+          "string[]"
+        ]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          ".call",
+          "lines",
+          "push",
+          [
+            "quote",
+            "  [\"fact\","
+          ]
+        ],
+        [
+          "for",
+          [
+            "let",
+            "j",
+            1
+          ],
+          [
+            "number/lessThan",
+            "j",
+            [
+              ".",
+              "factForm",
+              "length"
+            ]
+          ],
+          [
+            "assign",
+            "j",
+            "+=",
+            1
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "fc",
+              [
+                "cond",
+                [
+                  [
+                    "number/lessThan",
+                    [
+                      "number/add",
+                      "j",
+                      1
+                    ],
+                    [
+                      ".",
+                      "factForm",
+                      "length"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ","
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "lines",
+              "push",
+              [
+                "template",
+                [
+                  "quote",
+                  "    "
+                ],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "JSON"
+                  ],
+                  "stringify",
+                  [
+                    "index",
+                    "factForm",
+                    "j"
+                  ]
+                ],
+                "fc"
+              ]
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "lines",
+          "push",
+          [
+            "template",
+            [
+              "quote",
+              "  ]"
+            ],
+            "comma"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "formatCanonicalBeginProgram",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "forms",
           "readonly unknown[]"
         ]
       ],
       "returns": "string",
       "body": [
         "begin",
+        [
+          "define",
+          "lines",
+          [
+            "array/make",
+            [
+              "quote",
+              "["
+            ],
+            [
+              "quote",
+              "  \"begin\","
+            ]
+          ]
+        ],
+        [
+          "for",
+          [
+            "let",
+            "i",
+            0
+          ],
+          [
+            "number/lessThan",
+            "i",
+            [
+              ".",
+              "forms",
+              "length"
+            ]
+          ],
+          [
+            "assign",
+            "i",
+            "+=",
+            1
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "f",
+              [
+                "index",
+                "forms",
+                "i"
+              ]
+            ],
+            [
+              "define",
+              "comma",
+              [
+                "cond",
+                [
+                  [
+                    "number/lessThan",
+                    [
+                      "number/add",
+                      "i",
+                      1
+                    ],
+                    [
+                      ".",
+                      "forms",
+                      "length"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ","
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "isArray",
+                  "f"
+                ],
+                [
+                  "=",
+                  [
+                    "index",
+                    "f",
+                    0
+                  ],
+                  [
+                    "quote",
+                    "fact"
+                  ]
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "f",
+                    "length"
+                  ],
+                  2
+                ]
+              ],
+              [
+                "formatCanonicalFactLines",
+                "f",
+                "comma",
+                "lines"
+              ],
+              [
+                ".call",
+                "lines",
+                "push",
+                [
+                  "template",
+                  [
+                    "quote",
+                    "  "
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "JSON"
+                    ],
+                    "stringify",
+                    "f"
+                  ],
+                  "comma"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "lines",
+          "push",
+          [
+            "quote",
+            "]"
+          ]
+        ],
+        [
+          "return",
+          [
+            "template",
+            [
+              ".call",
+              "lines",
+              "join",
+              [
+                "quote",
+                "\n"
+              ]
+            ],
+            [
+              "quote",
+              "\n"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "formatLionProgram",
+      "doc": "Formats a Lion JSON program deterministically with one fact per line in either compact `snapshot` mode or diff-friendly `canonical` mode.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "program",
+          "unknown"
+        ],
+        [
+          "options",
+          "FormatLionProgramOptions",
+          [
+            "object/spread"
+          ]
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "options",
+              "mode"
+            ],
+            [
+              "quote",
+              "canonical"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "if",
+              [
+                "and",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "isArray",
+                  "program"
+                ],
+                [
+                  "=",
+                  [
+                    "index",
+                    "program",
+                    0
+                  ],
+                  [
+                    "quote",
+                    "begin"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "formatCanonicalBeginProgram",
+                  [
+                    ".call",
+                    "program",
+                    "slice",
+                    1
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "template",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "JSON"
+                  ],
+                  "stringify",
+                  "program",
+                  [
+                    "null"
+                  ],
+                  2
+                ],
+                [
+                  "quote",
+                  "\n"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              "program"
+            ]
+          ],
+          [
+            "return",
+            [
+              "template",
+              [
+                ".call",
+                [
+                  "global",
+                  "JSON"
+                ],
+                "stringify",
+                "program"
+              ],
+              [
+                "quote",
+                "\n"
+              ]
+            ]
+          ]
+        ],
         [
           "define",
           "head",
@@ -1235,6 +1677,29 @@
             ]
           ]
         ]
+      ]
+    },
+    {
+      "name": "formatSnapshot",
+      "doc": "Formats a Lion database snapshot program as readable deterministic JSON with one fact per line.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "program",
+          "readonly unknown[]"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "formatLionProgram",
+        "program",
+        {
+          "mode": [
+            "quote",
+            "snapshot"
+          ]
+        }
       ]
     }
   ],

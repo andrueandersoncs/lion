@@ -12,6 +12,7 @@ import { resolveRunnerKind } from "./src/agent-runner.ts";
 import { agentsLines, type AgentsSummary, causesOf, firstTryRan } from "./src/corpus-agents.ts";
 import { type AgentsOptions, readRun, runAgents } from "./src/corpus-run.ts";
 import { type Lion, load } from "./src/lion.ts";
+import { runMetricsCli } from "./src/report.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
 
 interface Suite {
@@ -23,12 +24,12 @@ interface Suite {
   readonly source: string;
 }
 
-const asJson = process.argv.includes("--json");
+const cliArgs = runMetricsCli({ "knownFlags": ["agents", "json"], "name": "capability", "options": ["budget", "graded", "jobs", "model", "runner", "solutions", "task-budget", "tasks"] }, process.argv.slice(2));
 
-const option = (name: string) => {
-  const at = process.argv.indexOf(name);
-  return at === -1 ? undefined : process.argv[(at + 1)];
-};
+const asJson = cliArgs.flag("json");
+
+const option = (name: string) =>
+  cliArgs.option((name.startsWith("--") ? name.slice(2) : name));
 
 const sourceOf = (name: string) => {
   if (solutionsFolder !== undefined) {
@@ -123,7 +124,7 @@ const graded = ((() => {
   return folder === undefined ? undefined : resolve(REPOSITORY, folder);
 }))();
 
-const agents: AgentsOptions | undefined = process.argv.includes("--agents") || (graded !== undefined) ? { "budget": Number((option("--budget") ?? 25)), "jobs": Number((option("--jobs") ?? 4)), "maxTurns": 40, "model": (option("--model") ?? "gemini-4-neon-medium"), "runner": resolveRunnerKind((option("--runner") ?? "agy")), "taskBudget": Number((option("--task-budget") ?? 0.5)), "timeoutSeconds": 900 } : undefined;
+const agents: AgentsOptions | undefined = cliArgs.flag("agents") || (graded !== undefined) ? { "budget": Number((option("--budget") ?? 25)), "jobs": Number((option("--jobs") ?? 4)), "maxTurns": 40, "model": (option("--model") ?? "gemini-4-neon-medium"), "runner": resolveRunnerKind((option("--runner") ?? "agy")), "taskBudget": Number((option("--task-budget") ?? 0.5)), "timeoutSeconds": 900 } : undefined;
 
 const only = (option("--tasks"))?.split(",");
 

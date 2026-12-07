@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
+import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { canSpawnPostLandingTask } from "./ops-autonomy-kernel.ts";
 import { enqueueWorkTask, queryRows, type WorkTaskOriginKind } from "./work-queue.ts";
 import { normalizeBranchSlug } from "./merge-queue-recovery.ts";

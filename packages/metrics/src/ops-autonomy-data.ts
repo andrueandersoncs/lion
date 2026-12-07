@@ -8,8 +8,7 @@
 import { createReadStream, existsSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { join } from "node:path";
-import { type CoordAgentEventRecord, type CoordLockRecord, type CoordSessionRecord, readCoordAgentEvents, readCoordSnapshot } from "../../cli/src/agent-coord-sqlite.ts";
-import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
+import { type CoordAgentEventRecord, type CoordLockRecord, type CoordSessionRecord, type LionRuntimeSession, readCoordAgentEvents, readCoordSnapshot } from "@lionlang/cli/runtime";
 import { clampOpsPage, clampOpsPageSize, computeAlignedAutonomyIndexPct, computeOpsPageEnd, computeOpsPageStart, computeOpsTotalPages } from "./ops-autonomy-kernel.ts";
 import { captureQaVideoForTask, resolveSharedQaMediaDir } from "./qa-video-capture.ts";
 import { clampHttpByteRangeEnd, clampHttpByteRangeStart, isQaMediaFilenameAllowed } from "./qa-video-kernel.ts";

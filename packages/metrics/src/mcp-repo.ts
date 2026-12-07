@@ -12,9 +12,8 @@ import { run } from "@lionlang/core/evaluation/evaluate";
 import type { DatabasePermissions } from "@lionlang/core/evaluation/sandbox";
 import { isObjectStoreFenceError, openObjectStoreJournal } from "@lionlang/core/logic/object-store";
 import { Effect, Result } from "effect";
-import { handleMcpRequest, type JsonRpcRequest, type JsonRpcResponse, type LionMcpOptions, LionRuntimeSession } from "../../cli/src/mcp.ts";
-import { exportOssieBundle, OSSIE_EXPORT_FILES, type OssieBundle } from "../../cli/src/ossie.ts";
-import { SqliteObjectStore } from "../../cli/src/storage.ts";
+import { exportOssieBundle, handleMcpRequest, type JsonRpcRequest, type JsonRpcResponse, type LionMcpOptions, LionRuntimeSession, OSSIE_EXPORT_FILES, type OssieBundle } from "@lionlang/cli/runtime";
+import { SqliteObjectStore } from "@lionlang/cli/storage";
 import { cleanGitEnv } from "./git-env.ts";
 import { load } from "./lion.ts";
 import { computeWriteLockWaitMs, decideWriteLockAction, SHARED_QUEUE_WRITE_LOCK_MAX_WAIT_MS, SHARED_QUEUE_WRITE_LOCK_STALE_MS } from "./merge-queue-lock-kernel.ts";
@@ -72,9 +71,9 @@ export const SESSION_MEMORY_PROGRAM: readonly unknown[] = ["begin", ["relation",
 
 const LEGACY_SUMMARY_SCHEMA: readonly unknown[] = [["relation", "history_decision", ["id", "title", "area", "chose"], { "certified": true, "description": "Legacy summary projection of history/notes/*.json (see lossless hist/decision)", "key": ["id"], "synonyms": ["adr", "design_record", "project_decision"] }], ["relation", "history_release", ["id", "pkg", "version"], { "certified": true, "description": "Published package version from history/releases/*.json", "synonyms": ["release", "shipped_version"] }], ["relation", "research_source", ["id", "title", "publisher", "kind"], { "certified": true, "description": "Legacy projection of res/source from research/steps/*.json", "key": ["id"], "synonyms": ["paper", "citation", "reference_doc"] }], ["relation", "research_assumption", ["id", "statement"], { "certified": true, "description": "Legacy projection of res/assumption", "key": ["id"], "synonyms": ["hypothesis", "research_invariant"] }], ["relation", "research_lead", ["id", "statement"], { "certified": true, "description": "Legacy projection of res/lead", "key": ["id"], "synonyms": ["investigation", "research_thread"] }]];
 
-const WORKER_WRITABLE_RELATIONS: readonly string[] = ["session_task", "session_verification", "session_constraint", "session_decision", "supersedes", "contradicts", "work/task", "work/task_provenance", "work/feature_wiring", "work/blocks", "work/lease", "work/scope_lock", "work/observation", "work/friction_event", "work/merge_item", "work/merge_rejection", "work/board_post", "work/milestone", "work/child_approval_request", "board/channel", "board/presence", "board/message", "board/mention", "board/ack", "board/resolved", "board/claim", "board/supersedes", "board/contradicts"];
+const WORKER_WRITABLE_RELATIONS: readonly string[] = ["session_task", "session_verification", "session_constraint", "session_decision", "supersedes", "contradicts", "work/task", "work/task_provenance", "work/feature_wiring", "work/blocks", "work/lease", "work/scope_lock", "work/observation", "work/friction_event", "work/merge_item", "work/merge_rejection", "work/board_post", "work/milestone", "work/child_approval_request", "board/channel", "board/presence", "board/message", "board/mention", "board/ack", "board/resolved", "board/claim", "board/supersedes", "board/contradicts", "work/expedite_streak"];
 
-const CONDUCTOR_WRITABLE_RELATIONS: readonly string[] = [...(WORKER_WRITABLE_RELATIONS), "work/clock", "work/verification_gate", "work/metric_sample", "work/brief", "work/child_approval_decision", "work/qa_gate", "work/qa_review", "work/user_principle", "work/intent_signal", "work/goal", "work/metric_sample", "work/goal_feedback", "work/qa_artifact", "code/snapshot", "code/file_hash"];
+const CONDUCTOR_WRITABLE_RELATIONS: readonly string[] = [...(WORKER_WRITABLE_RELATIONS), "work/clock", "work/verification_gate", "work/metric_sample", "work/brief", "work/child_approval_decision", "work/qa_gate", "work/qa_review", "work/user_principle", "work/intent_signal", "work/goal", "work/metric_sample", "work/goal_feedback", "work/qa_artifact", "work/task_expedite", "code/snapshot", "code/file_hash"];
 
 const EVALUATOR_WRITABLE_RELATIONS: readonly string[] = ["eval/run", "work/telemetry", "work/friction_event", "work/verification_gate", "work/metric_sample"];
 

@@ -39,7 +39,8 @@
     {
       "from": "./git-env.ts",
       "names": [
-        "cleanGitEnv"
+        "cleanGitEnv",
+        "resolveGitCommonDir"
       ]
     },
     {
@@ -4637,96 +4638,36 @@
         "begin",
         [
           "define",
-          "gitRes",
+          "common",
           [
-            "spawnSync",
-            [
-              "quote",
-              "git"
-            ],
-            [
-              "array/make",
-              [
-                "quote",
-                "rev-parse"
-              ],
-              [
-                "quote",
-                "--git-common-dir"
-              ]
-            ],
-            {
-              "cwd": "dir",
-              "encoding": [
-                "quote",
-                "utf8"
-              ],
-              "env": [
-                "cleanGitEnv"
-              ]
-            }
-          ]
-        ],
-        [
-          "define",
-          "rawOut",
-          [
-            ".call",
-            [
-              "??",
-              [
-                ".",
-                "gitRes",
-                "stdout"
-              ],
-              [
-                "quote",
-                ""
-              ]
-            ],
-            "trim"
-          ]
-        ],
-        [
-          "if",
-          [
-            "and",
-            [
-              "=",
-              [
-                ".",
-                "gitRes",
-                "status"
-              ],
-              0
-            ],
-            [
-              "number/greaterThan",
-              [
-                ".",
-                "rawOut",
-                "length"
-              ],
-              0
-            ]
-          ],
-          [
-            "return",
-            [
-              "canonicalPathSafe",
-              [
-                "resolve",
-                "dir",
-                "rawOut"
-              ]
-            ]
+            "resolveGitCommonDir",
+            "dir"
           ]
         ],
         [
           "return",
           [
-            "quote",
-            ""
+            "cond",
+            [
+              [
+                "!=",
+                "common",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "canonicalPathSafe",
+                "common"
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                ""
+              ]
+            ]
           ]
         ]
       ]

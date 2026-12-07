@@ -11,6 +11,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { dirname, join, resolve } from "node:path";
 import { type AgentRunnerKind, runAgentPromptAsync } from "./agent-runner.ts";
 import { cleanGitEnv, gitEnvForCwd } from "./git-env.ts";
+import { ensureWorktreeDepsInstalled } from "./worktree-lifecycle.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, readResearchLedgerSnapshot, recordResearchLedgerEntry } from "./research-ledger.ts";
@@ -502,10 +503,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
       if (existsSync(join(wtDir, "bun.lock")) && !(existsSync(join(wtDir, "node_modules")))) {
         {
           process.stderr.write("[research] installing workspace dependencies in isolated worktree...\n");
-          const inst = spawnSync("bun", ["install", "--frozen-lockfile", "--offline"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
-          if (inst.status !== 0) {
-            spawnSync("bun", ["install", "--frozen-lockfile"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
-          }
+          ensureWorktreeDepsInstalled(wtDir, { "skipIfNodeModulesExists": true });
         }
       }
       for (const pkg of DIST_PACKAGES) {

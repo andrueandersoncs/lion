@@ -9,7 +9,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { Effect } from "effect";
 import { type BudgetPoolSnapshot, createBudgetPool } from "@lionlang/agent/governance";
-import { AGY_NEON_PRICING_PER_MILLION, createAgyModelAdapter, createFireworksModelAdapter, createSubqModelAdapter } from "@lionlang/agent/models";
+import { AGY_NEON_PRICING_PER_MILLION, createAgyModelAdapter, createFireworksModelAdapter, createSubqModelAdapter, SUBQ_SAVANT_PRICING_PER_MILLION } from "@lionlang/agent/models";
 import { type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, createAgentHost, createMemoryWorkspace, type MetaOptimizeCandidate, type MetaOptimizeTask, type ModelAdapter } from "@lionlang/agent/runtime";
 import type { CompiledWorkflowGraph } from "@lionlang/agent/workflow-compiler";
 import { evaluateAgentCandidates, replayEvaluateAtif } from "./jaz-eval.ts";
@@ -141,7 +141,7 @@ export interface StagedProposalRecord {
   readonly suite: string;
 }
 
-export const SUBQ_DEFAULT_PRICING: AgentModelPricing = { "cachedInput": 0.2, "input": 1, "output": 4 };
+export const SUBQ_DEFAULT_PRICING: AgentModelPricing = SUBQ_SAVANT_PRICING_PER_MILLION;
 
 const FENCE_RE: RegExp = /```(?:json)?\s*([\s\S]*?)```/i;
 

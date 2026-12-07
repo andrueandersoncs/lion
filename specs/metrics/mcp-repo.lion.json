@@ -4387,7 +4387,9 @@
               [
                 "let",
                 "writeLockPath",
-                ["undefined"],
+                [
+                  "undefined"
+                ],
                 "string | undefined"
               ],
               [
@@ -5046,7 +5048,10 @@
       "doc": "Returns true iff a POSIX PID is currently alive (kill(pid, 0) succeeds or returns EPERM).",
       "export": true,
       "params": [
-        ["pid", "number"]
+        [
+          "pid",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "runtimeOnly": true,
@@ -5056,25 +5061,66 @@
           "if",
           [
             "or",
-            ["not", [".call", ["global", "Number"], "isInteger", "pid"]],
-            ["number/lessThanOrEqualTo", "pid", 0]
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isInteger",
+                "pid"
+              ]
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "pid",
+              0
+            ]
           ],
-          ["return", false]
+          [
+            "return",
+            false
+          ]
         ],
         [
           "try",
           [
             "begin",
-            [".call", ["global", "process"], "kill", "pid", 0],
-            ["return", true]
+            [
+              ".call",
+              [
+                "global",
+                "process"
+              ],
+              "kill",
+              "pid",
+              0
+            ],
+            [
+              "return",
+              true
+            ]
           ],
           "err",
           [
             "return",
             [
               "=",
-              ["?.", ["as", "err", "{ readonly code?: string } | undefined"], "code"],
-              ["quote", "EPERM"]
+              [
+                "?.",
+                [
+                  "as",
+                  "err",
+                  "{ readonly code?: string } | undefined"
+                ],
+                "code"
+              ],
+              [
+                "quote",
+                "EPERM"
+              ]
             ]
           ]
         ]
@@ -5086,17 +5132,53 @@
       "export": true,
       "async": true,
       "params": [
-        ["lockPath", "string"],
-        ["staleMs", "number", "SHARED_QUEUE_WRITE_LOCK_STALE_MS"],
-        ["maxWaitMs", "number", "SHARED_QUEUE_WRITE_LOCK_MAX_WAIT_MS"]
+        [
+          "lockPath",
+          "string"
+        ],
+        [
+          "staleMs",
+          "number",
+          "SHARED_QUEUE_WRITE_LOCK_STALE_MS"
+        ],
+        [
+          "maxWaitMs",
+          "number",
+          "SHARED_QUEUE_WRITE_LOCK_MAX_WAIT_MS"
+        ]
       ],
       "returns": "Promise<boolean>",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["mkdirSync", ["dirname", "lockPath"], { "recursive": true }],
-        ["define", "startedWaitMs", [".call", ["global", "Date"], "now"]],
-        ["let", "attempt", 0, "number"],
+        [
+          "mkdirSync",
+          [
+            "dirname",
+            "lockPath"
+          ],
+          {
+            "recursive": true
+          }
+        ],
+        [
+          "define",
+          "startedWaitMs",
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
+        ],
+        [
+          "let",
+          "attempt",
+          0,
+          "number"
+        ],
         [
           "while",
           true,
@@ -5109,16 +5191,45 @@
                 "lockPath",
                 [
                   ".call",
-                  ["global", "JSON"],
+                  [
+                    "global",
+                    "JSON"
+                  ],
                   "stringify",
                   {
-                    "pid": [".", ["global", "process"], "pid"],
-                    "startedAtMs": [".call", ["global", "Date"], "now"]
+                    "pid": [
+                      ".",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "pid"
+                    ],
+                    "startedAtMs": [
+                      ".call",
+                      [
+                        "global",
+                        "Date"
+                      ],
+                      "now"
+                    ]
                   }
                 ],
-                { "encoding": ["quote", "utf8"], "flag": ["quote", "wx"] }
+                {
+                  "encoding": [
+                    "quote",
+                    "utf8"
+                  ],
+                  "flag": [
+                    "quote",
+                    "wx"
+                  ]
+                }
               ],
-              ["return", true]
+              [
+                "return",
+                true
+              ]
             ],
             "err",
             [
@@ -5126,16 +5237,52 @@
               [
                 "define",
                 "errCode",
-                ["?.", ["as", "err", "{ readonly code?: string } | undefined"], "code"]
+                [
+                  "?.",
+                  [
+                    "as",
+                    "err",
+                    "{ readonly code?: string } | undefined"
+                  ],
+                  "code"
+                ]
               ],
               [
                 "if",
-                ["not", ["=", "errCode", ["quote", "EEXIST"]]],
-                ["return", false]
+                [
+                  "not",
+                  [
+                    "=",
+                    "errCode",
+                    [
+                      "quote",
+                      "EEXIST"
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  false
+                ]
               ],
-              ["let", "ownerPid", -1, "number"],
-              ["let", "ownerStartedAtMs", 0, "number"],
-              ["let", "lockExists", true, "boolean"],
+              [
+                "let",
+                "ownerPid",
+                -1,
+                "number"
+              ],
+              [
+                "let",
+                "ownerStartedAtMs",
+                0,
+                "number"
+              ],
+              [
+                "let",
+                "lockExists",
+                true,
+                "boolean"
+              ],
               [
                 "try",
                 [
@@ -5145,52 +5292,240 @@
                     "parsed",
                     [
                       "as",
-                      [".call", ["global", "JSON"], "parse", ["readFileSync", "lockPath", ["quote", "utf8"]]],
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "JSON"
+                        ],
+                        "parse",
+                        [
+                          "readFileSync",
+                          "lockPath",
+                          [
+                            "quote",
+                            "utf8"
+                          ]
+                        ]
+                      ],
                       "{ readonly pid?: unknown; readonly startedAtMs?: unknown }"
                     ]
                   ],
-                  ["define", "rawPid", ["ts/call", ["global", "Number"], [".", "parsed", "pid"]]],
-                  ["define", "rawStart", ["ts/call", ["global", "Number"], [".", "parsed", "startedAtMs"]]],
-                  ["if", [".call", ["global", "Number"], "isInteger", "rawPid"], ["set!", "ownerPid", "rawPid"]],
-                  ["if", [".call", ["global", "Number"], "isFinite", "rawStart"], ["set!", "ownerStartedAtMs", "rawStart"]]
+                  [
+                    "define",
+                    "rawPid",
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "Number"
+                      ],
+                      [
+                        ".",
+                        "parsed",
+                        "pid"
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "rawStart",
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "Number"
+                      ],
+                      [
+                        ".",
+                        "parsed",
+                        "startedAtMs"
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Number"
+                      ],
+                      "isInteger",
+                      "rawPid"
+                    ],
+                    [
+                      "set!",
+                      "ownerPid",
+                      "rawPid"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Number"
+                      ],
+                      "isFinite",
+                      "rawStart"
+                    ],
+                    [
+                      "set!",
+                      "ownerStartedAtMs",
+                      "rawStart"
+                    ]
+                  ]
                 ],
                 "readErr",
                 [
                   "if",
-                  ["=", ["?.", ["as", "readErr", "{ readonly code?: string } | undefined"], "code"], ["quote", "ENOENT"]],
-                  ["set!", "lockExists", false]
+                  [
+                    "=",
+                    [
+                      "?.",
+                      [
+                        "as",
+                        "readErr",
+                        "{ readonly code?: string } | undefined"
+                      ],
+                      "code"
+                    ],
+                    [
+                      "quote",
+                      "ENOENT"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "lockExists",
+                    false
+                  ]
                 ]
               ],
-              ["define", "nowMs", [".call", ["global", "Date"], "now"]],
+              [
+                "define",
+                "nowMs",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Date"
+                  ],
+                  "now"
+                ]
+              ],
               [
                 "define",
                 "ageMs",
-                ["if", ["number/greaterThan", "ownerStartedAtMs", 0], ["number/max", 0, ["number/subtract", "nowMs", "ownerStartedAtMs"]], "staleMs"]
+                [
+                  "if",
+                  [
+                    "number/greaterThan",
+                    "ownerStartedAtMs",
+                    0
+                  ],
+                  [
+                    "number/max",
+                    0,
+                    [
+                      "number/subtract",
+                      "nowMs",
+                      "ownerStartedAtMs"
+                    ]
+                  ],
+                  "staleMs"
+                ]
               ],
-              ["define", "waitedMs", ["number/max", 0, ["number/subtract", "nowMs", "startedWaitMs"]]],
+              [
+                "define",
+                "waitedMs",
+                [
+                  "number/max",
+                  0,
+                  [
+                    "number/subtract",
+                    "nowMs",
+                    "startedWaitMs"
+                  ]
+                ]
+              ],
               [
                 "define",
                 "action",
-                ["decideWriteLockAction", "lockExists", ["isProcessAlive", "ownerPid"], "ageMs", "staleMs", "waitedMs", "maxWaitMs"]
-              ],
-              [
-                "if",
-                ["=", "action", ["quote", "timeout_proceed"]],
-                ["return", false]
-              ],
-              [
-                "if",
-                ["=", "action", ["quote", "reclaim_stale"]],
                 [
-                  "block",
-                  ["try", ["unlinkSync", "lockPath"], "uErr", ["undefined"]],
-                  ["assign", "attempt", "+=", 1],
-                  ["continue"]
+                  "decideWriteLockAction",
+                  "lockExists",
+                  [
+                    "isProcessAlive",
+                    "ownerPid"
+                  ],
+                  "ageMs",
+                  "staleMs",
+                  "waitedMs",
+                  "maxWaitMs"
                 ]
               ],
               [
                 "if",
-                ["=", "action", ["quote", "wait"]],
+                [
+                  "=",
+                  "action",
+                  [
+                    "quote",
+                    "timeout_proceed"
+                  ]
+                ],
+                [
+                  "return",
+                  false
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "action",
+                  [
+                    "quote",
+                    "reclaim_stale"
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "try",
+                    [
+                      "unlinkSync",
+                      "lockPath"
+                    ],
+                    "uErr",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "assign",
+                    "attempt",
+                    "+=",
+                    1
+                  ],
+                  [
+                    "continue"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "action",
+                  [
+                    "quote",
+                    "wait"
+                  ]
+                ],
                 [
                   "ts/await",
                   [
@@ -5198,26 +5533,56 @@
                     "Promise",
                     [
                       "lambda",
-                      [["r", ""]],
+                      [
+                        [
+                          "r",
+                          ""
+                        ]
+                      ],
                       [
                         "ts/call",
-                        ["global", "setTimeout"],
+                        [
+                          "global",
+                          "setTimeout"
+                        ],
                         "r",
                         [
                           "computeWriteLockWaitMs",
                           "attempt",
-                          ["number/floor", ["number/multiply", [".call", ["global", "Math"], "random"], 50]]
+                          [
+                            "number/floor",
+                            [
+                              "number/multiply",
+                              [
+                                ".call",
+                                [
+                                  "global",
+                                  "Math"
+                                ],
+                                "random"
+                              ],
+                              50
+                            ]
+                          ]
                         ]
                       ]
                     ]
                   ]
                 ]
               ],
-              ["assign", "attempt", "+=", 1]
+              [
+                "assign",
+                "attempt",
+                "+=",
+                1
+              ]
             ]
           ]
         ],
-        ["return", false]
+        [
+          "return",
+          false
+        ]
       ]
     },
     {
@@ -5225,7 +5590,10 @@
       "doc": "Releases a PID-stamped JSON advisory lock file iff the current process still owns it.",
       "export": true,
       "params": [
-        ["lockPath", "string"]
+        [
+          "lockPath",
+          "string"
+        ]
       ],
       "returns": "void",
       "runtimeOnly": true,
@@ -5238,18 +5606,53 @@
             "parsed",
             [
               "as",
-              [".call", ["global", "JSON"], "parse", ["readFileSync", "lockPath", ["quote", "utf8"]]],
+              [
+                ".call",
+                [
+                  "global",
+                  "JSON"
+                ],
+                "parse",
+                [
+                  "readFileSync",
+                  "lockPath",
+                  [
+                    "quote",
+                    "utf8"
+                  ]
+                ]
+              ],
               "{ readonly pid?: unknown }"
             ]
           ],
           [
             "if",
-            ["=", [".", "parsed", "pid"], [".", ["global", "process"], "pid"]],
-            ["unlinkSync", "lockPath"]
+            [
+              "=",
+              [
+                ".",
+                "parsed",
+                "pid"
+              ],
+              [
+                ".",
+                [
+                  "global",
+                  "process"
+                ],
+                "pid"
+              ]
+            ],
+            [
+              "unlinkSync",
+              "lockPath"
+            ]
           ]
         ],
         "err",
-        ["undefined"]
+        [
+          "undefined"
+        ]
       ]
     }
   ],
@@ -5308,29 +5711,22 @@
       ]
     },
     {
-      "from": "../../cli/src/mcp.ts",
+      "from": "@lionlang/cli/runtime",
       "names": [
-        "handleMcpRequest",
-        "LionRuntimeSession"
+        "LionRuntimeSession",
+        "OSSIE_EXPORT_FILES",
+        "exportOssieBundle",
+        "handleMcpRequest"
       ],
       "typeNames": [
         "JsonRpcRequest",
         "JsonRpcResponse",
-        "LionMcpOptions"
-      ]
-    },
-    {
-      "from": "../../cli/src/ossie.ts",
-      "names": [
-        "exportOssieBundle",
-        "OSSIE_EXPORT_FILES"
-      ],
-      "typeNames": [
+        "LionMcpOptions",
         "OssieBundle"
       ]
     },
     {
-      "from": "../../cli/src/storage.ts",
+      "from": "@lionlang/cli/storage",
       "names": [
         "SqliteObjectStore"
       ]
@@ -6517,6 +6913,10 @@
         [
           "quote",
           "board/contradicts"
+        ],
+        [
+          "quote",
+          "work/expedite_streak"
         ]
       ]
     },
@@ -6582,6 +6982,10 @@
         [
           "quote",
           "work/qa_artifact"
+        ],
+        [
+          "quote",
+          "work/task_expedite"
         ],
         [
           "quote",

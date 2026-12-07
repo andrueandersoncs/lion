@@ -62,6 +62,21 @@ export interface Reader {
   readonly rows?: (position: number) => Rows | undefined;
 }
 
+export interface QueryObserver {
+  readonly beginBody?: (body: readonly Literal[]) => void;
+  readonly onStep: (
+    at: number,
+    end: number,
+    literals: readonly Literal[],
+    rowsIn: number,
+    bindsIn: readonly string[],
+    rowsOut: number,
+    bindsOut: readonly string[],
+    ms: number
+  ) => void;
+  readonly reset?: () => void;
+}
+
 export interface Match {
   readonly rule: CompiledRule;
   /**
@@ -1415,7 +1430,7 @@ const ieJoinBlock = (model: Model, body: readonly Literal[], at: number, reader:
   return { block, leftRows, rightRows };
 };
 
-const runIeJoinBlock = (model: Model, body: readonly Literal[], ie: { readonly block: IeJoinBlock; readonly leftRows: TupleSet; readonly rightRows: TupleSet }, answers: readonly Vars[], reader: Reader | undefined, sink: Sink, optimistic: boolean): LogicEffect<void> | undefined => {
+const collectIeJoinBatches = (ie: { readonly block: IeJoinBlock; readonly leftRows: TupleSet; readonly rightRows: TupleSet }, answers: readonly Vars[]): (readonly Vars[])[] | undefined => {
   const batches = [] as (readonly Vars[])[];
   for (const vars of answers) {
     const matched = ieJoinMatchesForStart(ie.block, ie.leftRows, ie.rightRows, vars);
@@ -1424,8 +1439,11 @@ const runIeJoinBlock = (model: Model, body: readonly Literal[], ie: { readonly b
     }
     batches.push(matched);
   }
-  const afterBlock = (out: readonly Vars[]) => flow(model, body, ie.block.end, out, reader, sink, optimistic);
-  return Effect.gen(function* () {
+  return batches;
+};
+
+const emitIeJoinBatches = (batches: readonly (readonly Vars[])[], afterBlock: Sink): LogicEffect<void> =>
+  Effect.gen(function* () {
   let out: Vars[] = [];
   for (const group of batches) {
     for (const matched of group) {
@@ -1440,16 +1458,102 @@ const runIeJoinBlock = (model: Model, body: readonly Literal[], ie: { readonly b
   }
   return yield* afterBlock(out);
 });
+
+const runIeJoinBlock = (model: Model, body: readonly Literal[], ie: { readonly block: IeJoinBlock; readonly leftRows: TupleSet; readonly rightRows: TupleSet }, answers: readonly Vars[], reader: Reader | undefined, sink: Sink, optimistic: boolean): LogicEffect<void> | undefined => {
+  const batches = collectIeJoinBatches(ie, answers);
+  if (batches === undefined) {
+    return undefined;
+  }
+  const afterBlock = (out: readonly Vars[]) => flow(model, body, ie.block.end, out, reader, sink, optimistic);
+  return emitIeJoinBatches(batches, afterBlock);
+};
+
+const sampleVarNames = (vars: Vars | undefined): readonly string[] =>
+  vars === undefined ? [] : ([...(vars.keys())]).sort();
+
+const runObservedStep = (model: Model, body: readonly Literal[], at: number, end: number, literals: readonly Literal[], answers: readonly Vars[], reader: Reader | undefined, sink: Sink, optimistic: boolean, observer: QueryObserver, exec: (nextOn: Sink) => LogicEffect<void>): LogicEffect<void> =>
+  Effect.suspend((() => {
+  const t0 = performance.now();
+  let downstreamMs = 0;
+  let rowsOut = 0;
+  let sampleOut = undefined as Vars | undefined;
+  const nextOn: Sink = (out: readonly Vars[]) => {
+  rowsOut += out.length;
+  if ((sampleOut === undefined) && (out.length > 0)) {
+    sampleOut = out[0];
+  }
+  const d0 = performance.now();
+  return Effect.ensuring(flow(model, body, end, out, reader, sink, optimistic, observer), Effect.sync((() => {
+  downstreamMs += (performance.now() - d0);
+})));
+};
+  return Effect.ensuring(exec(nextOn), Effect.sync((() => {
+  const selfMs = Math.max(0, ((performance.now() - t0) - downstreamMs));
+  return observer.onStep(at, end, literals, answers.length, sampleVarNames(answers[0]), rowsOut, sampleVarNames(sampleOut), selfMs);
+})));
+}));
+
+const emitJoinBlockBatches = (atoms: readonly JoinAtom[], answers: readonly Vars[], afterBlock: Sink): LogicEffect<void> =>
+  Effect.gen(function* () {
+  let out: Vars[] = [];
+  for (const vars of answers) {
+    for (const matched of orderedJoinMatches(atoms, vars)) {
+      out.push(matched);
+      if (out.length >= BATCH) {
+        {
+          yield* afterBlock(out);
+          out = [];
+        }
+      }
+    }
+  }
+  return yield* afterBlock(out);
+});
+
+const flowObservedAtom = (model: Model, body: readonly Literal[], at: number, literal: Atom, answers: readonly Vars[], reader: Reader | undefined, sink: Sink, optimistic: boolean, observer: QueryObserver): LogicEffect<void> => {
+  const rows = (reader?.rows)?.(at) ?? negatedRows(model, literal.relation.name);
+  const meeting = reader?.meet;
+  const meet: Meet | undefined = meeting === undefined ? undefined : ((tuple, vars, fresh) => meeting(at, tuple, vars, fresh));
+  const pending = rows === undefined ? toRead(model, literal.relation) : undefined;
+  const match = Effect.suspend((() => {
+  const block = joinBlock(model, body, at, reader, optimistic);
+  if (block !== undefined) {
+    return runObservedStep(model, body, at, block.end, block.atoms.map(((a) => a.atom)), answers, reader, sink, optimistic, observer, ((nextOn) => emitJoinBlockBatches(block.atoms, answers, nextOn)));
+  }
+  const ie = ieJoinBlock(model, body, at, reader, optimistic);
+  if (ie !== undefined) {
+    const batches = collectIeJoinBatches(ie, answers);
+    if (batches !== undefined) {
+      return runObservedStep(model, body, at, ie.block.end, body.slice(at, ie.block.end), answers, reader, sink, optimistic, observer, ((nextOn) => emitIeJoinBatches(batches, nextOn)));
+    }
+  }
+  return runObservedStep(model, body, at, (at + 1), [literal], answers, reader, sink, optimistic, observer, ((nextOn) => matchRows(model, literal, answers, (rows ?? seen(model, literal.relation.name, optimistic)), nextOn, meet, latersOf(model, body, at, reader, optimistic), body, at)));
+}));
+  return pending === undefined ? match : Effect.andThen(pending, match);
+};
+
+const flowObserved = (model: Model, body: readonly Literal[], at: number, literal: Literal, answers: readonly Vars[], reader: Reader | undefined, sink: Sink, optimistic: boolean, observer: QueryObserver): LogicEffect<void> => {
+  if (isForm(literal, "was")) {
+    const prev = (model.before ?? model.base?.before) ?? model;
+    return runObservedStep(model, body, at, (at + 1), [literal], answers, reader, sink, optimistic, observer, ((nextOn) => flow(prev, [(literal.parts[0] as Literal)], 0, answers, undefined, nextOn, optimistic)));
+  }
+  if (!((literal instanceof Atom))) {
+    return runObservedStep(model, body, at, (at + 1), [literal], answers, reader, sink, optimistic, observer, ((nextOn) => Effect.flatMap(testEach(model, literal, answers, optimistic), nextOn)));
+  }
+  return flowObservedAtom(model, body, at, literal, answers, reader, sink, optimistic, observer);
 };
 
 /** Gives a sink the answers of a body from the goal at `at` on, for some answers of the goals before it, in the order they are found. `reader` says what a relation goal reads instead of the relation's own rows, by the goal's position in the body. */
-const flow = (model: Model, body: readonly Literal[], at: number, answers: readonly Vars[], reader: Reader | undefined, sink: Sink, optimistic = false): LogicEffect<void> => {
+const flow = (model: Model, body: readonly Literal[], at: number, answers: readonly Vars[], reader: Reader | undefined, sink: Sink, optimistic = false, observer?: QueryObserver): LogicEffect<void> => {
   if (answers.length === 0) {
     return Effect.void;
   }
   const literal = body[at];
   if (literal === undefined) {
     return sink(answers);
+  }
+  if (observer !== undefined) {
+    return flowObserved(model, body, at, literal, answers, reader, sink, optimistic, observer);
   }
   const on = (out: readonly Vars[]) => flow(model, body, (at + 1), out, reader, sink, optimistic);
   if (isForm(literal, "was")) {
@@ -1496,8 +1600,12 @@ const flow = (model: Model, body: readonly Literal[], at: number, answers: reado
 };
 
 /** Gives a sink the answers of a body, a batch at a time, starting from an answer that may have bound some variables. */
-export const each = (model: Model, body: readonly Literal[], sink: Sink, start: Vars = NO_VARS, reader?: Reader, optimistic = false) =>
-  flow(model, body, 0, [start], reader, sink, optimistic);
+export const each = (model: Model, body: readonly Literal[], sink: Sink, start: Vars = NO_VARS, reader?: Reader, optimistic = false, observer?: QueryObserver) => {
+  if ((observer !== undefined) && (observer.beginBody !== undefined)) {
+    observer.beginBody(body);
+  }
+  return flow(model, body, 0, [start], reader, sink, optimistic, observer);
+};
 
 /** A sink that keeps every answer it gets in `into`. */
 export const keeping = (into: Vars[]): Sink =>

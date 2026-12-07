@@ -129,6 +129,7 @@
     {
       "from": "./ops-alignment.ts",
       "names": [
+        "reconcileFalsePositivePendingQa",
         "settleMergedItemWithSelectiveQa"
       ]
     },
@@ -206,8 +207,7 @@
       ]
     },
     {
-      "from": "../../cli/src/agent-coord-sqlite.ts",
-      "fromSpec": "specs/cli/agent-coord-sqlite.lion.json",
+      "from": "@lionlang/cli/runtime",
       "names": [
         "appendCoordAgentEvent"
       ]
@@ -4048,7 +4048,12 @@
                                       "mergedItem",
                                       "id"
                                     ],
-                                    "maxAttempts": "maxAttempts"
+                                    "maxAttempts": "maxAttempts",
+                                    "touchedPaths": [
+                                      ".",
+                                      "mergedItem",
+                                      "touchedPaths"
+                                    ]
                                   }
                                 ]
                               ]
@@ -5164,6 +5169,81 @@
                 ["undefined"]
               ]
             ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "not",
+              "dryRun"
+            ],
+            "useDb"
+          ],
+          [
+            "try",
+            [
+              "block",
+              [
+                "define",
+                "qaProbeH",
+                [
+                  "ts/await",
+                  [
+                    "openSharedQueueSession",
+                    "repoRoot",
+                    [".", "options", "storePath"],
+                    { "readOnly": true }
+                  ]
+                ]
+              ],
+              ["let", "hasPendingQa", false, "boolean"],
+              [
+                "try",
+                [
+                  "block",
+                  [
+                    "define",
+                    "qaRows",
+                    [
+                      "ts/await",
+                      [
+                        "queryRows",
+                        [".", "qaProbeH", "session"],
+                        ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["quote", "?id"], ["quote", "?_t"], ["quote", "?_m"], ["array/make", ["quote", "quote"], ["quote", "awaiting_qa"]], ["quote", "?_ts"]]]
+                      ]
+                    ]
+                  ],
+                  ["set!", "hasPendingQa", ["number/greaterThan", [".", "qaRows", "length"], 0]],
+                  [".call", "qaProbeH", "close"]
+                ],
+                "qaProbeErr",
+                [
+                  "block",
+                  [".call", "qaProbeH", "close"]
+                ]
+              ],
+              [
+                "if",
+                "hasPendingQa",
+                [
+                  "ts/await",
+                  [
+                    "withSharedQueueRetry",
+                    "repoRoot",
+                    [".", "options", "storePath"],
+                    [
+                      "ts/async-lambda",
+                      [["h", "SharedQueueSessionHandle"]],
+                      ["ts/await", ["reconcileFalsePositivePendingQa", [".", "h", "session"], "repoRoot"]]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "qaRecErr",
+            ["undefined"]
           ]
         ],
         [

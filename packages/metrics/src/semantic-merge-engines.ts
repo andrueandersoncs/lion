@@ -6,6 +6,8 @@
  * - [prove] latticeJoinNumber is commutative, idempotent, and monotone for ceilings (min) and floors (max) (proved: true, proof/valid?: true)
  */
 
+import { classifyThreeWayMergeConflict } from "./tooling-spine-kernel.ts";
+
 export interface LionFactDocMergeSpec {
   readonly keyOf: (atom: unknown) => string | undefined;
   readonly label: string;
@@ -18,6 +20,7 @@ export interface LionProgramMergeOptions {
   readonly factKeyOf?: ((atom: unknown) => string | undefined) | undefined;
   readonly label?: string | undefined;
   readonly latticeRatchets?: boolean | undefined;
+  readonly onConflict?: ((base: unknown, ours: unknown, theirs: unknown) => unknown | undefined) | undefined;
   readonly preferOursOnConflict?: boolean | undefined;
   readonly singletonFactRelations?: ReadonlySet<string> | undefined;
 }
@@ -131,13 +134,14 @@ const parseLionFactDoc = (text: string, spec: LionFactDocMergeSpec): ParsedLionF
 const resolveThreeWayItem = <T>(baseSerialized: string | undefined, ours: T | undefined, theirs: T | undefined, preferOursOnConflict: boolean): { readonly item?: T | undefined; readonly ok: boolean } => {
   const oursSerialized = ours === undefined ? undefined : JSON.stringify(ours);
   const theirsSerialized = theirs === undefined ? undefined : JSON.stringify(theirs);
-  if ((oursSerialized === theirsSerialized) || (theirsSerialized === baseSerialized)) {
+  const action = classifyThreeWayMergeConflict((oursSerialized === theirsSerialized), (theirsSerialized === baseSerialized), (oursSerialized === baseSerialized), preferOursOnConflict);
+  if (action === 0) {
     return { "item": ours, "ok": true };
   }
-  if (oursSerialized === baseSerialized) {
+  if (action === 1) {
     return { "item": theirs, "ok": true };
   }
-  if (preferOursOnConflict) {
+  if (action === 2) {
     return { "item": (ours ?? theirs), "ok": true };
   }
   return { "ok": false };
@@ -702,7 +706,8 @@ export const mergeLionProgramJson = (baseText: string | undefined, oursText: str
   const oursFacts = flattenProgramFacts(ours, keyIndices, options);
   const theirsFacts = flattenProgramFacts(theirs, keyIndices, options);
   const useLattice = (options !== undefined) && (options.latticeRatchets === true);
-  const factRes = mergeOrderedKeyedEntries(baseFacts.entries, oursFacts.entries, theirsFacts.entries, preferOurs, (useLattice ? mergeLatticeRatchet : undefined));
+  const conflictHook = options === undefined ? undefined : (options.onConflict !== undefined ? options.onConflict : (useLattice ? mergeLatticeRatchet : undefined));
+  const factRes = mergeOrderedKeyedEntries(baseFacts.entries, oursFacts.entries, theirsFacts.entries, preferOurs, conflictHook);
   conflicts.push(...(factRes.conflicts));
   const baseTrailing = (base !== undefined) && base.trailing.present ? JSON.stringify(base.trailing.value) : undefined;
   const oursTrailing = ours.trailing.present ? ours.trailing.value : undefined;

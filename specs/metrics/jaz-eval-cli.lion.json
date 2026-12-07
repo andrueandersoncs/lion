@@ -39,7 +39,8 @@
         "AGY_NEON_PRICING_PER_MILLION",
         "createAgyModelAdapter",
         "createFireworksModelAdapter",
-        "createSubqModelAdapter"
+        "createSubqModelAdapter",
+        "SUBQ_SAVANT_PRICING_PER_MILLION"
       ]
     },
     {
@@ -108,11 +109,7 @@
       "name": "SUBQ_DEFAULT_PRICING",
       "export": true,
       "type": "AgentModelPricing",
-      "value": {
-        "cachedInput": 0.2,
-        "input": 1,
-        "output": 4
-      }
+      "value": "SUBQ_SAVANT_PRICING_PER_MILLION"
     },
     {
       "name": "FENCE_RE",

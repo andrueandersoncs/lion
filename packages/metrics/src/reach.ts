@@ -6,11 +6,11 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Reached, ReachMap } from "./affected.ts";
 import { plainName } from "./functions.ts";
-import { gitEnvForCwd } from "./git-env.ts";
+import { gitEnvForCwd, resolveGitCommonDir, writeFileAtomic } from "./git-env.ts";
 import { mergeOrderForMaps, shouldPreserveReachEntry, shouldPruneOnRefresh } from "./reach-map-merge-kernel.ts";
 import { findUntracedTests as findUntracedTestsImpl, knownFilesForMap as knownFilesForMapImpl, type MapFileStat, parseOnlyTargets as parseOnlyTargetsImpl, partitionPickedForAutoTrace as partitionPickedForAutoTraceImpl, selectNewestMapPath as selectNewestMapPathImpl, sortReachedEntries, unionReachMaps as unionReachMapsImpl } from "./reach-map-ops.ts";
 import { type PackageCheckpoint, type PackageTestSpec, partitionPackageTasks as partitionPackageTasksImpl, reachedOfWithHelpers, repositoryPath as repositoryPathImpl, selectPackagesToTrace as selectPackagesToTraceImpl, sourceOf as sourceOfImpl, testScript as testScriptImpl, touchesRepositoryWithCanonical, type Traced } from "./reach-targeting.ts";
@@ -18,6 +18,7 @@ import { REPOSITORY } from "./sources.ts";
 import { loadScaledTimeout as loadScaledTimeoutImpl, scaledTestTimeout as scaledTestTimeoutImpl, scaleTestTimeout as scaleTestTimeoutImpl, traceTimeoutScale as traceTimeoutScaleImpl } from "./timeout.ts";
 import { extractVitestJsonFailures, formatCommandFailureTail, formatVitestFailureReport } from "./vitest-failures.ts";
 
+export { writeFileAtomic } from "./git-env.ts";
 export type { CommandInvocation, PackageCheckpoint, PackageTestSpec, Traced } from "./reach-targeting.ts";
 export type { MapFileStat } from "./reach-map-ops.ts";
 export { findReachIsolationViolations, findTestStragglers, findUnmappedDiskTests } from "./reach-health.ts";
@@ -79,8 +80,6 @@ export const selectNewestMapPath = selectNewestMapPathImpl;
 
 export const knownFilesForMap = knownFilesForMapImpl;
 
-let atomicWriteSeq = 0;
-
 const LOCK_SLEEP = new Int32Array(new SharedArrayBuffer(4));
 
 export const loadScaledTimeout = loadScaledTimeoutImpl;
@@ -93,11 +92,8 @@ export const selectPackagesToTrace = selectPackagesToTraceImpl;
 
 const TEST_FILE = /\.test\.tsx?$/;
 
-export const gitCommonDir = (root: string = REPOSITORY): string | undefined => {
-  const res = spawnSync("git", ["rev-parse", "--git-common-dir"], { "cwd": root, "encoding": "utf8", "env": gitEnvForCwd(root) });
-  const commonDir = res.status === 0 ? res.stdout.trim() : "";
-  return commonDir.length > 0 ? resolve(root, commonDir) : undefined;
-};
+export const gitCommonDir = (root: string = REPOSITORY): string | undefined =>
+  resolveGitCommonDir(root);
 
 export const sharedReachMapPath = (root: string = REPOSITORY): string | undefined => {
   const common = gitCommonDir(root);
@@ -224,13 +220,6 @@ const timeCommand = (root: string, folder: string, command: string, log: (line: 
 
 const isCommandTest = (test: string): boolean =>
   test.includes(": ");
-
-export const writeFileAtomic = (targetPath: string, content: string): void => {
-  atomicWriteSeq += 1;
-  const tmpPath = `${targetPath}.${process.pid}.${Date.now()}.${atomicWriteSeq}.tmp`;
-  writeFileSync(tmpPath, content);
-  renameSync(tmpPath, targetPath);
-};
 
 const readReachMapFile = (path: string | undefined): ReachMap | undefined => {
   if ((path === undefined) || !(existsSync(path))) {

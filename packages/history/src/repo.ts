@@ -13,7 +13,7 @@ import { overEffect } from "@lionlang/core/modules/lib/shared";
 import { Effect, Schema } from "effect";
 import { collectExportsWithStarReExports, resolveLocalTsClosure as resolveLocalTsClosureImpl } from "./ts-closure.ts";
 import { type BindingName, canHaveModifiers, createSourceFile, type ExportDeclaration, getModifiers, isBindingElement, isClassDeclaration, isEnumDeclaration, isExportDeclaration, isFunctionDeclaration, isIdentifier, isInterfaceDeclaration, isNamedExports, isNamespaceExport, isTypeAliasDeclaration, isVariableStatement, ScriptTarget, type Statement, SyntaxKind } from "typescript";
-import { walkLionAst } from "@lionlang/core/evaluation/ast-walk";
+import { extractStaticProbeCalls, probeGlobBaseDir } from "../../metrics/src/probe-ast.ts";
 
 export interface Command {
   /** The program and its arguments, as they are passed: no shell reads them. */
@@ -181,49 +181,11 @@ export const readRepoFileSafe = (repository: string, relPath: string, options: R
 };
 
 export const globBaseDir = (pattern: string): string => {
-  const cleaned = pattern.replace(LEADING_DOT_SLASH, "");
-  if (!(HAS_GLOB.test(cleaned))) {
-    {
-      return cleaned.length === 0 ? "." : cleaned;
-    }
-  }
-  const base: string[] = [] as string[];
-  for (const part of cleaned.split("/")) {
-    {
-      if (HAS_GLOB.test(part)) {
-        {
-          break;
-        }
-      }
-      base.push(part);
-    }
-  }
-  return base.length === 0 ? "." : base.join("/");
+  return probeGlobBaseDir(pattern);
 };
 
-const staticPathArg = (term: unknown, bound: ReadonlySet<string>): string | undefined => {
-  if (((Array.isArray(term) && (term.length === 2)) && (term[0] === "quote")) && ((typeof term[1]) === "string")) {
-    {
-      return term[1];
-    }
-  }
-  if ((((typeof term) === "string") && !(bound.has(term))) && !(term.startsWith("?"))) {
-    {
-      return term;
-    }
-  }
-  return undefined;
-};
-
-export const extractStaticRepoCalls = (program: unknown): readonly StaticRepoCall[] => {
-  const calls: StaticRepoCall[] = [] as StaticRepoCall[];
-  walkLionAst(program, ((term, ctx) => {
-  if (Array.isArray(term) && ((typeof term[0]) === "string") && REPO_PATH_OP_SET.has(term[0]) && !(ctx.bound.has(term[0]))) {
-    calls.push({ "arg": staticPathArg(term[1], ctx.bound), "op": (term[0] as RepoPathOp) });
-  }
-}));
-  return calls;
-};
+export const extractStaticRepoCalls = (program: unknown): readonly StaticRepoCall[] =>
+  extractStaticProbeCalls(program, REPO_PATH_OP_SET) as readonly StaticRepoCall[];
 
 export const normalizeProbeSource = (text: string): string =>
   (((text.trim()).replace(WHITESPACE_RUN_RE, " ")).replace(SPACE_BEFORE_PUNCT_RE, "$1")).replace(SPACE_AFTER_PUNCT_RE, "$1");

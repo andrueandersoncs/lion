@@ -31,6 +31,12 @@
       ]
     },
     {
+      "from": "./src/sources.ts",
+      "names": [
+        "REPOSITORY"
+      ]
+    },
+    {
       "from": "./src/work-queue.ts",
       "names": [
         "DEFAULT_LEASE_TTL_MS"
@@ -845,7 +851,8 @@
                           "label": [
                             "quote",
                             "worker"
-                          ]
+                          ],
+                          "repoRoot": "REPOSITORY"
                         }
                       ]
                     ]

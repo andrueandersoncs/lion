@@ -3,50 +3,31 @@
   [
     "relation",
     "locked_policy_relation_arity",
-    [
-      "name",
-      "arity"
-    ],
+    ["name", "arity"],
     {
       "certified": true,
       "description": "Locked WAL-persisted arity of an existing relation in policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, packages/metrics/src/message-rules.json, or inline SESSION_MEMORY_PROGRAM / LEGACY_SUMMARY_SCHEMA in packages/metrics/src/mcp-repo.ts; never mutate in place (declare a new versioned relation name instead)",
-      "key": [
-        "name"
-      ]
+      "key": ["name"]
     }
   ],
   [
     "relation",
     "live_policy_relation_arity",
-    [
-      "name",
-      "arity",
-      "file"
-    ],
+    ["name", "arity", "file"],
     {
       "certified": true,
       "description": "Live relation arity declared in policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, packages/metrics/src/message-rules.json, or inline SESSION_MEMORY_PROGRAM / LEGACY_SUMMARY_SCHEMA in packages/metrics/src/mcp-repo.ts",
-      "key": [
-        "name",
-        "arity",
-        "file"
-      ]
+      "key": ["name", "arity", "file"]
     }
   ],
   [
     "relation",
     "wal_relation_arity_violation",
-    [
-      "subject",
-      "detail"
-    ],
+    ["subject", "detail"],
     {
       "certified": true,
       "description": "Internal rule/fact/invariant arity mismatch in WAL-persisted policy/ontology JSON files or missing runtime WAL arity-evolution guard in packages/metrics/src/mcp-repo.ts",
-      "key": [
-        "subject",
-        "detail"
-      ]
+      "key": ["subject", "detail"]
     }
   ],
   [
@@ -66,2535 +47,524 @@
       "wal-relation-arity-guard",
       "fix WAL relation arity mismatch or restore mcp-repo WAL schema-evolution guard in {subject} ({detail})"
     ],
+    ["locked_policy_relation_arity", ["quote", "active_decision"], 3],
+    ["locked_policy_relation_arity", ["quote", "allow_post_vitest_chain"], 1],
     [
       "locked_policy_relation_arity",
-      [
-        "quote",
-        "active_decision"
-      ],
+      ["quote", "allowed_shared_tooling_export"],
+      1
+    ],
+    ["locked_policy_relation_arity", ["quote", "arity_entry"], 1],
+    ["locked_policy_relation_arity", ["quote", "auto_recoverable_mutations"], 1],
+    ["locked_policy_relation_arity", ["quote", "board/ack"], 4],
+    ["locked_policy_relation_arity", ["quote", "board/active_claim"], 5],
+    ["locked_policy_relation_arity", ["quote", "board/channel"], 5],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "board/channel_message_count"],
+      2
+    ],
+    ["locked_policy_relation_arity", ["quote", "board/claim"], 7],
+    ["locked_policy_relation_arity", ["quote", "board/contradicts"], 4],
+    ["locked_policy_relation_arity", ["quote", "board/inbox"], 7],
+    ["locked_policy_relation_arity", ["quote", "board/mention"], 2],
+    ["locked_policy_relation_arity", ["quote", "board/message"], 9],
+    ["locked_policy_relation_arity", ["quote", "board/open_item"], 6],
+    ["locked_policy_relation_arity", ["quote", "board/presence"], 6],
+    ["locked_policy_relation_arity", ["quote", "board/proof"], 8],
+    ["locked_policy_relation_arity", ["quote", "board/reply_edge"], 2],
+    ["locked_policy_relation_arity", ["quote", "board/resolved"], 4],
+    ["locked_policy_relation_arity", ["quote", "board/supersedes"], 3],
+    ["locked_policy_relation_arity", ["quote", "board/task_blocker"], 4],
+    ["locked_policy_relation_arity", ["quote", "board/thread_root"], 2],
+    ["locked_policy_relation_arity", ["quote", "board/unread"], 2],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "board/unresolved_contradiction"],
       3
     ],
+    ["locked_policy_relation_arity", ["quote", "board/unverified_claim"], 5],
+    ["locked_policy_relation_arity", ["quote", "board/verified_claim"], 5],
+    ["locked_policy_relation_arity", ["quote", "board/verified_message"], 4],
+    ["locked_policy_relation_arity", ["quote", "bootstrap_edge"], 2],
+    ["locked_policy_relation_arity", ["quote", "bootstrap_reaches"], 2],
+    ["locked_policy_relation_arity", ["quote", "bundled_asset_url"], 4],
+    ["locked_policy_relation_arity", ["quote", "canonical_repo_probe_op"], 2],
     [
       "locked_policy_relation_arity",
-      [
-        "quote",
-        "allow_post_vitest_chain"
-      ],
+      ["quote", "cited_research_source_exists"],
+      2
+    ],
+    ["locked_policy_relation_arity", ["quote", "cli_subcommand"], 1],
+    ["locked_policy_relation_arity", ["quote", "cli_subcommand_doc"], 2],
+    ["locked_policy_relation_arity", ["quote", "code_guarantee_error"], 3],
+    ["locked_policy_relation_arity", ["quote", "code_guarantee_limit"], 2],
+    ["locked_policy_relation_arity", ["quote", "code/file_hash"], 2],
+    ["locked_policy_relation_arity", ["quote", "code/reaches"], 2],
+    ["locked_policy_relation_arity", ["quote", "code/snapshot"], 4],
+    ["locked_policy_relation_arity", ["quote", "code/spec_target"], 2],
+    ["locked_policy_relation_arity", ["quote", "complexity_ceiling"], 1],
+    ["locked_policy_relation_arity", ["quote", "component_new_cycle"], 2],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "component_stale_cycle_baseline"],
       1
     ],
     [
       "locked_policy_relation_arity",
-      [
-        "quote",
-        "allowed_shared_tooling_export"
-      ],
+      ["quote", "component_surface_violation"],
+      3
+    ],
+    ["locked_policy_relation_arity", ["quote", "consumer_repo_probe_op"], 3],
+    ["locked_policy_relation_arity", ["quote", "contradicts"], 3],
+    ["locked_policy_relation_arity", ["quote", "core_export"], 1],
+    ["locked_policy_relation_arity", ["quote", "core_hardest_function"], 3],
+    ["locked_policy_relation_arity", ["quote", "core_message"], 1],
+    ["locked_policy_relation_arity", ["quote", "core_module"], 1],
+    ["locked_policy_relation_arity", ["quote", "core_workspace_import"], 2],
+    ["locked_policy_relation_arity", ["quote", "doc_cli_mentions"], 1],
+    ["locked_policy_relation_arity", ["quote", "doc_release_guide"], 2],
+    ["locked_policy_relation_arity", ["quote", "doc_stdlib_entry"], 1],
+    ["locked_policy_relation_arity", ["quote", "doc/guideline"], 4],
+    ["locked_policy_relation_arity", ["quote", "doc/page"], 4],
+    ["locked_policy_relation_arity", ["quote", "docs_blog_invalid_block"], 5],
+    ["locked_policy_relation_arity", ["quote", "docs_model_merge_status"], 2],
+    ["locked_policy_relation_arity", ["quote", "docs_page_raw_html_block"], 2],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "dom_free_ui_subpath_uses_browser_global"],
+      2
+    ],
+    ["locked_policy_relation_arity", ["quote", "duplicate_friction_lesson"], 1],
+    ["locked_policy_relation_arity", ["quote", "eval/run"], 9],
+    ["locked_policy_relation_arity", ["quote", "external_api_call"], 5],
+    ["locked_policy_relation_arity", ["quote", "external_cli_call"], 5],
+    ["locked_policy_relation_arity", ["quote", "extract_cli_bootstrap_dep"], 3],
+    ["locked_policy_relation_arity", ["quote", "file_import"], 3],
+    ["locked_policy_relation_arity", ["quote", "forbidden_io_import"], 2],
+    ["locked_policy_relation_arity", ["quote", "forbidden_io_target"], 1],
+    ["locked_policy_relation_arity", ["quote", "forbidden_layer_edge"], 2],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "friction_cluster_default_ceiling"],
       1
     ],
+    ["locked_policy_relation_arity", ["quote", "friction_lesson"], 6],
+    ["locked_policy_relation_arity", ["quote", "friction_surface_ceiling"], 2],
+    ["locked_policy_relation_arity", ["quote", "friction_surface_count"], 2],
+    ["locked_policy_relation_arity", ["quote", "generated_artifact_drift"], 2],
+    ["locked_policy_relation_arity", ["quote", "git_spawn_env"], 3],
+    ["locked_policy_relation_arity", ["quote", "gitattribute_merge"], 2],
+    ["locked_policy_relation_arity", ["quote", "gitattributes_driver"], 2],
+    ["locked_policy_relation_arity", ["quote", "gitattributes_merge_driver"], 2],
     [
       "locked_policy_relation_arity",
-      [
-        "quote",
-        "arity_entry"
-      ],
+      ["quote", "gitignore_blanket_ignores_dot_lion"],
       1
     ],
+    ["locked_policy_relation_arity", ["quote", "gone"], 2],
+    ["locked_policy_relation_arity", ["quote", "guarantee_error"], 3],
+    ["locked_policy_relation_arity", ["quote", "guarantee_limit"], 2],
+    ["locked_policy_relation_arity", ["quote", "guideline_line_ceiling"], 1],
+    ["locked_policy_relation_arity", ["quote", "guideline_line_length"], 2],
+    ["locked_policy_relation_arity", ["quote", "hist/behavior"], 4],
+    ["locked_policy_relation_arity", ["quote", "hist/decision"], 5],
+    ["locked_policy_relation_arity", ["quote", "hist/feature"], 4],
+    ["locked_policy_relation_arity", ["quote", "hist/note"], 3],
+    ["locked_policy_relation_arity", ["quote", "hist/release"], 3],
+    ["locked_policy_relation_arity", ["quote", "hist/rule"], 5],
+    ["locked_policy_relation_arity", ["quote", "hist/rule_file"], 2],
+    ["locked_policy_relation_arity", ["quote", "history_decision"], 4],
+    ["locked_policy_relation_arity", ["quote", "history_release"], 3],
+    ["locked_policy_relation_arity", ["quote", "http_route"], 1],
+    ["locked_policy_relation_arity", ["quote", "imp/note"], 3],
+    ["locked_policy_relation_arity", ["quote", "invalid_prop_numruns"], 2],
+    ["locked_policy_relation_arity", ["quote", "invariant_floor_verified"], 3],
+    ["locked_policy_relation_arity", ["quote", "invariant_floor_violation"], 3],
+    ["locked_policy_relation_arity", ["quote", "kept"], 2],
+    ["locked_policy_relation_arity", ["quote", "kept_alone"], 1],
+    ["locked_policy_relation_arity", ["quote", "layer_violation"], 4],
+    ["locked_policy_relation_arity", ["quote", "legacy_friction_ceiling"], 1],
+    ["locked_policy_relation_arity", ["quote", "legacy_friction_count"], 1],
+    ["locked_policy_relation_arity", ["quote", "legacy_policy_monolith"], 4],
     [
       "locked_policy_relation_arity",
-      [
-        "quote",
-        "auto_recoverable_mutations"
-      ],
-      1
+      ["quote", "lion_app_formal_artifact_gap"],
+      3
     ],
+    ["locked_policy_relation_arity", ["quote", "live_policy_relation_arity"], 3],
+    ["locked_policy_relation_arity", ["quote", "living_arch_problem"], 3],
     [
       "locked_policy_relation_arity",
-      [
-        "quote",
-        "board/ack"
-      ],
-      4
+      ["quote", "locked_policy_relation_arity"],
+      2
     ],
+    ["locked_policy_relation_arity", ["quote", "lockfile_workspace_dep"], 4],
+    ["locked_policy_relation_arity", ["quote", "lockfile_workspace_version"], 3],
+    ["locked_policy_relation_arity", ["quote", "manifest_artifact"], 2],
+    ["locked_policy_relation_arity", ["quote", "manifest_duplicate_key"], 2],
+    ["locked_policy_relation_arity", ["quote", "mcp_tool"], 1],
+    ["locked_policy_relation_arity", ["quote", "message"], 1],
     [
       "locked_policy_relation_arity",
-      [
-        "quote",
-        "board/active_claim"
-      ],
-      5
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "board/channel"
-      ],
-      5
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "board/channel_message_count"
-      ],
+      ["quote", "metrics_cli_flag_validation"],
       2
     ],
     [
       "locked_policy_relation_arity",
-      [
-        "quote",
-        "board/claim"
-      ],
+      ["quote", "metrics_upward_component_import"],
+      2
+    ],
+    ["locked_policy_relation_arity", ["quote", "missing_core_export"], 1],
+    ["locked_policy_relation_arity", ["quote", "missing_stdlib_arity"], 1],
+    ["locked_policy_relation_arity", ["quote", "module_import_cycle"], 1],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "monolithic_policy_rule_ceiling"],
+      1
+    ],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "monolithic_policy_rule_count"],
+      1
+    ],
+    ["locked_policy_relation_arity", ["quote", "mutated_source_parse_error"], 3],
+    ["locked_policy_relation_arity", ["quote", "mutation_catalog"], 2],
+    ["locked_policy_relation_arity", ["quote", "mutation_stale_ceiling"], 1],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "node_imports_browser_dom_module"],
+      3
+    ],
+    ["locked_policy_relation_arity", ["quote", "package_dep_cycle"], 1],
+    ["locked_policy_relation_arity", ["quote", "package_generated_floor"], 2],
+    ["locked_policy_relation_arity", ["quote", "package_host_boundary"], 6],
+    ["locked_policy_relation_arity", ["quote", "package_host_ceiling"], 2],
+    ["locked_policy_relation_arity", ["quote", "package_host_loc"], 2],
+    ["locked_policy_relation_arity", ["quote", "package_host_loc_ceiling"], 2],
+    ["locked_policy_relation_arity", ["quote", "package_pure_ceiling"], 2],
+    ["locked_policy_relation_arity", ["quote", "pkg_version_source"], 3],
+    ["locked_policy_relation_arity", ["quote", "pol/friction"], 6],
+    ["locked_policy_relation_arity", ["quote", "pol/invariant_file"], 2],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "policy_extension_ast_export"],
+      2
+    ],
+    ["locked_policy_relation_arity", ["quote", "policy_extension_module"], 2],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "policy_extension_registration"],
+      2
+    ],
+    ["locked_policy_relation_arity", ["quote", "policy_extension_status"], 3],
+    ["locked_policy_relation_arity", ["quote", "policy_hint"], 2],
+    ["locked_policy_relation_arity", ["quote", "policy_invariant_file"], 2],
+    ["locked_policy_relation_arity", ["quote", "policy_monolith_ceiling"], 2],
+    ["locked_policy_relation_arity", ["quote", "policy_monolith_lines"], 2],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "policy_test_repo_facts_stub"],
+      2
+    ],
+    ["locked_policy_relation_arity", ["quote", "policy_violation"], 3],
+    ["locked_policy_relation_arity", ["quote", "policy_violation_kind"], 1],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "precommit_hook_unsafe_git_add"],
+      1
+    ],
+    ["locked_policy_relation_arity", ["quote", "probe_brittle_pattern"], 2],
+    ["locked_policy_relation_arity", ["quote", "probe_file_ref"], 3],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "probe_hardcoded_catalog_count"],
+      2
+    ],
+    ["locked_policy_relation_arity", ["quote", "probe_strict_boolean_guard"], 2],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "probe_unquoted_binding_needle"],
+      2
+    ],
+    ["locked_policy_relation_arity", ["quote", "pure_kernel_file"], 1],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "quality_cross_spec_clone_count"],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "quality_cyclic_import_count"],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "quality_duplicate_spec_export_count"],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "quality_handwritten_ts_clone_count"],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "quality_message_readings_count"],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "quality_message_topic_split"],
+      2
+    ],
+    ["locked_policy_relation_arity", ["quote", "quality_spec_conformance"], 2],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "quality_unextracted_surface_bps"],
+      2
+    ],
+    ["locked_policy_relation_arity", ["quote", "raw_test_timeout"], 3],
+    ["locked_policy_relation_arity", ["quote", "raw_wall_clock_assertion"], 2],
+    ["locked_policy_relation_arity", ["quote", "reach_isolation_violation"], 2],
+    ["locked_policy_relation_arity", ["quote", "read_message"], 1],
+    ["locked_policy_relation_arity", ["quote", "reads"], 2],
+    ["locked_policy_relation_arity", ["quote", "repo_probe_op_consumer"], 2],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "repo_research_core_relation"],
+      2
+    ],
+    ["locked_policy_relation_arity", ["quote", "res/assumption"], 2],
+    ["locked_policy_relation_arity", ["quote", "res/candidate"], 3],
+    ["locked_policy_relation_arity", ["quote", "res/caveat"], 4],
+    ["locked_policy_relation_arity", ["quote", "res/lead"], 2],
+    ["locked_policy_relation_arity", ["quote", "res/lion_has"], 2],
+    ["locked_policy_relation_arity", ["quote", "res/offer"], 2],
+    ["locked_policy_relation_arity", ["quote", "res/source"], 4],
+    ["locked_policy_relation_arity", ["quote", "research_assumption"], 2],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "research_comp_frame_relation"],
+      3
+    ],
+    ["locked_policy_relation_arity", ["quote", "research_comp_issue"], 3],
+    ["locked_policy_relation_arity", ["quote", "research_lead"], 2],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "research_live_probe_frame_relation"],
+      3
+    ],
+    ["locked_policy_relation_arity", ["quote", "research_live_probe_issue"], 3],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "research_probe_contradiction_tie"],
+      2
+    ],
+    ["locked_policy_relation_arity", ["quote", "research_probe_write_guard"], 2],
+    ["locked_policy_relation_arity", ["quote", "research_source"], 4],
+    ["locked_policy_relation_arity", ["quote", "runtime_import"], 2],
+    ["locked_policy_relation_arity", ["quote", "runtime_import_reaches"], 2],
+    ["locked_policy_relation_arity", ["quote", "scope_owner_overlap"], 3],
+    ["locked_policy_relation_arity", ["quote", "semantic_merge_target"], 1],
+    ["locked_policy_relation_arity", ["quote", "semantic_union_pattern"], 2],
+    ["locked_policy_relation_arity", ["quote", "session_constraint"], 3],
+    ["locked_policy_relation_arity", ["quote", "session_decision"], 3],
+    ["locked_policy_relation_arity", ["quote", "session_task"], 3],
+    ["locked_policy_relation_arity", ["quote", "session_verification"], 2],
+    ["locked_policy_relation_arity", ["quote", "several"], 4],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "shrink_only_baseline_verified"],
+      3
+    ],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "shrink_only_baseline_violation"],
+      3
+    ],
+    ["locked_policy_relation_arity", ["quote", "site_artifact_file"], 1],
+    ["locked_policy_relation_arity", ["quote", "site_catalog_entry"], 4],
+    ["locked_policy_relation_arity", ["quote", "site_docs_has_artifact"], 1],
+    ["locked_policy_relation_arity", ["quote", "site_example_exists"], 1],
+    ["locked_policy_relation_arity", ["quote", "site_index_has_artifact"], 1],
+    ["locked_policy_relation_arity", ["quote", "site_index_has_preset"], 1],
+    ["locked_policy_relation_arity", ["quote", "site_playground_has_id"], 1],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "skill_research_core_relation"],
+      2
+    ],
+    ["locked_policy_relation_arity", ["quote", "source_file"], 4],
+    ["locked_policy_relation_arity", ["quote", "spec_barrel_registry"], 3],
+    ["locked_policy_relation_arity", ["quote", "spec_coverage_floor"], 3],
+    ["locked_policy_relation_arity", ["quote", "spec_default_call_string"], 2],
+    ["locked_policy_relation_arity", ["quote", "spec_enum_allowed"], 2],
+    ["locked_policy_relation_arity", ["quote", "spec_enum_field"], 3],
+    ["locked_policy_relation_arity", ["quote", "spec_export"], 4],
+    ["locked_policy_relation_arity", ["quote", "spec_import_edge"], 3],
+    ["locked_policy_relation_arity", ["quote", "spec_inline_js_blob"], 3],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "spec_lambda_if_missing_return"],
+      2
+    ],
+    ["locked_policy_relation_arity", ["quote", "spec_manifest_sync"], 2],
+    ["locked_policy_relation_arity", ["quote", "spec_module"], 7],
+    ["locked_policy_relation_arity", ["quote", "spec_register_in"], 3],
+    ["locked_policy_relation_arity", ["quote", "spec_register_in_valid"], 3],
+    ["locked_policy_relation_arity", ["quote", "spec_target_owner"], 3],
+    ["locked_policy_relation_arity", ["quote", "spec_theorem"], 4],
+    ["locked_policy_relation_arity", ["quote", "spec_totals"], 4],
+    ["locked_policy_relation_arity", ["quote", "spec_unused_import"], 2],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "spec_unused_private_constant"],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "spec_unused_private_interface"],
+      2
+    ],
+    ["locked_policy_relation_arity", ["quote", "spec_unused_private_type"], 2],
+    ["locked_policy_relation_arity", ["quote", "spec_unused_symbol"], 2],
+    ["locked_policy_relation_arity", ["quote", "stage0_seed_status"], 3],
+    ["locked_policy_relation_arity", ["quote", "stale_core_export"], 1],
+    ["locked_policy_relation_arity", ["quote", "stated"], 3],
+    ["locked_policy_relation_arity", ["quote", "stdlib_fn"], 1],
+    ["locked_policy_relation_arity", ["quote", "supersedes"], 2],
+    ["locked_policy_relation_arity", ["quote", "to_unify"], 4],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "tooling_default_line_ceiling"],
+      1
+    ],
+    ["locked_policy_relation_arity", ["quote", "tooling_file_lines"], 4],
+    ["locked_policy_relation_arity", ["quote", "tooling_symbol_def"], 2],
+    ["locked_policy_relation_arity", ["quote", "topic_size"], 3],
+    ["locked_policy_relation_arity", ["quote", "tsdown_asset_export"], 3],
+    ["locked_policy_relation_arity", ["quote", "turbo_artifact_cache_io"], 8],
+    ["locked_policy_relation_arity", ["quote", "turbo_artifact_cache_task"], 7],
+    ["locked_policy_relation_arity", ["quote", "turbo_build_task"], 2],
+    ["locked_policy_relation_arity", ["quote", "turbo_docs_cache_task"], 5],
+    ["locked_policy_relation_arity", ["quote", "turbo_duplicate_key"], 1],
+    ["locked_policy_relation_arity", ["quote", "turbo_test_dep"], 3],
+    ["locked_policy_relation_arity", ["quote", "unbounded_test_sleep"], 2],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "unisolated_process_global_test"],
+      2
+    ],
+    ["locked_policy_relation_arity", ["quote", "unread"], 1],
+    ["locked_policy_relation_arity", ["quote", "unresolved_contradiction"], 3],
+    ["locked_policy_relation_arity", ["quote", "unscaled_test_timeout"], 2],
+    ["locked_policy_relation_arity", ["quote", "unstated"], 1],
+    ["locked_policy_relation_arity", ["quote", "verified_gate"], 1],
+    ["locked_policy_relation_arity", ["quote", "verified_kernel_trust"], 5],
+    ["locked_policy_relation_arity", ["quote", "version_drift"], 5],
+    ["locked_policy_relation_arity", ["quote", "vitest_shared_config_issue"], 2],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "wal_relation_arity_violation"],
+      2
+    ],
+    ["locked_policy_relation_arity", ["quote", "wire_kernel_roundtrip"], 1],
+    ["locked_policy_relation_arity", ["quote", "wordings"], 2],
+    ["locked_policy_relation_arity", ["quote", "work/blocked"], 1],
+    ["locked_policy_relation_arity", ["quote", "work/blocks"], 2],
+    ["locked_policy_relation_arity", ["quote", "work/board_post"], 6],
+    ["locked_policy_relation_arity", ["quote", "work/board_post_count"], 2],
+    ["locked_policy_relation_arity", ["quote", "work/brief"], 7],
+    ["locked_policy_relation_arity", ["quote", "work/brief_pending"], 4],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "work/child_approval_decision"],
+      5
+    ],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "work/child_approval_pending"],
       7
     ],
     [
       "locked_policy_relation_arity",
-      [
-        "quote",
-        "board/contradicts"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "board/inbox"
-      ],
+      ["quote", "work/child_approval_request"],
       7
     ],
+    ["locked_policy_relation_arity", ["quote", "work/claimable"], 3],
+    ["locked_policy_relation_arity", ["quote", "work/clock"], 2],
+    ["locked_policy_relation_arity", ["quote", "work/friction_event"], 6],
+    ["locked_policy_relation_arity", ["quote", "work/intent_signal"], 6],
+    ["locked_policy_relation_arity", ["quote", "work/latest_board_post_ms"], 2],
+    ["locked_policy_relation_arity", ["quote", "work/latest_milestone"], 6],
+    ["locked_policy_relation_arity", ["quote", "work/latest_milestone_ms"], 2],
+    ["locked_policy_relation_arity", ["quote", "work/lease"], 4],
+    ["locked_policy_relation_arity", ["quote", "work/lease_active"], 3],
+    ["locked_policy_relation_arity", ["quote", "work/lease_active_claimed"], 3],
+    ["locked_policy_relation_arity", ["quote", "work/lease_expired"], 3],
+    ["locked_policy_relation_arity", ["quote", "work/lease_expired_claimed"], 3],
+    ["locked_policy_relation_arity", ["quote", "work/merge_item"], 6],
+    ["locked_policy_relation_arity", ["quote", "work/merge_rejection"], 6],
+    ["locked_policy_relation_arity", ["quote", "work/milestone"], 7],
+    ["locked_policy_relation_arity", ["quote", "work/observation"], 4],
+    ["locked_policy_relation_arity", ["quote", "work/preflight"], 4],
+    ["locked_policy_relation_arity", ["quote", "work/qa_gate"], 7],
+    ["locked_policy_relation_arity", ["quote", "work/qa_pending"], 6],
+    ["locked_policy_relation_arity", ["quote", "work/qa_review"], 6],
+    ["locked_policy_relation_arity", ["quote", "work/scope_conflict"], 4],
+    ["locked_policy_relation_arity", ["quote", "work/scope_lock"], 4],
+    ["locked_policy_relation_arity", ["quote", "work/stale_observation"], 4],
+    ["locked_policy_relation_arity", ["quote", "work/stall_threshold"], 2],
+    ["locked_policy_relation_arity", ["quote", "work/stalled_task"], 4],
+    ["locked_policy_relation_arity", ["quote", "work/task"], 5],
+    ["locked_policy_relation_arity", ["quote", "work/telemetry"], 9],
+    ["locked_policy_relation_arity", ["quote", "work/user_principle"], 5],
+    ["locked_policy_relation_arity", ["quote", "work/verification_gate"], 9],
     [
       "locked_policy_relation_arity",
-      [
-        "quote",
-        "board/mention"
-      ],
+      ["quote", "work/verification_gate_satisfied"],
       2
     ],
+    ["locked_policy_relation_arity", ["quote", "work/worker_heartbeat"], 7],
     [
       "locked_policy_relation_arity",
-      [
-        "quote",
-        "board/message"
-      ],
-      9
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "board/open_item"
-      ],
-      6
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "board/presence"
-      ],
-      6
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "board/proof"
-      ],
-      8
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "board/reply_edge"
-      ],
+      ["quote", "worker_autonomy_guard_violation"],
       2
     ],
+    ["locked_policy_relation_arity", ["quote", "workspace_declared_dep"], 4],
+    ["locked_policy_relation_arity", ["quote", "workspace_dep"], 2],
+    ["locked_policy_relation_arity", ["quote", "workspace_pkg"], 4],
+    ["locked_policy_relation_arity", ["quote", "workspace_reaches"], 2],
+    ["locked_policy_relation_arity", ["quote", "workspace_test_config"], 5],
+    ["locked_policy_relation_arity", ["quote", "workspace_vitest_tsconfig"], 3],
+    ["locked_policy_relation_arity", ["quote", "work/task_provenance"], 7],
+    ["locked_policy_relation_arity", ["quote", "work/task_unattributed"], 1],
+    ["locked_policy_relation_arity", ["quote", "work/goal"], 8],
+    ["locked_policy_relation_arity", ["quote", "work/metric_sample"], 6],
+    ["locked_policy_relation_arity", ["quote", "work/goal_feedback"], 7],
+    ["locked_policy_relation_arity", ["quote", "work/qa_artifact"], 9],
+    ["locked_policy_relation_arity", ["quote", "work/feature_wiring"], 6],
     [
       "locked_policy_relation_arity",
-      [
-        "quote",
-        "board/resolved"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "board/supersedes"
-      ],
+      ["quote", "cli_default_hygiene_problem"],
       3
     ],
     [
       "locked_policy_relation_arity",
-      [
-        "quote",
-        "board/task_blocker"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "board/thread_root"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "board/unread"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "board/unresolved_contradiction"
-      ],
+      ["quote", "feature_dogfood_provenance_problem"],
       3
     ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "board/unverified_claim"
-      ],
-      5
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "board/verified_claim"
-      ],
-      5
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "board/verified_message"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "bootstrap_edge"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "bootstrap_reaches"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "bundled_asset_url"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "canonical_repo_probe_op"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "cited_research_source_exists"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "cli_subcommand"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "cli_subcommand_doc"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "code_guarantee_error"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "code_guarantee_limit"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "code/file_hash"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "code/reaches"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "code/snapshot"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "code/spec_target"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "complexity_ceiling"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "component_new_cycle"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "component_stale_cycle_baseline"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "component_surface_violation"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "consumer_repo_probe_op"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "contradicts"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "core_export"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "core_hardest_function"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "core_message"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "core_module"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "core_workspace_import"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "doc_cli_mentions"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "doc_release_guide"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "doc_stdlib_entry"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "doc/guideline"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "doc/page"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "docs_blog_invalid_block"
-      ],
-      5
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "docs_model_merge_status"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "docs_page_raw_html_block"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "dom_free_ui_subpath_uses_browser_global"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "duplicate_friction_lesson"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "eval/run"
-      ],
-      9
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "external_api_call"
-      ],
-      5
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "external_cli_call"
-      ],
-      5
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "extract_cli_bootstrap_dep"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "file_import"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "forbidden_io_import"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "forbidden_io_target"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "forbidden_layer_edge"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "friction_cluster_default_ceiling"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "friction_lesson"
-      ],
-      6
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "friction_surface_ceiling"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "friction_surface_count"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "generated_artifact_drift"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "git_spawn_env"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "gitattribute_merge"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "gitattributes_driver"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "gitattributes_merge_driver"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "gitignore_blanket_ignores_dot_lion"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "gone"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "guarantee_error"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "guarantee_limit"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "guideline_line_ceiling"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "guideline_line_length"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "hist/behavior"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "hist/decision"
-      ],
-      5
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "hist/feature"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "hist/note"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "hist/release"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "hist/rule"
-      ],
-      5
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "hist/rule_file"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "history_decision"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "history_release"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "http_route"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "imp/note"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "invalid_prop_numruns"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "invariant_floor_verified"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "invariant_floor_violation"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "kept"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "kept_alone"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "layer_violation"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "legacy_friction_ceiling"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "legacy_friction_count"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "legacy_policy_monolith"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "lion_app_formal_artifact_gap"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "live_policy_relation_arity"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "living_arch_problem"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "locked_policy_relation_arity"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "lockfile_workspace_dep"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "lockfile_workspace_version"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "manifest_artifact"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "manifest_duplicate_key"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "mcp_tool"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "message"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "metrics_cli_flag_validation"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "metrics_upward_component_import"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "missing_core_export"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "missing_stdlib_arity"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "module_import_cycle"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "monolithic_policy_rule_ceiling"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "monolithic_policy_rule_count"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "mutated_source_parse_error"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "mutation_catalog"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "mutation_stale_ceiling"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "node_imports_browser_dom_module"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "package_dep_cycle"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "package_generated_floor"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "package_host_boundary"
-      ],
-      6
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "package_host_ceiling"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "package_host_loc"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "package_host_loc_ceiling"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "package_pure_ceiling"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "pkg_version_source"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "pol/friction"
-      ],
-      6
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "pol/invariant_file"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "policy_extension_ast_export"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "policy_extension_module"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "policy_extension_registration"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "policy_extension_status"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "policy_hint"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "policy_invariant_file"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "policy_monolith_ceiling"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "policy_monolith_lines"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "policy_test_repo_facts_stub"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "policy_violation"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "policy_violation_kind"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "precommit_hook_unsafe_git_add"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "probe_brittle_pattern"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "probe_file_ref"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "probe_hardcoded_catalog_count"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "probe_strict_boolean_guard"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "probe_unquoted_binding_needle"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "pure_kernel_file"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "quality_cross_spec_clone_count"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "quality_cyclic_import_count"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "quality_duplicate_spec_export_count"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "quality_handwritten_ts_clone_count"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "quality_message_readings_count"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "quality_message_topic_split"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "quality_spec_conformance"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "quality_unextracted_surface_bps"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "raw_test_timeout"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "raw_wall_clock_assertion"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "reach_isolation_violation"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "read_message"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "reads"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "repo_probe_op_consumer"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "repo_research_core_relation"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "res/assumption"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "res/candidate"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "res/caveat"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "res/lead"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "res/lion_has"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "res/offer"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "res/source"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "research_assumption"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "research_comp_frame_relation"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "research_comp_issue"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "research_lead"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "research_live_probe_frame_relation"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "research_live_probe_issue"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "research_probe_contradiction_tie"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "research_probe_write_guard"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "research_source"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "runtime_import"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "runtime_import_reaches"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "scope_owner_overlap"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "semantic_merge_target"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "semantic_union_pattern"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "session_constraint"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "session_decision"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "session_task"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "session_verification"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "several"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "shrink_only_baseline_verified"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "shrink_only_baseline_violation"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "site_artifact_file"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "site_catalog_entry"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "site_docs_has_artifact"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "site_example_exists"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "site_index_has_artifact"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "site_index_has_preset"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "site_playground_has_id"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "skill_research_core_relation"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "source_file"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "spec_barrel_registry"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "spec_coverage_floor"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "spec_default_call_string"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "spec_enum_allowed"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "spec_enum_field"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "spec_export"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "spec_import_edge"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "spec_inline_js_blob"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "spec_lambda_if_missing_return"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "spec_manifest_sync"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "spec_module"
-      ],
-      7
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "spec_register_in"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "spec_register_in_valid"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "spec_target_owner"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "spec_theorem"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "spec_totals"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "spec_unused_import"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "spec_unused_private_constant"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "spec_unused_private_interface"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "spec_unused_private_type"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "spec_unused_symbol"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "stage0_seed_status"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "stale_core_export"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "stated"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "stdlib_fn"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "supersedes"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "to_unify"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "tooling_default_line_ceiling"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "tooling_file_lines"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "tooling_symbol_def"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "topic_size"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "tsdown_asset_export"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "turbo_artifact_cache_io"
-      ],
-      8
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "turbo_artifact_cache_task"
-      ],
-      7
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "turbo_build_task"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "turbo_docs_cache_task"
-      ],
-      5
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "turbo_duplicate_key"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "turbo_test_dep"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "unbounded_test_sleep"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "unisolated_process_global_test"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "unread"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "unresolved_contradiction"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "unscaled_test_timeout"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "unstated"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "verified_gate"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "verified_kernel_trust"
-      ],
-      5
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "version_drift"
-      ],
-      5
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "vitest_shared_config_issue"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "wal_relation_arity_violation"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "wire_kernel_roundtrip"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "wordings"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/blocked"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/blocks"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/board_post"
-      ],
-      6
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/board_post_count"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/brief"
-      ],
-      7
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/brief_pending"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/child_approval_decision"
-      ],
-      5
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/child_approval_pending"
-      ],
-      7
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/child_approval_request"
-      ],
-      7
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/claimable"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/clock"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/friction_event"
-      ],
-      6
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/intent_signal"
-      ],
-      6
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/latest_board_post_ms"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/latest_milestone"
-      ],
-      6
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/latest_milestone_ms"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/lease"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/lease_active"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/lease_active_claimed"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/lease_expired"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/lease_expired_claimed"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/merge_item"
-      ],
-      6
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/merge_rejection"
-      ],
-      6
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/milestone"
-      ],
-      7
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/observation"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/preflight"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/qa_gate"
-      ],
-      7
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/qa_pending"
-      ],
-      6
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/qa_review"
-      ],
-      6
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/scope_conflict"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/scope_lock"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/stale_observation"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/stall_threshold"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/stalled_task"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/task"
-      ],
-      5
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/telemetry"
-      ],
-      9
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/user_principle"
-      ],
-      5
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/verification_gate"
-      ],
-      9
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/verification_gate_satisfied"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/worker_heartbeat"
-      ],
-      7
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/task_provenance"
-      ],
-      7
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/task_unattributed"
-      ],
-      1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/goal"
-      ],
-      8
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/metric_sample"
-      ],
-      6
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/goal_feedback"
-      ],
-      7
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/qa_artifact"
-      ],
-      9
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "work/feature_wiring"
-      ],
-      6
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "cli_default_hygiene_problem"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "feature_dogfood_provenance_problem"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "site_nav_hygiene_problem"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "worker_autonomy_guard_violation"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "workspace_declared_dep"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "workspace_dep"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "workspace_pkg"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "workspace_reaches"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "workspace_test_config"
-      ],
-      5
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "workspace_vitest_tsconfig"
-      ],
-      3
-    ]
+    ["locked_policy_relation_arity", ["quote", "site_nav_hygiene_problem"], 3],
+    ["locked_policy_relation_arity", ["quote", "work/expedite_streak"], 3],
+    ["locked_policy_relation_arity", ["quote", "work/task_expedite"], 4]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "wal-relation-arity-mutation",
-      "?name",
-      "?detail"
-    ],
-    [
-      "locked_policy_relation_arity",
-      "?name",
-      "?locked"
-    ],
-    [
-      "live_policy_relation_arity",
-      "?name",
-      "?live",
-      "?file"
-    ],
-    [
-      "!=",
-      "?live",
-      "?locked"
-    ],
+    ["policy_violation", "wal-relation-arity-mutation", "?name", "?detail"],
+    ["locked_policy_relation_arity", "?name", "?locked"],
+    ["live_policy_relation_arity", "?name", "?live", "?file"],
+    ["!=", "?live", "?locked"],
     [
       "=",
       "?detail",
@@ -2602,43 +572,18 @@
         "string/concat",
         "?file",
         " declared arity ",
-        [
-          "number/toString",
-          "?live"
-        ],
+        ["number/toString", "?live"],
         " != locked WAL arity ",
-        [
-          "number/toString",
-          "?locked"
-        ]
+        ["number/toString", "?locked"]
       ]
     ]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "wal-relation-arity-conflict",
-      "?name",
-      "?detail"
-    ],
-    [
-      "live_policy_relation_arity",
-      "?name",
-      "?a1",
-      "?file1"
-    ],
-    [
-      "live_policy_relation_arity",
-      "?name",
-      "?a2",
-      "?file2"
-    ],
-    [
-      "number/lessThan",
-      "?a1",
-      "?a2"
-    ],
+    ["policy_violation", "wal-relation-arity-conflict", "?name", "?detail"],
+    ["live_policy_relation_arity", "?name", "?a1", "?file1"],
+    ["live_policy_relation_arity", "?name", "?a2", "?file2"],
+    ["number/lessThan", "?a1", "?a2"],
     [
       "=",
       "?detail",
@@ -2646,32 +591,17 @@
         "string/concat",
         "?file1",
         "=",
-        [
-          "number/toString",
-          "?a1"
-        ],
+        ["number/toString", "?a1"],
         " vs ",
         "?file2",
         "=",
-        [
-          "number/toString",
-          "?a2"
-        ]
+        ["number/toString", "?a2"]
       ]
     ]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "wal-relation-arity-guard",
-      "?subject",
-      "?detail"
-    ],
-    [
-      "wal_relation_arity_violation",
-      "?subject",
-      "?detail"
-    ]
+    ["policy_violation", "wal-relation-arity-guard", "?subject", "?detail"],
+    ["wal_relation_arity_violation", "?subject", "?detail"]
   ]
 ]

@@ -44,7 +44,7 @@
       ]
     },
     {
-      "from": "../../cli/src/admission.ts",
+      "from": "@lionlang/cli/runtime",
       "names": [
         "classifyLoopbackHttpAdmission",
         "isAllowedCorsOrigin",
@@ -52,6 +52,9 @@
         "isExactLoopbackHostHeader",
         "isSameLoopbackOrigin",
         "parseCookieValue"
+      ],
+      "typeNames": [
+        "LionRuntimeSession"
       ]
     },
     {
@@ -76,12 +79,6 @@
       "from": "effect",
       "names": [
         "Effect"
-      ]
-    },
-    {
-      "from": "../../cli/src/mcp.ts",
-      "typeNames": [
-        "LionRuntimeSession"
       ]
     },
     {
@@ -162,7 +159,7 @@
     }
   ],
   "interfaces": {
-    "OpsAutonomyState": "{\n  readonly autoDrainWorkers: boolean;\n  readonly autoLandBranches: boolean;\n  readonly autoPushMain: boolean;\n  readonly autoUpgradeOnCodeChange: boolean;\n  readonly lastAutoDrainAtMs: number;\n  readonly lastAutoLandAtMs: number;\n  readonly lastMergeSweepAtMs: number;\n  readonly lastSelfEvalAtMs?: number | undefined;\n  readonly lastSelfEvalHeadSha?: string | undefined;\n  readonly lastTriggeredAtMs: number;\n  readonly mergeSweepIntervalMin: number;\n  readonly researchIntervalMin: number;\n  readonly selfEvalIntervalMin?: number | undefined;\n}",
+    "OpsAutonomyState": "{\n  readonly autoDrainCircuitTripped?: boolean | undefined;\n  readonly autoDrainFastFailures?: number | undefined;\n  readonly autoDrainLastCrash?: string | undefined;\n  readonly autoDrainWorkers: boolean;\n  readonly autoLandBranches: boolean;\n  readonly autoPushMain: boolean;\n  readonly autoUpgradeOnCodeChange: boolean;\n  readonly lastAutoDrainAtMs: number;\n  readonly lastAutoLandAtMs: number;\n  readonly lastMergeSweepAtMs: number;\n  readonly lastSelfEvalAtMs?: number | undefined;\n  readonly lastSelfEvalHeadSha?: string | undefined;\n  readonly lastTriggeredAtMs: number;\n  readonly mergeSweepIntervalMin: number;\n  readonly researchIntervalMin: number;\n  readonly selfEvalIntervalMin?: number | undefined;\n}",
     "OpsDraftState": "{\n  readonly boardAuthor: string;\n  readonly boardBody: string;\n  readonly boardChannel: string;\n  readonly boardChannelFilter: string;\n  readonly boardClaimTopic: string;\n  readonly boardEvalIncomplete?: boolean | undefined;\n  readonly boardEvalQuery: string;\n  readonly boardKind: string;\n  readonly boardMentions: string;\n  readonly boardPath: string;\n  readonly boardProofProgram: string;\n  readonly boardReplyTo: string;\n  readonly boardRequireProof: boolean;\n  readonly boardTaskId: string;\n  readonly boardDraftBody?: string | undefined;\n  readonly boardDraftTaskId?: string | undefined;\n  readonly goalDirection?: string | undefined;\n  readonly goalFeedbackAction?: string | undefined;\n  readonly goalFeedbackGoalId?: string | undefined;\n  readonly goalFeedbackNote?: string | undefined;\n  readonly goalFeedbackTarget?: string | undefined;\n  readonly goalId?: string | undefined;\n  readonly goalMetricName?: string | undefined;\n  readonly goalTargetValue?: string | undefined;\n  readonly goalTitle?: string | undefined;\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxRelatedUrls: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly mergeSweepScheduleMin: string;\n  readonly principleStatement?: string | undefined;\n  readonly principleTitle?: string | undefined;\n  readonly qaMismatchKind?: string | undefined;\n  readonly qaNote?: string | undefined;\n  readonly queueFilter?: string | undefined;\n  readonly queueGoalFilter?: string | undefined;\n  readonly queueOriginFilter?: string | undefined;\n  readonly researchModel: string;\n  readonly researchRunner: \"agy\" | \"lion\";\n  readonly researchScheduleMin: string;\n  readonly roadmapRunFilter: string;\n  readonly selectedQaTaskId?: string | undefined;\n  readonly signalNote?: string | undefined;\n  readonly taskBlockedBy: string;\n  readonly taskGoalId?: string | undefined;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskOriginKind?: string | undefined;\n  readonly taskOriginRef?: string | undefined;\n  readonly taskRationale?: string | undefined;\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerEffort: string;\n  readonly workerModel: string;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"lion\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTimeoutSec: string;\n  readonly workerVerifyGate: boolean;\n  readonly workerWatch: boolean;\n}",
     "OpsProofCheckResult": "{\n  readonly detail: string;\n  readonly holds: boolean;\n  readonly kind: string;\n  readonly name: string;\n  readonly valid: boolean;\n}",
     "OpsUiState": "{\n  readonly activeTab: \"board\" | \"merge\" | \"overview\" | \"proofs\" | \"queue\" | \"researchers\" | \"workers\";\n  readonly boardEvalResult?: OpsBoardEvalResult | undefined;\n  readonly autonomy: OpsAutonomyState;\n  readonly drafts: OpsDraftState;\n  readonly pageSizes?: Readonly<Record<string, number>> | undefined;\n  readonly pages?: Readonly<Record<string, number>> | undefined;\n  readonly roadmapLoading: boolean;\n  readonly selectedLiveWorkerId: string | undefined;\n  readonly selectedProcessId: string | undefined;\n  readonly selectedResearchRunId: string | undefined;\n  readonly selectedRunId: string | undefined;\n  readonly toast: { readonly message: string; readonly tone: \"error\" | \"ok\" | \"warn\" } | undefined;\n}"
@@ -412,6 +409,12 @@
           "overview"
         ],
         "autonomy": {
+          "autoDrainCircuitTripped": false,
+          "autoDrainFastFailures": 0,
+          "autoDrainLastCrash": [
+            "quote",
+            ""
+          ],
           "autoDrainWorkers": true,
           "autoLandBranches": true,
           "autoPushMain": true,
@@ -491,9 +494,9 @@
             "gemini-4-neon-high"
           ],
           "researchRunner": [
-              "quote",
-              "lion"
-            ],
+            "quote",
+            "lion"
+          ],
           "researchScheduleMin": [
             "quote",
             "60"
@@ -541,9 +544,9 @@
           ],
           "workerOnce": true,
           "workerRunner": [
-              "quote",
-              "lion"
-            ],
+            "quote",
+            "lion"
+          ],
           "workerStrictProcedure": true,
           "workerTimeoutSec": [
             "quote",
@@ -643,14 +646,42 @@
           "paths",
           [
             "array/make",
-            ["resolveLionProgramPath", "repoRoot", ["quote", "packages/metrics/ops/formal-spec.lion.json"]],
-            ["resolveLionProgramPath", "repoRoot", ["quote", "packages/metrics/ops/tla-model.lion.json"]]
+            [
+              "resolveLionProgramPath",
+              "repoRoot",
+              [
+                "quote",
+                "packages/metrics/ops/formal-spec.lion.json"
+              ]
+            ],
+            [
+              "resolveLionProgramPath",
+              "repoRoot",
+              [
+                "quote",
+                "packages/metrics/ops/tla-model.lion.json"
+              ]
+            ]
           ]
         ],
-        ["define", "proofsDir", ["resolveLionProgramPath", "repoRoot", ["quote", "packages/metrics/ops/proofs"]]],
+        [
+          "define",
+          "proofsDir",
+          [
+            "resolveLionProgramPath",
+            "repoRoot",
+            [
+              "quote",
+              "packages/metrics/ops/proofs"
+            ]
+          ]
+        ],
         [
           "if",
-          ["existsSync", "proofsDir"],
+          [
+            "existsSync",
+            "proofsDir"
+          ],
           [
             "begin",
             [
@@ -660,9 +691,29 @@
                 ".call",
                 [
                   ".call",
-                  ["readdirSync", "proofsDir"],
+                  [
+                    "readdirSync",
+                    "proofsDir"
+                  ],
                   "filter",
-                  ["lambda", [["entry", "string"]], [".call", "entry", "endsWith", ["quote", ".lion.json"]]]
+                  [
+                    "lambda",
+                    [
+                      [
+                        "entry",
+                        "string"
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "entry",
+                      "endsWith",
+                      [
+                        "quote",
+                        ".lion.json"
+                      ]
+                    ]
+                  ]
                 ],
                 "sort"
               ]
@@ -671,7 +722,16 @@
               "for-of",
               "shard",
               "shards",
-              [".call", "paths", "push", ["join", "proofsDir", "shard"]]
+              [
+                ".call",
+                "paths",
+                "push",
+                [
+                  "join",
+                  "proofsDir",
+                  "shard"
+                ]
+              ]
             ]
           ]
         ],
@@ -7084,6 +7144,32 @@
             "pages": [".", "state", "pages"],
             "pageSizes": [".", "state", "pageSizes"],
             "autonomy": {
+              "autoDrainCircuitTripped": [
+                "=",
+                [
+                  ".",
+                  [
+                    ".",
+                    "state",
+                    "autonomy"
+                  ],
+                  "autoDrainCircuitTripped"
+                ],
+                true
+              ],
+              "autoDrainFastFailures": [
+                "??",
+                [
+                  ".",
+                  [
+                    ".",
+                    "state",
+                    "autonomy"
+                  ],
+                  "autoDrainFastFailures"
+                ],
+                0
+              ],
               "autoDrainWorkers": [
                 ".",
                 [

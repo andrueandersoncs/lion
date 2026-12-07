@@ -15,7 +15,9 @@ import { evaluate, type Lion, newDatabase } from "./lion.ts";
 import { SEMANTIC_MERGE_RULES, SEMANTIC_UNION_MERGERS } from "./merge-driver.ts";
 import { planMutationReanchors } from "./mutation.ts";
 import { MUTATIONS } from "./mutations.ts";
+import { findNumericTimeoutProperties, walkTestFiles } from "./policy-ast-helpers.ts";
 import { POLICY_EXTENSIONS } from "./policy-extensions.ts";
+import { getDefaultRepoScanContext, parseGitattributesEntries } from "./repo-scan-context.ts";
 import { findReachIsolationViolations, type ReachIsolationViolation, type ReachMapLike } from "./reach-health.ts";
 import { isCliSubcommandName, isFrictionGateVerified as isGateVerified, readTextOrEmpty as readIfExists } from "./repo-helpers.ts";
 import { REPOSITORY, type Source } from "./sources.ts";
@@ -333,23 +335,9 @@ const DEP_SECTIONS = ["dependencies", "devDependencies", "peerDependencies", "op
 
 export const parseJsonWithTrailingCommas = parseJsonWithTrailingCommasImpl;
 
-const GITATTRIBUTES_WHITESPACE_RE = /\s+/;
-
-const GITATTRIBUTES_MERGE_RE = /^merge=(.+)$/;
-
 const REQUIRED_BUILD_TEST_EXCLUSIONS = ["$TURBO_DEFAULT$", "!src/**/*.test.ts", "!src/**/*.test.tsx", "!src/**/tests/**"] as const;
 
-const GITATTRIBUTE_MERGE_TOKEN_RE = /^merge=(.+)$/;
-
 const RAW_TIMEOUT_MIN_MS = 15_000;
-
-const RAW_TIMEOUT_RE = /\btimeout\s*:\s*([0-9][0-9_]*)\b/g;
-
-const COMMENT_OR_STRING_RE = /\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g;
-
-const TEST_FILE_EXT_RE = /\.test\.tsx?$/;
-
-const GITATTR_MERGE_RE = /^(\S+)\s+.*\bmerge=(\S+)/;
 
 const TRAILING_SLASH_RE = /\/+$/;
 
@@ -1333,42 +1321,10 @@ export const mergeFrictionLessonSources = (sources: readonly (readonly FrictionL
 
 export const parseGitattributesDrivers = (text: string): readonly ArtifactDriverFact[] => {
   const drivers = new Map<string, string>();
-  for (const rawLine of text.split("\n")) {
-    {
-      const line = rawLine.trim();
-      if ((line.length === 0) || line.startsWith("#")) {
-        {
-          continue;
-        }
-      }
-      const tokens = line.split(GITATTRIBUTES_WHITESPACE_RE);
-      const pattern = tokens[0];
-      if ((pattern === undefined) || (pattern.length === 0)) {
-        {
-          continue;
-        }
-      }
-      for (const attr of tokens.slice(1)) {
-        {
-          const match = GITATTRIBUTES_MERGE_RE.exec(attr);
-          if (((match ?? ([] as readonly (string | undefined)[])))[1] !== undefined) {
-            {
-              drivers.set(pattern, (((match ?? ([] as readonly (string | undefined)[])))[1] ?? ""));
-            }
-          }
-        }
-      }
-    }
+  for (const entry of parseGitattributesEntries(text)) {
+    (drivers).set(entry.pattern, entry.driver);
   }
-  return (([...(drivers.entries())]).sort(((__p0, __p1) => {
-  const a = __p0[0];
-  const b = __p1[0];
-  return a.localeCompare(b);
-}))).map(((__p0) => {
-  const pattern = __p0[0];
-  const driver = __p0[1];
-  return { driver, pattern };
-}));
+  return (([...(drivers.entries())]).sort(((a, b) => a[0].localeCompare(b[0])))).map(((e) => ({ "driver": e[1], "pattern": e[0] })));
 };
 
 export const countFrictionSurfaces = (lessons: readonly Pick<FrictionLessonFact, "status" | "surface">[]): readonly FrictionSurfaceCountFact[] => {
@@ -1673,37 +1629,8 @@ const collectTurboConfigData = (repoRoot: string) => {
   return { turboBuildTasks, turboDuplicateKeys };
 };
 
-export const parseGitattributesMerges = (text: string): readonly GitattributeMergeFact[] => {
-  const results = [] as GitattributeMergeFact[];
-  for (const rawLine of text.split("\n")) {
-    {
-      const trimmed = rawLine.trim();
-      if ((trimmed.length === 0) || trimmed.startsWith("#")) {
-        {
-          continue;
-        }
-      }
-      const tokens = trimmed.split(WHITESPACE_RE);
-      const pattern = tokens[0];
-      if ((pattern === undefined) || (tokens.length < 2)) {
-        {
-          continue;
-        }
-      }
-      for (const token of tokens.slice(1)) {
-        {
-          const match = GITATTRIBUTE_MERGE_TOKEN_RE.exec(token);
-          if (((match ?? ([] as readonly (string | undefined)[])))[1] !== undefined) {
-            {
-              results.push({ "driver": (((match ?? ([] as readonly (string | undefined)[])))[1] ?? ""), pattern });
-            }
-          }
-        }
-      }
-    }
-  }
-  return results;
-};
+export const parseGitattributesMerges = (text: string): readonly GitattributeMergeFact[] =>
+  parseGitattributesEntries(text);
 
 const collectGitattributeMergeData = (repoRoot: string) => {
   const attrsPath = join(repoRoot, ".gitattributes");
@@ -1749,56 +1676,8 @@ export const collectManifestDuplicateKeys = (repoRoot: string): readonly Manifes
   return out;
 };
 
-export const findRawTestTimeouts = (source: string): readonly { readonly line: number; readonly ms: number }[] => {
-  const masked = source.replace(COMMENT_OR_STRING_RE, ((match) => match.replace(/[^\n]/g, " ")));
-  const lines = masked.split("\n");
-  const hits = [] as { readonly line: number; readonly ms: number }[];
-  for (let idx = 0; idx < lines.length; idx += 1) {
-    {
-      const lineText = lines[idx] ?? "";
-      RAW_TIMEOUT_RE.lastIndex = 0;
-      for (const match of lineText.matchAll(RAW_TIMEOUT_RE)) {
-        {
-          const raw = ((match ?? ([] as readonly (string | undefined)[])))[1] ?? "";
-          if (raw === undefined) {
-            {
-              continue;
-            }
-          }
-          const ms = Number(raw.replaceAll("_", ""));
-          if (Number.isFinite(ms) && (ms >= RAW_TIMEOUT_MIN_MS)) {
-            {
-              hits.push({ "line": (idx + 1), ms });
-            }
-          }
-        }
-      }
-    }
-  }
-  return hits;
-};
-
-const walkTestFiles = (dir: string, out: string[]): void => {
-  if (!(existsSync(dir))) {
-    {
-      return;
-    }
-  }
-  for (const entry of readdirSync(dir, { "withFileTypes": true })) {
-    {
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        {
-          walkTestFiles(full, out);
-        }
-      } else if (TEST_FILE_EXT_RE.test(entry.name)) {
-        {
-          out.push(full);
-        }
-      }
-    }
-  }
-};
+export const findRawTestTimeouts = (source: string): readonly { readonly line: number; readonly ms: number }[] =>
+  findNumericTimeoutProperties(source, RAW_TIMEOUT_MIN_MS);
 
 const collectRawTestTimeouts = (repoRoot: string): readonly RawTestTimeoutFact[] => {
   const packagesDir = join(repoRoot, "packages");
@@ -1850,31 +1729,8 @@ const readReachMapForPolicy = (repoRoot: string): ReachMapLike | undefined => {
   }
 };
 
-export const parseGitattributesMergeDrivers = (text: string): GitattributesMergeDriverFact[] => {
-  const out = [] as GitattributesMergeDriverFact[];
-  for (const rawLine of text.split("\n")) {
-    {
-      const line = rawLine.trim();
-      if ((line.length === 0) || line.startsWith("#")) {
-        {
-          continue;
-        }
-      }
-      const match = GITATTR_MERGE_RE.exec(line);
-      if ((((match ?? ([] as readonly (string | undefined)[])))[1] !== undefined) && (((match ?? ([] as readonly (string | undefined)[])))[2] !== undefined)) {
-        {
-          out.push({ "driver": (((match ?? ([] as readonly (string | undefined)[])))[2] ?? ""), "pattern": (((match ?? ([] as readonly (string | undefined)[])))[1] ?? "") });
-        }
-      }
-    }
-  }
-  return out;
-};
-
-const collectGitattributesMergeDrivers = (repoRoot: string): GitattributesMergeDriverFact[] => {
-  const file = join(repoRoot, ".gitattributes");
-  return existsSync(file) ? parseGitattributesMergeDrivers(readFileSync(file, "utf8")) : [];
-};
+const collectGitattributesMergeDrivers = (repoRoot: string): GitattributesMergeDriverFact[] =>
+  [...((getDefaultRepoScanContext(repoRoot)).parseGitattributes())];
 
 const normalizeScope = (path: string): string =>
   path.replace(TRAILING_SLASH_RE, "");

@@ -4,7 +4,6 @@
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] clampOpsPort always yields a port inside [1024, 65535] (proved: true, proof/valid?: true)
- * - [prove] isLoopbackHost accepts loopback addresses and rejects wildcard/external hosts (proved: true, proof/valid?: true)
  * - [prove] isAllowedOpsAction accepts known control actions and rejects arbitrary strings (proved: true, proof/valid?: true)
  * - [prove] taskStatusTone prioritizes done > expired claimed lease > blocked > active/open (open never shows error) (proved: true, proof/valid?: true)
  * - [prove] frontierCellTone maps 0 -> muted, 1 -> accent, and >= 2 -> ok (proved: true, proof/valid?: true)
@@ -47,6 +46,12 @@
  * - [prove] isLeaseWallClockExpired expires iff expiresAtMs >= 1e12 and wallNowMs >= expiresAtMs (proved: true, proof/valid?: true)
  * - [prove] isValidGitCommitSha and isSafeOpsDocRelPath accept safe QA diff SHAs and docs asset paths while rejecting flags, traversal, and scripts (proved: true, proof/valid?: true)
  * - [prove] shouldPauseConductorSpawnsForHotReload pauses spawns iff codeChanged, autoUpgradeEnabled, and exitOnHotReload all hold (exhaustive 8-state proof) (proved: true, proof/valid?: true)
+ * - [prove] shouldTripAutoDrainCircuitBreaker and nextAutoDrainFastFailureStreak halt crash loops at maxFastFailures and reset on clean or sustained exits (proved: true, proof/valid?: true)
+ * - [prove] computeAutoDrainRetryCooldownMs stays inside [baseCooldownMs, maxCooldownMs] and grows monotonically across fast crashes (proved: true, proof/valid?: true)
+ * - [prove] classifyQaSurfaceFromPath keeps CLI internal plumbing, kernels, and package manifests internal while supporting bare visual scope prefixes (proved: true, proof/valid?: true)
+ * - [prove] mergeQaSurfaces forms a commutative, idempotent, bounded join-semilattice over internal < user-facing < cli < ui (proved: true, proof/valid?: true)
+ * - [prove] selectQaDiffMode prefers explicit paths, uses three_dot_diff when base != head, and never falls back to head_show when baseEqualsHead (proved: true, proof/valid?: true)
+ * - [prove] selectQaPreviewPathSource strictly prefers explicit or inline write scopes over mentioned paths and prose (proved: true, proof/valid?: true)
  */
 
 export type OpsRejectedMergeDisposition = "not_rejected" | "retry_resolve" | "already_landed" | "superseded_merged" | "closed_gone" | "manual_only";
@@ -59,9 +64,13 @@ export type OpsQaSurface = "ui" | "cli" | "user-facing" | "internal";
 
 export type OpsTaskLane = "urgent" | "roadmap" | "followup";
 
-export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "capture-qa-video", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "goal-feedback", "hill-climb-goal", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "set-page", "set-page-size", "upsert-goal", "run-research-cycle", "run-research-digest", "run-scout-harvest", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor", "compact-db", "approve-qa", "fail-qa", "record-intent-signal", "add-user-principle", "toggle-user-principle", "adopt-user-principle", "dismiss-user-principle", "select-qa-item", "run-jaz-eval", "demote-guardrail"];
+export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "capture-qa-video", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "goal-feedback", "hill-climb-goal", "expedite-task", "unexpedite-task", "reset-auto-drain-breaker", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "set-page", "set-page-size", "upsert-goal", "run-research-cycle", "run-research-digest", "run-scout-harvest", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor", "compact-db", "approve-qa", "fail-qa", "record-intent-signal", "add-user-principle", "toggle-user-principle", "adopt-user-principle", "dismiss-user-principle", "select-qa-item", "run-jaz-eval", "demote-guardrail"];
 
 export const HOT_RELOAD_EXIT_CODE: number = 75;
+
+export const DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES: number = 3;
+
+export const DEFAULT_AUTO_DRAIN_FAST_FAIL_MS: number = 15_000;
 
 /** Clamps the Mission Control HTTP port into [1024, 65535], defaulting non-positive values to 3040. */
 export const clampOpsPort = (port: number): number => {
@@ -75,12 +84,6 @@ export const clampOpsPort = (port: number): number => {
     return 65_535;
   }
   return port;
-};
-
-/** Fail-closed localhost binding guard: returns true iff host is 127.0.0.1, localhost, or ::1. */
-export const isLoopbackHost = (host: string): boolean => {
-  const norm = ((host).trim()).toLowerCase();
-  return (norm === "127.0.0.1") || (norm === "localhost") || (norm === "::1");
 };
 
 /** Returns true iff actionType is in ALLOWED_OPS_ACTIONS. */
@@ -244,20 +247,19 @@ export const shouldAutoHarvestResearchInbox = (queuedInboxCount: number, uncover
 export const shouldEnqueueCeilingSplitTask = (usedPctBps: number, thresholdBps: number, existingOpenSplit: boolean): boolean =>
   (thresholdBps > 0) && (usedPctBps >= thresholdBps) && !(existingOpenSplit);
 
-/** Deterministically classifies a changed repository file path into a QA surface (ui, cli, user-facing, or internal). Unit/property tests, formal/TLA+ proof specs, and backend ops plumbing are always internal so non-visual edits never interrupt human operators. */
+/** Deterministically classifies a changed repository file path or scope prefix into a QA surface (ui, cli, user-facing, or internal). Unit/property tests, formal/TLA+ proof specs, verified logic kernels, manifests, and non-visual backend/MCP/codec plumbing are always internal so non-visual edits never interrupt human operators. */
 export const classifyQaSurfaceFromPath = (filePath: string): OpsQaSurface => {
-  const raw = (filePath).trim();
-  const p = (raw).startsWith("./") ? (raw).slice(2) : raw;
-  if ((p).endsWith(".test.ts") || (p).endsWith(".spec.ts") || (p).includes("/tests/") || (p).endsWith("formal-spec.lion.json") || (p).endsWith("tla-model.lion.json") || (p).endsWith(".formal.lion.json") || (p).endsWith(".tla.lion.json") || (p).endsWith("-formal.lion.json") || (p).endsWith("-tla.lion.json") || (p === "")) {
+  const p = normalizeQaPath(filePath);
+  if (isNonVisualArtifactPath(p) || isFormalProofPath(p) || isInternalCliPlumbingPath(p) || isInternalCliOpsPath(p)) {
     return "internal";
   }
-  if ((p).startsWith("packages/ui/") || (p).startsWith("specs/ui/") || (p).startsWith("packages/repl/") || (p).startsWith("specs/repl/") || (p === "packages/metrics/ops/app.lion.json") || (p === "specs/metrics/ops-ui.lion.json") || (p === "packages/metrics/src/ops-ui.ts")) {
+  if (isVisualUiSurfacePath(p)) {
     return "ui";
   }
-  if ((p).startsWith("packages/cli/") || (p).startsWith("specs/cli/") || (p).startsWith("packages/rex/") || (p).startsWith("specs/rex/")) {
+  if (matchesPackageOrSpecPrefix(p, "cli") || matchesPackageOrSpecPrefix(p, "rex")) {
     return "cli";
   }
-  if ((p).startsWith("packages/site-runtime/") || (p).startsWith("specs/site-runtime/")) {
+  if (matchesPackageOrSpecPrefix(p, "site-runtime")) {
     return "user-facing";
   }
   return "internal";
@@ -444,3 +446,127 @@ export const isSafeOpsDocRelPath = (raw: string): boolean => {
 /** Drain-gate predicate eliminating active-Conductor hot-reload starvation: returns true iff a host code or main-ref upgrade is pending under supervised hot-reload (codeChanged && autoUpgradeEnabled && exitOnHotReload), pausing new child spawns so runningProcs monotonically reaches 0 and triggers reload. */
 export const shouldPauseConductorSpawnsForHotReload = (codeChanged: boolean, autoUpgradeEnabled: boolean, exitOnHotReload: boolean): boolean =>
   codeChanged && autoUpgradeEnabled && exitOnHotReload;
+
+/** Returns true iff a managed worker process exited non-zero within fastFailThresholdMs, identifying startup/import crash loops (such as stale dist/ SyntaxError) rather than long-running task executions. */
+export const isAutoDrainFastCrash = (exitCode: number, elapsedMs: number, fastFailThresholdMs: number): boolean =>
+  (exitCode !== 0) && (fastFailThresholdMs > 0) && (elapsedMs >= 0) && (elapsedMs < fastFailThresholdMs);
+
+/** Advances the consecutive auto-drain fast-crash counter: resets to 0 on any clean exit or sustained worker run (>= fastFailThresholdMs), and increments non-negative streaks by 1 on fast crashes. */
+export const nextAutoDrainFastFailureStreak = (prevFailures: number, exitCode: number, elapsedMs: number, fastFailThresholdMs: number): number => {
+  if (!(isAutoDrainFastCrash(exitCode, elapsedMs, fastFailThresholdMs))) {
+    return 0;
+  }
+  if (prevFailures < 0) {
+    return 1;
+  }
+  return prevFailures + 1;
+};
+
+/** Fail-closed auto-drain crash-loop circuit breaker: returns true iff maxFastFailures > 0 and consecutiveFastFailures >= maxFastFailures, halting unbounded worker spawn storms. */
+export const shouldTripAutoDrainCircuitBreaker = (consecutiveFastFailures: number, maxFastFailures: number): boolean =>
+  (maxFastFailures > 0) && (consecutiveFastFailures >= maxFastFailures);
+
+/** Computes bounded deterministic backoff cooldown (1x -> 2x -> 4x capped at maxCooldownMs) before the auto-drain circuit breaker trips. */
+export const computeAutoDrainRetryCooldownMs = (baseCooldownMs: number, consecutiveFastFailures: number, maxCooldownMs: number): number => {
+  if (baseCooldownMs <= 0) {
+    return 0;
+  }
+  if (consecutiveFastFailures <= 0) {
+    return baseCooldownMs;
+  }
+  if (consecutiveFastFailures === 1) {
+    if (maxCooldownMs < baseCooldownMs) {
+      return baseCooldownMs;
+    }
+    if ((baseCooldownMs + baseCooldownMs) > maxCooldownMs) {
+      return maxCooldownMs;
+    }
+    return baseCooldownMs + baseCooldownMs;
+  }
+  if (maxCooldownMs < baseCooldownMs) {
+    return baseCooldownMs;
+  }
+  if (((baseCooldownMs + baseCooldownMs) + (baseCooldownMs + baseCooldownMs)) > maxCooldownMs) {
+    return maxCooldownMs;
+  }
+  return (baseCooldownMs + baseCooldownMs) + (baseCooldownMs + baseCooldownMs);
+};
+
+/** Normalizes a repository path or scope prefix by trimming whitespace, stripping leading ./, and stripping trailing / so directory scopes classify identically to file paths. */
+const normalizeQaPath = (filePath: string): string => {
+  const raw = (filePath).trim();
+  const p0 = (raw).startsWith("./") ? (raw).slice(2) : raw;
+  if (((p0).length > 0) && (p0).endsWith("/")) {
+    return (p0).slice(0, ((p0).length - 1));
+  }
+  return p0;
+};
+
+/** Returns true for empty paths, unit/property tests, verified pure logic kernels, and package/tsconfig manifests that are never visual UI/CLI changes. */
+const isNonVisualArtifactPath = (p: string): boolean =>
+  (p === "") || (p).endsWith(".test.ts") || (p).endsWith(".spec.ts") || (p).includes("/tests/") || (p).endsWith("-kernel.ts") || (p).endsWith("-kernel.lion.json") || (p).endsWith("/package.json") || (p).endsWith("/tsconfig.json");
+
+/** Returns true for formal-spec and TLA+ proof artifacts that never require visual live QA. */
+const isFormalProofPath = (p: string): boolean =>
+  (p).endsWith("formal-spec.lion.json") || (p).endsWith("tla-model.lion.json") || (p).endsWith(".formal.lion.json") || (p).endsWith(".tla.lion.json") || (p).endsWith("-formal.lion.json") || (p).endsWith("-tla.lion.json");
+
+/** Returns true for non-visual backend MCP, object-store, codec, coordination, and vector-index plumbing housed inside packages/cli or specs/cli. */
+const isInternalCliPlumbingPath = (p: string): boolean =>
+  (p).includes("/mcp-") || (p).endsWith("mcp-tools.json") || (p).endsWith("ingest-rules.json") || (p).endsWith("conductor.json") || (p).includes("-object-store.") || (p).includes("-codec.") || (p).includes("/agent-coord-") || (p).includes("/vector-ann") || (p).includes("/memory-vector-index");
+
+/** Returns true for internal library ops, ingest pipelines, and hook runners under packages/cli or specs/cli that have no direct visual CLI UX change. */
+const isInternalCliOpsPath = (p: string): boolean =>
+  (p).includes("/arch-ops.") || (p).includes("/arch-diff.") || (p).includes("/ast-tools.") || (p).includes("/ast-transform-ops.") || (p).includes("/db-diff-ops.") || (p).includes("-ingest.") || (p).includes("/csv-sniffer.") || (p).includes("/hook-install.") || (p).includes("/hook-runner.");
+
+/** Returns true iff normalized path p equals or lies beneath packages/<pkgName> or specs/<pkgName>. */
+const matchesPackageOrSpecPrefix = (p: string, pkgName: string): boolean => {
+  const pkgRoot = `${"packages/"}${pkgName}`;
+  const specRoot = `${"specs/"}${pkgName}`;
+  return (p === pkgRoot) || (p).startsWith(`${pkgRoot}${"/"}`) || (p === specRoot) || (p).startsWith(`${specRoot}${"/"}`);
+};
+
+/** Returns true iff normalized path p belongs to a visual UI package (ui, repl) or Mission Control visual UI files (app.lion.json, ops-ui). */
+const isVisualUiSurfacePath = (p: string): boolean =>
+  matchesPackageOrSpecPrefix(p, "ui") || matchesPackageOrSpecPrefix(p, "repl") || (p === "packages/metrics/ops/app.lion.json") || (p === "specs/metrics/ops-ui.lion.json") || (p === "packages/metrics/src/ops-ui.ts");
+
+const QA_SURFACE_PRIORITY_TABLE: Readonly<Record<string, number>> = {
+  "cli": 2,
+  "ui": 3,
+  "user-facing": 1,
+};
+
+/** Maps a QA surface onto its canonical lattice priority: ui (3) > cli (2) > user-facing (1) > internal (0). */
+const qaSurfacePriority = (surface: OpsQaSurface): number =>
+  QA_SURFACE_PRIORITY_TABLE[surface] ?? 0;
+
+/** Lattice join over OpsQaSurface (internal < user-facing < cli < ui), guaranteeing commutative, idempotent, order-independent surface aggregation across pre-land preview and post-land settlement. */
+export const mergeQaSurfaces = (a: OpsQaSurface, b: OpsQaSurface): OpsQaSurface =>
+  qaSurfacePriority(a) >= qaSurfacePriority(b) ? a : b;
+
+/** Selects the contamination-free post-land file diff strategy: prefers explicit branch touchedPaths, then 3-dot merge-base diff (baseSha...headSha) when base != head, never falling back to head_show when base === head. */
+export const selectQaDiffMode = (hasExplicitPaths: boolean, hasBaseSha: boolean, hasHeadSha: boolean, baseEqualsHead: boolean): "explicit_paths" | "three_dot_diff" | "head_show" | "empty" => {
+  if (hasExplicitPaths) {
+    return "explicit_paths";
+  }
+  if (hasBaseSha && hasHeadSha && baseEqualsHead) {
+    return "empty";
+  }
+  if (hasBaseSha && hasHeadSha) {
+    return "three_dot_diff";
+  }
+  if (hasHeadSha) {
+    return "head_show";
+  }
+  return "empty";
+};
+
+/** Selects the authoritative pre-land QA preview path source: strictly prefers declared explicit or inline [scope:write:...] paths so internal-scoped tasks never fall back to prose heuristics, using mentioned repo paths only when no scope is declared. */
+export const selectQaPreviewPathSource = (explicitScopeCount: number, inlineWriteScopeCount: number, mentionedPathCount: number): "scope_paths" | "mentioned_paths" | "none" => {
+  if ((explicitScopeCount > 0) || (inlineWriteScopeCount > 0)) {
+    return "scope_paths";
+  }
+  if (mentionedPathCount > 0) {
+    return "mentioned_paths";
+  }
+  return "none";
+};

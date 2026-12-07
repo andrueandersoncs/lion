@@ -780,330 +780,43 @@
         ],
         [
           "define",
+          "inspections",
+          [
+            "inspectDistFreshness",
+            "repoRoot",
+            [
+              ".call",
+              "activeTargets",
+              "map",
+              [
+                "lambda",
+                ["target"],
+                {
+                  "dir": ["dirname", [".", "target", "srcDir"]],
+                  "distDir": [".", "target", "distDir"],
+                  "name": [".", "target", "name"],
+                  "srcDir": [".", "target", "srcDir"]
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "samples",
           [
             ".call",
-            "activeTargets",
+            "inspections",
             "map",
             [
               "lambda",
-              [
-                "target"
-              ],
-              [
-                "begin",
-                [
-                  "define",
-                  "src",
-                  [
-                    "treeFreshness",
-                    [
-                      "join",
-                      "repoRoot",
-                      [
-                        ".",
-                        "target",
-                        "srcDir"
-                      ]
-                    ],
-                    true,
-                    "repoRoot"
-                  ]
-                ],
-                [
-                  "define",
-                  "dist",
-                  [
-                    "treeFreshness",
-                    [
-                      "join",
-                      "repoRoot",
-                      [
-                        ".",
-                        "target",
-                        "distDir"
-                      ]
-                    ],
-                    false
-                  ]
-                ],
-                [
-                  "let",
-                  "srcMtimeMs",
-                  [
-                    "cond",
-                    [
-                      [
-                        "number/greaterThan",
-                        [
-                          ".",
-                          "src",
-                          "count"
-                        ],
-                        0
-                      ],
-                      [
-                        ".",
-                        "src",
-                        "maxMtimeMs"
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "undefined"
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "let",
-                  "newestSrcFile",
-                  [
-                    ".",
-                    "src",
-                    "newestFile"
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "not",
-                    [
-                      "=",
-                      "srcMtimeMs",
-                      [
-                        "undefined"
-                      ]
-                    ]
-                  ],
-                  [
-                    "block",
-                    [
-                      "define",
-                      "pkgJsonPath",
-                      [
-                        "join",
-                        "repoRoot",
-                        [
-                          "dirname",
-                          [
-                            ".",
-                            "target",
-                            "srcDir"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "package.json"
-                        ]
-                      ]
-                    ],
-                    [
-                      "if",
-                      [
-                        "existsSync",
-                        "pkgJsonPath"
-                      ],
-                      [
-                        "block",
-                        [
-                          "define",
-                          "pkgMtime",
-                          [
-                            ".",
-                            [
-                              "statSync",
-                              "pkgJsonPath"
-                            ],
-                            "mtimeMs"
-                          ]
-                        ],
-                        [
-                          "if",
-                          [
-                            "number/greaterThan",
-                            "pkgMtime",
-                            "srcMtimeMs"
-                          ],
-                          [
-                            "block",
-                            [
-                              "set!",
-                              "srcMtimeMs",
-                              "pkgMtime"
-                            ],
-                            [
-                              "set!",
-                              "newestSrcFile",
-                              [
-                                ".call",
-                                [
-                                  "relative",
-                                  "repoRoot",
-                                  "pkgJsonPath"
-                                ],
-                                "replaceAll",
-                                [
-                                  "quote",
-                                  "\\"
-                                ],
-                                [
-                                  "quote",
-                                  "/"
-                                ]
-                              ]
-                            ]
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "pkgRoot",
-                  [
-                    "join",
-                    "repoRoot",
-                    [
-                      "dirname",
-                      [
-                        ".",
-                        "target",
-                        "srcDir"
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "contentFresh",
-                  [
-                    "isPackageDistContentFresh",
-                    "pkgRoot"
-                  ]
-                ],
-                [
-                  "let",
-                  "distMtimeMs",
-                  [
-                    "cond",
-                    [
-                      [
-                        "number/greaterThan",
-                        [
-                          ".",
-                          "dist",
-                          "count"
-                        ],
-                        0
-                      ],
-                      [
-                        ".",
-                        "dist",
-                        "maxMtimeMs"
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "undefined"
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "and",
-                    [
-                      "not",
-                      [
-                        "=",
-                        "distMtimeMs",
-                        [
-                          "undefined"
-                        ]
-                      ]
-                    ],
-                    [
-                      "not",
-                      [
-                        "=",
-                        "srcMtimeMs",
-                        [
-                          "undefined"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "begin",
-                    [
-                      "if",
-                      [
-                        "=",
-                        "contentFresh",
-                        true
-                      ],
-                      [
-                        "set!",
-                        "distMtimeMs",
-                        [
-                          ".call",
-                          [
-                            "global",
-                            "Math"
-                          ],
-                          "max",
-                          "distMtimeMs",
-                          "srcMtimeMs"
-                        ]
-                      ]
-                    ],
-                    [
-                      "if",
-                      [
-                        "=",
-                        "contentFresh",
-                        false
-                      ],
-                      [
-                        "set!",
-                        "distMtimeMs",
-                        [
-                          ".call",
-                          [
-                            "global",
-                            "Math"
-                          ],
-                          "min",
-                          "distMtimeMs",
-                          [
-                            "number/subtract",
-                            "srcMtimeMs",
-                            1
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "return",
-                  {
-                    "distMtimeMs": "distMtimeMs",
-                    "name": [
-                      ".",
-                      "target",
-                      "name"
-                    ],
-                    "newestSrcFile": "newestSrcFile",
-                    "srcMtimeMs": "srcMtimeMs"
-                  }
-                ]
-              ]
+              ["item"],
+              {
+                "distMtimeMs": [".", "item", "distMtimeMs"],
+                "name": [".", "item", "name"],
+                "newestSrcFile": [".", "item", "newestSrcFile"],
+                "srcMtimeMs": [".", "item", "srcMtimeMs"]
+              }
             ]
           ]
         ],
@@ -1146,16 +859,14 @@
       "from": "node:fs",
       "names": [
         "existsSync",
-        "readFileSync",
-        "statSync"
+        "readFileSync"
       ]
     },
     {
       "from": "node:path",
       "names": [
         "dirname",
-        "join",
-        "relative"
+        "join"
       ]
     },
     {
@@ -1163,13 +874,8 @@
       "names": [
         "discoverDistBuiltPackageNames",
         "findStaleDistBuiltPackageNames",
+        "inspectDistFreshness",
         "scanDistTree"
-      ]
-    },
-    {
-      "from": "../../metrics/src/dist-hash.ts",
-      "names": [
-        "isPackageDistContentFresh"
       ]
     }
   ],

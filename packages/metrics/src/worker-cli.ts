@@ -11,7 +11,6 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { createOsc7501Reporter, createRexShellAdapter, findRexBinary, type OscStreamWriter, type RexClient, shouldEnableRexSupervision } from "@lionlang/rex";
 import { Effect } from "effect";
-import { appendCoordAgentEvent, releaseCoordSessionLocks, upsertCoordSession } from "../../cli/src/agent-coord-sqlite.ts";
 import type { AgentPhaseLatency, ModelAdapter } from "../../agent/src/runtime.ts";
 import { type AgentRunnerKind, clampHeartbeatMs, clampWorkerConcurrency, DEFAULT_WORKER_MODEL, runAgentPromptAsync } from "./agent-runner.ts";
 import { cleanGitEnv } from "./git-env.ts";
@@ -33,6 +32,8 @@ import { loadLiveFleetBriefingSection, recordLiveFleetWaveSnapshot } from "./wor
 import { loadBoardBriefingForWorker } from "./board-cli.ts";
 import { formatAgentStreamLogLines, normalizeIntegrityMode, recordWorkerRunTrace, runIndependentVerificationGate, type WorkerIntegrityMode, type WorkerVerificationGateResult, type WorkerVerifierExecutor } from "./worker-verifier.ts";
 import { shouldDistillContrastiveBounce } from "../../agent/src/guardrail-utility-kernel.ts";
+import { ensureWorktreeDepsInstalledAsync, removeWorktreeCleanly } from "./worktree-lifecycle.ts";
+import { appendCoordAgentEvent, releaseCoordSessionLocks, upsertCoordSession } from "@lionlang/cli/runtime";
 
 export { screenCheating } from "./failure-analysis.ts";
 export { appendWorkerLogLine, buildWorkerPrompt, parsePorcelainZPaths, resolveSharedWorkerRunsDir, sanitizeBranchSegment, type WorkerResumeContext } from "./worker-cli-helpers.ts";
@@ -185,11 +186,8 @@ const lookupWorkTaskMeta = async (session: SharedQueueSessionHandle["session"], 
   return { "magnitude": String((first["mag"] ?? "S")), "title": String((first["title"] ?? "")) };
 };
 
-const cleanupWorkerWorktree = (repoRoot: string, wtDir: string): void => {
-  gitInDir(repoRoot, ["worktree", "remove", "--force", wtDir]);
-  rmSync(wtDir, { "force": true, "recursive": true });
-  return;
-};
+const cleanupWorkerWorktree = (repoRoot: string, wtDir: string): void =>
+  removeWorktreeCleanly(repoRoot, wtDir);
 
 /** Builds a self-repair continuation prompt preserving a bounded excerpt of the prior attempt's finalText handoff and tailoring guidance for empty-diff vs already-modified worktrees. */
 export const buildWorkerSelfRepairPrompt = (taskId: string, taskTitle: string | undefined, passNum: number, maxRepairs: number, repairDiag: string, priorFinalText: string, changedFiles: readonly string[], validateCmd: string): string => {
@@ -377,12 +375,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
     } else {
       {
         if (existsSync(join(wtDir, "bun.lock"))) {
-          {
-            const inst = await execCmdAsync("bun", ["install", "--frozen-lockfile", "--offline"], wtDir);
-            if (!(inst.ok)) {
-              await execCmdAsync("bun", ["install", "--frozen-lockfile"], wtDir);
-            }
-          }
+          await ensureWorktreeDepsInstalledAsync(wtDir);
         }
         const liveLogDir = resolveSharedWorkerRunsDir(repoRoot, storePath);
         const liveLogPath = join(liveLogDir, `${sanitizeBranchSegment(receipt.taskId)}-e${receipt.epoch}.live.ndjson`);

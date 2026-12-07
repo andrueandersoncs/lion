@@ -1,0 +1,148 @@
+[
+  {
+    "area": "metrics",
+    "case": "shared-repo-scan-context-and-ts-module-graph",
+    "program": [
+      "begin",
+      ["define", "ctxFiles", ["repo/files", "packages/metrics/src/repo-scan-context.ts"]],
+      ["define", "graphFiles", ["repo/files", "packages/metrics/src/ts-module-graph.ts"]],
+      ["define", "kernelFiles", ["repo/files", "packages/metrics/src/tooling-spine-kernel.ts"]],
+      [
+        "cond",
+        [
+          [
+            "or",
+            ["=", ["array/length", "ctxFiles"], 0],
+            ["=", ["array/length", "graphFiles"], 0],
+            ["=", ["array/length", "kernelFiles"], 0]
+          ],
+          ["quote", "missing"]
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "ctx", ["repo/read", "packages/metrics/src/repo-scan-context.ts"]],
+            ["define", "graph", ["repo/read", "packages/metrics/src/ts-module-graph.ts"]],
+            ["define", "atRisk", ["repo/read", "packages/metrics/src/at-risk.ts"]],
+            ["define", "histClosure", ["repo/read", "packages/history/src/ts-closure.ts"]],
+            ["define", "qa", ["repo/read", "packages/metrics/src/quality-analysis.ts"]],
+            ["define", "qi", ["repo/read", "packages/metrics/src/quality-inventory.ts"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["string/includes", "ctx", "export const createRepoScanContext"],
+                  ["string/includes", "ctx", "isCacheHitFresh"],
+                  ["string/includes", "graph", "export const resolveLocalTsClosure"],
+                  ["string/includes", "graph", "export const collectFunctionClonesFromSourceFile"],
+                  ["string/includes", "atRisk", "./ts-module-graph.ts"],
+                  ["string/includes", "histClosure", "../../metrics/src/ts-module-graph.ts"],
+                  ["string/includes", "qa", "collectFunctionClonesFromSourceFile"],
+                  ["string/includes", "qi", "collectFunctionClonesFromSourceFile"]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "incomplete"]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "single-dist-freshness-pipeline-and-cache-dedup",
+    "program": [
+      "begin",
+      ["define", "metricsDf", ["repo/read", "packages/metrics/src/dist-freshness.ts"]],
+      ["define", "histDf", ["repo/read", "packages/history/src/dist-freshness.ts"]],
+      ["define", "histCache", ["repo/read", "packages/history/src/cache.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "metricsDf", "export const inspectDistFreshness"],
+            ["string/includes", "metricsDf", "isDistPackageStale"],
+            ["string/includes", "histDf", "inspectDistFreshness"],
+            ["string/includes", "histCache", "readVersionedEntryCache"],
+            ["string/includes", "histCache", "writeVersionedEntryCache"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "incomplete"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "single-gitattributes-parser-policy-dedup-and-recursive-spec-trust",
+    "program": [
+      "begin",
+      ["define", "trust", ["repo/read", "packages/metrics/src/policy/spec-proof-trust.ts"]],
+      ["define", "pol", ["repo/read", "packages/metrics/src/policy.ts"]],
+      ["define", "extExp", ["repo/read", "packages/metrics/src/policy/policy-extension-exports.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "trust", "listSpecFilesRecursive"],
+            ["not", ["string/includes", "pol", "parseGitattributesMergeDrivers"]],
+            ["string/includes", "pol", "parseGitattributesEntries"],
+            ["string/includes", "extExp", "./policy-modularity.ts"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "incomplete"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "unified-semantic-merger-and-stage0-spec-dialect-table",
+    "program": [
+      "begin",
+      ["define", "sem", ["repo/read", "packages/metrics/src/semantic-merge-engines.ts"]],
+      ["define", "barrel", ["repo/read", "packages/metrics/src/extract-ts-barrel.ts"]],
+      ["define", "rules", ["repo/read", "packages/metrics/src/spec-grammar-rules.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "sem", "classifyThreeWayMergeConflict"],
+            ["string/includes", "sem", "onConflict"],
+            ["string/includes", "barrel", "export const SPEC_DIALECT_TABLE"],
+            ["string/includes", "rules", "SPEC_DIALECT_TABLE"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "incomplete"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "unified-metrics-cli-flag-parsing",
+    "program": [
+      "begin",
+      ["define", "rep", ["repo/read", "packages/metrics/src/report.ts"]],
+      ["define", "inv", ["repo/read", "policy/invariants/metrics-cli-flag-validation.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "rep", "export const runMetricsCli"],
+            ["not", ["string/includes", "inv", "legacy_bypassing_metrics_cli\", \"packages/metrics/"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "incomplete"]]
+      ]
+    ]
+  }
+]

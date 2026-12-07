@@ -17,7 +17,7 @@ import { dirname, join, resolve } from "node:path";
 import { openObjectStoreJournal } from "@lionlang/core/logic/object-store";
 import { computeSupervisionProgress, createOsc7501Reporter, type OscStreamWriter, shouldEnableRexSupervision } from "@lionlang/rex";
 import { Effect } from "effect";
-import { SqliteObjectStore } from "../../cli/src/storage.ts";
+import { SqliteObjectStore } from "@lionlang/cli/storage";
 import { type AgentRunnerKind, DEFAULT_AGENT_MODEL, DEFAULT_PRINT_TIMEOUT, resolveAgentBinary, runAgentPromptAsync } from "./agent-runner.ts";
 import { analyzeAgentFailures, type FailureAnalysisReport, type RolloutRecord, screenCheating, type TraceCommandRecord, type TraceEventRecord } from "./failure-analysis.ts";
 import { cleanGitEnv } from "./git-env.ts";

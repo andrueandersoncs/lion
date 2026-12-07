@@ -14,6 +14,10 @@
       "typeNames": ["ConditionalWriteProbeResult", "ObjectStore"]
     },
     {
+      "from": "@lionlang/core/modules/lib/encoding",
+      "names": ["bytesToHex", "sha256HexBytes"]
+    },
+    {
       "from": "effect",
       "names": ["Effect"]
     }
@@ -345,61 +349,6 @@
       ]
     },
     {
-      "name": "toHex",
-      "export": false,
-      "params": [["bytes", "Uint8Array"]],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["let", "out", ["quote", ""]],
-        [
-          "for-range",
-          "i",
-          0,
-          [".", "bytes", "length"],
-          [
-            "block",
-            ["define", "b", ["??", ["index", "bytes", "i"], 0]],
-            ["set!", "out", ["string/concat", "out", [".call", [".call", "b", "toString", 16], "padStart", 2, ["quote", "0"]]]]
-          ]
-        ],
-        ["return", "out"]
-      ]
-    },
-    {
-      "name": "sha256HexBytes",
-      "export": false,
-      "async": true,
-      "params": [["data", "Uint8Array"]],
-      "returns": "Promise<string>",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "buf",
-          [
-            "as",
-            [
-              ".call",
-              [".", "data", "buffer"],
-              "slice",
-              [".", "data", "byteOffset"],
-              ["number/add", [".", "data", "byteOffset"], [".", "data", "byteLength"]]
-            ],
-            "ArrayBuffer"
-          ]
-        ],
-        [
-          "define",
-          "digest",
-          ["ts/await", [".call", [".", [".", ["global", "globalThis"], "crypto"], "subtle"], "digest", ["quote", "SHA-256"], "buf"]]
-        ],
-        ["return", ["toHex", ["new", "Uint8Array", "digest"]]]
-      ]
-    },
-    {
       "name": "hmacSha256",
       "export": false,
       "async": true,
@@ -626,7 +575,7 @@
         ["define", "dates", ["formatAmzDate", ["new", "Date"]]],
         ["define", "amzDate", [".", "dates", "amzDate"]],
         ["define", "dateStamp", [".", "dates", "dateStamp"]],
-        ["define", "payloadHash", ["ts/await", ["sha256HexBytes", [".", "params", "body"]]]],
+        ["define", "payloadHash", ["sha256HexBytes", [".", "params", "body"]]],
         [
           "define",
           "headers",
@@ -704,7 +653,7 @@
           ]
         ],
         ["define", "scope", ["template", "dateStamp", ["quote", "/"], [".", "params", "region"], ["quote", "/s3/aws4_request"]]],
-        ["define", "reqHash", ["ts/await", ["sha256HexBytes", [".call", "utf8", "encode", "canonicalRequest"]]]],
+        ["define", "reqHash", ["sha256HexBytes", [".call", "utf8", "encode", "canonicalRequest"]]],
         [
           "define",
           "stringToSign",
@@ -714,7 +663,7 @@
         ["define", "kRegion", ["ts/await", ["hmacSha256", "kDate", [".", "params", "region"]]]],
         ["define", "kService", ["ts/await", ["hmacSha256", "kRegion", ["quote", "s3"]]]],
         ["define", "kSigning", ["ts/await", ["hmacSha256", "kService", ["quote", "aws4_request"]]]],
-        ["define", "signature", ["toHex", ["ts/await", ["hmacSha256", "kSigning", "stringToSign"]]]],
+        ["define", "signature", ["bytesToHex", ["ts/await", ["hmacSha256", "kSigning", "stringToSign"]]]],
         [
           "set-prop!",
           "headers",

@@ -1,11 +1,11 @@
 // Generated from specs/edit-distance-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Verified bounded Levenshtein edit distance, length-pruning cutoff, and deterministic nearest-name selection kernel.
+ * Verified bounded Optimal String Alignment (OSA) edit distance, length/row-min pruning cutoff, and deterministic nearest-name selection kernel.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] exceedsEditLimit is symmetric and false for equal lengths, and bareSuggestionMaxEdits is bounded in [1, 2] and monotone (proved: true, proof/valid?: true)
- * - [prove] editCellCost obeys match <= mismatch <= match + 1 and is bounded above by all three transition costs for all integers (proved: true, proof/valid?: true)
- * - [prove] editDistance satisfies identity, symmetry, pruning cutoff, and nearestNameInSorted deterministic selection (proved: true, proof/valid?: true)
+ * - [prove] editCellCost and osaCellCost obey match <= mismatch <= match + 1 and transposition never increases cost (proved: true, proof/valid?: true)
+ * - [prove] editDistance satisfies identity, symmetry, adjacent transposition, row-min cutoff, and nearestNameInSorted deterministic selection (proved: true, proof/valid?: true)
  * - [prove] nearestCrossModuleName matches normalized cross-module suffixes and rejects unrelated names (proved: true, proof/valid?: true)
  */
 
@@ -21,6 +21,10 @@ export const exceedsEditLimit = (lenA: number, lenB: number, limit: number): boo
 export const editCellCost = (diag: number, up: number, left: number, sameChar: boolean): number =>
   Math.min((diag + (sameChar ? 0 : 1)), (up + 1), (left + 1));
 
+/** Applies the Optimal String Alignment adjacent-transposition transition (`transDiag + 1`) when `canTranspose` holds. */
+const osaCellCost = (baseCost: number, transDiag: number, canTranspose: boolean): number =>
+  canTranspose ? Math.min(baseCost, (transDiag + 1)) : baseCost;
+
 /** Builds the initial Wagner-Fischer row `[0, 1, ..., len]`. */
 const initDistanceRow = (len: number, __init_idx: number, __init_acc: readonly number[]): readonly number[] => {
   let idx = __init_idx;
@@ -33,8 +37,20 @@ const initDistanceRow = (len: number, __init_idx: number, __init_acc: readonly n
   }
 };
 
-/** Computes one row of the Wagner-Fischer table for character `aChar` against `b`. */
-const editRowStep = (aChar: string, b: string, bLen: number, prevRow: readonly number[], __init_j: number, __init_leftCost: number, __init_acc: readonly number[]): readonly number[] => {
+/** Tail-recursively computes the minimum value in a DP row for early cutoff pruning. */
+const rowMinValue = (row: readonly number[], __init_idx: number, __init_best: number): number => {
+  let idx = __init_idx;
+  let best = __init_best;
+  while (true) {
+    if (idx >= (row).length) {
+      return best;
+    }
+    [idx, best] = [idx + 1, Math.min(best, ((row).at(idx) ?? best))];
+  }
+};
+
+/** Computes one row of the OSA Wagner-Fischer table for character `aChar` against `b`. */
+const editRowStep = (aChar: string, prevAChar: string, i: number, b: string, bLen: number, prev2Row: readonly number[], prevRow: readonly number[], __init_j: number, __init_leftCost: number, __init_acc: readonly number[]): readonly number[] => {
   let j = __init_j;
   let leftCost = __init_leftCost;
   let acc = __init_acc;
@@ -43,33 +59,43 @@ const editRowStep = (aChar: string, b: string, bLen: number, prevRow: readonly n
       return acc;
     }
     const bChar = (b).slice((j - 1), j);
-    const cost = editCellCost(((prevRow).at((j - 1)) ?? 0), ((prevRow).at(j) ?? 0), leftCost, (aChar === bChar));
+    const baseCost = editCellCost(((prevRow).at((j - 1)) ?? 0), ((prevRow).at(j) ?? 0), leftCost, (aChar === bChar));
+    const canTranspose = (i > 1) && (j > 1) && (aChar === (b).slice((j - 2), (j - 1))) && (prevAChar === bChar);
+    const cost = osaCellCost(baseCost, ((prev2Row).at((j - 2)) ?? 0), canTranspose);
     [j, leftCost, acc] = [j + 1, cost, [...(acc), cost]];
   }
 };
 
-/** Iterates rows `1..aLen` of the Wagner-Fischer DP table. */
-const editDistanceLoop = (a: string, aLen: number, b: string, bLen: number, __init_prevRow: readonly number[], __init_i: number, limit: number): number => {
+/** Iterates rows `1..aLen` of the OSA DP table with early row-minimum cutoff past `limit`. */
+const editDistanceLoop = (a: string, aLen: number, b: string, bLen: number, __init_prev2Row: readonly number[], __init_prevRow: readonly number[], __init_i: number, limit: number): number => {
+  let prev2Row = __init_prev2Row;
   let prevRow = __init_prevRow;
   let i = __init_i;
   while (true) {
     if (i > aLen) {
-      return (prevRow).at(bLen) ?? (limit + 1);
+      return Math.min(((prevRow).at(bLen) ?? (limit + 1)), (limit + 1));
     }
     const aChar = (a).slice((i - 1), i);
-    const nextRow = editRowStep(aChar, b, bLen, prevRow, 1, i, [i]);
-    [prevRow, i] = [nextRow, i + 1];
+    const prevAChar = i > 1 ? (a).slice((i - 2), (i - 1)) : "";
+    const nextRow = editRowStep(aChar, prevAChar, i, b, bLen, prev2Row, prevRow, 1, i, [i]);
+    if (rowMinValue(nextRow, 1, i) > limit) {
+      return limit + 1;
+    }
+    [prev2Row, prevRow, i] = [prevRow, nextRow, i + 1];
   }
 };
 
-/** Levenshtein edit distance between `a` and `b`, returning `limit + 1` early when `|len(a) - len(b)| > limit`. */
+/** Bounded Optimal String Alignment (OSA) edit distance (insert, delete, substitute, adjacent transposition) between `a` and `b`, returning `limit + 1` early when length difference or row minimum exceeds `limit`. */
 export const editDistance = (a: string, b: string, limit: number): number => {
+  if (a === b) {
+    return 0;
+  }
   const aLen = (a).length;
   const bLen = (b).length;
   if (exceedsEditLimit(aLen, bLen, limit)) {
     return limit + 1;
   }
-  return editDistanceLoop(a, aLen, b, bLen, initDistanceRow(bLen, 0, []), 1, limit);
+  return editDistanceLoop(a, aLen, b, bLen, [], initDistanceRow(bLen, 0, []), 1, limit);
 };
 
 /** Tail-recursively finds the earliest closest candidate within `fewest - 1` edits. */

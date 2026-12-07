@@ -54,15 +54,6 @@
       ]
     },
     {
-      "from": "../../cli/src/agent-coord-sqlite.ts",
-      "fromSpec": "specs/cli/agent-coord-sqlite.lion.json",
-      "names": [
-        "appendCoordAgentEvent",
-        "releaseCoordSessionLocks",
-        "upsertCoordSession"
-      ]
-    },
-    {
       "from": "../../agent/src/runtime.ts",
       "typeNames": [
         "AgentPhaseLatency",
@@ -279,6 +270,21 @@
       "from": "../../agent/src/guardrail-utility-kernel.ts",
       "names": [
         "shouldDistillContrastiveBounce"
+      ]
+    },
+    {
+      "from": "./worktree-lifecycle.ts",
+      "names": [
+        "ensureWorktreeDepsInstalledAsync",
+        "removeWorktreeCleanly"
+      ]
+    },
+    {
+      "from": "@lionlang/cli/runtime",
+      "names": [
+        "appendCoordAgentEvent",
+        "releaseCoordSessionLocks",
+        "upsertCoordSession"
       ]
     }
   ],
@@ -557,38 +563,9 @@
       "returns": "void",
       "runtimeOnly": true,
       "body": [
-        "begin",
-        [
-          "gitInDir",
-          "repoRoot",
-          [
-            "array/make",
-            [
-              "quote",
-              "worktree"
-            ],
-            [
-              "quote",
-              "remove"
-            ],
-            [
-              "quote",
-              "--force"
-            ],
-            "wtDir"
-          ]
-        ],
-        [
-          "rmSync",
-          "wtDir",
-          {
-            "force": true,
-            "recursive": true
-          }
-        ],
-        [
-          "return"
-        ]
+        "removeWorktreeCleanly",
+        "repoRoot",
+        "wtDir"
       ]
     },
     {
@@ -3092,69 +3069,10 @@
                     ]
                   ],
                   [
-                    "block",
+                    "ts/await",
                     [
-                      "define",
-                      "inst",
-                      [
-                        "ts/await",
-                        [
-                          "execCmdAsync",
-                          [
-                            "quote",
-                            "bun"
-                          ],
-                          [
-                            "array/make",
-                            [
-                              "quote",
-                              "install"
-                            ],
-                            [
-                              "quote",
-                              "--frozen-lockfile"
-                            ],
-                            [
-                              "quote",
-                              "--offline"
-                            ]
-                          ],
-                          "wtDir"
-                        ]
-                      ]
-                    ],
-                    [
-                      "if",
-                      [
-                        "not",
-                        [
-                          ".",
-                          "inst",
-                          "ok"
-                        ]
-                      ],
-                      [
-                        "ts/await",
-                        [
-                          "execCmdAsync",
-                          [
-                            "quote",
-                            "bun"
-                          ],
-                          [
-                            "array/make",
-                            [
-                              "quote",
-                              "install"
-                            ],
-                            [
-                              "quote",
-                              "--frozen-lockfile"
-                            ]
-                          ],
-                          "wtDir"
-                        ]
-                      ]
+                      "ensureWorktreeDepsInstalledAsync",
+                      "wtDir"
                     ]
                   ]
                 ],

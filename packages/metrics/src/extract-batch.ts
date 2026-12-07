@@ -6,13 +6,13 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { Effect } from "effect";
 import { bootstrapPassed, needsBootstrapCompilerRefresh } from "./extract-bootstrap-kernel.ts";
 import { type ExtractionResult, normalizeTrailingNewline, verifyAndExtractSpec } from "./extract-ts.ts";
 import { emitModuleRaw as emitStage0Raw, type LionModuleSpec } from "./extract-ts-core.ts";
-import { gitEnvForCwd } from "./git-env.ts";
+import { gitEnvForCwd, writeFileAtomic } from "./git-env.ts";
 import type { Lion } from "./lion.ts";
 import { classifyMergeFiles, type MergeFileSets } from "./merge-file-sets.ts";
 import { hydrateBarrelSpec, listSpecFilesRecursive, loadSpecEntries, syncSpecTargetManifest } from "./spec-manifest.ts";
@@ -259,10 +259,7 @@ const applyExtractedOutput = (repoRoot: string, target: string, code: string, ch
   }
   if (!(checkOnly)) {
     {
-      mkdirSync(dirname(targetAbs), { "recursive": true });
-      const tmpAbs = `${targetAbs}.tmp.${process.pid}`;
-      writeFileSync(tmpAbs, code, "utf8");
-      renameSync(tmpAbs, targetAbs);
+      writeFileAtomic(targetAbs, code, "utf8");
       return;
     }
   }

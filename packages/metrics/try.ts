@@ -10,9 +10,12 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import { type Attempt, attemptLine } from "./src/corpus-agents.ts";
 import { evaluate, load } from "./src/lion.ts";
+import { runMetricsCli } from "./src/report.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
 
-const folder = process.argv[2] ?? process.cwd();
+const cliArgs = runMetricsCli({ "knownFlags": ([] as readonly string[]), "name": "try" }, process.argv.slice(2));
+
+const folder = cliArgs.rest[0] ?? process.cwd();
 
 const readJson = (name: string): { value: unknown } | { error: string } => {
   const path = join(folder, name);

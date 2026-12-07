@@ -4030,7 +4030,7 @@
       ]
     },
     {
-      "from": "../../cli/src/agent-coord-sqlite.ts",
+      "from": "@lionlang/cli/runtime",
       "names": [
         "readCoordAgentEvents",
         "readCoordSnapshot"
@@ -4038,12 +4038,7 @@
       "typeNames": [
         "CoordAgentEventRecord",
         "CoordLockRecord",
-        "CoordSessionRecord"
-      ]
-    },
-    {
-      "from": "../../cli/src/mcp.ts",
-      "typeNames": [
+        "CoordSessionRecord",
         "LionRuntimeSession"
       ]
     },

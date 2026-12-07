@@ -8,6 +8,7 @@
     ["anchor","@lionlang/agent","packages/agent/package.json","\"name\": \"@lionlang/agent\","],
     ["anchor","@lionlang/cli->@lionlang/core","packages/cli/src/arch-commands.ts","import { readJson } from \"@lionlang/core/evaluation/reading\";"],
     ["anchor","@lionlang/cli->@lionlang/rex","packages/cli/src/ast-commands.ts","import { createOsc7501Reporter } from \"@lionlang/rex\";"],
+    ["anchor","@lionlang/cli->@lionlang/typesafe-ai","packages/cli/src/ui-commands.ts","import { handleTypesafeProxyRequest } from \"@lionlang/typesafe-ai/proxy\";"],
     ["anchor","@lionlang/cli->@lionlang/ui","packages/cli/src/arch-commands.ts","from \"@lionlang/ui/artifact\";"],
     ["anchor","@lionlang/cli","packages/cli/package.json","\"name\": \"@lionlang/cli\","],
     ["anchor","@lionlang/core","packages/core/package.json","\"name\": \"@lionlang/core\","],

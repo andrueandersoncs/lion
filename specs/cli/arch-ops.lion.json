@@ -63,6 +63,25 @@
       ]
     },
     {
+      "from": "@lionlang/core/logic/envelope-kernel",
+      "names": [
+        "sortCanonicalValue"
+      ]
+    },
+    {
+      "from": "@lionlang/core/logic/snapshot",
+      "names": [
+        "formatLionProgram"
+      ]
+    },
+    {
+      "from": "@lionlang/rex/host-security",
+      "names": [
+        "containsCredentialSecretPattern",
+        "redactCredentialSecrets"
+      ]
+    },
+    {
       "from": "@lionlang/ui/share-codec",
       "names": [
         "buildShareEnvelopeJson",
@@ -86,28 +105,6 @@
   },
   "constants": [
     {
-      "name": "CREDENTIAL_URI_RE",
-      "export": false,
-      "type": "RegExp",
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        ":\\/\\/([^\\s:/$]+):([^\\s/@$]+)@",
-        "g"
-      ]
-    },
-    {
-      "name": "CREDENTIAL_TOKEN_RE",
-      "export": false,
-      "type": "RegExp",
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "(?:sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|Bearer\\s+[A-Za-z0-9._-]{16,}|(?:api[_-]?key|password|secret|token)\\s*[:=]\\s*[\"']?[^\\s\"'$}{]{8,})",
-        "gi"
-      ]
-    },
-    {
       "name": "TS_IMPORT_RE",
       "export": false,
       "type": "RegExp",
@@ -128,15 +125,7 @@
           "array/make",
           [
             "quote",
-            "GIT_DIR"
-          ],
-          [
-            "quote",
-            "GIT_WORK_TREE"
-          ],
-          [
-            "quote",
-            "GIT_INDEX_FILE"
+            "GIT_ALTERNATE_OBJECT_DIRECTORIES"
           ],
           [
             "quote",
@@ -144,11 +133,55 @@
           ],
           [
             "quote",
+            "GIT_CONFIG"
+          ],
+          [
+            "quote",
+            "GIT_CONFIG_COUNT"
+          ],
+          [
+            "quote",
+            "GIT_CONFIG_PARAMETERS"
+          ],
+          [
+            "quote",
+            "GIT_DIR"
+          ],
+          [
+            "quote",
+            "GIT_GRAFT_FILE"
+          ],
+          [
+            "quote",
+            "GIT_IMPLICIT_WORK_TREE"
+          ],
+          [
+            "quote",
+            "GIT_INDEX_FILE"
+          ],
+          [
+            "quote",
+            "GIT_NO_REPLACE_OBJECTS"
+          ],
+          [
+            "quote",
             "GIT_OBJECT_DIRECTORY"
           ],
           [
             "quote",
-            "GIT_ALTERNATE_OBJECT_DIRECTORIES"
+            "GIT_PREFIX"
+          ],
+          [
+            "quote",
+            "GIT_REPLACE_REF_BASE"
+          ],
+          [
+            "quote",
+            "GIT_SHALLOW_FILE"
+          ],
+          [
+            "quote",
+            "GIT_WORK_TREE"
           ]
         ],
         "const"
@@ -250,47 +283,8 @@
       "returns": "boolean",
       "runtimeOnly": true,
       "body": [
-        "begin",
-        [
-          "set-prop!",
-          "CREDENTIAL_URI_RE",
-          "lastIndex",
-          0
-        ],
-        [
-          "set-prop!",
-          "CREDENTIAL_TOKEN_RE",
-          "lastIndex",
-          0
-        ],
-        [
-          "define",
-          "uriHit",
-          [
-            ".call",
-            "CREDENTIAL_URI_RE",
-            "test",
-            "text"
-          ]
-        ],
-        [
-          "define",
-          "tokHit",
-          [
-            ".call",
-            "CREDENTIAL_TOKEN_RE",
-            "test",
-            "text"
-          ]
-        ],
-        [
-          "return",
-          [
-            "or",
-            "uriHit",
-            "tokHit"
-          ]
-        ]
+        "containsCredentialSecretPattern",
+        "text"
       ]
     },
     {
@@ -322,33 +316,13 @@
         ],
         [
           "define",
-          "step1",
+          "clean",
           [
-            ".call",
+            "redactCredentialSecrets",
             [
               ".call",
               "text",
               "trim"
-            ],
-            "replace",
-            "CREDENTIAL_URI_RE",
-            [
-              "quote",
-              "://[REDACTED]@"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "clean",
-          [
-            ".call",
-            "step1",
-            "replace",
-            "CREDENTIAL_TOKEN_RE",
-            [
-              "quote",
-              "[REDACTED]"
             ]
           ]
         ],
@@ -4265,122 +4239,6 @@
       "body": [
         "begin",
         [
-          "define",
-          "sortObjKeys",
-          [
-            "lambda",
-            [
-              [
-                "val",
-                "unknown"
-              ]
-            ],
-            [
-              "cond",
-              [
-                [
-                  "value/array?",
-                  "val"
-                ],
-                [
-                  ".call",
-                  "val",
-                  "map",
-                  [
-                    "lambda",
-                    [
-                      "x"
-                    ],
-                    [
-                      "sortObjKeys",
-                      "x"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                [
-                  "and",
-                  [
-                    "value/object?",
-                    "val"
-                  ],
-                  [
-                    "not",
-                    [
-                      "value/null?",
-                      "val"
-                    ]
-                  ]
-                ],
-                [
-                  "begin",
-                  [
-                    "define",
-                    "rec",
-                    [
-                      "as",
-                      "val",
-                      "Record<string, unknown>"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "sortedKeys",
-                    [
-                      ".call",
-                      [
-                        "object/keys",
-                        "rec"
-                      ],
-                      "sort"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "entries",
-                    [
-                      ".call",
-                      "sortedKeys",
-                      "map",
-                      [
-                        "lambda",
-                        [
-                          "k"
-                        ],
-                        [
-                          "array/make",
-                          "k",
-                          [
-                            "sortObjKeys",
-                            [
-                              "object/get",
-                              "rec",
-                              "k"
-                            ]
-                          ]
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "object/fromEntries",
-                      "entries"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "else",
-                "val"
-              ]
-            ],
-            "unknown"
-          ]
-        ],
-        [
           "if",
           [
             "or",
@@ -4410,7 +4268,7 @@
           [
             "return",
             [
-              "sortObjKeys",
+              "sortCanonicalValue",
               "program"
             ]
           ]
@@ -4487,7 +4345,7 @@
                 "define",
                 "s",
                 [
-                  "sortObjKeys",
+                  "sortCanonicalValue",
                   "f"
                 ]
               ],
@@ -4789,333 +4647,17 @@
       "returns": "string",
       "runtimeOnly": true,
       "body": [
-        "begin",
+        "formatLionProgram",
         [
-          "define",
-          "canon",
-          [
-            "canonicalizeDeclarativeForm",
-            "program"
-          ]
+          "canonicalizeDeclarativeForm",
+          "program"
         ],
-        [
-          "if",
-          [
-            "and",
-            [
-              "value/array?",
-              "canon"
-            ],
-            [
-              "=",
-              [
-                "index",
-                "canon",
-                0
-              ],
-              [
-                "quote",
-                "begin"
-              ]
-            ]
-          ],
-          [
-            "block",
-            [
-              "define",
-              "lines",
-              [
-                "array/make",
-                [
-                  "quote",
-                  "["
-                ],
-                [
-                  "quote",
-                  "  \"begin\","
-                ]
-              ]
-            ],
-            [
-              "define",
-              "forms",
-              [
-                ".call",
-                "canon",
-                "slice",
-                1
-              ]
-            ],
-            [
-              "let",
-              "i",
-              0
-            ],
-            [
-              "while",
-              [
-                "number/lessThan",
-                "i",
-                [
-                  "array/length",
-                  "forms"
-                ]
-              ],
-              [
-                "block",
-                [
-                  "define",
-                  "f",
-                  [
-                    "index",
-                    "forms",
-                    "i"
-                  ]
-                ],
-                [
-                  "define",
-                  "comma",
-                  [
-                    "cond",
-                    [
-                      [
-                        "number/lessThan",
-                        [
-                          "number/add",
-                          "i",
-                          1
-                        ],
-                        [
-                          "array/length",
-                          "forms"
-                        ]
-                      ],
-                      [
-                        "quote",
-                        ","
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "quote",
-                        ""
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "and",
-                    [
-                      "value/array?",
-                      "f"
-                    ],
-                    [
-                      "=",
-                      [
-                        "index",
-                        "f",
-                        0
-                      ],
-                      [
-                        "quote",
-                        "fact"
-                      ]
-                    ],
-                    [
-                      "number/greaterThan",
-                      [
-                        "array/length",
-                        "f"
-                      ],
-                      2
-                    ]
-                  ],
-                  [
-                    "block",
-                    [
-                      "array/push!",
-                      "lines",
-                      [
-                        "quote",
-                        "  [\"fact\","
-                      ]
-                    ],
-                    [
-                      "let",
-                      "j",
-                      1
-                    ],
-                    [
-                      "while",
-                      [
-                        "number/lessThan",
-                        "j",
-                        [
-                          "array/length",
-                          "f"
-                        ]
-                      ],
-                      [
-                        "block",
-                        [
-                          "define",
-                          "fc",
-                          [
-                            "cond",
-                            [
-                              [
-                                "number/lessThan",
-                                [
-                                  "number/add",
-                                  "j",
-                                  1
-                                ],
-                                [
-                                  "array/length",
-                                  "f"
-                                ]
-                              ],
-                              [
-                                "quote",
-                                ","
-                              ]
-                            ],
-                            [
-                              "else",
-                              [
-                                "quote",
-                                ""
-                              ]
-                            ]
-                          ]
-                        ],
-                        [
-                          "array/push!",
-                          "lines",
-                          [
-                            "template",
-                            [
-                              "quote",
-                              "    "
-                            ],
-                            [
-                              "object/json-stringify",
-                              [
-                                "index",
-                                "f",
-                                "j"
-                              ]
-                            ],
-                            "fc"
-                          ]
-                        ],
-                        [
-                          "set!",
-                          "j",
-                          [
-                            "number/add",
-                            "j",
-                            1
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
-                      "array/push!",
-                      "lines",
-                      [
-                        "template",
-                        [
-                          "quote",
-                          "  ]"
-                        ],
-                        "comma"
-                      ]
-                    ]
-                  ],
-                  [
-                    "array/push!",
-                    "lines",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "  "
-                      ],
-                      [
-                        "object/json-stringify",
-                        "f"
-                      ],
-                      "comma"
-                    ]
-                  ]
-                ],
-                [
-                  "set!",
-                  "i",
-                  [
-                    "number/add",
-                    "i",
-                    1
-                  ]
-                ]
-              ]
-            ],
-            [
-              "array/push!",
-              "lines",
-              [
-                "quote",
-                "]"
-              ]
-            ],
-            [
-              "return",
-              [
-                "template",
-                [
-                  ".call",
-                  "lines",
-                  "join",
-                  [
-                    "quote",
-                    "\n"
-                  ]
-                ],
-                [
-                  "quote",
-                  "\n"
-                ]
-              ]
-            ]
+        {
+          "mode": [
+            "quote",
+            "canonical"
           ]
-        ],
-        [
-          "return",
-          [
-            "template",
-            [
-              ".call",
-              [
-                "global",
-                "JSON"
-              ],
-              "stringify",
-              "canon",
-              [
-                "null"
-              ],
-              2
-            ],
-            [
-              "quote",
-              "\n"
-            ]
-          ]
-        ]
+        }
       ]
     },
     {

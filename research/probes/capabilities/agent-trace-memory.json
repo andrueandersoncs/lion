@@ -125,7 +125,7 @@
     "id": "cap-tm-cli-mcp-memory-surface",
     "program": [
       "begin",
-      ["define", "mcp", ["repo/read", "packages/cli/src/mcp-tools.json"]],
+      ["define", "mcp", ["repo/read", "packages/cli/src/mcp-protocol.ts"]],
       ["and", ["string/includes", "mcp", "lion_trace_ingest"], ["string/includes", "mcp", "lion_memory_distill"]]
     ],
     "run": "agent-trace-memory"

@@ -6,13 +6,12 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { join } from "node:path";
 import { Effect } from "effect";
-import { withCheckout } from "./src/checkout.ts";
+import { runIsolatedAgainstCommit } from "./src/worktree-lifecycle.ts";
 import { type EfficacySummary, evaluateEfficacy } from "./src/efficacy.ts";
 import { load } from "./src/lion.ts";
 import { assertKnownFlags, readArguments, table } from "./src/report.ts";
-import { commitOf, CORE, REPOSITORY } from "./src/sources.ts";
+import { commitOf } from "./src/sources.ts";
 
 const args = readArguments(process.argv.slice(2), ["against", "source"]);
 
@@ -61,8 +60,9 @@ const main = Effect.gen(function* () {
       return;
     }
   }
-  const before = (ref === undefined) || (commit === undefined) ? undefined : (yield* withCheckout(commit, ((dir) => runInSubprocess(join(dir, CORE)))));
-  const now = yield* runInSubprocess(join(REPOSITORY, CORE));
+  const comparedRun = yield* runIsolatedAgainstCommit({ commit, ref, "runInSource": ((dir) => runInSubprocess(dir)) });
+  const before = comparedRun.before;
+  const now = comparedRun.now;
   if (asJson) {
     {
       console.log(JSON.stringify((before === undefined ? { now } : { before, now }), null, 2));

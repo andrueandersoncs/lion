@@ -2,313 +2,43 @@
   "module": "history-ts-closure",
   "target": "packages/history/src/ts-closure.ts",
   "tier": "compiled-module",
-  "description": "TypeScript AST-based local relative import and star re-export closure resolver for refactoring-invariant history probes (repo/read-closure and repo/exports).",
+  "description": "Thin delegating facade for TypeScript AST-based local relative import and star re-export closure resolution hosted in @lionlang/metrics/src/ts-module-graph.ts.",
   "imports": [
     {
-      "from": "node:fs",
-      "names": ["existsSync", "readFileSync", "statSync"]
-    },
-    {
-      "from": "node:path",
-      "names": ["dirname", "isAbsolute", "join", "relative", "resolve"]
-    },
-    {
-      "from": "typescript",
-      "names": ["default as ts"]
+      "from": "../../metrics/src/ts-module-graph.ts",
+      "names": [
+        "collectExportsWithStarReExports as collectExportsWithStarReExportsImpl",
+        "collectLocalSpecifiers as collectLocalSpecifiersImpl",
+        "resolveLocalTsClosure as resolveLocalTsClosureImpl",
+        "resolveRelativeTsFile as resolveRelativeTsFileImpl"
+      ]
     }
   ],
   "constants": [
     {
-      "name": "PACKAGE_PREFIX_RE",
-      "export": false,
-      "value": ["regex", "^packages\\/[^/]+\\/", ""]
-    },
-    {
-      "name": "JS_EXT_RE",
-      "export": false,
-      "value": ["regex", "\\.(?:[cm]?js)$", ""]
-    }
-  ],
-  "functions": [
-    {
-      "name": "scopePrefixFor",
-      "export": false,
-      "params": [["entryRel", "string"]],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["define", "m", [".call", "PACKAGE_PREFIX_RE", "exec", "entryRel"]],
-        ["return", ["if", ["=", "m", null], ["quote", ""], ["index", "m", 0]]]
-      ]
-    },
-    {
       "name": "resolveRelativeTsFile",
       "export": true,
       "doc": "Resolves a relative TS/TSX import or re-export specifier within the repository and package scope boundary.",
-      "params": [
-        ["repository", "string"],
-        ["fromRel", "string"],
-        ["specifier", "string"],
-        ["scopePrefix", "string"]
-      ],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "not",
-            [
-              "or",
-              [".call", "specifier", "startsWith", ["quote", "./"]],
-              [".call", "specifier", "startsWith", ["quote", "../"]]
-            ]
-          ],
-          ["return", ["undefined"]]
-        ],
-        ["define", "baseDir", ["dirname", ["resolve", "repository", "fromRel"]]],
-        ["define", "rawTarget", ["resolve", "baseDir", "specifier"]],
-        ["define", "withoutJs", [".call", "rawTarget", "replace", "JS_EXT_RE", ["quote", ""]]],
-        [
-          "define",
-          "candidates",
-          [
-            "if",
-            ["=", "rawTarget", "withoutJs"],
-            [
-              "array/make",
-              "rawTarget",
-              ["template", "rawTarget", ["quote", ".ts"]],
-              ["template", "rawTarget", ["quote", ".tsx"]],
-              ["join", "rawTarget", ["quote", "index.ts"]],
-              ["join", "rawTarget", ["quote", "index.tsx"]]
-            ],
-            [
-              "array/make",
-              "rawTarget",
-              ["template", "withoutJs", ["quote", ".ts"]],
-              ["template", "withoutJs", ["quote", ".tsx"]]
-            ]
-          ]
-        ],
-        [
-          "for-of",
-          "candidate",
-          "candidates",
-          [
-            "define",
-            "rel",
-            [".call", ["relative", "repository", "candidate"], "replaceAll", ["quote", "\\"], ["quote", "/"]]
-          ],
-          [
-            "if",
-            [
-              "or",
-              [".call", "rel", "startsWith", ["quote", ".."]],
-              ["isAbsolute", "rel"],
-              [
-                "and",
-                ["number/greaterThan", [".", "scopePrefix", "length"], 0],
-                ["not", [".call", "rel", "startsWith", "scopePrefix"]]
-              ]
-            ],
-            ["continue"]
-          ],
-          [
-            "if",
-            ["and", ["existsSync", "candidate"], [".call", ["statSync", "candidate"], "isFile"]],
-            ["return", "rel"]
-          ]
-        ],
-        ["return", ["undefined"]]
-      ]
+      "value": "resolveRelativeTsFileImpl"
     },
     {
       "name": "collectLocalSpecifiers",
       "export": true,
-      "doc": "Extracts static module specifiers from top-level TypeScript import and export declarations using ts.createSourceFile.",
-      "params": [
-        ["source", "string"],
-        ["starExportsOnly", "boolean", false]
-      ],
-      "returns": "readonly string[]",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "sf",
-          [
-            ".call",
-            "ts",
-            "createSourceFile",
-            ["quote", "module.ts"],
-            "source",
-            [".", [".", "ts", "ScriptTarget"], "Latest"],
-            false
-          ]
-        ],
-        ["define", "out", ["as", ["array/make"], "string[]"]],
-        [
-          "for-of",
-          "stmt",
-          [".", "sf", "statements"],
-          [
-            "if",
-            [
-              "and",
-              ["not", "starExportsOnly"],
-              [".call", "ts", "isImportDeclaration", "stmt"],
-              [".call", "ts", "isStringLiteral", [".", "stmt", "moduleSpecifier"]]
-            ],
-            ["stmt", [".call", "out", "push", [".", [".", "stmt", "moduleSpecifier"], "text"]]],
-            [
-              "if",
-              [
-                "and",
-                [".call", "ts", "isExportDeclaration", "stmt"],
-                ["not", ["=", [".", "stmt", "moduleSpecifier"], ["undefined"]]],
-                [".call", "ts", "isStringLiteral", [".", "stmt", "moduleSpecifier"]],
-                ["or", ["not", "starExportsOnly"], ["=", [".", "stmt", "exportClause"], ["undefined"]]]
-              ],
-              ["stmt", [".call", "out", "push", [".", [".", "stmt", "moduleSpecifier"], "text"]]]
-            ]
-          ]
-        ],
-        ["return", "out"]
-      ]
+      "doc": "Extracts static module specifiers from top-level TypeScript import and export declarations.",
+      "value": "collectLocalSpecifiersImpl"
     },
     {
       "name": "resolveLocalTsClosure",
       "export": true,
-      "doc": "Resolves the deterministic, cycle-safe local relative TypeScript import and re-export closure starting at entryPath, bounded to the entry file's workspace package directory.",
-      "params": [
-        ["repository", "string"],
-        ["entryPath", "string"]
-      ],
-      "returns": "readonly string[]",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["define", "full", ["resolve", "repository", "entryPath"]],
-        [
-          "define",
-          "entryRel",
-          [".call", ["relative", "repository", "full"], "replaceAll", ["quote", "\\"], ["quote", "/"]]
-        ],
-        [
-          "if",
-          [
-            "or",
-            [".call", "entryRel", "startsWith", ["quote", ".."]],
-            ["isAbsolute", "entryRel"],
-            ["not", ["existsSync", "full"]],
-            ["not", [".call", ["statSync", "full"], "isFile"]]
-          ],
-          ["return", ["array/make"]]
-        ],
-        ["define", "scopePrefix", ["scopePrefixFor", "entryRel"]],
-        ["define", "visited", ["as", ["new", "Set", ["array/make", "entryRel"]], "Set<string>"]],
-        ["define", "queue", ["as", ["array/make", "entryRel"], "string[]"]],
-        [
-          "while",
-          ["number/greaterThan", [".", "queue", "length"], 0],
-          ["define", "cur", ["as", [".call", "queue", "shift"], "string"]],
-          ["define", "source", ["readFileSync", ["resolve", "repository", "cur"], ["quote", "utf8"]]],
-          [
-            "for-of",
-            "spec",
-            ["collectLocalSpecifiers", "source"],
-            ["define", "target", ["resolveRelativeTsFile", "repository", "cur", "spec", "scopePrefix"]],
-            [
-              "if",
-              ["and", ["not", ["=", "target", ["undefined"]]], ["not", [".call", "visited", "has", "target"]]],
-              [
-                "block",
-                ["stmt", [".call", "visited", "add", "target"]],
-                ["stmt", [".call", "queue", "push", "target"]]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "rest",
-          [
-            ".call",
-            [
-              ".call",
-              ["array/make", ["spread", "visited"]],
-              "filter",
-              ["lambda", ["p"], ["!=", "p", "entryRel"]]
-            ],
-            "sort"
-          ]
-        ],
-        ["return", ["array/make", "entryRel", ["spread", "rest"]]]
-      ]
+      "doc": "Resolves the deterministic, cycle-safe local relative TypeScript import and re-export closure starting at entryPath.",
+      "value": "resolveLocalTsClosureImpl"
     },
     {
       "name": "collectExportsWithStarReExports",
       "export": true,
       "doc": "Collects sorted public TypeScript exports from entryPath, following local relative export * from re-exports transitively.",
-      "params": [
-        ["repository", "string"],
-        ["entryPath", "string"],
-        ["initialSource", "string"],
-        ["extractExports", "(source: string) => readonly string[]"]
-      ],
-      "returns": "readonly string[]",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["define", "full", ["resolve", "repository", "entryPath"]],
-        [
-          "define",
-          "entryRel",
-          [".call", ["relative", "repository", "full"], "replaceAll", ["quote", "\\"], ["quote", "/"]]
-        ],
-        ["define", "scopePrefix", ["scopePrefixFor", "entryRel"]],
-        ["define", "names", ["as", ["new", "Set", ["extractExports", "initialSource"]], "Set<string>"]],
-        ["define", "visited", ["as", ["new", "Set", ["array/make", "entryRel"]], "Set<string>"]],
-        [
-          "define",
-          "queue",
-          ["as", ["array/make", ["array/make", "entryRel", "initialSource"]], "(readonly [string, string])[]"]
-        ],
-        [
-          "while",
-          ["number/greaterThan", [".", "queue", "length"], 0],
-          ["define", "pair", ["as", [".call", "queue", "shift"], "readonly [string, string]"]],
-          ["define", "cur", ["index", "pair", 0]],
-          ["define", "src", ["index", "pair", 1]],
-          [
-            "for-of",
-            "spec",
-            ["collectLocalSpecifiers", "src", true],
-            ["define", "target", ["resolveRelativeTsFile", "repository", "cur", "spec", "scopePrefix"]],
-            [
-              "if",
-              ["and", ["not", ["=", "target", ["undefined"]]], ["not", [".call", "visited", "has", "target"]]],
-              [
-                "block",
-                ["stmt", [".call", "visited", "add", "target"]],
-                ["define", "targetSource", ["readFileSync", ["resolve", "repository", "target"], ["quote", "utf8"]]],
-                [
-                  "for-of",
-                  "name",
-                  ["extractExports", "targetSource"],
-                  ["stmt", [".call", "names", "add", "name"]]
-                ],
-                ["stmt", [".call", "queue", "push", ["array/make", "target", "targetSource"]]]
-              ]
-            ]
-          ]
-        ],
-        ["return", [".call", ["array/make", ["spread", "names"]], "sort"]]
-      ]
+      "value": "collectExportsWithStarReExportsImpl"
     }
-  ]
+  ],
+  "functions": []
 }

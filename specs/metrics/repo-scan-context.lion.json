@@ -1,0 +1,336 @@
+{
+  "module": "metrics-repo-scan-context",
+  "target": "packages/metrics/src/repo-scan-context.ts",
+  "tier": "compiled-module",
+  "description": "Shared stat-validated repository scanning context caching file text, TypeScript SourceFiles, and canonical .gitattributes merge-driver entries across @lionlang/metrics and @lionlang/history scanners.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readFileSync", "statSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["isAbsolute", "join", "resolve"]
+    },
+    {
+      "from": "typescript",
+      "names": ["createSourceFile", "forEachChild", "ScriptKind", "ScriptTarget"],
+      "typeNames": ["Node", "SourceFile"]
+    },
+    {
+      "from": "./tooling-spine-kernel.ts",
+      "names": ["isCacheHitFresh"]
+    }
+  ],
+  "interfaces": {
+    "GitattributesMergeEntry": "{\n  readonly driver: string;\n  readonly pattern: string;\n}",
+    "CachedTextEntry": "{\n  readonly mtimeMs: number;\n  readonly size: number;\n  readonly text: string;\n}",
+    "CachedAstEntry": "{\n  readonly mtimeMs: number;\n  readonly sf: SourceFile;\n  readonly size: number;\n}",
+    "RepoScanContext": "{\n  readonly clear: () => void;\n  readonly parseGitattributes: () => readonly GitattributesMergeEntry[];\n  readonly parseSourceFile: (relOrAbsPath: string, scriptKind?: ScriptKind) => SourceFile;\n  readonly parseSourceText: (fileName: string, sourceText: string, scriptKind?: ScriptKind) => SourceFile;\n  readonly readText: (relOrAbsPath: string) => string;\n  readonly repoRoot: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "GITATTRIBUTES_WS_RE",
+      "export": false,
+      "value": ["regex", "\\s+", ""]
+    },
+    {
+      "name": "GITATTRIBUTES_MERGE_TOKEN_RE",
+      "export": false,
+      "value": ["regex", "^merge=(.+)$", ""]
+    },
+    {
+      "name": "DEFAULT_CONTEXTS",
+      "export": false,
+      "type": "Map<string, RepoScanContext>",
+      "value": ["map/new", "string, RepoScanContext"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "inferScriptKind",
+      "export": true,
+      "doc": "Infers the TypeScript ScriptKind from a file path extension.",
+      "params": [["filePath", "string"]],
+      "returns": "ScriptKind",
+      "body": [
+        "cond",
+        [[".call", "filePath", "endsWith", ["quote", ".tsx"]], [".", "ScriptKind", "TSX"]],
+        [[".call", "filePath", "endsWith", ["quote", ".jsx"]], [".", "ScriptKind", "JSX"]],
+        [
+          [
+            "or",
+            [".call", "filePath", "endsWith", ["quote", ".js"]],
+            [".call", "filePath", "endsWith", ["quote", ".mjs"]],
+            [".call", "filePath", "endsWith", ["quote", ".cjs"]]
+          ],
+          [".", "ScriptKind", "JS"]
+        ],
+        ["else", [".", "ScriptKind", "TS"]]
+      ]
+    },
+    {
+      "name": "parseGitattributesEntries",
+      "export": true,
+      "doc": "Canonical single parser for .gitattributes `merge=<driver>` declarations preserving declaration order.",
+      "params": [["text", "string"]],
+      "returns": "readonly GitattributesMergeEntry[]",
+      "body": [
+        "begin",
+        ["define", "results", ["as", ["array/make"], "GitattributesMergeEntry[]"]],
+        [
+          "for-of",
+          "rawLine",
+          [".call", "text", "split", ["quote", "\n"]],
+          [
+            "begin",
+            ["define", "line", [".call", "rawLine", "trim"]],
+            [
+              "if",
+              ["or", ["=", [".", "line", "length"], 0], [".call", "line", "startsWith", ["quote", "#"]]],
+              ["continue"]
+            ],
+            ["define", "tokens", [".call", "line", "split", "GITATTRIBUTES_WS_RE"]],
+            ["define", "pattern", ["index", "tokens", 0]],
+            [
+              "if",
+              ["or", ["=", "pattern", ["undefined"]], ["=", [".", "pattern", "length"], 0], ["number/lessThan", [".", "tokens", "length"], 2]],
+              ["continue"]
+            ],
+            [
+              "for-of",
+              "token",
+              [".call", "tokens", "slice", 1],
+              [
+                "begin",
+                ["define", "match", [".call", "GITATTRIBUTES_MERGE_TOKEN_RE", "exec", "token"]],
+                [
+                  "if",
+                  ["and", ["!=", "match", null], ["!=", ["index", "match", 1], ["undefined"]]],
+                  [
+                    ".call",
+                    "results",
+                    "push",
+                    {
+                      "driver": ["as", ["index", "match", 1], "string"],
+                      "pattern": "pattern"
+                    }
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "results"]
+      ]
+    },
+    {
+      "name": "walkAstNodes",
+      "export": true,
+      "doc": "Visits every AST node in a TypeScript SourceFile iteratively without recursion-depth overhead.",
+      "params": [
+        ["sf", "SourceFile"],
+        ["visitor", "(node: Node) => void"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        ["define", "stack", ["as", ["array/make", "sf"], "Node[]"]],
+        [
+          "while",
+          ["number/greaterThan", [".", "stack", "length"], 0],
+          [
+            "begin",
+            ["define", "node", [".call", "stack", "pop"]],
+            ["if", ["=", "node", ["undefined"]], ["continue"]],
+            ["visitor", "node"],
+            [
+              "forEachChild",
+              "node",
+              [
+                "lambda",
+                [["child", "Node"]],
+                ["block", [".call", "stack", "push", "child"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "resolveScanPath",
+      "export": false,
+      "params": [
+        ["repoRoot", "string"],
+        ["relOrAbsPath", "string"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["isAbsolute", "relOrAbsPath"], "relOrAbsPath"],
+        ["else", ["join", "repoRoot", "relOrAbsPath"]]
+      ]
+    },
+    {
+      "name": "createRepoScanContext",
+      "export": true,
+      "doc": "Creates a stat-validated cached repository scan context sharing file reads, TypeScript SourceFiles, and .gitattributes parsing across scanners.",
+      "params": [["repoRoot", "string"]],
+      "returns": "RepoScanContext",
+      "body": [
+        "begin",
+        ["define", "root", ["resolve", "repoRoot"]],
+        ["define", "textCache", ["map/new", "string, CachedTextEntry"]],
+        ["define", "astCache", ["map/new", "string, CachedAstEntry"]],
+        [
+          "define",
+          "readText",
+          [
+            "lambda",
+            [["relOrAbsPath", "string"]],
+            [
+              "begin",
+              ["define", "fullPath", ["resolveScanPath", "root", "relOrAbsPath"]],
+              ["define", "st", ["statSync", "fullPath"]],
+              ["define", "cached", ["map/get", "textCache", "fullPath"]],
+              [
+                "if",
+                [
+                  "and",
+                  ["!=", "cached", ["undefined"]],
+                  ["isCacheHitFresh", [".", "cached", "mtimeMs"], [".", "st", "mtimeMs"], [".", "cached", "size"], [".", "st", "size"]]
+                ],
+                ["return", [".", "cached", "text"]]
+              ],
+              ["define", "text", ["readFileSync", "fullPath", ["quote", "utf8"]]],
+              [
+                "map/set!",
+                "textCache",
+                "fullPath",
+                {
+                  "mtimeMs": [".", "st", "mtimeMs"],
+                  "size": [".", "st", "size"],
+                  "text": "text"
+                }
+              ],
+              ["return", "text"]
+            ],
+            "string"
+          ]
+        ],
+        [
+          "define",
+          "parseSourceText",
+          [
+            "lambda",
+            [["fileName", "string"], ["sourceText", "string"], ["scriptKind?", "ScriptKind"]],
+            [
+              "createSourceFile",
+              "fileName",
+              "sourceText",
+              [".", "ScriptTarget", "Latest"],
+              true,
+              ["??", "scriptKind", ["inferScriptKind", "fileName"]]
+            ],
+            "SourceFile"
+          ]
+        ],
+        [
+          "define",
+          "parseSourceFile",
+          [
+            "lambda",
+            [["relOrAbsPath", "string"], ["scriptKind?", "ScriptKind"]],
+            [
+              "begin",
+              ["define", "fullPath", ["resolveScanPath", "root", "relOrAbsPath"]],
+              ["define", "kind", ["??", "scriptKind", ["inferScriptKind", "fullPath"]]],
+              ["define", "key", ["template", "fullPath", ["quote", ":"], "kind"]],
+              ["define", "st", ["statSync", "fullPath"]],
+              ["define", "cached", ["map/get", "astCache", "key"]],
+              [
+                "if",
+                [
+                  "and",
+                  ["!=", "cached", ["undefined"]],
+                  ["isCacheHitFresh", [".", "cached", "mtimeMs"], [".", "st", "mtimeMs"], [".", "cached", "size"], [".", "st", "size"]]
+                ],
+                ["return", [".", "cached", "sf"]]
+              ],
+              ["define", "text", ["readText", "fullPath"]],
+              ["define", "sf", ["parseSourceText", "relOrAbsPath", "text", "kind"]],
+              [
+                "map/set!",
+                "astCache",
+                "key",
+                {
+                  "mtimeMs": [".", "st", "mtimeMs"],
+                  "sf": "sf",
+                  "size": [".", "st", "size"]
+                }
+              ],
+              ["return", "sf"]
+            ],
+            "SourceFile"
+          ]
+        ],
+        [
+          "define",
+          "parseGitattributes",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["define", "gaPath", ["join", "root", ["quote", ".gitattributes"]]],
+              ["if", ["not", ["existsSync", "gaPath"]], ["return", ["array/make"]]],
+              ["return", ["parseGitattributesEntries", ["readText", "gaPath"]]]
+            ],
+            "readonly GitattributesMergeEntry[]"
+          ]
+        ],
+        [
+          "define",
+          "clear",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["map/clear!", "textCache"],
+              ["map/clear!", "astCache"]
+            ],
+            "void"
+          ]
+        ],
+        [
+          "return",
+          {
+            "clear": "clear",
+            "parseGitattributes": "parseGitattributes",
+            "parseSourceFile": "parseSourceFile",
+            "parseSourceText": "parseSourceText",
+            "readText": "readText",
+            "repoRoot": "root"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "getDefaultRepoScanContext",
+      "export": true,
+      "doc": "Returns the process-cached stat-validated RepoScanContext for repoRoot.",
+      "params": [["repoRoot", "string"]],
+      "returns": "RepoScanContext",
+      "body": [
+        "begin",
+        ["define", "root", ["resolve", "repoRoot"]],
+        ["define", "existing", ["map/get", "DEFAULT_CONTEXTS", "root"]],
+        ["if", ["!=", "existing", ["undefined"]], ["return", "existing"]],
+        ["define", "created", ["createRepoScanContext", "root"]],
+        ["map/set!", "DEFAULT_CONTEXTS", "root", "created"],
+        ["return", "created"]
+      ]
+    }
+  ]
+}
