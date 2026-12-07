@@ -11,11 +11,9 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { createOsc7501Reporter, createRexShellAdapter, findRexBinary, type OscStreamWriter, type RexClient, shouldEnableRexSupervision } from "@lionlang/rex";
 import { Effect } from "effect";
-import { releaseCoordSessionLocks, upsertCoordSession } from "../../cli/src/agent-coord-sqlite.ts";
 import type { AgentPhaseLatency, ModelAdapter } from "../../agent/src/runtime.ts";
 import { type AgentRunnerKind, clampHeartbeatMs, clampWorkerConcurrency, DEFAULT_WORKER_MODEL, runAgentPromptAsync } from "./agent-runner.ts";
 import { cleanGitEnv } from "./git-env.ts";
-import { ensureWorktreeDepsInstalledAsync, removeWorktreeCleanly } from "./worktree-lifecycle.ts";
 import { computeCodeFingerprint, tryAutoFastForwardCheckout, WORKER_WATCHED_PATHS } from "./hot-reload.ts";
 import { HOT_RELOAD_EXIT_CODE, shouldTriggerHotReload } from "./ops-kernel.ts";
 import { queryStaleObservations, recordFileObservation } from "./mcp-repo.ts";
@@ -34,6 +32,8 @@ import { loadLiveFleetBriefingSection, recordLiveFleetWaveSnapshot } from "./wor
 import { loadBoardBriefingForWorker } from "./board-cli.ts";
 import { formatAgentStreamLogLines, normalizeIntegrityMode, recordWorkerRunTrace, runIndependentVerificationGate, type WorkerIntegrityMode, type WorkerVerificationGateResult, type WorkerVerifierExecutor } from "./worker-verifier.ts";
 import { shouldDistillContrastiveBounce } from "../../agent/src/guardrail-utility-kernel.ts";
+import { ensureWorktreeDepsInstalledAsync, removeWorktreeCleanly } from "./worktree-lifecycle.ts";
+import { releaseCoordSessionLocks, upsertCoordSession } from "@lionlang/cli/runtime";
 
 export { screenCheating } from "./failure-analysis.ts";
 export { appendWorkerLogLine, buildWorkerPrompt, parsePorcelainZPaths, resolveSharedWorkerRunsDir, sanitizeBranchSegment, type WorkerResumeContext } from "./worker-cli-helpers.ts";

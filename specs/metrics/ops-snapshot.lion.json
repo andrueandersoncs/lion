@@ -24,29 +24,10 @@
       ]
     },
     {
-      "from": "../../cli/src/agent-coord-sqlite.ts",
-      "fromSpec": "specs/cli/agent-coord-sqlite.lion.json",
-      "names": [
-        "readCoordSnapshot"
-      ]
-    },
-    {
-      "from": "../../cli/src/mcp-memory-tools.ts",
-      "names": [
-        "auditMemorySurface"
-      ]
-    },
-    {
       "from": "./hot-reload.ts",
       "names": [
         "gitExec",
         "isLocalPidAlive"
-      ]
-    },
-    {
-      "from": "./git-env.ts",
-      "names": [
-        "resolveGitCommonDir"
       ]
     },
     {
@@ -204,6 +185,19 @@
       ],
       "typeNames": [
         "GuardrailUtilityRow"
+      ]
+    },
+    {
+      "from": "./git-env.ts",
+      "names": [
+        "resolveGitCommonDir"
+      ]
+    },
+    {
+      "from": "@lionlang/cli/runtime",
+      "names": [
+        "auditMemorySurface",
+        "readCoordSnapshot"
       ]
     }
   ],

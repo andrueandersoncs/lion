@@ -1,0 +1,12 @@
+// Generated from specs/cli/runtime-barrel.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Public @lionlang/cli/runtime subpath barrel re-exporting MCP runtime sessions, OSSIE bundle export/import, SQLite agent coordination, trace-memory auditing, and loopback HTTP/SSE admission utilities.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ */
+
+export { applyLoopbackHttpTimeouts, classifyLoopbackHttpAdmission, createSseHub, isAllowedCorsOrigin, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isLoopbackHost, isSameLoopbackOrigin, listenHttpServer, LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, LOOPBACK_HTTP_MAX_BODY_BYTES, LOOPBACK_HTTP_MAX_CONNECTIONS, LOOPBACK_HTTP_REQUEST_TIMEOUT_MS, loopbackAdmissionStatusCode, parseCookieValue, readBodyBounded, type SseHub, timingSafeTokenEqual } from "./admission.ts";
+export { ackCoordBoardFeedMessage, mergeCoordSessionsIntoPresence, readCoordSnapshot, recordCoordBoardFeedMessage, releaseCoordSessionLocks, resolveCoordBoardFeedMessage, upsertCoordSession } from "./agent-coord-sqlite.ts";
+export { auditMemorySurface, MEMORY_SURFACE_SCHEMA_FORMS, planMemoryApproveForSurface } from "./mcp-memory-tools.ts";
+export { extractErrorInfo, handleMcpRequest, type JsonRpcRequest, type JsonRpcResponse, type LionMcpOptions, LionRuntimeSession, type QuorumPeerConfig } from "./mcp.ts";
+export { exportOssieBundle, importOssieBundle, OSSIE_EXPORT_FILES, type OssieBundle } from "./ossie.ts";

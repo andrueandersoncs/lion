@@ -14,7 +14,7 @@
  */
 
 import { Effect } from "effect";
-import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
+import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { commitFactRev, qStr, queryExpediteState, queryRows } from "./work-queue-hitl.ts";
 
 export { approveWorkBrief, buildMilestoneHandoffContext, decideWorkChildApproval, expediteWorkTask, postBoardMessage, queryBoardPosts, queryChildApprovalDecisions, queryExpediteState, queryPendingChildApprovals, queryRows, queryStalledTasks, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, recordChildApprovalRequest, recordVerificationGate, recordWorkBrief, recordWorkMilestone, unexpediteWorkTask, type WorkBoardPostInput, type WorkBoardPostRow, type WorkBriefInput, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkChildApprovalPendingRow, type WorkChildApprovalRequestInput, type WorkExpediteEntry, type WorkExpediteState, type WorkMilestoneInput, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateInput, type WorkVerificationGateRow } from "./work-queue-hitl.ts";

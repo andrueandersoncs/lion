@@ -31,13 +31,13 @@
       ]
     },
     {
-      "from": "../../cli/src/mcp.ts",
+      "from": "@lionlang/cli/runtime",
       "typeNames": [
         "LionRuntimeSession"
       ]
     },
     {
-      "from": "../../cli/src/storage.ts",
+      "from": "@lionlang/cli/storage",
       "names": [
         "SqliteObjectStore"
       ]
@@ -2345,35 +2345,217 @@
       "export": true,
       "async": true,
       "params": [
-        ["session", "LionRuntimeSession"],
-        ["wallNowMs", "number", [".call", ["global", "Date"], "now"]]
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "wallNowMs",
+          "number",
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
+        ]
       ],
       "returns": "Promise<ReadonlySet<string>>",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "rows", ["ts/await", ["querySimpleRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/lease"], ["quote", "?task_id"], ["quote", "?_agent"], ["quote", "?_epoch"], ["quote", "?expires_at"]]]]]],
-        ["define", "maxExpByTask", ["new", "Map<string, number>"]],
+        [
+          "define",
+          "rows",
+          [
+            "ts/await",
+            [
+              "querySimpleRows",
+              "session",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "query"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "work/lease"
+                  ],
+                  [
+                    "quote",
+                    "?task_id"
+                  ],
+                  [
+                    "quote",
+                    "?_agent"
+                  ],
+                  [
+                    "quote",
+                    "?_epoch"
+                  ],
+                  [
+                    "quote",
+                    "?expires_at"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "maxExpByTask",
+          [
+            "new",
+            "Map<string, number>"
+          ]
+        ],
         [
           "for-of",
           "row",
           "rows",
           [
             "block",
-            ["define", "tid", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "task_id"]], ["quote", ""]]]],
-            ["define", "exp", ["ts/call", ["global", "Number"], ["??", ["index", "row", ["quote", "expires_at"]], 0]]],
-            ["define", "prev", ["??", [".call", "maxExpByTask", "get", "tid"], -1]],
-            ["if", ["and", ["number/greaterThan", [".", "tid", "length"], 0], ["number/greaterThan", "exp", "prev"]], [".call", "maxExpByTask", "set", "tid", "exp"]]
+            [
+              "define",
+              "tid",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "row",
+                    [
+                      "quote",
+                      "task_id"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "exp",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "row",
+                    [
+                      "quote",
+                      "expires_at"
+                    ]
+                  ],
+                  0
+                ]
+              ]
+            ],
+            [
+              "define",
+              "prev",
+              [
+                "??",
+                [
+                  ".call",
+                  "maxExpByTask",
+                  "get",
+                  "tid"
+                ],
+                -1
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "tid",
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  "exp",
+                  "prev"
+                ]
+              ],
+              [
+                ".call",
+                "maxExpByTask",
+                "set",
+                "tid",
+                "exp"
+              ]
+            ]
           ]
         ],
-        ["define", "expired", ["new", "Set<string>"]],
+        [
+          "define",
+          "expired",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
         [
           "for-of",
           "entry",
-          [".call", "maxExpByTask", "entries"],
-          ["if", ["isLeaseWallClockExpired", ["index", "entry", 1], "wallNowMs"], [".call", "expired", "add", ["index", "entry", 0]]]
+          [
+            ".call",
+            "maxExpByTask",
+            "entries"
+          ],
+          [
+            "if",
+            [
+              "isLeaseWallClockExpired",
+              [
+                "index",
+                "entry",
+                1
+              ],
+              "wallNowMs"
+            ],
+            [
+              ".call",
+              "expired",
+              "add",
+              [
+                "index",
+                "entry",
+                0
+              ]
+            ]
+          ]
         ],
-        ["return", "expired"]
+        [
+          "return",
+          "expired"
+        ]
       ]
     },
     {
@@ -3114,28 +3296,146 @@
         ],
         [
           "if",
-          ["or", ["=", "cmd", ["quote", "expedite"]], ["=", "cmd", ["quote", "unexpedite"]]],
+          [
+            "or",
+            [
+              "=",
+              "cmd",
+              [
+                "quote",
+                "expedite"
+              ]
+            ],
+            [
+              "=",
+              "cmd",
+              [
+                "quote",
+                "unexpedite"
+              ]
+            ]
+          ],
           [
             "block",
-            ["define", "taskId", ["requireArg", [".", "args", "targetId"], ["quote", "<taskId>"]]],
+            [
+              "define",
+              "taskId",
+              [
+                "requireArg",
+                [
+                  ".",
+                  "args",
+                  "targetId"
+                ],
+                [
+                  "quote",
+                  "<taskId>"
+                ]
+              ]
+            ],
             [
               "define",
               "rev",
               [
                 "cond",
                 [
-                  ["=", "cmd", ["quote", "expedite"]],
-                  ["ts/await", ["expediteWorkTask", [".", "handle", "session"], "taskId", ["??", [".", "args", "reason"], ["quote", "operator"]], "nowMs"]]
+                  [
+                    "=",
+                    "cmd",
+                    [
+                      "quote",
+                      "expedite"
+                    ]
+                  ],
+                  [
+                    "ts/await",
+                    [
+                      "expediteWorkTask",
+                      [
+                        ".",
+                        "handle",
+                        "session"
+                      ],
+                      "taskId",
+                      [
+                        "??",
+                        [
+                          ".",
+                          "args",
+                          "reason"
+                        ],
+                        [
+                          "quote",
+                          "operator"
+                        ]
+                      ],
+                      "nowMs"
+                    ]
+                  ]
                 ],
                 [
                   "else",
-                  ["ts/await", ["unexpediteWorkTask", [".", "handle", "session"], "taskId", "nowMs"]]
+                  [
+                    "ts/await",
+                    [
+                      "unexpediteWorkTask",
+                      [
+                        ".",
+                        "handle",
+                        "session"
+                      ],
+                      "taskId",
+                      "nowMs"
+                    ]
+                  ]
                 ]
               ]
             ],
-            ["define", "out", { "action": "cmd", "revision": "rev", "storePath": [".", "handle", "storePath"], "taskId": "taskId" }],
-            ["emitOutput", [".", "args", "json"], "out", ["template", "cmd", ["quote", " "], "taskId", ["quote", " (rev "], "rev", ["quote", ")"]]],
-            ["return", "out"]
+            [
+              "define",
+              "out",
+              {
+                "action": "cmd",
+                "revision": "rev",
+                "storePath": [
+                  ".",
+                  "handle",
+                  "storePath"
+                ],
+                "taskId": "taskId"
+              }
+            ],
+            [
+              "emitOutput",
+              [
+                ".",
+                "args",
+                "json"
+              ],
+              "out",
+              [
+                "template",
+                "cmd",
+                [
+                  "quote",
+                  " "
+                ],
+                "taskId",
+                [
+                  "quote",
+                  " (rev "
+                ],
+                "rev",
+                [
+                  "quote",
+                  ")"
+                ]
+              ]
+            ],
+            [
+              "return",
+              "out"
+            ]
           ]
         ],
         [

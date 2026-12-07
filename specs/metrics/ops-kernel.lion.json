@@ -354,58 +354,6 @@
       ]
     },
     {
-      "name": "isLoopbackHost",
-      "doc": "Fail-closed localhost binding guard: returns true iff host is 127.0.0.1, localhost, or ::1.",
-      "params": [
-        [
-          "host",
-          "string"
-        ]
-      ],
-      "returns": "boolean",
-      "body": [
-        "begin",
-        [
-          "define",
-          "norm",
-          [
-            "string/toLowerCase",
-            [
-              "string/trim",
-              "host"
-            ]
-          ]
-        ],
-        [
-          "or",
-          [
-            "=",
-            "norm",
-            [
-              "quote",
-              "127.0.0.1"
-            ]
-          ],
-          [
-            "=",
-            "norm",
-            [
-              "quote",
-              "localhost"
-            ]
-          ],
-          [
-            "=",
-            "norm",
-            [
-              "quote",
-              "::1"
-            ]
-          ]
-        ]
-      ]
-    },
-    {
       "name": "isAllowedOpsAction",
       "doc": "Returns true iff actionType is in ALLOWED_OPS_ACTIONS.",
       "params": [
@@ -1756,547 +1704,6 @@
         [
           "not",
           "existingOpenSplit"
-        ]
-      ]
-    },
-    {
-      "name": "normalizeQaPath",
-      "export": false,
-      "doc": "Normalizes a repository path or scope prefix by trimming whitespace, stripping leading ./, and stripping trailing / so directory scopes classify identically to file paths.",
-      "params": [
-        [
-          "filePath",
-          "string"
-        ]
-      ],
-      "returns": "string",
-      "body": [
-        "begin",
-        [
-          "define",
-          "raw",
-          [
-            "string/trim",
-            "filePath"
-          ]
-        ],
-        [
-          "define",
-          "p0",
-          [
-            "cond",
-            [
-              [
-                "string/startsWith",
-                "raw",
-                [
-                  "quote",
-                  "./"
-                ]
-              ],
-              [
-                "string/slice",
-                "raw",
-                2
-              ]
-            ],
-            [
-              "else",
-              "raw"
-            ]
-          ]
-        ],
-        [
-          "cond",
-          [
-            [
-              "and",
-              [
-                "number/greaterThan",
-                [
-                  "string/length",
-                  "p0"
-                ],
-                0
-              ],
-              [
-                "string/endsWith",
-                "p0",
-                [
-                  "quote",
-                  "/"
-                ]
-              ]
-            ],
-            [
-              "string/slice",
-              "p0",
-              0,
-              [
-                "number/subtract",
-                [
-                  "string/length",
-                  "p0"
-                ],
-                1
-              ]
-            ]
-          ],
-          [
-            "else",
-            "p0"
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "isNonVisualArtifactPath",
-      "export": false,
-      "doc": "Returns true for empty paths, unit/property tests, verified pure logic kernels, and package/tsconfig manifests that are never visual UI/CLI changes.",
-      "params": [
-        [
-          "p",
-          "string"
-        ]
-      ],
-      "returns": "boolean",
-      "body": [
-        "or",
-        [
-          "=",
-          "p",
-          [
-            "quote",
-            ""
-          ]
-        ],
-        [
-          "string/endsWith",
-          "p",
-          [
-            "quote",
-            ".test.ts"
-          ]
-        ],
-        [
-          "string/endsWith",
-          "p",
-          [
-            "quote",
-            ".spec.ts"
-          ]
-        ],
-        [
-          "string/includes",
-          "p",
-          [
-            "quote",
-            "/tests/"
-          ]
-        ],
-        [
-          "string/endsWith",
-          "p",
-          [
-            "quote",
-            "-kernel.ts"
-          ]
-        ],
-        [
-          "string/endsWith",
-          "p",
-          [
-            "quote",
-            "-kernel.lion.json"
-          ]
-        ],
-        [
-          "string/endsWith",
-          "p",
-          [
-            "quote",
-            "/package.json"
-          ]
-        ],
-        [
-          "string/endsWith",
-          "p",
-          [
-            "quote",
-            "/tsconfig.json"
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "isFormalProofPath",
-      "export": false,
-      "doc": "Returns true for formal-spec and TLA+ proof artifacts that never require visual live QA.",
-      "params": [
-        [
-          "p",
-          "string"
-        ]
-      ],
-      "returns": "boolean",
-      "body": [
-        "or",
-        [
-          "string/endsWith",
-          "p",
-          [
-            "quote",
-            "formal-spec.lion.json"
-          ]
-        ],
-        [
-          "string/endsWith",
-          "p",
-          [
-            "quote",
-            "tla-model.lion.json"
-          ]
-        ],
-        [
-          "string/endsWith",
-          "p",
-          [
-            "quote",
-            ".formal.lion.json"
-          ]
-        ],
-        [
-          "string/endsWith",
-          "p",
-          [
-            "quote",
-            ".tla.lion.json"
-          ]
-        ],
-        [
-          "string/endsWith",
-          "p",
-          [
-            "quote",
-            "-formal.lion.json"
-          ]
-        ],
-        [
-          "string/endsWith",
-          "p",
-          [
-            "quote",
-            "-tla.lion.json"
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "isInternalCliPlumbingPath",
-      "export": false,
-      "doc": "Returns true for non-visual backend MCP, object-store, codec, coordination, and vector-index plumbing housed inside packages/cli or specs/cli.",
-      "params": [
-        [
-          "p",
-          "string"
-        ]
-      ],
-      "returns": "boolean",
-      "body": [
-        "or",
-        [
-          "string/includes",
-          "p",
-          [
-            "quote",
-            "/mcp-"
-          ]
-        ],
-        [
-          "string/endsWith",
-          "p",
-          [
-            "quote",
-            "mcp-tools.json"
-          ]
-        ],
-        [
-          "string/endsWith",
-          "p",
-          [
-            "quote",
-            "ingest-rules.json"
-          ]
-        ],
-        [
-          "string/endsWith",
-          "p",
-          [
-            "quote",
-            "conductor.json"
-          ]
-        ],
-        [
-          "string/includes",
-          "p",
-          [
-            "quote",
-            "-object-store."
-          ]
-        ],
-        [
-          "string/includes",
-          "p",
-          [
-            "quote",
-            "-codec."
-          ]
-        ],
-        [
-          "string/includes",
-          "p",
-          [
-            "quote",
-            "/agent-coord-"
-          ]
-        ],
-        [
-          "string/includes",
-          "p",
-          [
-            "quote",
-            "/vector-ann"
-          ]
-        ],
-        [
-          "string/includes",
-          "p",
-          [
-            "quote",
-            "/memory-vector-index"
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "isInternalCliOpsPath",
-      "export": false,
-      "doc": "Returns true for internal library ops, ingest pipelines, and hook runners under packages/cli or specs/cli that have no direct visual CLI UX change.",
-      "params": [
-        [
-          "p",
-          "string"
-        ]
-      ],
-      "returns": "boolean",
-      "body": [
-        "or",
-        [
-          "string/includes",
-          "p",
-          [
-            "quote",
-            "/arch-ops."
-          ]
-        ],
-        [
-          "string/includes",
-          "p",
-          [
-            "quote",
-            "/arch-diff."
-          ]
-        ],
-        [
-          "string/includes",
-          "p",
-          [
-            "quote",
-            "/ast-tools."
-          ]
-        ],
-        [
-          "string/includes",
-          "p",
-          [
-            "quote",
-            "/ast-transform-ops."
-          ]
-        ],
-        [
-          "string/includes",
-          "p",
-          [
-            "quote",
-            "/db-diff-ops."
-          ]
-        ],
-        [
-          "string/includes",
-          "p",
-          [
-            "quote",
-            "-ingest."
-          ]
-        ],
-        [
-          "string/includes",
-          "p",
-          [
-            "quote",
-            "/csv-sniffer."
-          ]
-        ],
-        [
-          "string/includes",
-          "p",
-          [
-            "quote",
-            "/hook-install."
-          ]
-        ],
-        [
-          "string/includes",
-          "p",
-          [
-            "quote",
-            "/hook-runner."
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "matchesPackageOrSpecPrefix",
-      "export": false,
-      "doc": "Returns true iff normalized path p equals or lies beneath packages/<pkgName> or specs/<pkgName>.",
-      "params": [
-        [
-          "p",
-          "string"
-        ],
-        [
-          "pkgName",
-          "string"
-        ]
-      ],
-      "returns": "boolean",
-      "body": [
-        "begin",
-        [
-          "define",
-          "pkgRoot",
-          [
-            "string/concat",
-            [
-              "quote",
-              "packages/"
-            ],
-            "pkgName"
-          ]
-        ],
-        [
-          "define",
-          "specRoot",
-          [
-            "string/concat",
-            [
-              "quote",
-              "specs/"
-            ],
-            "pkgName"
-          ]
-        ],
-        [
-          "or",
-          [
-            "=",
-            "p",
-            "pkgRoot"
-          ],
-          [
-            "string/startsWith",
-            "p",
-            [
-              "string/concat",
-              "pkgRoot",
-              [
-                "quote",
-                "/"
-              ]
-            ]
-          ],
-          [
-            "=",
-            "p",
-            "specRoot"
-          ],
-          [
-            "string/startsWith",
-            "p",
-            [
-              "string/concat",
-              "specRoot",
-              [
-                "quote",
-                "/"
-              ]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "isVisualUiSurfacePath",
-      "export": false,
-      "doc": "Returns true iff normalized path p belongs to a visual UI package (ui, repl) or Mission Control visual UI files (app.lion.json, ops-ui).",
-      "params": [
-        [
-          "p",
-          "string"
-        ]
-      ],
-      "returns": "boolean",
-      "body": [
-        "or",
-        [
-          "matchesPackageOrSpecPrefix",
-          "p",
-          [
-            "quote",
-            "ui"
-          ]
-        ],
-        [
-          "matchesPackageOrSpecPrefix",
-          "p",
-          [
-            "quote",
-            "repl"
-          ]
-        ],
-        [
-          "=",
-          "p",
-          [
-            "quote",
-            "packages/metrics/ops/app.lion.json"
-          ]
-        ],
-        [
-          "=",
-          "p",
-          [
-            "quote",
-            "specs/metrics/ops-ui.lion.json"
-          ]
-        ],
-        [
-          "=",
-          "p",
-          [
-            "quote",
-            "packages/metrics/src/ops-ui.ts"
-          ]
         ]
       ]
     },
@@ -4079,17 +3486,45 @@
       "doc": "Returns true iff a managed worker process exited non-zero within fastFailThresholdMs, identifying startup/import crash loops (such as stale dist/ SyntaxError) rather than long-running task executions.",
       "export": true,
       "params": [
-        ["exitCode", "number"],
-        ["elapsedMs", "number"],
-        ["fastFailThresholdMs", "number"]
+        [
+          "exitCode",
+          "number"
+        ],
+        [
+          "elapsedMs",
+          "number"
+        ],
+        [
+          "fastFailThresholdMs",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["not", ["=", "exitCode", 0]],
-        ["number/greaterThan", "fastFailThresholdMs", 0],
-        ["number/greaterThanOrEqualTo", "elapsedMs", 0],
-        ["number/lessThan", "elapsedMs", "fastFailThresholdMs"]
+        [
+          "not",
+          [
+            "=",
+            "exitCode",
+            0
+          ]
+        ],
+        [
+          "number/greaterThan",
+          "fastFailThresholdMs",
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "elapsedMs",
+          0
+        ],
+        [
+          "number/lessThan",
+          "elapsedMs",
+          "fastFailThresholdMs"
+        ]
       ]
     },
     {
@@ -4097,17 +3532,54 @@
       "doc": "Advances the consecutive auto-drain fast-crash counter: resets to 0 on any clean exit or sustained worker run (>= fastFailThresholdMs), and increments non-negative streaks by 1 on fast crashes.",
       "export": true,
       "params": [
-        ["prevFailures", "number"],
-        ["exitCode", "number"],
-        ["elapsedMs", "number"],
-        ["fastFailThresholdMs", "number"]
+        [
+          "prevFailures",
+          "number"
+        ],
+        [
+          "exitCode",
+          "number"
+        ],
+        [
+          "elapsedMs",
+          "number"
+        ],
+        [
+          "fastFailThresholdMs",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "cond",
-        [["not", ["isAutoDrainFastCrash", "exitCode", "elapsedMs", "fastFailThresholdMs"]], 0],
-        [["number/lessThan", "prevFailures", 0], 1],
-        ["else", ["number/add", "prevFailures", 1]]
+        [
+          [
+            "not",
+            [
+              "isAutoDrainFastCrash",
+              "exitCode",
+              "elapsedMs",
+              "fastFailThresholdMs"
+            ]
+          ],
+          0
+        ],
+        [
+          [
+            "number/lessThan",
+            "prevFailures",
+            0
+          ],
+          1
+        ],
+        [
+          "else",
+          [
+            "number/add",
+            "prevFailures",
+            1
+          ]
+        ]
       ]
     },
     {
@@ -4115,14 +3587,28 @@
       "doc": "Fail-closed auto-drain crash-loop circuit breaker: returns true iff maxFastFailures > 0 and consecutiveFastFailures >= maxFastFailures, halting unbounded worker spawn storms.",
       "export": true,
       "params": [
-        ["consecutiveFastFailures", "number"],
-        ["maxFastFailures", "number"]
+        [
+          "consecutiveFastFailures",
+          "number"
+        ],
+        [
+          "maxFastFailures",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["number/greaterThan", "maxFastFailures", 0],
-        ["number/greaterThanOrEqualTo", "consecutiveFastFailures", "maxFastFailures"]
+        [
+          "number/greaterThan",
+          "maxFastFailures",
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "consecutiveFastFailures",
+          "maxFastFailures"
+        ]
       ]
     },
     {
@@ -4130,31 +3616,665 @@
       "doc": "Computes bounded deterministic backoff cooldown (1x -> 2x -> 4x capped at maxCooldownMs) before the auto-drain circuit breaker trips.",
       "export": true,
       "params": [
-        ["baseCooldownMs", "number"],
-        ["consecutiveFastFailures", "number"],
-        ["maxCooldownMs", "number"]
+        [
+          "baseCooldownMs",
+          "number"
+        ],
+        [
+          "consecutiveFastFailures",
+          "number"
+        ],
+        [
+          "maxCooldownMs",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "cond",
-        [["number/lessThanOrEqualTo", "baseCooldownMs", 0], 0],
-        [["number/lessThanOrEqualTo", "consecutiveFastFailures", 0], "baseCooldownMs"],
         [
-          ["=", "consecutiveFastFailures", 1],
+          [
+            "number/lessThanOrEqualTo",
+            "baseCooldownMs",
+            0
+          ],
+          0
+        ],
+        [
+          [
+            "number/lessThanOrEqualTo",
+            "consecutiveFastFailures",
+            0
+          ],
+          "baseCooldownMs"
+        ],
+        [
+          [
+            "=",
+            "consecutiveFastFailures",
+            1
+          ],
           [
             "cond",
-            [["number/lessThan", "maxCooldownMs", "baseCooldownMs"], "baseCooldownMs"],
-            [["number/greaterThan", ["number/add", "baseCooldownMs", "baseCooldownMs"], "maxCooldownMs"], "maxCooldownMs"],
-            ["else", ["number/add", "baseCooldownMs", "baseCooldownMs"]]
+            [
+              [
+                "number/lessThan",
+                "maxCooldownMs",
+                "baseCooldownMs"
+              ],
+              "baseCooldownMs"
+            ],
+            [
+              [
+                "number/greaterThan",
+                [
+                  "number/add",
+                  "baseCooldownMs",
+                  "baseCooldownMs"
+                ],
+                "maxCooldownMs"
+              ],
+              "maxCooldownMs"
+            ],
+            [
+              "else",
+              [
+                "number/add",
+                "baseCooldownMs",
+                "baseCooldownMs"
+              ]
+            ]
           ]
         ],
         [
           "else",
           [
             "cond",
-            [["number/lessThan", "maxCooldownMs", "baseCooldownMs"], "baseCooldownMs"],
-            [["number/greaterThan", ["number/add", ["number/add", "baseCooldownMs", "baseCooldownMs"], ["number/add", "baseCooldownMs", "baseCooldownMs"]], "maxCooldownMs"], "maxCooldownMs"],
-            ["else", ["number/add", ["number/add", "baseCooldownMs", "baseCooldownMs"], ["number/add", "baseCooldownMs", "baseCooldownMs"]]]
+            [
+              [
+                "number/lessThan",
+                "maxCooldownMs",
+                "baseCooldownMs"
+              ],
+              "baseCooldownMs"
+            ],
+            [
+              [
+                "number/greaterThan",
+                [
+                  "number/add",
+                  [
+                    "number/add",
+                    "baseCooldownMs",
+                    "baseCooldownMs"
+                  ],
+                  [
+                    "number/add",
+                    "baseCooldownMs",
+                    "baseCooldownMs"
+                  ]
+                ],
+                "maxCooldownMs"
+              ],
+              "maxCooldownMs"
+            ],
+            [
+              "else",
+              [
+                "number/add",
+                [
+                  "number/add",
+                  "baseCooldownMs",
+                  "baseCooldownMs"
+                ],
+                [
+                  "number/add",
+                  "baseCooldownMs",
+                  "baseCooldownMs"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "normalizeQaPath",
+      "export": false,
+      "doc": "Normalizes a repository path or scope prefix by trimming whitespace, stripping leading ./, and stripping trailing / so directory scopes classify identically to file paths.",
+      "params": [
+        [
+          "filePath",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "define",
+          "raw",
+          [
+            "string/trim",
+            "filePath"
+          ]
+        ],
+        [
+          "define",
+          "p0",
+          [
+            "cond",
+            [
+              [
+                "string/startsWith",
+                "raw",
+                [
+                  "quote",
+                  "./"
+                ]
+              ],
+              [
+                "string/slice",
+                "raw",
+                2
+              ]
+            ],
+            [
+              "else",
+              "raw"
+            ]
+          ]
+        ],
+        [
+          "cond",
+          [
+            [
+              "and",
+              [
+                "number/greaterThan",
+                [
+                  "string/length",
+                  "p0"
+                ],
+                0
+              ],
+              [
+                "string/endsWith",
+                "p0",
+                [
+                  "quote",
+                  "/"
+                ]
+              ]
+            ],
+            [
+              "string/slice",
+              "p0",
+              0,
+              [
+                "number/subtract",
+                [
+                  "string/length",
+                  "p0"
+                ],
+                1
+              ]
+            ]
+          ],
+          [
+            "else",
+            "p0"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isNonVisualArtifactPath",
+      "export": false,
+      "doc": "Returns true for empty paths, unit/property tests, verified pure logic kernels, and package/tsconfig manifests that are never visual UI/CLI changes.",
+      "params": [
+        [
+          "p",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        [
+          "=",
+          "p",
+          [
+            "quote",
+            ""
+          ]
+        ],
+        [
+          "string/endsWith",
+          "p",
+          [
+            "quote",
+            ".test.ts"
+          ]
+        ],
+        [
+          "string/endsWith",
+          "p",
+          [
+            "quote",
+            ".spec.ts"
+          ]
+        ],
+        [
+          "string/includes",
+          "p",
+          [
+            "quote",
+            "/tests/"
+          ]
+        ],
+        [
+          "string/endsWith",
+          "p",
+          [
+            "quote",
+            "-kernel.ts"
+          ]
+        ],
+        [
+          "string/endsWith",
+          "p",
+          [
+            "quote",
+            "-kernel.lion.json"
+          ]
+        ],
+        [
+          "string/endsWith",
+          "p",
+          [
+            "quote",
+            "/package.json"
+          ]
+        ],
+        [
+          "string/endsWith",
+          "p",
+          [
+            "quote",
+            "/tsconfig.json"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isFormalProofPath",
+      "export": false,
+      "doc": "Returns true for formal-spec and TLA+ proof artifacts that never require visual live QA.",
+      "params": [
+        [
+          "p",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        [
+          "string/endsWith",
+          "p",
+          [
+            "quote",
+            "formal-spec.lion.json"
+          ]
+        ],
+        [
+          "string/endsWith",
+          "p",
+          [
+            "quote",
+            "tla-model.lion.json"
+          ]
+        ],
+        [
+          "string/endsWith",
+          "p",
+          [
+            "quote",
+            ".formal.lion.json"
+          ]
+        ],
+        [
+          "string/endsWith",
+          "p",
+          [
+            "quote",
+            ".tla.lion.json"
+          ]
+        ],
+        [
+          "string/endsWith",
+          "p",
+          [
+            "quote",
+            "-formal.lion.json"
+          ]
+        ],
+        [
+          "string/endsWith",
+          "p",
+          [
+            "quote",
+            "-tla.lion.json"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isInternalCliPlumbingPath",
+      "export": false,
+      "doc": "Returns true for non-visual backend MCP, object-store, codec, coordination, and vector-index plumbing housed inside packages/cli or specs/cli.",
+      "params": [
+        [
+          "p",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        [
+          "string/includes",
+          "p",
+          [
+            "quote",
+            "/mcp-"
+          ]
+        ],
+        [
+          "string/endsWith",
+          "p",
+          [
+            "quote",
+            "mcp-tools.json"
+          ]
+        ],
+        [
+          "string/endsWith",
+          "p",
+          [
+            "quote",
+            "ingest-rules.json"
+          ]
+        ],
+        [
+          "string/endsWith",
+          "p",
+          [
+            "quote",
+            "conductor.json"
+          ]
+        ],
+        [
+          "string/includes",
+          "p",
+          [
+            "quote",
+            "-object-store."
+          ]
+        ],
+        [
+          "string/includes",
+          "p",
+          [
+            "quote",
+            "-codec."
+          ]
+        ],
+        [
+          "string/includes",
+          "p",
+          [
+            "quote",
+            "/agent-coord-"
+          ]
+        ],
+        [
+          "string/includes",
+          "p",
+          [
+            "quote",
+            "/vector-ann"
+          ]
+        ],
+        [
+          "string/includes",
+          "p",
+          [
+            "quote",
+            "/memory-vector-index"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isInternalCliOpsPath",
+      "export": false,
+      "doc": "Returns true for internal library ops, ingest pipelines, and hook runners under packages/cli or specs/cli that have no direct visual CLI UX change.",
+      "params": [
+        [
+          "p",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        [
+          "string/includes",
+          "p",
+          [
+            "quote",
+            "/arch-ops."
+          ]
+        ],
+        [
+          "string/includes",
+          "p",
+          [
+            "quote",
+            "/arch-diff."
+          ]
+        ],
+        [
+          "string/includes",
+          "p",
+          [
+            "quote",
+            "/ast-tools."
+          ]
+        ],
+        [
+          "string/includes",
+          "p",
+          [
+            "quote",
+            "/ast-transform-ops."
+          ]
+        ],
+        [
+          "string/includes",
+          "p",
+          [
+            "quote",
+            "/db-diff-ops."
+          ]
+        ],
+        [
+          "string/includes",
+          "p",
+          [
+            "quote",
+            "-ingest."
+          ]
+        ],
+        [
+          "string/includes",
+          "p",
+          [
+            "quote",
+            "/csv-sniffer."
+          ]
+        ],
+        [
+          "string/includes",
+          "p",
+          [
+            "quote",
+            "/hook-install."
+          ]
+        ],
+        [
+          "string/includes",
+          "p",
+          [
+            "quote",
+            "/hook-runner."
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "matchesPackageOrSpecPrefix",
+      "export": false,
+      "doc": "Returns true iff normalized path p equals or lies beneath packages/<pkgName> or specs/<pkgName>.",
+      "params": [
+        [
+          "p",
+          "string"
+        ],
+        [
+          "pkgName",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "define",
+          "pkgRoot",
+          [
+            "string/concat",
+            [
+              "quote",
+              "packages/"
+            ],
+            "pkgName"
+          ]
+        ],
+        [
+          "define",
+          "specRoot",
+          [
+            "string/concat",
+            [
+              "quote",
+              "specs/"
+            ],
+            "pkgName"
+          ]
+        ],
+        [
+          "or",
+          [
+            "=",
+            "p",
+            "pkgRoot"
+          ],
+          [
+            "string/startsWith",
+            "p",
+            [
+              "string/concat",
+              "pkgRoot",
+              [
+                "quote",
+                "/"
+              ]
+            ]
+          ],
+          [
+            "=",
+            "p",
+            "specRoot"
+          ],
+          [
+            "string/startsWith",
+            "p",
+            [
+              "string/concat",
+              "specRoot",
+              [
+                "quote",
+                "/"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isVisualUiSurfacePath",
+      "export": false,
+      "doc": "Returns true iff normalized path p belongs to a visual UI package (ui, repl) or Mission Control visual UI files (app.lion.json, ops-ui).",
+      "params": [
+        [
+          "p",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        [
+          "matchesPackageOrSpecPrefix",
+          "p",
+          [
+            "quote",
+            "ui"
+          ]
+        ],
+        [
+          "matchesPackageOrSpecPrefix",
+          "p",
+          [
+            "quote",
+            "repl"
+          ]
+        ],
+        [
+          "=",
+          "p",
+          [
+            "quote",
+            "packages/metrics/ops/app.lion.json"
+          ]
+        ],
+        [
+          "=",
+          "p",
+          [
+            "quote",
+            "specs/metrics/ops-ui.lion.json"
+          ]
+        ],
+        [
+          "=",
+          "p",
+          [
+            "quote",
+            "packages/metrics/src/ops-ui.ts"
           ]
         ]
       ]
@@ -4164,15 +4284,51 @@
       "export": false,
       "doc": "Maps a QA surface onto its canonical lattice priority: ui (3) > cli (2) > user-facing (1) > internal (0).",
       "params": [
-        ["surface", "OpsQaSurface"]
+        [
+          "surface",
+          "OpsQaSurface"
+        ]
       ],
       "returns": "number",
       "body": [
         "cond",
-        [["=", "surface", ["quote", "ui"]], 3],
-        [["=", "surface", ["quote", "cli"]], 2],
-        [["=", "surface", ["quote", "user-facing"]], 1],
-        ["else", 0]
+        [
+          [
+            "=",
+            "surface",
+            [
+              "quote",
+              "ui"
+            ]
+          ],
+          3
+        ],
+        [
+          [
+            "=",
+            "surface",
+            [
+              "quote",
+              "cli"
+            ]
+          ],
+          2
+        ],
+        [
+          [
+            "=",
+            "surface",
+            [
+              "quote",
+              "user-facing"
+            ]
+          ],
+          1
+        ],
+        [
+          "else",
+          0
+        ]
       ]
     },
     {
@@ -4180,14 +4336,36 @@
       "export": true,
       "doc": "Lattice join over OpsQaSurface (internal < user-facing < cli < ui), guaranteeing commutative, idempotent, order-independent surface aggregation across pre-land preview and post-land settlement.",
       "params": [
-        ["a", "OpsQaSurface"],
-        ["b", "OpsQaSurface"]
+        [
+          "a",
+          "OpsQaSurface"
+        ],
+        [
+          "b",
+          "OpsQaSurface"
+        ]
       ],
       "returns": "OpsQaSurface",
       "body": [
         "cond",
-        [["number/greaterThanOrEqualTo", ["qaSurfacePriority", "a"], ["qaSurfacePriority", "b"]], "a"],
-        ["else", "b"]
+        [
+          [
+            "number/greaterThanOrEqualTo",
+            [
+              "qaSurfacePriority",
+              "a"
+            ],
+            [
+              "qaSurfacePriority",
+              "b"
+            ]
+          ],
+          "a"
+        ],
+        [
+          "else",
+          "b"
+        ]
       ]
     },
     {
@@ -4195,19 +4373,70 @@
       "export": true,
       "doc": "Selects the contamination-free post-land file diff strategy: prefers explicit branch touchedPaths, then 3-dot merge-base diff (baseSha...headSha) when base != head, never falling back to head_show when base === head.",
       "params": [
-        ["hasExplicitPaths", "boolean"],
-        ["hasBaseSha", "boolean"],
-        ["hasHeadSha", "boolean"],
-        ["baseEqualsHead", "boolean"]
+        [
+          "hasExplicitPaths",
+          "boolean"
+        ],
+        [
+          "hasBaseSha",
+          "boolean"
+        ],
+        [
+          "hasHeadSha",
+          "boolean"
+        ],
+        [
+          "baseEqualsHead",
+          "boolean"
+        ]
       ],
       "returns": "\"explicit_paths\" | \"three_dot_diff\" | \"head_show\" | \"empty\"",
       "body": [
         "cond",
-        ["hasExplicitPaths", ["quote", "explicit_paths"]],
-        [["and", "hasBaseSha", "hasHeadSha", "baseEqualsHead"], ["quote", "empty"]],
-        [["and", "hasBaseSha", "hasHeadSha"], ["quote", "three_dot_diff"]],
-        ["hasHeadSha", ["quote", "head_show"]],
-        ["else", ["quote", "empty"]]
+        [
+          "hasExplicitPaths",
+          [
+            "quote",
+            "explicit_paths"
+          ]
+        ],
+        [
+          [
+            "and",
+            "hasBaseSha",
+            "hasHeadSha",
+            "baseEqualsHead"
+          ],
+          [
+            "quote",
+            "empty"
+          ]
+        ],
+        [
+          [
+            "and",
+            "hasBaseSha",
+            "hasHeadSha"
+          ],
+          [
+            "quote",
+            "three_dot_diff"
+          ]
+        ],
+        [
+          "hasHeadSha",
+          [
+            "quote",
+            "head_show"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "empty"
+          ]
+        ]
       ]
     },
     {
@@ -4215,16 +4444,59 @@
       "export": true,
       "doc": "Selects the authoritative pre-land QA preview path source: strictly prefers declared explicit or inline [scope:write:...] paths so internal-scoped tasks never fall back to prose heuristics, using mentioned repo paths only when no scope is declared.",
       "params": [
-        ["explicitScopeCount", "number"],
-        ["inlineWriteScopeCount", "number"],
-        ["mentionedPathCount", "number"]
+        [
+          "explicitScopeCount",
+          "number"
+        ],
+        [
+          "inlineWriteScopeCount",
+          "number"
+        ],
+        [
+          "mentionedPathCount",
+          "number"
+        ]
       ],
       "returns": "\"scope_paths\" | \"mentioned_paths\" | \"none\"",
       "body": [
         "cond",
-        [["or", ["number/greaterThan", "explicitScopeCount", 0], ["number/greaterThan", "inlineWriteScopeCount", 0]], ["quote", "scope_paths"]],
-        [["number/greaterThan", "mentionedPathCount", 0], ["quote", "mentioned_paths"]],
-        ["else", ["quote", "none"]]
+        [
+          [
+            "or",
+            [
+              "number/greaterThan",
+              "explicitScopeCount",
+              0
+            ],
+            [
+              "number/greaterThan",
+              "inlineWriteScopeCount",
+              0
+            ]
+          ],
+          [
+            "quote",
+            "scope_paths"
+          ]
+        ],
+        [
+          [
+            "number/greaterThan",
+            "mentionedPathCount",
+            0
+          ],
+          [
+            "quote",
+            "mentioned_paths"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "none"
+          ]
+        ]
       ]
     }
   ],
@@ -4265,67 +4537,6 @@
               ]
             ]
           ]
-        ]
-      ]
-    },
-    {
-      "name": "isLoopbackHost accepts loopback addresses and rejects wildcard/external hosts",
-      "goal": [
-        "and",
-        [
-          "=",
-          [
-            "isLoopbackHost",
-            [
-              "quote",
-              "127.0.0.1"
-            ]
-          ],
-          true
-        ],
-        [
-          "=",
-          [
-            "isLoopbackHost",
-            [
-              "quote",
-              "localhost"
-            ]
-          ],
-          true
-        ],
-        [
-          "=",
-          [
-            "isLoopbackHost",
-            [
-              "quote",
-              "::1"
-            ]
-          ],
-          true
-        ],
-        [
-          "=",
-          [
-            "isLoopbackHost",
-            [
-              "quote",
-              "0.0.0.0"
-            ]
-          ],
-          false
-        ],
-        [
-          "=",
-          [
-            "isLoopbackHost",
-            [
-              "quote",
-              "192.168.1.5"
-            ]
-          ],
-          false
         ]
       ]
     },
@@ -8380,38 +8591,140 @@
         "not",
         [
           "exists",
-          ["?f", "?m", "?e"],
+          [
+            "?f",
+            "?m",
+            "?e"
+          ],
           [
             "and",
-            ["schema/fits?", "?f", "value/integer?"],
-            ["schema/fits?", "?m", "value/integer?"],
-            ["schema/fits?", "?e", "value/integer?"],
+            [
+              "schema/fits?",
+              "?f",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?m",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?e",
+              "value/integer?"
+            ],
             [
               "or",
               [
                 "and",
-                ["number/greaterThan", "?m", 0],
-                ["number/greaterThanOrEqualTo", "?f", "?m"],
-                ["not", ["shouldTripAutoDrainCircuitBreaker", "?f", "?m"]]
+                [
+                  "number/greaterThan",
+                  "?m",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?f",
+                  "?m"
+                ],
+                [
+                  "not",
+                  [
+                    "shouldTripAutoDrainCircuitBreaker",
+                    "?f",
+                    "?m"
+                  ]
+                ]
               ],
               [
                 "and",
-                ["number/greaterThan", "?m", 0],
-                ["number/lessThan", "?f", "?m"],
-                ["shouldTripAutoDrainCircuitBreaker", "?f", "?m"]
+                [
+                  "number/greaterThan",
+                  "?m",
+                  0
+                ],
+                [
+                  "number/lessThan",
+                  "?f",
+                  "?m"
+                ],
+                [
+                  "shouldTripAutoDrainCircuitBreaker",
+                  "?f",
+                  "?m"
+                ]
               ],
-              ["not", ["=", ["nextAutoDrainFastFailureStreak", "?f", 0, "?e", 15000], 0]],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "nextAutoDrainFastFailureStreak",
+                    "?f",
+                    0,
+                    "?e",
+                    15000
+                  ],
+                  0
+                ]
+              ],
               [
                 "and",
-                ["number/greaterThanOrEqualTo", "?e", 15000],
-                ["not", ["=", ["nextAutoDrainFastFailureStreak", "?f", 1, "?e", 15000], 0]]
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?e",
+                  15000
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "nextAutoDrainFastFailureStreak",
+                      "?f",
+                      1,
+                      "?e",
+                      15000
+                    ],
+                    0
+                  ]
+                ]
               ],
               [
                 "and",
-                ["number/greaterThanOrEqualTo", "?f", 0],
-                ["number/greaterThanOrEqualTo", "?e", 0],
-                ["number/lessThan", "?e", 15000],
-                ["not", ["=", ["nextAutoDrainFastFailureStreak", "?f", 1, "?e", 15000], ["number/add", "?f", 1]]]
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?f",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?e",
+                  0
+                ],
+                [
+                  "number/lessThan",
+                  "?e",
+                  15000
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "nextAutoDrainFastFailureStreak",
+                      "?f",
+                      1,
+                      "?e",
+                      15000
+                    ],
+                    [
+                      "number/add",
+                      "?f",
+                      1
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
@@ -8424,20 +8737,92 @@
         "not",
         [
           "exists",
-          ["?base", "?max"],
+          [
+            "?base",
+            "?max"
+          ],
           [
             "and",
-            ["schema/fits?", "?base", "value/integer?"],
-            ["schema/fits?", "?max", "value/integer?"],
-            ["number/greaterThan", "?base", 0],
-            ["number/greaterThanOrEqualTo", "?max", "?base"],
+            [
+              "schema/fits?",
+              "?base",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?max",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThan",
+              "?base",
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?max",
+              "?base"
+            ],
             [
               "or",
-              ["not", ["=", ["computeAutoDrainRetryCooldownMs", "?base", 0, "?max"], "?base"]],
-              ["number/lessThan", ["computeAutoDrainRetryCooldownMs", "?base", 1, "?max"], "?base"],
-              ["number/greaterThan", ["computeAutoDrainRetryCooldownMs", "?base", 1, "?max"], "?max"],
-              ["number/lessThan", ["computeAutoDrainRetryCooldownMs", "?base", 2, "?max"], ["computeAutoDrainRetryCooldownMs", "?base", 1, "?max"]],
-              ["number/greaterThan", ["computeAutoDrainRetryCooldownMs", "?base", 2, "?max"], "?max"]
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "computeAutoDrainRetryCooldownMs",
+                    "?base",
+                    0,
+                    "?max"
+                  ],
+                  "?base"
+                ]
+              ],
+              [
+                "number/lessThan",
+                [
+                  "computeAutoDrainRetryCooldownMs",
+                  "?base",
+                  1,
+                  "?max"
+                ],
+                "?base"
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "computeAutoDrainRetryCooldownMs",
+                  "?base",
+                  1,
+                  "?max"
+                ],
+                "?max"
+              ],
+              [
+                "number/lessThan",
+                [
+                  "computeAutoDrainRetryCooldownMs",
+                  "?base",
+                  2,
+                  "?max"
+                ],
+                [
+                  "computeAutoDrainRetryCooldownMs",
+                  "?base",
+                  1,
+                  "?max"
+                ]
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "computeAutoDrainRetryCooldownMs",
+                  "?base",
+                  2,
+                  "?max"
+                ],
+                "?max"
+              ]
             ]
           ]
         ]
@@ -8447,37 +8832,398 @@
       "name": "classifyQaSurfaceFromPath keeps CLI internal plumbing, kernels, and package manifests internal while supporting bare visual scope prefixes",
       "goal": [
         "and",
-        ["=", ["classifyQaSurfaceFromPath", ["quote", "packages/cli/src/mcp-protocol.ts"]], ["quote", "internal"]],
-        ["=", ["classifyQaSurfaceFromPath", ["quote", "packages/cli/src/mcp-tools.json"]], ["quote", "internal"]],
-        ["=", ["classifyQaSurfaceFromPath", ["quote", "specs/cli/mcp-protocol.lion.json"]], ["quote", "internal"]],
-        ["=", ["classifyQaSurfaceFromPath", ["quote", "packages/cli/src/s3-object-store.ts"]], ["quote", "internal"]],
-        ["=", ["classifyQaSurfaceFromPath", ["quote", "packages/cli/src/vector-ann-codec.ts"]], ["quote", "internal"]],
-        ["=", ["classifyQaSurfaceFromPath", ["quote", "packages/cli/src/arch-ops.ts"]], ["quote", "internal"]],
-        ["=", ["classifyQaSurfaceFromPath", ["quote", "packages/cli/src/ast-tools.ts"]], ["quote", "internal"]],
-        ["=", ["classifyQaSurfaceFromPath", ["quote", "packages/cli/src/execution-limits-kernel.ts"]], ["quote", "internal"]],
-        ["=", ["classifyQaSurfaceFromPath", ["quote", "packages/rex/package.json"]], ["quote", "internal"]],
-        ["=", ["classifyQaSurfaceFromPath", ["quote", "packages/ui"]], ["quote", "ui"]],
-        ["=", ["classifyQaSurfaceFromPath", ["quote", "specs/ui/"]], ["quote", "ui"]],
-        ["=", ["classifyQaSurfaceFromPath", ["quote", "packages/repl"]], ["quote", "ui"]],
-        ["=", ["classifyQaSurfaceFromPath", ["quote", "packages/cli"]], ["quote", "cli"]],
-        ["=", ["classifyQaSurfaceFromPath", ["quote", "packages/cli/src/runtime-commands.ts"]], ["quote", "cli"]],
-        ["=", ["classifyQaSurfaceFromPath", ["quote", "packages/rex"]], ["quote", "cli"]],
-        ["=", ["classifyQaSurfaceFromPath", ["quote", "packages/site-runtime"]], ["quote", "user-facing"]]
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "packages/cli/src/mcp-protocol.ts"
+            ]
+          ],
+          [
+            "quote",
+            "internal"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "packages/cli/src/mcp-tools.json"
+            ]
+          ],
+          [
+            "quote",
+            "internal"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "specs/cli/mcp-protocol.lion.json"
+            ]
+          ],
+          [
+            "quote",
+            "internal"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "packages/cli/src/s3-object-store.ts"
+            ]
+          ],
+          [
+            "quote",
+            "internal"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "packages/cli/src/vector-ann-codec.ts"
+            ]
+          ],
+          [
+            "quote",
+            "internal"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "packages/cli/src/arch-ops.ts"
+            ]
+          ],
+          [
+            "quote",
+            "internal"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "packages/cli/src/ast-tools.ts"
+            ]
+          ],
+          [
+            "quote",
+            "internal"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "packages/cli/src/execution-limits-kernel.ts"
+            ]
+          ],
+          [
+            "quote",
+            "internal"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "packages/rex/package.json"
+            ]
+          ],
+          [
+            "quote",
+            "internal"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "packages/ui"
+            ]
+          ],
+          [
+            "quote",
+            "ui"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "specs/ui/"
+            ]
+          ],
+          [
+            "quote",
+            "ui"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "packages/repl"
+            ]
+          ],
+          [
+            "quote",
+            "ui"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "packages/cli"
+            ]
+          ],
+          [
+            "quote",
+            "cli"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "packages/cli/src/runtime-commands.ts"
+            ]
+          ],
+          [
+            "quote",
+            "cli"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "packages/rex"
+            ]
+          ],
+          [
+            "quote",
+            "cli"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "packages/site-runtime"
+            ]
+          ],
+          [
+            "quote",
+            "user-facing"
+          ]
+        ]
       ]
     },
     {
       "name": "mergeQaSurfaces forms a commutative, idempotent, bounded join-semilattice over internal < user-facing < cli < ui",
       "goal": [
         "and",
-        ["=", ["mergeQaSurfaces", ["quote", "internal"], ["quote", "internal"]], ["quote", "internal"]],
-        ["=", ["mergeQaSurfaces", ["quote", "internal"], ["quote", "user-facing"]], ["quote", "user-facing"]],
-        ["=", ["mergeQaSurfaces", ["quote", "user-facing"], ["quote", "internal"]], ["quote", "user-facing"]],
-        ["=", ["mergeQaSurfaces", ["quote", "user-facing"], ["quote", "cli"]], ["quote", "cli"]],
-        ["=", ["mergeQaSurfaces", ["quote", "cli"], ["quote", "user-facing"]], ["quote", "cli"]],
-        ["=", ["mergeQaSurfaces", ["quote", "cli"], ["quote", "ui"]], ["quote", "ui"]],
-        ["=", ["mergeQaSurfaces", ["quote", "ui"], ["quote", "cli"]], ["quote", "ui"]],
-        ["=", ["mergeQaSurfaces", ["quote", "ui"], ["quote", "internal"]], ["quote", "ui"]],
-        ["=", ["mergeQaSurfaces", ["quote", "ui"], ["quote", "ui"]], ["quote", "ui"]]
+        [
+          "=",
+          [
+            "mergeQaSurfaces",
+            [
+              "quote",
+              "internal"
+            ],
+            [
+              "quote",
+              "internal"
+            ]
+          ],
+          [
+            "quote",
+            "internal"
+          ]
+        ],
+        [
+          "=",
+          [
+            "mergeQaSurfaces",
+            [
+              "quote",
+              "internal"
+            ],
+            [
+              "quote",
+              "user-facing"
+            ]
+          ],
+          [
+            "quote",
+            "user-facing"
+          ]
+        ],
+        [
+          "=",
+          [
+            "mergeQaSurfaces",
+            [
+              "quote",
+              "user-facing"
+            ],
+            [
+              "quote",
+              "internal"
+            ]
+          ],
+          [
+            "quote",
+            "user-facing"
+          ]
+        ],
+        [
+          "=",
+          [
+            "mergeQaSurfaces",
+            [
+              "quote",
+              "user-facing"
+            ],
+            [
+              "quote",
+              "cli"
+            ]
+          ],
+          [
+            "quote",
+            "cli"
+          ]
+        ],
+        [
+          "=",
+          [
+            "mergeQaSurfaces",
+            [
+              "quote",
+              "cli"
+            ],
+            [
+              "quote",
+              "user-facing"
+            ]
+          ],
+          [
+            "quote",
+            "cli"
+          ]
+        ],
+        [
+          "=",
+          [
+            "mergeQaSurfaces",
+            [
+              "quote",
+              "cli"
+            ],
+            [
+              "quote",
+              "ui"
+            ]
+          ],
+          [
+            "quote",
+            "ui"
+          ]
+        ],
+        [
+          "=",
+          [
+            "mergeQaSurfaces",
+            [
+              "quote",
+              "ui"
+            ],
+            [
+              "quote",
+              "cli"
+            ]
+          ],
+          [
+            "quote",
+            "ui"
+          ]
+        ],
+        [
+          "=",
+          [
+            "mergeQaSurfaces",
+            [
+              "quote",
+              "ui"
+            ],
+            [
+              "quote",
+              "internal"
+            ]
+          ],
+          [
+            "quote",
+            "ui"
+          ]
+        ],
+        [
+          "=",
+          [
+            "mergeQaSurfaces",
+            [
+              "quote",
+              "ui"
+            ],
+            [
+              "quote",
+              "ui"
+            ]
+          ],
+          [
+            "quote",
+            "ui"
+          ]
+        ]
       ]
     },
     {
@@ -8486,20 +9232,171 @@
         "not",
         [
           "exists",
-          ["?exp", "?base", "?head", "?eq"],
+          [
+            "?exp",
+            "?base",
+            "?head",
+            "?eq"
+          ],
           [
             "and",
-            ["schema/fits?", "?exp", "value/boolean?"],
-            ["schema/fits?", "?base", "value/boolean?"],
-            ["schema/fits?", "?head", "value/boolean?"],
-            ["schema/fits?", "?eq", "value/boolean?"],
+            [
+              "schema/fits?",
+              "?exp",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?base",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?head",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?eq",
+              "value/boolean?"
+            ],
             [
               "or",
-              ["and", "?exp", ["not", ["=", ["selectQaDiffMode", "?exp", "?base", "?head", "?eq"], ["quote", "explicit_paths"]]]],
-              ["and", ["not", "?exp"], "?base", "?head", "?eq", ["not", ["=", ["selectQaDiffMode", "?exp", "?base", "?head", "?eq"], ["quote", "empty"]]]],
-              ["and", ["not", "?exp"], "?base", "?head", ["not", "?eq"], ["not", ["=", ["selectQaDiffMode", "?exp", "?base", "?head", "?eq"], ["quote", "three_dot_diff"]]]],
-              ["and", ["not", "?exp"], ["not", "?base"], "?head", ["not", ["=", ["selectQaDiffMode", "?exp", "?base", "?head", "?eq"], ["quote", "head_show"]]]],
-              ["and", ["not", "?exp"], ["not", "?head"], ["not", ["=", ["selectQaDiffMode", "?exp", "?base", "?head", "?eq"], ["quote", "empty"]]]]
+              [
+                "and",
+                "?exp",
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "selectQaDiffMode",
+                      "?exp",
+                      "?base",
+                      "?head",
+                      "?eq"
+                    ],
+                    [
+                      "quote",
+                      "explicit_paths"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "and",
+                [
+                  "not",
+                  "?exp"
+                ],
+                "?base",
+                "?head",
+                "?eq",
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "selectQaDiffMode",
+                      "?exp",
+                      "?base",
+                      "?head",
+                      "?eq"
+                    ],
+                    [
+                      "quote",
+                      "empty"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "and",
+                [
+                  "not",
+                  "?exp"
+                ],
+                "?base",
+                "?head",
+                [
+                  "not",
+                  "?eq"
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "selectQaDiffMode",
+                      "?exp",
+                      "?base",
+                      "?head",
+                      "?eq"
+                    ],
+                    [
+                      "quote",
+                      "three_dot_diff"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "and",
+                [
+                  "not",
+                  "?exp"
+                ],
+                [
+                  "not",
+                  "?base"
+                ],
+                "?head",
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "selectQaDiffMode",
+                      "?exp",
+                      "?base",
+                      "?head",
+                      "?eq"
+                    ],
+                    [
+                      "quote",
+                      "head_show"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "and",
+                [
+                  "not",
+                  "?exp"
+                ],
+                [
+                  "not",
+                  "?head"
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "selectQaDiffMode",
+                      "?exp",
+                      "?base",
+                      "?head",
+                      "?eq"
+                    ],
+                    [
+                      "quote",
+                      "empty"
+                    ]
+                  ]
+                ]
+              ]
             ]
           ]
         ]
@@ -8511,32 +9408,129 @@
         "not",
         [
           "exists",
-          ["?e", "?i", "?m"],
+          [
+            "?e",
+            "?i",
+            "?m"
+          ],
           [
             "and",
-            ["schema/fits?", "?e", "value/integer?"],
-            ["schema/fits?", "?i", "value/integer?"],
-            ["schema/fits?", "?m", "value/integer?"],
+            [
+              "schema/fits?",
+              "?e",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?i",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?m",
+              "value/integer?"
+            ],
             [
               "or",
               [
                 "and",
-                ["or", ["number/greaterThan", "?e", 0], ["number/greaterThan", "?i", 0]],
-                ["not", ["=", ["selectQaPreviewPathSource", "?e", "?i", "?m"], ["quote", "scope_paths"]]]
+                [
+                  "or",
+                  [
+                    "number/greaterThan",
+                    "?e",
+                    0
+                  ],
+                  [
+                    "number/greaterThan",
+                    "?i",
+                    0
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "selectQaPreviewPathSource",
+                      "?e",
+                      "?i",
+                      "?m"
+                    ],
+                    [
+                      "quote",
+                      "scope_paths"
+                    ]
+                  ]
+                ]
               ],
               [
                 "and",
-                ["number/lessThanOrEqualTo", "?e", 0],
-                ["number/lessThanOrEqualTo", "?i", 0],
-                ["number/greaterThan", "?m", 0],
-                ["not", ["=", ["selectQaPreviewPathSource", "?e", "?i", "?m"], ["quote", "mentioned_paths"]]]
+                [
+                  "number/lessThanOrEqualTo",
+                  "?e",
+                  0
+                ],
+                [
+                  "number/lessThanOrEqualTo",
+                  "?i",
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  "?m",
+                  0
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "selectQaPreviewPathSource",
+                      "?e",
+                      "?i",
+                      "?m"
+                    ],
+                    [
+                      "quote",
+                      "mentioned_paths"
+                    ]
+                  ]
+                ]
               ],
               [
                 "and",
-                ["number/lessThanOrEqualTo", "?e", 0],
-                ["number/lessThanOrEqualTo", "?i", 0],
-                ["number/lessThanOrEqualTo", "?m", 0],
-                ["not", ["=", ["selectQaPreviewPathSource", "?e", "?i", "?m"], ["quote", "none"]]]
+                [
+                  "number/lessThanOrEqualTo",
+                  "?e",
+                  0
+                ],
+                [
+                  "number/lessThanOrEqualTo",
+                  "?i",
+                  0
+                ],
+                [
+                  "number/lessThanOrEqualTo",
+                  "?m",
+                  0
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "selectQaPreviewPathSource",
+                      "?e",
+                      "?i",
+                      "?m"
+                    ],
+                    [
+                      "quote",
+                      "none"
+                    ]
+                  ]
+                ]
               ]
             ]
           ]

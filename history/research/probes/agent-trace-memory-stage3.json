@@ -30,7 +30,7 @@
       "begin",
       ["define", "cliSpecs", ["repo/files", "specs/cli"]],
       ["define", "cliSrc", ["repo/files", "packages/cli/src"]],
-      ["define", "tools", ["repo/read", "packages/cli/src/mcp-tools.json"]],
+      ["define", "tools", ["repo/read", "packages/cli/src/mcp-protocol.ts"]],
       ["define", "cmd", ["repo/read", "packages/cli/src/memory-commands.ts"]],
       [
         "cond",
@@ -53,7 +53,7 @@
     "case": "cli-mcp-operator-memory-approve",
     "program": [
       "begin",
-      ["define", "tools", ["repo/read", "packages/cli/src/mcp-tools.json"]],
+      ["define", "tools", ["repo/read", "packages/cli/src/mcp-protocol.ts"]],
       ["define", "mm", ["repo/read", "packages/cli/src/mcp-memory-tools.ts"]],
       ["define", "mcp", ["repo/read", "packages/cli/src/mcp.ts"]],
       ["define", "docsCli", ["repo/read", "docs-model/pages/reference/cli.json"]],

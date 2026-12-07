@@ -56,6 +56,7 @@
         "@lionlang/core": "workspace:*",
         "@lionlang/repl": "workspace:*",
         "@lionlang/rex": "workspace:*",
+        "@lionlang/typesafe-ai": "workspace:*",
         "@lionlang/ui": "workspace:*",
         "@types/node": "latest",
         "tsdown": "^0.21.10",
@@ -112,6 +113,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@lionlang/agent": "workspace:*",
+        "@lionlang/cli": "workspace:*",
         "@lionlang/core": "workspace:*",
         "@lionlang/rex": "workspace:*",
         "@lionlang/ui": "workspace:*",

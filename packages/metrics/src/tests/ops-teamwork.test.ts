@@ -8,11 +8,11 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
+import { LionRuntimeSession } from "@lionlang/cli/runtime";
+import { SqliteObjectStore } from "@lionlang/cli/storage";
 import { openObjectStoreJournal } from "@lionlang/core/logic/object-store";
 import { verifyUiTree } from "@lionlang/ui/verify";
 import { Arbitrary, Effect, Schema } from "effect";
-import { LionRuntimeSession } from "../../../cli/src/mcp.ts";
-import { SqliteObjectStore } from "../../../cli/src/storage.ts";
 import { projectDbPermissionsForRole } from "../mcp-repo.ts";
 import { isAllowedOpsAction } from "../ops-kernel.ts";
 import { collectOpsSnapshot, type OpsSnapshot } from "../ops-snapshot.ts";

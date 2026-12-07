@@ -32,11 +32,26 @@ import {
   parseCookieValue as rexParseCookieValue,
 } from "@lionlang/rex";
 import {
+  applyLoopbackHttpTimeouts as rexApplyLoopbackHttpTimeouts,
+  createSseHub as rexCreateSseHub,
+  listenHttpServer as rexListenHttpServer,
+  readBodyBounded as rexReadBodyBounded,
+  timingSafeTokenEqual as rexTimingSafeTokenEqual,
+} from "@lionlang/rex/host-http";
+import {
   defaultTagForCode as defaultTagForCodeKernel,
   effectiveRetryable,
+  errorStatusForCode,
   isLoopbackHostNormalized,
   mapTagToErrorCode as mapTagToErrorCodeKernel,
 } from "./admission-kernel.ts";
+
+export type { SseHub } from "@lionlang/rex/host-http";
+export const applyLoopbackHttpTimeouts = rexApplyLoopbackHttpTimeouts;
+export const createSseHub = rexCreateSseHub;
+export const listenHttpServer = rexListenHttpServer;
+export const readBodyBounded = rexReadBodyBounded;
+export const timingSafeTokenEqual = rexTimingSafeTokenEqual;
 
 export const LOOPBACK_HTTP_HEADERS_TIMEOUT_MS =
   REX_LOOPBACK_HTTP_HEADERS_TIMEOUT_MS;
@@ -124,9 +139,8 @@ export class ApiError extends Error {
   }) {
     super(options.message);
     this.name = "ApiError";
-    const spec = ERROR_CODES[options.code];
     this.code = options.code;
-    this.status = spec.status;
+    this.status = errorStatusForCode(options.code);
     this.details = options.details ?? {};
     const outcomeUnknown = this.details.outcome === "unknown";
     this.retryable = effectiveRetryable(
@@ -161,7 +175,6 @@ export const toErrorBody = (options: {
   readonly retryAfterSeconds: number | undefined;
   readonly status: number;
 } => {
-  const spec = ERROR_CODES[options.code];
   const details = options.details ?? {};
   const outcomeUnknown = details.outcome === "unknown";
   const retryable = effectiveRetryable(
@@ -186,7 +199,7 @@ export const toErrorBody = (options: {
     body,
     retryAfterSeconds:
       retryAfterMs === undefined ? undefined : Math.ceil(retryAfterMs / 1000),
-    status: spec.status,
+    status: errorStatusForCode(options.code),
   };
 };
 
@@ -679,55 +692,16 @@ export const readBody = (
   req: http.IncomingMessage,
   maxBodyBytes: number
 ): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const contentLengthHeader = req.headers["content-length"];
-    if (typeof contentLengthHeader === "string") {
-      const declared = Number(contentLengthHeader);
-      if (Number.isFinite(declared) && declared > maxBodyBytes) {
-        req.resume();
-        reject(
-          new ApiError({
-            code: "payload_too_large",
-            details: { contentLength: declared, maxBodyBytes },
-            message: `Request body (${declared} bytes) exceeds maxBodyBytes (${maxBodyBytes}).`,
-          })
-        );
-        return;
-      }
-    }
-    const chunks: Buffer[] = [];
-    let totalBytes = 0;
-    let rejected = false;
-    req.on("data", (chunk: Buffer) => {
-      if (rejected) {
-        return;
-      }
-      totalBytes += chunk.byteLength;
-      if (totalBytes > maxBodyBytes) {
-        rejected = true;
-        req.resume();
-        reject(
-          new ApiError({
-            code: "payload_too_large",
-            details: { maxBodyBytes, receivedBytes: totalBytes },
-            message: `Request body exceeds maxBodyBytes (${maxBodyBytes}).`,
-          })
-        );
-        return;
-      }
-      chunks.push(chunk);
-    });
-    req.on("end", () => {
-      if (!rejected) {
-        resolve(Buffer.concat(chunks).toString("utf8"));
-      }
-    });
-    req.on("error", (err) => {
-      if (!rejected) {
-        reject(err);
-      }
-    });
-  });
+  rexReadBodyBounded(
+    req,
+    maxBodyBytes,
+    (receivedBytes, limit) =>
+      new ApiError({
+        code: "payload_too_large",
+        details: { maxBodyBytes: limit, receivedBytes },
+        message: `Request body (${receivedBytes} bytes) exceeds maxBodyBytes (${limit}).`,
+      })
+  );
 
 /** Reads an optional JSON object body under `maxBodyBytes`, returning `{}` for empty payloads. */
 export const readOptionalJson = async (

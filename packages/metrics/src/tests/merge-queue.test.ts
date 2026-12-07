@@ -2,8 +2,8 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
+import { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { Arbitrary, Effect, Schema } from "effect";
-import { LionRuntimeSession } from "../../../cli/src/mcp.ts";
 import {
   bisectBatch,
   bisectMidpoint,

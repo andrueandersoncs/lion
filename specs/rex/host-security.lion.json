@@ -1,0 +1,618 @@
+{
+  "module": "rex-host-security",
+  "target": "packages/rex/src/host-security.ts",
+  "tier": "compiled-module",
+  "description": "Unified secret-environment and credential scrubbing primitives shared across @lionlang/rex, @lionlang/agent, and @lionlang/cli (replacing 5 divergent secret-env and credential scrubbers).",
+  "imports": [
+    {
+      "from": "./supervision-kernel.ts",
+      "names": [
+        "matchesRexEnvAllowlistEntry"
+      ]
+    }
+  ],
+  "interfaces": {
+    "SafeSubprocessEnvOptions": "{\n  readonly allowEnvKeys?: readonly string[];\n  readonly allowLionPrefix?: boolean;\n  readonly extraAllowlist?: readonly string[];\n  readonly extraEnv?: Readonly<Record<string, string>>;\n  readonly inherit?: \"all\" | \"core\" | \"none\";\n}"
+  },
+  "constants": [
+    {
+      "name": "CORE_SUBPROCESS_ENV_KEYS",
+      "export": true,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set<string>",
+        [
+          "array/make",
+          [
+            "quote",
+            "HOME"
+          ],
+          [
+            "quote",
+            "LANG"
+          ],
+          [
+            "quote",
+            "LC_ALL"
+          ],
+          [
+            "quote",
+            "LC_CTYPE"
+          ],
+          [
+            "quote",
+            "PATH"
+          ],
+          [
+            "quote",
+            "PWD"
+          ],
+          [
+            "quote",
+            "SHELL"
+          ],
+          [
+            "quote",
+            "TERM"
+          ],
+          [
+            "quote",
+            "TMPDIR"
+          ],
+          [
+            "quote",
+            "TZ"
+          ],
+          [
+            "quote",
+            "USER"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "SENSITIVE_ENV_NAME_RE",
+      "export": true,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "(?:TOKEN|KEY|SECRET|PASSW|CREDENTIAL|COOKIE|PRIVATE|AUTH(?!ORS?(?![A-Z])))",
+        "i"
+      ]
+    },
+    {
+      "name": "SECRET_ASSIGNMENT_ARG_RE",
+      "export": true,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "(api[_-]?key|secret|token|password|passwd|credential|auth[_-]?token|bearer)=",
+        "i"
+      ]
+    },
+    {
+      "name": "CREDENTIAL_URI_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        ":\\/\\/([^\\s:/$]+):([^\\s/@$]+)@",
+        "g"
+      ]
+    },
+    {
+      "name": "CREDENTIAL_TOKEN_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "(?:sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|Bearer\\s+[A-Za-z0-9._-]{16,}|(?:api[_-]?key|password|secret|token)\\s*[:=]\\s*[\"']?[^\\s\"'$}{]{8,})",
+        "gi"
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "isSensitiveEnvName",
+      "export": true,
+      "doc": "Returns true iff an environment variable name looks like a secret, token, key, password, credential, cookie, private key, or auth variable (excluding AUTHOR/AUTHORS).",
+      "params": [
+        [
+          "name",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        ".call",
+        "SENSITIVE_ENV_NAME_RE",
+        "test",
+        "name"
+      ]
+    },
+    {
+      "name": "shouldKeepEnvEntry",
+      "export": false,
+      "params": [
+        [
+          "key",
+          "string"
+        ],
+        [
+          "inherit",
+          "\"all\" | \"core\" | \"none\""
+        ],
+        [
+          "allowLionPrefix",
+          "boolean"
+        ],
+        [
+          "explicitAllow",
+          "ReadonlySet<string>"
+        ],
+        [
+          "extraPatterns",
+          "readonly string[]"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "explicitlyAllowed",
+          [
+            ".call",
+            "explicitAllow",
+            "has",
+            "key"
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "isSensitiveEnvName",
+              "key"
+            ],
+            [
+              "not",
+              "explicitlyAllowed"
+            ]
+          ],
+          [
+            "return",
+            false
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "inherit",
+            [
+              "quote",
+              "all"
+            ]
+          ],
+          [
+            "return",
+            true
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              ".call",
+              "CORE_SUBPROCESS_ENV_KEYS",
+              "has",
+              "key"
+            ],
+            "explicitlyAllowed",
+            [
+              "and",
+              "allowLionPrefix",
+              [
+                ".call",
+                "key",
+                "startsWith",
+                [
+                  "quote",
+                  "LION_"
+                ]
+              ]
+            ]
+          ],
+          [
+            "return",
+            true
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "extraPatterns",
+            "some",
+            [
+              "lambda",
+              [
+                "pat"
+              ],
+              [
+                "matchesRexEnvAllowlistEntry",
+                "key",
+                "pat"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "filterSafeSubprocessEnv",
+      "export": true,
+      "doc": "Filters subprocess environment variables using the unified CORE_SUBPROCESS_ENV_KEYS allowlist (including both PWD and LC_CTYPE) and fail-closed secret-name scrubbing.",
+      "params": [
+        [
+          "sourceEnv",
+          "Readonly<Record<string, string | undefined>>"
+        ],
+        [
+          "options",
+          "SafeSubprocessEnvOptions",
+          {}
+        ]
+      ],
+      "returns": "Record<string, string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "inherit",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "inherit"
+            ],
+            [
+              "quote",
+              "core"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "allowLionPrefix",
+          [
+            "=",
+            [
+              ".",
+              "options",
+              "allowLionPrefix"
+            ],
+            true
+          ]
+        ],
+        [
+          "define",
+          "explicitAllow",
+          [
+            "new",
+            "Set<string>",
+            [
+              "??",
+              [
+                ".",
+                "options",
+                "allowEnvKeys"
+              ],
+              [
+                "array/make"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "extraPatterns",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "extraAllowlist"
+            ],
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "out",
+          [
+            "as",
+            {},
+            "Record<string, string>"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "inherit",
+              [
+                "quote",
+                "none"
+              ]
+            ]
+          ],
+          [
+            "for-of",
+            "entry",
+            [
+              ".call",
+              [
+                "global",
+                "Object"
+              ],
+              "entries",
+              "sourceEnv"
+            ],
+            [
+              "block",
+              [
+                "define",
+                "key",
+                [
+                  "index",
+                  "entry",
+                  0
+                ]
+              ],
+              [
+                "define",
+                "val",
+                [
+                  "index",
+                  "entry",
+                  1
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "not",
+                    [
+                      "=",
+                      "val",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "shouldKeepEnvEntry",
+                    "key",
+                    "inherit",
+                    "allowLionPrefix",
+                    "explicitAllow",
+                    "extraPatterns"
+                  ]
+                ],
+                [
+                  "set-index!",
+                  "out",
+                  "key",
+                  "val"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "options",
+                "extraEnv"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "for-of",
+            "entry",
+            [
+              ".call",
+              [
+                "global",
+                "Object"
+              ],
+              "entries",
+              [
+                ".",
+                "options",
+                "extraEnv"
+              ]
+            ],
+            [
+              "set-index!",
+              "out",
+              [
+                "index",
+                "entry",
+                0
+              ],
+              [
+                "index",
+                "entry",
+                1
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "out"
+        ]
+      ]
+    },
+    {
+      "name": "containsSecretAssignmentArg",
+      "export": true,
+      "doc": "Returns true iff a CLI argument contains an inline secret assignment such as API_KEY=... or token=....",
+      "params": [
+        [
+          "arg",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        ".call",
+        "SECRET_ASSIGNMENT_ARG_RE",
+        "test",
+        "arg"
+      ]
+    },
+    {
+      "name": "containsCredentialSecretPattern",
+      "export": true,
+      "doc": "Returns true iff text contains an embedded URI credential or API token secret pattern (ignoring ${VAR} placeholders).",
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "set-prop!",
+          "CREDENTIAL_URI_RE",
+          "lastIndex",
+          0
+        ],
+        [
+          "set-prop!",
+          "CREDENTIAL_TOKEN_RE",
+          "lastIndex",
+          0
+        ],
+        [
+          "define",
+          "uriHit",
+          [
+            ".call",
+            "CREDENTIAL_URI_RE",
+            "test",
+            "text"
+          ]
+        ],
+        [
+          "define",
+          "tokHit",
+          [
+            ".call",
+            "CREDENTIAL_TOKEN_RE",
+            "test",
+            "text"
+          ]
+        ],
+        [
+          "return",
+          [
+            "or",
+            "uriHit",
+            "tokHit"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "redactCredentialSecrets",
+      "export": true,
+      "doc": "Replaces embedded URI credentials and API token patterns in text with [REDACTED].",
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "set-prop!",
+          "CREDENTIAL_URI_RE",
+          "lastIndex",
+          0
+        ],
+        [
+          "set-prop!",
+          "CREDENTIAL_TOKEN_RE",
+          "lastIndex",
+          0
+        ],
+        [
+          "define",
+          "step1",
+          [
+            ".call",
+            "text",
+            "replace",
+            "CREDENTIAL_URI_RE",
+            [
+              "quote",
+              "://[REDACTED]@"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "step1",
+            "replace",
+            "CREDENTIAL_TOKEN_RE",
+            [
+              "quote",
+              "[REDACTED]"
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

@@ -35,6 +35,7 @@
     ["edge","@lionlang/agent","@lionlang/rex","import","observed",""],
     ["edge","@lionlang/cli","@lionlang/core","import","observed",""],
     ["edge","@lionlang/cli","@lionlang/rex","import","observed",""],
+    ["edge","@lionlang/cli","@lionlang/typesafe-ai","import","observed",""],
     ["edge","@lionlang/cli","@lionlang/ui","import","observed",""],
     ["edge","@lionlang/examples","@lionlang/core","import","observed",""],
     ["edge","@lionlang/examples","@lionlang/typesafe-ai","import","observed",""],
@@ -74,10 +75,13 @@
     ["file_exposed","core/services","packages/core/src/services/evaluation.ts"],
     ["file_exposed","repl/editor","packages/repl/src/editor/editor.ts"],
     ["file_exposed","rex/(root)","packages/rex/src/canvas-controller.ts"],
+    ["file_exposed","rex/(root)","packages/rex/src/host-http.ts"],
+    ["file_exposed","rex/(root)","packages/rex/src/host-security.ts"],
     ["file_exposed","rex/(root)","packages/rex/src/index.ts"],
     ["file_exposed","rex/(root)","packages/rex/src/osc.ts"],
     ["file_exposed","rex/(root)","packages/rex/src/shell-adapter.ts"],
-    ["file_exposed","typesafe-ai/(root)","packages/typesafe-ai/src/index.ts"]
+    ["file_exposed","typesafe-ai/(root)","packages/typesafe-ai/src/index.ts"],
+    ["file_exposed","typesafe-ai/(root)","packages/typesafe-ai/src/proxy.ts"]
   ],
   ["fact",
     ["forbidden_edge","applications","tooling","applications must not depend on private repo tooling"],

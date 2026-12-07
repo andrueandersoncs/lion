@@ -4,7 +4,6 @@
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] clampOpsPort always yields a port inside [1024, 65535] (proved: true, proof/valid?: true)
- * - [prove] isLoopbackHost accepts loopback addresses and rejects wildcard/external hosts (proved: true, proof/valid?: true)
  * - [prove] isAllowedOpsAction accepts known control actions and rejects arbitrary strings (proved: true, proof/valid?: true)
  * - [prove] taskStatusTone prioritizes done > expired claimed lease > blocked > active/open (open never shows error) (proved: true, proof/valid?: true)
  * - [prove] frontierCellTone maps 0 -> muted, 1 -> accent, and >= 2 -> ok (proved: true, proof/valid?: true)
@@ -85,12 +84,6 @@ export const clampOpsPort = (port: number): number => {
     return 65_535;
   }
   return port;
-};
-
-/** Fail-closed localhost binding guard: returns true iff host is 127.0.0.1, localhost, or ::1. */
-export const isLoopbackHost = (host: string): boolean => {
-  const norm = ((host).trim()).toLowerCase();
-  return (norm === "127.0.0.1") || (norm === "localhost") || (norm === "::1");
 };
 
 /** Returns true iff actionType is in ALLOWED_OPS_ACTIONS. */
@@ -253,43 +246,6 @@ export const shouldAutoHarvestResearchInbox = (queuedInboxCount: number, uncover
 /** Decides whether self-eval should proactively enqueue a deduplicated fix-ceiling-* modular split task when a tooling/test file reaches or exceeds thresholdBps (default 9800 = 98.0%). */
 export const shouldEnqueueCeilingSplitTask = (usedPctBps: number, thresholdBps: number, existingOpenSplit: boolean): boolean =>
   (thresholdBps > 0) && (usedPctBps >= thresholdBps) && !(existingOpenSplit);
-
-/** Normalizes a repository path or scope prefix by trimming whitespace, stripping leading ./, and stripping trailing / so directory scopes classify identically to file paths. */
-const normalizeQaPath = (filePath: string): string => {
-  const raw = (filePath).trim();
-  const p0 = (raw).startsWith("./") ? (raw).slice(2) : raw;
-  if (((p0).length > 0) && (p0).endsWith("/")) {
-    return (p0).slice(0, ((p0).length - 1));
-  }
-  return p0;
-};
-
-/** Returns true for empty paths, unit/property tests, verified pure logic kernels, and package/tsconfig manifests that are never visual UI/CLI changes. */
-const isNonVisualArtifactPath = (p: string): boolean =>
-  (p === "") || (p).endsWith(".test.ts") || (p).endsWith(".spec.ts") || (p).includes("/tests/") || (p).endsWith("-kernel.ts") || (p).endsWith("-kernel.lion.json") || (p).endsWith("/package.json") || (p).endsWith("/tsconfig.json");
-
-/** Returns true for formal-spec and TLA+ proof artifacts that never require visual live QA. */
-const isFormalProofPath = (p: string): boolean =>
-  (p).endsWith("formal-spec.lion.json") || (p).endsWith("tla-model.lion.json") || (p).endsWith(".formal.lion.json") || (p).endsWith(".tla.lion.json") || (p).endsWith("-formal.lion.json") || (p).endsWith("-tla.lion.json");
-
-/** Returns true for non-visual backend MCP, object-store, codec, coordination, and vector-index plumbing housed inside packages/cli or specs/cli. */
-const isInternalCliPlumbingPath = (p: string): boolean =>
-  (p).includes("/mcp-") || (p).endsWith("mcp-tools.json") || (p).endsWith("ingest-rules.json") || (p).endsWith("conductor.json") || (p).includes("-object-store.") || (p).includes("-codec.") || (p).includes("/agent-coord-") || (p).includes("/vector-ann") || (p).includes("/memory-vector-index");
-
-/** Returns true for internal library ops, ingest pipelines, and hook runners under packages/cli or specs/cli that have no direct visual CLI UX change. */
-const isInternalCliOpsPath = (p: string): boolean =>
-  (p).includes("/arch-ops.") || (p).includes("/arch-diff.") || (p).includes("/ast-tools.") || (p).includes("/ast-transform-ops.") || (p).includes("/db-diff-ops.") || (p).includes("-ingest.") || (p).includes("/csv-sniffer.") || (p).includes("/hook-install.") || (p).includes("/hook-runner.");
-
-/** Returns true iff normalized path p equals or lies beneath packages/<pkgName> or specs/<pkgName>. */
-const matchesPackageOrSpecPrefix = (p: string, pkgName: string): boolean => {
-  const pkgRoot = `${"packages/"}${pkgName}`;
-  const specRoot = `${"specs/"}${pkgName}`;
-  return (p === pkgRoot) || (p).startsWith(`${pkgRoot}${"/"}`) || (p === specRoot) || (p).startsWith(`${specRoot}${"/"}`);
-};
-
-/** Returns true iff normalized path p belongs to a visual UI package (ui, repl) or Mission Control visual UI files (app.lion.json, ops-ui). */
-const isVisualUiSurfacePath = (p: string): boolean =>
-  matchesPackageOrSpecPrefix(p, "ui") || matchesPackageOrSpecPrefix(p, "repl") || (p === "packages/metrics/ops/app.lion.json") || (p === "specs/metrics/ops-ui.lion.json") || (p === "packages/metrics/src/ops-ui.ts");
 
 /** Deterministically classifies a changed repository file path or scope prefix into a QA surface (ui, cli, user-facing, or internal). Unit/property tests, formal/TLA+ proof specs, verified logic kernels, manifests, and non-visual backend/MCP/codec plumbing are always internal so non-visual edits never interrupt human operators. */
 export const classifyQaSurfaceFromPath = (filePath: string): OpsQaSurface => {
@@ -535,6 +491,43 @@ export const computeAutoDrainRetryCooldownMs = (baseCooldownMs: number, consecut
   }
   return (baseCooldownMs + baseCooldownMs) + (baseCooldownMs + baseCooldownMs);
 };
+
+/** Normalizes a repository path or scope prefix by trimming whitespace, stripping leading ./, and stripping trailing / so directory scopes classify identically to file paths. */
+const normalizeQaPath = (filePath: string): string => {
+  const raw = (filePath).trim();
+  const p0 = (raw).startsWith("./") ? (raw).slice(2) : raw;
+  if (((p0).length > 0) && (p0).endsWith("/")) {
+    return (p0).slice(0, ((p0).length - 1));
+  }
+  return p0;
+};
+
+/** Returns true for empty paths, unit/property tests, verified pure logic kernels, and package/tsconfig manifests that are never visual UI/CLI changes. */
+const isNonVisualArtifactPath = (p: string): boolean =>
+  (p === "") || (p).endsWith(".test.ts") || (p).endsWith(".spec.ts") || (p).includes("/tests/") || (p).endsWith("-kernel.ts") || (p).endsWith("-kernel.lion.json") || (p).endsWith("/package.json") || (p).endsWith("/tsconfig.json");
+
+/** Returns true for formal-spec and TLA+ proof artifacts that never require visual live QA. */
+const isFormalProofPath = (p: string): boolean =>
+  (p).endsWith("formal-spec.lion.json") || (p).endsWith("tla-model.lion.json") || (p).endsWith(".formal.lion.json") || (p).endsWith(".tla.lion.json") || (p).endsWith("-formal.lion.json") || (p).endsWith("-tla.lion.json");
+
+/** Returns true for non-visual backend MCP, object-store, codec, coordination, and vector-index plumbing housed inside packages/cli or specs/cli. */
+const isInternalCliPlumbingPath = (p: string): boolean =>
+  (p).includes("/mcp-") || (p).endsWith("mcp-tools.json") || (p).endsWith("ingest-rules.json") || (p).endsWith("conductor.json") || (p).includes("-object-store.") || (p).includes("-codec.") || (p).includes("/agent-coord-") || (p).includes("/vector-ann") || (p).includes("/memory-vector-index");
+
+/** Returns true for internal library ops, ingest pipelines, and hook runners under packages/cli or specs/cli that have no direct visual CLI UX change. */
+const isInternalCliOpsPath = (p: string): boolean =>
+  (p).includes("/arch-ops.") || (p).includes("/arch-diff.") || (p).includes("/ast-tools.") || (p).includes("/ast-transform-ops.") || (p).includes("/db-diff-ops.") || (p).includes("-ingest.") || (p).includes("/csv-sniffer.") || (p).includes("/hook-install.") || (p).includes("/hook-runner.");
+
+/** Returns true iff normalized path p equals or lies beneath packages/<pkgName> or specs/<pkgName>. */
+const matchesPackageOrSpecPrefix = (p: string, pkgName: string): boolean => {
+  const pkgRoot = `${"packages/"}${pkgName}`;
+  const specRoot = `${"specs/"}${pkgName}`;
+  return (p === pkgRoot) || (p).startsWith(`${pkgRoot}${"/"}`) || (p === specRoot) || (p).startsWith(`${specRoot}${"/"}`);
+};
+
+/** Returns true iff normalized path p belongs to a visual UI package (ui, repl) or Mission Control visual UI files (app.lion.json, ops-ui). */
+const isVisualUiSurfacePath = (p: string): boolean =>
+  matchesPackageOrSpecPrefix(p, "ui") || matchesPackageOrSpecPrefix(p, "repl") || (p === "packages/metrics/ops/app.lion.json") || (p === "specs/metrics/ops-ui.lion.json") || (p === "packages/metrics/src/ops-ui.ts");
 
 const QA_SURFACE_PRIORITY_TABLE: Readonly<Record<string, number>> = {
   "cli": 2,

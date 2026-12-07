@@ -6,6 +6,7 @@
  */
 
 import { createHash, timingSafeEqual } from "node:crypto";
+import { containsSecretAssignmentArg } from "./host-security.ts";
 import { agentPhaseToOsc7501Kind, agentPhaseToOsc7501State, canEmitOsc7501, canEmitOsc7577, clampOsc7501Progress, isOsc7501WithinByteLimits, isOsc7577TimeFresh, isSafeOsc7577Command, isValidOsc7501IdDepth, isValidOsc7501Kind, isValidOsc7501State, osc7501SubagentRecordCap } from "./osc-kernel.ts";
 
 export interface Osc7501Report {
@@ -103,8 +104,6 @@ const HEX_64_RE = /^[0-9a-f]{64}$/;
 
 const POS_INT_RE = /^[1-9][0-9]*$/;
 
-const SECRET_ARG_RE = /(api[_-]?key|secret|token|password|credential|auth[_-]?token|bearer)=/i;
-
 const sanitizeText = (text: string): string =>
   (text.replace(CONTROL_CHAR_RUN_RE, " ")).trim();
 
@@ -200,7 +199,7 @@ export const computeOsc7577Mac = (bodyBeforeMac: string, token: string): string 
   ((createHash("sha256")).update(`${bodyBeforeMac}:${token}`, "utf8")).digest("hex");
 
 export const hasPotentialSecretArg = (argv: readonly string[]): boolean =>
-  argv.some(((arg) => SECRET_ARG_RE.test(arg)));
+  argv.some(((arg) => containsSecretAssignmentArg(arg)));
 
 const encodeOsc7577Argv = (argv: readonly string[]): string | null => {
   const __d0 = argv;

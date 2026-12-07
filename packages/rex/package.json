@@ -26,6 +26,8 @@
     "./events": "./dist/events.mjs",
     "./federation-kernel": "./dist/federation-kernel.mjs",
     "./federation-registry": "./dist/federation-registry.mjs",
+    "./host-http": "./dist/host-http.mjs",
+    "./host-security": "./dist/host-security.mjs",
     "./loopback-http-kernel": "./dist/loopback-http-kernel.mjs",
     "./lua-kernel": "./dist/lua-kernel.mjs",
     "./osc": "./dist/osc.mjs",

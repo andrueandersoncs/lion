@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
+import { isLoopbackHost } from "@lionlang/cli/runtime";
 import { verifyUiTree } from "@lionlang/ui/verify";
 import { Effect } from "effect";
 import { parseOpsArgs } from "../../ops.ts";
@@ -9,7 +10,6 @@ import {
   clampOpsPort,
   frontierCellTone,
   isAllowedOpsAction,
-  isLoopbackHost,
   shouldAutoLandMergeQueue,
   shouldTriggerScheduledResearch,
   taskStatusTone,
