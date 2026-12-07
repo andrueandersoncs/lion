@@ -233,6 +233,9 @@
 - adds a loopback-guarded RFC 6455 /rex/block/:session/:block/pty WebSocket upgrade in bridge backed by Rex's ticketed data.connect /api/data (rex.data.terminal.v1) channel and upgrades <lion-rex-canvas> xterm.js tiles to incremental sub-50ms binary delta rendering (`rex-wave5-bridge-and-canvas-pty-upgrade` is `supported`)
 - verifies the protocol with packages/rex/pty-stream-tla.lion.json, property-based tests, and a live website blog post (`rex-wave5-tla-formal-proofs-and-docs` is `supported`)
 - Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models. (`typed-hole-formal-and-tla-models` is `supported`; `typed-hole-kernel-safety` is `supported`; `typed-hole-preview-engine` is `supported`; `typed-hole-repl-wiring` is `supported`)
+- upgrades bridge, events, canvas-controller, <lion-rex-canvas>, and @lionlang/repl with live --server <host> host-switching and per-host visual clustering (`rex-wave5-bridge-live-server-switching-and-canvas-clustering` is `supported`)
+- Wave 5 extracts a verified federation-kernel spec in specs/rex/federation-kernel.lion.json and extends packages/rex/src/conductor.json with rex_host and derived attention_needed Datalog rules (`rex-wave5-federation-kernel-and-datalog-attention-needed` is `supported`)
+- verifies the protocol with packages/rex/federation-tla.lion.json, property-based tests, updated CLI docs, and a live website blog post (`rex-wave5-federation-tla-proofs-tests-and-blog` is `supported`)
 
 ### Documentation
 
@@ -358,6 +361,7 @@
 - Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps). (`ops-eval-window-and-m-friction-design`: `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination` over `single-run-cumulative-proc-eval-and-naive-command-substring-bounces`)
 - Wave 5 extracts verified pty-stream-kernel and pty-stream-transport specs in specs/rex/ (`rex-wave5-binary-pty-streaming-design`: `spec-extracted-binary-pty-streaming-over-rex-data-v1` over `high-frequency-sse-format-vt-polling`, `query-token-ws-auth-with-third-party-deps`)
 - Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models. (`typed-hole-live-incomplete-eval-design`: `opt-in-repl-typed-hole-membranes` over `core-embedded-modal-hole-semantics`, `always-on-silent-ast-rewriting`)
+- Wave 5 extracts a verified federation-kernel spec in specs/rex/federation-kernel.lion.json (`rex-wave5-multi-host-federation-design`: `spec-extracted-multi-host-federation-with-shared-datalog-attention-needed` over `separate-per-host-bridges-and-tabs`, `unprefixed-shared-ids-with-collision-risk`, `server-side-lua-host-state`)
 
 ### Rules
 
@@ -502,6 +506,7 @@
 - Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps). (rule `ops-eval-window-and-m-friction-invariant`)
 - enforcing single-use tickets, 64 KiB per-chunk caps, OSC-52 stripping, sub-50ms flush windows, 4-predicate loopback WebSocket admission, unsafe_rex_write input gating, zero JournaledDatabase writes on PTY frames, and clean Tier-1 SSE fallback (rule `rex-wave5-binary-pty-streaming-invariant`)
 - Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models. (rule `typed-hole-live-incomplete-eval-invariant`)
+- enforcing fail-closed --server target validation, <=16 bounded host registration, collision-free host-scoped session/block IDs, non-overlapping per-host cluster coordinates, mental-model-honest live host-switching over loopback-guarded /rex/host routes, and one shared Datalog attention_needed relation across local and remote Rex servers (rule `rex-wave5-multi-host-federation-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 653 questions have been decided, 406 records explain them, and of what the records assert, 2088 hold when Lion is run, 0 are broken, 828 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 654 questions have been decided, 407 records explain them, and of what the records assert, 2092 hold when Lion is run, 0 are broken, 829 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -659,6 +659,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`ops-eval-window-and-m-friction-design`](#ops-eval-window-and-m-friction-design) | `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination` | [Require rolling-window or multi-failure proc-eval drops and eliminate top M-task bounce causes](#ops-eval-window-and-m-friction) |
 | 2026-12-06 | [`rex-wave5-binary-pty-streaming-design`](#rex-wave5-binary-pty-streaming-design) | `spec-extracted-binary-pty-streaming-over-rex-data-v1` | [Wave 5: real-time binary PTY streaming (data.connect / rex.data.terminal.v1) for <lion-rex-canvas>](#rex-wave5-binary-pty-streaming) |
 | 2026-12-06 | [`typed-hole-live-incomplete-eval-design`](#typed-hole-live-incomplete-eval-design) | `opt-in-repl-typed-hole-membranes` | [Opt-in typed hole membranes for live incomplete evaluation in @lionlang/repl](#typed-hole-live-incomplete-eval) |
+| 2026-12-06 | [`rex-wave5-multi-host-federation-design`](#rex-wave5-multi-host-federation-design) | `spec-extracted-multi-host-federation-with-shared-datalog-attention-needed` | [Wave 5: multi-host Rex canvas federation with live --server <host> switching and per-host clustering](#rex-wave5-multi-host-federation) |
 
 <a id="program-representation"></a>
 
@@ -16856,3 +16857,37 @@ Recorded 2026-12-06 in `history/notes/typed-hole-live-incomplete-eval.json`.
 - Holds when Lion is run: `typed-hole-preview-engine` is `supported`. "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models."
 - Holds when Lion is run: `typed-hole-repl-wiring` is `supported`. "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models."
 - Holds when Lion is run: `typed-hole-formal-and-tla-models` is `supported`. "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models."
+
+<a id="rex-wave5-multi-host-federation-design"></a>
+
+## rex-wave5-multi-host-federation-design
+
+Now: `spec-extracted-multi-host-federation-with-shared-datalog-attention-needed`.
+
+- 2026-12-06 `rex-wave5-multi-host-federation-design`: `spec-extracted-multi-host-federation-with-shared-datalog-attention-needed` over `separate-per-host-bridges-and-tabs`, `unprefixed-shared-ids-with-collision-risk`, `server-side-lua-host-state`: "Wave 5 extracts a verified federation-kernel spec in specs/rex/federation-kernel.lion.json" (`rex-wave5-multi-host-federation.json`)
+
+<a id="rex-wave5-multi-host-federation"></a>
+
+### Wave 5: multi-host Rex canvas federation with live --server <host> switching and per-host clustering
+
+Recorded 2026-12-06 in `history/notes/rex-wave5-multi-host-federation.json`.
+
+**Context.** Prior Rex waves connected <lion-rex-canvas> to a single local Rex server, ignored --server <host> in `lion rex bridge`, lacked per-host visual clustering, and derived attention_queue without joining rex_session host provenance. Operators supervising agents across local laptops and remote build/GPU hosts need live --server <host> host-switching and per-host clustering inside one shared Datalog attention_needed canvas.
+
+**Decision.** Wave 5 extracts a verified federation-kernel spec in specs/rex/federation-kernel.lion.json and extends packages/rex/src/conductor.json with rex_host and derived attention_needed Datalog rules, upgrades bridge, events, canvas-controller, <lion-rex-canvas>, and @lionlang/repl with live --server <host> host-switching and per-host visual clustering, enforcing fail-closed --server target validation, <=16 bounded host registration, collision-free host-scoped session/block IDs, non-overlapping per-host cluster coordinates, mental-model-honest live host-switching over loopback-guarded /rex/host routes, and one shared Datalog attention_needed relation across local and remote Rex servers, and verifies the protocol with packages/rex/federation-tla.lion.json, property-based tests, updated CLI docs, and a live website blog post.
+
+**Consequences.** Unifies local and remote Rex servers onto one Datalog attention_needed infinite canvas with live --server <host> host-switching, deterministic non-overlapping per-host cluster frames, collision-free host-scoped routing for writes/focus/VT/PTY streams, 0 new npm dependencies, 0 @lionlang/core changes, and kernel-verified Lion formal & TLA+ proofs.
+
+**Alternatives considered.**
+
+- Run one separate Rex bridge and separate <lion-rex-canvas> tab per remote host. Fragments the operator's mental model across tabs, breaks unified Datalog attention_needed prioritization across local and remote hosts, and prevents cross-host counterfactual assuming simulations.
+- Store remote sessions with unprefixed session_id / block_id in a shared conductor. Causes silent key collisions whenever two Rex servers emit overlapping session or block IDs (for example default/s1 or block-1), corrupting unsafe_rex_write ownership checks and attention_needed provenance.
+- Pass unvalidated --server strings directly to child_process / rex CLI or keep host state in server-side Lua. Allows CLI option injection (leading `-`) or shell metacharacters and breaks Lion's single-source-of-truth JournaledDatabase provenance and loopback HTTP hardening.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `rex-wave5-multi-host-federation-design`: `spec-extracted-multi-host-federation-with-shared-datalog-attention-needed`. "Wave 5 extracts a verified federation-kernel spec in specs/rex/federation-kernel.lion.json"
+- Holds when Lion is run: rule `rex-wave5-multi-host-federation-invariant` holds. "enforcing fail-closed --server target validation, <=16 bounded host registration, collision-free host-scoped session/block IDs, non-overlapping per-host cluster coordinates, mental-model-honest live host-switching over loopback-guarded /rex/host routes, and one shared Datalog attention_needed relation across local and remote Rex servers"
+- Holds when Lion is run: `rex-wave5-federation-kernel-and-datalog-attention-needed` is `supported`. "Wave 5 extracts a verified federation-kernel spec in specs/rex/federation-kernel.lion.json and extends packages/rex/src/conductor.json with rex_host and derived attention_needed Datalog rules"
+- Holds when Lion is run: `rex-wave5-bridge-live-server-switching-and-canvas-clustering` is `supported`. "upgrades bridge, events, canvas-controller, <lion-rex-canvas>, and @lionlang/repl with live --server <host> host-switching and per-host visual clustering"
+- Holds when Lion is run: `rex-wave5-federation-tla-proofs-tests-and-blog` is `supported`. "verifies the protocol with packages/rex/federation-tla.lion.json, property-based tests, updated CLI docs, and a live website blog post"

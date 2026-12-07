@@ -2193,6 +2193,18 @@
       "target": "packages/rex/src/client.ts"
     },
     {
+      "spec": "specs/rex/conductor-forms.lion.json",
+      "target": "packages/rex/src/conductor-forms.ts"
+    },
+    {
+      "spec": "specs/rex/federation-kernel.lion.json",
+      "target": "packages/rex/src/federation-kernel.ts"
+    },
+    {
+      "spec": "specs/rex/federation-registry.lion.json",
+      "target": "packages/rex/src/federation-registry.ts"
+    },
+    {
       "spec": "specs/rex/barrel.lion.json",
       "target": "packages/rex/src/index.ts"
     },
@@ -3050,6 +3062,9 @@
     "packages/rex/src/canvas-kernel.ts",
     "packages/rex/src/cli-contract-kernel.ts",
     "packages/rex/src/client.ts",
+    "packages/rex/src/conductor-forms.ts",
+    "packages/rex/src/federation-kernel.ts",
+    "packages/rex/src/federation-registry.ts",
     "packages/rex/src/index.ts",
     "packages/rex/src/loopback-http-kernel.ts",
     "packages/rex/src/lua-kernel.ts",

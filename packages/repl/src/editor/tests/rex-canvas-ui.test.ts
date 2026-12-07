@@ -41,7 +41,20 @@ describe("@lionlang/repl Rex Infinite Canvas @lionlang/ui formal verification", 
       await Effect.runPromise(
         Effect.gen(function* () {
           const tree = buildRexCanvasIslandUi({
+            activeHostId: c.hasAttention ? "prod-eu-1" : "local",
             apiRevision: c.connected ? 31 : null,
+            attentionNeeded: c.hasAttention
+              ? [
+                  {
+                    block_id: "prod-eu-1::block-1",
+                    host_id: "prod-eu-1",
+                    msg: "Waiting",
+                    priority: 1,
+                    reason: c.attentionReason,
+                    session_id: "prod-eu-1::session-1",
+                  },
+                ]
+              : [],
             attentionQueue: c.hasAttention
               ? [
                   {

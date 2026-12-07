@@ -1197,7 +1197,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   return ((rexCanvas.focusBlock(sessionId, blockId)).then((() => showToast(`Focused ${blockId} in Rex`, "ok")))).catch(handleError);
 }, "onLayoutChange": (tiles) => {
   return (rexCanvas.persistLayout(tiles)).catch(handleError);
-}, "onSendWrite": (sessionId, blockId, text, approved) => rexCanvas.sendWrite(sessionId, blockId, text, approved), "revision": rc.revision, "tier": rc.tier, "tiles": rc.tiles });
+}, "onSendWrite": (sessionId, blockId, text, approved) => rexCanvas.sendWrite(sessionId, blockId, text, approved), "activeHostId": rc.activeHostId, "attentionNeeded": rc.attentionNeeded, "hostFilter": rc.hostFilter, "hostSwitchError": rc.hostSwitchError, "hosts": rc.hosts, "onHostFilterChange": (hostFilter) => rexCanvas.setHostFilter(hostFilter), "onSwitchHost": (serverOrHostId) => rexCanvas.switchHost(serverOrHostId), "revision": rc.revision, "tier": rc.tier, "tiles": rc.tiles });
         }
       }
       return;
