@@ -32,7 +32,7 @@
     "program": [
       "begin",
       ["define", "kernSrc", ["repo/read", "packages/metrics/src/ops-kernel.ts"]],
-      ["define", "srvSrc", ["repo/read", "packages/metrics/src/ops-server.ts"]],
+      ["define", "srvSrc", ["repo/read-closure", "packages/metrics/src/ops-server.ts"]],
       ["define", "appSrc", ["repo/read", "packages/metrics/ops/app.lion.json"]],
       ["define", "tlaSrc", ["repo/read", "packages/metrics/ops/tla-model.lion.json"]],
       [
@@ -60,7 +60,7 @@
     "program": [
       "begin",
       ["define", "shellSrc", ["repo/read", "packages/ui/src/live-shell.ts"]],
-      ["define", "srvSrc", ["repo/read", "packages/metrics/src/ops-server.ts"]],
+      ["define", "srvSrc", ["repo/read-closure", "packages/metrics/src/ops-server.ts"]],
       ["define", "tlaSrc", ["repo/read", "packages/metrics/ops/tla-model.lion.json"]],
       [
         "cond",
@@ -105,7 +105,7 @@
     "case": "ops-continuous-autonomy-controls",
     "program": [
       "begin",
-      ["define", "srvSrc", ["repo/read", "packages/metrics/src/ops-server.ts"]],
+      ["define", "srvSrc", ["repo/read-closure", "packages/metrics/src/ops-server.ts"]],
       ["define", "appSrc", ["repo/read", "packages/metrics/ops/app.lion.json"]],
       ["define", "formalSrc", ["repo/read", "packages/metrics/ops/formal-spec.lion.json"]],
       [

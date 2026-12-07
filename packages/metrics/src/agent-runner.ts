@@ -14,7 +14,7 @@ import { dirname } from "node:path";
 import type { AtifTrajectoryExport } from "@lionlang/agent/governance";
 import { formatHeadlessAgentJsonOutput, runHeadlessAgent } from "@lionlang/agent/headless";
 import type { AgentModelProvider } from "@lionlang/agent/models";
-import type { ModelAdapter } from "@lionlang/agent/runtime";
+import type { AgentPhaseLatency, ModelAdapter } from "@lionlang/agent/runtime";
 import type { TraceCommandRecord, TraceEventRecord } from "./failure-analysis.ts";
 import { classifyCommandFailureMode } from "./worker-procedure-kernel.ts";
 import { cleanGitEnv } from "./git-env.ts";
@@ -101,6 +101,7 @@ export interface AgentRunResult {
   readonly atifTrajectory?: AtifTrajectoryExport | undefined;
   readonly commandLine: string;
   readonly exitCode: number;
+  readonly latency?: AgentPhaseLatency | undefined;
   readonly parsed: ParsedAgentTranscript;
   readonly rawStderr: string;
   readonly rawStdout: string;
@@ -559,7 +560,7 @@ export const runAgentPromptAsync = async (req: AgentRunRequest): Promise<AgentRu
       const tele = extractAtifBounceTelemetry(lionRes.atif, (req.rolloutId ?? "rollout#0"));
       const totalTok = tele.totalTokens > 0 ? tele.totalTokens : lionRes.tokens;
       const inTok = tele.inputTokens > 0 ? tele.inputTokens : lionRes.tokens;
-      return { "atifTrajectory": lionRes.atif, "commandLine": `@lionlang/agent (model=${req.model ?? "gemini-4-neon-medium"})`, "exitCode": (lionRes.ok ? 0 : 1), "parsed": { "cacheReadTokens": tele.cacheReadTokens, "commands": tele.commands, "costUsd": lionRes.costUsd, durationSeconds, "events": tele.events, "extractBounces": tele.extractBounces, "finalText": lionRes.finalText, "inputTokens": inTok, "lintBounces": tele.lintBounces, "outputTokens": tele.outputTokens, "policyBounces": tele.policyBounces, "queriedBeforeFirstEdit": tele.queriedBeforeFirstEdit, "retries": tele.retries, "status": (lionRes.ok ? "ok" : "error"), "thinkingTokens": tele.thinkingTokens, "toolCalls": tele.toolCalls, "totalTokens": totalTok, "turns": lionRes.turns }, "rawStderr": (lionRes.error ?? ""), "rawStdout": formatHeadlessAgentJsonOutput(lionRes), "runner": resolvedKind };
+      return { "atifTrajectory": lionRes.atif, "commandLine": `@lionlang/agent (model=${req.model ?? "gemini-4-neon-medium"})`, "exitCode": (lionRes.ok ? 0 : 1), "parsed": { "cacheReadTokens": tele.cacheReadTokens, "commands": tele.commands, "costUsd": lionRes.costUsd, durationSeconds, "events": tele.events, "extractBounces": tele.extractBounces, "finalText": lionRes.finalText, "inputTokens": inTok, "lintBounces": tele.lintBounces, "outputTokens": tele.outputTokens, "policyBounces": tele.policyBounces, "queriedBeforeFirstEdit": tele.queriedBeforeFirstEdit, "retries": tele.retries, "status": (lionRes.ok ? "ok" : "error"), "thinkingTokens": tele.thinkingTokens, "toolCalls": tele.toolCalls, "totalTokens": totalTok, "turns": lionRes.turns }, "rawStderr": (lionRes.error ?? ""), "rawStdout": formatHeadlessAgentJsonOutput(lionRes), "runner": resolvedKind, "latency": lionRes.latency };
     }
   }
   const inv = prepareAgentInvocation(req);

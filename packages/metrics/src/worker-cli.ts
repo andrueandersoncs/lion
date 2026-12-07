@@ -12,7 +12,7 @@ import { basename, join } from "node:path";
 import { createOsc7501Reporter, createRexShellAdapter, findRexBinary, type OscStreamWriter, type RexClient, shouldEnableRexSupervision } from "@lionlang/rex";
 import { Effect } from "effect";
 import { releaseCoordSessionLocks, upsertCoordSession } from "../../cli/src/agent-coord-sqlite.ts";
-import type { ModelAdapter } from "../../agent/src/runtime.ts";
+import type { AgentPhaseLatency, ModelAdapter } from "../../agent/src/runtime.ts";
 import { type AgentRunnerKind, clampHeartbeatMs, clampWorkerConcurrency, DEFAULT_WORKER_MODEL, runAgentPromptAsync } from "./agent-runner.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import { computeCodeFingerprint, tryAutoFastForwardCheckout, WORKER_WATCHED_PATHS } from "./hot-reload.ts";
@@ -25,13 +25,14 @@ import { REPOSITORY } from "./sources.ts";
 import { type OpsUserPrincipleItem, queryUserPrinciples } from "./ops-alignment.ts";
 import { advanceWorkClock, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, markWorkTaskMerging, postBoardMessage, queryRows, recordVerificationGate, recordWorkerHeartbeat, recordWorkFriction, recordWorkMilestone, recordWorkTelemetry, releaseWorkLease, renewWorkLease, reopenOrQuarantineWorkTask, type WorkLeaseReceipt } from "./work-queue.ts";
 import { enqueueDiscoveredFollowups, mergeWorkerMergeReports } from "./worker-followups.ts";
-import { buildSeedMemoryFormsForLionAgent, type PromptMemoryGuardrailItem, selectPromptGuardrailsForTask } from "./worker-memory-loop.ts";
+import { buildGuardrailOutcomeProgram, buildSeedMemoryFormsForLionAgent, type PromptMemoryGuardrailItem, selectPromptGuardrailsForTask } from "./worker-memory-loop.ts";
 import { collectMissingProcedureDeliverablesForKind, computeWorkerAfi, extractBlogSlugsFromPaths, formatBlogLiveUrl, inferTaskKind, shouldAllowWorkerCompletion, shouldRunSelfRepair } from "./worker-procedure-kernel.ts";
 import { appendWorkerLogLine, buildWorkerPrompt, collectChangedRepoPaths, execCmdAsync, findPriorWipContext, resolveSharedWorkerRunsDir, sanitizeBranchSegment, type WorkerResumeContext } from "./worker-cli-helpers.ts";
 import { type BottomUpFleetOptions, type BottomUpFleetPlan, buildWorkerBriefing, combineConfirmedWorkerPatches, type CombinedPatchVerdict, type CombinePatchVerification, type ConfirmedPatchInput, type FleetWorkerBriefing, type FleetWorkerSummary, planBottomUpFleetRound } from "./fleet-orchestrator.ts";
 import { loadLiveFleetBriefingSection, recordLiveFleetWaveSnapshot } from "./worker-fleet-live.ts";
 import { loadBoardBriefingForWorker } from "./board-cli.ts";
 import { formatAgentStreamLogLines, normalizeIntegrityMode, recordWorkerRunTrace, runIndependentVerificationGate, type WorkerIntegrityMode, type WorkerVerificationGateResult, type WorkerVerifierExecutor } from "./worker-verifier.ts";
+import { shouldDistillContrastiveBounce } from "../../agent/src/guardrail-utility-kernel.ts";
 
 export { screenCheating } from "./failure-analysis.ts";
 export { appendWorkerLogLine, buildWorkerPrompt, parsePorcelainZPaths, resolveSharedWorkerRunsDir, sanitizeBranchSegment, type WorkerResumeContext } from "./worker-cli-helpers.ts";
@@ -166,7 +167,7 @@ export const DEFAULT_WORKER_MAX_ATTEMPTS: number = 3;
 
 export const DEFAULT_WORKER_VALIDATE_CMD: string = DEFAULT_MERGE_VALIDATE_CMD;
 
-const WORKER_CLI_USAGE: string = "Usage: bun run worker [options]\n\nGeneric oldest-first FIFO worker pool over Lion's shared CALM work queue.\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|cmd|lion|lion-agent> Headless agent runner (default: agy; lion/lion-agent dogfoods @lionlang/agent)\n  --runner-bin <path>     Explicit path to agy executable\n  --model <id>            Model id (default: gemini-4-neon-high)\n  --effort <level>        Reasoning effort for agy (low|medium|high|xhigh|max, default: high)\n  --print-timeout <dur>   Headless agy timeout (default: 0s = no timeout)\n  --max-repairs <n>       Automatic self-repair continuation passes on gate failure (0..3, default: 1)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --max-attempts <n>      Quarantine persistently failing tasks after N attempts (default: 3)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --no-hot-reload         Disable zero-downtime wave-boundary hot-reload in --watch mode\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for lion runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --verifier-model <id>   Independent verifier model for M/L/P-N gate (default: --model)\n  --integrity-mode <mode> Verifier integrity mode: standard|strict|benchmark (default: strict)\n  --max-verifier-rounds <n> Bounded verifier critique rounds (0..3, default: 2)\n  --regen-cmd <cmd>       Single-batch regen command run before validation during merge landing\n  --no-default-validate   Disable default repo verification gate (extract, bun run typecheck, policy, check, history, affected)\n  --strict-procedure      Fail closed if M/L/P-N or research tasks miss required procedure deliverables\n  --drain-merge-queue     Immediately land completed tasks onto target branch via merge-queue (default: ON)\n  --no-drain-merge-queue  Leave completed worker branches queued without immediate merge-queue landing\n  --auto-push             Push target branch to origin immediately after worker-drained landings (default: ON)\n  --no-auto-push          Skip automatic git push after worker-drained landings\n  --once                  Each worker executes at most one claimed task per wave\n  --rex                   Enable Superlogical Rex OSC 7501 progress & watchable panes (auto-detected under $REX_BLOCK)\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n";
+const WORKER_CLI_USAGE: string = "Usage: bun run worker [options]\n\nGeneric oldest-first FIFO worker pool over Lion's shared CALM work queue.\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|cmd|lion|lion-agent> Headless agent runner (default: lion; lion/lion-agent dogfoods @lionlang/agent)\n  --runner-bin <path>     Explicit path to agy executable\n  --model <id>            Model id (default: gemini-4-neon-high)\n  --effort <level>        Reasoning effort for agy (low|medium|high|xhigh|max, default: high)\n  --print-timeout <dur>   Headless agy timeout (default: 0s = no timeout)\n  --max-repairs <n>       Automatic self-repair continuation passes on gate failure (0..3, default: 1)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --max-attempts <n>      Quarantine persistently failing tasks after N attempts (default: 3)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --no-hot-reload         Disable zero-downtime wave-boundary hot-reload in --watch mode\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for lion runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --verifier-model <id>   Independent verifier model for M/L/P-N gate (default: --model)\n  --integrity-mode <mode> Verifier integrity mode: standard|strict|benchmark (default: strict)\n  --max-verifier-rounds <n> Bounded verifier critique rounds (0..3, default: 2)\n  --regen-cmd <cmd>       Single-batch regen command run before validation during merge landing\n  --no-default-validate   Disable default repo verification gate (extract, bun run typecheck, policy, check, history, affected)\n  --strict-procedure      Fail closed if M/L/P-N or research tasks miss required procedure deliverables\n  --drain-merge-queue     Immediately land completed tasks onto target branch via merge-queue (default: ON)\n  --no-drain-merge-queue  Leave completed worker branches queued without immediate merge-queue landing\n  --auto-push             Push target branch to origin immediately after worker-drained landings (default: ON)\n  --no-auto-push          Skip automatic git push after worker-drained landings\n  --once                  Each worker executes at most one claimed task per wave\n  --rex                   Enable Superlogical Rex OSC 7501 progress & watchable panes (auto-detected under $REX_BLOCK)\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n";
 
 /** Clamps continuous worker daemon poll interval into [100, 60_000] ms via the SMT-proved clampWatchIntervalMs helper. */
 export const clampWorkerPollMs = (pollMs: number): number =>
@@ -280,6 +281,9 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   let queriedBeforeFirstEdit: boolean = true;
   let finalText: string = "";
   let atifTrajectory: unknown = undefined;
+  let agentLatency = undefined as AgentPhaseLatency | undefined;
+  let cacheReadTokens: number = 0;
+  let inputTokens: number = 0;
   let preloadedGuardrails: readonly PromptMemoryGuardrailItem[] = [] as readonly PromptMemoryGuardrailItem[];
   let preloadedPrinciples: readonly OpsUserPrincipleItem[] | undefined = undefined;
   let changedFiles: readonly string[] = [] as readonly string[];
@@ -407,6 +411,11 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
           if (runRes.atifTrajectory !== undefined) {
             atifTrajectory = runRes.atifTrajectory;
           }
+          if (runRes.latency !== undefined) {
+            agentLatency = runRes.latency;
+          }
+          cacheReadTokens = runRes.parsed.cacheReadTokens;
+          inputTokens = runRes.parsed.inputTokens;
           ok = runRes.exitCode === 0;
           turns = runRes.parsed.turns;
           tokens = runRes.parsed.totalTokens;
@@ -449,6 +458,11 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
           if (repRes.atifTrajectory !== undefined) {
             atifTrajectory = repRes.atifTrajectory;
           }
+          if (repRes.latency !== undefined) {
+            agentLatency = repRes.latency;
+          }
+          cacheReadTokens += repRes.parsed.cacheReadTokens;
+          inputTokens += repRes.parsed.inputTokens;
           turns += repRes.parsed.turns;
           tokens += repRes.parsed.totalTokens;
           costUsd += repRes.parsed.costUsd;
@@ -546,11 +560,14 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   }
   const afi = computeWorkerAfi(extractBounces, policyBounces, lintBounces, queriedBeforeFirstEdit);
   const runId = `${receipt.taskId}-e${receipt.epoch}`;
+  const totalBounces = (extractBounces + policyBounces) + lintBounces;
+  const cacheHitPct = (inputTokens + cacheReadTokens) > 0 ? (Math.round(((cacheReadTokens / (inputTokens + cacheReadTokens)) * 1000)) / 10) : 0;
+  const contrastiveDistillEligible = shouldDistillContrastiveBounce(totalBounces, ok, (changedFiles.length > 0));
   const reportDir = resolveSharedWorkerRunsDir(repoRoot, storePath);
   const reportPath = join(reportDir, `${sanitizeBranchSegment(receipt.taskId)}-e${receipt.epoch}.json`);
   try {
     mkdirSync(reportDir, { "recursive": true });
-    writeFileSync(reportPath, `${JSON.stringify({ afi, agentId, blogUrls, branch, changedFiles, costUsd, "epoch": receipt.epoch, "error": errMsg, extractBounces, finalText, headSha, lintBounces, magnitude, missingDeliverables, ok, policyBounces, queriedBeforeFirstEdit, resumedFromBranch, selfRepairs, "taskId": receipt.taskId, taskTitle, tokens, turns, wipSaved }, null, 2)}\n`, "utf8");
+    writeFileSync(reportPath, `${JSON.stringify({ afi, agentId, blogUrls, branch, changedFiles, costUsd, "epoch": receipt.epoch, "error": errMsg, extractBounces, finalText, headSha, lintBounces, magnitude, missingDeliverables, ok, policyBounces, queriedBeforeFirstEdit, resumedFromBranch, selfRepairs, "taskId": receipt.taskId, taskTitle, tokens, turns, wipSaved, agentLatency, cacheHitPct, contrastiveDistillEligible }, null, 2)}\n`, "utf8");
   } catch (reportErr) {
     undefined;
   }
@@ -574,6 +591,15 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   await recordWorkMilestone(s, { "epoch": receipt.epoch, "gitSha": headSha, "milestoneId": `ms-${runId}`, "openObligations": missingDeliverables.join(", "), "summary": `Completed ${changedFiles.length} file(s) on ${branch}`, "taskId": receipt.taskId });
   await recordWorkTelemetry(s, { afi, agentId, costUsd, "hfi": 0, magnitude, "passed": true, runId, tokens, turns });
   await recordWorkerRunTrace(s, { afi, agentId, atifTrajectory, branch, changedFiles, "epoch": receipt.epoch, extractBounces, finalText, lintBounces, missingDeliverables, "ok": true, policyBounces, runId, "taskId": receipt.taskId, taskTitle, tokens, turns });
+  if (preloadedGuardrails.length > 0) {
+    {
+      const gIds = preloadedGuardrails.map(((g) => g.id));
+      const gExisting = new Set<string>(s.database.relations.keys());
+      const gProg = buildGuardrailOutcomeProgram(gIds, runId, ok, totalBounces, gExisting);
+      await Effect.runPromise(s.commit(gProg));
+      appendWorkerLogLine("logPath", `proc/guardrail_outcome recorded for ${gIds.length} injected guardrail(s)`);
+    }
+  }
   if (afi > 0) {
     await recordWorkFriction(s, { agentId, "category": "worker-bounce", "id": `fr-bounce-${runId}`, "source": "agent", "summary": `extract=${extractBounces} policy=${policyBounces} lint=${lintBounces} qba=${queriedBeforeFirstEdit}`, "turn": turns });
   }
@@ -605,6 +631,14 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   await reopenOrQuarantineWorkTask(s, { agentId, "epoch": receipt.epoch, "maxAttempts": (options.maxAttempts ?? DEFAULT_WORKER_MAX_ATTEMPTS), "reason": (errMsg ?? "worker task failed"), "taskId": receipt.taskId });
   await recordWorkTelemetry(s, { afi, agentId, costUsd, "hfi": 1, magnitude, "passed": false, runId, tokens, turns });
   await recordWorkerRunTrace(s, { afi, agentId, atifTrajectory, branch, changedFiles, "epoch": receipt.epoch, "error": errMsg, extractBounces, finalText, lintBounces, missingDeliverables, "ok": false, policyBounces, runId, "taskId": receipt.taskId, taskTitle, tokens, turns });
+  if (preloadedGuardrails.length > 0) {
+    {
+      const gIds = preloadedGuardrails.map(((g) => g.id));
+      const gExisting = new Set<string>(s.database.relations.keys());
+      const gProg = buildGuardrailOutcomeProgram(gIds, runId, ok, totalBounces, gExisting);
+      await Effect.runPromise(s.commit(gProg));
+    }
+  }
   return await recordWorkFriction(s, { agentId, "category": ((errMsg !== undefined) && errMsg.startsWith("procedure-missing:") ? "procedure-missing" : "worker-failure"), "id": `fr-${receipt.taskId}-e${receipt.epoch}`, "source": "agent", "summary": (errMsg ?? "worker task failed"), "turn": turns });
 }));
   return { afi, agentId, blogUrls, branch, costUsd, "epoch": receipt.epoch, "error": errMsg, headSha, "mergedQueued": false, missingDeliverables, "ok": false, reportPath, resumedFromBranch, selfRepairs, "taskId": receipt.taskId, tokens, turns, verificationGate, wipSaved };

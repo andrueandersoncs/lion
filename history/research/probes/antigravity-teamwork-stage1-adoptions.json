@@ -5,7 +5,7 @@
     "program": [
       "begin",
       ["define", "harness", ["repo/read", "packages/agent/src/harness.json"]],
-      ["define", "runtime", ["repo/read", "packages/agent/src/runtime.ts"]],
+      ["define", "runtime", ["repo/read-closure", "packages/agent/src/runtime.ts"]],
       ["define", "traceMem", ["repo/read", "packages/agent/src/trace-memory.ts"]],
       ["define", "wq", ["repo/read", "policy/work-queue.json"]],
       ["define", "wqTs", ["repo/read", "packages/metrics/src/work-queue.ts"]],

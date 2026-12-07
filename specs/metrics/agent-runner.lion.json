@@ -47,6 +47,7 @@
     {
       "from": "@lionlang/agent/runtime",
       "typeNames": [
+        "AgentPhaseLatency",
         "ModelAdapter"
       ]
     },
@@ -86,7 +87,7 @@
     "AtifBounceTelemetry": "{\n  readonly cacheReadTokens: number;\n  readonly commands: readonly TraceCommandRecord[];\n  readonly events: readonly TraceEventRecord[];\n  readonly extractBounces: number;\n  readonly inputTokens: number;\n  readonly lintBounces: number;\n  readonly outputTokens: number;\n  readonly policyBounces: number;\n  readonly queriedBeforeFirstEdit: boolean;\n  readonly retries: number;\n  readonly thinkingTokens: number;\n  readonly toolCalls: readonly AgentToolCall[];\n  readonly totalTokens: number;\n}",
     "ParsedAgentTranscript": "{\n  readonly cacheReadTokens: number;\n  readonly commands: readonly TraceCommandRecord[];\n  readonly costUsd: number;\n  readonly durationSeconds: number;\n  readonly events: readonly TraceEventRecord[];\n  readonly extractBounces: number;\n  readonly finalText: string;\n  readonly inputTokens: number;\n  readonly lintBounces: number;\n  readonly outputTokens: number;\n  readonly policyBounces: number;\n  readonly queriedBeforeFirstEdit: boolean;\n  readonly retries: number;\n  readonly status: string;\n  readonly thinkingTokens: number;\n  readonly toolCalls: readonly AgentToolCall[];\n  readonly totalTokens: number;\n  readonly turns: number;\n}",
     "AgentRunRequest": "{\n  readonly agentId?: string | undefined;\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly blockedTools?: readonly string[] | undefined;\n  readonly boardStorePath?: string | undefined;\n  readonly customCmd?: string | undefined;\n  readonly cwd: string;\n  readonly disallowedTools?: readonly string[] | undefined;\n  readonly disableSlashCommands?: boolean | undefined;\n  readonly effort?: string | undefined;\n  readonly extraEnv?: Readonly<Record<string, string | undefined>> | undefined;\n  readonly lionModelAdapter?: ModelAdapter | undefined;\n  readonly lionProvider?: AgentModelProvider | undefined;\n  readonly liveLogPath?: string | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly noSessionPersistence?: boolean | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly onProgress?: ((line: string) => void) | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly prompt: string;\n  readonly quarantined?: boolean | undefined;\n  readonly rolloutId?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly seedMemoryForms?: readonly unknown[] | undefined;\n  readonly settingSources?: string | undefined;\n  readonly settingsJson?: string | undefined;\n  readonly timeoutSeconds?: number | undefined;\n}",
-    "AgentRunResult": "{\n  readonly atifTrajectory?: AtifTrajectoryExport | undefined;\n  readonly commandLine: string;\n  readonly exitCode: number;\n  readonly parsed: ParsedAgentTranscript;\n  readonly rawStderr: string;\n  readonly rawStdout: string;\n  readonly runner: AgentRunnerKind;\n}"
+    "AgentRunResult": "{\n  readonly atifTrajectory?: AtifTrajectoryExport | undefined;\n  readonly commandLine: string;\n  readonly exitCode: number;\n  readonly latency?: AgentPhaseLatency | undefined;\n  readonly parsed: ParsedAgentTranscript;\n  readonly rawStderr: string;\n  readonly rawStdout: string;\n  readonly runner: AgentRunnerKind;\n}"
   },
   "constants": [
     {
@@ -4903,7 +4904,12 @@
                   "formatHeadlessAgentJsonOutput",
                   "lionRes"
                 ],
-                "runner": "resolvedKind"
+                "runner": "resolvedKind",
+                "latency": [
+                  ".",
+                  "lionRes",
+                  "latency"
+                ]
               }
             ]
           ]

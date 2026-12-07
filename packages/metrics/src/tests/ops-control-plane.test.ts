@@ -223,6 +223,11 @@ describe("Lion Mission Control (ops-kernel, ops-ui, formal proofs)", () => {
       "ops_jaz_eval_overlap_bug_caught",
       "ops_jaz_eval_staging_liveness",
       "ops_jaz_eval_staging_refinement",
+      "guardrail_utility_decay_sound",
+      "guardrail_decay_safety",
+      "guardrail_premature_demotion_bug_caught",
+      "guardrail_decay_liveness",
+      "guardrail_decay_refinement",
     ]) {
       expect(checks.some((c) => c.name === reqName && c.holds && c.valid)).toBe(
         true

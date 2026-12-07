@@ -49,6 +49,10 @@
       "target": "packages/agent/src/grounding.ts"
     },
     {
+      "spec": "specs/agent/guardrail-utility-kernel.lion.json",
+      "target": "packages/agent/src/guardrail-utility-kernel.ts"
+    },
+    {
       "spec": "specs/agent/harness-permissions-kernel.lion.json",
       "target": "packages/agent/src/harness-permissions-kernel.ts"
     },
@@ -93,6 +97,10 @@
       "target": "packages/agent/src/runtime-kernel.ts"
     },
     {
+      "spec": "specs/agent/runtime-tools.lion.json",
+      "target": "packages/agent/src/runtime-tools.ts"
+    },
+    {
       "spec": "specs/agent/runtime.lion.json",
       "target": "packages/agent/src/runtime.ts"
     },
@@ -111,6 +119,10 @@
     {
       "spec": "specs/agent/trace-memory-kernel.lion.json",
       "target": "packages/agent/src/trace-memory-kernel.ts"
+    },
+    {
+      "spec": "specs/agent/trace-memory-normalize.lion.json",
+      "target": "packages/agent/src/trace-memory-normalize.ts"
     },
     {
       "spec": "specs/agent/trace-memory.lion.json",
@@ -2498,6 +2510,7 @@
     "packages/agent/src/governance-kernel.ts",
     "packages/agent/src/governance.ts",
     "packages/agent/src/grounding.ts",
+    "packages/agent/src/guardrail-utility-kernel.ts",
     "packages/agent/src/harness-permissions-kernel.ts",
     "packages/agent/src/headless.ts",
     "packages/agent/src/lib.ts",
@@ -2509,11 +2522,13 @@
     "packages/agent/src/rex-shell-wiring.ts",
     "packages/agent/src/runtime-helpers.ts",
     "packages/agent/src/runtime-kernel.ts",
+    "packages/agent/src/runtime-tools.ts",
     "packages/agent/src/runtime.ts",
     "packages/agent/src/subagent-worktree.ts",
     "packages/agent/src/tool-and-status-helpers.ts",
     "packages/agent/src/tool-batch-kernel.ts",
     "packages/agent/src/trace-memory-kernel.ts",
+    "packages/agent/src/trace-memory-normalize.ts",
     "packages/agent/src/trace-memory.ts",
     "packages/agent/src/workflow-compiler-kernel.ts",
     "packages/agent/src/workflow-compiler.ts",

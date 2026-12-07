@@ -16,7 +16,7 @@ import { createSqliteSharedBoard } from "./board-sqlite.ts";
 import { type AgentHook, type AtifTrajectoryExport, type BudgetPoolSnapshot, createBudgetPool, type HookContext } from "./governance.ts";
 import { computeBlockedToolsForFork } from "./meta-optimize.ts";
 import { AGY_DEFAULT_MODEL_ID, AGY_NEON_PRICING_PER_MILLION, createAgyModelAdapter, createFireworksModelAdapter, createSubqModelAdapter, DEFAULT_AGENT_SYSTEM_PROMPT, SUBQ_DEFAULT_COMPACT_THRESHOLD, SUBQ_DEFAULT_CONTEXT_LIMIT, SUBQ_SAVANT_PRICING_PER_MILLION } from "./models.ts";
-import { type AgentAutoCompactMode, type AgentModelPricing, createAgentHost, createNodeShellAdapter, createNodeWorkspace, type ModelAdapter, type ShellAdapter, type WorkspaceAdapter } from "./runtime.ts";
+import { type AgentAutoCompactMode, type AgentModelPricing, type AgentPhaseLatency, createAgentHost, createEmptyPhaseLatency, createNodeShellAdapter, createNodeWorkspace, type ModelAdapter, type ShellAdapter, type WorkspaceAdapter } from "./runtime.ts";
 
 export interface LionAgentWorktreeTaskOptions {
   readonly agentId?: string | undefined;
@@ -53,6 +53,7 @@ export interface LionAgentWorktreeTaskResult {
   readonly costUsd: number;
   readonly error?: string | undefined;
   readonly finalText: string;
+  readonly latency: AgentPhaseLatency;
   readonly ok: boolean;
   readonly tokens: number;
   readonly toolCalls: readonly string[];
@@ -160,13 +161,15 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
   let finalText: string = "";
   let ok: boolean = true;
   let errMsg = undefined as string | undefined;
+  let latency: AgentPhaseLatency = createEmptyPhaseLatency();
   try {
     {
       const turnRes = await host.submitUserMessage(options.prompt, { "maxSteps": reconcileMaxSteps });
+      latency = turnRes.latency ?? createEmptyPhaseLatency();
       const lastMsg = turnRes.assistantMessages.at(-1);
       finalText = lastMsg?.content ?? "";
       if (emitLog !== undefined) {
-        emitLog("stdout", "{\"type\":\"result\",\"subtype\":\"success\"}\n");
+        emitLog("stdout", `${JSON.stringify({ "latency": { "modelMs": latency.modelMs, "parallelReadCalls": latency.parallelReadCalls, "parallelReadWaves": latency.parallelReadWaves, "reconcileMs": latency.reconcileMs, "toolMs": latency.toolMs, "totalTurns": latency.totalTurns }, "subtype": "success", "type": "result" })}\n`);
       }
     }
   } catch (runErr) {
@@ -197,5 +200,5 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
   const tokens = snap.promptTokens + snap.completionTokens + snap.cachedTokens;
   const costUsd = snap.usedCostUsd;
   const turns = Math.max(1, snap.usedCalls);
-  return { atif, "budgetSnapshot": snap, costUsd, ...(errMsg !== undefined ? { "error": errMsg } : {}), finalText, ok, tokens, toolCalls, turns };
+  return { atif, "budgetSnapshot": snap, costUsd, ...(errMsg !== undefined ? { "error": errMsg } : {}), finalText, latency, ok, tokens, toolCalls, turns };
 };

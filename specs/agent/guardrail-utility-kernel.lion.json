@@ -1,0 +1,223 @@
+{
+  "module": "agent-guardrail-utility-kernel",
+  "target": "packages/agent/src/guardrail-utility-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified pure Lion kernel governing guardrail utility scoring, auto-decay demotion thresholds, health classification, and fail-closed contrastive bounce-to-fix distillation.",
+  "imports": [],
+  "constants": [],
+  "functions": [
+    {
+      "name": "computeGuardrailUtilityPermille",
+      "export": true,
+      "doc": "Computes bounded [0, 1000] permille utility score for an injected guardrail from applied, pass, and bounce counts (500 neutral prior when appliedCount <= 0).",
+      "params": [
+        ["appliedCount", "number"],
+        ["passAfterInject", "number"],
+        ["bounceAfterInject", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "appliedCount", 0], 500],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "clampedPass", ["number/min", "appliedCount", ["number/max", 0, "passAfterInject"]]],
+            ["define", "clampedBounce", ["number/min", "appliedCount", ["number/max", 0, "bounceAfterInject"]]],
+            ["define", "neutral", ["number/max", 0, ["number/subtract", ["number/subtract", "appliedCount", "clampedPass"], "clampedBounce"]]],
+            ["define", "numerator", ["number/add", ["number/multiply", "clampedPass", 1000], ["number/multiply", "neutral", 500]]],
+            ["number/min", 1000, ["number/max", 0, ["number/floor", ["number/divide", "numerator", "appliedCount"]]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldAutoFlagDemotion",
+      "export": true,
+      "doc": "Returns true iff a guardrail has at least 3 observed applications and either bounces strictly exceed passes or pass rate is strictly below 40% (10 * pass < 4 * applied).",
+      "params": [
+        ["appliedCount", "number"],
+        ["passAfterInject", "number"],
+        ["bounceAfterInject", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "appliedCount", 3],
+        [
+          "or",
+          ["number/greaterThan", "bounceAfterInject", "passAfterInject"],
+          ["number/lessThan", ["number/multiply", "passAfterInject", 10], ["number/multiply", "appliedCount", 4]]
+        ]
+      ]
+    },
+    {
+      "name": "classifyGuardrailHealth",
+      "export": true,
+      "doc": "Classifies an active guardrail into flagged_demote, warming (<3 samples), flagged_stale (>=25 idle runs), or healthy.",
+      "params": [
+        ["appliedCount", "number"],
+        ["passAfterInject", "number"],
+        ["bounceAfterInject", "number"],
+        ["idleRunsSinceLastHit", "number"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["shouldAutoFlagDemotion", "appliedCount", "passAfterInject", "bounceAfterInject"], ["quote", "flagged_demote"]],
+        [["number/lessThan", "appliedCount", 3], ["quote", "warming"]],
+        [["number/greaterThanOrEqualTo", "idleRunsSinceLastHit", 25], ["quote", "flagged_stale"]],
+        ["else", ["quote", "healthy"]]
+      ]
+    },
+    {
+      "name": "shouldDistillContrastiveBounce",
+      "export": true,
+      "doc": "Fail-closed gate returning true iff a worker run experienced at least one verification bounce, subsequently achieved a verified final pass, and produced a non-empty verified diff.",
+      "params": [
+        ["bounceCount", "number"],
+        ["finalPassed", "boolean"],
+        ["hasVerifiedDiff", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "bounceCount", 1],
+        "finalPassed",
+        "hasVerifiedDiff"
+      ]
+    },
+    {
+      "name": "computeGuardrailPriorityScore",
+      "export": true,
+      "doc": "Computes ranking priority for guardrail retrieval: 0 if demoted, else max(1, baseWeight) + clamped utilityPermille.",
+      "params": [
+        ["utilityPermille", "number"],
+        ["baseWeight", "number"],
+        ["demoted", "boolean"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        ["demoted", 0],
+        [
+          "else",
+          [
+            "number/add",
+            ["number/max", 1, "baseWeight"],
+            ["number/min", 1000, ["number/max", 0, "utilityPermille"]]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "shouldAutoFlagDemotion never flags prematurely below minimum sample count 3",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?p", "?b"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?p", "value/integer?"],
+            ["schema/fits?", "?b", "value/integer?"],
+            ["number/lessThan", "?a", 3],
+            ["=", ["shouldAutoFlagDemotion", "?a", "?p", "?b"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldAutoFlagDemotion always flags when applied >= 3 and bounces strictly exceed passes",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?p", "?b"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?p", "value/integer?"],
+            ["schema/fits?", "?b", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?a", 3],
+            ["number/greaterThan", "?b", "?p"],
+            ["=", ["shouldAutoFlagDemotion", "?a", "?p", "?b"], false]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldAutoFlagDemotion never flags healthy guardrails with >= 3 samples, passes >= bounces, and pass rate >= 40%",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?p", "?b"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?p", "value/integer?"],
+            ["schema/fits?", "?b", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?a", 3],
+            ["number/greaterThanOrEqualTo", "?p", "?b"],
+            ["number/greaterThanOrEqualTo", ["number/multiply", "?p", 10], ["number/multiply", "?a", 4]],
+            ["=", ["shouldAutoFlagDemotion", "?a", "?p", "?b"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldDistillContrastiveBounce fails closed when bounceCount < 1, finalPassed is false, or hasVerifiedDiff is false",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?b", "?ok", "?diff"],
+          [
+            "and",
+            ["schema/fits?", "?b", "value/integer?"],
+            ["schema/fits?", "?ok", "value/boolean?"],
+            ["schema/fits?", "?diff", "value/boolean?"],
+            [
+              "or",
+              ["number/lessThan", "?b", 1],
+              ["=", "?ok", false],
+              ["=", "?diff", false]
+            ],
+            ["=", ["shouldDistillContrastiveBounce", "?b", "?ok", "?diff"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeGuardrailPriorityScore returns 0 for demoted guardrails and strictly positive priority otherwise",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?u", "?w", "?d"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?w", "value/integer?"],
+            ["schema/fits?", "?d", "value/boolean?"],
+            [
+              "or",
+              ["and", ["=", "?d", true], ["!=", ["computeGuardrailPriorityScore", "?u", "?w", "?d"], 0]],
+              ["and", ["=", "?d", false], ["number/lessThanOrEqualTo", ["computeGuardrailPriorityScore", "?u", "?w", "?d"], 0]]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

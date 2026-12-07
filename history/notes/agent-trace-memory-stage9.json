@@ -1,0 +1,169 @@
+{
+  "alternatives": [
+    {
+      "option": "Leave WORKER_CLI_USAGE printing (default: agy), ops-server.ts at 796/800 LOC, runtime.ts at 1911 LOC, and trace-memory.ts at 1251 LOC while skipping concurrency tests for replay.mjs",
+      "rejected": "CLI help text contradicted actual default --runner lion behavior, ops-server.ts had only 4 lines before breaking its 800-LOC policy cap, monolithic agent specs slowed parallel work and increased merge friction, and concurrent replay.mjs temp-file isolation lacked property-test regression coverage."
+    },
+    {
+      "option": "Leave read-only shell-exec calls serialized, keep read-file reading full files without line ranges, keep ATIF timing opaque without modelMs/toolMs/reconcileMs splits, and rely on manual curation without contrastive bounce distillation or guardrail utility decay",
+      "rejected": "Closing the wall-clock gap between --runner lion and raw agy requires attributable per-phase latency telemetry, formally proved read-only shell parallelization, and line-sliced reads; keeping procedural memory high-signal over 24/7 operation requires contrastive bounce-to-fix distillation and verified utility/auto-decay demotion in Mission Control."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Implement Stage 9 (Option C) delivering cleanup & @lionlang/agent modularity, verified read-only shell parallel batching with line-sliced reads and per-phase latency telemetry, contrastive bounce-to-fix distillation with a formally proved guardrail utility & auto-decay kernel/TLA+ model, and Mission Control latency/guardrail-decay visibility strictly outside @lionlang/core",
+      "says": {
+        "area": "ai",
+        "because": "Fixing WORKER_CLI_USAGE drift, relieving ops-server.ts (<750 LOC), testing concurrent replay.mjs isolation, and decomposing runtime.ts and trace-memory.ts keeps the agent stack modular; verified read-only shell batching, line-sliced read-file/grep-files, and per-phase modelMs/toolMs/reconcileMs telemetry directly target the wall-clock gap on Antigravity agy + Gemini 4 Neon; and contrastive bounce-to-fix distillation plus formally verified guardrail utility/auto-decay prevents prompt bloat while closing the self-improving trace-memory loop in Mission Control.",
+        "chose": "stage9-agent-latency-modularity-and-closed-loop-guardrail-decay",
+        "decision": "agent-trace-memory-stage9-design",
+        "over": [
+          "defer-ops-server-headroom-and-agent-spec-splits",
+          "keep-opaque-latency-and-unweighted-static-guardrails"
+        ]
+      }
+    },
+    {
+      "quote": "WORKER_CLI_USAGE reports default lion, ops-server.ts trims below 750 LOC via ops-server-helpers.lion.json, packages/metrics/src/tests/replay-concurrency.test.ts verifies concurrent replay.mjs isolation, and acyclic splits trim runtime.ts (<1400 LOC) and trace-memory.ts (<900 LOC).",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "stage9-cleanup-replay-concurrency-and-agent-modularity",
+            "is": "supported"
+          }
+        ],
+        "rule": "stage9-cleanup-replay-concurrency-and-agent-modularity-rule",
+        "statement": "WORKER_CLI_USAGE reflects default lion, ops-server.ts stays under 750 LOC, replay.mjs concurrent isolation has property tests, and runtime.ts / trace-memory.ts stay modular via acyclic helper specs"
+      }
+    },
+    {
+      "quote": "WORKER_CLI_USAGE reports default lion, ops-server.ts trims below 750 LOC via ops-server-helpers.lion.json, packages/metrics/src/tests/replay-concurrency.test.ts verifies concurrent replay.mjs isolation, and acyclic splits trim runtime.ts (<1400 LOC) and trace-memory.ts (<900 LOC).",
+      "says": {
+        "area": "metrics",
+        "behavior": "stage9-cleanup-replay-concurrency-and-agent-modularity",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "specs/agent/tool-batch-kernel.lion.json proves isReadOnlyShellCommand and isReadOnlyParallelAct in Lion, runtime.ts wires read-only shell parallel prefetch, read-file supports startLine/endLine slicing and grep-files supports contextLines/maxBytes bounds, and models.ts advertises line-sliced reads in toolProtocol.",
+      "says": {
+        "area": "ai",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "agent-verified-readonly-shell-batching-and-line-sliced-reads",
+            "is": "supported"
+          }
+        ],
+        "rule": "agent-verified-readonly-shell-batching-and-line-sliced-reads-rule",
+        "statement": "@lionlang/agent batches formally verified read-only shell-exec commands alongside read tools in parallel waves and supports line-range read-file and bounded grep-files"
+      }
+    },
+    {
+      "quote": "specs/agent/tool-batch-kernel.lion.json proves isReadOnlyShellCommand and isReadOnlyParallelAct in Lion, runtime.ts wires read-only shell parallel prefetch, read-file supports startLine/endLine slicing and grep-files supports contextLines/maxBytes bounds, and models.ts advertises line-sliced reads in toolProtocol.",
+      "says": {
+        "area": "ai",
+        "behavior": "agent-verified-readonly-shell-batching-and-line-sliced-reads",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "packages/agent/src/runtime.ts, packages/agent/src/dogfood-runner.ts, and packages/metrics/src/jaz-eval.ts record and report per-phase modelMs, toolMs, reconcileMs, parallelReadWaves, parallelReadCalls, and cacheHitPct latency telemetry.",
+      "says": {
+        "area": "ai",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "agent-per-phase-latency-telemetry-and-jaz-eval",
+            "is": "supported"
+          }
+        ],
+        "rule": "agent-per-phase-latency-telemetry-and-jaz-eval-rule",
+        "statement": "@lionlang/agent and jaz-eval record and report per-phase modelMs, toolMs, reconcileMs, parallelReadWaves, parallelReadCalls, and cacheHitPct metrics"
+      }
+    },
+    {
+      "quote": "packages/agent/src/runtime.ts, packages/agent/src/dogfood-runner.ts, and packages/metrics/src/jaz-eval.ts record and report per-phase modelMs, toolMs, reconcileMs, parallelReadWaves, parallelReadCalls, and cacheHitPct latency telemetry.",
+      "says": {
+        "area": "ai",
+        "behavior": "agent-per-phase-latency-telemetry-and-jaz-eval",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "specs/agent/guardrail-utility-kernel.lion.json proves computeGuardrailUtilityPermille, classifyGuardrailHealth, shouldAutoFlagDemotion, and shouldDistillContrastiveBounce in Lion, and worker-memory-loop.ts + worker-cli.ts distill contrastive bounce-to-fix proposals and track utility-weighted proc/guardrail_outcome telemetry.",
+      "says": {
+        "area": "ai",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "agent-guardrail-utility-decay-and-contrastive-distillation",
+            "is": "supported"
+          }
+        ],
+        "rule": "agent-guardrail-utility-decay-and-contrastive-distillation-rule",
+        "statement": "Contrastive bounce-to-fix distillation and guardrail utility/auto-decay tracking are governed by a kernel-verified Lion module and wired into worker-memory-loop and worker-cli"
+      }
+    },
+    {
+      "quote": "specs/agent/guardrail-utility-kernel.lion.json proves computeGuardrailUtilityPermille, classifyGuardrailHealth, shouldAutoFlagDemotion, and shouldDistillContrastiveBounce in Lion, and worker-memory-loop.ts + worker-cli.ts distill contrastive bounce-to-fix proposals and track utility-weighted proc/guardrail_outcome telemetry.",
+      "says": {
+        "area": "ai",
+        "behavior": "agent-guardrail-utility-decay-and-contrastive-distillation",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Mission Control wires demote-guardrail across ops-kernel.ts, ops-server.ts, ops-snapshot.ts, and packages/metrics/ops/app.lion.json to surface Agent Latency & Cache Efficiency and Active Guardrail Utility & Auto-Decay with formal proofs and TLA+ checks in formal-spec.lion.json and tla-model.lion.json.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "ops-live-latency-guardrail-decay-ui-and-tla-proofs",
+            "is": "supported"
+          }
+        ],
+        "rule": "ops-live-latency-guardrail-decay-ui-and-tla-proofs-rule",
+        "statement": "Mission Control surfaces live agent per-phase latency, guardrail utility/auto-decay status, and one-click demote-guardrail control backed by formal proofs and TLA+ invariants/BMC/liveness/refinement"
+      }
+    },
+    {
+      "quote": "Mission Control wires demote-guardrail across ops-kernel.ts, ops-server.ts, ops-snapshot.ts, and packages/metrics/ops/app.lion.json to surface Agent Latency & Cache Efficiency and Active Guardrail Utility & Auto-Decay with formal proofs and TLA+ checks in formal-spec.lion.json and tla-model.lion.json.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-live-latency-guardrail-decay-ui-and-tla-proofs",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "specs/metrics/mutations.lion.json adds Stage-9 mutation anchors covering isReadOnlyShellCommand, shouldAutoFlagDemotion, shouldDistillContrastiveBounce, and demote-guardrail action allowlisting.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "metrics-stage9-mutation-anchors",
+            "is": "supported"
+          }
+        ],
+        "rule": "metrics-stage9-mutation-anchors-rule",
+        "statement": "Stage-9 mutation anchors cover isReadOnlyShellCommand, shouldAutoFlagDemotion, shouldDistillContrastiveBounce, and demote-guardrail allowlisting"
+      }
+    },
+    {
+      "quote": "specs/metrics/mutations.lion.json adds Stage-9 mutation anchors covering isReadOnlyShellCommand, shouldAutoFlagDemotion, shouldDistillContrastiveBounce, and demote-guardrail action allowlisting.",
+      "says": {
+        "area": "metrics",
+        "behavior": "metrics-stage9-mutation-anchors",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Zero changes to @lionlang/core, package.json, or bun.lock. Eliminates WORKER_CLI_USAGE default-runner drift, restores >50 LOC headroom on ops-server.ts (<750 LOC), locks in concurrent replay.mjs isolation with property tests, decomposes monolithic runtime.ts and trace-memory.ts into focused acyclic specs, closes --runner lion wall-clock latency with verified parallel read-only shell batching + line-sliced reads + per-phase latency telemetry, and establishes a self-improving closed loop via contrastive bounce-to-fix distillation and formally verified guardrail utility/auto-decay demotion in Mission Control.",
+  "context": "Stage 8 landed the unresolved-constant spec guard, 4-file ceiling relief, verified parallel read-only tool batching, default --runner lion (achieving 79.6% cache hit and -18.4% uncached input vs raw agy on Gemini 4 Neon), and Mission Control run-jaz-eval staging. Live post-Stage-8 audit surfaced four concrete next-stage opportunities: (1) WORKER_CLI_USAGE still printed (default: agy), ops-server.ts sat at 796/800 LOC, concurrent replay.mjs isolation lacked a property test, and runtime.ts (1911 LOC) / trace-memory.ts (1251 LOC) were monolithic; (2) --runner lion trailed raw agy on wall-clock (41.5s vs 27.5s) without per-phase modelMs/toolMs/reconcileMs telemetry, read-only shell parallel batching, or line-sliced read-file; (3) worker bounces were not yet contrastively distilled into verified (failure -> fix) proposals; and (4) approved guardrails lacked utility/bounce outcome tracking and auto-decay demotion controls in Mission Control.",
+  "decision": "Implement Stage 9 (Option C) delivering cleanup & @lionlang/agent modularity, verified read-only shell parallel batching with line-sliced reads and per-phase latency telemetry, contrastive bounce-to-fix distillation with a formally proved guardrail utility & auto-decay kernel/TLA+ model, and Mission Control latency/guardrail-decay visibility strictly outside @lionlang/core. Specifically: WORKER_CLI_USAGE reports default lion, ops-server.ts trims below 750 LOC via ops-server-helpers.lion.json, packages/metrics/src/tests/replay-concurrency.test.ts verifies concurrent replay.mjs isolation, and acyclic splits trim runtime.ts (<1400 LOC) and trace-memory.ts (<900 LOC). specs/agent/tool-batch-kernel.lion.json proves isReadOnlyShellCommand and isReadOnlyParallelAct in Lion, runtime.ts wires read-only shell parallel prefetch, read-file supports startLine/endLine slicing and grep-files supports contextLines/maxBytes bounds, and models.ts advertises line-sliced reads in toolProtocol. packages/agent/src/runtime.ts, packages/agent/src/dogfood-runner.ts, and packages/metrics/src/jaz-eval.ts record and report per-phase modelMs, toolMs, reconcileMs, parallelReadWaves, parallelReadCalls, and cacheHitPct latency telemetry. specs/agent/guardrail-utility-kernel.lion.json proves computeGuardrailUtilityPermille, classifyGuardrailHealth, shouldAutoFlagDemotion, and shouldDistillContrastiveBounce in Lion, and worker-memory-loop.ts + worker-cli.ts distill contrastive bounce-to-fix proposals and track utility-weighted proc/guardrail_outcome telemetry. Mission Control wires demote-guardrail across ops-kernel.ts, ops-server.ts, ops-snapshot.ts, and packages/metrics/ops/app.lion.json to surface Agent Latency & Cache Efficiency and Active Guardrail Utility & Auto-Decay with formal proofs and TLA+ checks in formal-spec.lion.json and tla-model.lion.json. specs/metrics/mutations.lion.json adds Stage-9 mutation anchors covering isReadOnlyShellCommand, shouldAutoFlagDemotion, shouldDistillContrastiveBounce, and demote-guardrail action allowlisting.",
+  "title": "Stage 9: Agent spec modularity, verified parallel read-only shell & line-sliced reads, per-phase latency telemetry, contrastive bounce-to-fix distillation, and guardrail utility/auto-decay in Mission Control"
+}

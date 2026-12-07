@@ -76,7 +76,7 @@
     "program": [
       "begin",
       ["define", "app", ["repo/read", "packages/metrics/ops/app.lion.json"]],
-      ["define", "srv", ["repo/read", "packages/metrics/src/ops-server.ts"]],
+      ["define", "srv", ["repo/read-closure", "packages/metrics/src/ops-server.ts"]],
       ["define", "fsp", ["repo/read", "packages/metrics/ops/formal-spec.lion.json"]],
       ["define", "tla", ["repo/read", "packages/metrics/ops/tla-model.lion.json"]],
       [

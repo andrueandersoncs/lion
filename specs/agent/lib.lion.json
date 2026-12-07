@@ -88,15 +88,20 @@
       "names": [
         "applyMultiEditOperations",
         "createAgentHost",
+        "createEmptyPhaseLatency",
         "createMemoryWorkspace",
         "createNodeShellAdapter",
-        "createNodeWorkspace"
+        "createNodeWorkspace",
+        "formatGrepFilesOutput",
+        "grepTextLinesWithContext",
+        "sliceReadFileContent"
       ],
       "typeNames": [
         "AgentHost",
         "AgentModelPricing",
         "AgentModelRequest",
         "AgentModelResponse",
+        "AgentPhaseLatency",
         "MetaOptimizeCandidate",
         "MetaOptimizeTask",
         "ModelAdapter",
@@ -116,7 +121,19 @@
       "names": [
         "canPrefetchReadOnlyBatch",
         "clampToolBatchConcurrency",
-        "isReadOnlyParallelTool"
+        "isReadOnlyParallelAct",
+        "isReadOnlyParallelTool",
+        "isReadOnlyShellCommand"
+      ]
+    },
+    {
+      "from": "./guardrail-utility-kernel.ts",
+      "names": [
+        "classifyGuardrailHealth",
+        "computeGuardrailPriorityScore",
+        "computeGuardrailUtilityPermille",
+        "shouldAutoFlagDemotion",
+        "shouldDistillContrastiveBounce"
       ]
     }
   ],

@@ -2,7 +2,7 @@
   "module": "agent-tool-batch-kernel",
   "target": "packages/agent/src/tool-batch-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Formally verified pure safety kernel classifying strictly read-only concurrency-safe @lionlang/agent tools and bounding parallel read-wave prefetch concurrency without altering deterministic journal commit order.",
+  "description": "Formally verified pure safety kernel classifying strictly read-only concurrency-safe @lionlang/agent tools and read-only shell-exec inspection commands, and bounding parallel read-wave prefetch concurrency without altering deterministic journal commit order.",
   "imports": [],
   "constants": [],
   "functions": [
@@ -19,77 +19,110 @@
       "returns": "boolean",
       "body": [
         "or",
+        ["=", "toolName", ["quote", "read-file"]],
+        ["=", "toolName", ["quote", "read-directory"]],
+        ["=", "toolName", ["quote", "grep-files"]],
+        ["=", "toolName", ["quote", "glob-files"]],
+        ["=", "toolName", ["quote", "log-search"]],
+        ["=", "toolName", ["quote", "log-read"]],
+        ["=", "toolName", ["quote", "memory-query"]],
+        ["=", "toolName", ["quote", "lion-check"]],
+        ["=", "toolName", ["quote", "board-eval"]]
+      ]
+    },
+    {
+      "name": "isReadOnlyShellCommand",
+      "export": true,
+      "doc": "Fail-closed pure classifier returning true iff a single shell command has zero shell metacharacters, pipelines, redirects, command chaining, or mutating flags and begins with a strictly read-only inspection prefix.",
+      "params": [
         [
-          "=",
-          "toolName",
+          "command",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "trimmed", ["string/trim", "command"]],
+        [
+          "define",
+          "hasUnsafeMeta",
           [
-            "quote",
-            "read-file"
+            "or",
+            ["=", "trimmed", ["quote", ""]],
+            ["string/includes", "trimmed", ["quote", "|"]],
+            ["string/includes", "trimmed", ["quote", ">"]],
+            ["string/includes", "trimmed", ["quote", "<"]],
+            ["string/includes", "trimmed", ["quote", ";"]],
+            ["string/includes", "trimmed", ["quote", "&"]],
+            ["string/includes", "trimmed", ["quote", "`"]],
+            ["string/includes", "trimmed", ["quote", "$("]],
+            ["string/includes", "trimmed", ["quote", "\n"]],
+            ["string/includes", "trimmed", ["quote", "\r"]],
+            ["string/includes", "trimmed", ["quote", "\\"]],
+            ["string/includes", "trimmed", ["quote", " -i"]],
+            ["string/includes", "trimmed", ["quote", "--in-place"]],
+            ["string/includes", "trimmed", ["quote", "-delete"]],
+            ["string/includes", "trimmed", ["quote", "-exec"]],
+            ["string/includes", "trimmed", ["quote", "--output"]]
           ]
         ],
         [
-          "=",
-          "toolName",
+          "define",
+          "hasReadOnlyPrefix",
           [
-            "quote",
-            "read-directory"
+            "or",
+            ["=", "trimmed", ["quote", "git status"]],
+            ["string/startsWith", "trimmed", ["quote", "git status "]],
+            ["=", "trimmed", ["quote", "git diff"]],
+            ["string/startsWith", "trimmed", ["quote", "git diff "]],
+            ["=", "trimmed", ["quote", "git log"]],
+            ["string/startsWith", "trimmed", ["quote", "git log "]],
+            ["=", "trimmed", ["quote", "git show"]],
+            ["string/startsWith", "trimmed", ["quote", "git show "]],
+            ["=", "trimmed", ["quote", "git rev-parse"]],
+            ["string/startsWith", "trimmed", ["quote", "git rev-parse "]],
+            ["=", "trimmed", ["quote", "git ls-files"]],
+            ["string/startsWith", "trimmed", ["quote", "git ls-files "]],
+            ["=", "trimmed", ["quote", "git branch --show-current"]],
+            ["=", "trimmed", ["quote", "pwd"]],
+            ["=", "trimmed", ["quote", "ls"]],
+            ["string/startsWith", "trimmed", ["quote", "ls "]],
+            ["string/startsWith", "trimmed", ["quote", "wc "]],
+            ["string/startsWith", "trimmed", ["quote", "head "]],
+            ["string/startsWith", "trimmed", ["quote", "tail "]],
+            ["string/startsWith", "trimmed", ["quote", "cat "]],
+            ["string/startsWith", "trimmed", ["quote", "rg "]],
+            ["string/startsWith", "trimmed", ["quote", "grep "]],
+            ["string/startsWith", "trimmed", ["quote", "stat "]],
+            ["string/startsWith", "trimmed", ["quote", "file "]]
           ]
         ],
+        ["and", ["not", "hasUnsafeMeta"], "hasReadOnlyPrefix"]
+      ]
+    },
+    {
+      "name": "isReadOnlyParallelAct",
+      "export": true,
+      "doc": "Returns true iff a proposed tool act is either a strictly read-only built-in tool or a shell-exec act whose command passes isReadOnlyShellCommand.",
+      "params": [
         [
-          "=",
           "toolName",
-          [
-            "quote",
-            "grep-files"
-          ]
+          "string"
         ],
         [
-          "=",
-          "toolName",
-          [
-            "quote",
-            "glob-files"
-          ]
-        ],
+          "shellCommand",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["isReadOnlyParallelTool", "toolName"],
         [
-          "=",
-          "toolName",
-          [
-            "quote",
-            "log-search"
-          ]
-        ],
-        [
-          "=",
-          "toolName",
-          [
-            "quote",
-            "log-read"
-          ]
-        ],
-        [
-          "=",
-          "toolName",
-          [
-            "quote",
-            "memory-query"
-          ]
-        ],
-        [
-          "=",
-          "toolName",
-          [
-            "quote",
-            "lion-check"
-          ]
-        ],
-        [
-          "=",
-          "toolName",
-          [
-            "quote",
-            "board-eval"
-          ]
+          "and",
+          ["=", "toolName", ["quote", "shell-exec"]],
+          ["isReadOnlyShellCommand", "shellCommand"]
         ]
       ]
     },
@@ -113,30 +146,14 @@
         [
           "define",
           "boundedMax",
-          [
-            "number/min",
-            8,
-            [
-              "number/max",
-              1,
-              "maxConcurrency"
-            ]
-          ]
+          ["number/min", 8, ["number/max", 1, "maxConcurrency"]]
         ],
         [
           "define",
           "boundedPending",
-          [
-            "number/max",
-            1,
-            "pendingCount"
-          ]
+          ["number/max", 1, "pendingCount"]
         ],
-        [
-          "number/min",
-          "boundedMax",
-          "boundedPending"
-        ]
+        ["number/min", "boundedMax", "boundedPending"]
       ]
     },
     {
@@ -160,16 +177,9 @@
       "returns": "boolean",
       "body": [
         "and",
-        [
-          "number/greaterThanOrEqualTo",
-          "pendingCount",
-          2
-        ],
+        ["number/greaterThanOrEqualTo", "pendingCount", 2],
         "allToolsReadOnly",
-        [
-          "not",
-          "anyMutationPresent"
-        ]
+        ["not", "anyMutationPresent"]
       ]
     }
   ],
@@ -181,56 +191,19 @@
         "not",
         [
           "exists",
-          [
-            "?n",
-            "?allRead",
-            "?anyMut"
-          ],
+          ["?n", "?allRead", "?anyMut"],
           [
             "and",
-            [
-              "schema/fits?",
-              "?n",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?allRead",
-              "value/boolean?"
-            ],
-            [
-              "schema/fits?",
-              "?anyMut",
-              "value/boolean?"
-            ],
+            ["schema/fits?", "?n", "value/integer?"],
+            ["schema/fits?", "?allRead", "value/boolean?"],
+            ["schema/fits?", "?anyMut", "value/boolean?"],
             [
               "or",
-              [
-                "number/lessThan",
-                "?n",
-                2
-              ],
-              [
-                "=",
-                "?allRead",
-                false
-              ],
-              [
-                "=",
-                "?anyMut",
-                true
-              ]
+              ["number/lessThan", "?n", 2],
+              ["=", "?allRead", false],
+              ["=", "?anyMut", true]
             ],
-            [
-              "=",
-              [
-                "canPrefetchReadOnlyBatch",
-                "?n",
-                "?allRead",
-                "?anyMut"
-              ],
-              true
-            ]
+            ["=", ["canPrefetchReadOnlyBatch", "?n", "?allRead", "?anyMut"], true]
           ]
         ]
       ]
@@ -242,42 +215,15 @@
         "not",
         [
           "exists",
-          [
-            "?p",
-            "?m"
-          ],
+          ["?p", "?m"],
           [
             "and",
-            [
-              "schema/fits?",
-              "?p",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?m",
-              "value/integer?"
-            ],
+            ["schema/fits?", "?p", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
             [
               "or",
-              [
-                "number/lessThan",
-                [
-                  "clampToolBatchConcurrency",
-                  "?p",
-                  "?m"
-                ],
-                1
-              ],
-              [
-                "number/greaterThan",
-                [
-                  "clampToolBatchConcurrency",
-                  "?p",
-                  "?m"
-                ],
-                8
-              ]
+              ["number/lessThan", ["clampToolBatchConcurrency", "?p", "?m"], 1],
+              ["number/greaterThan", ["clampToolBatchConcurrency", "?p", "?m"], 8]
             ]
           ]
         ]
@@ -288,105 +234,15 @@
       "kind": "prove",
       "goal": [
         "and",
-        [
-          "=",
-          [
-            "isReadOnlyParallelTool",
-            [
-              "quote",
-              "edit-file"
-            ]
-          ],
-          false
-        ],
-        [
-          "=",
-          [
-            "isReadOnlyParallelTool",
-            [
-              "quote",
-              "multi-edit"
-            ]
-          ],
-          false
-        ],
-        [
-          "=",
-          [
-            "isReadOnlyParallelTool",
-            [
-              "quote",
-              "write-file"
-            ]
-          ],
-          false
-        ],
-        [
-          "=",
-          [
-            "isReadOnlyParallelTool",
-            [
-              "quote",
-              "shell-exec"
-            ]
-          ],
-          false
-        ],
-        [
-          "=",
-          [
-            "isReadOnlyParallelTool",
-            [
-              "quote",
-              "memory-commit"
-            ]
-          ],
-          false
-        ],
-        [
-          "=",
-          [
-            "isReadOnlyParallelTool",
-            [
-              "quote",
-              "board-post"
-            ]
-          ],
-          false
-        ],
-        [
-          "=",
-          [
-            "isReadOnlyParallelTool",
-            [
-              "quote",
-              "board-commit"
-            ]
-          ],
-          false
-        ],
-        [
-          "=",
-          [
-            "isReadOnlyParallelTool",
-            [
-              "quote",
-              "context-curate"
-            ]
-          ],
-          false
-        ],
-        [
-          "=",
-          [
-            "isReadOnlyParallelTool",
-            [
-              "quote",
-              "subagent-invoke"
-            ]
-          ],
-          false
-        ]
+        ["=", ["isReadOnlyParallelTool", ["quote", "edit-file"]], false],
+        ["=", ["isReadOnlyParallelTool", ["quote", "multi-edit"]], false],
+        ["=", ["isReadOnlyParallelTool", ["quote", "write-file"]], false],
+        ["=", ["isReadOnlyParallelTool", ["quote", "shell-exec"]], false],
+        ["=", ["isReadOnlyParallelTool", ["quote", "memory-commit"]], false],
+        ["=", ["isReadOnlyParallelTool", ["quote", "board-post"]], false],
+        ["=", ["isReadOnlyParallelTool", ["quote", "board-commit"]], false],
+        ["=", ["isReadOnlyParallelTool", ["quote", "context-curate"]], false],
+        ["=", ["isReadOnlyParallelTool", ["quote", "subagent-invoke"]], false]
       ]
     },
     {
@@ -394,72 +250,53 @@
       "kind": "prove",
       "goal": [
         "and",
-        [
-          "=",
-          [
-            "isReadOnlyParallelTool",
-            [
-              "quote",
-              "read-file"
-            ]
-          ],
-          true
-        ],
-        [
-          "=",
-          [
-            "isReadOnlyParallelTool",
-            [
-              "quote",
-              "read-directory"
-            ]
-          ],
-          true
-        ],
-        [
-          "=",
-          [
-            "isReadOnlyParallelTool",
-            [
-              "quote",
-              "grep-files"
-            ]
-          ],
-          true
-        ],
-        [
-          "=",
-          [
-            "isReadOnlyParallelTool",
-            [
-              "quote",
-              "glob-files"
-            ]
-          ],
-          true
-        ],
-        [
-          "=",
-          [
-            "isReadOnlyParallelTool",
-            [
-              "quote",
-              "memory-query"
-            ]
-          ],
-          true
-        ],
-        [
-          "=",
-          [
-            "isReadOnlyParallelTool",
-            [
-              "quote",
-              "lion-check"
-            ]
-          ],
-          true
-        ]
+        ["=", ["isReadOnlyParallelTool", ["quote", "read-file"]], true],
+        ["=", ["isReadOnlyParallelTool", ["quote", "read-directory"]], true],
+        ["=", ["isReadOnlyParallelTool", ["quote", "grep-files"]], true],
+        ["=", ["isReadOnlyParallelTool", ["quote", "glob-files"]], true],
+        ["=", ["isReadOnlyParallelTool", ["quote", "memory-query"]], true],
+        ["=", ["isReadOnlyParallelTool", ["quote", "lion-check"]], true]
+      ]
+    },
+    {
+      "name": "isReadOnlyShellCommand rejects pipes, redirects, chaining, subshells, and mutating commands",
+      "kind": "prove",
+      "goal": [
+        "and",
+        ["=", ["isReadOnlyShellCommand", ["quote", ""]], false],
+        ["=", ["isReadOnlyShellCommand", ["quote", "git status | cat"]], false],
+        ["=", ["isReadOnlyShellCommand", ["quote", "git diff > out.txt"]], false],
+        ["=", ["isReadOnlyShellCommand", ["quote", "git status; rm -rf /tmp/x"]], false],
+        ["=", ["isReadOnlyShellCommand", ["quote", "git status && git commit -m x"]], false],
+        ["=", ["isReadOnlyShellCommand", ["quote", "cat $(whoami)"]], false],
+        ["=", ["isReadOnlyShellCommand", ["quote", "ls `id`"]], false],
+        ["=", ["isReadOnlyShellCommand", ["quote", "rm -rf build"]], false],
+        ["=", ["isReadOnlyShellCommand", ["quote", "git checkout main"]], false],
+        ["=", ["isReadOnlyShellCommand", ["quote", "bun run extract --changed"]], false]
+      ]
+    },
+    {
+      "name": "isReadOnlyShellCommand accepts strictly read-only git inspection and file stat/search commands",
+      "kind": "prove",
+      "goal": [
+        "and",
+        ["=", ["isReadOnlyShellCommand", ["quote", "git status --short"]], true],
+        ["=", ["isReadOnlyShellCommand", ["quote", "git diff --stat main"]], true],
+        ["=", ["isReadOnlyShellCommand", ["quote", "git log -n 5 --oneline"]], true],
+        ["=", ["isReadOnlyShellCommand", ["quote", "wc -l packages/agent/src/runtime.ts"]], true],
+        ["=", ["isReadOnlyShellCommand", ["quote", "rg -n foo packages/agent/src"]], true],
+        ["=", ["isReadOnlyShellCommand", ["quote", "ls -la packages/agent"]], true]
+      ]
+    },
+    {
+      "name": "isReadOnlyParallelAct permits shell-exec only for verified read-only commands and always rejects mutating tools",
+      "kind": "prove",
+      "goal": [
+        "and",
+        ["=", ["isReadOnlyParallelAct", ["quote", "shell-exec"], ["quote", "git status --short"]], true],
+        ["=", ["isReadOnlyParallelAct", ["quote", "shell-exec"], ["quote", "git status && rm -f x"]], false],
+        ["=", ["isReadOnlyParallelAct", ["quote", "edit-file"], ["quote", "git status"]], false],
+        ["=", ["isReadOnlyParallelAct", ["quote", "read-file"], ["quote", ""]], true]
       ]
     }
   ]

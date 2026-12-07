@@ -6,25 +6,45 @@
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect"]
+      "names": [
+        "Effect"
+      ]
     },
     {
       "from": "../../agent/src/governance.ts",
-      "names": ["createBudgetPool", "renderStructuredInput"],
-      "typeNames": ["AgentHook", "AtifTrajectoryExport", "BudgetPool", "BudgetPoolSnapshot"]
+      "names": [
+        "createBudgetPool",
+        "renderStructuredInput"
+      ],
+      "typeNames": [
+        "AgentHook",
+        "AtifTrajectoryExport",
+        "BudgetPool",
+        "BudgetPoolSnapshot"
+      ]
     },
     {
       "from": "../../agent/src/meta-optimize.ts",
-      "names": ["computeBlockedToolsForFork"]
+      "names": [
+        "computeBlockedToolsForFork"
+      ]
     },
     {
       "from": "../../agent/src/replay.ts",
-      "names": ["atifToRecordedTurns", "createReplayModelAdapter", "diffAtifTrajectories"],
-      "typeNames": ["AtifTrajectoryDiff"]
+      "names": [
+        "atifToRecordedTurns",
+        "createReplayModelAdapter",
+        "diffAtifTrajectories"
+      ],
+      "typeNames": [
+        "AtifTrajectoryDiff"
+      ]
     },
     {
       "from": "../../agent/src/runtime.ts",
-      "names": ["createAgentHost"],
+      "names": [
+        "createAgentHost"
+      ],
       "typeNames": [
         "AgentModelPricing",
         "AgentTurnResult",
@@ -54,12 +74,15 @@
     },
     {
       "from": "./jaz-eval-kernel.ts",
-      "names": ["dominatesCostAdjusted", "jazPromotionGateAllows"]
+      "names": [
+        "dominatesCostAdjusted",
+        "jazPromotionGateAllows"
+      ]
     }
   ],
   "interfaces": {
     "AgentEvalCandidateConfig": "{\n  readonly allowedTools?: readonly string[];\n  readonly blockedTools?: readonly string[];\n  readonly helperDefinitions?: readonly unknown[];\n  readonly hooks?: readonly AgentHook[];\n  readonly id: string;\n  readonly maxDepth?: number;\n  readonly maxStepsPerTask?: number;\n  readonly maxToolSteps?: number;\n  readonly model: ModelAdapter;\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly returnSchema?: unknown;\n  readonly systemPrompt?: string;\n  readonly workspaceFactory?: () => WorkspaceAdapter;\n}",
-    "AgentCandidateMetrics": "{\n  readonly candidateId: string;\n  readonly costUsd: number;\n  readonly heldOutPassRate: number;\n  readonly meanSteps: number;\n  readonly passedRuns: number;\n  readonly perSeedPassRates: readonly number[];\n  readonly totalRuns: number;\n  readonly trajectories: readonly AtifTrajectoryExport[];\n  readonly worstSeedPassRate: number;\n}",
+    "AgentCandidateMetrics": "{\n  readonly cacheHitPct?: number;\n  readonly candidateId: string;\n  readonly costUsd: number;\n  readonly heldOutPassRate: number;\n  readonly meanSteps: number;\n  readonly modelMs?: number;\n  readonly parallelReadCalls?: number;\n  readonly parallelReadWaves?: number;\n  readonly reconcileMs?: number;\n  readonly toolMs?: number;\n  readonly passedRuns: number;\n  readonly perSeedPassRates: readonly number[];\n  readonly totalRuns: number;\n  readonly trajectories: readonly AtifTrajectoryExport[];\n  readonly worstSeedPassRate: number;\n}",
     "AgentCandidateVerdict": "{\n  readonly bootstrap: ClusterBootstrapResult;\n  readonly candidateId: string;\n  readonly holmAdjustedPValue: number;\n  readonly metrics: AgentCandidateMetrics;\n  readonly permutation: PermutationResult;\n  readonly promotionAllowed: boolean;\n  readonly rejectionReasons: readonly string[];\n  readonly tost: TostEquivalenceResult;\n  readonly wilcoxon: WilcoxonResult;\n}",
     "AgentEvalSuiteRequest": "{\n  readonly baseline: AgentEvalCandidateConfig;\n  readonly budgetPool?: BudgetPool;\n  readonly candidates: readonly AgentEvalCandidateConfig[];\n  readonly maxAlpha?: number;\n  readonly maxCostRatio?: number;\n  readonly minHeldOutFloor?: number;\n  readonly resample?: ResampleOptions;\n  readonly roundsPerTask?: number;\n  readonly setupJournal?: (task: MetaOptimizeTask, round: number) => readonly unknown[];\n  readonly tasks: readonly MetaOptimizeTask[];\n  readonly tostMargin?: number;\n}",
     "AgentEvalSuiteResult": "{\n  readonly baseline: AgentCandidateMetrics;\n  readonly budgetSnapshot: BudgetPoolSnapshot;\n  readonly paretoFrontier: readonly AgentCandidateMetrics[];\n  readonly verdicts: readonly AgentCandidateVerdict[];\n}",
@@ -71,74 +94,297 @@
     {
       "name": "toTenths",
       "export": false,
-      "params": [["rate", "number"]],
+      "params": [
+        [
+          "rate",
+          "number"
+        ]
+      ],
       "returns": "number",
-      "body": [".call", ["global", "Math"], "round", ["number/multiply", "rate", 1000]]
+      "body": [
+        ".call",
+        [
+          "global",
+          "Math"
+        ],
+        "round",
+        [
+          "number/multiply",
+          "rate",
+          1000
+        ]
+      ]
     },
     {
       "name": "toMicros",
       "export": false,
-      "params": [["usd", "number"]],
+      "params": [
+        [
+          "usd",
+          "number"
+        ]
+      ],
       "returns": "number",
-      "body": [".call", ["global", "Math"], "round", ["number/multiply", "usd", 1000000]]
+      "body": [
+        ".call",
+        [
+          "global",
+          "Math"
+        ],
+        "round",
+        [
+          "number/multiply",
+          "usd",
+          1000000
+        ]
+      ]
     },
     {
       "name": "toBasisPoints",
       "export": false,
-      "params": [["pValue", "number"]],
+      "params": [
+        [
+          "pValue",
+          "number"
+        ]
+      ],
       "returns": "number",
-      "body": [".call", ["global", "Math"], "round", ["number/multiply", "pValue", 10000]]
+      "body": [
+        ".call",
+        [
+          "global",
+          "Math"
+        ],
+        "round",
+        [
+          "number/multiply",
+          "pValue",
+          10000
+        ]
+      ]
     },
     {
       "name": "selectCostAdjustedParetoFrontier",
       "export": true,
       "doc": "Selects the exact non-dominated cost-adjusted Pareto frontier over (heldOutPassRate, -costUsd, -meanSteps) using kernel-verified dominatesCostAdjusted.",
-      "params": [["candidates", "readonly AgentCandidateMetrics[]"]],
+      "params": [
+        [
+          "candidates",
+          "readonly AgentCandidateMetrics[]"
+        ]
+      ],
       "returns": "readonly AgentCandidateMetrics[]",
       "body": [
         "begin",
-        ["define", "frontier", ["as", ["array/make"], "AgentCandidateMetrics[]"]],
+        [
+          "define",
+          "frontier",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "AgentCandidateMetrics[]"
+          ]
+        ],
         [
           "for-of",
           "cand",
           "candidates",
-          ["let", "dominated", false],
-          ["define", "cp", ["toTenths", [".", "cand", "heldOutPassRate"]]],
-          ["define", "cc", ["toMicros", [".", "cand", "costUsd"]]],
-          ["define", "cs", [".call", ["global", "Math"], "round", ["number/multiply", [".", "cand", "meanSteps"], 100]]],
+          [
+            "let",
+            "dominated",
+            false
+          ],
+          [
+            "define",
+            "cp",
+            [
+              "toTenths",
+              [
+                ".",
+                "cand",
+                "heldOutPassRate"
+              ]
+            ]
+          ],
+          [
+            "define",
+            "cc",
+            [
+              "toMicros",
+              [
+                ".",
+                "cand",
+                "costUsd"
+              ]
+            ]
+          ],
+          [
+            "define",
+            "cs",
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "round",
+              [
+                "number/multiply",
+                [
+                  ".",
+                  "cand",
+                  "meanSteps"
+                ],
+                100
+              ]
+            ]
+          ],
           [
             "for-of",
             "other",
             "candidates",
             [
               "if",
-              ["not", ["value/equals?", [".", "other", "candidateId"], [".", "cand", "candidateId"]]],
+              [
+                "not",
+                [
+                  "value/equals?",
+                  [
+                    ".",
+                    "other",
+                    "candidateId"
+                  ],
+                  [
+                    ".",
+                    "cand",
+                    "candidateId"
+                  ]
+                ]
+              ],
               [
                 "begin",
-                ["define", "op", ["toTenths", [".", "other", "heldOutPassRate"]]],
-                ["define", "oc", ["toMicros", [".", "other", "costUsd"]]],
-                ["define", "os", [".call", ["global", "Math"], "round", ["number/multiply", [".", "other", "meanSteps"], 100]]],
+                [
+                  "define",
+                  "op",
+                  [
+                    "toTenths",
+                    [
+                      ".",
+                      "other",
+                      "heldOutPassRate"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "oc",
+                  [
+                    "toMicros",
+                    [
+                      ".",
+                      "other",
+                      "costUsd"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "os",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Math"
+                    ],
+                    "round",
+                    [
+                      "number/multiply",
+                      [
+                        ".",
+                        "other",
+                        "meanSteps"
+                      ],
+                      100
+                    ]
+                  ]
+                ],
                 [
                   "if",
-                  ["dominatesCostAdjusted", "op", "oc", "os", "cp", "cc", "cs"],
+                  [
+                    "dominatesCostAdjusted",
+                    "op",
+                    "oc",
+                    "os",
+                    "cp",
+                    "cc",
+                    "cs"
+                  ],
                   [
                     "begin",
-                    ["set!", "dominated", true],
-                    ["break"]
+                    [
+                      "set!",
+                      "dominated",
+                      true
+                    ],
+                    [
+                      "break"
+                    ]
                   ]
                 ]
               ]
             ]
           ],
-          ["if", ["not", "dominated"], ["array/push!", "frontier", "cand"]]
+          [
+            "if",
+            [
+              "not",
+              "dominated"
+            ],
+            [
+              "array/push!",
+              "frontier",
+              "cand"
+            ]
+          ]
         ],
         [
           ".call",
           "frontier",
           "sort",
-          ["lambda", [["a", "AgentCandidateMetrics"], ["b", "AgentCandidateMetrics"]], [".call", [".", "a", "candidateId"], "localeCompare", [".", "b", "candidateId"]]]
+          [
+            "lambda",
+            [
+              [
+                "a",
+                "AgentCandidateMetrics"
+              ],
+              [
+                "b",
+                "AgentCandidateMetrics"
+              ]
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "a",
+                "candidateId"
+              ],
+              "localeCompare",
+              [
+                ".",
+                "b",
+                "candidateId"
+              ]
+            ]
+          ]
         ],
-        ["return", "frontier"]
+        [
+          "return",
+          "frontier"
+        ]
       ]
     },
     {
@@ -146,33 +392,153 @@
       "export": false,
       "async": true,
       "params": [
-        ["config", "AgentEvalCandidateConfig"],
-        ["tasks", "readonly MetaOptimizeTask[]"],
-        ["roundsPerTask", "number"],
-        ["budgetPool", "BudgetPool"],
-        ["setupJournal", "((task: MetaOptimizeTask, round: number) => readonly unknown[]) | undefined"]
+        [
+          "config",
+          "AgentEvalCandidateConfig"
+        ],
+        [
+          "tasks",
+          "readonly MetaOptimizeTask[]"
+        ],
+        [
+          "roundsPerTask",
+          "number"
+        ],
+        [
+          "budgetPool",
+          "BudgetPool"
+        ],
+        [
+          "setupJournal",
+          "((task: MetaOptimizeTask, round: number) => readonly unknown[]) | undefined"
+        ]
       ],
       "returns": "Promise<CandidateRunOutcome>",
       "body": [
         "begin",
-        ["define", "perTaskRounds", ["map/new", "string, number[]"]],
+        [
+          "define",
+          "perTaskRounds",
+          [
+            "map/new",
+            "string, number[]"
+          ]
+        ],
         [
           "for-of",
           "task",
           "tasks",
-          ["map/set!", "perTaskRounds", [".", "task", "id"], ["as", ["array/make"], "number[]"]]
+          [
+            "map/set!",
+            "perTaskRounds",
+            [
+              ".",
+              "task",
+              "id"
+            ],
+            [
+              "as",
+              [
+                "array/make"
+              ],
+              "number[]"
+            ]
+          ]
         ],
-        ["define", "perSeedPassRates", ["as", ["array/make"], "number[]"]],
-        ["define", "trajectories", ["as", ["array/make"], "AtifTrajectoryExport[]"]],
-        ["let", "totalPassed", 0],
-        ["let", "totalSteps", 0],
-        ["define", "costBefore", [".", [".call", "budgetPool", "getSnapshot"], "usedCostUsd"]],
+        [
+          "define",
+          "perSeedPassRates",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "number[]"
+          ]
+        ],
+        [
+          "define",
+          "trajectories",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "AtifTrajectoryExport[]"
+          ]
+        ],
+        [
+          "let",
+          "totalPassed",
+          0
+        ],
+        [
+          "let",
+          "totalSteps",
+          0
+        ],
+        [
+          "let",
+          "totalModelMs",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "totalToolMs",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "totalReconcileMs",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "totalParallelReadWaves",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "totalParallelReadCalls",
+          0,
+          "number"
+        ],
+        [
+          "define",
+          "snapBefore",
+          [
+            ".call",
+            "budgetPool",
+            "getSnapshot"
+          ]
+        ],
+        [
+          "define",
+          "costBefore",
+          [
+            ".",
+            [
+              ".call",
+              "budgetPool",
+              "getSnapshot"
+            ],
+            "usedCostUsd"
+          ]
+        ],
         [
           "for-range",
           "round",
           0,
           "roundsPerTask",
-          ["let", "roundPassed", 0],
+          [
+            "let",
+            "roundPassed",
+            0
+          ],
           [
             "for-of",
             "task",
@@ -190,15 +556,181 @@
                     "createAgentHost",
                     [
                       "object/spread",
-                      ["prop", "budgetPool", "budgetPool"],
-                      ["when", ["not", ["value/equals?", [".", "config", "hooks"], ["undefined"]]], "hooks", [".", "config", "hooks"]],
-                      ["when", ["not", ["value/equals?", [".", "config", "maxDepth"], ["undefined"]]], "maxDepth", [".", "config", "maxDepth"]],
-                      ["when", ["not", ["value/equals?", [".", "config", "maxToolSteps"], ["undefined"]]], "maxToolSteps", [".", "config", "maxToolSteps"]],
-                      ["prop", "model", [".", "config", "model"]],
-                      ["when", ["not", ["value/equals?", [".", "config", "pricingPerMillionTokens"], ["undefined"]]], "pricingPerMillionTokens", [".", "config", "pricingPerMillionTokens"]],
-                      ["when", ["not", ["value/equals?", [".", "config", "returnSchema"], ["undefined"]]], "returnSchema", [".", "config", "returnSchema"]],
-                      ["when", ["not", ["value/equals?", [".", "config", "systemPrompt"], ["undefined"]]], "systemPrompt", [".", "config", "systemPrompt"]],
-                      ["when", ["not", ["value/equals?", [".", "config", "workspaceFactory"], ["undefined"]]], "workspace", [".call", "config", "workspaceFactory"]]
+                      [
+                        "prop",
+                        "budgetPool",
+                        "budgetPool"
+                      ],
+                      [
+                        "when",
+                        [
+                          "not",
+                          [
+                            "value/equals?",
+                            [
+                              ".",
+                              "config",
+                              "hooks"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ],
+                        "hooks",
+                        [
+                          ".",
+                          "config",
+                          "hooks"
+                        ]
+                      ],
+                      [
+                        "when",
+                        [
+                          "not",
+                          [
+                            "value/equals?",
+                            [
+                              ".",
+                              "config",
+                              "maxDepth"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ],
+                        "maxDepth",
+                        [
+                          ".",
+                          "config",
+                          "maxDepth"
+                        ]
+                      ],
+                      [
+                        "when",
+                        [
+                          "not",
+                          [
+                            "value/equals?",
+                            [
+                              ".",
+                              "config",
+                              "maxToolSteps"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ],
+                        "maxToolSteps",
+                        [
+                          ".",
+                          "config",
+                          "maxToolSteps"
+                        ]
+                      ],
+                      [
+                        "prop",
+                        "model",
+                        [
+                          ".",
+                          "config",
+                          "model"
+                        ]
+                      ],
+                      [
+                        "when",
+                        [
+                          "not",
+                          [
+                            "value/equals?",
+                            [
+                              ".",
+                              "config",
+                              "pricingPerMillionTokens"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ],
+                        "pricingPerMillionTokens",
+                        [
+                          ".",
+                          "config",
+                          "pricingPerMillionTokens"
+                        ]
+                      ],
+                      [
+                        "when",
+                        [
+                          "not",
+                          [
+                            "value/equals?",
+                            [
+                              ".",
+                              "config",
+                              "returnSchema"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ],
+                        "returnSchema",
+                        [
+                          ".",
+                          "config",
+                          "returnSchema"
+                        ]
+                      ],
+                      [
+                        "when",
+                        [
+                          "not",
+                          [
+                            "value/equals?",
+                            [
+                              ".",
+                              "config",
+                              "systemPrompt"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ],
+                        "systemPrompt",
+                        [
+                          ".",
+                          "config",
+                          "systemPrompt"
+                        ]
+                      ],
+                      [
+                        "when",
+                        [
+                          "not",
+                          [
+                            "value/equals?",
+                            [
+                              ".",
+                              "config",
+                              "workspaceFactory"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ],
+                        "workspace",
+                        [
+                          ".call",
+                          "config",
+                          "workspaceFactory"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -207,37 +739,153 @@
             [
               "define",
               "blockedTools",
-              ["computeBlockedToolsForFork", [".", "config", "allowedTools"], [".", "config", "blockedTools"]]
+              [
+                "computeBlockedToolsForFork",
+                [
+                  ".",
+                  "config",
+                  "allowedTools"
+                ],
+                [
+                  ".",
+                  "config",
+                  "blockedTools"
+                ]
+              ]
             ],
             [
               "for-of",
               "toolName",
               "blockedTools",
-              [".call", "host", "commitMemory", ["array/make", ["quote", "fact"], ["array/make", ["quote", "policy_blocked_tool"], ["array/make", ["quote", "quote"], "toolName"]]]]
+              [
+                ".call",
+                "host",
+                "commitMemory",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "fact"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "policy_blocked_tool"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "quote"
+                      ],
+                      "toolName"
+                    ]
+                  ]
+                ]
+              ]
             ],
             [
               "if",
-              ["not", ["value/equals?", "setupJournal", ["undefined"]]],
+              [
+                "not",
+                [
+                  "value/equals?",
+                  "setupJournal",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
               [
                 "for-of",
                 "seedForm",
-                ["ts/call", "setupJournal", "task", "round"],
-                [".call", "host", "commitMemory", "seedForm"]
+                [
+                  "ts/call",
+                  "setupJournal",
+                  "task",
+                  "round"
+                ],
+                [
+                  ".call",
+                  "host",
+                  "commitMemory",
+                  "seedForm"
+                ]
               ]
             ],
             [
               "for-of",
               "defForm",
-              ["??", [".", "config", "helperDefinitions"], ["array/make"]],
-              [".call", "host", "commitMemory", "defForm"]
+              [
+                "??",
+                [
+                  ".",
+                  "config",
+                  "helperDefinitions"
+                ],
+                [
+                  "array/make"
+                ]
+              ],
+              [
+                ".call",
+                "host",
+                "commitMemory",
+                "defForm"
+              ]
             ],
             [
               "define",
               "promptText",
               [
                 "cond",
-                [["value/equals?", [".", "task", "inputs"], ["undefined"]], [".", "task", "task"]],
-                ["else", ["template", [".", "task", "task"], ["quote", "\n\n<structured_inputs>\n"], ["renderStructuredInput", [".", "task", "inputs"], {}], ["quote", "\n</structured_inputs>"]]]
+                [
+                  [
+                    "value/equals?",
+                    [
+                      ".",
+                      "task",
+                      "inputs"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    ".",
+                    "task",
+                    "task"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "template",
+                    [
+                      ".",
+                      "task",
+                      "task"
+                    ],
+                    [
+                      "quote",
+                      "\n\n<structured_inputs>\n"
+                    ],
+                    [
+                      "renderStructuredInput",
+                      [
+                        ".",
+                        "task",
+                        "inputs"
+                      ],
+                      {}
+                    ],
+                    [
+                      "quote",
+                      "\n</structured_inputs>"
+                    ]
+                  ]
+                ]
               ]
             ],
             [
@@ -252,12 +900,58 @@
                   "promptText",
                   [
                     "object/spread",
-                    ["when", ["not", ["value/equals?", [".", "config", "maxStepsPerTask"], ["undefined"]]], "maxSteps", [".", "config", "maxStepsPerTask"]]
+                    [
+                      "when",
+                      [
+                        "not",
+                        [
+                          "value/equals?",
+                          [
+                            ".",
+                            "config",
+                            "maxStepsPerTask"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
+                      "maxSteps",
+                      [
+                        ".",
+                        "config",
+                        "maxStepsPerTask"
+                      ]
+                    ]
                   ]
                 ]
               ]
             ],
-            ["define", "answer", ["??", ["?.", [".call", [".", "turn", "assistantMessages"], "at", -1], "content"], ["quote", ""]]],
+            [
+              "define",
+              "answer",
+              [
+                "??",
+                [
+                  "?.",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "turn",
+                      "assistantMessages"
+                    ],
+                    "at",
+                    -1
+                  ],
+                  "content"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
             [
               "define",
               "subResult",
@@ -267,48 +961,503 @@
                   "answer": "answer",
                   "depth": 0,
                   "ok": true,
-                  "runId": ["template", [".", "config", "id"], ["quote", ":r"], "round", ["quote", ":"], [".", "task", "id"]],
-                  "status": [".", "turn", "status"],
-                  "usage": [".call", "host", "getUsageSummary"]
+                  "runId": [
+                    "template",
+                    [
+                      ".",
+                      "config",
+                      "id"
+                    ],
+                    [
+                      "quote",
+                      ":r"
+                    ],
+                    "round",
+                    [
+                      "quote",
+                      ":"
+                    ],
+                    [
+                      ".",
+                      "task",
+                      "id"
+                    ]
+                  ],
+                  "status": [
+                    ".",
+                    "turn",
+                    "status"
+                  ],
+                  "usage": [
+                    ".call",
+                    "host",
+                    "getUsageSummary"
+                  ]
                 },
                 "SubagentInvokeResult"
               ]
             ],
-            ["define", "grade", [".call", "task", "evaluate", "subResult"]],
-            ["define", "score", ["cond", [[".", "grade", "passed"], 1], ["else", 0]]],
-            ["define", "taskArr", ["map/get", "perTaskRounds", [".", "task", "id"]]],
-            ["if", ["not", ["value/equals?", "taskArr", ["undefined"]]], ["array/push!", "taskArr", "score"]],
-            ["set!", "totalPassed", ["number/add", "totalPassed", "score"]],
-            ["set!", "roundPassed", ["number/add", "roundPassed", "score"]],
-            ["set!", "totalSteps", ["number/add", "totalSteps", [".", "turn", "steps"]]],
-            ["array/push!", "trajectories", [".call", "host", "exportAtif"]]
+            [
+              "define",
+              "grade",
+              [
+                ".call",
+                "task",
+                "evaluate",
+                "subResult"
+              ]
+            ],
+            [
+              "define",
+              "score",
+              [
+                "cond",
+                [
+                  [
+                    ".",
+                    "grade",
+                    "passed"
+                  ],
+                  1
+                ],
+                [
+                  "else",
+                  0
+                ]
+              ]
+            ],
+            [
+              "define",
+              "taskArr",
+              [
+                "map/get",
+                "perTaskRounds",
+                [
+                  ".",
+                  "task",
+                  "id"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "value/equals?",
+                  "taskArr",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "array/push!",
+                "taskArr",
+                "score"
+              ]
+            ],
+            [
+              "set!",
+              "totalPassed",
+              [
+                "number/add",
+                "totalPassed",
+                "score"
+              ]
+            ],
+            [
+              "set!",
+              "roundPassed",
+              [
+                "number/add",
+                "roundPassed",
+                "score"
+              ]
+            ],
+            [
+              "set!",
+              "totalSteps",
+              [
+                "number/add",
+                "totalSteps",
+                [
+                  ".",
+                  "turn",
+                  "steps"
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "totalModelMs",
+              [
+                "number/add",
+                "totalModelMs",
+                [
+                  "??",
+                  [
+                    "?.",
+                    [
+                      ".",
+                      "turn",
+                      "latency"
+                    ],
+                    "modelMs"
+                  ],
+                  0
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "totalToolMs",
+              [
+                "number/add",
+                "totalToolMs",
+                [
+                  "??",
+                  [
+                    "?.",
+                    [
+                      ".",
+                      "turn",
+                      "latency"
+                    ],
+                    "toolMs"
+                  ],
+                  0
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "totalReconcileMs",
+              [
+                "number/add",
+                "totalReconcileMs",
+                [
+                  "??",
+                  [
+                    "?.",
+                    [
+                      ".",
+                      "turn",
+                      "latency"
+                    ],
+                    "reconcileMs"
+                  ],
+                  0
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "totalParallelReadWaves",
+              [
+                "number/add",
+                "totalParallelReadWaves",
+                [
+                  "??",
+                  [
+                    "?.",
+                    [
+                      ".",
+                      "turn",
+                      "latency"
+                    ],
+                    "parallelReadWaves"
+                  ],
+                  0
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "totalParallelReadCalls",
+              [
+                "number/add",
+                "totalParallelReadCalls",
+                [
+                  "??",
+                  [
+                    "?.",
+                    [
+                      ".",
+                      "turn",
+                      "latency"
+                    ],
+                    "parallelReadCalls"
+                  ],
+                  0
+                ]
+              ]
+            ],
+            [
+              "array/push!",
+              "trajectories",
+              [
+                ".call",
+                "host",
+                "exportAtif"
+              ]
+            ]
           ],
-          ["array/push!", "perSeedPassRates", ["number/divide", "roundPassed", [".call", ["global", "Math"], "max", 1, [".", "tasks", "length"]]]]
+          [
+            "array/push!",
+            "perSeedPassRates",
+            [
+              "number/divide",
+              "roundPassed",
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "max",
+                1,
+                [
+                  ".",
+                  "tasks",
+                  "length"
+                ]
+              ]
+            ]
+          ]
         ],
-        ["define", "costAfter", [".", [".call", "budgetPool", "getSnapshot"], "usedCostUsd"]],
-        ["define", "costUsd", [".call", ["global", "Math"], "max", 0, ["number/subtract", "costAfter", "costBefore"]]],
-        ["define", "totalRuns", ["number/multiply", [".", "tasks", "length"], "roundsPerTask"]],
-        ["let", "worstSeed", 1],
+        [
+          "define",
+          "snapAfter",
+          [
+            ".call",
+            "budgetPool",
+            "getSnapshot"
+          ]
+        ],
+        [
+          "define",
+          "deltaCached",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            0,
+            [
+              "number/subtract",
+              [
+                ".",
+                "snapAfter",
+                "cachedTokens"
+              ],
+              [
+                ".",
+                "snapBefore",
+                "cachedTokens"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "deltaPrompt",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            0,
+            [
+              "number/subtract",
+              [
+                ".",
+                "snapAfter",
+                "promptTokens"
+              ],
+              [
+                ".",
+                "snapBefore",
+                "promptTokens"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cacheHitPct",
+          [
+            "number/divide",
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "round",
+              [
+                "number/multiply",
+                [
+                  "number/divide",
+                  "deltaCached",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Math"
+                    ],
+                    "max",
+                    1,
+                    [
+                      "number/add",
+                      "deltaPrompt",
+                      "deltaCached"
+                    ]
+                  ]
+                ],
+                1000
+              ]
+            ],
+            10
+          ]
+        ],
+        [
+          "define",
+          "costAfter",
+          [
+            ".",
+            [
+              ".call",
+              "budgetPool",
+              "getSnapshot"
+            ],
+            "usedCostUsd"
+          ]
+        ],
+        [
+          "define",
+          "costUsd",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            0,
+            [
+              "number/subtract",
+              "costAfter",
+              "costBefore"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "totalRuns",
+          [
+            "number/multiply",
+            [
+              ".",
+              "tasks",
+              "length"
+            ],
+            "roundsPerTask"
+          ]
+        ],
+        [
+          "let",
+          "worstSeed",
+          1
+        ],
         [
           "for-of",
           "r",
           "perSeedPassRates",
-          ["if", ["number/lessThan", "r", "worstSeed"], ["set!", "worstSeed", "r"]]
+          [
+            "if",
+            [
+              "number/lessThan",
+              "r",
+              "worstSeed"
+            ],
+            [
+              "set!",
+              "worstSeed",
+              "r"
+            ]
+          ]
         ],
-        ["if", ["value/equals?", [".", "perSeedPassRates", "length"], 0], ["set!", "worstSeed", 0]],
+        [
+          "if",
+          [
+            "value/equals?",
+            [
+              ".",
+              "perSeedPassRates",
+              "length"
+            ],
+            0
+          ],
+          [
+            "set!",
+            "worstSeed",
+            0
+          ]
+        ],
         [
           "return",
           {
             "metrics": {
-              "candidateId": [".", "config", "id"],
+              "candidateId": [
+                ".",
+                "config",
+                "id"
+              ],
               "costUsd": "costUsd",
-              "heldOutPassRate": ["number/divide", "totalPassed", [".call", ["global", "Math"], "max", 1, "totalRuns"]],
-              "meanSteps": ["number/divide", "totalSteps", [".call", ["global", "Math"], "max", 1, "totalRuns"]],
+              "heldOutPassRate": [
+                "number/divide",
+                "totalPassed",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Math"
+                  ],
+                  "max",
+                  1,
+                  "totalRuns"
+                ]
+              ],
+              "meanSteps": [
+                "number/divide",
+                "totalSteps",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Math"
+                  ],
+                  "max",
+                  1,
+                  "totalRuns"
+                ]
+              ],
               "passedRuns": "totalPassed",
               "perSeedPassRates": "perSeedPassRates",
               "totalRuns": "totalRuns",
               "trajectories": "trajectories",
-              "worstSeedPassRate": "worstSeed"
+              "worstSeedPassRate": "worstSeed",
+              "cacheHitPct": "cacheHitPct",
+              "modelMs": "totalModelMs",
+              "toolMs": "totalToolMs",
+              "reconcileMs": "totalReconcileMs",
+              "parallelReadWaves": "totalParallelReadWaves",
+              "parallelReadCalls": "totalParallelReadCalls"
             },
             "perTaskRounds": "perTaskRounds"
           }
@@ -320,65 +1469,439 @@
       "export": true,
       "async": true,
       "doc": "Evaluates baseline vs candidate agent configs across multi-round paired held-out tasks with harness-stats.ts permutation/bootstrap/Wilcoxon/TOST/Holm-Bonferroni statistics and kernel-verified promotion gating.",
-      "params": [["request", "AgentEvalSuiteRequest"]],
+      "params": [
+        [
+          "request",
+          "AgentEvalSuiteRequest"
+        ]
+      ],
       "returns": "Promise<AgentEvalSuiteResult>",
       "body": [
         "begin",
-        ["define", "budgetPool", ["??", [".", "request", "budgetPool"], ["createBudgetPool", {}]]],
-        ["define", "roundsPerTask", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "floor", ["??", [".", "request", "roundsPerTask"], 3]]]],
-        ["define", "resample", ["??", [".", "request", "resample"], {}]],
-        ["define", "tostMargin", ["??", [".", "request", "tostMargin"], 0.05]],
-        ["define", "baselineRun", ["ts/await", ["runCandidateAcrossTasks", [".", "request", "baseline"], [".", "request", "tasks"], "roundsPerTask", "budgetPool", [".", "request", "setupJournal"]]]],
-        ["define", "candidateRuns", ["as", ["array/make"], "CandidateRunOutcome[]"]],
+        [
+          "define",
+          "budgetPool",
+          [
+            "??",
+            [
+              ".",
+              "request",
+              "budgetPool"
+            ],
+            [
+              "createBudgetPool",
+              {}
+            ]
+          ]
+        ],
+        [
+          "define",
+          "roundsPerTask",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            1,
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "floor",
+              [
+                "??",
+                [
+                  ".",
+                  "request",
+                  "roundsPerTask"
+                ],
+                3
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "resample",
+          [
+            "??",
+            [
+              ".",
+              "request",
+              "resample"
+            ],
+            {}
+          ]
+        ],
+        [
+          "define",
+          "tostMargin",
+          [
+            "??",
+            [
+              ".",
+              "request",
+              "tostMargin"
+            ],
+            0.05
+          ]
+        ],
+        [
+          "define",
+          "baselineRun",
+          [
+            "ts/await",
+            [
+              "runCandidateAcrossTasks",
+              [
+                ".",
+                "request",
+                "baseline"
+              ],
+              [
+                ".",
+                "request",
+                "tasks"
+              ],
+              "roundsPerTask",
+              "budgetPool",
+              [
+                ".",
+                "request",
+                "setupJournal"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "candidateRuns",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "CandidateRunOutcome[]"
+          ]
+        ],
         [
           "for-of",
           "cand",
-          [".", "request", "candidates"],
-          ["array/push!", "candidateRuns", ["ts/await", ["runCandidateAcrossTasks", "cand", [".", "request", "tasks"], "roundsPerTask", "budgetPool", [".", "request", "setupJournal"]]]]
+          [
+            ".",
+            "request",
+            "candidates"
+          ],
+          [
+            "array/push!",
+            "candidateRuns",
+            [
+              "ts/await",
+              [
+                "runCandidateAcrossTasks",
+                "cand",
+                [
+                  ".",
+                  "request",
+                  "tasks"
+                ],
+                "roundsPerTask",
+                "budgetPool",
+                [
+                  ".",
+                  "request",
+                  "setupJournal"
+                ]
+              ]
+            ]
+          ]
         ],
-        ["define", "rawPerms", ["as", ["array/make"], "PermutationResult[]"]],
-        ["define", "rawBoots", ["as", ["array/make"], "ClusterBootstrapResult[]"]],
-        ["define", "rawWilcoxons", ["as", ["array/make"], "WilcoxonResult[]"]],
-        ["define", "rawTosts", ["as", ["array/make"], "TostEquivalenceResult[]"]],
+        [
+          "define",
+          "rawPerms",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "PermutationResult[]"
+          ]
+        ],
+        [
+          "define",
+          "rawBoots",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "ClusterBootstrapResult[]"
+          ]
+        ],
+        [
+          "define",
+          "rawWilcoxons",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "WilcoxonResult[]"
+          ]
+        ],
+        [
+          "define",
+          "rawTosts",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "TostEquivalenceResult[]"
+          ]
+        ],
         [
           "for-of",
           "run",
           "candidateRuns",
-          ["define", "observations", ["as", ["array/make"], "TaskObservation[]"]],
+          [
+            "define",
+            "observations",
+            [
+              "as",
+              [
+                "array/make"
+              ],
+              "TaskObservation[]"
+            ]
+          ],
           [
             "for-of",
             "task",
-            [".", "request", "tasks"],
+            [
+              ".",
+              "request",
+              "tasks"
+            ],
             [
               "array/push!",
               "observations",
               {
-                "baselineRounds": ["??", ["map/get", [".", "baselineRun", "perTaskRounds"], [".", "task", "id"]], ["array/make"]],
-                "taskId": [".", "task", "id"],
-                "treatmentRounds": ["??", ["map/get", [".", "run", "perTaskRounds"], [".", "task", "id"]], ["array/make"]]
+                "baselineRounds": [
+                  "??",
+                  [
+                    "map/get",
+                    [
+                      ".",
+                      "baselineRun",
+                      "perTaskRounds"
+                    ],
+                    [
+                      ".",
+                      "task",
+                      "id"
+                    ]
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
+                "taskId": [
+                  ".",
+                  "task",
+                  "id"
+                ],
+                "treatmentRounds": [
+                  "??",
+                  [
+                    "map/get",
+                    [
+                      ".",
+                      "run",
+                      "perTaskRounds"
+                    ],
+                    [
+                      ".",
+                      "task",
+                      "id"
+                    ]
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ]
               }
             ]
           ],
-          ["array/push!", "rawPerms", ["pairedSignFlipPermutation", "observations", "resample"]],
-          ["array/push!", "rawBoots", ["hierarchicalClusterBootstrap", "observations", "resample"]],
-          ["array/push!", "rawWilcoxons", ["wilcoxonSignedRank", "observations"]],
-          ["array/push!", "rawTosts", ["evaluateTostEquivalence", "observations", "tostMargin", "resample"]]
+          [
+            "array/push!",
+            "rawPerms",
+            [
+              "pairedSignFlipPermutation",
+              "observations",
+              "resample"
+            ]
+          ],
+          [
+            "array/push!",
+            "rawBoots",
+            [
+              "hierarchicalClusterBootstrap",
+              "observations",
+              "resample"
+            ]
+          ],
+          [
+            "array/push!",
+            "rawWilcoxons",
+            [
+              "wilcoxonSignedRank",
+              "observations"
+            ]
+          ],
+          [
+            "array/push!",
+            "rawTosts",
+            [
+              "evaluateTostEquivalence",
+              "observations",
+              "tostMargin",
+              "resample"
+            ]
+          ]
         ],
-        ["define", "adjustedP", ["holmBonferroniAdjust", [".call", "rawPerms", "map", ["lambda", ["p"], [".", "p", "pValue"]]]]],
-        ["define", "verdicts", ["as", ["array/make"], "AgentCandidateVerdict[]"]],
-        ["define", "baseMetrics", [".", "baselineRun", "metrics"]],
-        ["define", "baseTenths", ["toTenths", [".", "baseMetrics", "heldOutPassRate"]]],
-        ["define", "floorTenths", ["toTenths", ["??", [".", "request", "minHeldOutFloor"], [".", "baseMetrics", "worstSeedPassRate"]]]],
+        [
+          "define",
+          "adjustedP",
+          [
+            "holmBonferroniAdjust",
+            [
+              ".call",
+              "rawPerms",
+              "map",
+              [
+                "lambda",
+                [
+                  "p"
+                ],
+                [
+                  ".",
+                  "p",
+                  "pValue"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "verdicts",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "AgentCandidateVerdict[]"
+          ]
+        ],
+        [
+          "define",
+          "baseMetrics",
+          [
+            ".",
+            "baselineRun",
+            "metrics"
+          ]
+        ],
+        [
+          "define",
+          "baseTenths",
+          [
+            "toTenths",
+            [
+              ".",
+              "baseMetrics",
+              "heldOutPassRate"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "floorTenths",
+          [
+            "toTenths",
+            [
+              "??",
+              [
+                ".",
+                "request",
+                "minHeldOutFloor"
+              ],
+              [
+                ".",
+                "baseMetrics",
+                "worstSeedPassRate"
+              ]
+            ]
+          ]
+        ],
         [
           "define",
           "maxCostMicros",
           [
             "cond",
             [
-              ["and", ["not", ["value/equals?", [".", "request", "maxCostRatio"], ["undefined"]]], ["number/greaterThan", [".", "baseMetrics", "costUsd"], 0]],
-              ["toMicros", ["number/multiply", [".", "baseMetrics", "costUsd"], [".", "request", "maxCostRatio"]]]
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "value/equals?",
+                    [
+                      ".",
+                      "request",
+                      "maxCostRatio"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "baseMetrics",
+                    "costUsd"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "toMicros",
+                [
+                  "number/multiply",
+                  [
+                    ".",
+                    "baseMetrics",
+                    "costUsd"
+                  ],
+                  [
+                    ".",
+                    "request",
+                    "maxCostRatio"
+                  ]
+                ]
+              ]
             ],
-            ["else", -1]
+            [
+              "else",
+              -1
+            ]
           ]
         ],
         [
@@ -386,50 +1909,329 @@
           "maxAlphaBp",
           [
             "cond",
-            [["not", ["value/equals?", [".", "request", "maxAlpha"], ["undefined"]]], ["toBasisPoints", [".", "request", "maxAlpha"]]],
-            ["else", -1]
+            [
+              [
+                "not",
+                [
+                  "value/equals?",
+                  [
+                    ".",
+                    "request",
+                    "maxAlpha"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "toBasisPoints",
+                [
+                  ".",
+                  "request",
+                  "maxAlpha"
+                ]
+              ]
+            ],
+            [
+              "else",
+              -1
+            ]
           ]
         ],
         [
           "for-range",
           "i",
           0,
-          [".", "candidateRuns", "length"],
-          ["define", "run", ["index", "candidateRuns", "i"]],
-          ["define", "perm", ["index", "rawPerms", "i"]],
-          ["define", "boot", ["index", "rawBoots", "i"]],
-          ["define", "wilcoxon", ["index", "rawWilcoxons", "i"]],
-          ["define", "tost", ["index", "rawTosts", "i"]],
-          ["define", "adjP", ["??", ["index", "adjustedP", "i"], 1]],
+          [
+            ".",
+            "candidateRuns",
+            "length"
+          ],
+          [
+            "define",
+            "run",
+            [
+              "index",
+              "candidateRuns",
+              "i"
+            ]
+          ],
+          [
+            "define",
+            "perm",
+            [
+              "index",
+              "rawPerms",
+              "i"
+            ]
+          ],
+          [
+            "define",
+            "boot",
+            [
+              "index",
+              "rawBoots",
+              "i"
+            ]
+          ],
+          [
+            "define",
+            "wilcoxon",
+            [
+              "index",
+              "rawWilcoxons",
+              "i"
+            ]
+          ],
+          [
+            "define",
+            "tost",
+            [
+              "index",
+              "rawTosts",
+              "i"
+            ]
+          ],
+          [
+            "define",
+            "adjP",
+            [
+              "??",
+              [
+                "index",
+                "adjustedP",
+                "i"
+              ],
+              1
+            ]
+          ],
           [
             "if",
             [
               "and",
-              ["not", ["value/equals?", "run", ["undefined"]]],
-              ["not", ["value/equals?", "perm", ["undefined"]]],
-              ["not", ["value/equals?", "boot", ["undefined"]]],
-              ["not", ["value/equals?", "wilcoxon", ["undefined"]]],
-              ["not", ["value/equals?", "tost", ["undefined"]]]
+              [
+                "not",
+                [
+                  "value/equals?",
+                  "run",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "value/equals?",
+                  "perm",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "value/equals?",
+                  "boot",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "value/equals?",
+                  "wilcoxon",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "value/equals?",
+                  "tost",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
             ],
             [
               "begin",
-              ["define", "m", [".", "run", "metrics"]],
-              ["define", "candTenths", ["toTenths", [".", "m", "heldOutPassRate"]]],
-              ["define", "worstTenths", ["toTenths", [".", "m", "worstSeedPassRate"]]],
-              ["define", "candCostMicros", ["toMicros", [".", "m", "costUsd"]]],
-              ["define", "pBp", ["toBasisPoints", "adjP"]],
-              ["define", "allowed", ["jazPromotionGateAllows", "candTenths", "baseTenths", "worstTenths", "floorTenths", "candCostMicros", "maxCostMicros", "pBp", "maxAlphaBp"]],
-              ["define", "reasons", ["as", ["array/make"], "string[]"]],
-              ["if", ["number/lessThan", "candTenths", "baseTenths"], ["array/push!", "reasons", ["quote", "held-out pass rate regressed below baseline"]]],
-              ["if", ["number/lessThan", "worstTenths", "floorTenths"], ["array/push!", "reasons", ["quote", "worst-seed pass rate collapsed below floor"]]],
-              ["if", ["and", ["number/greaterThanOrEqualTo", "maxCostMicros", 0], ["number/greaterThan", "candCostMicros", "maxCostMicros"]], ["array/push!", "reasons", ["quote", "candidate cost exceeded maxCostRatio cap"]]],
-              ["if", ["and", ["number/greaterThanOrEqualTo", "maxAlphaBp", 0], ["number/greaterThan", "pBp", "maxAlphaBp"]], ["array/push!", "reasons", ["quote", "Holm-Bonferroni adjusted p-value exceeded maxAlpha"]]],
+              [
+                "define",
+                "m",
+                [
+                  ".",
+                  "run",
+                  "metrics"
+                ]
+              ],
+              [
+                "define",
+                "candTenths",
+                [
+                  "toTenths",
+                  [
+                    ".",
+                    "m",
+                    "heldOutPassRate"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "worstTenths",
+                [
+                  "toTenths",
+                  [
+                    ".",
+                    "m",
+                    "worstSeedPassRate"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "candCostMicros",
+                [
+                  "toMicros",
+                  [
+                    ".",
+                    "m",
+                    "costUsd"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "pBp",
+                [
+                  "toBasisPoints",
+                  "adjP"
+                ]
+              ],
+              [
+                "define",
+                "allowed",
+                [
+                  "jazPromotionGateAllows",
+                  "candTenths",
+                  "baseTenths",
+                  "worstTenths",
+                  "floorTenths",
+                  "candCostMicros",
+                  "maxCostMicros",
+                  "pBp",
+                  "maxAlphaBp"
+                ]
+              ],
+              [
+                "define",
+                "reasons",
+                [
+                  "as",
+                  [
+                    "array/make"
+                  ],
+                  "string[]"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "number/lessThan",
+                  "candTenths",
+                  "baseTenths"
+                ],
+                [
+                  "array/push!",
+                  "reasons",
+                  [
+                    "quote",
+                    "held-out pass rate regressed below baseline"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "number/lessThan",
+                  "worstTenths",
+                  "floorTenths"
+                ],
+                [
+                  "array/push!",
+                  "reasons",
+                  [
+                    "quote",
+                    "worst-seed pass rate collapsed below floor"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "maxCostMicros",
+                    0
+                  ],
+                  [
+                    "number/greaterThan",
+                    "candCostMicros",
+                    "maxCostMicros"
+                  ]
+                ],
+                [
+                  "array/push!",
+                  "reasons",
+                  [
+                    "quote",
+                    "candidate cost exceeded maxCostRatio cap"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "maxAlphaBp",
+                    0
+                  ],
+                  [
+                    "number/greaterThan",
+                    "pBp",
+                    "maxAlphaBp"
+                  ]
+                ],
+                [
+                  "array/push!",
+                  "reasons",
+                  [
+                    "quote",
+                    "Holm-Bonferroni adjusted p-value exceeded maxAlpha"
+                  ]
+                ]
+              ],
               [
                 "array/push!",
                 "verdicts",
                 {
                   "bootstrap": "boot",
-                  "candidateId": [".", "m", "candidateId"],
+                  "candidateId": [
+                    ".",
+                    "m",
+                    "candidateId"
+                  ],
                   "holmAdjustedPValue": "adjP",
                   "metrics": "m",
                   "permutation": "perm",
@@ -445,14 +2247,43 @@
         [
           "define",
           "allMetrics",
-          ["array/concat", ["array/make", "baseMetrics"], [".call", "candidateRuns", "map", ["lambda", ["r"], [".", "r", "metrics"]]]]
+          [
+            "array/concat",
+            [
+              "array/make",
+              "baseMetrics"
+            ],
+            [
+              ".call",
+              "candidateRuns",
+              "map",
+              [
+                "lambda",
+                [
+                  "r"
+                ],
+                [
+                  ".",
+                  "r",
+                  "metrics"
+                ]
+              ]
+            ]
+          ]
         ],
         [
           "return",
           {
             "baseline": "baseMetrics",
-            "budgetSnapshot": [".call", "budgetPool", "getSnapshot"],
-            "paretoFrontier": ["selectCostAdjustedParetoFrontier", "allMetrics"],
+            "budgetSnapshot": [
+              ".call",
+              "budgetPool",
+              "getSnapshot"
+            ],
+            "paretoFrontier": [
+              "selectCostAdjustedParetoFrontier",
+              "allMetrics"
+            ],
             "verdicts": "verdicts"
           }
         ]
@@ -463,19 +2294,43 @@
       "export": true,
       "async": true,
       "doc": "Replays an ATIF-v1.6 trajectory prefix deterministically up to stopAtStep, hands off to a candidate liveFallback model, diffs baseline vs candidate ATIF trajectories, and grades the result.",
-      "params": [["request", "AtifReplayEvalRequest"]],
+      "params": [
+        [
+          "request",
+          "AtifReplayEvalRequest"
+        ]
+      ],
       "returns": "Promise<AtifReplayEvalResult>",
       "body": [
         "begin",
-        ["define", "turns", ["atifToRecordedTurns", [".", "request", "baselineAtif"]]],
+        [
+          "define",
+          "turns",
+          [
+            "atifToRecordedTurns",
+            [
+              ".",
+              "request",
+              "baselineAtif"
+            ]
+          ]
+        ],
         [
           "define",
           "replayAdapter",
           [
             "createReplayModelAdapter",
             {
-              "liveFallback": [".", "request", "liveFallback"],
-              "stopAtStep": [".", "request", "stopAtStep"],
+              "liveFallback": [
+                ".",
+                "request",
+                "liveFallback"
+              ],
+              "stopAtStep": [
+                ".",
+                "request",
+                "stopAtStep"
+              ],
               "turns": "turns"
             }
           ]
@@ -493,9 +2348,57 @@
                 "createAgentHost",
                 [
                   "object/spread",
-                  ["prop", "model", "replayAdapter"],
-                  ["when", ["not", ["value/equals?", [".", "request", "systemPrompt"], ["undefined"]]], "systemPrompt", [".", "request", "systemPrompt"]],
-                  ["when", ["not", ["value/equals?", [".", "request", "workspace"], ["undefined"]]], "workspace", [".", "request", "workspace"]]
+                  [
+                    "prop",
+                    "model",
+                    "replayAdapter"
+                  ],
+                  [
+                    "when",
+                    [
+                      "not",
+                      [
+                        "value/equals?",
+                        [
+                          ".",
+                          "request",
+                          "systemPrompt"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    "systemPrompt",
+                    [
+                      ".",
+                      "request",
+                      "systemPrompt"
+                    ]
+                  ],
+                  [
+                    "when",
+                    [
+                      "not",
+                      [
+                        "value/equals?",
+                        [
+                          ".",
+                          "request",
+                          "workspace"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    "workspace",
+                    [
+                      ".",
+                      "request",
+                      "workspace"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -504,11 +2407,83 @@
         [
           "for-of",
           "defForm",
-          ["??", [".", "request", "helperDefinitions"], ["array/make"]],
-          [".call", "host", "commitMemory", "defForm"]
+          [
+            "??",
+            [
+              ".",
+              "request",
+              "helperDefinitions"
+            ],
+            [
+              "array/make"
+            ]
+          ],
+          [
+            ".call",
+            "host",
+            "commitMemory",
+            "defForm"
+          ]
         ],
-        ["define", "firstUserStep", [".call", [".", [".", "request", "baselineAtif"], "steps"], "find", ["lambda", ["s"], ["value/equals?", [".", "s", "role"], ["quote", "user"]]]]],
-        ["define", "userPrompt", ["??", [".", "request", "userMessage"], ["??", ["?.", "firstUserStep", "content"], ["quote", "Continue."]]]],
+        [
+          "define",
+          "firstUserStep",
+          [
+            ".call",
+            [
+              ".",
+              [
+                ".",
+                "request",
+                "baselineAtif"
+              ],
+              "steps"
+            ],
+            "find",
+            [
+              "lambda",
+              [
+                "s"
+              ],
+              [
+                "value/equals?",
+                [
+                  ".",
+                  "s",
+                  "role"
+                ],
+                [
+                  "quote",
+                  "user"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "userPrompt",
+          [
+            "??",
+            [
+              ".",
+              "request",
+              "userMessage"
+            ],
+            [
+              "??",
+              [
+                "?.",
+                "firstUserStep",
+                "content"
+              ],
+              [
+                "quote",
+                "Continue."
+              ]
+            ]
+          ]
+        ],
         [
           "define",
           "turn",
@@ -521,22 +2496,84 @@
               "userPrompt",
               [
                 "object/spread",
-                ["when", ["not", ["value/equals?", [".", "request", "maxSteps"], ["undefined"]]], "maxSteps", [".", "request", "maxSteps"]]
+                [
+                  "when",
+                  [
+                    "not",
+                    [
+                      "value/equals?",
+                      [
+                        ".",
+                        "request",
+                        "maxSteps"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  "maxSteps",
+                  [
+                    ".",
+                    "request",
+                    "maxSteps"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["define", "candidateAtif", [".call", "host", "exportAtif"]],
-        ["define", "diff", ["diffAtifTrajectories", [".", "request", "baselineAtif"], "candidateAtif"]],
-        ["define", "passed", [".call", "request", "evaluate", { "atif": "candidateAtif", "turn": "turn" }]],
+        [
+          "define",
+          "candidateAtif",
+          [
+            ".call",
+            "host",
+            "exportAtif"
+          ]
+        ],
+        [
+          "define",
+          "diff",
+          [
+            "diffAtifTrajectories",
+            [
+              ".",
+              "request",
+              "baselineAtif"
+            ],
+            "candidateAtif"
+          ]
+        ],
+        [
+          "define",
+          "passed",
+          [
+            ".call",
+            "request",
+            "evaluate",
+            {
+              "atif": "candidateAtif",
+              "turn": "turn"
+            }
+          ]
+        ],
         [
           "return",
           {
-            "baselineAtif": [".", "request", "baselineAtif"],
+            "baselineAtif": [
+              ".",
+              "request",
+              "baselineAtif"
+            ],
             "candidateAtif": "candidateAtif",
             "diff": "diff",
             "passed": "passed",
-            "replayStats": [".call", "replayAdapter", "getStats"],
+            "replayStats": [
+              ".call",
+              "replayAdapter",
+              "getStats"
+            ],
             "turn": "turn"
           }
         ]

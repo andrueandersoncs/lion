@@ -186,6 +186,15 @@
         "OpsScoutLeadItem",
         "OpsWorkerRunReport"
       ]
+    },
+    {
+      "from": "./worker-memory-loop.ts",
+      "names": [
+        "collectGuardrailUtilityRows"
+      ],
+      "typeNames": [
+        "GuardrailUtilityRow"
+      ]
     }
   ],
   "interfaces": {
@@ -201,7 +210,7 @@
     "OpsBranchSummary": "{\n  readonly researchBranchDetails?: readonly ResearchBranchDetail[] | undefined;\n  readonly researchBranches: readonly string[];\n  readonly workerBranchDetails?: readonly OpsWorkerBranchDetail[] | undefined;\n  readonly workerBranches: readonly string[];\n}",
     "OpsLiveWorkerItem": "{\n  readonly agentId: string;\n  readonly alive: boolean;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly logTail: readonly string[];\n  readonly phase: string;\n  readonly pid: number | undefined;\n  readonly source: \"heartbeat\" | \"lease\";\n  readonly taskId: string;\n  readonly updatedAtMs: number;\n}",
     "OpsPendingProposalItem": "{\n  readonly id: string;\n  readonly kind: string;\n  readonly proposalKey: string;\n  readonly status: string;\n}",
-    "OpsTraceMemorySummary": "{\n  readonly attestationCount: number;\n  readonly cleanPassCount: number;\n  readonly compiledWorkflowCount: number;\n  readonly contaminatedPassCount: number;\n  readonly guardrailCount: number;\n  readonly pendingProposalCount: number;\n  readonly pendingProposals: readonly OpsPendingProposalItem[];\n  readonly proceduralCount: number;\n  readonly semanticCount: number;\n  readonly traceCount: number;\n}",
+    "OpsTraceMemorySummary": "{\n  readonly attestationCount: number;\n  readonly avgCacheHitPct: number;\n  readonly avgModelMs: number;\n  readonly avgReconcileMs: number;\n  readonly avgToolMs: number;\n  readonly cleanPassCount: number;\n  readonly compiledWorkflowCount: number;\n  readonly contaminatedPassCount: number;\n  readonly demotedGuardrailCount: number;\n  readonly flaggedDemoteCount: number;\n  readonly guardrailCount: number;\n  readonly guardrailUtility: readonly GuardrailUtilityRow[];\n  readonly latencySampleCount: number;\n  readonly pendingProposalCount: number;\n  readonly pendingProposals: readonly OpsPendingProposalItem[];\n  readonly proceduralCount: number;\n  readonly semanticCount: number;\n  readonly totalParallelReadCalls: number;\n  readonly totalParallelReadWaves: number;\n  readonly traceCount: number;\n}",
     "OpsSnapshot": "{\n  readonly alignment?: OpsAlignmentSummary | undefined;\n  readonly board?: BoardSnapshot | undefined;\n  readonly boardPosts?: readonly WorkBoardPostRow[] | undefined;\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly childApprovalDecisions?: readonly WorkChildApprovalDecisionRow[] | undefined;\n  readonly claimableCount: number;\n  readonly conductor?: OpsConductorStatus | undefined;\n  readonly dbHealth?: OpsDbHealth | undefined;\n  readonly fleetState?: LiveFleetStateSnapshot | undefined;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly liveWorkers: readonly OpsLiveWorkerItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly milestones?: readonly WorkMilestoneRow[] | undefined;\n  readonly pendingChildApprovals?: readonly WorkChildApprovalPendingRow[] | undefined;\n  readonly processes: readonly OpsManagedProcess[];\n  readonly researchRuns: readonly OpsResearchRunReport[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly selfEval?: OpsSelfEvalStatus | undefined;\n  readonly stalledTasks?: readonly WorkStalledTaskRow[] | undefined;\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly traceMemory?: OpsTraceMemorySummary | undefined;\n  readonly updatedAt: string;\n  readonly verificationGates?: readonly WorkVerificationGateRow[] | undefined;\n  readonly workBriefs?: readonly WorkBriefRow[] | undefined;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
   },
   "functions": [
@@ -1438,7 +1447,19 @@
             ],
             "proceduralCount": 0,
             "semanticCount": 0,
-            "traceCount": 0
+            "traceCount": 0,
+            "avgCacheHitPct": 0,
+            "avgModelMs": 0,
+            "avgReconcileMs": 0,
+            "avgToolMs": 0,
+            "demotedGuardrailCount": 0,
+            "flaggedDemoteCount": 0,
+            "guardrailUtility": [
+              "array/make"
+            ],
+            "latencySampleCount": 0,
+            "totalParallelReadCalls": 0,
+            "totalParallelReadWaves": 0
           },
           "OpsTraceMemorySummary"
         ],
@@ -2501,6 +2522,81 @@
                   ]
                 ],
                 [
+                  "define",
+                  "utilRows",
+                  [
+                    "collectGuardrailUtilityRows",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "handle",
+                        "session"
+                      ],
+                      "database"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "flaggedCount",
+                  [
+                    ".",
+                    [
+                      ".call",
+                      "utilRows",
+                      "filter",
+                      [
+                        "lambda",
+                        [
+                          "u"
+                        ],
+                        [
+                          "and",
+                          [
+                            ".",
+                            "u",
+                            "autoFlagged"
+                          ],
+                          [
+                            "boolean/not",
+                            [
+                              ".",
+                              "u",
+                              "demoted"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    "length"
+                  ]
+                ],
+                [
+                  "define",
+                  "demotedCount",
+                  [
+                    ".",
+                    [
+                      ".call",
+                      "utilRows",
+                      "filter",
+                      [
+                        "lambda",
+                        [
+                          "u"
+                        ],
+                        [
+                          ".",
+                          "u",
+                          "demoted"
+                        ]
+                      ]
+                    ],
+                    "length"
+                  ]
+                ],
+                [
                   "set!",
                   "traceMemory",
                   {
@@ -2675,7 +2771,23 @@
                         ],
                         0
                       ]
-                    ]
+                    ],
+                    "avgCacheHitPct": 0,
+                    "avgModelMs": 0,
+                    "avgReconcileMs": 0,
+                    "avgToolMs": 0,
+                    "demotedGuardrailCount": "demotedCount",
+                    "flaggedDemoteCount": "flaggedCount",
+                    "guardrailUtility": [
+                      ".call",
+                      "utilRows",
+                      "slice",
+                      0,
+                      8
+                    ],
+                    "latencySampleCount": 0,
+                    "totalParallelReadCalls": 0,
+                    "totalParallelReadWaves": 0
                   }
                 ],
                 [
@@ -6503,6 +6615,385 @@
           ]
         ],
         [
+          "define",
+          "workerRuns",
+          [
+            "readWorkerRunReports",
+            "repoRoot",
+            "resolvedStore"
+          ]
+        ],
+        [
+          "begin",
+          [
+            "let",
+            "latN",
+            0,
+            "number"
+          ],
+          [
+            "let",
+            "sumModel",
+            0,
+            "number"
+          ],
+          [
+            "let",
+            "sumTool",
+            0,
+            "number"
+          ],
+          [
+            "let",
+            "sumRec",
+            0,
+            "number"
+          ],
+          [
+            "let",
+            "sumCache",
+            0,
+            "number"
+          ],
+          [
+            "let",
+            "cacheN",
+            0,
+            "number"
+          ],
+          [
+            "let",
+            "sumWaves",
+            0,
+            "number"
+          ],
+          [
+            "let",
+            "sumCalls",
+            0,
+            "number"
+          ],
+          [
+            "for-of",
+            "wr",
+            "workerRuns",
+            [
+              "begin",
+              [
+                "if",
+                [
+                  "!=",
+                  [
+                    ".",
+                    "wr",
+                    "agentLatency"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "set!",
+                    "latN",
+                    [
+                      "number/add",
+                      "latN",
+                      1
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "sumModel",
+                    [
+                      "number/add",
+                      "sumModel",
+                      [
+                        "??",
+                        [
+                          ".",
+                          [
+                            ".",
+                            "wr",
+                            "agentLatency"
+                          ],
+                          "modelMs"
+                        ],
+                        0
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "sumTool",
+                    [
+                      "number/add",
+                      "sumTool",
+                      [
+                        "??",
+                        [
+                          ".",
+                          [
+                            ".",
+                            "wr",
+                            "agentLatency"
+                          ],
+                          "toolMs"
+                        ],
+                        0
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "sumRec",
+                    [
+                      "number/add",
+                      "sumRec",
+                      [
+                        "??",
+                        [
+                          ".",
+                          [
+                            ".",
+                            "wr",
+                            "agentLatency"
+                          ],
+                          "reconcileMs"
+                        ],
+                        0
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "sumWaves",
+                    [
+                      "number/add",
+                      "sumWaves",
+                      [
+                        "??",
+                        [
+                          ".",
+                          [
+                            ".",
+                            "wr",
+                            "agentLatency"
+                          ],
+                          "parallelReadWaves"
+                        ],
+                        0
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "sumCalls",
+                    [
+                      "number/add",
+                      "sumCalls",
+                      [
+                        "??",
+                        [
+                          ".",
+                          [
+                            ".",
+                            "wr",
+                            "agentLatency"
+                          ],
+                          "parallelReadCalls"
+                        ],
+                        0
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      [
+                        ".",
+                        "wr",
+                        "cacheHitPct"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "number"
+                    ]
+                  ],
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "wr",
+                      "cacheHitPct"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "set!",
+                    "cacheN",
+                    [
+                      "number/add",
+                      "cacheN",
+                      1
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "sumCache",
+                    [
+                      "number/add",
+                      "sumCache",
+                      [
+                        ".",
+                        "wr",
+                        "cacheHitPct"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "or",
+              [
+                "number/greaterThan",
+                "latN",
+                0
+              ],
+              [
+                "number/greaterThan",
+                "cacheN",
+                0
+              ]
+            ],
+            [
+              "set!",
+              "traceMemory",
+              [
+                "object/spread",
+                "traceMemory",
+                {
+                  "avgCacheHitPct": [
+                    "if",
+                    [
+                      "number/greaterThan",
+                      "cacheN",
+                      0
+                    ],
+                    [
+                      "number/divide",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Math"
+                        ],
+                        "round",
+                        [
+                          "number/multiply",
+                          [
+                            "number/divide",
+                            "sumCache",
+                            "cacheN"
+                          ],
+                          10
+                        ]
+                      ],
+                      10
+                    ],
+                    0
+                  ],
+                  "avgModelMs": [
+                    "if",
+                    [
+                      "number/greaterThan",
+                      "latN",
+                      0
+                    ],
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Math"
+                      ],
+                      "round",
+                      [
+                        "number/divide",
+                        "sumModel",
+                        "latN"
+                      ]
+                    ],
+                    0
+                  ],
+                  "avgReconcileMs": [
+                    "if",
+                    [
+                      "number/greaterThan",
+                      "latN",
+                      0
+                    ],
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Math"
+                      ],
+                      "round",
+                      [
+                        "number/divide",
+                        "sumRec",
+                        "latN"
+                      ]
+                    ],
+                    0
+                  ],
+                  "avgToolMs": [
+                    "if",
+                    [
+                      "number/greaterThan",
+                      "latN",
+                      0
+                    ],
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Math"
+                      ],
+                      "round",
+                      [
+                        "number/divide",
+                        "sumTool",
+                        "latN"
+                      ]
+                    ],
+                    0
+                  ],
+                  "latencySampleCount": "latN",
+                  "totalParallelReadCalls": "sumCalls",
+                  "totalParallelReadWaves": "sumWaves"
+                }
+              ]
+            ]
+          ]
+        ],
+        [
           "return",
           {
             "alignment": "alignmentSnapshot",
@@ -6659,11 +7150,7 @@
             ],
             "verificationGates": "verificationGates",
             "workBriefs": "workBriefs",
-            "workerRuns": [
-              "readWorkerRunReports",
-              "repoRoot",
-              "resolvedStore"
-            ],
+            "workerRuns": "workerRuns",
             "board": "boardSnapshot",
             "conductor": [
               "readOpsConductorStatus",

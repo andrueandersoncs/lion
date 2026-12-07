@@ -58,12 +58,14 @@
       "from": "./runtime.ts",
       "names": [
         "createAgentHost",
+        "createEmptyPhaseLatency",
         "createNodeShellAdapter",
         "createNodeWorkspace"
       ],
       "typeNames": [
         "AgentAutoCompactMode",
         "AgentModelPricing",
+        "AgentPhaseLatency",
         "ModelAdapter",
         "ShellAdapter",
         "WorkspaceAdapter"
@@ -72,7 +74,7 @@
   ],
   "interfaces": {
     "LionAgentWorktreeTaskOptions": "{\n  readonly agentId?: string | undefined;\n  readonly agyBin?: string | undefined;\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly autoCompactMode?: AgentAutoCompactMode | undefined;\n  readonly blockedTools?: readonly string[] | undefined;\n  readonly board?: AgentBoardAdapter | undefined;\n  readonly boardStorePath?: string | undefined;\n  readonly compactThreshold?: number | undefined;\n  readonly contextLimit?: number | undefined;\n  readonly contextWindow?: number | undefined;\n  readonly cwd: string;\n  readonly effort?: string | undefined;\n  readonly enableShellExec?: boolean | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly pricingPerMillionTokens?: AgentModelPricing | undefined;\n  readonly prompt: string;\n  readonly provider?: \"agy\" | \"fireworks\" | \"subq\" | undefined;\n  readonly quarantined?: boolean | undefined;\n  readonly seedMemoryForms?: readonly unknown[] | undefined;\n  readonly shell?: ShellAdapter | undefined;\n  readonly systemPrompt?: string | undefined;\n  readonly workspace?: WorkspaceAdapter | undefined;\n}",
-    "LionAgentWorktreeTaskResult": "{\n  readonly atif: AtifTrajectoryExport;\n  readonly budgetSnapshot: BudgetPoolSnapshot;\n  readonly costUsd: number;\n  readonly error?: string | undefined;\n  readonly finalText: string;\n  readonly ok: boolean;\n  readonly tokens: number;\n  readonly toolCalls: readonly string[];\n  readonly turns: number;\n}"
+    "LionAgentWorktreeTaskResult": "{\n  readonly atif: AtifTrajectoryExport;\n  readonly budgetSnapshot: BudgetPoolSnapshot;\n  readonly costUsd: number;\n  readonly error?: string | undefined;\n  readonly finalText: string;\n  readonly latency: AgentPhaseLatency;\n  readonly ok: boolean;\n  readonly tokens: number;\n  readonly toolCalls: readonly string[];\n  readonly turns: number;\n}"
   },
   "functions": [
     {
@@ -1644,6 +1646,14 @@
           ]
         ],
         [
+          "let",
+          "latency",
+          [
+            "createEmptyPhaseLatency"
+          ],
+          "AgentPhaseLatency"
+        ],
+        [
           "try",
           [
             "block",
@@ -1664,6 +1674,21 @@
                   {
                     "maxSteps": "reconcileMaxSteps"
                   }
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "latency",
+              [
+                "??",
+                [
+                  ".",
+                  "turnRes",
+                  "latency"
+                ],
+                [
+                  "createEmptyPhaseLatency"
                 ]
               ]
             ],
@@ -1714,8 +1739,61 @@
                   "stdout"
                 ],
                 [
-                  "quote",
-                  "{\"type\":\"result\",\"subtype\":\"success\"}\n"
+                  "template",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "JSON"
+                    ],
+                    "stringify",
+                    {
+                      "latency": {
+                        "modelMs": [
+                          ".",
+                          "latency",
+                          "modelMs"
+                        ],
+                        "parallelReadCalls": [
+                          ".",
+                          "latency",
+                          "parallelReadCalls"
+                        ],
+                        "parallelReadWaves": [
+                          ".",
+                          "latency",
+                          "parallelReadWaves"
+                        ],
+                        "reconcileMs": [
+                          ".",
+                          "latency",
+                          "reconcileMs"
+                        ],
+                        "toolMs": [
+                          ".",
+                          "latency",
+                          "toolMs"
+                        ],
+                        "totalTurns": [
+                          ".",
+                          "latency",
+                          "totalTurns"
+                        ]
+                      },
+                      "subtype": [
+                        "quote",
+                        "success"
+                      ],
+                      "type": [
+                        "quote",
+                        "result"
+                      ]
+                    }
+                  ],
+                  [
+                    "quote",
+                    "\n"
+                  ]
                 ]
               ]
             ]
@@ -2041,6 +2119,11 @@
               "prop",
               "finalText",
               "finalText"
+            ],
+            [
+              "prop",
+              "latency",
+              "latency"
             ],
             [
               "prop",

@@ -8797,6 +8797,138 @@
                   ]
                 ],
                 [
+                  "define",
+                  "tm_avg_model",
+                  [
+                    "object/get",
+                    "trace_mem",
+                    [
+                      "quote",
+                      "avgModelMs"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "define",
+                  "tm_avg_tool",
+                  [
+                    "object/get",
+                    "trace_mem",
+                    [
+                      "quote",
+                      "avgToolMs"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "define",
+                  "tm_avg_rec",
+                  [
+                    "object/get",
+                    "trace_mem",
+                    [
+                      "quote",
+                      "avgReconcileMs"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "define",
+                  "tm_avg_cache",
+                  [
+                    "object/get",
+                    "trace_mem",
+                    [
+                      "quote",
+                      "avgCacheHitPct"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "define",
+                  "tm_lat_n",
+                  [
+                    "object/get",
+                    "trace_mem",
+                    [
+                      "quote",
+                      "latencySampleCount"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "define",
+                  "tm_waves",
+                  [
+                    "object/get",
+                    "trace_mem",
+                    [
+                      "quote",
+                      "totalParallelReadWaves"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "define",
+                  "tm_calls",
+                  [
+                    "object/get",
+                    "trace_mem",
+                    [
+                      "quote",
+                      "totalParallelReadCalls"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "define",
+                  "tm_flagged",
+                  [
+                    "object/get",
+                    "trace_mem",
+                    [
+                      "quote",
+                      "flaggedDemoteCount"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "define",
+                  "tm_demoted",
+                  [
+                    "object/get",
+                    "trace_mem",
+                    [
+                      "quote",
+                      "demotedGuardrailCount"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "define",
+                  "tm_gutil",
+                  [
+                    "object/get",
+                    "trace_mem",
+                    [
+                      "quote",
+                      "guardrailUtility"
+                    ],
+                    [
+                      "array/make"
+                    ]
+                  ]
+                ],
+                [
                   "ui/card",
                   {
                     "id": [
@@ -8920,6 +9052,82 @@
                           "ghost"
                         ]
                       }
+                    ]
+                  ],
+                  [
+                    "ui/text",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-ov-tm-latency"
+                      ],
+                      "tone": [
+                        "quote",
+                        "muted"
+                      ]
+                    },
+                    [
+                      "string/concat",
+                      [
+                        "quote",
+                        "Agent Latency & Cache Efficiency: avg model "
+                      ],
+                      [
+                        "number/toString",
+                        "tm_avg_model"
+                      ],
+                      [
+                        "quote",
+                        "ms · tool "
+                      ],
+                      [
+                        "number/toString",
+                        "tm_avg_tool"
+                      ],
+                      [
+                        "quote",
+                        "ms · reconcile "
+                      ],
+                      [
+                        "number/toString",
+                        "tm_avg_rec"
+                      ],
+                      [
+                        "quote",
+                        "ms · cache "
+                      ],
+                      [
+                        "number/toString",
+                        "tm_avg_cache"
+                      ],
+                      [
+                        "quote",
+                        "% · parallel waves "
+                      ],
+                      [
+                        "number/toString",
+                        "tm_waves"
+                      ],
+                      [
+                        "quote",
+                        " ("
+                      ],
+                      [
+                        "number/toString",
+                        "tm_calls"
+                      ],
+                      [
+                        "quote",
+                        " calls, "
+                      ],
+                      [
+                        "number/toString",
+                        "tm_lat_n"
+                      ],
+                      [
+                        "quote",
+                        " runs)"
+                      ]
                     ]
                   ],
                   [
@@ -9159,6 +9367,438 @@
                                         "quote",
                                         "status"
                                       ]
+                                    ]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  ],
+                  [
+                    "ui/text",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-ov-tm-guardrail-hdr"
+                      ],
+                      "tone": [
+                        "quote",
+                        "muted"
+                      ]
+                    },
+                    [
+                      "string/concat",
+                      [
+                        "quote",
+                        "Active Guardrail Utility & Auto-Decay: "
+                      ],
+                      [
+                        "number/toString",
+                        [
+                          "array/length",
+                          "tm_gutil"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        " tracked · "
+                      ],
+                      [
+                        "number/toString",
+                        "tm_flagged"
+                      ],
+                      [
+                        "quote",
+                        " flagged for demotion · "
+                      ],
+                      [
+                        "number/toString",
+                        "tm_demoted"
+                      ],
+                      [
+                        "quote",
+                        " demoted"
+                      ]
+                    ]
+                  ],
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        [
+                          "array/length",
+                          "tm_gutil"
+                        ],
+                        0
+                      ],
+                      [
+                        "ui/text",
+                        {
+                          "id": [
+                            "quote",
+                            "ops-ov-tm-guardrail-empty"
+                          ],
+                          "tone": [
+                            "quote",
+                            "muted"
+                          ]
+                        },
+                        [
+                          "quote",
+                          "No guardrail outcome observations recorded yet; outcomes accrue automatically after worker runs."
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "ui/table",
+                        {
+                          "columns": [
+                            "array/make",
+                            {
+                              "key": [
+                                "quote",
+                                "id"
+                              ],
+                              "label": [
+                                "quote",
+                                "Guardrail"
+                              ]
+                            },
+                            {
+                              "key": [
+                                "quote",
+                                "health"
+                              ],
+                              "label": [
+                                "quote",
+                                "Health"
+                              ]
+                            },
+                            {
+                              "key": [
+                                "quote",
+                                "stats"
+                              ],
+                              "label": [
+                                "quote",
+                                "Pass/Bounce"
+                              ]
+                            },
+                            {
+                              "key": [
+                                "quote",
+                                "utility"
+                              ],
+                              "label": [
+                                "quote",
+                                "Utility"
+                              ]
+                            },
+                            {
+                              "key": [
+                                "quote",
+                                "action"
+                              ],
+                              "label": [
+                                "quote",
+                                "Decay"
+                              ]
+                            }
+                          ],
+                          "id": [
+                            "quote",
+                            "ops-ov-tm-guardrail-table"
+                          ],
+                          "rowKey": [
+                            "quote",
+                            "id"
+                          ],
+                          "rows": [
+                            "array/map",
+                            [
+                              "array/slice",
+                              "tm_gutil",
+                              0,
+                              5
+                            ],
+                            [
+                              "lambda",
+                              [
+                                "gu"
+                              ],
+                              [
+                                "begin",
+                                [
+                                  "define",
+                                  "gid",
+                                  [
+                                    "object/get",
+                                    "gu",
+                                    [
+                                      "quote",
+                                      "id"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "define",
+                                  "ghealth",
+                                  [
+                                    "object/get",
+                                    "gu",
+                                    [
+                                      "quote",
+                                      "health"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "define",
+                                  "gdem",
+                                  [
+                                    "object/get",
+                                    "gu",
+                                    [
+                                      "quote",
+                                      "demoted"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "define",
+                                  "gapp",
+                                  [
+                                    "object/get",
+                                    "gu",
+                                    [
+                                      "quote",
+                                      "appliedCount"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "define",
+                                  "gpass",
+                                  [
+                                    "object/get",
+                                    "gu",
+                                    [
+                                      "quote",
+                                      "passAfterInject"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "define",
+                                  "gbounce",
+                                  [
+                                    "object/get",
+                                    "gu",
+                                    [
+                                      "quote",
+                                      "bounceAfterInject"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "define",
+                                  "gutil",
+                                  [
+                                    "object/get",
+                                    "gu",
+                                    [
+                                      "quote",
+                                      "utilityPermille"
+                                    ]
+                                  ]
+                                ],
+                                {
+                                  "action": [
+                                    "cond",
+                                    [
+                                      "gdem",
+                                      [
+                                        "ui/badge",
+                                        {
+                                          "id": [
+                                            "string/concat",
+                                            [
+                                              "quote",
+                                              "ov-gu-dem-b-"
+                                            ],
+                                            "gid"
+                                          ],
+                                          "tone": [
+                                            "quote",
+                                            "neutral"
+                                          ]
+                                        },
+                                        [
+                                          "quote",
+                                          "demoted"
+                                        ]
+                                      ]
+                                    ],
+                                    [
+                                      "else",
+                                      [
+                                        "ui/button",
+                                        {
+                                          "action": {
+                                            "guardrailId": "gid",
+                                            "reason": [
+                                              "quote",
+                                              "demoted from Mission Control guardrail utility table"
+                                            ],
+                                            "type": [
+                                              "quote",
+                                              "demote-guardrail"
+                                            ]
+                                          },
+                                          "id": [
+                                            "string/concat",
+                                            [
+                                              "quote",
+                                              "ov-gu-dem-"
+                                            ],
+                                            "gid"
+                                          ],
+                                          "label": [
+                                            "quote",
+                                            "Demote"
+                                          ],
+                                          "tone": [
+                                            "quote",
+                                            "error"
+                                          ],
+                                          "variant": [
+                                            "quote",
+                                            "ghost"
+                                          ]
+                                        }
+                                      ]
+                                    ]
+                                  ],
+                                  "health": [
+                                    "ui/badge",
+                                    {
+                                      "id": [
+                                        "string/concat",
+                                        [
+                                          "quote",
+                                          "ov-gu-h-"
+                                        ],
+                                        "gid"
+                                      ],
+                                      "tone": [
+                                        "cond",
+                                        [
+                                          [
+                                            "=",
+                                            "ghealth",
+                                            [
+                                              "quote",
+                                              "flagged_demote"
+                                            ]
+                                          ],
+                                          [
+                                            "quote",
+                                            "error"
+                                          ]
+                                        ],
+                                        [
+                                          [
+                                            "=",
+                                            "ghealth",
+                                            [
+                                              "quote",
+                                              "flagged_stale"
+                                            ]
+                                          ],
+                                          [
+                                            "quote",
+                                            "warn"
+                                          ]
+                                        ],
+                                        [
+                                          [
+                                            "=",
+                                            "ghealth",
+                                            [
+                                              "quote",
+                                              "healthy"
+                                            ]
+                                          ],
+                                          [
+                                            "quote",
+                                            "ok"
+                                          ]
+                                        ],
+                                        [
+                                          "else",
+                                          [
+                                            "quote",
+                                            "neutral"
+                                          ]
+                                        ]
+                                      ]
+                                    },
+                                    "ghealth"
+                                  ],
+                                  "id": [
+                                    "short_text",
+                                    "gid",
+                                    32
+                                  ],
+                                  "stats": [
+                                    "string/concat",
+                                    [
+                                      "number/toString",
+                                      "gpass"
+                                    ],
+                                    [
+                                      "quote",
+                                      "/"
+                                    ],
+                                    [
+                                      "number/toString",
+                                      "gbounce"
+                                    ],
+                                    [
+                                      "quote",
+                                      " ("
+                                    ],
+                                    [
+                                      "number/toString",
+                                      "gapp"
+                                    ],
+                                    [
+                                      "quote",
+                                      ")"
+                                    ]
+                                  ],
+                                  "utility": [
+                                    "string/concat",
+                                    [
+                                      "number/toString",
+                                      [
+                                        "number/floor",
+                                        [
+                                          "number/divide",
+                                          "gutil",
+                                          10
+                                        ]
+                                      ]
+                                    ],
+                                    [
+                                      "quote",
+                                      "%"
                                     ]
                                   ]
                                 }

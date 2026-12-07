@@ -59,7 +59,8 @@
       "begin",
       ["define", "rk", ["repo/exports", "packages/agent/src/runtime-kernel.ts"]],
       ["define", "r", ["repo/read", "packages/agent/src/runtime.ts"]],
-      ["and", ["array/includes?", "rk", "canRunShellTool"], ["string/includes", "r", "maxTimeoutS"]]
+      ["define", "rt", ["repo/read", "packages/agent/src/runtime-tools.ts"]],
+      ["and", ["array/includes?", "rk", "canRunShellTool"], ["or", ["string/includes", "r", "maxTimeoutS"], ["string/includes", "rt", "maxTimeoutS"]]]
     ],
     "run": "freehand-harness"
   },

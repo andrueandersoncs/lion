@@ -25,6 +25,7 @@ import { classifyTaskQaSurfacePreview, collectOpsAlignmentSnapshot, type OpsAlig
 import { loadOpsEvalStatus, type OpsConductorStatus, type OpsDbHealth, type OpsSelfEvalStatus, readFrontierMatrix, readOpsConductorStatus, readOpsDbHealth } from "./ops-conductor.ts";
 import { classifyWorkTaskLane, opsQueueDisplayGroup, type OpsTaskLane, workTaskLaneLabel } from "./ops-kernel.ts";
 import { type OpsInboxItem, type OpsResearchBudget, type OpsResearchRunReport, type OpsScoutLeadItem, type OpsWorkerRunReport, readLatestScoutLeads, readResearchBudget, readResearchInbox, readResearchRunReports, readWorkerLogTail, readWorkerRunReports } from "./ops-snapshot-readers.ts";
+import { collectGuardrailUtilityRows, type GuardrailUtilityRow } from "./worker-memory-loop.ts";
 
 export { isLocalPidAlive } from "./hot-reload.ts";
 export { readResearchExplorerHtml } from "./research-self-review.ts";
@@ -153,14 +154,24 @@ export interface OpsPendingProposalItem {
 
 export interface OpsTraceMemorySummary {
   readonly attestationCount: number;
+  readonly avgCacheHitPct: number;
+  readonly avgModelMs: number;
+  readonly avgReconcileMs: number;
+  readonly avgToolMs: number;
   readonly cleanPassCount: number;
   readonly compiledWorkflowCount: number;
   readonly contaminatedPassCount: number;
+  readonly demotedGuardrailCount: number;
+  readonly flaggedDemoteCount: number;
   readonly guardrailCount: number;
+  readonly guardrailUtility: readonly GuardrailUtilityRow[];
+  readonly latencySampleCount: number;
   readonly pendingProposalCount: number;
   readonly pendingProposals: readonly OpsPendingProposalItem[];
   readonly proceduralCount: number;
   readonly semanticCount: number;
+  readonly totalParallelReadCalls: number;
+  readonly totalParallelReadWaves: number;
   readonly traceCount: number;
 }
 
@@ -325,7 +336,7 @@ export const collectOpsSnapshot = async (options: {
   const hbRows = [] as Record<string, unknown>[];
   let boardSnapshot: BoardSnapshot | undefined = undefined as BoardSnapshot | undefined;
   let alignmentSnapshot: OpsAlignmentSummary | undefined = undefined as OpsAlignmentSummary | undefined;
-  let traceMemory: OpsTraceMemorySummary = { "attestationCount": 0, "cleanPassCount": 0, "compiledWorkflowCount": 0, "contaminatedPassCount": 0, "guardrailCount": 0, "pendingProposalCount": 0, "pendingProposals": [], "proceduralCount": 0, "semanticCount": 0, "traceCount": 0 };
+  let traceMemory: OpsTraceMemorySummary = { "attestationCount": 0, "cleanPassCount": 0, "compiledWorkflowCount": 0, "contaminatedPassCount": 0, "guardrailCount": 0, "pendingProposalCount": 0, "pendingProposals": [], "proceduralCount": 0, "semanticCount": 0, "traceCount": 0, "avgCacheHitPct": 0, "avgModelMs": 0, "avgReconcileMs": 0, "avgToolMs": 0, "demotedGuardrailCount": 0, "flaggedDemoteCount": 0, "guardrailUtility": [], "latencySampleCount": 0, "totalParallelReadCalls": 0, "totalParallelReadWaves": 0 };
   let claimableCount: number = 0;
   const ownedHandle = options.handle === undefined;
   const handle = options.handle !== undefined ? options.handle : (await openSharedQueueSession(repoRoot, resolvedStore, { "readOnly": true }));
@@ -415,7 +426,10 @@ export const collectOpsSnapshot = async (options: {
               }
             }
           }
-          traceMemory = { "attestationCount": Number((memAudit["attestationCount"] ?? 0)), "cleanPassCount": Number((memAudit["cleanPassCount"] ?? 0)), "compiledWorkflowCount": Number((memAudit["compiledWorkflowCount"] ?? 0)), "contaminatedPassCount": Number((memAudit["contaminatedPassCount"] ?? 0)), "guardrailCount": Number((memAudit["guardrailCount"] ?? 0)), "pendingProposalCount": Number((memAudit["pendingProposalCount"] ?? 0)), "pendingProposals": pendingProps, "proceduralCount": Number((memAudit["proceduralCount"] ?? 0)), "semanticCount": Number((memAudit["semanticCount"] ?? 0)), "traceCount": Number((memAudit["traceCount"] ?? 0)) };
+          const utilRows = collectGuardrailUtilityRows(handle.session.database);
+          const flaggedCount = (utilRows.filter(((u) => u.autoFlagged && !(u.demoted)))).length;
+          const demotedCount = (utilRows.filter(((u) => u.demoted))).length;
+          traceMemory = { "attestationCount": Number((memAudit["attestationCount"] ?? 0)), "cleanPassCount": Number((memAudit["cleanPassCount"] ?? 0)), "compiledWorkflowCount": Number((memAudit["compiledWorkflowCount"] ?? 0)), "contaminatedPassCount": Number((memAudit["contaminatedPassCount"] ?? 0)), "guardrailCount": Number((memAudit["guardrailCount"] ?? 0)), "pendingProposalCount": Number((memAudit["pendingProposalCount"] ?? 0)), "pendingProposals": pendingProps, "proceduralCount": Number((memAudit["proceduralCount"] ?? 0)), "semanticCount": Number((memAudit["semanticCount"] ?? 0)), "traceCount": Number((memAudit["traceCount"] ?? 0)), "avgCacheHitPct": 0, "avgModelMs": 0, "avgReconcileMs": 0, "avgToolMs": 0, "demotedGuardrailCount": demotedCount, "flaggedDemoteCount": flaggedCount, "guardrailUtility": utilRows.slice(0, 8), "latencySampleCount": 0, "totalParallelReadCalls": 0, "totalParallelReadWaves": 0 };
           boardSnapshot = collectOpsBoardFromSession(handle.session, handle.storePath);
         }
       } catch (tmErr) {
@@ -702,5 +716,39 @@ export const collectOpsSnapshot = async (options: {
   }
   liveWorkers.sort(((a: OpsLiveWorkerItem, b: OpsLiveWorkerItem) => (`${a.agentId}:${a.taskId}`).localeCompare(`${b.agentId}:${b.taskId}`)));
   const dbRevision = options.handle !== undefined ? options.handle.session.revision : 0;
-  return { "alignment": alignmentSnapshot, boardPosts, branches, "budget": readResearchBudget(repoRoot), childApprovalDecisions, claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, pendingChildApprovals, "processes": (options.processes ?? []), "researchRuns": (readResearchRunReports(repoRoot, resolvedStore)).map(((r: OpsResearchRunReport) => r.ok && (r.phase !== "merged") && (r.phase !== "landed") && mergedBranchSet.has(r.branchName) && !(resBranchSet.has(r.branchName)) ? { ...(r), "landedOnMain": true, "merged": true, "phase": "merged" } : r)), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, "workerRuns": readWorkerRunReports(repoRoot, resolvedStore), "board": boardSnapshot, "conductor": readOpsConductorStatus(repoRoot, resolvedStore), "selfEval": loadOpsEvalStatus(repoRoot, resolvedStore), "dbHealth": readOpsDbHealth(repoRoot, resolvedStore, dbRevision) };
+  const workerRuns = readWorkerRunReports(repoRoot, resolvedStore);
+  {
+    let latN: number = 0;
+    let sumModel: number = 0;
+    let sumTool: number = 0;
+    let sumRec: number = 0;
+    let sumCache: number = 0;
+    let cacheN: number = 0;
+    let sumWaves: number = 0;
+    let sumCalls: number = 0;
+    for (const wr of workerRuns) {
+      {
+        if (wr.agentLatency !== undefined) {
+          {
+            latN += 1;
+            sumModel += (wr.agentLatency.modelMs ?? 0);
+            sumTool += (wr.agentLatency.toolMs ?? 0);
+            sumRec += (wr.agentLatency.reconcileMs ?? 0);
+            sumWaves += (wr.agentLatency.parallelReadWaves ?? 0);
+            sumCalls += (wr.agentLatency.parallelReadCalls ?? 0);
+          }
+        }
+        if (((typeof wr.cacheHitPct) === "number") && (wr.cacheHitPct > 0)) {
+          {
+            cacheN += 1;
+            sumCache += wr.cacheHitPct;
+          }
+        }
+      }
+    }
+    if ((latN > 0) || (cacheN > 0)) {
+      traceMemory = { ...(traceMemory), "avgCacheHitPct": cacheN > 0 ? (Math.round(((sumCache / cacheN) * 10)) / 10) : 0, "avgModelMs": latN > 0 ? Math.round((sumModel / latN)) : 0, "avgReconcileMs": latN > 0 ? Math.round((sumRec / latN)) : 0, "avgToolMs": latN > 0 ? Math.round((sumTool / latN)) : 0, "latencySampleCount": latN, "totalParallelReadCalls": sumCalls, "totalParallelReadWaves": sumWaves };
+    }
+  }
+  return { "alignment": alignmentSnapshot, boardPosts, branches, "budget": readResearchBudget(repoRoot), childApprovalDecisions, claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, pendingChildApprovals, "processes": (options.processes ?? []), "researchRuns": (readResearchRunReports(repoRoot, resolvedStore)).map(((r: OpsResearchRunReport) => r.ok && (r.phase !== "merged") && (r.phase !== "landed") && mergedBranchSet.has(r.branchName) && !(resBranchSet.has(r.branchName)) ? { ...(r), "landedOnMain": true, "merged": true, "phase": "merged" } : r)), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, workerRuns, "board": boardSnapshot, "conductor": readOpsConductorStatus(repoRoot, resolvedStore), "selfEval": loadOpsEvalStatus(repoRoot, resolvedStore), "dbHealth": readOpsDbHealth(repoRoot, resolvedStore, dbRevision) };
 };

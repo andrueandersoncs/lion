@@ -163,12 +163,16 @@
     {
       "from": "./ops-server-helpers.ts",
       "names": [
+        "applyOpsUiLocalAction",
         "autoIntegratePendingResearchBranches",
+        "buildOpsAutoLandSpawnArgs",
         "handleOpsAlignmentAction",
         "handleOpsHttpApiRoute",
+        "prepareOpsRetryRun",
         "runOpsBranchAction",
         "runOpsQueueAndInboxActions",
-        "spawnOpsManagedProcess"
+        "spawnOpsManagedProcess",
+        "stopManagedOpsProcess"
       ],
       "typeNames": [
         "ManagedProcRecord"
@@ -202,14 +206,14 @@
     {
       "from": "./work-queue.ts",
       "names": [
-        "advanceWorkClock",
-        "reopenWorkTaskForRetry"
+        "advanceWorkClock"
       ]
     },
     {
       "from": "./worker-memory-loop.ts",
       "names": [
-        "curateOpsProposalOnSession"
+        "curateOpsProposalOnSession",
+        "demoteOpsGuardrailOnSession"
       ]
     }
   ],
@@ -2098,416 +2102,67 @@
                 ]
               ],
               [
-                "if",
+                "begin",
                 [
-                  "=",
-                  "type",
+                  "define",
+                  "localRes",
                   [
-                    "quote",
-                    "set-tab"
+                    "applyOpsUiLocalAction",
+                    "uiState",
+                    "type",
+                    "value",
+                    "action"
                   ]
                 ],
                 [
-                  "begin",
+                  "if",
                   [
-                    "define",
-                    "nextTab",
-                    [
-                      "as",
-                      [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        [
-                          "??",
-                          [
-                            "??",
-                            [
-                              "index",
-                              "action",
-                              [
-                                "quote",
-                                "tab"
-                              ]
-                            ],
-                            "value"
-                          ],
-                          [
-                            "quote",
-                            "overview"
-                          ]
-                        ]
-                      ],
-                      "OpsUiState[\"activeTab\"]"
-                    ]
+                    ".",
+                    "localRes",
+                    "handled"
                   ],
                   [
-                    "define",
-                    "keepToast",
+                    "block",
+                    [
+                      "set!",
+                      "uiState",
+                      [
+                        ".",
+                        "localRes",
+                        "uiState"
+                      ]
+                    ],
                     [
                       "if",
                       [
-                        "and",
+                        "=",
                         [
-                          "!=",
-                          [
-                            ".",
-                            "uiState",
-                            "toast"
-                          ],
-                          [
-                            "undefined"
-                          ]
+                          ".",
+                          "localRes",
+                          "clearToastTimer"
                         ],
-                        [
-                          "=",
-                          [
-                            ".",
-                            [
-                              ".",
-                              "uiState",
-                              "toast"
-                            ],
-                            "tone"
-                          ],
-                          [
-                            "quote",
-                            "error"
-                          ]
-                        ]
+                        true
                       ],
                       [
-                        ".",
-                        "uiState",
-                        "toast"
-                      ],
-                      [
-                        "undefined"
+                        "set!",
+                        "toastSetAtMs",
+                        0
                       ]
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "uiState",
+                    ],
                     [
-                      "object/spread",
-                      "uiState",
-                      {
-                        "activeTab": "nextTab",
-                        "toast": "keepToast"
-                      }
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "quote",
-                      "Switched view"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  "type",
-                  [
-                    "quote",
-                    "update-draft"
-                  ]
-                ],
-                [
-                  "begin",
-                  [
-                    "define",
-                    "field",
-                    [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
+                      "return",
                       [
                         "??",
                         [
-                          "index",
-                          "action",
-                          [
-                            "quote",
-                            "field"
-                          ]
+                          ".",
+                          "localRes",
+                          "message"
                         ],
                         [
                           "quote",
-                          ""
+                          "OK"
                         ]
                       ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "nextDrafts",
-                    [
-                      "as",
-                      [
-                        "object/spread",
-                        [
-                          ".",
-                          "uiState",
-                          "drafts"
-                        ],
-                        {}
-                      ],
-                      "Record<string, unknown>"
-                    ]
-                  ],
-                  [
-                    "set!",
-                    [
-                      "index",
-                      "nextDrafts",
-                      "field"
-                    ],
-                    "value"
-                  ],
-                  [
-                    "set!",
-                    "uiState",
-                    [
-                      "object/spread",
-                      "uiState",
-                      {
-                        "drafts": [
-                          "as",
-                          [
-                            "as",
-                            "nextDrafts",
-                            "unknown"
-                          ],
-                          "OpsUiState[\"drafts\"]"
-                        ]
-                      }
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "quote",
-                      "Updated draft"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  "type",
-                  [
-                    "quote",
-                    "select-research-run"
-                  ]
-                ],
-                [
-                  "begin",
-                  [
-                    "define",
-                    "nextRunId",
-                    [
-                      ".call",
-                      [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        [
-                          "??",
-                          [
-                            "index",
-                            "action",
-                            [
-                              "quote",
-                              "runId"
-                            ]
-                          ],
-                          [
-                            "quote",
-                            ""
-                          ]
-                        ]
-                      ],
-                      "trim"
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "uiState",
-                    [
-                      "object/spread",
-                      "uiState",
-                      {
-                        "activeTab": [
-                          "quote",
-                          "researchers"
-                        ],
-                        "selectedResearchRunId": [
-                          "if",
-                          [
-                            "number/greaterThan",
-                            [
-                              ".",
-                              "nextRunId",
-                              "length"
-                            ],
-                            0
-                          ],
-                          "nextRunId",
-                          [
-                            "undefined"
-                          ]
-                        ]
-                      }
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "if",
-                      [
-                        "number/greaterThan",
-                        [
-                          ".",
-                          "nextRunId",
-                          "length"
-                        ],
-                        0
-                      ],
-                      [
-                        "quote",
-                        "Opened autonomous research report"
-                      ],
-                      [
-                        "quote",
-                        "Closed research report"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  "type",
-                  [
-                    "quote",
-                    "select-run"
-                  ]
-                ],
-                [
-                  "begin",
-                  [
-                    "set!",
-                    "uiState",
-                    [
-                      "object/spread",
-                      "uiState",
-                      {
-                        "activeTab": [
-                          "quote",
-                          "workers"
-                        ],
-                        "selectedRunId": [
-                          "ts/call",
-                          [
-                            "global",
-                            "String"
-                          ],
-                          [
-                            "??",
-                            [
-                              "index",
-                              "action",
-                              [
-                                "quote",
-                                "runId"
-                              ]
-                            ],
-                            [
-                              "quote",
-                              ""
-                            ]
-                          ]
-                        ]
-                      }
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "quote",
-                      "Selected run report"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  "type",
-                  [
-                    "quote",
-                    "select-live-worker"
-                  ]
-                ],
-                [
-                  "begin",
-                  [
-                    "set!",
-                    "uiState",
-                    [
-                      "object/spread",
-                      "uiState",
-                      {
-                        "activeTab": [
-                          "quote",
-                          "workers"
-                        ],
-                        "selectedLiveWorkerId": [
-                          "ts/call",
-                          [
-                            "global",
-                            "String"
-                          ],
-                          [
-                            "??",
-                            [
-                              "index",
-                              "action",
-                              [
-                                "quote",
-                                "workerKey"
-                              ]
-                            ],
-                            [
-                              "quote",
-                              ""
-                            ]
-                          ]
-                        ]
-                      }
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "quote",
-                      "Opened live worker log"
                     ]
                   ]
                 ]
@@ -2676,183 +2331,36 @@
                   "block",
                   [
                     "define",
-                    "tid",
-                    [
-                      ".call",
-                      [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        [
-                          "??",
-                          [
-                            "index",
-                            "action",
-                            [
-                              "quote",
-                              "taskId"
-                            ]
-                          ],
-                          [
-                            "quote",
-                            ""
-                          ]
-                        ]
-                      ],
-                      "trim"
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "=",
-                      [
-                        ".",
-                        "tid",
-                        "length"
-                      ],
-                      0
-                    ],
-                    [
-                      "throw",
-                      [
-                        "new",
-                        "Error",
-                        [
-                          "quote",
-                          "Missing taskId for retry-run."
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "ep",
-                    [
-                      "ts/call",
-                      [
-                        "global",
-                        "Number"
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "action",
-                          [
-                            "quote",
-                            "epoch"
-                          ]
-                        ],
-                        1
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "rid",
-                    [
-                      "template",
-                      "tid",
-                      [
-                        "quote",
-                        "-e"
-                      ],
-                      "ep"
-                    ]
-                  ],
-                  [
-                    "archiveWorkerRunReport",
-                    "repoRoot",
-                    "tid",
-                    "ep",
-                    "storePath"
-                  ],
-                  [
-                    "try",
+                    "rr",
                     [
                       "ts/await",
                       [
-                        "withSharedQueueRetry",
+                        "prepareOpsRetryRun",
                         "repoRoot",
                         "storePath",
-                        [
-                          "ts/async-lambda",
-                          [
-                            [
-                              "h",
-                              "SharedQueueSessionHandle"
-                            ]
-                          ],
-                          [
-                            "begin",
-                            [
-                              "ts/await",
-                              [
-                                "reopenWorkTaskForRetry",
-                                [
-                                  ".",
-                                  "h",
-                                  "session"
-                                ],
-                                "tid"
-                              ]
-                            ],
-                            [
-                              "ts/await",
-                              [
-                                "advanceWorkClock",
-                                [
-                                  ".",
-                                  "h",
-                                  "session"
-                                ],
-                                [
-                                  ".call",
-                                  [
-                                    "global",
-                                    "Date"
-                                  ],
-                                  "now"
-                                ]
-                              ]
-                            ]
-                          ]
-                        ]
+                        "action"
                       ]
-                    ],
-                    "clkErr",
-                    [
-                      "undefined"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "cmdArgs",
-                    [
-                      "buildOpsAutoDrainCmdArgs",
-                      [
-                        ".",
-                        "uiState",
-                        "drafts"
-                      ],
-                      1,
-                      "storePath"
                     ]
                   ],
                   [
                     "define",
                     "proc",
                     [
-                      "ts/call",
                       "spawnManaged",
                       [
                         "quote",
                         "worker"
                       ],
-                      "cmdArgs"
+                      [
+                        "buildOpsAutoDrainCmdArgs",
+                        [
+                          ".",
+                          "uiState",
+                          "drafts"
+                        ],
+                        1,
+                        "storePath"
+                      ]
                     ]
                   ],
                   [
@@ -2880,7 +2388,11 @@
                               "uiState",
                               "selectedRunId"
                             ],
-                            "rid"
+                            [
+                              ".",
+                              "rr",
+                              "rid"
+                            ]
                           ],
                           [
                             "undefined"
@@ -2900,7 +2412,6 @@
                     [
                       "ts/await",
                       [
-                        "ts/call",
                         "buildCurrentSnapshot"
                       ]
                     ]
@@ -2913,12 +2424,20 @@
                         "quote",
                         "Archived "
                       ],
-                      "rid",
+                      [
+                        ".",
+                        "rr",
+                        "rid"
+                      ],
                       [
                         "quote",
                         " and started retry worker for "
                       ],
-                      "tid"
+                      [
+                        ".",
+                        "rr",
+                        "tid"
+                      ]
                     ]
                   ]
                 ]
@@ -2997,102 +2516,6 @@
                       ".",
                       "autoRes",
                       "message"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  "type",
-                  [
-                    "quote",
-                    "select-process"
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "set!",
-                    "uiState",
-                    [
-                      "object/spread",
-                      "uiState",
-                      {
-                        "activeTab": [
-                          "quote",
-                          "workers"
-                        ],
-                        "selectedProcessId": [
-                          "ts/call",
-                          [
-                            "global",
-                            "String"
-                          ],
-                          [
-                            "??",
-                            [
-                              "index",
-                              "action",
-                              [
-                                "quote",
-                                "processId"
-                              ]
-                            ],
-                            [
-                              "quote",
-                              ""
-                            ]
-                          ]
-                        ]
-                      }
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "quote",
-                      "Opened process log"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  "type",
-                  [
-                    "quote",
-                    "clear-toast"
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "set!",
-                    "toastSetAtMs",
-                    0
-                  ],
-                  [
-                    "set!",
-                    "uiState",
-                    [
-                      "object/spread",
-                      "uiState",
-                      {
-                        "toast": [
-                          "undefined"
-                        ]
-                      }
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "quote",
-                      "Cleared notice"
                     ]
                   ]
                 ]
@@ -4020,107 +3443,11 @@
                   "block",
                   [
                     "define",
-                    "pidTarget",
+                    "msg",
                     [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "action",
-                          [
-                            "quote",
-                            "processId"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "found",
-                    [
-                      ".call",
+                      "stopManagedOpsProcess",
                       "procs",
-                      "find",
-                      [
-                        "lambda",
-                        [
-                          [
-                            "p",
-                            "ManagedProcRecord"
-                          ]
-                        ],
-                        [
-                          "=",
-                          [
-                            ".",
-                            "p",
-                            "id"
-                          ],
-                          "pidTarget"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "and",
-                      [
-                        "!=",
-                        "found",
-                        [
-                          "undefined"
-                        ]
-                      ],
-                      [
-                        "!=",
-                        [
-                          ".",
-                          "found",
-                          "child"
-                        ],
-                        [
-                          "null"
-                        ]
-                      ]
-                    ],
-                    [
-                      "block",
-                      [
-                        "set!",
-                        [
-                          ".",
-                          "found",
-                          "status"
-                        ],
-                        [
-                          "quote",
-                          "stopped"
-                        ]
-                      ],
-                      [
-                        ".call",
-                        [
-                          ".",
-                          "found",
-                          "child"
-                        ],
-                        "kill",
-                        [
-                          "quote",
-                          "SIGTERM"
-                        ]
-                      ]
+                      "action"
                     ]
                   ],
                   [
@@ -4129,21 +3456,13 @@
                     [
                       "ts/await",
                       [
-                        "ts/call",
                         "buildCurrentSnapshot"
                       ]
                     ]
                   ],
                   [
                     "return",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "Sent SIGTERM to "
-                      ],
-                      "pidTarget"
-                    ]
+                    "msg"
                   ]
                 ]
               ],
@@ -4235,6 +3554,67 @@
                       "ts/await",
                       [
                         "ts/call",
+                        "buildCurrentSnapshot"
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    "msg"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "type",
+                  [
+                    "quote",
+                    "demote-guardrail"
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "define",
+                    "msg",
+                    [
+                      "ts/await",
+                      [
+                        "withSharedQueueRetry",
+                        "repoRoot",
+                        "storePath",
+                        [
+                          "ts/async-lambda",
+                          [
+                            [
+                              "h",
+                              "SharedQueueSessionHandle"
+                            ]
+                          ],
+                          [
+                            "ts/await",
+                            [
+                              "demoteOpsGuardrailOnSession",
+                              [
+                                ".",
+                                "h",
+                                "session"
+                              ],
+                              "action"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "latestSnap",
+                    [
+                      "ts/await",
+                      [
                         "buildCurrentSnapshot"
                       ]
                     ]
@@ -5629,72 +5009,6 @@
             [
               "begin",
               [
-                "for-of",
-                "b",
-                [
-                  "??",
-                  [
-                    ".",
-                    [
-                      ".",
-                      "latestSnap",
-                      "branches"
-                    ],
-                    "workerBranchDetails"
-                  ],
-                  [
-                    "array/make"
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "and",
-                    [
-                      "=",
-                      [
-                        ".",
-                        "b",
-                        "status"
-                      ],
-                      [
-                        "quote",
-                        "orphan"
-                      ]
-                    ],
-                    [
-                      "=",
-                      [
-                        ".",
-                        "b",
-                        "ahead"
-                      ],
-                      0
-                    ]
-                  ],
-                  [
-                    "gitExec",
-                    "repoRoot",
-                    [
-                      "array/make",
-                      [
-                        "quote",
-                        "branch"
-                      ],
-                      [
-                        "quote",
-                        "-d"
-                      ],
-                      [
-                        ".",
-                        "b",
-                        "branch"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
                 "define",
                 "autoCfg",
                 [
@@ -5706,7 +5020,7 @@
               [
                 "if",
                 [
-                  "not",
+                  "boolean/not",
                   [
                     ".",
                     "autoCfg",
@@ -5716,6 +5030,29 @@
                 [
                   "return",
                   false
+                ]
+              ],
+              [
+                "define",
+                "mqArgs",
+                [
+                  "buildOpsAutoLandSpawnArgs",
+                  "repoRoot",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "latestSnap",
+                      "branches"
+                    ],
+                    "workerBranchDetails"
+                  ],
+                  [
+                    ".",
+                    "autoCfg",
+                    "autoPushMain"
+                  ],
+                  "storePath"
                 ]
               ],
               [
@@ -5864,7 +5201,7 @@
               [
                 "if",
                 [
-                  "not",
+                  "boolean/not",
                   [
                     "shouldAutoLandMergeQueue",
                     [
@@ -5884,67 +5221,6 @@
                 ]
               ],
               [
-                "define",
-                "mqArgs",
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "run"
-                  ],
-                  [
-                    "quote",
-                    "merge-queue"
-                  ],
-                  [
-                    "quote",
-                    "--drain-all"
-                  ],
-                  [
-                    "quote",
-                    "--auto-resolve-conflicts"
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  ".",
-                  "autoCfg",
-                  "autoPushMain"
-                ],
-                [
-                  ".call",
-                  "mqArgs",
-                  "push",
-                  [
-                    "quote",
-                    "--auto-push"
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "!=",
-                  "storePath",
-                  [
-                    "undefined"
-                  ]
-                ],
-                [
-                  ".call",
-                  "mqArgs",
-                  "push",
-                  [
-                    "quote",
-                    "--store"
-                  ],
-                  "storePath"
-                ]
-              ],
-              [
-                "ts/call",
                 "spawnManaged",
                 [
                   "quote",

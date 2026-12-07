@@ -8,17 +8,17 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { Effect } from "effect";
-import type { UiNode } from "../../ui/src/types.ts";
+import type { UiNode } from "@lionlang/ui/types";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
 import { pruneMergedResearchBranches, pruneStaleTempWorktrees, resolveMergeLockDir } from "./merge-queue-recovery.ts";
 import { classifyRejectedMergeItem, shouldEvictManagedProc, validateInboxUrl } from "./ops-kernel.ts";
-import { clearOpsBranchCache, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
-import { type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, sendOpsJson as sendJson, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
+import { clearOpsBranchCache, type OpsManagedProcess, type OpsSnapshot, type OpsWorkerBranchDetail, readResearchInbox } from "./ops-snapshot.ts";
+import { archiveWorkerRunReportFiles, type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, sendOpsJson as sendJson, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
 import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
-import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, queryRows, releaseWorkLease } from "./work-queue.ts";
+import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, queryRows, releaseWorkLease, reopenWorkTaskForRetry } from "./work-queue.ts";
 import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-execute.ts";
 import { addUserPrinciple, adoptUserPrinciple, approveTaskQa, dismissUserPrinciple, failTaskQa, recordIntentSignal, toggleUserPrinciple } from "./ops-alignment.ts";
 import { existsSync } from "node:fs";
@@ -604,4 +604,86 @@ export const trimManagedProcs = (procs: ManagedProcRecord[], maxEntries = 20): n
     }
   }
   return removed;
+};
+
+/** Handles pure in-memory UI state actions (set-tab, update-draft, select-research-run, select-run, select-live-worker, select-process, clear-toast) cleanly outside startOpsServer. */
+export const applyOpsUiLocalAction = (uiState: OpsUiState, type: string, value: unknown, action: Readonly<Record<string, unknown>>): { readonly clearToastTimer?: boolean; readonly handled: boolean; readonly message?: string; readonly uiState: OpsUiState } => {
+  if (type === "set-tab") {
+    const nextTab = String(((action["tab"] ?? value) ?? "overview")) as OpsUiState["activeTab"];
+    const keepToast = (uiState.toast !== undefined) && (uiState.toast.tone === "error") ? uiState.toast : undefined;
+    return { "handled": true, "message": "Switched view", "uiState": { ...(uiState), "activeTab": nextTab, "toast": keepToast } };
+  }
+  if (type === "update-draft") {
+    const field = String((action["field"] ?? ""));
+    const nextDrafts = { ...(uiState.drafts) } as Record<string, unknown>;
+    nextDrafts[field] = value;
+    return { "handled": true, "message": "Updated draft", "uiState": { ...(uiState), "drafts": (nextDrafts as unknown) as OpsUiState["drafts"] } };
+  }
+  if (type === "select-research-run") {
+    const nextRunId = (String((action["runId"] ?? ""))).trim();
+    return { "handled": true, "message": (nextRunId.length > 0 ? "Opened autonomous research report" : "Closed research report"), "uiState": { ...(uiState), "activeTab": "researchers", "selectedResearchRunId": nextRunId.length > 0 ? nextRunId : undefined } };
+  }
+  if (type === "select-run") {
+    return { "handled": true, "message": "Selected run report", "uiState": { ...(uiState), "activeTab": "workers", "selectedRunId": String((action["runId"] ?? "")) } };
+  }
+  if (type === "select-live-worker") {
+    return { "handled": true, "message": "Opened live worker log", "uiState": { ...(uiState), "activeTab": "workers", "selectedLiveWorkerId": String((action["workerKey"] ?? "")) } };
+  }
+  if (type === "select-process") {
+    return { "handled": true, "message": "Opened process log", "uiState": { ...(uiState), "activeTab": "workers", "selectedProcessId": String((action["processId"] ?? "")) } };
+  }
+  if (type === "clear-toast") {
+    return { "clearToastTimer": true, "handled": true, "message": "Cleared notice", "uiState": { ...(uiState), "toast": undefined } };
+  }
+  return { "handled": false, uiState };
+};
+
+/** Constructs merge-queue CLI arguments for autonomous landing waves and prunes zero-ahead orphan worker branches. */
+export const buildOpsAutoLandSpawnArgs = (repoRoot: string, branchDetails: readonly OpsWorkerBranchDetail[] | undefined, autoPushMain: boolean, storePath: string | undefined): readonly string[] => {
+  for (const b of branchDetails ?? []) {
+    if ((b.status === "orphan") && (b.ahead === 0)) {
+      gitExec(repoRoot, ["branch", "-d", b.branch]);
+    }
+  }
+  const mqArgs = ["run", "merge-queue", "--drain-all", "--auto-resolve-conflicts"];
+  if (autoPushMain) {
+    mqArgs.push("--auto-push");
+  }
+  if (storePath !== undefined) {
+    mqArgs.push("--store", storePath);
+  }
+  return mqArgs;
+};
+
+/** Validates retry-run taskId, archives the old worker run report, and reopens the task in the shared SQLite queue. */
+export const prepareOpsRetryRun = async (repoRoot: string, storePath: string | undefined, action: Readonly<Record<string, unknown>>): Promise<{ readonly rid: string; readonly tid: string }> => {
+  const tid = (String((action["taskId"] ?? ""))).trim();
+  if (tid.length === 0) {
+    throw new Error("Missing taskId for retry-run.");
+  }
+  const ep = Number((action["epoch"] ?? 1));
+  const rid = `${tid}-e${ep}`;
+  archiveWorkerRunReportFiles(repoRoot, tid, ep, storePath);
+  try {
+    await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
+  await reopenWorkTaskForRetry(h.session, tid);
+  return await advanceWorkClock(h.session, Date.now());
+}));
+  } catch (clkErr) {
+    undefined;
+  }
+  return { rid, tid };
+};
+
+/** Marks a managed Mission Control process stopped and sends SIGTERM to its child handle when live. */
+export const stopManagedOpsProcess = (procs: readonly ManagedProcRecord[], action: Readonly<Record<string, unknown>>): string => {
+  const pidTarget = String((action["processId"] ?? ""));
+  const found = procs.find(((p: ManagedProcRecord) => p.id === pidTarget));
+  if ((found !== undefined) && (found.child !== null)) {
+    {
+      found.status = "stopped";
+      found.child.kill("SIGTERM");
+    }
+  }
+  return `Sent SIGTERM to ${pidTarget}`;
 };

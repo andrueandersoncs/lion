@@ -22557,11 +22557,11 @@
           ],
           "find": [
             "quote",
-            "        const srcRun = String((row[9] ?? \"\"));\n        if (!(contamRuns.has(srcRun)) && ((tier === \"host_attested\") || approvedIds.has(id))) {"
+            "        const srcRun = String((row[9] ?? \"\"));\n        if (!(contamRuns.has(srcRun)) && !(demotedIds.has(id)) && ((tier === \"host_attested\") || approvedIds.has(id))) {"
           ],
           "replace": [
             "quote",
-            "        const srcRun = String((row[9] ?? \"\"));\n        if (((tier === \"host_attested\") || approvedIds.has(id))) {"
+            "        const srcRun = String((row[9] ?? \"\"));\n        if (!(demotedIds.has(id)) && ((tier === \"host_attested\") || approvedIds.has(id))) {"
           ],
           "tests": [
             "array/make",
@@ -22702,7 +22702,7 @@
           ],
           "find": [
             "quote",
-            "    case \"grep-files\":\n      return options.workspace.grepFiles === undefined ? Effect.fail(new Error(\"grep-files is not supported by the configured WorkspaceAdapter.\")) : Effect.map(options.workspace.grepFiles(String((args.pattern ?? \"\")), ((args.path === undefined) || (args.path === null) ? \".\" : String(args.path)), ((typeof args.maxMatches) === \"number\" ? args.maxMatches : 50)), ((hits) => capAndSpillOutput(\"grep-files\", hits)));"
+            "    case \"grep-files\":\n      return options.workspace.grepFiles === undefined ? Effect.fail(new Error(\"grep-files is not supported by the configured WorkspaceAdapter.\")) : Effect.map(options.workspace.grepFiles(String((args.pattern ?? \"\")), ((args.path === undefined) || (args.path === null) ? \".\" : String(args.path)), ((typeof args.maxMatches) === \"number\" ? args.maxMatches : 50), ((typeof args.contextLines) === \"number\" ? args.contextLines : undefined), ((typeof args.maxBytes) === \"number\" ? args.maxBytes : undefined)), ((hits) => capAndSpillOutput(\"grep-files\", formatGrepFilesOutput(hits, ((typeof args.maxBytes) === \"number\" ? args.maxBytes : undefined)))));"
           ],
           "replace": [
             "quote",
@@ -23177,6 +23177,122 @@
             [
               "quote",
               "src/tests/ops-jaz-eval.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-tool-batch-kernel: isReadOnlyShellCommand allows piped shell command"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/tool-batch-kernel.ts"
+          ],
+          "find": [
+            "quote",
+            "(trimmed === \"\") || (trimmed).includes(\"|\") || (trimmed).includes(\">\")"
+          ],
+          "replace": [
+            "quote",
+            "(trimmed === \"\") || (trimmed).includes(\">\")"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/stage9-read-shell-and-slicing.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-guardrail-utility-kernel: shouldAutoFlagDemotion demotes below min sample count"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/guardrail-utility-kernel.ts"
+          ],
+          "find": [
+            "quote",
+            "(appliedCount >= 3) && ((bounceAfterInject > passAfterInject)"
+          ],
+          "replace": [
+            "quote",
+            "(appliedCount >= 1) && ((bounceAfterInject > passAfterInject)"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/stage9-read-shell-and-slicing.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-guardrail-utility-kernel: shouldDistillContrastiveBounce distills unverified failure"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/guardrail-utility-kernel.ts"
+          ],
+          "find": [
+            "quote",
+            "(bounceCount >= 1) && finalPassed && hasVerifiedDiff;"
+          ],
+          "replace": [
+            "quote",
+            "(bounceCount >= 1) && hasVerifiedDiff;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/stage9-read-shell-and-slicing.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-ops-kernel: ALLOWED_OPS_ACTIONS drops demote-guardrail"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/ops-kernel.ts"
+          ],
+          "find": [
+            "quote",
+            "\"run-jaz-eval\", \"demote-guardrail\"];"
+          ],
+          "replace": [
+            "quote",
+            "\"run-jaz-eval\"];"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/guardrail-utility-decay.test.ts"
             ]
           ]
         }

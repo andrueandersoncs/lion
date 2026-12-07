@@ -5,41 +5,39 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { spawn } from "node:child_process";
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import fs from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { analyze, flattenAnalysis } from "@lionlang/core/analysis/analyze";
-import { applyJsonPatches, type JsonPatchOp, suggestFixes } from "@lionlang/core/analysis/autofix";
+import { applyJsonPatches, suggestFixes } from "@lionlang/core/analysis/autofix";
 import { lint } from "@lionlang/core/analysis/lint";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import type { ExecutionLimits } from "@lionlang/core/evaluation/sandbox";
 import { listenDatabase, relationBindings } from "@lionlang/core/logic/database";
 import { type Branch, type JournaledDatabase, type JournalStore, MemoryJournalStore, openJournal } from "@lionlang/core/logic/journal";
-import { type ActHandlers, type ActOutcome, type ActPreview, listProposedActs, previewActs, type ProposedAct, quoteData, reconcileOnce } from "@lionlang/core/logic/reconcile";
+import { type ActHandler, type ActHandlers, type ActOutcome, type ActPreview, listProposedActs, previewActs, quoteData, reconcileOnce } from "@lionlang/core/logic/reconcile";
 import { watchQuery } from "@lionlang/core/logic/watch";
 import { safeStdlib, stdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
 import { createOsc7501Reporter, createOsc7577Reporter } from "@lionlang/rex/osc";
 import { Effect, Exit, Semaphore } from "effect";
 import { type AgentBoardAdapter, type BoardCommitResult, type BoardEvalResult, type BoardPostRequest, type BoardPostResult, type BoardSnapshot, type BoardSnapshotOptions, createSharedBoardSlot, runBoardCommitTool, runBoardEvalTool, runBoardPostTool, type SharedBoardSlot } from "./board.ts";
-import { computeEpochMemory, enrichContextMessages, formatShellCloseResult, type FrozenMemoryEpoch, omitUndefined, parseJsonIfString, type StoredReasoningRow, type StoredToolRequestRow, type StoredToolResultRow, tryParseJsonValue } from "./context-helpers.ts";
+import { computeEpochMemory, enrichContextMessages, type FrozenMemoryEpoch, omitUndefined, parseJsonIfString, type StoredReasoningRow, type StoredToolRequestRow, type StoredToolResultRow, tryParseJsonValue } from "./context-helpers.ts";
 import contractRefinementProgram from "./contract-refinement.json";
 import type { DiagnosticBundle } from "./diagnostics.ts";
-import { type AgentHook, type AtifTrajectoryExport, type BudgetPool, type BudgetPoolSnapshot, computeUsageCostUsd, createWorkloadGovernanceFacade, exportAtifTrajectory, type HookContext, type HookEffect, isFatalHarnessError, RecursionLimitError, renderStructuredInput, ReturnValidationError, runHooksForStage, type WorkloadDailyCapsUsd } from "./governance.ts";
+import { type AgentHook, type AtifTrajectoryExport, type BudgetPool, computeUsageCostUsd, createWorkloadGovernanceFacade, exportAtifTrajectory, type HookContext, type HookEffect, isFatalHarnessError, RecursionLimitError, renderStructuredInput, ReturnValidationError, runHooksForStage, type WorkloadDailyCapsUsd } from "./governance.ts";
 import { auditSentenceGrounding, DEFAULT_MIN_GROUNDING as DEFAULT_MIN_GROUNDING_IMPL, type GroundingAuditOptions, type GroundingAuditResult } from "./grounding.ts";
 import harnessProgram from "./harness.json";
 import { captureChildTrajectory, computeBlockedToolsForFork, listPersistedHelpers, parseSubagentInvokeArgs, type PersistedHelperInfo, readLatestSystemPromptEpoch, resolveActiveSystemPrompt, runMetaOptimize, runSubagentsParallel } from "./meta-optimize.ts";
 import { computeL0Context, computeResourceMeter, computeUsageSummary, createAgentProtocol, runConsolidateMemory } from "./protocol-and-consolidation.ts";
 import { extractRecordedTurnsFromJournal, type RecordedModelTurn } from "./replay.ts";
 import { resolveForkedChildShell } from "./rex-shell-wiring.ts";
-import { type AgentAutoCompactMode, type AgentCodeletFact, type AgentContextMessage, type AgentL0Entry, type AgentMemoryDecision, type AgentMemoryNote, type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, type AgentResourceMeter, type AgentUsageSummary, applyMultiEditOperations, type CodeletReflexRequest, type CodeletReflexResponse, compileSearchRegExp, type ConsolidationCheckpoint, type ConsolidationResult, type ConsolidationVariant, type ContextCurationRequest, type ContextCurationResult, DEFAULT_QUERY_LIMITS, filterShellEnv as filterShellEnvImpl, globPatternToRegExp, grepTextLines, IGNORED_SEARCH_DIRS, isJournalStore, MAX_GREP_FILE_BYTES, type MultiEditOperation, type OsSandboxMode, resolveOsSandboxSpawnArgs, type ShellEnvironmentPolicy, type ShellExecResult, truncateMiddleWithSpill as truncateMiddleWithSpillImpl } from "./runtime-helpers.ts";
+import { type AgentAutoCompactMode, type AgentCodeletFact, type AgentContextMessage, type AgentL0Entry, type AgentMemoryDecision, type AgentMemoryNote, type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, type AgentResourceMeter, type AgentUsageSummary, type ConsolidationCheckpoint, type ConsolidationResult, type ConsolidationVariant, type ContextCurationRequest, type ContextCurationResult, DEFAULT_QUERY_LIMITS, filterShellEnv as filterShellEnvImpl, isJournalStore, truncateMiddleWithSpill as truncateMiddleWithSpillImpl } from "./runtime-helpers.ts";
 import { canSpawnSubagentDepth, estimateTokenCountFromLength, isToolStepLimitExceeded } from "./runtime-kernel.ts";
 import { cleanupSubagentWorktree, createSubagentWorktree, type SubagentWorktreeHandle } from "./subagent-worktree.ts";
-import { applyAgentReturnGuards, assembleAgentDiagnosticBundle, buildApprovalCommitForms, buildInitialAgentConfigFacts, buildMemoryWorkspace, collectAgentTailWarnings, readAgentContext, readAgentStatus, runBoundedLogRead, runBoundedSessionsRead, runContextCurateArgs, runCurateContext, runLogDescribeTool, runLogSearchTool, runOverflowCompaction, runSessionsListTool, runSessionsSearchTool, runShellExecArgs } from "./tool-and-status-helpers.ts";
+import { applyAgentReturnGuards, assembleAgentDiagnosticBundle, buildApprovalCommitForms, buildInitialAgentConfigFacts, collectAgentTailWarnings, readAgentContext, readAgentStatus, runBoundedLogRead, runBoundedSessionsRead, runContextCurateArgs, runCurateContext, runLogDescribeTool, runLogSearchTool, runOverflowCompaction, runSessionsListTool, runSessionsSearchTool, runShellExecArgs } from "./tool-and-status-helpers.ts";
 import { containsHostOnlyRelationWrite, createTraceMemoryFacade, HOST_ONLY_TRACE_RELATIONS, type TraceMemoryFacade } from "./trace-memory.ts";
 import { type CompileWorkflowRequest, type CompileWorkflowResult, createHostWorkflowBridge, type DispatchWorkflowResult, type HostDispatchWorkflowRequest } from "./workflow-compiler.ts";
-import { canPrefetchReadOnlyBatch, clampToolBatchConcurrency, isReadOnlyParallelTool } from "./tool-batch-kernel.ts";
+import { canPrefetchReadOnlyBatch, clampToolBatchConcurrency, isReadOnlyParallelAct } from "./tool-batch-kernel.ts";
+import { type AgentApprovalAction, type AgentApprovalMode, type AgentCheckResult, type AgentContractVerification, type AgentPhaseLatency, type AgentStatus, type AgentTurnResult, type ChildPendingApprovalEvent, type CodeletAdapter, createNodeShellAdapter, createNodeWorkspace, type ExportDiagnosticBundleOptions, type ForkSubagentOptions, formatGrepFilesOutput, type MetaOptimizeRequest, type MetaOptimizeResult, type ModelAdapter, type PermissionMatchMode, type PermissionRuleKind, type ShellAdapter, sliceReadFileContent, type SubagentForkOptions, type SubagentInvokeRequest, type SubagentInvokeResult, type ToolCatalogEntry, type WorkspaceAdapter } from "./runtime-tools.ts";
 
 export { buildDiagnosticBundle, collectRedactionSecrets, DIAGNOSTIC_PRIVACY_WARNING, DIAGNOSTIC_REDACTED, type DiagnosticBundle, type DiagnosticBundleInput, redactDiagnosticText, redactSessionNonce } from "./diagnostics.ts";
 export type { CurationProposal, ProposalEnqueueDecision, ProposalStatus, WorkloadBudgetStatus, WorkloadDailyCapsUsd, WorkloadKind } from "./governance.ts";
@@ -52,314 +50,8 @@ export { agentStep, checkWorkflowReturnSchema, type DeclarativeWorkflowResult, m
 export { cleanupSubagentWorktree, createSubagentWorktree, type SubagentWorktreeCleanupResult, type SubagentWorktreeHandle } from "./subagent-worktree.ts";
 export { auditSentenceGrounding } from "./grounding.ts";
 export { createAgentRexShellAdapter, isRexShellAdapter, type ResolveAgentRexShellOptions, resolveDefaultAgentShellAdapter } from "./rex-shell-wiring.ts";
-
-export interface WorkspaceAdapter {
-  readonly editFile: (
-    path: string,
-    oldString: string,
-    newString: string
-  ) => Effect.Effect<string, Error>;
-  readonly globFiles?: (
-    pattern: string,
-    path?: string,
-    maxResults?: number
-  ) => Effect.Effect<readonly string[], Error>;
-  readonly grepFiles?: (
-    pattern: string,
-    path?: string,
-    maxMatches?: number
-  ) => Effect.Effect<string, Error>;
-  readonly multiEdit?: (
-    path: string,
-    edits: readonly MultiEditOperation[]
-  ) => Effect.Effect<string, Error>;
-  readonly readDirectory: (
-    path: string
-  ) => Effect.Effect<readonly string[], Error>;
-  readonly readFile: (path: string) => Effect.Effect<string, Error>;
-  readonly writeFile?: (
-    path: string,
-    content: string
-  ) => Effect.Effect<string, Error>;
-}
-
-export interface CodeletAdapter {
-  readonly runReflex: (
-    request: CodeletReflexRequest
-  ) => Effect.Effect<CodeletReflexResponse, Error>;
-}
-
-export interface ShellAdapter {
-  readonly defaultTimeoutS: number;
-  readonly exec: (
-    command: string,
-    timeoutS: number
-  ) => Effect.Effect<ShellExecResult, Error>;
-  readonly maxTimeoutS: number;
-  readonly preExec?: (command: string) => string | undefined;
-}
-
-export interface ModelAdapter {
-  readonly close?: () => void;
-  readonly generate: (
-    request: AgentModelRequest
-  ) => Effect.Effect<AgentModelResponse, Error>;
-  readonly summarize: (
-    messages: readonly AgentContextMessage[]
-  ) => Effect.Effect<string, Error>;
-}
-
-export interface NodeShellAdapterOptions {
-  readonly cwd?: string;
-  readonly defaultTimeoutS?: number;
-  readonly envPolicy?: ShellEnvironmentPolicy;
-  readonly maxCaptureBytes?: number;
-  readonly maxTimeoutS?: number;
-  readonly osSandbox?: "auto" | "bwrap" | "none" | "sandbox-exec" | "unshare";
-  readonly preExec?: (command: string) => string | undefined;
-  readonly shell?: string;
-}
-
-export interface AgentCheckResult {
-  readonly diagnostics: readonly {
-    readonly at: string;
-    readonly message: string;
-    readonly source: "analyze" | "lint";
-  }[];
-  readonly ok: boolean;
-  readonly patched?: unknown;
-  readonly patches: readonly JsonPatchOp[];
-}
-
-export interface AgentPendingApproval {
-  readonly args: Readonly<Record<string, unknown>>;
-  readonly id: string;
-  readonly tool: string;
-  readonly turnSeq: number;
-}
-
-export interface ChildPendingApproval {
-  readonly args: Readonly<Record<string, unknown>>;
-  readonly callId: string;
-  readonly childRunId: string;
-  readonly status: string;
-  readonly tool: string;
-}
-
-export interface ChildPendingApprovalEvent {
-  readonly args: Readonly<Record<string, unknown>>;
-  readonly callId: string;
-  readonly childRunId: string;
-  readonly depth: number;
-  readonly tool: string;
-  readonly turnSeq: number;
-}
-
-export interface AgentHeldAction {
-  readonly callId: string;
-  readonly reason: string;
-}
-
-export interface ExportDiagnosticBundleOptions {
-  readonly env?: Readonly<Record<string, string | undefined>>;
-  readonly extraSecrets?: readonly string[];
-  readonly homeDir?: string;
-  readonly outputPath?: string;
-}
-
-export interface AgentStatus {
-  readonly activeTokens: number;
-  readonly compactionCutoff: number;
-  readonly heldActions: readonly AgentHeldAction[];
-  readonly paused: boolean;
-  readonly pauseReasons: readonly string[];
-  readonly pendingActs: readonly ProposedAct[];
-  readonly pendingApprovals: readonly AgentPendingApproval[];
-  readonly pendingChildApprovals: readonly ChildPendingApproval[];
-  readonly phase: string;
-  readonly revision: number;
-  readonly unsafeTools: readonly {
-    readonly id: string;
-    readonly reason: string;
-  }[];
-}
-
-export interface AgentTurnResult {
-  readonly assistantMessages: readonly AgentContextMessage[];
-  readonly executedActs: readonly ActOutcome[];
-  readonly phase: string;
-  readonly revision: number;
-  readonly status: "bounded" | "idle";
-  readonly steps: number;
-  readonly unsafeTools: readonly {
-    readonly id: string;
-    readonly reason: string;
-  }[];
-}
-
-export interface AgentContractVerification {
-  readonly refines: boolean;
-  readonly valid: boolean;
-}
-
-export interface ToolCatalogEntry {
-  readonly description: string;
-  readonly name: string;
-  readonly parametersJson: string;
-}
-
-export interface SubagentForkOptions extends ForkSubagentOptions {
-  readonly board?: AgentBoardAdapter;
-  readonly allowedTools?: readonly string[];
-  readonly blockedTools?: readonly string[];
-  readonly budgetPool?: BudgetPool;
-  readonly hooks?: readonly AgentHook[];
-  readonly inheritBudgetPool?: boolean;
-  readonly maxDepth?: number;
-  readonly maxReturnValidationRetries?: number;
-  readonly maxToolSteps?: number;
-  readonly model?: ModelAdapter;
-  readonly name?: string;
-  readonly onPendingApproval?: (event: ChildPendingApprovalEvent) => void;
-  readonly pricingPerMillionTokens?: AgentModelPricing;
-  readonly rejectFinishOnUnobservedOutput?: boolean;
-  readonly returnSchema?: unknown;
-  readonly scopedDefinitions?: readonly unknown[];
-  readonly systemPrompt?: string;
-  readonly validateReturn?: (
-    parsed: unknown,
-    rawText: string
-  ) => string | undefined;
-}
-
-export interface SubagentInvokeRequest {
-  readonly allowedTools?: readonly string[];
-  readonly blockedTools?: readonly string[];
-  readonly helperDefinitions?: readonly unknown[];
-  readonly includeTrajectory?: boolean;
-  readonly inheritConversation?: boolean;
-  readonly inputs?: Readonly<Record<string, unknown>>;
-  readonly instructions?: string;
-  readonly maxSteps?: number;
-  readonly model?: ModelAdapter;
-  readonly name?: string;
-  readonly pricingPerMillionTokens?: AgentModelPricing;
-  readonly returnSchema?: unknown;
-  readonly task: string;
-  readonly validateReturn?: (
-    parsed: unknown,
-    rawText: string
-  ) => string | undefined;
-  readonly workspaceMode?: "inherit" | "worktree";
-  readonly workspaceRoot?: string;
-}
-
-export interface SubagentTrajectorySlice {
-  readonly messages: readonly AgentContextMessage[];
-  readonly toolResults: readonly {
-    readonly callId: string;
-    readonly content: string;
-    readonly seq: number;
-    readonly status: string;
-    readonly tool: string;
-  }[];
-}
-
-export interface SubagentInvokeResult {
-  readonly answer: string;
-  readonly depth: number;
-  readonly error?: string;
-  readonly ok: boolean;
-  readonly parsed?: unknown;
-  readonly runId: string;
-  readonly status: "bounded" | "error" | "idle";
-  readonly trajectory?: SubagentTrajectorySlice;
-  readonly usage: AgentUsageSummary;
-  readonly wipSaved?: boolean;
-  readonly worktreeBranch?: string;
-}
-
-export interface MetaOptimizeTask {
-  readonly evaluate: (result: SubagentInvokeResult) => {
-    readonly feedback?: string;
-    readonly passed: boolean;
-    readonly score?: number;
-  };
-  readonly id: string;
-  readonly inputs?: Readonly<Record<string, unknown>>;
-  readonly task: string;
-}
-
-export interface MetaOptimizeCandidate {
-  readonly helperDefinitions?: readonly unknown[];
-  readonly id: string;
-  readonly prompt: string;
-}
-
-export interface MetaOptimizeYardstickConfig {
-  readonly budgetTrueEvalEquivalents?: number;
-  readonly fidelityStatus: "invalidated" | "untested" | "validated";
-  readonly minPassRate: number;
-  readonly targetCategory?: string;
-  readonly tasks: readonly MetaOptimizeTask[];
-}
-
-export interface MetaOptimizeIterationScore {
-  readonly candidateId: string;
-  readonly costUsd?: number;
-  readonly error?: string;
-  readonly heldOutPassed: number;
-  readonly heldOutTotal: number;
-  readonly prompt: string;
-  readonly rejectedRegression: boolean;
-  readonly rejectionReason?: string;
-  readonly roundHeldOutPassed?: readonly number[];
-  readonly trainPassed: number;
-  readonly trainTotal: number;
-  readonly yardstickPruned?: boolean;
-}
-
-export interface MetaOptimizeRequest {
-  readonly budgetPool: BudgetPool;
-  readonly heldOutTasks: readonly MetaOptimizeTask[];
-  readonly maxCostRatio?: number;
-  readonly maxIterations?: number;
-  readonly maxStepsPerTask?: number;
-  readonly metaModel?: ModelAdapter;
-  readonly minHeldOutPassRate?: number;
-  readonly promote?: boolean;
-  readonly proposeCandidate?: (context: {
-    readonly bestPrompt: string;
-    readonly failedTrainTrajectories: readonly {
-      readonly answer: string;
-      readonly feedback?: string;
-      readonly taskId: string;
-      readonly trajectory?: SubagentTrajectorySlice;
-    }[];
-    readonly iteration: number;
-  }) => Promise<MetaOptimizeCandidate | null> | MetaOptimizeCandidate | null;
-  readonly requireNonRegressionPerSeed?: boolean;
-  readonly roundsPerTask?: number;
-  readonly seedHelperDefinitions?: readonly unknown[];
-  readonly seedPrompt?: string;
-  readonly solverModel?: ModelAdapter;
-  readonly trainTasks: readonly MetaOptimizeTask[];
-  readonly validateHelpers?: boolean;
-  readonly yardstick?: MetaOptimizeYardstickConfig;
-}
-
-export interface MetaOptimizeResult {
-  readonly baselineHeldOutPassed: number;
-  readonly baselineTrainPassed: number;
-  readonly budgetSnapshot: BudgetPoolSnapshot;
-  readonly iterations: readonly MetaOptimizeIterationScore[];
-  readonly promoted: boolean;
-  readonly promotionError?: string;
-  readonly revision: number;
-  readonly winningHelperDefinitions: readonly unknown[];
-  readonly winningId: string | null;
-  readonly winningPrompt: string;
-}
+export { type AgentApprovalAction, type AgentApprovalMode, type AgentCheckResult, type AgentContractVerification, type AgentHeldAction, type AgentPendingApproval, type AgentPhaseLatency, type AgentStatus, type AgentTurnResult, type ChildPendingApproval, type ChildPendingApprovalEvent, type CodeletAdapter, createEmptyPhaseLatency, createMemoryWorkspace, createNodeShellAdapter, createNodeWorkspace, type ExportDiagnosticBundleOptions, type ForkSubagentOptions, formatGrepFilesOutput, grepTextLinesWithContext, type MetaOptimizeCandidate, type MetaOptimizeIterationScore, type MetaOptimizeRequest, type MetaOptimizeResult, type MetaOptimizeTask, type MetaOptimizeYardstickConfig, type ModelAdapter, type NodeShellAdapterOptions, type PermissionMatchMode, type PermissionRuleKind, type ShellAdapter, sliceReadFileContent, type SubagentForkOptions, type SubagentInvokeRequest, type SubagentInvokeResult, type SubagentTrajectorySlice, type ToolCatalogEntry, type WorkspaceAdapter } from "./runtime-tools.ts";
+export { isReadOnlyParallelAct, isReadOnlyParallelTool, isReadOnlyShellCommand } from "./tool-batch-kernel.ts";
 
 export interface AgentHostOptions {
   readonly agentId?: string;
@@ -407,12 +99,6 @@ export interface AgentHostOptions {
     parsed: unknown,
     rawText: string
   ) => string | undefined;
-  readonly workspace?: WorkspaceAdapter;
-  readonly workspaceRoot?: string;
-}
-
-export interface ForkSubagentOptions {
-  readonly shell?: ShellAdapter;
   readonly workspace?: WorkspaceAdapter;
   readonly workspaceRoot?: string;
 }
@@ -687,14 +373,6 @@ interface InferHandlerResult extends AgentModelResponse {
   readonly __returnValidationRetryFeedback?: string;
 }
 
-export type AgentApprovalMode = "all" | "mutating" | "none";
-
-export type AgentApprovalAction = "approve" | "edit" | "skip";
-
-export type PermissionRuleKind = "allow" | "ask" | "deny";
-
-export type PermissionMatchMode = "any" | "contains" | "exact" | "prefix";
-
 export const filterShellEnv = filterShellEnvImpl;
 
 export const truncateMiddleWithSpill = truncateMiddleWithSpillImpl;
@@ -723,242 +401,6 @@ export const createAgentHook = (name: string, onEvent: (
 
 export const estimateTokens = (text: string): number =>
   estimateTokenCountFromLength(text.length);
-
-const resolveConfinedPath = (rootDir: string | undefined, targetPath: string): string => {
-  if (rootDir === undefined) {
-    {
-      return targetPath;
-    }
-  }
-  const absRoot = resolve(rootDir);
-  const absTarget = resolve(absRoot, targetPath);
-  const rel = relative(absRoot, absTarget);
-  if (((rel === "..") || rel.startsWith("../")) || isAbsolute(rel)) {
-    {
-      throw new Error(`Workspace path "${targetPath}" escapes isolated root "${absRoot}".`);
-    }
-  }
-  return absTarget;
-};
-
-const walkConfinedFiles = (baseAbs: string, rootAbs: string, maxFiles: number): readonly { readonly absPath: string; readonly relBase: string; readonly relRoot: string }[] => {
-  const out = [] as { readonly absPath: string; readonly relBase: string; readonly relRoot: string }[];
-  if (!(fs.existsSync(baseAbs))) {
-    return out;
-  }
-  const baseStat = fs.lstatSync(baseAbs);
-  if (baseStat.isFile()) {
-    return [{ "absPath": baseAbs, "relBase": (relative(dirname(baseAbs), baseAbs)).replace(/\\/g, "/"), "relRoot": (relative(rootAbs, baseAbs)).replace(/\\/g, "/") }];
-  }
-  const stack = [baseAbs];
-  while ((stack.length > 0) && (out.length < maxFiles)) {
-    {
-      const dir = stack.pop();
-      if (dir === undefined) {
-        break;
-      }
-      let entries = [] as fs.Dirent[];
-      try {
-        entries = fs.readdirSync(dir, { "withFileTypes": true });
-      } catch (_readErr) {
-        continue;
-      }
-      entries.sort(((a, b) => a.name.localeCompare(b.name)));
-      const subdirs = [] as string[];
-      for (const entry of entries) {
-        {
-          if (out.length >= maxFiles) {
-            break;
-          }
-          if (entry.isSymbolicLink()) {
-            continue;
-          }
-          const full = join(dir, entry.name);
-          if (entry.isDirectory()) {
-            if (!(IGNORED_SEARCH_DIRS.has(entry.name))) {
-              subdirs.push(full);
-            }
-          } else if (entry.isFile()) {
-            out.push({ "absPath": full, "relBase": (relative(baseAbs, full)).replace(/\\/g, "/"), "relRoot": (relative(rootAbs, full)).replace(/\\/g, "/") });
-          }
-        }
-      }
-      for (let si = 0; si < subdirs.length; si += 1) {
-        stack.push((subdirs[((subdirs.length - 1) - si)] ?? ""));
-      }
-    }
-  }
-  return out;
-};
-
-export const createNodeWorkspace = (rootDir?: string): WorkspaceAdapter =>
-  ({ "editFile": ((path, oldString, newString) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
-  const resolved = resolveConfinedPath(rootDir, path);
-  const contents = fs.readFileSync(resolved, "utf8");
-  const parts = contents.split(oldString);
-  if ((parts.length - 1) !== 1) {
-    {
-      throw new Error(`Expected exactly one match for old-string in ${path}, found ${parts.length - 1}.`);
-    }
-  }
-  const updated = `${parts[0] ?? ""}${newString}${parts[1] ?? ""}`;
-  fs.writeFileSync(resolved, updated);
-  return updated;
-}) })), "readDirectory": ((path) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => fs.readdirSync(resolveConfinedPath(rootDir, path))) })), "readFile": ((path) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => fs.readFileSync(resolveConfinedPath(rootDir, path), "utf8")) })), "writeFile": ((path, content) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
-  const resolved = resolveConfinedPath(rootDir, path);
-  fs.mkdirSync(dirname(resolved), { "recursive": true });
-  fs.writeFileSync(resolved, content, "utf8");
-  return `Wrote ${content.length} bytes to ${path}`;
-}) })), "globFiles": ((pattern: string, path = ".", maxResults = 100) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
-  const rootAbs = resolve((rootDir ?? "."));
-  const baseAbs = resolveConfinedPath(rootDir, path);
-  const re = globPatternToRegExp(pattern);
-  const limit = Math.max(1, Math.min(500, Math.floor(maxResults)));
-  const walked = walkConfinedFiles(baseAbs, rootAbs, 5000);
-  const matched = [] as string[];
-  for (const item of walked) {
-    {
-      if (matched.length >= limit) {
-        break;
-      }
-      if (re.test(item.relBase)) {
-        matched.push(item.relRoot);
-      }
-    }
-  }
-  return matched;
-}) })), "grepFiles": ((pattern: string, path = ".", maxMatches = 50) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
-  const rootAbs = resolve((rootDir ?? "."));
-  const baseAbs = resolveConfinedPath(rootDir, path);
-  if ((pattern.trim()).length === 0) {
-    return "No matches found.";
-  }
-  const matcher = compileSearchRegExp(pattern);
-  const limit = Math.max(1, Math.min(250, Math.floor(maxMatches)));
-  const walked = walkConfinedFiles(baseAbs, rootAbs, 5000);
-  const allHits = [] as string[];
-  for (const item of walked) {
-    {
-      const remaining = limit - allHits.length;
-      if (remaining <= 0) {
-        break;
-      }
-      try {
-        {
-          const st = fs.statSync(item.absPath);
-          if (st.size > MAX_GREP_FILE_BYTES) {
-            continue;
-          }
-          const text = fs.readFileSync(item.absPath, "utf8");
-          if (text.includes("\u0000")) {
-            continue;
-          }
-          const hits = grepTextLines(item.relRoot, text, matcher, remaining);
-          for (const h of hits) {
-            allHits.push(h);
-          }
-        }
-      } catch (_skipErr) {
-        continue;
-      }
-    }
-  }
-  return allHits.length === 0 ? "No matches found." : allHits.join("\n");
-}) })), "multiEdit": ((path: string, edits: readonly MultiEditOperation[]) => Effect.try({ "catch": ((err: unknown) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
-  const resolved = resolveConfinedPath(rootDir, path);
-  const contents = fs.readFileSync(resolved, "utf8");
-  const updated = applyMultiEditOperations(contents, edits);
-  fs.writeFileSync(resolved, updated, "utf8");
-  return `Applied ${edits.length} edit(s) to ${path}`;
-}) })) });
-
-export const createNodeShellAdapter = (options: NodeShellAdapterOptions = {  }): ShellAdapter => {
-  const maxTimeoutS = Math.max(1, Math.floor((options.maxTimeoutS ?? 300)));
-  const defaultTimeoutS = Math.min(maxTimeoutS, Math.max(1, Math.floor((options.defaultTimeoutS ?? 120))));
-  const maxCaptureBytes = Math.max(4096, Math.floor((options.maxCaptureBytes ?? 1_048_576)));
-  const shellBin = options.shell ?? "/bin/bash";
-  const cwd = options.cwd ?? process.cwd();
-  return { defaultTimeoutS, "exec": (command, timeoutS) => Effect.tryPromise({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => runSpawnedShellCommand({ "clampedTimeoutS": Math.min(maxTimeoutS, Math.max(1, Math.floor(timeoutS))), command, cwd, "env": filterShellEnv(process.env, options.envPolicy), maxCaptureBytes, "osSandbox": options.osSandbox, shellBin })) }), maxTimeoutS, ...((options.preExec === undefined ? {  } : { "preExec": options.preExec })) };
-};
-
-const killShellProcessGroup = (child: ReturnType<typeof spawn>): void => {
-  try {
-    {
-      if (child.pid !== undefined) {
-        {
-          process.kill((0 - child.pid), "SIGKILL");
-          return;
-        }
-      }
-    }
-  } catch (_err) {
-    {
-
-    }
-  }
-  try {
-    {
-      child.kill("SIGKILL");
-    }
-  } catch (_err) {
-    {
-
-    }
-  }
-};
-
-const runSpawnedShellCommand = (params: {
-  readonly clampedTimeoutS: number;
-  readonly command: string;
-  readonly cwd: string;
-  readonly env: Record<string, string>;
-  readonly maxCaptureBytes: number;
-  readonly osSandbox?: OsSandboxMode | undefined;
-  readonly shellBin: string;
-}): Promise<ShellExecResult> =>
-  new Promise<ShellExecResult>(((resolvePromise, rejectPromise) => {
-  const startedAt = Date.now();
-  const spawnPlan = resolveOsSandboxSpawnArgs(params.osSandbox, process.platform, params.shellBin, params.command, params.cwd);
-  const child = spawn(spawnPlan.command, spawnPlan.args, { "cwd": params.cwd, "detached": true, "env": params.env, "stdio": ["ignore", "pipe", "pipe"] });
-  const chunks: Buffer[] = [] as Buffer[];
-  let totalBytes = 0;
-  let overflowed = false;
-  const collect = (chunk: Buffer) => {
-  const remaining = params.maxCaptureBytes - totalBytes;
-  if (remaining <= 0) {
-    {
-      overflowed = true;
-      return;
-    }
-  }
-  const slice = chunk.length <= remaining ? chunk : chunk.subarray(0, remaining);
-  chunks.push(slice);
-  totalBytes += slice.length;
-  if (chunk.length > remaining) {
-    {
-      overflowed = true;
-    }
-  }
-};
-  child.stdout.on("data", collect);
-  child.stderr.on("data", collect);
-  let killed = false;
-  const timer = setTimeout((() => {
-  killed = true;
-  return killShellProcessGroup(child);
-}), (params.clampedTimeoutS * 1000));
-  child.on("error", ((err) => {
-  clearTimeout(timer);
-  return rejectPromise(err);
-}));
-  return child.on("close", ((code) => {
-  clearTimeout(timer);
-  return resolvePromise(formatShellCloseResult({ chunks, "clampedTimeoutS": params.clampedTimeoutS, code, "durationMs": Math.max(0, (Date.now() - startedAt)), killed, "maxCaptureBytes": params.maxCaptureBytes, overflowed }));
-}));
-}));
-
-export const createMemoryWorkspace = (initialFiles: Readonly<Record<string, string>> = {  }): WorkspaceAdapter & { readonly files: Map<string, string> } =>
-  buildMemoryWorkspace(initialFiles);
 
 const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOptions): AgentHost => {
   const startedAtMs = options.nowMs();
@@ -1286,7 +728,7 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   const runTool = (tool: string, args: Readonly<Record<string, unknown>>): Effect.Effect<unknown, Error> => {
   switch (tool) {
     case "read-file":
-      return Effect.map(options.workspace.readFile(String((args.path ?? ""))), ((content) => capAndSpillOutput("read-file", content)));
+      return Effect.map(options.workspace.readFile(String((args.path ?? ""))), ((content) => capAndSpillOutput("read-file", sliceReadFileContent(content, ((typeof args.startLine) === "number" ? args.startLine : undefined), ((typeof args.endLine) === "number" ? args.endLine : undefined)))));
     case "read-directory":
       return Effect.map(options.workspace.readDirectory(String((args.path ?? "."))), ((entries) => capAndSpillOutput("read-directory", entries)));
     case "edit-file":
@@ -1305,7 +747,7 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
     case "glob-files":
       return options.workspace.globFiles === undefined ? Effect.fail(new Error("glob-files is not supported by the configured WorkspaceAdapter.")) : Effect.map(options.workspace.globFiles(String((args.pattern ?? "*")), ((args.path === undefined) || (args.path === null) ? "." : String(args.path)), ((typeof args.maxResults) === "number" ? args.maxResults : 100)), ((matched) => capAndSpillOutput("glob-files", matched)));
     case "grep-files":
-      return options.workspace.grepFiles === undefined ? Effect.fail(new Error("grep-files is not supported by the configured WorkspaceAdapter.")) : Effect.map(options.workspace.grepFiles(String((args.pattern ?? "")), ((args.path === undefined) || (args.path === null) ? "." : String(args.path)), ((typeof args.maxMatches) === "number" ? args.maxMatches : 50)), ((hits) => capAndSpillOutput("grep-files", hits)));
+      return options.workspace.grepFiles === undefined ? Effect.fail(new Error("grep-files is not supported by the configured WorkspaceAdapter.")) : Effect.map(options.workspace.grepFiles(String((args.pattern ?? "")), ((args.path === undefined) || (args.path === null) ? "." : String(args.path)), ((typeof args.maxMatches) === "number" ? args.maxMatches : 50), ((typeof args.contextLines) === "number" ? args.contextLines : undefined), ((typeof args.maxBytes) === "number" ? args.maxBytes : undefined)), ((hits) => capAndSpillOutput("grep-files", formatGrepFilesOutput(hits, ((typeof args.maxBytes) === "number" ? args.maxBytes : undefined)))));
     case "lion-check":
       return Effect.succeed(capAndSpillOutput("lion-check", checkLion(args.programJson, (args.applyFixes === true))));
     case "lion-eval":
@@ -1521,50 +963,73 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   const reconcileWithParallelReads = (maxSteps: number) => Effect.gen(function* () {
   const cap = Math.max(1, maxSteps);
   const executed = [] as ActOutcome[];
+  const loopStartedMs = options.nowMs();
+  let modelMs: number = 0;
+  let toolMs: number = 0;
+  let parallelReadWaves: number = 0;
+  let parallelReadCalls: number = 0;
+  let totalTurns: number = 0;
+  const buildLatency = () => {
+  const wallMs = Math.max(0, (options.nowMs() - loopStartedMs));
+  const reconcileMs = Math.max(0, ((wallMs - modelMs) - toolMs));
+  return { modelMs, parallelReadCalls, parallelReadWaves, reconcileMs, toolMs, totalTurns } as AgentPhaseLatency;
+};
   for (let step = 0; step < cap; step += 1) {
     {
       const proposals = yield* listProposedActs(journal, protocol);
       if (proposals.length === 0) {
-        return { executed, "revision": journal.revision, "status": ("idle" as "idle"), "steps": step };
+        return { executed, "latency": buildLatency(), "revision": journal.revision, "status": ("idle" as "idle"), "steps": step };
       }
-      const allRead = proposals.every(((p) => (p.kind === "tool") && isReadOnlyParallelTool(String(((((p.payload ?? {  }) as { readonly tool?: string })).tool ?? "")))));
-      const anyMut = proposals.some(((p) => (p.kind !== "tool") || !(isReadOnlyParallelTool(String(((((p.payload ?? {  }) as { readonly tool?: string })).tool ?? ""))))));
-      let stepHandlers: ActHandlers = handlers;
+      const allRead = proposals.every(((p) => (p.kind === "tool") && isReadOnlyParallelAct(String(((((p.payload ?? {  }) as { readonly args?: { readonly command?: unknown }; readonly tool?: string })).tool ?? "")), String((((((p.payload ?? {  }) as { readonly args?: { readonly command?: unknown }; readonly tool?: string })).args)?.command ?? "")))));
+      const anyMut = proposals.some(((p) => !(((p.kind === "tool") && isReadOnlyParallelAct(String(((((p.payload ?? {  }) as { readonly args?: { readonly command?: unknown }; readonly tool?: string })).tool ?? "")), String((((((p.payload ?? {  }) as { readonly args?: { readonly command?: unknown }; readonly tool?: string })).args)?.command ?? "")))))));
+      const wrapTimed = (fn: ActHandler | undefined, onDone: (ms: number) => void) => ((payload, act) => Effect.gen(function* () {
+  const t0 = options.nowMs();
+  const ex = yield* Effect.exit((fn === undefined ? Effect.fail(new Error("Missing act handler.")) : fn(payload, act)));
+  onDone(Math.max(0, (options.nowMs() - t0)));
+  return yield* ex;
+})) as ActHandler;
+      const timedInfer = wrapTimed(handlers["infer"], ((ms) => {
+  totalTurns += 1;
+  modelMs += ms;
+}));
+      const timedTool = wrapTimed(handlers["tool"], ((ms) => {
+  toolMs += ms;
+}));
+      let stepHandlers: ActHandlers = { ...(handlers), "infer": timedInfer, "tool": timedTool };
       if (canPrefetchReadOnlyBatch(proposals.length, allRead, anyMut)) {
         {
           const concurrency = clampToolBatchConcurrency(proposals.length, 8);
           const prefetched = new Map<string, Exit.Exit<unknown, Error>>();
-          const exits = yield* Effect.forEach(proposals, ((p) => {
-  const rec = (p.payload ?? {  }) as { readonly args?: Record<string, unknown>; readonly tool?: string };
-  return Effect.map(Effect.exit(executeGuardedTool((rec.tool ?? ""), (rec.args ?? {  }))), ((ex) => ({ ex, "id": p.id })));
-}), { concurrency });
-          for (const pair of exits) {
-            prefetched.set(pair.id, pair.ex);
+          const waveT0 = options.nowMs();
+          const entries = yield* Effect.forEach(proposals, ((p) => Effect.gen(function* () {
+  const ex = yield* Effect.exit(executeGuardedTool(String(((((p.payload ?? {  }) as { readonly args?: Record<string, unknown>; readonly tool?: string })).tool ?? "")), ((((p.payload ?? {  }) as { readonly args?: Record<string, unknown>; readonly tool?: string })).args ?? {  })));
+  return { ex, "id": p.id };
+})), { concurrency });
+          toolMs += Math.max(0, (options.nowMs() - waveT0));
+          parallelReadWaves += 1;
+          parallelReadCalls += proposals.length;
+          for (const entry of entries) {
+            prefetched.set(entry.id, entry.ex);
           }
-          stepHandlers = { ...(handlers), "tool": (payload: unknown, ctx: { readonly id: string }) => {
-  const cached = prefetched.get(ctx.id);
+          stepHandlers = { ...(handlers), "infer": timedInfer, "tool": (payload, act) => {
+  const cached = prefetched.get(act.id);
   if (cached !== undefined) {
-    {
-      prefetched.delete(ctx.id);
-      return Exit.isSuccess(cached) ? Effect.succeed(cached.value) : Effect.failCause(cached.cause);
-    }
+    return cached;
   }
-  const rec = payload as { readonly args?: Record<string, unknown>; readonly tool?: string };
-  return executeGuardedTool((rec.tool ?? ""), (rec.args ?? {  }));
+  return timedTool(payload, act);
 } };
         }
       }
       const res = yield* reconcileOnce(journal, stepHandlers, protocol);
-      if (res.idle) {
-        return { executed, "revision": journal.revision, "status": ("idle" as "idle"), "steps": step };
-      }
       for (const item of res.executed) {
         executed.push(item);
       }
+      if (res.executed.length === 0) {
+        return { executed, "latency": buildLatency(), "revision": res.revision, "status": ("idle" as "idle"), "steps": (step + 1) };
+      }
     }
   }
-  const remaining = yield* listProposedActs(journal, protocol);
-  return { executed, "revision": journal.revision, "status": (remaining.length === 0 ? ("idle" as "idle") : ("bounded" as "bounded")), "steps": cap };
+  return { executed, "latency": buildLatency(), "revision": journal.revision, "status": ("bounded" as "bounded"), "steps": cap };
 });
   const osc7501 = createOsc7501Reporter({ "app": "lion-agent", "disabled": (options.osc7501 === false) });
   const osc7577 = createOsc7577Reporter({ "env": (process.env.OSC7577_TOKEN ? process.env : {  }) });
@@ -1614,7 +1079,7 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
       osc7501.reportAgentPhase(status.phase);
     }
   }
-  return { assistantMessages, "executedActs": runResult.executed, "phase": status.phase, "revision": runResult.revision, "status": runResult.status, "steps": runResult.steps, "unsafeTools": status.unsafeTools };
+  return { assistantMessages, "executedActs": runResult.executed, "phase": status.phase, "revision": runResult.revision, "status": runResult.status, "steps": runResult.steps, "unsafeTools": status.unsafeTools, "latency": runResult.latency };
 };
   const previewNextActs = (candidateProgram: unknown): Promise<ActPreview> => Effect.runPromise(previewActs(journal, candidateProgram));
   const exportAtif = (): AtifTrajectoryExport => exportAtifTrajectory(journal);

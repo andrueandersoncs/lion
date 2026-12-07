@@ -45,2472 +45,6 @@
       "body": [
         "begin",
         [
-          "if",
-          [
-            "=",
-            "rootDir",
-            [
-              "undefined"
-            ]
-          ],
-          [
-            "block",
-            [
-              "return",
-              "targetPath"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "absRoot",
-          [
-            "resolve",
-            "rootDir"
-          ]
-        ],
-        [
-          "define",
-          "absTarget",
-          [
-            "resolve",
-            "absRoot",
-            "targetPath"
-          ]
-        ],
-        [
-          "define",
-          "rel",
-          [
-            "relative",
-            "absRoot",
-            "absTarget"
-          ]
-        ],
-        [
-          "if",
-          [
-            "or",
-            [
-              "or",
-              [
-                "=",
-                "rel",
-                [
-                  "quote",
-                  ".."
-                ]
-              ],
-              [
-                ".call",
-                "rel",
-                "startsWith",
-                [
-                  "quote",
-                  "../"
-                ]
-              ]
-            ],
-            [
-              "isAbsolute",
-              "rel"
-            ]
-          ],
-          [
-            "block",
-            [
-              "throw",
-              [
-                "new",
-                "Error",
-                [
-                  "template",
-                  [
-                    "quote",
-                    "Workspace path \""
-                  ],
-                  "targetPath",
-                  [
-                    "quote",
-                    "\" escapes isolated root \""
-                  ],
-                  "absRoot",
-                  [
-                    "quote",
-                    "\"."
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          "absTarget"
-        ]
-      ],
-      "export": false,
-      "name": "resolveConfinedPath",
-      "params": [
-        [
-          "rootDir",
-          "string | undefined"
-        ],
-        [
-          "targetPath",
-          "string"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true
-    },
-    {
-      "name": "walkConfinedFiles",
-      "export": false,
-      "params": [
-        [
-          "baseAbs",
-          "string"
-        ],
-        [
-          "rootAbs",
-          "string"
-        ],
-        [
-          "maxFiles",
-          "number"
-        ]
-      ],
-      "returns": "readonly { readonly absPath: string; readonly relBase: string; readonly relRoot: string }[]",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "out",
-          [
-            "as",
-            [
-              "array/make"
-            ],
-            "{ readonly absPath: string; readonly relBase: string; readonly relRoot: string }[]"
-          ]
-        ],
-        [
-          "if",
-          [
-            "not",
-            [
-              ".call",
-              "fs",
-              "existsSync",
-              "baseAbs"
-            ]
-          ],
-          [
-            "return",
-            "out"
-          ]
-        ],
-        [
-          "define",
-          "baseStat",
-          [
-            ".call",
-            "fs",
-            "lstatSync",
-            "baseAbs"
-          ]
-        ],
-        [
-          "if",
-          [
-            ".call",
-            "baseStat",
-            "isFile"
-          ],
-          [
-            "return",
-            [
-              "array/make",
-              {
-                "absPath": "baseAbs",
-                "relBase": [
-                  ".call",
-                  [
-                    "relative",
-                    [
-                      "dirname",
-                      "baseAbs"
-                    ],
-                    "baseAbs"
-                  ],
-                  "replace",
-                  [
-                    "regex",
-                    "\\\\",
-                    "g"
-                  ],
-                  [
-                    "quote",
-                    "/"
-                  ]
-                ],
-                "relRoot": [
-                  ".call",
-                  [
-                    "relative",
-                    "rootAbs",
-                    "baseAbs"
-                  ],
-                  "replace",
-                  [
-                    "regex",
-                    "\\\\",
-                    "g"
-                  ],
-                  [
-                    "quote",
-                    "/"
-                  ]
-                ]
-              }
-            ]
-          ]
-        ],
-        [
-          "define",
-          "stack",
-          [
-            "array/make",
-            "baseAbs"
-          ]
-        ],
-        [
-          "while",
-          [
-            "and",
-            [
-              "number/greaterThan",
-              [
-                ".",
-                "stack",
-                "length"
-              ],
-              0
-            ],
-            [
-              "number/lessThan",
-              [
-                ".",
-                "out",
-                "length"
-              ],
-              "maxFiles"
-            ]
-          ],
-          [
-            "begin",
-            [
-              "define",
-              "dir",
-              [
-                ".call",
-                "stack",
-                "pop"
-              ]
-            ],
-            [
-              "if",
-              [
-                "=",
-                "dir",
-                [
-                  "undefined"
-                ]
-              ],
-              [
-                "break"
-              ]
-            ],
-            [
-              "let",
-              "entries",
-              [
-                "as",
-                [
-                  "array/make"
-                ],
-                "fs.Dirent[]"
-              ]
-            ],
-            [
-              "try",
-              [
-                "set!",
-                "entries",
-                [
-                  ".call",
-                  "fs",
-                  "readdirSync",
-                  "dir",
-                  {
-                    "withFileTypes": true
-                  }
-                ]
-              ],
-              "_readErr",
-              [
-                "continue"
-              ]
-            ],
-            [
-              "stmt",
-              [
-                ".call",
-                "entries",
-                "sort",
-                [
-                  "lambda",
-                  [
-                    "a",
-                    "b"
-                  ],
-                  [
-                    ".call",
-                    [
-                      ".",
-                      "a",
-                      "name"
-                    ],
-                    "localeCompare",
-                    [
-                      ".",
-                      "b",
-                      "name"
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "subdirs",
-              [
-                "as",
-                [
-                  "array/make"
-                ],
-                "string[]"
-              ]
-            ],
-            [
-              "for-of",
-              "entry",
-              "entries",
-              [
-                "block",
-                [
-                  "if",
-                  [
-                    "number/greaterThanOrEqualTo",
-                    [
-                      ".",
-                      "out",
-                      "length"
-                    ],
-                    "maxFiles"
-                  ],
-                  [
-                    "break"
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    ".call",
-                    "entry",
-                    "isSymbolicLink"
-                  ],
-                  [
-                    "continue"
-                  ]
-                ],
-                [
-                  "define",
-                  "full",
-                  [
-                    "join",
-                    "dir",
-                    [
-                      ".",
-                      "entry",
-                      "name"
-                    ]
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    ".call",
-                    "entry",
-                    "isDirectory"
-                  ],
-                  [
-                    "if",
-                    [
-                      "not",
-                      [
-                        ".call",
-                        "IGNORED_SEARCH_DIRS",
-                        "has",
-                        [
-                          ".",
-                          "entry",
-                          "name"
-                        ]
-                      ]
-                    ],
-                    [
-                      ".call",
-                      "subdirs",
-                      "push",
-                      "full"
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      ".call",
-                      "entry",
-                      "isFile"
-                    ],
-                    [
-                      ".call",
-                      "out",
-                      "push",
-                      {
-                        "absPath": "full",
-                        "relBase": [
-                          ".call",
-                          [
-                            "relative",
-                            "baseAbs",
-                            "full"
-                          ],
-                          "replace",
-                          [
-                            "regex",
-                            "\\\\",
-                            "g"
-                          ],
-                          [
-                            "quote",
-                            "/"
-                          ]
-                        ],
-                        "relRoot": [
-                          ".call",
-                          [
-                            "relative",
-                            "rootAbs",
-                            "full"
-                          ],
-                          "replace",
-                          [
-                            "regex",
-                            "\\\\",
-                            "g"
-                          ],
-                          [
-                            "quote",
-                            "/"
-                          ]
-                        ]
-                      }
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "for-range",
-              "si",
-              0,
-              [
-                ".",
-                "subdirs",
-                "length"
-              ],
-              [
-                ".call",
-                "stack",
-                "push",
-                [
-                  "??",
-                  [
-                    "index",
-                    "subdirs",
-                    [
-                      "number/subtract",
-                      [
-                        "number/subtract",
-                        [
-                          ".",
-                          "subdirs",
-                          "length"
-                        ],
-                        1
-                      ],
-                      "si"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    ""
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          "out"
-        ]
-      ]
-    },
-    {
-      "body": {
-        "editFile": [
-          "lambda",
-          [
-            "path",
-            "oldString",
-            "newString"
-          ],
-          [
-            ".call",
-            "Effect",
-            "try",
-            {
-              "catch": [
-                "lambda",
-                [
-                  "err"
-                ],
-                [
-                  "cond",
-                  [
-                    [
-                      "instanceof",
-                      "err",
-                      "Error"
-                    ],
-                    "err"
-                  ],
-                  [
-                    "else",
-                    [
-                      "new",
-                      "Error",
-                      [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        "err"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              "try": [
-                "lambda",
-                [],
-                [
-                  "begin",
-                  [
-                    "define",
-                    "resolved",
-                    [
-                      "resolveConfinedPath",
-                      "rootDir",
-                      "path"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "contents",
-                    [
-                      ".call",
-                      "fs",
-                      "readFileSync",
-                      "resolved",
-                      [
-                        "quote",
-                        "utf8"
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "parts",
-                    [
-                      ".call",
-                      "contents",
-                      "split",
-                      "oldString"
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "not",
-                      [
-                        "=",
-                        [
-                          "number/subtract",
-                          [
-                            ".",
-                            "parts",
-                            "length"
-                          ],
-                          1
-                        ],
-                        1
-                      ]
-                    ],
-                    [
-                      "block",
-                      [
-                        "throw",
-                        [
-                          "new",
-                          "Error",
-                          [
-                            "template",
-                            [
-                              "quote",
-                              "Expected exactly one match for old-string in "
-                            ],
-                            "path",
-                            [
-                              "quote",
-                              ", found "
-                            ],
-                            [
-                              "number/subtract",
-                              [
-                                ".",
-                                "parts",
-                                "length"
-                              ],
-                              1
-                            ],
-                            [
-                              "quote",
-                              "."
-                            ]
-                          ]
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "updated",
-                    [
-                      "template",
-                      [
-                        "??",
-                        [
-                          "index",
-                          "parts",
-                          0
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ],
-                      "newString",
-                      [
-                        "??",
-                        [
-                          "index",
-                          "parts",
-                          1
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    ".call",
-                    "fs",
-                    "writeFileSync",
-                    "resolved",
-                    "updated"
-                  ],
-                  [
-                    "return",
-                    "updated"
-                  ]
-                ]
-              ]
-            }
-          ]
-        ],
-        "readDirectory": [
-          "lambda",
-          [
-            "path"
-          ],
-          [
-            ".call",
-            "Effect",
-            "try",
-            {
-              "catch": [
-                "lambda",
-                [
-                  "err"
-                ],
-                [
-                  "cond",
-                  [
-                    [
-                      "instanceof",
-                      "err",
-                      "Error"
-                    ],
-                    "err"
-                  ],
-                  [
-                    "else",
-                    [
-                      "new",
-                      "Error",
-                      [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        "err"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              "try": [
-                "lambda",
-                [],
-                [
-                  ".call",
-                  "fs",
-                  "readdirSync",
-                  [
-                    "resolveConfinedPath",
-                    "rootDir",
-                    "path"
-                  ]
-                ]
-              ]
-            }
-          ]
-        ],
-        "readFile": [
-          "lambda",
-          [
-            "path"
-          ],
-          [
-            ".call",
-            "Effect",
-            "try",
-            {
-              "catch": [
-                "lambda",
-                [
-                  "err"
-                ],
-                [
-                  "cond",
-                  [
-                    [
-                      "instanceof",
-                      "err",
-                      "Error"
-                    ],
-                    "err"
-                  ],
-                  [
-                    "else",
-                    [
-                      "new",
-                      "Error",
-                      [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        "err"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              "try": [
-                "lambda",
-                [],
-                [
-                  ".call",
-                  "fs",
-                  "readFileSync",
-                  [
-                    "resolveConfinedPath",
-                    "rootDir",
-                    "path"
-                  ],
-                  [
-                    "quote",
-                    "utf8"
-                  ]
-                ]
-              ]
-            }
-          ]
-        ],
-        "writeFile": [
-          "lambda",
-          [
-            "path",
-            "content"
-          ],
-          [
-            ".call",
-            "Effect",
-            "try",
-            {
-              "catch": [
-                "lambda",
-                [
-                  "err"
-                ],
-                [
-                  "cond",
-                  [
-                    [
-                      "instanceof",
-                      "err",
-                      "Error"
-                    ],
-                    "err"
-                  ],
-                  [
-                    "else",
-                    [
-                      "new",
-                      "Error",
-                      [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        "err"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              "try": [
-                "lambda",
-                [],
-                [
-                  "begin",
-                  [
-                    "define",
-                    "resolved",
-                    [
-                      "resolveConfinedPath",
-                      "rootDir",
-                      "path"
-                    ]
-                  ],
-                  [
-                    ".call",
-                    "fs",
-                    "mkdirSync",
-                    [
-                      "dirname",
-                      "resolved"
-                    ],
-                    {
-                      "recursive": true
-                    }
-                  ],
-                  [
-                    ".call",
-                    "fs",
-                    "writeFileSync",
-                    "resolved",
-                    "content",
-                    [
-                      "quote",
-                      "utf8"
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "Wrote "
-                      ],
-                      [
-                        ".",
-                        "content",
-                        "length"
-                      ],
-                      [
-                        "quote",
-                        " bytes to "
-                      ],
-                      "path"
-                    ]
-                  ]
-                ]
-              ]
-            }
-          ]
-        ],
-        "globFiles": [
-          "lambda",
-          [
-            [
-              "pattern",
-              "string"
-            ],
-            [
-              "path",
-              "string",
-              [
-                "quote",
-                "."
-              ]
-            ],
-            [
-              "maxResults",
-              "number",
-              100
-            ]
-          ],
-          [
-            ".call",
-            "Effect",
-            "try",
-            {
-              "catch": [
-                "lambda",
-                [
-                  "err"
-                ],
-                [
-                  "cond",
-                  [
-                    [
-                      "instanceof",
-                      "err",
-                      "Error"
-                    ],
-                    "err"
-                  ],
-                  [
-                    "else",
-                    [
-                      "new",
-                      "Error",
-                      [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        "err"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              "try": [
-                "lambda",
-                [],
-                [
-                  "begin",
-                  [
-                    "define",
-                    "rootAbs",
-                    [
-                      "resolve",
-                      [
-                        "??",
-                        "rootDir",
-                        [
-                          "quote",
-                          "."
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "baseAbs",
-                    [
-                      "resolveConfinedPath",
-                      "rootDir",
-                      "path"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "re",
-                    [
-                      "globPatternToRegExp",
-                      "pattern"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "limit",
-                    [
-                      ".call",
-                      [
-                        "global",
-                        "Math"
-                      ],
-                      "max",
-                      1,
-                      [
-                        ".call",
-                        [
-                          "global",
-                          "Math"
-                        ],
-                        "min",
-                        500,
-                        [
-                          ".call",
-                          [
-                            "global",
-                            "Math"
-                          ],
-                          "floor",
-                          "maxResults"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "walked",
-                    [
-                      "walkConfinedFiles",
-                      "baseAbs",
-                      "rootAbs",
-                      5000
-                    ]
-                  ],
-                  [
-                    "define",
-                    "matched",
-                    [
-                      "as",
-                      [
-                        "array/make"
-                      ],
-                      "string[]"
-                    ]
-                  ],
-                  [
-                    "for-of",
-                    "item",
-                    "walked",
-                    [
-                      "block",
-                      [
-                        "if",
-                        [
-                          "number/greaterThanOrEqualTo",
-                          [
-                            ".",
-                            "matched",
-                            "length"
-                          ],
-                          "limit"
-                        ],
-                        [
-                          "break"
-                        ]
-                      ],
-                      [
-                        "if",
-                        [
-                          ".call",
-                          "re",
-                          "test",
-                          [
-                            ".",
-                            "item",
-                            "relBase"
-                          ]
-                        ],
-                        [
-                          ".call",
-                          "matched",
-                          "push",
-                          [
-                            ".",
-                            "item",
-                            "relRoot"
-                          ]
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "return",
-                    "matched"
-                  ]
-                ]
-              ]
-            }
-          ]
-        ],
-        "grepFiles": [
-          "lambda",
-          [
-            [
-              "pattern",
-              "string"
-            ],
-            [
-              "path",
-              "string",
-              [
-                "quote",
-                "."
-              ]
-            ],
-            [
-              "maxMatches",
-              "number",
-              50
-            ]
-          ],
-          [
-            ".call",
-            "Effect",
-            "try",
-            {
-              "catch": [
-                "lambda",
-                [
-                  "err"
-                ],
-                [
-                  "cond",
-                  [
-                    [
-                      "instanceof",
-                      "err",
-                      "Error"
-                    ],
-                    "err"
-                  ],
-                  [
-                    "else",
-                    [
-                      "new",
-                      "Error",
-                      [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        "err"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              "try": [
-                "lambda",
-                [],
-                [
-                  "begin",
-                  [
-                    "define",
-                    "rootAbs",
-                    [
-                      "resolve",
-                      [
-                        "??",
-                        "rootDir",
-                        [
-                          "quote",
-                          "."
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "baseAbs",
-                    [
-                      "resolveConfinedPath",
-                      "rootDir",
-                      "path"
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "=",
-                      [
-                        ".",
-                        [
-                          ".call",
-                          "pattern",
-                          "trim"
-                        ],
-                        "length"
-                      ],
-                      0
-                    ],
-                    [
-                      "return",
-                      [
-                        "quote",
-                        "No matches found."
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "matcher",
-                    [
-                      "compileSearchRegExp",
-                      "pattern"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "limit",
-                    [
-                      ".call",
-                      [
-                        "global",
-                        "Math"
-                      ],
-                      "max",
-                      1,
-                      [
-                        ".call",
-                        [
-                          "global",
-                          "Math"
-                        ],
-                        "min",
-                        250,
-                        [
-                          ".call",
-                          [
-                            "global",
-                            "Math"
-                          ],
-                          "floor",
-                          "maxMatches"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "walked",
-                    [
-                      "walkConfinedFiles",
-                      "baseAbs",
-                      "rootAbs",
-                      5000
-                    ]
-                  ],
-                  [
-                    "define",
-                    "allHits",
-                    [
-                      "as",
-                      [
-                        "array/make"
-                      ],
-                      "string[]"
-                    ]
-                  ],
-                  [
-                    "for-of",
-                    "item",
-                    "walked",
-                    [
-                      "block",
-                      [
-                        "define",
-                        "remaining",
-                        [
-                          "number/subtract",
-                          "limit",
-                          [
-                            ".",
-                            "allHits",
-                            "length"
-                          ]
-                        ]
-                      ],
-                      [
-                        "if",
-                        [
-                          "number/lessThanOrEqualTo",
-                          "remaining",
-                          0
-                        ],
-                        [
-                          "break"
-                        ]
-                      ],
-                      [
-                        "try",
-                        [
-                          "block",
-                          [
-                            "define",
-                            "st",
-                            [
-                              ".call",
-                              "fs",
-                              "statSync",
-                              [
-                                ".",
-                                "item",
-                                "absPath"
-                              ]
-                            ]
-                          ],
-                          [
-                            "if",
-                            [
-                              "number/greaterThan",
-                              [
-                                ".",
-                                "st",
-                                "size"
-                              ],
-                              "MAX_GREP_FILE_BYTES"
-                            ],
-                            [
-                              "continue"
-                            ]
-                          ],
-                          [
-                            "define",
-                            "text",
-                            [
-                              ".call",
-                              "fs",
-                              "readFileSync",
-                              [
-                                ".",
-                                "item",
-                                "absPath"
-                              ],
-                              [
-                                "quote",
-                                "utf8"
-                              ]
-                            ]
-                          ],
-                          [
-                            "if",
-                            [
-                              ".call",
-                              "text",
-                              "includes",
-                              [
-                                "quote",
-                                "\u0000"
-                              ]
-                            ],
-                            [
-                              "continue"
-                            ]
-                          ],
-                          [
-                            "define",
-                            "hits",
-                            [
-                              "grepTextLines",
-                              [
-                                ".",
-                                "item",
-                                "relRoot"
-                              ],
-                              "text",
-                              "matcher",
-                              "remaining"
-                            ]
-                          ],
-                          [
-                            "for-of",
-                            "h",
-                            "hits",
-                            [
-                              ".call",
-                              "allHits",
-                              "push",
-                              "h"
-                            ]
-                          ]
-                        ],
-                        "_skipErr",
-                        [
-                          "continue"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "cond",
-                      [
-                        [
-                          "=",
-                          [
-                            ".",
-                            "allHits",
-                            "length"
-                          ],
-                          0
-                        ],
-                        [
-                          "quote",
-                          "No matches found."
-                        ]
-                      ],
-                      [
-                        "else",
-                        [
-                          ".call",
-                          "allHits",
-                          "join",
-                          [
-                            "quote",
-                            "\n"
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            }
-          ]
-        ],
-        "multiEdit": [
-          "lambda",
-          [
-            [
-              "path",
-              "string"
-            ],
-            [
-              "edits",
-              "readonly MultiEditOperation[]"
-            ]
-          ],
-          [
-            ".call",
-            "Effect",
-            "try",
-            {
-              "catch": [
-                "lambda",
-                [
-                  [
-                    "err",
-                    "unknown"
-                  ]
-                ],
-                [
-                  "cond",
-                  [
-                    [
-                      "instanceof",
-                      "err",
-                      "Error"
-                    ],
-                    "err"
-                  ],
-                  [
-                    "else",
-                    [
-                      "new",
-                      "Error",
-                      [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        "err"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              "try": [
-                "lambda",
-                [],
-                [
-                  "begin",
-                  [
-                    "define",
-                    "resolved",
-                    [
-                      "resolveConfinedPath",
-                      "rootDir",
-                      "path"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "contents",
-                    [
-                      ".call",
-                      "fs",
-                      "readFileSync",
-                      "resolved",
-                      [
-                        "quote",
-                        "utf8"
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "updated",
-                    [
-                      "applyMultiEditOperations",
-                      "contents",
-                      "edits"
-                    ]
-                  ],
-                  [
-                    ".call",
-                    "fs",
-                    "writeFileSync",
-                    "resolved",
-                    "updated",
-                    [
-                      "quote",
-                      "utf8"
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "Applied "
-                      ],
-                      [
-                        ".",
-                        "edits",
-                        "length"
-                      ],
-                      [
-                        "quote",
-                        " edit(s) to "
-                      ],
-                      "path"
-                    ]
-                  ]
-                ]
-              ]
-            }
-          ]
-        ]
-      },
-      "export": true,
-      "name": "createNodeWorkspace",
-      "params": [
-        [
-          "rootDir?",
-          "string"
-        ]
-      ],
-      "returns": "WorkspaceAdapter",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "begin",
-        [
-          "define",
-          "maxTimeoutS",
-          [
-            ".call",
-            [
-              "global",
-              "Math"
-            ],
-            "max",
-            1,
-            [
-              ".call",
-              [
-                "global",
-                "Math"
-              ],
-              "floor",
-              [
-                "??",
-                [
-                  ".",
-                  "options",
-                  "maxTimeoutS"
-                ],
-                300
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "defaultTimeoutS",
-          [
-            ".call",
-            [
-              "global",
-              "Math"
-            ],
-            "min",
-            "maxTimeoutS",
-            [
-              ".call",
-              [
-                "global",
-                "Math"
-              ],
-              "max",
-              1,
-              [
-                ".call",
-                [
-                  "global",
-                  "Math"
-                ],
-                "floor",
-                [
-                  "??",
-                  [
-                    ".",
-                    "options",
-                    "defaultTimeoutS"
-                  ],
-                  120
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "maxCaptureBytes",
-          [
-            ".call",
-            [
-              "global",
-              "Math"
-            ],
-            "max",
-            4096,
-            [
-              ".call",
-              [
-                "global",
-                "Math"
-              ],
-              "floor",
-              [
-                "??",
-                [
-                  ".",
-                  "options",
-                  "maxCaptureBytes"
-                ],
-                1048576
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "shellBin",
-          [
-            "??",
-            [
-              ".",
-              "options",
-              "shell"
-            ],
-            [
-              "quote",
-              "/bin/bash"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "cwd",
-          [
-            "??",
-            [
-              ".",
-              "options",
-              "cwd"
-            ],
-            [
-              ".call",
-              [
-                "global",
-                "process"
-              ],
-              "cwd"
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "object/spread",
-            [
-              "prop",
-              "defaultTimeoutS",
-              "defaultTimeoutS"
-            ],
-            [
-              "prop",
-              "exec",
-              [
-                "lambda",
-                [
-                  "command",
-                  "timeoutS"
-                ],
-                [
-                  ".call",
-                  "Effect",
-                  "tryPromise",
-                  {
-                    "catch": [
-                      "lambda",
-                      [
-                        "err"
-                      ],
-                      [
-                        "cond",
-                        [
-                          [
-                            "instanceof",
-                            "err",
-                            "Error"
-                          ],
-                          "err"
-                        ],
-                        [
-                          "else",
-                          [
-                            "new",
-                            "Error",
-                            [
-                              "ts/call",
-                              [
-                                "global",
-                                "String"
-                              ],
-                              "err"
-                            ]
-                          ]
-                        ]
-                      ]
-                    ],
-                    "try": [
-                      "lambda",
-                      [],
-                      [
-                        "runSpawnedShellCommand",
-                        {
-                          "clampedTimeoutS": [
-                            ".call",
-                            [
-                              "global",
-                              "Math"
-                            ],
-                            "min",
-                            "maxTimeoutS",
-                            [
-                              ".call",
-                              [
-                                "global",
-                                "Math"
-                              ],
-                              "max",
-                              1,
-                              [
-                                ".call",
-                                [
-                                  "global",
-                                  "Math"
-                                ],
-                                "floor",
-                                "timeoutS"
-                              ]
-                            ]
-                          ],
-                          "command": "command",
-                          "cwd": "cwd",
-                          "env": [
-                            "filterShellEnv",
-                            [
-                              ".",
-                              [
-                                "global",
-                                "process"
-                              ],
-                              "env"
-                            ],
-                            [
-                              ".",
-                              "options",
-                              "envPolicy"
-                            ]
-                          ],
-                          "maxCaptureBytes": "maxCaptureBytes",
-                          "osSandbox": [
-                            ".",
-                            "options",
-                            "osSandbox"
-                          ],
-                          "shellBin": "shellBin"
-                        }
-                      ]
-                    ]
-                  }
-                ]
-              ]
-            ],
-            [
-              "prop",
-              "maxTimeoutS",
-              "maxTimeoutS"
-            ],
-            [
-              "...",
-              [
-                "cond",
-                [
-                  [
-                    "=",
-                    [
-                      ".",
-                      "options",
-                      "preExec"
-                    ],
-                    [
-                      "undefined"
-                    ]
-                  ],
-                  {}
-                ],
-                [
-                  "else",
-                  {
-                    "preExec": [
-                      ".",
-                      "options",
-                      "preExec"
-                    ]
-                  }
-                ]
-              ]
-            ]
-          ]
-        ]
-      ],
-      "export": true,
-      "name": "createNodeShellAdapter",
-      "params": [
-        [
-          "options",
-          "NodeShellAdapterOptions",
-          {}
-        ]
-      ],
-      "returns": "ShellAdapter",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "begin",
-        [
-          "try",
-          [
-            "block",
-            [
-              "if",
-              [
-                "not",
-                [
-                  "=",
-                  [
-                    ".",
-                    "child",
-                    "pid"
-                  ],
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
-              [
-                "block",
-                [
-                  ".call",
-                  [
-                    "global",
-                    "process"
-                  ],
-                  "kill",
-                  [
-                    "number/subtract",
-                    0,
-                    [
-                      ".",
-                      "child",
-                      "pid"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "SIGKILL"
-                  ]
-                ],
-                [
-                  "return"
-                ]
-              ]
-            ]
-          ],
-          "_err",
-          [
-            "block"
-          ]
-        ],
-        [
-          "try",
-          [
-            "block",
-            [
-              ".call",
-              "child",
-              "kill",
-              [
-                "quote",
-                "SIGKILL"
-              ]
-            ]
-          ],
-          "_err",
-          [
-            "block"
-          ]
-        ]
-      ],
-      "export": false,
-      "name": "killShellProcessGroup",
-      "params": [
-        [
-          "child",
-          "ReturnType<typeof spawn>"
-        ]
-      ],
-      "returns": "void",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "new",
-        "Promise<ShellExecResult>",
-        [
-          "lambda",
-          [
-            "resolvePromise",
-            "rejectPromise"
-          ],
-          [
-            "begin",
-            [
-              "define",
-              "startedAt",
-              [
-                ".call",
-                [
-                  "global",
-                  "Date"
-                ],
-                "now"
-              ]
-            ],
-            [
-              "define",
-              "spawnPlan",
-              [
-                "resolveOsSandboxSpawnArgs",
-                [
-                  ".",
-                  "params",
-                  "osSandbox"
-                ],
-                [
-                  ".",
-                  [
-                    "global",
-                    "process"
-                  ],
-                  "platform"
-                ],
-                [
-                  ".",
-                  "params",
-                  "shellBin"
-                ],
-                [
-                  ".",
-                  "params",
-                  "command"
-                ],
-                [
-                  ".",
-                  "params",
-                  "cwd"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "child",
-              [
-                "spawn",
-                [
-                  ".",
-                  "spawnPlan",
-                  "command"
-                ],
-                [
-                  ".",
-                  "spawnPlan",
-                  "args"
-                ],
-                {
-                  "cwd": [
-                    ".",
-                    "params",
-                    "cwd"
-                  ],
-                  "detached": true,
-                  "env": [
-                    ".",
-                    "params",
-                    "env"
-                  ],
-                  "stdio": [
-                    "array/make",
-                    [
-                      "quote",
-                      "ignore"
-                    ],
-                    [
-                      "quote",
-                      "pipe"
-                    ],
-                    [
-                      "quote",
-                      "pipe"
-                    ]
-                  ]
-                }
-              ]
-            ],
-            [
-              "define",
-              "chunks",
-              [
-                "as",
-                [
-                  "array/make"
-                ],
-                "Buffer[]"
-              ],
-              "Buffer[]"
-            ],
-            [
-              "let",
-              "totalBytes",
-              0
-            ],
-            [
-              "let",
-              "overflowed",
-              false
-            ],
-            [
-              "define",
-              "collect",
-              [
-                "lambda",
-                [
-                  [
-                    "chunk",
-                    "Buffer"
-                  ]
-                ],
-                [
-                  "begin",
-                  [
-                    "define",
-                    "remaining",
-                    [
-                      "number/subtract",
-                      [
-                        ".",
-                        "params",
-                        "maxCaptureBytes"
-                      ],
-                      "totalBytes"
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "number/lessThanOrEqualTo",
-                      "remaining",
-                      0
-                    ],
-                    [
-                      "block",
-                      [
-                        "set!",
-                        "overflowed",
-                        true
-                      ],
-                      [
-                        "return"
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "slice",
-                    [
-                      "cond",
-                      [
-                        [
-                          "number/lessThanOrEqualTo",
-                          [
-                            ".",
-                            "chunk",
-                            "length"
-                          ],
-                          "remaining"
-                        ],
-                        "chunk"
-                      ],
-                      [
-                        "else",
-                        [
-                          ".call",
-                          "chunk",
-                          "subarray",
-                          0,
-                          "remaining"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    ".call",
-                    "chunks",
-                    "push",
-                    "slice"
-                  ],
-                  [
-                    "set!",
-                    "totalBytes",
-                    [
-                      "number/add",
-                      "totalBytes",
-                      [
-                        ".",
-                        "slice",
-                        "length"
-                      ]
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "number/greaterThan",
-                      [
-                        ".",
-                        "chunk",
-                        "length"
-                      ],
-                      "remaining"
-                    ],
-                    [
-                      "block",
-                      [
-                        "set!",
-                        "overflowed",
-                        true
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              ".call",
-              [
-                ".",
-                "child",
-                "stdout"
-              ],
-              "on",
-              [
-                "quote",
-                "data"
-              ],
-              "collect"
-            ],
-            [
-              ".call",
-              [
-                ".",
-                "child",
-                "stderr"
-              ],
-              "on",
-              [
-                "quote",
-                "data"
-              ],
-              "collect"
-            ],
-            [
-              "let",
-              "killed",
-              false
-            ],
-            [
-              "define",
-              "timer",
-              [
-                "ts/call",
-                [
-                  "global",
-                  "setTimeout"
-                ],
-                [
-                  "lambda",
-                  [],
-                  [
-                    "begin",
-                    [
-                      "set!",
-                      "killed",
-                      true
-                    ],
-                    [
-                      "killShellProcessGroup",
-                      "child"
-                    ]
-                  ]
-                ],
-                [
-                  "number/multiply",
-                  [
-                    ".",
-                    "params",
-                    "clampedTimeoutS"
-                  ],
-                  1000
-                ]
-              ]
-            ],
-            [
-              ".call",
-              "child",
-              "on",
-              [
-                "quote",
-                "error"
-              ],
-              [
-                "lambda",
-                [
-                  "err"
-                ],
-                [
-                  "begin",
-                  [
-                    "ts/call",
-                    [
-                      "global",
-                      "clearTimeout"
-                    ],
-                    "timer"
-                  ],
-                  [
-                    "rejectPromise",
-                    "err"
-                  ]
-                ]
-              ]
-            ],
-            [
-              ".call",
-              "child",
-              "on",
-              [
-                "quote",
-                "close"
-              ],
-              [
-                "lambda",
-                [
-                  "code"
-                ],
-                [
-                  "begin",
-                  [
-                    "ts/call",
-                    [
-                      "global",
-                      "clearTimeout"
-                    ],
-                    "timer"
-                  ],
-                  [
-                    "resolvePromise",
-                    [
-                      "formatShellCloseResult",
-                      {
-                        "chunks": "chunks",
-                        "clampedTimeoutS": [
-                          ".",
-                          "params",
-                          "clampedTimeoutS"
-                        ],
-                        "code": "code",
-                        "durationMs": [
-                          ".call",
-                          [
-                            "global",
-                            "Math"
-                          ],
-                          "max",
-                          0,
-                          [
-                            "number/subtract",
-                            [
-                              ".call",
-                              [
-                                "global",
-                                "Date"
-                              ],
-                              "now"
-                            ],
-                            "startedAt"
-                          ]
-                        ],
-                        "killed": "killed",
-                        "maxCaptureBytes": [
-                          ".",
-                          "params",
-                          "maxCaptureBytes"
-                        ],
-                        "overflowed": "overflowed"
-                      }
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ]
-      ],
-      "export": false,
-      "name": "runSpawnedShellCommand",
-      "params": [
-        [
-          "params",
-          "{\n  readonly clampedTimeoutS: number;\n  readonly command: string;\n  readonly cwd: string;\n  readonly env: Record<string, string>;\n  readonly maxCaptureBytes: number;\n  readonly osSandbox?: OsSandboxMode | undefined;\n  readonly shellBin: string;\n}"
-        ]
-      ],
-      "returns": "Promise<ShellExecResult>",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "buildMemoryWorkspace",
-        "initialFiles"
-      ],
-      "export": true,
-      "name": "createMemoryWorkspace",
-      "params": [
-        [
-          "initialFiles",
-          "Readonly<Record<string, string>>",
-          {}
-        ]
-      ],
-      "returns": "WorkspaceAdapter & { readonly files: Map<string, string> }",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "begin",
-        [
           "define",
           "startedAtMs",
           [
@@ -7071,7 +4605,62 @@
                             "quote",
                             "read-file"
                           ],
-                          "content"
+                          [
+                            "sliceReadFileContent",
+                            "content",
+                            [
+                              "if",
+                              [
+                                "=",
+                                [
+                                  "typeof",
+                                  [
+                                    ".",
+                                    "args",
+                                    "startLine"
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  "number"
+                                ]
+                              ],
+                              [
+                                ".",
+                                "args",
+                                "startLine"
+                              ],
+                              [
+                                "undefined"
+                              ]
+                            ],
+                            [
+                              "if",
+                              [
+                                "=",
+                                [
+                                  "typeof",
+                                  [
+                                    ".",
+                                    "args",
+                                    "endLine"
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  "number"
+                                ]
+                              ],
+                              [
+                                ".",
+                                "args",
+                                "endLine"
+                              ],
+                              [
+                                "undefined"
+                              ]
+                            ]
+                          ]
                         ]
                       ]
                     ]
@@ -7761,51 +5350,95 @@
                   [
                     "return",
                     [
-                      "cond",
+                      "if",
                       [
+                        "=",
                         [
-                          "=",
+                          ".",
                           [
                             ".",
-                            [
-                              ".",
-                              "options",
-                              "workspace"
-                            ],
-                            "grepFiles"
+                            "options",
+                            "workspace"
                           ],
-                          [
-                            "undefined"
-                          ]
+                          "grepFiles"
                         ],
                         [
-                          ".call",
-                          "Effect",
-                          "fail",
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        [
+                          "new",
+                          "Error",
                           [
-                            "new",
-                            "Error",
-                            [
-                              "quote",
-                              "grep-files is not supported by the configured WorkspaceAdapter."
-                            ]
+                            "quote",
+                            "grep-files is not supported by the configured WorkspaceAdapter."
                           ]
                         ]
                       ],
                       [
-                        "else",
+                        ".call",
+                        "Effect",
+                        "map",
                         [
                           ".call",
-                          "Effect",
-                          "map",
                           [
-                            ".call",
+                            ".",
+                            "options",
+                            "workspace"
+                          ],
+                          "grepFiles",
+                          [
+                            "ts/call",
                             [
-                              ".",
-                              "options",
-                              "workspace"
+                              "global",
+                              "String"
                             ],
-                            "grepFiles",
+                            [
+                              "??",
+                              [
+                                ".",
+                                "args",
+                                "pattern"
+                              ],
+                              [
+                                "quote",
+                                ""
+                              ]
+                            ]
+                          ],
+                          [
+                            "if",
+                            [
+                              "or",
+                              [
+                                "=",
+                                [
+                                  ".",
+                                  "args",
+                                  "path"
+                                ],
+                                [
+                                  "undefined"
+                                ]
+                              ],
+                              [
+                                "=",
+                                [
+                                  ".",
+                                  "args",
+                                  "path"
+                                ],
+                                null
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "."
+                            ],
                             [
                               "ts/call",
                               [
@@ -7813,68 +5446,105 @@
                                 "String"
                               ],
                               [
-                                "??",
+                                ".",
+                                "args",
+                                "path"
+                              ]
+                            ]
+                          ],
+                          [
+                            "if",
+                            [
+                              "=",
+                              [
+                                "typeof",
                                 [
                                   ".",
                                   "args",
-                                  "pattern"
-                                ],
-                                [
-                                  "quote",
-                                  ""
-                                ]
-                              ]
-                            ],
-                            [
-                              "cond",
-                              [
-                                [
-                                  "or",
-                                  [
-                                    "=",
-                                    [
-                                      ".",
-                                      "args",
-                                      "path"
-                                    ],
-                                    [
-                                      "undefined"
-                                    ]
-                                  ],
-                                  [
-                                    "=",
-                                    [
-                                      ".",
-                                      "args",
-                                      "path"
-                                    ],
-                                    null
-                                  ]
-                                ],
-                                [
-                                  "quote",
-                                  "."
+                                  "maxMatches"
                                 ]
                               ],
                               [
-                                "else",
-                                [
-                                  "ts/call",
-                                  [
-                                    "global",
-                                    "String"
-                                  ],
-                                  [
-                                    ".",
-                                    "args",
-                                    "path"
-                                  ]
-                                ]
+                                "quote",
+                                "number"
                               ]
                             ],
                             [
-                              "cond",
+                              ".",
+                              "args",
+                              "maxMatches"
+                            ],
+                            50
+                          ],
+                          [
+                            "if",
+                            [
+                              "=",
                               [
+                                "typeof",
+                                [
+                                  ".",
+                                  "args",
+                                  "contextLines"
+                                ]
+                              ],
+                              [
+                                "quote",
+                                "number"
+                              ]
+                            ],
+                            [
+                              ".",
+                              "args",
+                              "contextLines"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            "if",
+                            [
+                              "=",
+                              [
+                                "typeof",
+                                [
+                                  ".",
+                                  "args",
+                                  "maxBytes"
+                                ]
+                              ],
+                              [
+                                "quote",
+                                "number"
+                              ]
+                            ],
+                            [
+                              ".",
+                              "args",
+                              "maxBytes"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ],
+                        [
+                          "lambda",
+                          [
+                            "hits"
+                          ],
+                          [
+                            "capAndSpillOutput",
+                            [
+                              "quote",
+                              "grep-files"
+                            ],
+                            [
+                              "formatGrepFilesOutput",
+                              "hits",
+                              [
+                                "if",
                                 [
                                   "=",
                                   [
@@ -7882,7 +5552,7 @@
                                     [
                                       ".",
                                       "args",
-                                      "maxMatches"
+                                      "maxBytes"
                                     ]
                                   ],
                                   [
@@ -7893,27 +5563,12 @@
                                 [
                                   ".",
                                   "args",
-                                  "maxMatches"
+                                  "maxBytes"
+                                ],
+                                [
+                                  "undefined"
                                 ]
-                              ],
-                              [
-                                "else",
-                                50
                               ]
-                            ]
-                          ],
-                          [
-                            "lambda",
-                            [
-                              "hits"
-                            ],
-                            [
-                              "capAndSpillOutput",
-                              [
-                                "quote",
-                                "grep-files"
-                              ],
-                              "hits"
                             ]
                           ]
                         ]
@@ -11109,6 +8764,115 @@
                 ]
               ],
               [
+                "define",
+                "loopStartedMs",
+                [
+                  ".call",
+                  "options",
+                  "nowMs"
+                ]
+              ],
+              [
+                "let",
+                "modelMs",
+                0,
+                "number"
+              ],
+              [
+                "let",
+                "toolMs",
+                0,
+                "number"
+              ],
+              [
+                "let",
+                "parallelReadWaves",
+                0,
+                "number"
+              ],
+              [
+                "let",
+                "parallelReadCalls",
+                0,
+                "number"
+              ],
+              [
+                "let",
+                "totalTurns",
+                0,
+                "number"
+              ],
+              [
+                "define",
+                "buildLatency",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "wallMs",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Math"
+                        ],
+                        "max",
+                        0,
+                        [
+                          "number/subtract",
+                          [
+                            ".call",
+                            "options",
+                            "nowMs"
+                          ],
+                          "loopStartedMs"
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "reconcileMs",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Math"
+                        ],
+                        "max",
+                        0,
+                        [
+                          "number/subtract",
+                          [
+                            "number/subtract",
+                            "wallMs",
+                            "modelMs"
+                          ],
+                          "toolMs"
+                        ]
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        "as",
+                        {
+                          "modelMs": "modelMs",
+                          "parallelReadCalls": "parallelReadCalls",
+                          "parallelReadWaves": "parallelReadWaves",
+                          "reconcileMs": "reconcileMs",
+                          "toolMs": "toolMs",
+                          "totalTurns": "totalTurns"
+                        },
+                        "AgentPhaseLatency"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
                 "for-range",
                 "step",
                 0,
@@ -11142,6 +8906,9 @@
                       "return",
                       {
                         "executed": "executed",
+                        "latency": [
+                          "buildLatency"
+                        ],
                         "revision": [
                           ".",
                           "journal",
@@ -11186,7 +8953,7 @@
                             ]
                           ],
                           [
-                            "isReadOnlyParallelTool",
+                            "isReadOnlyParallelAct",
                             [
                               "ts/call",
                               [
@@ -11208,9 +8975,44 @@
                                       ],
                                       {}
                                     ],
-                                    "{ readonly tool?: string }"
+                                    "{ readonly args?: { readonly command?: unknown }; readonly tool?: string }"
                                   ],
                                   "tool"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ],
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              [
+                                "??",
+                                [
+                                  "?.",
+                                  [
+                                    ".",
+                                    [
+                                      "as",
+                                      [
+                                        "??",
+                                        [
+                                          ".",
+                                          "p",
+                                          "payload"
+                                        ],
+                                        {}
+                                      ],
+                                      "{ readonly args?: { readonly command?: unknown }; readonly tool?: string }"
+                                    ],
+                                    "args"
+                                  ],
+                                  "command"
                                 ],
                                 [
                                   "quote",
@@ -11236,23 +9038,23 @@
                           "p"
                         ],
                         [
-                          "or",
+                          "not",
                           [
-                            "!=",
+                            "and",
                             [
-                              ".",
-                              "p",
-                              "kind"
+                              "=",
+                              [
+                                ".",
+                                "p",
+                                "kind"
+                              ],
+                              [
+                                "quote",
+                                "tool"
+                              ]
                             ],
                             [
-                              "quote",
-                              "tool"
-                            ]
-                          ],
-                          [
-                            "boolean/not",
-                            [
-                              "isReadOnlyParallelTool",
+                              "isReadOnlyParallelAct",
                               [
                                 "ts/call",
                                 [
@@ -11274,9 +9076,44 @@
                                         ],
                                         {}
                                       ],
-                                      "{ readonly tool?: string }"
+                                      "{ readonly args?: { readonly command?: unknown }; readonly tool?: string }"
                                     ],
                                     "tool"
+                                  ],
+                                  [
+                                    "quote",
+                                    ""
+                                  ]
+                                ]
+                              ],
+                              [
+                                "ts/call",
+                                [
+                                  "global",
+                                  "String"
+                                ],
+                                [
+                                  "??",
+                                  [
+                                    "?.",
+                                    [
+                                      ".",
+                                      [
+                                        "as",
+                                        [
+                                          "??",
+                                          [
+                                            ".",
+                                            "p",
+                                            "payload"
+                                          ],
+                                          {}
+                                        ],
+                                        "{ readonly args?: { readonly command?: unknown }; readonly tool?: string }"
+                                      ],
+                                      "args"
+                                    ],
+                                    "command"
                                   ],
                                   [
                                     "quote",
@@ -11291,9 +9128,207 @@
                     ]
                   ],
                   [
+                    "define",
+                    "wrapTimed",
+                    [
+                      "lambda",
+                      [
+                        [
+                          "fn",
+                          "ActHandler | undefined"
+                        ],
+                        [
+                          "onDone",
+                          "(ms: number) => void"
+                        ]
+                      ],
+                      [
+                        "as",
+                        [
+                          "lambda",
+                          [
+                            "payload",
+                            "act"
+                          ],
+                          [
+                            "effect/gen",
+                            [
+                              "define",
+                              "t0",
+                              [
+                                ".call",
+                                "options",
+                                "nowMs"
+                              ]
+                            ],
+                            [
+                              "define",
+                              "ex",
+                              [
+                                "yield*",
+                                [
+                                  ".call",
+                                  "Effect",
+                                  "exit",
+                                  [
+                                    "if",
+                                    [
+                                      "=",
+                                      "fn",
+                                      [
+                                        "undefined"
+                                      ]
+                                    ],
+                                    [
+                                      ".call",
+                                      "Effect",
+                                      "fail",
+                                      [
+                                        "new",
+                                        "Error",
+                                        [
+                                          "quote",
+                                          "Missing act handler."
+                                        ]
+                                      ]
+                                    ],
+                                    [
+                                      "ts/call",
+                                      "fn",
+                                      "payload",
+                                      "act"
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ],
+                            [
+                              "ts/call",
+                              "onDone",
+                              [
+                                ".call",
+                                [
+                                  "global",
+                                  "Math"
+                                ],
+                                "max",
+                                0,
+                                [
+                                  "number/subtract",
+                                  [
+                                    ".call",
+                                    "options",
+                                    "nowMs"
+                                  ],
+                                  "t0"
+                                ]
+                              ]
+                            ],
+                            [
+                              "return",
+                              [
+                                "yield*",
+                                "ex"
+                              ]
+                            ]
+                          ]
+                        ],
+                        "ActHandler"
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "timedInfer",
+                    [
+                      "wrapTimed",
+                      [
+                        "index",
+                        "handlers",
+                        [
+                          "quote",
+                          "infer"
+                        ]
+                      ],
+                      [
+                        "lambda",
+                        [
+                          "ms"
+                        ],
+                        [
+                          "begin",
+                          [
+                            "set!",
+                            "totalTurns",
+                            [
+                              "number/add",
+                              "totalTurns",
+                              1
+                            ]
+                          ],
+                          [
+                            "set!",
+                            "modelMs",
+                            [
+                              "number/add",
+                              "modelMs",
+                              "ms"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "timedTool",
+                    [
+                      "wrapTimed",
+                      [
+                        "index",
+                        "handlers",
+                        [
+                          "quote",
+                          "tool"
+                        ]
+                      ],
+                      [
+                        "lambda",
+                        [
+                          "ms"
+                        ],
+                        [
+                          "set!",
+                          "toolMs",
+                          [
+                            "number/add",
+                            "toolMs",
+                            "ms"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
                     "let",
                     "stepHandlers",
-                    "handlers",
+                    [
+                      "object/spread",
+                      [
+                        "...",
+                        "handlers"
+                      ],
+                      [
+                        "prop",
+                        "infer",
+                        "timedInfer"
+                      ],
+                      [
+                        "prop",
+                        "tool",
+                        "timedTool"
+                      ]
+                    ],
                     "ActHandlers"
                   ],
                   [
@@ -11333,7 +9368,16 @@
                       ],
                       [
                         "define",
-                        "exits",
+                        "waveT0",
+                        [
+                          ".call",
+                          "options",
+                          "nowMs"
+                        ]
+                      ],
+                      [
+                        "define",
+                        "entries",
                         [
                           "yield*",
                           [
@@ -11347,30 +9391,12 @@
                                 "p"
                               ],
                               [
-                                "begin",
+                                "effect/gen",
                                 [
                                   "define",
-                                  "rec",
+                                  "ex",
                                   [
-                                    "as",
-                                    [
-                                      "??",
-                                      [
-                                        ".",
-                                        "p",
-                                        "payload"
-                                      ],
-                                      {}
-                                    ],
-                                    "{ readonly args?: Record<string, unknown>; readonly tool?: string }"
-                                  ]
-                                ],
-                                [
-                                  "return",
-                                  [
-                                    ".call",
-                                    "Effect",
-                                    "map",
+                                    "yield*",
                                     [
                                       ".call",
                                       "Effect",
@@ -11378,43 +9404,71 @@
                                       [
                                         "executeGuardedTool",
                                         [
-                                          "??",
+                                          "ts/call",
                                           [
-                                            ".",
-                                            "rec",
-                                            "tool"
+                                            "global",
+                                            "String"
                                           ],
                                           [
-                                            "quote",
-                                            ""
+                                            "??",
+                                            [
+                                              ".",
+                                              [
+                                                "as",
+                                                [
+                                                  "??",
+                                                  [
+                                                    ".",
+                                                    "p",
+                                                    "payload"
+                                                  ],
+                                                  {}
+                                                ],
+                                                "{ readonly args?: Record<string, unknown>; readonly tool?: string }"
+                                              ],
+                                              "tool"
+                                            ],
+                                            [
+                                              "quote",
+                                              ""
+                                            ]
                                           ]
                                         ],
                                         [
                                           "??",
                                           [
                                             ".",
-                                            "rec",
+                                            [
+                                              "as",
+                                              [
+                                                "??",
+                                                [
+                                                  ".",
+                                                  "p",
+                                                  "payload"
+                                                ],
+                                                {}
+                                              ],
+                                              "{ readonly args?: Record<string, unknown>; readonly tool?: string }"
+                                            ],
                                             "args"
                                           ],
                                           {}
                                         ]
                                       ]
-                                    ],
-                                    [
-                                      "lambda",
-                                      [
-                                        "ex"
-                                      ],
-                                      {
-                                        "ex": "ex",
-                                        "id": [
-                                          ".",
-                                          "p",
-                                          "id"
-                                        ]
-                                      }
                                     ]
                                   ]
+                                ],
+                                [
+                                  "return",
+                                  {
+                                    "ex": "ex",
+                                    "id": [
+                                      ".",
+                                      "p",
+                                      "id"
+                                    ]
+                                  }
                                 ]
                               ]
                             ],
@@ -11425,21 +9479,69 @@
                         ]
                       ],
                       [
+                        "set!",
+                        "toolMs",
+                        [
+                          "number/add",
+                          "toolMs",
+                          [
+                            ".call",
+                            [
+                              "global",
+                              "Math"
+                            ],
+                            "max",
+                            0,
+                            [
+                              "number/subtract",
+                              [
+                                ".call",
+                                "options",
+                                "nowMs"
+                              ],
+                              "waveT0"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "parallelReadWaves",
+                        [
+                          "number/add",
+                          "parallelReadWaves",
+                          1
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "parallelReadCalls",
+                        [
+                          "number/add",
+                          "parallelReadCalls",
+                          [
+                            ".",
+                            "proposals",
+                            "length"
+                          ]
+                        ]
+                      ],
+                      [
                         "for-of",
-                        "pair",
-                        "exits",
+                        "entry",
+                        "entries",
                         [
                           ".call",
                           "prefetched",
                           "set",
                           [
                             ".",
-                            "pair",
+                            "entry",
                             "id"
                           ],
                           [
                             ".",
-                            "pair",
+                            "entry",
                             "ex"
                           ]
                         ]
@@ -11455,18 +9557,17 @@
                           ],
                           [
                             "prop",
+                            "infer",
+                            "timedInfer"
+                          ],
+                          [
+                            "prop",
                             "tool",
                             [
                               "lambda",
                               [
-                                [
-                                  "payload",
-                                  "unknown"
-                                ],
-                                [
-                                  "ctx",
-                                  "{ readonly id: string }"
-                                ]
+                                "payload",
+                                "act"
                               ],
                               [
                                 "begin",
@@ -11479,7 +9580,7 @@
                                     "get",
                                     [
                                       ".",
-                                      "ctx",
+                                      "act",
                                       "id"
                                     ]
                                   ]
@@ -11494,90 +9595,17 @@
                                     ]
                                   ],
                                   [
-                                    "block",
-                                    [
-                                      ".call",
-                                      "prefetched",
-                                      "delete",
-                                      [
-                                        ".",
-                                        "ctx",
-                                        "id"
-                                      ]
-                                    ],
-                                    [
-                                      "return",
-                                      [
-                                        "cond",
-                                        [
-                                          [
-                                            ".call",
-                                            "Exit",
-                                            "isSuccess",
-                                            "cached"
-                                          ],
-                                          [
-                                            ".call",
-                                            "Effect",
-                                            "succeed",
-                                            [
-                                              ".",
-                                              "cached",
-                                              "value"
-                                            ]
-                                          ]
-                                        ],
-                                        [
-                                          "else",
-                                          [
-                                            ".call",
-                                            "Effect",
-                                            "failCause",
-                                            [
-                                              ".",
-                                              "cached",
-                                              "cause"
-                                            ]
-                                          ]
-                                        ]
-                                      ]
-                                    ]
-                                  ]
-                                ],
-                                [
-                                  "define",
-                                  "rec",
-                                  [
-                                    "as",
-                                    "payload",
-                                    "{ readonly args?: Record<string, unknown>; readonly tool?: string }"
+                                    "return",
+                                    "cached"
                                   ]
                                 ],
                                 [
                                   "return",
                                   [
-                                    "executeGuardedTool",
-                                    [
-                                      "??",
-                                      [
-                                        ".",
-                                        "rec",
-                                        "tool"
-                                      ],
-                                      [
-                                        "quote",
-                                        ""
-                                      ]
-                                    ],
-                                    [
-                                      "??",
-                                      [
-                                        ".",
-                                        "rec",
-                                        "args"
-                                      ],
-                                      {}
-                                    ]
+                                    "ts/call",
+                                    "timedTool",
+                                    "payload",
+                                    "act"
                                   ]
                                 ]
                               ]
@@ -11601,34 +9629,6 @@
                     ]
                   ],
                   [
-                    "if",
-                    [
-                      ".",
-                      "res",
-                      "idle"
-                    ],
-                    [
-                      "return",
-                      {
-                        "executed": "executed",
-                        "revision": [
-                          ".",
-                          "journal",
-                          "revision"
-                        ],
-                        "status": [
-                          "as",
-                          [
-                            "quote",
-                            "idle"
-                          ],
-                          "\"idle\""
-                        ],
-                        "steps": "step"
-                      }
-                    ]
-                  ],
-                  [
                     "for-of",
                     "item",
                     [
@@ -11642,18 +9642,49 @@
                       "push",
                       "item"
                     ]
-                  ]
-                ]
-              ],
-              [
-                "define",
-                "remaining",
-                [
-                  "yield*",
+                  ],
                   [
-                    "listProposedActs",
-                    "journal",
-                    "protocol"
+                    "if",
+                    [
+                      "=",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "res",
+                          "executed"
+                        ],
+                        "length"
+                      ],
+                      0
+                    ],
+                    [
+                      "return",
+                      {
+                        "executed": "executed",
+                        "latency": [
+                          "buildLatency"
+                        ],
+                        "revision": [
+                          ".",
+                          "res",
+                          "revision"
+                        ],
+                        "status": [
+                          "as",
+                          [
+                            "quote",
+                            "idle"
+                          ],
+                          "\"idle\""
+                        ],
+                        "steps": [
+                          "number/add",
+                          "step",
+                          1
+                        ]
+                      }
+                    ]
                   ]
                 ]
               ],
@@ -11661,43 +9692,21 @@
                 "return",
                 {
                   "executed": "executed",
+                  "latency": [
+                    "buildLatency"
+                  ],
                   "revision": [
                     ".",
                     "journal",
                     "revision"
                   ],
                   "status": [
-                    "cond",
+                    "as",
                     [
-                      [
-                        "=",
-                        [
-                          ".",
-                          "remaining",
-                          "length"
-                        ],
-                        0
-                      ],
-                      [
-                        "as",
-                        [
-                          "quote",
-                          "idle"
-                        ],
-                        "\"idle\""
-                      ]
+                      "quote",
+                      "bounded"
                     ],
-                    [
-                      "else",
-                      [
-                        "as",
-                        [
-                          "quote",
-                          "bounded"
-                        ],
-                        "\"bounded\""
-                      ]
-                    ]
+                    "\"bounded\""
                   ],
                   "steps": "cap"
                 }
@@ -12291,6 +10300,11 @@
                     ".",
                     "status",
                     "unsafeTools"
+                  ],
+                  "latency": [
+                    ".",
+                    "runResult",
+                    "latency"
                   ]
                 }
               ]
@@ -16023,30 +14037,10 @@
   "tier": "compiled-module",
   "imports": [
     {
-      "from": "node:child_process",
-      "names": [
-        "spawn"
-      ]
-    },
-    {
       "from": "node:crypto",
       "names": [
         "randomBytes",
         "timingSafeEqual"
-      ]
-    },
-    {
-      "from": "node:fs",
-      "defaultName": "fs"
-    },
-    {
-      "from": "node:path",
-      "names": [
-        "dirname",
-        "isAbsolute",
-        "join",
-        "relative",
-        "resolve"
       ]
     },
     {
@@ -16061,9 +14055,6 @@
       "names": [
         "applyJsonPatches",
         "suggestFixes"
-      ],
-      "typeNames": [
-        "JsonPatchOp"
       ]
     },
     {
@@ -16112,10 +14103,10 @@
         "reconcileOnce"
       ],
       "typeNames": [
+        "ActHandler",
         "ActHandlers",
         "ActOutcome",
-        "ActPreview",
-        "ProposedAct"
+        "ActPreview"
       ]
     },
     {
@@ -16176,7 +14167,6 @@
       "names": [
         "computeEpochMemory",
         "enrichContextMessages",
-        "formatShellCloseResult",
         "omitUndefined",
         "parseJsonIfString",
         "tryParseJsonValue"
@@ -16214,7 +14204,6 @@
         "AgentHook",
         "AtifTrajectoryExport",
         "BudgetPool",
-        "BudgetPoolSnapshot",
         "HookContext",
         "HookEffect",
         "WorkloadDailyCapsUsd"
@@ -16280,15 +14269,8 @@
       "from": "./runtime-helpers.ts",
       "names": [
         "DEFAULT_QUERY_LIMITS",
-        "IGNORED_SEARCH_DIRS",
-        "MAX_GREP_FILE_BYTES",
-        "applyMultiEditOperations",
-        "compileSearchRegExp",
         "filterShellEnv as filterShellEnvImpl",
-        "globPatternToRegExp",
-        "grepTextLines",
         "isJournalStore",
-        "resolveOsSandboxSpawnArgs",
         "truncateMiddleWithSpill as truncateMiddleWithSpillImpl"
       ],
       "typeNames": [
@@ -16303,17 +14285,11 @@
         "AgentModelResponse",
         "AgentResourceMeter",
         "AgentUsageSummary",
-        "CodeletReflexRequest",
-        "CodeletReflexResponse",
         "ConsolidationCheckpoint",
         "ConsolidationResult",
         "ConsolidationVariant",
         "ContextCurationRequest",
-        "ContextCurationResult",
-        "MultiEditOperation",
-        "OsSandboxMode",
-        "ShellEnvironmentPolicy",
-        "ShellExecResult"
+        "ContextCurationResult"
       ]
     },
     {
@@ -16341,7 +14317,6 @@
         "assembleAgentDiagnosticBundle",
         "buildApprovalCommitForms",
         "buildInitialAgentConfigFacts",
-        "buildMemoryWorkspace",
         "collectAgentTailWarnings",
         "readAgentContext",
         "readAgentStatus",
@@ -16385,7 +14360,40 @@
       "names": [
         "canPrefetchReadOnlyBatch",
         "clampToolBatchConcurrency",
-        "isReadOnlyParallelTool"
+        "isReadOnlyParallelAct"
+      ]
+    },
+    {
+      "from": "./runtime-tools.ts",
+      "names": [
+        "createNodeShellAdapter",
+        "createNodeWorkspace",
+        "formatGrepFilesOutput",
+        "sliceReadFileContent"
+      ],
+      "typeNames": [
+        "AgentApprovalAction",
+        "AgentApprovalMode",
+        "AgentCheckResult",
+        "AgentContractVerification",
+        "AgentPhaseLatency",
+        "AgentStatus",
+        "AgentTurnResult",
+        "ChildPendingApprovalEvent",
+        "CodeletAdapter",
+        "ExportDiagnosticBundleOptions",
+        "ForkSubagentOptions",
+        "MetaOptimizeRequest",
+        "MetaOptimizeResult",
+        "ModelAdapter",
+        "PermissionMatchMode",
+        "PermissionRuleKind",
+        "ShellAdapter",
+        "SubagentForkOptions",
+        "SubagentInvokeRequest",
+        "SubagentInvokeResult",
+        "ToolCatalogEntry",
+        "WorkspaceAdapter"
       ]
     }
   ],
@@ -16543,46 +14551,68 @@
       "typeNames": [
         "ResolveAgentRexShellOptions"
       ]
+    },
+    {
+      "from": "./runtime-tools.ts",
+      "names": [
+        "createEmptyPhaseLatency",
+        "createMemoryWorkspace",
+        "createNodeShellAdapter",
+        "createNodeWorkspace",
+        "formatGrepFilesOutput",
+        "grepTextLinesWithContext",
+        "sliceReadFileContent"
+      ],
+      "typeNames": [
+        "AgentApprovalAction",
+        "AgentApprovalMode",
+        "AgentCheckResult",
+        "AgentContractVerification",
+        "AgentHeldAction",
+        "AgentPendingApproval",
+        "AgentPhaseLatency",
+        "AgentStatus",
+        "AgentTurnResult",
+        "ChildPendingApproval",
+        "ChildPendingApprovalEvent",
+        "CodeletAdapter",
+        "ExportDiagnosticBundleOptions",
+        "ForkSubagentOptions",
+        "MetaOptimizeCandidate",
+        "MetaOptimizeIterationScore",
+        "MetaOptimizeRequest",
+        "MetaOptimizeResult",
+        "MetaOptimizeTask",
+        "MetaOptimizeYardstickConfig",
+        "ModelAdapter",
+        "NodeShellAdapterOptions",
+        "PermissionMatchMode",
+        "PermissionRuleKind",
+        "ShellAdapter",
+        "SubagentForkOptions",
+        "SubagentInvokeRequest",
+        "SubagentInvokeResult",
+        "SubagentTrajectorySlice",
+        "ToolCatalogEntry",
+        "WorkspaceAdapter"
+      ]
+    },
+    {
+      "from": "./tool-batch-kernel.ts",
+      "names": [
+        "isReadOnlyParallelAct",
+        "isReadOnlyParallelTool",
+        "isReadOnlyShellCommand"
+      ]
     }
   ],
   "interfaces": {
-    "WorkspaceAdapter": "{\n  readonly editFile: (\n    path: string,\n    oldString: string,\n    newString: string\n  ) => Effect.Effect<string, Error>;\n  readonly globFiles?: (\n    pattern: string,\n    path?: string,\n    maxResults?: number\n  ) => Effect.Effect<readonly string[], Error>;\n  readonly grepFiles?: (\n    pattern: string,\n    path?: string,\n    maxMatches?: number\n  ) => Effect.Effect<string, Error>;\n  readonly multiEdit?: (\n    path: string,\n    edits: readonly MultiEditOperation[]\n  ) => Effect.Effect<string, Error>;\n  readonly readDirectory: (\n    path: string\n  ) => Effect.Effect<readonly string[], Error>;\n  readonly readFile: (path: string) => Effect.Effect<string, Error>;\n  readonly writeFile?: (\n    path: string,\n    content: string\n  ) => Effect.Effect<string, Error>;\n}",
-    "CodeletAdapter": "{\n  readonly runReflex: (\n    request: CodeletReflexRequest\n  ) => Effect.Effect<CodeletReflexResponse, Error>;\n}",
-    "ShellAdapter": "{\n  readonly defaultTimeoutS: number;\n  readonly exec: (\n    command: string,\n    timeoutS: number\n  ) => Effect.Effect<ShellExecResult, Error>;\n  readonly maxTimeoutS: number;\n  readonly preExec?: (command: string) => string | undefined;\n}",
-    "ModelAdapter": "{\n  readonly close?: () => void;\n  readonly generate: (\n    request: AgentModelRequest\n  ) => Effect.Effect<AgentModelResponse, Error>;\n  readonly summarize: (\n    messages: readonly AgentContextMessage[]\n  ) => Effect.Effect<string, Error>;\n}",
-    "NodeShellAdapterOptions": "{\n  readonly cwd?: string;\n  readonly defaultTimeoutS?: number;\n  readonly envPolicy?: ShellEnvironmentPolicy;\n  readonly maxCaptureBytes?: number;\n  readonly maxTimeoutS?: number;\n  readonly osSandbox?: \"auto\" | \"bwrap\" | \"none\" | \"sandbox-exec\" | \"unshare\";\n  readonly preExec?: (command: string) => string | undefined;\n  readonly shell?: string;\n}",
-    "AgentCheckResult": "{\n  readonly diagnostics: readonly {\n    readonly at: string;\n    readonly message: string;\n    readonly source: \"analyze\" | \"lint\";\n  }[];\n  readonly ok: boolean;\n  readonly patched?: unknown;\n  readonly patches: readonly JsonPatchOp[];\n}",
-    "AgentPendingApproval": "{\n  readonly args: Readonly<Record<string, unknown>>;\n  readonly id: string;\n  readonly tool: string;\n  readonly turnSeq: number;\n}",
-    "ChildPendingApproval": "{\n  readonly args: Readonly<Record<string, unknown>>;\n  readonly callId: string;\n  readonly childRunId: string;\n  readonly status: string;\n  readonly tool: string;\n}",
-    "ChildPendingApprovalEvent": "{\n  readonly args: Readonly<Record<string, unknown>>;\n  readonly callId: string;\n  readonly childRunId: string;\n  readonly depth: number;\n  readonly tool: string;\n  readonly turnSeq: number;\n}",
-    "AgentHeldAction": "{\n  readonly callId: string;\n  readonly reason: string;\n}",
-    "ExportDiagnosticBundleOptions": "{\n  readonly env?: Readonly<Record<string, string | undefined>>;\n  readonly extraSecrets?: readonly string[];\n  readonly homeDir?: string;\n  readonly outputPath?: string;\n}",
-    "AgentStatus": "{\n  readonly activeTokens: number;\n  readonly compactionCutoff: number;\n  readonly heldActions: readonly AgentHeldAction[];\n  readonly paused: boolean;\n  readonly pauseReasons: readonly string[];\n  readonly pendingActs: readonly ProposedAct[];\n  readonly pendingApprovals: readonly AgentPendingApproval[];\n  readonly pendingChildApprovals: readonly ChildPendingApproval[];\n  readonly phase: string;\n  readonly revision: number;\n  readonly unsafeTools: readonly {\n    readonly id: string;\n    readonly reason: string;\n  }[];\n}",
-    "AgentTurnResult": "{\n  readonly assistantMessages: readonly AgentContextMessage[];\n  readonly executedActs: readonly ActOutcome[];\n  readonly phase: string;\n  readonly revision: number;\n  readonly status: \"bounded\" | \"idle\";\n  readonly steps: number;\n  readonly unsafeTools: readonly {\n    readonly id: string;\n    readonly reason: string;\n  }[];\n}",
-    "AgentContractVerification": "{\n  readonly refines: boolean;\n  readonly valid: boolean;\n}",
-    "ToolCatalogEntry": "{\n  readonly description: string;\n  readonly name: string;\n  readonly parametersJson: string;\n}",
-    "SubagentForkOptions": "extends ForkSubagentOptions {\n  readonly board?: AgentBoardAdapter;\n  readonly allowedTools?: readonly string[];\n  readonly blockedTools?: readonly string[];\n  readonly budgetPool?: BudgetPool;\n  readonly hooks?: readonly AgentHook[];\n  readonly inheritBudgetPool?: boolean;\n  readonly maxDepth?: number;\n  readonly maxReturnValidationRetries?: number;\n  readonly maxToolSteps?: number;\n  readonly model?: ModelAdapter;\n  readonly name?: string;\n  readonly onPendingApproval?: (event: ChildPendingApprovalEvent) => void;\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly rejectFinishOnUnobservedOutput?: boolean;\n  readonly returnSchema?: unknown;\n  readonly scopedDefinitions?: readonly unknown[];\n  readonly systemPrompt?: string;\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n}",
-    "SubagentInvokeRequest": "{\n  readonly allowedTools?: readonly string[];\n  readonly blockedTools?: readonly string[];\n  readonly helperDefinitions?: readonly unknown[];\n  readonly includeTrajectory?: boolean;\n  readonly inheritConversation?: boolean;\n  readonly inputs?: Readonly<Record<string, unknown>>;\n  readonly instructions?: string;\n  readonly maxSteps?: number;\n  readonly model?: ModelAdapter;\n  readonly name?: string;\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly returnSchema?: unknown;\n  readonly task: string;\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n  readonly workspaceMode?: \"inherit\" | \"worktree\";\n  readonly workspaceRoot?: string;\n}",
-    "SubagentTrajectorySlice": "{\n  readonly messages: readonly AgentContextMessage[];\n  readonly toolResults: readonly {\n    readonly callId: string;\n    readonly content: string;\n    readonly seq: number;\n    readonly status: string;\n    readonly tool: string;\n  }[];\n}",
-    "SubagentInvokeResult": "{\n  readonly answer: string;\n  readonly depth: number;\n  readonly error?: string;\n  readonly ok: boolean;\n  readonly parsed?: unknown;\n  readonly runId: string;\n  readonly status: \"bounded\" | \"error\" | \"idle\";\n  readonly trajectory?: SubagentTrajectorySlice;\n  readonly usage: AgentUsageSummary;\n  readonly wipSaved?: boolean;\n  readonly worktreeBranch?: string;\n}",
-    "MetaOptimizeTask": "{\n  readonly evaluate: (result: SubagentInvokeResult) => {\n    readonly feedback?: string;\n    readonly passed: boolean;\n    readonly score?: number;\n  };\n  readonly id: string;\n  readonly inputs?: Readonly<Record<string, unknown>>;\n  readonly task: string;\n}",
-    "MetaOptimizeCandidate": "{\n  readonly helperDefinitions?: readonly unknown[];\n  readonly id: string;\n  readonly prompt: string;\n}",
-    "MetaOptimizeYardstickConfig": "{\n  readonly budgetTrueEvalEquivalents?: number;\n  readonly fidelityStatus: \"invalidated\" | \"untested\" | \"validated\";\n  readonly minPassRate: number;\n  readonly targetCategory?: string;\n  readonly tasks: readonly MetaOptimizeTask[];\n}",
-    "MetaOptimizeIterationScore": "{\n  readonly candidateId: string;\n  readonly costUsd?: number;\n  readonly error?: string;\n  readonly heldOutPassed: number;\n  readonly heldOutTotal: number;\n  readonly prompt: string;\n  readonly rejectedRegression: boolean;\n  readonly rejectionReason?: string;\n  readonly roundHeldOutPassed?: readonly number[];\n  readonly trainPassed: number;\n  readonly trainTotal: number;\n  readonly yardstickPruned?: boolean;\n}",
-    "MetaOptimizeRequest": "{\n  readonly budgetPool: BudgetPool;\n  readonly heldOutTasks: readonly MetaOptimizeTask[];\n  readonly maxCostRatio?: number;\n  readonly maxIterations?: number;\n  readonly maxStepsPerTask?: number;\n  readonly metaModel?: ModelAdapter;\n  readonly minHeldOutPassRate?: number;\n  readonly promote?: boolean;\n  readonly proposeCandidate?: (context: {\n    readonly bestPrompt: string;\n    readonly failedTrainTrajectories: readonly {\n      readonly answer: string;\n      readonly feedback?: string;\n      readonly taskId: string;\n      readonly trajectory?: SubagentTrajectorySlice;\n    }[];\n    readonly iteration: number;\n  }) => Promise<MetaOptimizeCandidate | null> | MetaOptimizeCandidate | null;\n  readonly requireNonRegressionPerSeed?: boolean;\n  readonly roundsPerTask?: number;\n  readonly seedHelperDefinitions?: readonly unknown[];\n  readonly seedPrompt?: string;\n  readonly solverModel?: ModelAdapter;\n  readonly trainTasks: readonly MetaOptimizeTask[];\n  readonly validateHelpers?: boolean;\n  readonly yardstick?: MetaOptimizeYardstickConfig;\n}",
-    "MetaOptimizeResult": "{\n  readonly baselineHeldOutPassed: number;\n  readonly baselineTrainPassed: number;\n  readonly budgetSnapshot: BudgetPoolSnapshot;\n  readonly iterations: readonly MetaOptimizeIterationScore[];\n  readonly promoted: boolean;\n  readonly promotionError?: string;\n  readonly revision: number;\n  readonly winningHelperDefinitions: readonly unknown[];\n  readonly winningId: string | null;\n  readonly winningPrompt: string;\n}",
     "AgentHostOptions": "{\n  readonly agentId?: string;\n  readonly board?: AgentBoardAdapter;\n  readonly approvalMode?: AgentApprovalMode;\n  readonly attestationSecretKey?: Buffer;\n  readonly autoCompactMode?: AgentAutoCompactMode;\n  readonly budgetPool?: BudgetPool;\n  readonly codelet?: CodeletAdapter;\n  readonly compactThreshold?: number;\n  readonly contextLimit?: number;\n  readonly contextWindow?: number;\n  readonly contextWindowWarnFraction?: number;\n  readonly contextWindowWarningText?: string;\n  readonly dailyUsdCap?: WorkloadDailyCapsUsd;\n  readonly depth?: number;\n  readonly hooks?: readonly AgentHook[];\n  readonly l0MaxChars?: number;\n  readonly l0MaxEntries?: number;\n  readonly maxConcurrency?: number;\n  readonly maxDepth?: number;\n  readonly maxRetrievalRows?: number;\n  readonly maxReturnValidationRetries?: number;\n  readonly maxSpillBytes?: number;\n  readonly maxSpillEntries?: number;\n  readonly maxToolOutputChars?: number;\n  readonly maxToolSteps?: number;\n  readonly model?: ModelAdapter;\n  readonly nowMs?: () => number;\n  readonly onPendingApproval?: (event: ChildPendingApprovalEvent) => void;\n  readonly osc7501?: boolean;\n  readonly osc7577Resume?: {\n    readonly argv: readonly string[];\n    readonly cwd?: string;\n  };\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly queryLimits?: ExecutionLimits;\n  readonly rejectFinishOnUnobservedOutput?: boolean;\n  readonly returnSchema?: unknown;\n  readonly shell?: ShellAdapter;\n  readonly store?: JournalStore;\n  readonly systemPrompt?: string;\n  readonly toolCatalog?: readonly ToolCatalogEntry[];\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n  readonly workspace?: WorkspaceAdapter;\n  readonly workspaceRoot?: string;\n}",
-    "ForkSubagentOptions": "{\n  readonly shell?: ShellAdapter;\n  readonly workspace?: WorkspaceAdapter;\n  readonly workspaceRoot?: string;\n}",
     "AgentHost": "{\n  readonly agentId: string;\n  readonly commitBoard: (\n    programOrJson: unknown,\n    options?: {\n      readonly expectedRevision?: number;\n      readonly idempotencyKey?: string;\n    }\n  ) => Promise<BoardCommitResult>;\n  readonly evalBoard: (programOrJson: unknown) => Promise<BoardEvalResult>;\n  readonly getBoard: () => Promise<AgentBoardAdapter>;\n  readonly getBoardSnapshot: (\n    options?: BoardSnapshotOptions\n  ) => Promise<BoardSnapshot>;\n  readonly postBoardMessage: (\n    req: Omit<BoardPostRequest, \"author\"> & { readonly author?: string }\n  ) => Promise<BoardPostResult>;\n  readonly auditSentenceGrounding: (\n    markdown: string,\n    options?: GroundingAuditOptions\n  ) => Promise<GroundingAuditResult>;\n  readonly checkLion: (\n    programOrJson: unknown,\n    applyFixes?: boolean\n  ) => AgentCheckResult;\n  readonly clearPermissionRule: (\n    kind: PermissionRuleKind,\n    tool: string,\n    matchMode: PermissionMatchMode,\n    pattern: string\n  ) => {\n    readonly ok: boolean;\n    readonly revision: number;\n  };\n  readonly commitMemory: (\n    programOrJson: unknown,\n    idempotencyKey?: string\n  ) => {\n    readonly deduplicated?: boolean;\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly compileTraceWorkflow: (\n    req: CompileWorkflowRequest\n  ) => Promise<CompileWorkflowResult>;\n  readonly consolidateMemory: (request: {\n    readonly budgetPool?: BudgetPool;\n    readonly heldOutCheckpoints: readonly ConsolidationCheckpoint[];\n    readonly promote?: boolean;\n    readonly trainCheckpoints: readonly ConsolidationCheckpoint[];\n    readonly variants: readonly ConsolidationVariant[];\n  }) => Promise<ConsolidationResult>;\n  readonly curateContext: (\n    request: ContextCurationRequest\n  ) => ContextCurationResult;\n  readonly decideApproval: (\n    callId: string,\n    action: AgentApprovalAction,\n    options?: {\n      readonly editedArgs?: Readonly<Record<string, unknown>>;\n      readonly maxSteps?: number;\n      readonly note?: string;\n      readonly reconcile?: boolean;\n    }\n  ) => Promise<{\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n    readonly steps: number;\n  }>;\n  readonly decideChildApproval: (\n    childRunId: string,\n    callId: string,\n    action: AgentApprovalAction,\n    options?: {\n      readonly editedArgs?: Readonly<Record<string, unknown>>;\n      readonly maxSteps?: number;\n      readonly note?: string;\n      readonly reconcile?: boolean;\n    }\n  ) => Promise<{\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n    readonly steps: number;\n  }>;\n  readonly dispatchCompiledWorkflow: (\n    req: HostDispatchWorkflowRequest\n  ) => Promise<DispatchWorkflowResult>;\n  readonly exportAtif: () => AtifTrajectoryExport;\n  readonly exportDiagnosticBundle: (\n    options?: ExportDiagnosticBundleOptions\n  ) => DiagnosticBundle;\n  readonly exportReplayTurns: () => readonly RecordedModelTurn[];\n  readonly forkSubagent: (\n    nameOrOptions?: string | SubagentForkOptions,\n    forkOptions?: ForkSubagentOptions\n  ) => Promise<{\n    readonly branch: Branch;\n    readonly host: AgentHost;\n  }>;\n  readonly getContext: (limit?: number) => {\n    readonly compactionSummary?: string;\n    readonly messages: readonly AgentContextMessage[];\n  };\n  readonly getL0Context: () => {\n    readonly entries: readonly AgentL0Entry[];\n    readonly evictedCount: number;\n  };\n  readonly getResourceMeter: () => AgentResourceMeter;\n  readonly getStatus: () => AgentStatus;\n  readonly getUsageSummary: () => AgentUsageSummary;\n  readonly invokeSubagent: (\n    request: SubagentInvokeRequest\n  ) => Promise<SubagentInvokeResult>;\n  readonly invokeSubagentsParallel: (\n    requests: readonly SubagentInvokeRequest[],\n    options?: { readonly maxConcurrency?: number }\n  ) => Promise<readonly SubagentInvokeResult[]>;\n  readonly journal: JournaledDatabase;\n  readonly listPersistedHelpers: () => readonly PersistedHelperInfo[];\n  readonly mergeSubagent: (\n    branch: Branch,\n    options?: {\n      readonly idempotencyKey?: string;\n      readonly requireBaseRevision?: boolean;\n    }\n  ) => Promise<{\n    readonly changed: boolean;\n    readonly revision: number;\n  }>;\n  readonly metaOptimize: (\n    request: MetaOptimizeRequest\n  ) => Promise<MetaOptimizeResult>;\n  readonly pause: (reason?: string) => {\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n  };\n  readonly previewAssuming: (\n    changesOrJson: unknown,\n    goalOrJson: unknown\n  ) => {\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly previewNextActs: (candidateProgram: unknown) => Promise<ActPreview>;\n  readonly proposalQueue: ReturnType<\n    typeof createWorkloadGovernanceFacade\n  >[\"proposalQueue\"];\n  readonly queryMemory: (programOrJson: unknown) => {\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly requestOverflowCompaction: (upTo?: number) => {\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly upTo: number;\n  };\n  readonly resume: (options?: {\n    readonly maxSteps?: number;\n    readonly reconcile?: boolean;\n  }) => Promise<{\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n    readonly steps: number;\n  }>;\n  readonly setApprovalMode: (mode: AgentApprovalMode) => {\n    readonly mode: AgentApprovalMode;\n    readonly ok: boolean;\n    readonly revision: number;\n  };\n  readonly setPermissionRule: (\n    kind: PermissionRuleKind,\n    tool: string,\n    matchMode: PermissionMatchMode,\n    pattern: string,\n    reason?: string\n  ) => {\n    readonly ok: boolean;\n    readonly revision: number;\n  };\n  readonly signUserSteer: (text: string) => string;\n  readonly steer: (\n    text: string,\n    options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }\n  ) => Promise<AgentTurnResult>;\n  readonly submitUserMessage: (\n    text: string,\n    options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }\n  ) => Promise<AgentTurnResult>;\n  readonly traceMemory: TraceMemoryFacade;\n  readonly verifyContract: () => AgentContractVerification;\n  readonly verifySignedSteer: (framedText: string) => {\n    readonly ok: boolean;\n    readonly text?: string;\n  };\n  readonly waitForAgentEvent: (\n    predicate: (status: AgentStatus) => boolean,\n    timeoutMs?: number\n  ) => Promise<AgentStatus>;\n  readonly watchStatus: (onUpdate: (status: AgentStatus) => void) => {\n    readonly status: AgentStatus;\n    readonly stop: () => void;\n  };\n  readonly workloadBudget: ReturnType<\n    typeof createWorkloadGovernanceFacade\n  >[\"workloadBudget\"];\n}",
     "private:ResolvedHostBuildOptions": "{\n  readonly agentId: string;\n  readonly boardSlot: SharedBoardSlot;\n  readonly attestationSecretKey?: Buffer;\n  readonly bubbleApproval?: (event: ChildPendingApprovalEvent) => void;\n  readonly budgetPool?: BudgetPool;\n  readonly codelet?: CodeletAdapter;\n  readonly concurrencySemaphore: Semaphore.Semaphore;\n  readonly contextLimit: number;\n  readonly contextWindow?: number;\n  readonly contextWindowWarnFraction?: number;\n  readonly contextWindowWarningText?: string;\n  readonly dailyUsdCap?: WorkloadDailyCapsUsd;\n  readonly depth: number;\n  readonly hooks: readonly AgentHook[];\n  readonly l0MaxChars: number;\n  readonly l0MaxEntries: number;\n  readonly maxDepth: number;\n  readonly maxRetrievalRows: number;\n  readonly maxReturnValidationRetries: number;\n  readonly maxSpillBytes: number;\n  readonly maxSpillEntries: number;\n  readonly maxToolOutputChars: number;\n  readonly maxToolSteps?: number;\n  readonly model: ModelAdapter;\n  readonly nowMs: () => number;\n  readonly onPendingApproval?: (event: ChildPendingApprovalEvent) => void;\n  readonly osc7501?: boolean;\n  readonly osc7577Resume?: {\n    readonly argv: readonly string[];\n    readonly cwd?: string;\n  };\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly queryLimits: ExecutionLimits;\n  readonly rejectFinishOnUnobservedOutput: boolean;\n  readonly returnSchema?: unknown;\n  readonly shell?: ShellAdapter;\n  readonly subagentRunId?: string;\n  readonly systemPrompt?: string;\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n  readonly workspace: WorkspaceAdapter;\n  readonly workspaceRoot?: string;\n}",
     "private:InferHandlerResult": "extends AgentModelResponse {\n  readonly __returnValidationRetryFeedback?: string;\n}"
   },
-  "types": {
-    "AgentApprovalMode": "\"all\" | \"mutating\" | \"none\"",
-    "AgentApprovalAction": "\"approve\" | \"edit\" | \"skip\"",
-    "PermissionRuleKind": "\"allow\" | \"ask\" | \"deny\"",
-    "PermissionMatchMode": "\"any\" | \"contains\" | \"exact\" | \"prefix\""
-  },
+  "types": {},
   "constants": [
     {
       "export": true,

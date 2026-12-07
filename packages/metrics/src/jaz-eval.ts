@@ -30,10 +30,16 @@ export interface AgentEvalCandidateConfig {
 }
 
 export interface AgentCandidateMetrics {
+  readonly cacheHitPct?: number;
   readonly candidateId: string;
   readonly costUsd: number;
   readonly heldOutPassRate: number;
   readonly meanSteps: number;
+  readonly modelMs?: number;
+  readonly parallelReadCalls?: number;
+  readonly parallelReadWaves?: number;
+  readonly reconcileMs?: number;
+  readonly toolMs?: number;
   readonly passedRuns: number;
   readonly perSeedPassRates: readonly number[];
   readonly totalRuns: number;
@@ -145,6 +151,12 @@ const runCandidateAcrossTasks = async (config: AgentEvalCandidateConfig, tasks: 
   const trajectories = [] as AtifTrajectoryExport[];
   let totalPassed = 0;
   let totalSteps = 0;
+  let totalModelMs: number = 0;
+  let totalToolMs: number = 0;
+  let totalReconcileMs: number = 0;
+  let totalParallelReadWaves: number = 0;
+  let totalParallelReadCalls: number = 0;
+  const snapBefore = budgetPool.getSnapshot();
   const costBefore = (budgetPool.getSnapshot()).usedCostUsd;
   for (let round = 0; round < roundsPerTask; round += 1) {
     let roundPassed = 0;
@@ -175,10 +187,19 @@ const runCandidateAcrossTasks = async (config: AgentEvalCandidateConfig, tasks: 
       totalPassed += score;
       roundPassed += score;
       totalSteps += turn.steps;
+      totalModelMs += (turn.latency?.modelMs ?? 0);
+      totalToolMs += (turn.latency?.toolMs ?? 0);
+      totalReconcileMs += (turn.latency?.reconcileMs ?? 0);
+      totalParallelReadWaves += (turn.latency?.parallelReadWaves ?? 0);
+      totalParallelReadCalls += (turn.latency?.parallelReadCalls ?? 0);
       (trajectories).push(host.exportAtif());
     }
     (perSeedPassRates).push((roundPassed / Math.max(1, tasks.length)));
   }
+  const snapAfter = budgetPool.getSnapshot();
+  const deltaCached = Math.max(0, (snapAfter.cachedTokens - snapBefore.cachedTokens));
+  const deltaPrompt = Math.max(0, (snapAfter.promptTokens - snapBefore.promptTokens));
+  const cacheHitPct = Math.round(((deltaCached / Math.max(1, (deltaPrompt + deltaCached))) * 1000)) / 10;
   const costAfter = (budgetPool.getSnapshot()).usedCostUsd;
   const costUsd = Math.max(0, (costAfter - costBefore));
   const totalRuns = tasks.length * roundsPerTask;
@@ -191,7 +212,7 @@ const runCandidateAcrossTasks = async (config: AgentEvalCandidateConfig, tasks: 
   if (perSeedPassRates.length === 0) {
     worstSeed = 0;
   }
-  return { "metrics": { "candidateId": config.id, costUsd, "heldOutPassRate": (totalPassed / Math.max(1, totalRuns)), "meanSteps": (totalSteps / Math.max(1, totalRuns)), "passedRuns": totalPassed, perSeedPassRates, totalRuns, trajectories, "worstSeedPassRate": worstSeed }, perTaskRounds };
+  return { "metrics": { "candidateId": config.id, costUsd, "heldOutPassRate": (totalPassed / Math.max(1, totalRuns)), "meanSteps": (totalSteps / Math.max(1, totalRuns)), "passedRuns": totalPassed, perSeedPassRates, totalRuns, trajectories, "worstSeedPassRate": worstSeed, cacheHitPct, "modelMs": totalModelMs, "toolMs": totalToolMs, "reconcileMs": totalReconcileMs, "parallelReadWaves": totalParallelReadWaves, "parallelReadCalls": totalParallelReadCalls }, perTaskRounds };
 };
 
 /** Evaluates baseline vs candidate agent configs across multi-round paired held-out tasks with harness-stats.ts permutation/bootstrap/Wilcoxon/TOST/Holm-Bonferroni statistics and kernel-verified promotion gating. */

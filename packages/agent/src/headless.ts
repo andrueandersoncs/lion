@@ -10,7 +10,7 @@
 import { runLionAgentWorktreeTask } from "./dogfood-runner.ts";
 import type { AtifTrajectoryExport, BudgetPoolSnapshot } from "./governance.ts";
 import { type AgentModelProvider, AGY_DEFAULT_MODEL_ID } from "./models.ts";
-import { type AgentModelPricing, createMemoryWorkspace, type ModelAdapter, type ShellAdapter, type WorkspaceAdapter } from "./runtime.ts";
+import { type AgentModelPricing, type AgentPhaseLatency, createMemoryWorkspace, type ModelAdapter, type ShellAdapter, type WorkspaceAdapter } from "./runtime.ts";
 
 export interface HeadlessAgentCliOptions {
   readonly agentId?: string | undefined;
@@ -62,6 +62,7 @@ export interface HeadlessAgentResult {
   readonly durationMs: number;
   readonly error?: string | undefined;
   readonly finalText: string;
+  readonly latency?: AgentPhaseLatency | undefined;
   readonly modelId: string;
   readonly ok: boolean;
   readonly quarantined: boolean;
@@ -254,7 +255,7 @@ export const parseHeadlessAgentArgs = (argv: readonly string[], defaultCwd: stri
 export const formatHeadlessAgentJsonOutput = (res: HeadlessAgentResult): string => {
   const modelUsage = {  } as Record<string, unknown>;
   modelUsage[res.modelId] = { "cacheReadInputTokens": res.budgetSnapshot.cachedTokens, "costUSD": res.costUsd, "inputTokens": res.budgetSnapshot.promptTokens, "outputTokens": res.budgetSnapshot.completionTokens };
-  return JSON.stringify({ "atif": res.atif, "duration_ms": res.durationMs, ...(res.error !== undefined ? { "error": res.error } : {}), "is_error": !(res.ok), modelUsage, "num_turns": res.turns, "quarantined": res.quarantined, "result": res.finalText, "runner": "lion-agent", "subtype": res.ok ? "success" : "error_during_execution", "tool_calls": res.toolCalls, "total_cost_usd": res.costUsd, "type": "result" });
+  return JSON.stringify({ "atif": res.atif, "duration_ms": res.durationMs, ...(res.error !== undefined ? { "error": res.error } : {}), "is_error": !(res.ok), modelUsage, "num_turns": res.turns, "quarantined": res.quarantined, "result": res.finalText, ...(res.latency !== undefined ? { "latency": res.latency } : {}), "runner": "lion-agent", "subtype": res.ok ? "success" : "error_during_execution", "tool_calls": res.toolCalls, "total_cost_usd": res.costUsd, "type": "result" });
 };
 
 /** Executes @lionlang/agent headlessly without launching OpenTUI, returning structured result, cost, duration, and lossless ATIF-v1.6 trajectory. */
@@ -266,7 +267,7 @@ export const runHeadlessAgent = async (options: HeadlessAgentRunOptions): Promis
   }
   const taskRes = await runLionAgentWorktreeTask({ ...(options.agentId !== undefined ? { "agentId": options.agentId } : {}), ...(options.agyBin !== undefined ? { "agyBin": options.agyBin } : {}), ...(!(isQuarantined) && (options.allowedTools !== undefined) ? { "allowedTools": options.allowedTools } : {}), "blockedTools": isQuarantined ? [...(QUARANTINED_BLOCKED_TOOLS), ...((options.blockedTools ?? []))] : (options.blockedTools ?? []), ...(options.boardStorePath !== undefined ? { "boardStorePath": options.boardStorePath } : {}), "cwd": options.cwd, ...(options.effort !== undefined ? { "effort": options.effort } : {}), "enableShellExec": !(isQuarantined) && (options.enableShellExec !== false), ...(options.maxBudgetUsd !== undefined ? { "maxBudgetUsd": options.maxBudgetUsd } : {}), ...(options.maxTurns !== undefined ? { "maxTurns": options.maxTurns } : {}), ...(options.modelAdapter !== undefined ? { "modelAdapter": options.modelAdapter } : {}), ...(options.modelId !== undefined ? { "modelId": options.modelId } : {}), ...(options.onLogChunk !== undefined ? { "onLogChunk": options.onLogChunk } : {}), ...(options.pricingPerMillionTokens !== undefined ? { "pricingPerMillionTokens": options.pricingPerMillionTokens } : {}), "prompt": options.prompt, ...(options.provider !== undefined ? { "provider": options.provider } : {}), "quarantined": isQuarantined, ...(options.seedMemoryForms !== undefined ? { "seedMemoryForms": options.seedMemoryForms } : {}), ...(!(isQuarantined) && (options.shell !== undefined) ? { "shell": options.shell } : {}), ...(options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {}), "workspace": isQuarantined ? createMemoryWorkspace({  }) : (options.workspace !== undefined ? options.workspace : undefined) });
   const durationMs = Math.max(0, (Date.now() - startedAt));
-  return { "atif": taskRes.atif, "budgetSnapshot": taskRes.budgetSnapshot, "costUsd": taskRes.costUsd, durationMs, ...(taskRes.error !== undefined ? { "error": taskRes.error } : {}), "finalText": taskRes.finalText, "modelId": options.modelId ?? AGY_DEFAULT_MODEL_ID, "ok": taskRes.ok, "quarantined": isQuarantined, "tokens": taskRes.tokens, "toolCalls": taskRes.toolCalls, "turns": taskRes.turns };
+  return { "atif": taskRes.atif, "budgetSnapshot": taskRes.budgetSnapshot, "costUsd": taskRes.costUsd, durationMs, ...(taskRes.error !== undefined ? { "error": taskRes.error } : {}), "finalText": taskRes.finalText, "latency": taskRes.latency, "modelId": options.modelId ?? AGY_DEFAULT_MODEL_ID, "ok": taskRes.ok, "quarantined": isQuarantined, "tokens": taskRes.tokens, "toolCalls": taskRes.toolCalls, "turns": taskRes.turns };
 };
 
 /** Executes @lionlang/agent in strict zero-tool quarantined mode with an empty in-memory workspace, disabled shell, and fail-closed privileged tool boundary assertions. */

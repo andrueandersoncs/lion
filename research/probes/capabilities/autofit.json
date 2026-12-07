@@ -5,11 +5,12 @@
     "program": [
       "begin",
       ["define", "r", ["repo/read", "packages/agent/src/runtime.ts"]],
+      ["define", "rt", ["repo/read", "packages/agent/src/runtime-tools.ts"]],
       ["define", "imp", ["repo/read", "improvement/README.md"]],
       [
         "and",
         ["string/includes", "r", "filterShellEnv"],
-        ["string/includes", "r", "\"ignore\", \"pipe\", \"pipe\""],
+        ["or", ["string/includes", "r", "\"ignore\", \"pipe\", \"pipe\""], ["string/includes", "rt", "\"ignore\", \"pipe\", \"pipe\""]],
         ["string/includes", "imp", "@lionlang/cli@0.14.0"]
       ]
     ],

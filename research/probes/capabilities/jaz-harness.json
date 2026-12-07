@@ -150,7 +150,8 @@
       "begin",
       ["define", "h", ["repo/read", "packages/agent/src/harness.json"]],
       ["define", "r", ["repo/read", "packages/agent/src/runtime.ts"]],
-      ["and", ["string/includes", "h", "\"fulltext\""], ["string/includes", "r", "consolidateMemory"], ["string/includes", "r", "rejectedRegression"]]
+      ["define", "rt", ["repo/read", "packages/agent/src/runtime-tools.ts"]],
+      ["and", ["string/includes", "h", "\"fulltext\""], ["string/includes", "r", "consolidateMemory"], ["or", ["string/includes", "r", "rejectedRegression"], ["string/includes", "rt", "rejectedRegression"]]]
     ],
     "run": "jaz-harness"
   }
