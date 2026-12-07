@@ -30,7 +30,7 @@ import { collectGuardrailUtilityRows, type GuardrailUtilityRow } from "./worker-
 export { isLocalPidAlive } from "./hot-reload.ts";
 export { readResearchExplorerHtml } from "./research-self-review.ts";
 export { resolveSharedWorkerRunsDir } from "./worker-cli.ts";
-export { type OpsInboxItem, type OpsResearchBudget, type OpsResearchRunReport, type OpsScoutLeadItem, type OpsWorkerRunReport, readLatestScoutLeads, readResearchInbox, readWorkerLogTail } from "./ops-snapshot-readers.ts";
+export { compareWorkerRunRecency, type OpsInboxItem, type OpsResearchBudget, type OpsResearchRunReport, type OpsScoutLeadItem, type OpsWorkerRunReport, parseWorkerRunFinishedAtMs, readLatestScoutLeads, readResearchInbox, readWorkerLogTail, readWorkerRunReports, resolveWorkerRunSortTimestampMs } from "./ops-snapshot-readers.ts";
 
 export interface OpsTaskItem {
   readonly blockedBy: readonly string[];
