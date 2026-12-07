@@ -8108,28 +8108,12 @@
           [
             "number/add",
             [
-              "number/add",
-              [
-                "number/multiply",
-                2,
-                "padding"
-              ],
-              [
-                "number/multiply",
-                [
-                  "number/subtract",
-                  [
-                    ".",
-                    "req",
-                    "columns"
-                  ],
-                  1
-                ],
-                "gap"
-              ]
+              "number/multiply",
+              2,
+              "padding"
             ],
             [
-              "number/multiply",
+              "gridRowRequiredWidth",
               [
                 ".",
                 "req",
@@ -8139,7 +8123,8 @@
                 ".",
                 "req",
                 "minColumnWidth"
-              ]
+              ],
+              "gap"
             ]
           ]
         ],
@@ -10345,7 +10330,7 @@
                     "id"
                   ],
                   "passed": [
-                    "number/greaterThanOrEqualTo",
+                    "isRubricScorePassing",
                     "score",
                     [
                       ".",
@@ -10859,92 +10844,94 @@
         ],
         [
           "define",
-          "invOk",
+          "failedLiveness",
           [
-            "or",
+            ".",
             [
-              "=",
+              ".call",
               [
                 ".",
                 "flowProof",
-                "invariant"
+                "liveness"
               ],
+              "filter",
               [
-                "undefined"
+                "lambda",
+                [
+                  "item"
+                ],
+                [
+                  "not",
+                  [
+                    ".",
+                    "item",
+                    "proved"
+                  ]
+                ]
               ]
             ],
-            [
-              ".",
-              [
-                ".",
-                "flowProof",
-                "invariant"
-              ],
-              "proved"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "bmcOk",
-          [
-            "or",
-            [
-              "=",
-              [
-                ".",
-                "flowProof",
-                "bmc"
-              ],
-              [
-                "undefined"
-              ]
-            ],
-            [
-              ".",
-              [
-                ".",
-                "flowProof",
-                "bmc"
-              ],
-              "proved"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "liveOk",
-          [
-            ".call",
-            [
-              ".",
-              "flowProof",
-              "liveness"
-            ],
-            "every",
-            [
-              "lambda",
-              [
-                "item"
-              ],
-              [
-                ".",
-                "item",
-                "proved"
-              ]
-            ]
+            "length"
           ]
         ],
         [
           "return",
           [
-            "and",
+            "isFlowBundleAllProved",
             [
-              "and",
-              "invOk",
-              "bmcOk"
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "flowProof",
+                  "invariant"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
             ],
-            "liveOk"
+            [
+              "=",
+              [
+                "?.",
+                [
+                  ".",
+                  "flowProof",
+                  "invariant"
+                ],
+                "proved"
+              ],
+              true
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "flowProof",
+                  "bmc"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "=",
+              [
+                "?.",
+                [
+                  ".",
+                  "flowProof",
+                  "bmc"
+                ],
+                "proved"
+              ],
+              true
+            ],
+            "failedLiveness"
           ]
         ]
       ],
@@ -11984,20 +11971,13 @@
           "define",
           "hardPassed",
           [
-            "and",
+            "computeHardPass",
             [
-              "and",
-              [
-                "=",
-                [
-                  ".",
-                  "violations",
-                  "length"
-                ],
-                0
-              ],
-              "layoutOk"
+              ".",
+              "violations",
+              "length"
             ],
+            "layoutOk",
             "flowOk"
           ]
         ],
@@ -15101,6 +15081,15 @@
       "from": "./verify-color-kernel.ts",
       "names": [
         "wcagContrastThreshold"
+      ]
+    },
+    {
+      "from": "./verify-kernel.ts",
+      "names": [
+        "computeHardPass",
+        "gridRowRequiredWidth",
+        "isFlowBundleAllProved",
+        "isRubricScorePassing"
       ]
     }
   ],
