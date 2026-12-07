@@ -31,6 +31,12 @@ export interface CachedHistoryReport {
   readonly writeText: string;
 }
 
+interface ReportCacheFile {
+  readonly entries: Record<string, CachedHistoryReport>;
+  readonly latest?: string;
+  readonly version: number;
+}
+
 export interface CachedQueryEntry {
   readonly fingerprint: string;
   readonly value: unknown;
@@ -38,7 +44,9 @@ export interface CachedQueryEntry {
 
 const RESEARCH = "history/research";
 
-const CACHE_VERSION = 4;
+const CACHE_VERSION = 5;
+
+export const MAX_REPORT_CACHE_ENTRIES = 16;
 
 const SKIPPED_DIRS = new Set([".cache", ".claude", ".git", "node_modules"]);
 
@@ -401,7 +409,7 @@ export const historyFingerprint = (repository: string, folder: string = RESEARCH
   return hash.digest("hex");
 };
 
-const readReportCacheFile = (file: string): CachedHistoryReport | undefined => {
+const readReportCacheFile = (file: string): ReportCacheFile | undefined => {
   if (!(existsSync(file))) {
     {
       return undefined;
@@ -409,8 +417,13 @@ const readReportCacheFile = (file: string): CachedHistoryReport | undefined => {
   }
   try {
     {
-      const parsed = JSON.parse(readFileSync(file, "utf8")) as CachedHistoryReport;
-      return (((parsed.version === CACHE_VERSION) && ((typeof parsed.fingerprint) === "string")) && ((typeof parsed.pages) === "object")) && (parsed.pages !== null) ? parsed : undefined;
+      const parsed = JSON.parse(readFileSync(file, "utf8")) as ReportCacheFile;
+      if (((parsed.version === CACHE_VERSION) && ((typeof parsed.entries) === "object")) && (parsed.entries !== null)) {
+        {
+          return parsed;
+        }
+      }
+      return undefined;
     }
   } catch (_err) {
     {
@@ -419,27 +432,73 @@ const readReportCacheFile = (file: string): CachedHistoryReport | undefined => {
   }
 };
 
-export const readReportCache = (repository: string, folder: string = RESEARCH): CachedHistoryReport | undefined => {
-  const local = readReportCacheFile(join(cacheDirOf(repository, folder), "report.json"));
-  if (local !== undefined) {
+const isValidCachedHistoryReport = (entry: CachedHistoryReport | undefined): boolean =>
+  (((entry !== undefined) && (entry.version === CACHE_VERSION)) && ((typeof entry.fingerprint) === "string")) && (((typeof entry.pages) === "object") && (entry.pages !== null));
+
+const mergeReportCacheEntries = (existing: Record<string, CachedHistoryReport>, next: CachedHistoryReport): Record<string, CachedHistoryReport> => {
+  const merged = {  } as Record<string, CachedHistoryReport>;
+  const keys = (Object.keys(existing)).filter(((k) => k !== next.fingerprint));
+  keys.push(next.fingerprint);
+  const start = keys.length > MAX_REPORT_CACHE_ENTRIES ? (keys.length - MAX_REPORT_CACHE_ENTRIES) : 0;
+  for (const key of keys.slice(start)) {
     {
-      return local;
+      const item = key === next.fingerprint ? next : existing[key];
+      if (isValidCachedHistoryReport(item)) {
+        {
+          merged[key] = item as CachedHistoryReport;
+        }
+      }
     }
   }
+  return merged;
+};
+
+export const readReportCache = (repository: string, folder: string = RESEARCH, fingerprint?: string): CachedHistoryReport | undefined => {
+  const local = readReportCacheFile(join(cacheDirOf(repository, folder), "report.json"));
   const sharedDir = sharedHistoryCacheDir(repository, folder);
-  return sharedDir === undefined ? undefined : readReportCacheFile(join(sharedDir, "report.json"));
+  const shared = sharedDir === undefined ? undefined : readReportCacheFile(join(sharedDir, "report.json"));
+  if (fingerprint !== undefined) {
+    {
+      const localHit = local === undefined ? undefined : local.entries[fingerprint];
+      if (isValidCachedHistoryReport(localHit) && (localHit?.fingerprint === fingerprint)) {
+        {
+          return localHit;
+        }
+      }
+      const sharedHit = shared === undefined ? undefined : shared.entries[fingerprint];
+      if (isValidCachedHistoryReport(sharedHit) && (sharedHit?.fingerprint === fingerprint)) {
+        {
+          return sharedHit;
+        }
+      }
+      return undefined;
+    }
+  }
+  const localLatest = (local !== undefined) && (local.latest !== undefined) ? local.entries[local.latest] : undefined;
+  if (isValidCachedHistoryReport(localLatest)) {
+    {
+      return localLatest;
+    }
+  }
+  const sharedLatest = (shared !== undefined) && (shared.latest !== undefined) ? shared.entries[shared.latest] : undefined;
+  return isValidCachedHistoryReport(sharedLatest) ? sharedLatest : undefined;
 };
 
 export const writeReportCache = (repository: string, entry: Omit<CachedHistoryReport, "version">, folder: string = RESEARCH): void => {
   const payload = { ...(entry), "version": CACHE_VERSION };
-  const serialized = `${JSON.stringify(payload)}\n`;
-  writeHistoryFileAtomic(join(cacheDirOf(repository, folder), "report.json"), serialized);
+  const localFile = join(cacheDirOf(repository, folder), "report.json");
+  const localExisting = (readReportCacheFile(localFile))?.entries ?? {  };
+  const localPayload = { "entries": mergeReportCacheEntries(localExisting, payload), "latest": payload.fingerprint, "version": CACHE_VERSION };
+  writeHistoryFileAtomic(localFile, `${JSON.stringify(localPayload)}\n`);
   const sharedDir = sharedHistoryCacheDir(repository, folder);
   if (sharedDir !== undefined) {
     {
       try {
         {
-          writeHistoryFileAtomic(join(sharedDir, "report.json"), serialized);
+          const sharedFile = join(sharedDir, "report.json");
+          const sharedExisting = (readReportCacheFile(sharedFile))?.entries ?? {  };
+          const sharedPayload = { "entries": mergeReportCacheEntries(sharedExisting, payload), "latest": payload.fingerprint, "version": CACHE_VERSION };
+          writeHistoryFileAtomic(sharedFile, `${JSON.stringify(sharedPayload)}\n`);
         }
       } catch (_err) {
         {

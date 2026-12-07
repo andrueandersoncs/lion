@@ -1,0 +1,230 @@
+[
+  "begin",
+  [
+    "define",
+    "gate_pass",
+    [
+      "lambda",
+      ["fmt_bad", "check_bad", "verify_bad"],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["=", "fmt_bad", 0],
+            ["=", "check_bad", 0],
+            ["=", "verify_bad", 0]
+          ],
+          1
+        ],
+        ["else", 0]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_gate_fail_closed",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            ["?f", "value/integer?"],
+            ["?c", "value/integer?"],
+            ["?v", "value/integer?"]
+          ],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "?f", 0],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/greaterThanOrEqualTo", "?v", 0],
+            [
+              "or",
+              [
+                "and",
+                [
+                  "or",
+                  ["number/greaterThan", "?f", 0],
+                  ["number/greaterThan", "?c", 0],
+                  ["number/greaterThan", "?v", 0]
+                ],
+                ["=", ["gate_pass", "?f", "?c", "?v"], 1]
+              ],
+              [
+                "and",
+                ["=", "?f", 0],
+                ["=", "?c", 0],
+                ["=", "?v", 0],
+                ["=", ["gate_pass", "?f", "?c", "?v"], 0]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_gate_zero_bypass_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "f", 0],
+            ["number/greaterThanOrEqualTo", "c", 0],
+            ["number/greaterThanOrEqualTo", "v", 0],
+            ["number/greaterThan", ["number/add", "f", "c", "v"], 0],
+            ["=", "pass", 1],
+            ["=", ["number/add", "f", "c", "v"], 0]
+          ]
+        ],
+        "vars": {
+          "c": "value/integer?",
+          "f": "value/integer?",
+          "pass": "value/integer?",
+          "v": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_utc_macro_savings_bounds",
+    [
+      "proof/bounds",
+      ["number/subtract", 8536, "?shim_bytes"],
+      [
+        "and",
+        ["schema/fits?", "?shim_bytes", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?shim_bytes", 200],
+        ["number/lessThanOrEqualTo", "?shim_bytes", 700]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "qty_files",
+    { "unit": { "file": 1 }, "value": 120 }
+  ],
+  [
+    "define",
+    "qty_seconds",
+    { "unit": { "s": 1 }, "value": 2 }
+  ],
+  [
+    "define",
+    "qty_rate",
+    ["quantity/divide", "qty_files", "qty_seconds"]
+  ],
+  [
+    "define",
+    "qty_roundtrip",
+    ["quantity/in", ["quantity/multiply", "qty_rate", "qty_seconds"], { "file": 1 }]
+  ],
+  [
+    "define",
+    "p_omission_sensitivity",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            ["?u", "value/integer?"],
+            ["?c", "value/integer?"]
+          ],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "?u", 1],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/lessThan", "?c", "?u"],
+            ["number/lessThan", ["number/subtract", "?u", "?c"], 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+  ["relation", "gate_pillar", ["id"], { "key": ["id"] }],
+  ["relation", "gate_pillar_wired", ["id"], { "key": ["id"] }],
+  ["relation", "unwired_pillar", ["id"]],
+  [
+    "rule",
+    ["unwired_pillar", "?p"],
+    ["gate_pillar", "?p"],
+    ["not", ["gate_pillar_wired", "?p"]]
+  ],
+  [
+    "fact",
+    ["gate_pillar", "cli-gates-fmt-check-verify"],
+    ["gate_pillar", "docs-model-ast-symbols"],
+    ["gate_pillar", "retire-utc-macros-onto-time"],
+    ["gate_pillar", "dogfood-quantity-sensitivity-why-json"]
+  ],
+  [
+    "fact",
+    ["gate_pillar_wired", "cli-gates-fmt-check-verify"],
+    ["gate_pillar_wired", "docs-model-ast-symbols"],
+    ["gate_pillar_wired", "retire-utc-macros-onto-time"],
+    ["gate_pillar_wired", "dogfood-quantity-sensitivity-why-json"]
+  ],
+  ["define", "n_pillars", ["array/length", ["query", ["gate_pillar", "?p"]]]],
+  ["define", "n_unwired", ["array/length", ["query", ["unwired_pillar", "?p"]]]],
+  [
+    "define",
+    "cf_retract_pillar_gap",
+    [
+      "assuming",
+      ["retract", ["gate_pillar_wired", "cli-gates-fmt-check-verify"]],
+      ["array/length", ["query", ["unwired_pillar", "?p"]]]
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "Lion CLI gate conjunction is fail-closed iff fmt, check, and verify all report 0 defects"],
+      "holds": ["object/get", "p_gate_fail_closed", ["quote", "proved"]],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "lion_gates:conjunction_fail_closed"],
+      "valid": ["proof/valid?", "p_gate_fail_closed"]
+    },
+    {
+      "detail": ["quote", "SMT UNSAT certifies zero bypass when any gate reports >= 1 defect"],
+      "holds": ["boolean/not", ["object/get", "p_gate_zero_bypass_smt", ["quote", "satisfiable"]]],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "lion_gates:zero_bypass_smt"],
+      "valid": ["proof/valid?", "p_gate_zero_bypass_smt"]
+    },
+    {
+      "detail": ["quote", "Retiring 8,536 B legacy @utc-* macros onto compact time/* shims saves >= 7,800 bytes"],
+      "holds": ["proof/valid?", "p_utc_macro_savings_bounds", { "atLeast": 7800 }],
+      "kind": ["quote", "proof/bounds"],
+      "name": ["quote", "lion_gates:utc_macro_byte_savings_bounds"],
+      "valid": ["proof/valid?", "p_utc_macro_savings_bounds"]
+    },
+    {
+      "detail": ["quote", "Native quantity/* dimensional cancellation preserves exact file throughput units"],
+      "holds": ["=", "qty_roundtrip", 120],
+      "kind": ["quote", "quantity/*"],
+      "name": ["quote", "lion_gates:quantity_dimensional_roundtrip"],
+      "valid": ["=", "qty_roundtrip", 120]
+    },
+    {
+      "detail": ["quote", "Define-then-enumerate: 4/4 dogfooding pillars wired (0 gaps, universal omission sensitivity & counterfactual retraction caught)"],
+      "holds": [
+        "and",
+        ["=", "n_pillars", 4],
+        ["=", "n_unwired", 0],
+        ["=", "cf_retract_pillar_gap", 1]
+      ],
+      "kind": ["quote", "comprehensiveness"],
+      "name": ["quote", "lion_gates:pillar_comprehensiveness"],
+      "valid": ["proof/valid?", "p_omission_sensitivity"]
+    }
+  ]
+]

@@ -820,6 +820,15 @@
               ],
               "SkillScripts[\"expanded\"]"
             ],
+            "legacyUtcShims": [
+              "as",
+              [
+                ".",
+                "replay",
+                "LEGACY_UTC_SHIMS"
+              ],
+              "SkillScripts[\"legacyUtcShims\"]"
+            ],
             "problemsOf": [
               "as",
               [
@@ -912,7 +921,7 @@
     }
   ],
   "interfaces": {
-    "private:SkillScripts": "{\n  readonly expanded: (\n    program: unknown,\n    helpers: Record<string, unknown>\n  ) => unknown;\n  readonly problemsOf: (\n    notes: unknown,\n    textOf: (source: string) => string | undefined\n  ) => string[];\n  readonly stepOf: (notes: unknown) => unknown;\n}"
+    "private:SkillScripts": "{\n  readonly expanded: (\n    program: unknown,\n    helpers: Record<string, unknown>\n  ) => unknown;\n  readonly legacyUtcShims?: Readonly<Record<string, unknown>> | undefined;\n  readonly problemsOf: (\n    notes: unknown,\n    textOf: (source: string) => string | undefined\n  ) => string[];\n  readonly stepOf: (notes: unknown) => unknown;\n}"
   },
   "constants": [
     {

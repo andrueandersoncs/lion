@@ -1,0 +1,249 @@
+[
+  "begin",
+  [
+    "define",
+    "p_sigterm_wip_inv",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "signalReceived"], 0],
+            ["=", ["object/get", "s", "childrenSignaled"], 0],
+            ["=", ["object/get", "s", "wipCommitted"], 0],
+            ["=", ["object/get", "s", "exited"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["or", ["=", ["object/get", "s", "exited"], 0], ["and", ["=", ["object/get", "s", "signalReceived"], 1], ["=", ["object/get", "s", "childrenSignaled"], 1], ["=", ["object/get", "s", "wipCommitted"], 1]]],
+            ["or", ["=", ["object/get", "s", "wipCommitted"], 0], ["=", ["object/get", "s", "childrenSignaled"], 1]],
+            ["or", ["=", ["object/get", "s", "childrenSignaled"], 0], ["=", ["object/get", "s", "signalReceived"], 1]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "signalReceived"], 0],
+              ["=", ["object/get", "s2", "signalReceived"], 1],
+              ["=", ["object/get", "s2", "childrenSignaled"], 0],
+              ["=", ["object/get", "s2", "wipCommitted"], 0],
+              ["=", ["object/get", "s2", "exited"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "signalReceived"], 1],
+              ["=", ["object/get", "s", "childrenSignaled"], 0],
+              ["=", ["object/get", "s2", "signalReceived"], 1],
+              ["=", ["object/get", "s2", "childrenSignaled"], 1],
+              ["=", ["object/get", "s2", "wipCommitted"], 0],
+              ["=", ["object/get", "s2", "exited"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "childrenSignaled"], 1],
+              ["=", ["object/get", "s", "wipCommitted"], 0],
+              ["=", ["object/get", "s2", "signalReceived"], 1],
+              ["=", ["object/get", "s2", "childrenSignaled"], 1],
+              ["=", ["object/get", "s2", "wipCommitted"], 1],
+              ["=", ["object/get", "s2", "exited"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "wipCommitted"], 1],
+              ["=", ["object/get", "s", "exited"], 0],
+              ["=", ["object/get", "s2", "signalReceived"], 1],
+              ["=", ["object/get", "s2", "childrenSignaled"], 1],
+              ["=", ["object/get", "s2", "wipCommitted"], 1],
+              ["=", ["object/get", "s2", "exited"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "exited"], 1],
+              ["=", ["object/get", "s2", "signalReceived"], 1],
+              ["=", ["object/get", "s2", "childrenSignaled"], 1],
+              ["=", ["object/get", "s2", "wipCommitted"], 1],
+              ["=", ["object/get", "s2", "exited"], 1]
+            ]
+          ]
+        ],
+        "vars": {
+          "childrenSignaled": "value/integer?",
+          "exited": "value/integer?",
+          "signalReceived": "value/integer?",
+          "wipCommitted": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_abrupt_exit_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 2,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "signalReceived"], 0],
+            ["=", ["object/get", "s", "wipCommitted"], 0],
+            ["=", ["object/get", "s", "exited"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "signalReceived"], 1],
+            ["=", ["object/get", "s2", "wipCommitted"], 0],
+            ["=", ["object/get", "s2", "exited"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["or", ["=", ["object/get", "s", "exited"], 0], ["=", ["object/get", "s", "wipCommitted"], 1]]
+        ],
+        "vars": {
+          "exited": "value/integer?",
+          "signalReceived": "value/integer?",
+          "wipCommitted": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "sigterm_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          ["and", ["=", "action", ["quote", "trap_signal"]], ["=", ["object/get", "s", "stage"], 0]],
+          { "stage": 1 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "forward_child_pgroups"]], ["=", ["object/get", "s", "stage"], 1]],
+          { "stage": 2 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "commit_wip_and_exit"]], ["=", ["object/get", "s", "stage"], 2]],
+          { "stage": 3 }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_sigterm_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", ["quote", "stutter"], ["quote", "trap_signal"], ["quote", "forward_child_pgroups"], ["quote", "commit_wip_and_exit"]],
+        "init": ["array/make", { "stage": 0 }],
+        "p": ["lambda", ["s"], ["=", ["object/get", "s", "stage"], 1]],
+        "q": ["lambda", ["s"], ["=", ["object/get", "s", "stage"], 3]],
+        "step": "sigterm_step",
+        "wf": ["array/make", ["quote", "forward_child_pgroups"], ["quote", "commit_wip_and_exit"]]
+      }
+    ]
+  ],
+  [
+    "define",
+    "dedup_concrete_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          ["and", ["=", "action", ["quote", "ingest_higher_epoch"]], ["=", ["object/get", "s", "epoch"], 1], ["=", ["object/get", "s", "deduped"], 0]],
+          { "deduped": 1, "epoch": 2 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "assign_distinct_id"]], ["=", ["object/get", "s", "epoch"], 2], ["=", ["object/get", "s", "deduped"], 1]],
+          { "deduped": 2, "epoch": 2 }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_active_dedup_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["lambda", ["a"], ["=", ["object/get", "a", "epoch"], 1]],
+          "step": [
+            "lambda",
+            ["a", "a2"],
+            [
+              "or",
+              ["=", ["object/get", "a2", "epoch"], ["object/get", "a", "epoch"]],
+              ["number/greaterThan", ["object/get", "a2", "epoch"], ["object/get", "a", "epoch"]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", ["quote", "stutter"], ["quote", "ingest_higher_epoch"], ["quote", "assign_distinct_id"]],
+          "init": ["array/make", { "deduped": 0, "epoch": 1 }],
+          "step": "dedup_concrete_step"
+        },
+        "map": ["lambda", ["s"], { "epoch": ["object/get", "s", "epoch"] }],
+        "maxStates": 32
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "Worker SIGTERM/SIGINT shutdown protocol strictly enforces trap -> forward child process groups -> commit WIP checkpoint -> exit"],
+      "holds": ["object/get", "p_sigterm_wip_inv", "proved"],
+      "kind": ["quote", "proof/invariant"],
+      "name": ["quote", "tla:worker_sigterm_wip_order_invariant"],
+      "valid": ["proof/valid?", "p_sigterm_wip_inv"]
+    },
+    {
+      "detail": ["quote", "Injected-bug negative BMC catches abrupt worker exit without WIP checkpoint (exited=1 with wipCommitted=0)"],
+      "holds": ["boolean/not", ["object/get", "p_buggy_abrupt_exit_bmc", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:worker_abrupt_exit_counterexample"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_abrupt_exit_bmc", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "Under weak fairness every trapped SIGTERM/SIGINT eventually forwards child process groups, commits WIP checkpoint, and exits"],
+      "holds": ["object/get", "p_sigterm_liveness", "holds"],
+      "kind": ["quote", "proof/liveness"],
+      "name": ["quote", "tla:worker_sigterm_wip_liveness"],
+      "valid": ["proof/valid?", "p_sigterm_liveness"]
+    },
+    {
+      "detail": ["quote", "Concrete Active Workers deduplication + distinct managed worker ID assignment refines monotonic highest-epoch specification"],
+      "holds": ["object/get", "p_active_dedup_refines", "refines"],
+      "kind": ["quote", "proof/refines"],
+      "name": ["quote", "tla:active_workers_dedup_refines"],
+      "valid": ["proof/valid?", "p_active_dedup_refines"]
+    }
+  ]
+]

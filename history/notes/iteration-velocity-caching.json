@@ -1,0 +1,123 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep caching affected --run only by whole-repo git write-tree and single-slot local history report.json",
+      "rejected": "Any unrelated file change (merged peer commits, docs, CHANGELOG, manifest sync) invalidates all 95-165 metrics tests and the 45-53s history check, causing 20-33 minutes of redundant re-execution per iteration."
+    },
+    {
+      "option": "Skip affected tests or history check during merge-main or pre-commit via --no-verify",
+      "rejected": "Compromises verification soundness; instead, per-test-file content-addressed closure hashing, scoped new package data-file consumer tracing, and multi-fingerprint shared history caching preserve 100% soundness while eliminating redundant work."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Eliminate redundant multi-minute verification tails via three formally verified structural upgrades: a per-test-file shared content-addressed closure cache in affected --run, scoped new package data/proof file resolution in affected-new-files, and a multi-fingerprint shared history report cache with pre-history manifest sync in merge-main",
+      "says": {
+        "area": "metrics",
+        "because": "Profiling showed 56% of iteration wall time (33 of 59 minutes) spent re-running unchanged metrics tests across commit and merge-main, exploding to all 235 metrics tests whenever a new packages/metrics/ops/proofs/*.lion.json shard was added, and missing the single-slot history report cache for 45-53s each commit",
+        "chose": "per-test-closure-cache-scoped-proof-files-and-multi-entry-history-cache",
+        "decision": "iteration-velocity-caching-design",
+        "over": [
+          "whole-tree-cache-only-and-single-slot-history-cache",
+          "bypass-precommit-or-merge-tests"
+        ]
+      }
+    },
+    {
+      "quote": "specs/metrics/affected-test-cache-kernel.lion.json proves closure-cache eligibility, pass-reuse soundness, batch-count conservation, Vitest spawn skipping, and bounded LRU eviction in Lion, and specs/metrics/affected-test-cache.lion.json wires shared cross-worktree per-test-file content-addressed pass caching into specs/metrics/affected-cli.lion.json",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "affected-per-test-closure-cache",
+            "is": "supported"
+          }
+        ],
+        "rule": "affected-per-test-closure-cache-invariant",
+        "statement": "affected --run caches passing eligible test files by their exact transitive dependency closure SHA-256 across commits, merges, and worktrees while never skipping untraced, unscoped repository-wide, or modified-closure tests"
+      }
+    },
+    {
+      "quote": "specs/metrics/affected-test-cache-kernel.lion.json proves closure-cache eligibility, pass-reuse soundness, batch-count conservation, Vitest spawn skipping, and bounded LRU eviction in Lion, and specs/metrics/affected-test-cache.lion.json wires shared cross-worktree per-test-file content-addressed pass caching into specs/metrics/affected-cli.lion.json",
+      "says": {
+        "area": "metrics",
+        "behavior": "affected-per-test-closure-cache",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "specs/metrics/affected-new-files.lion.json resolves consumers of new package data and proof JSON files such as packages/metrics/ops/proofs/*.lion.json via directory scanners and literal path references so adding a modular proof shard no longer explodes affected to all 235 metrics tests",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "affected-scoped-new-package-data-files",
+            "is": "supported"
+          }
+        ],
+        "rule": "affected-scoped-new-package-data-files-rule",
+        "statement": "Adding a new packages/<pkg>/**/*.lion.json proof or data file with mapped directory-scanner or literal consumers stays scoped instead of triggering all package tests"
+      }
+    },
+    {
+      "quote": "specs/metrics/affected-new-files.lion.json resolves consumers of new package data and proof JSON files such as packages/metrics/ops/proofs/*.lion.json via directory scanners and literal path references so adding a modular proof shard no longer explodes affected to all 235 metrics tests",
+      "says": {
+        "area": "metrics",
+        "behavior": "affected-scoped-new-package-data-files",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "specs/history/cache.lion.json and specs/history/history-cli.lion.json upgrade report.json to a bounded multi-fingerprint map merged across local and shared caches, and packages/metrics/merge-main.ts synchronizes spec target manifests before running history write so pre-commit history check hits the warm cache in under a second",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "history-multi-entry-shared-report-cache",
+            "is": "supported"
+          }
+        ],
+        "rule": "history-multi-entry-shared-report-cache-rule",
+        "statement": "history check looks up exact fingerprints across merged local and shared bounded multi-entry report caches, and merge-main syncs spec manifests prior to history write so pre-commit history check hits cache"
+      }
+    },
+    {
+      "quote": "specs/history/cache.lion.json and specs/history/history-cli.lion.json upgrade report.json to a bounded multi-fingerprint map merged across local and shared caches, and packages/metrics/merge-main.ts synchronizes spec target manifests before running history write so pre-commit history check hits the warm cache in under a second",
+      "says": {
+        "area": "metrics",
+        "behavior": "history-multi-entry-shared-report-cache",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Modular Mission Control proof shards in packages/metrics/ops/proofs/iteration-velocity-caching.{formal,tla}.lion.json, mutation anchors, property tests, and docs-model/blog/iteration-velocity-caching.json formally verify and document cache soundness and velocity gains",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "iteration-velocity-caching-proofs-and-docs",
+            "is": "supported"
+          }
+        ],
+        "rule": "iteration-velocity-caching-proofs-and-docs-rule",
+        "statement": "Mission Control auto-discovers verified formal and TLA+ proof shards proving closure-cache soundness and liveness alongside mutation anchors and blog docs"
+      }
+    },
+    {
+      "quote": "Modular Mission Control proof shards in packages/metrics/ops/proofs/iteration-velocity-caching.{formal,tla}.lion.json, mutation anchors, property tests, and docs-model/blog/iteration-velocity-caching.json formally verify and document cache soundness and velocity gains",
+      "says": {
+        "area": "metrics",
+        "behavior": "iteration-velocity-caching-proofs-and-docs",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Modular Mission Control proof shards in packages/metrics/ops/proofs/iteration-velocity-caching.{formal,tla}.lion.json, mutation anchors, property tests, and docs-model/blog/iteration-velocity-caching.json formally verify and document cache soundness and velocity gains. Repeated commits, merge-main landings, and cross-worktree runs reuse passing test-closure hashes and multi-entry history reports with zero loss of soundness and 0 bytes changed in @lionlang/core.",
+  "context": "A 59-minute iteration spent 33 minutes (56%) waiting on verification: affected --run cached only by whole-repo git write-tree (re-running 95-165 metrics tests for 453s + 447s across commit and merge-main), affected-new-files ignored new packages/metrics/ops/proofs/*.lion.json files (exploding every feature commit to all 235 metrics tests), and history/src/cache.ts stored a single-slot report.json where stale local entries shadowed shared hits while merge-main mutated spec manifests after history write (invalidating history check for 45-53s).",
+  "decision": "Eliminate redundant multi-minute verification tails via three formally verified structural upgrades: a per-test-file shared content-addressed closure cache in affected --run, scoped new package data/proof file resolution in affected-new-files, and a multi-fingerprint shared history report cache with pre-history manifest sync in merge-main. Specifically, specs/metrics/affected-test-cache-kernel.lion.json proves closure-cache eligibility, pass-reuse soundness, batch-count conservation, Vitest spawn skipping, and bounded LRU eviction in Lion, and specs/metrics/affected-test-cache.lion.json wires shared cross-worktree per-test-file content-addressed pass caching into specs/metrics/affected-cli.lion.json; specs/metrics/affected-new-files.lion.json resolves consumers of new package data and proof JSON files such as packages/metrics/ops/proofs/*.lion.json via directory scanners and literal path references so adding a modular proof shard no longer explodes affected to all 235 metrics tests; and specs/history/cache.lion.json and specs/history/history-cli.lion.json upgrade report.json to a bounded multi-fingerprint map merged across local and shared caches, and packages/metrics/merge-main.ts synchronizes spec target manifests before running history write so pre-commit history check hits the warm cache in under a second.",
+  "title": "Per-test closure caching, scoped proof-file reach, and multi-entry history report cache"
+}

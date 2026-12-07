@@ -4158,6 +4158,39 @@
       ],
       "returns": "string | undefined",
       "runtimeOnly": true
+    },
+    {
+      "name": "touchesSpecManifestFiles",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Returns true iff any path in files affects specs/ or the generated spec-targets manifest files.",
+      "params": [
+        ["files", "readonly string[]"],
+        ["manifestFile", "string", ["quote", "policy/spec-targets.json"]]
+      ],
+      "returns": "boolean",
+      "body": [
+        ".call",
+        "files",
+        "some",
+        [
+          "lambda",
+          ["file"],
+          [
+            "or",
+            [
+              "or",
+              [
+                "or",
+                [".call", "file", "startsWith", ["quote", "specs/"]],
+                ["=", "file", "manifestFile"]
+              ],
+              ["=", "file", ["quote", ".gitattributes"]]
+            ],
+            ["=", "file", ["quote", "biome.jsonc"]]
+          ]
+        ]
+      ]
     }
   ],
   "module": "metrics-merge-main",

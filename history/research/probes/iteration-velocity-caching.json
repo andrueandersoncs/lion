@@ -1,0 +1,91 @@
+[
+  {
+    "area": "metrics",
+    "case": "affected-per-test-closure-cache",
+    "program": [
+      "begin",
+      ["define", "kernFiles", ["repo/files", ["quote", "packages/metrics/src/affected-test-cache-kernel.ts"]]],
+      ["define", "cacheFiles", ["repo/files", ["quote", "packages/metrics/src/affected-test-cache.ts"]]],
+      ["define", "cliSrc", ["repo/read", ["quote", "packages/metrics/src/affected-cli.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "kernFiles"], 0],
+            ["number/greaterThan", ["array/length", "cacheFiles"], 0],
+            ["string/includes", "cliSrc", ["quote", "partitionPackageTestsByClosureCache"]],
+            ["string/includes", "cliSrc", ["quote", "recordClosurePassEntries"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "affected-scoped-new-package-data-files",
+    "program": [
+      "begin",
+      ["define", "nfSrc", ["repo/read", ["quote", "packages/metrics/src/affected-new-files.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "nfSrc", ["quote", "isScopedPackageDataFile"]],
+            ["string/includes", "nfSrc", ["quote", "fileLiterals"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "history-multi-entry-shared-report-cache",
+    "program": [
+      "begin",
+      ["define", "hCache", ["repo/read", ["quote", "packages/history/src/cache.ts"]]],
+      ["define", "hCli", ["repo/read", ["quote", "packages/history/history.ts"]]],
+      ["define", "mm", ["repo/read", ["quote", "packages/metrics/merge-main.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "hCache", ["quote", "MAX_REPORT_CACHE_ENTRIES"]],
+            ["string/includes", "hCli", ["quote", "readReportCache(REPOSITORY, undefined, fingerprint)"]],
+            ["number/lessThan", ["string/indexOf", "mm", ["quote", "syncSpecTargetManifest(REPOSITORY, false)"]], ["string/indexOf", "mm", ["quote", "runPreCommitRegenSteps(plan)"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "iteration-velocity-caching-proofs-and-docs",
+    "program": [
+      "begin",
+      ["define", "proofFiles", ["repo/files", ["quote", "packages/metrics/ops/proofs"]]],
+      ["define", "blogFiles", ["repo/files", ["quote", "docs-model/blog"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "proofFiles", ["quote", "packages/metrics/ops/proofs/iteration-velocity-caching.formal.lion.json"]],
+            ["array/includes?", "proofFiles", ["quote", "packages/metrics/ops/proofs/iteration-velocity-caching.tla.lion.json"]],
+            ["array/includes?", "blogFiles", ["quote", "docs-model/blog/iteration-velocity-caching.json"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

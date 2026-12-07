@@ -23,6 +23,7 @@
     "variants": "bun run variants.ts",
     "pairs": "bun run pairs.ts",
     "policy": "bun run policy.ts",
+    "lion-gates": "bun run lion-gates.ts",
     "extract": "bun run extract.ts",
     "mcp-repo": "bun run mcp-repo.ts",
     "project-prime": "bun run project-prime.ts",

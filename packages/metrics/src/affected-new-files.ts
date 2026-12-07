@@ -6,8 +6,9 @@
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, join, posix } from "node:path";
+import { basename, dirname, join, posix } from "node:path";
 import type { ReachMap } from "./affected.ts";
+import { isScopedPackageDataFile } from "./affected-test-cache-kernel.ts";
 import { extractModuleImports } from "./policy.ts";
 
 interface DirScannerInfo {
@@ -19,10 +20,17 @@ interface DirScannerInfo {
 
 interface PackageConsumerIndex {
   readonly dirScanners: readonly DirScannerInfo[];
+  readonly fileLiterals: ReadonlyMap<string, ReadonlySet<string>>;
   readonly reverseImports: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 const SOURCE_MODULE_RE = /^packages\/([^/]+)\/src\/.+\.(?:ts|tsx|mts|js|mjs)$/;
+
+const PACKAGE_FILE_RE = /^packages\/([^/]+)\/(.+)$/;
+
+const DATA_JSON_RE = /\.json$/;
+
+const CONFIG_JSON_RE = /(?:^|\/)(?:package|tsconfig[^/]*|biome|vitest[^/]*)\.json$/;
 
 const TEST_MODULE_RE = /\.(?:test|spec)\.(?:ts|tsx|mts|js|mjs)$/;
 
@@ -169,6 +177,7 @@ const buildPackageConsumerIndex = (repoRoot: string, pkgDir: string): PackageCon
   const fileSet = new Set(files);
   const reverseImports = new Map<string, Set<string>>();
   const dirScanners = [] as DirScannerInfo[];
+  const fileLiterals = new Map<string, Set<string>>();
   for (const file of files) {
     {
       const source = readModuleText(repoRoot, file);
@@ -195,9 +204,22 @@ const buildPackageConsumerIndex = (repoRoot: string, pkgDir: string): PackageCon
           dirScanners.push(scanner);
         }
       }
+      for (const litMatch of source.matchAll(QUOTED_PATH_RE)) {
+        {
+          const rawLit = litMatch[1];
+          if ((((rawLit !== undefined) && (rawLit.length >= 4)) && (rawLit.length <= 160)) && (rawLit.endsWith(".json") || rawLit.includes("/"))) {
+            {
+              const normLit = rawLit.replace(TRAILING_SLASH_RE, "");
+              const readers = fileLiterals.get(normLit) ?? new Set<string>();
+              readers.add(file);
+              fileLiterals.set(normLit, readers);
+            }
+          }
+        }
+      }
     }
   }
-  return { dirScanners, reverseImports };
+  return { dirScanners, fileLiterals, reverseImports };
 };
 
 const scannerWatchesDir = (scanner: DirScannerInfo, targetDir: string, pkgDir: string): boolean => {
@@ -236,6 +258,22 @@ const directConsumersOf = (file: string, pkgDir: string, index: PackageConsumerI
       }
     }
   }
+  const pkgRelFile = file.startsWith(`${pkgDir}/`) ? file.slice((pkgDir.length + 1)) : file;
+  const baseName = basename(file);
+  const literalKeys = DATA_JSON_RE.test(file) ? [file, pkgRelFile, baseName] : [file, pkgRelFile];
+  for (const litKey of literalKeys) {
+    {
+      for (const reader of index.fileLiterals.get(litKey) ?? []) {
+        {
+          if (reader !== file) {
+            {
+              consumers.add(reader);
+            }
+          }
+        }
+      }
+    }
+  }
   if (TEST_MODULE_RE.test(file) && mappedTestSet.has(file)) {
     {
       consumers.add(file);
@@ -254,12 +292,26 @@ const collectNewFileCandidates = (repoRoot: string, files: readonly string[], kn
         }
       }
       const match = SOURCE_MODULE_RE.exec(file);
-      if (match === null) {
+      let pkgDir = undefined as string | undefined;
+      if (match !== null) {
+        {
+          pkgDir = `packages/${match[1]}`;
+        }
+      } else {
+        {
+          const pkgMatch = PACKAGE_FILE_RE.exec(file);
+          if ((pkgMatch !== null) && isScopedPackageDataFile(true, DATA_JSON_RE.test(file), CONFIG_JSON_RE.test(file))) {
+            {
+              pkgDir = `packages/${pkgMatch[1]}`;
+            }
+          }
+        }
+      }
+      if (pkgDir === undefined) {
         {
           continue;
         }
       }
-      const pkgDir = `packages/${match[1]}`;
       if (mappedPackages.has(pkgDir) && existsSync(join(repoRoot, file))) {
         {
           candidates.push({ file, pkgDir });

@@ -27,7 +27,9 @@ import { type OpsInboxItem, type OpsResearchBudget, type OpsResearchRunReport, t
 import { collectGuardrailUtilityRows, type GuardrailUtilityRow } from "./worker-memory-loop.ts";
 import { resolveGitCommonDir } from "./git-env.ts";
 import { auditMemorySurface, readCoordSnapshot } from "@lionlang/cli/runtime";
+import { dedupeActiveWorkers, dedupeManagedProcesses, type OpsLiveWorkerItem, type OpsManagedProcess } from "./ops-active-workers.ts";
 
+export { dedupeActiveWorkers, dedupeManagedProcesses, type OpsLiveWorkerItem, type OpsManagedProcess, shouldReplaceLiveWorkerEntry, shouldReplaceManagedProcess } from "./ops-active-workers.ts";
 export { isLocalPidAlive } from "./hot-reload.ts";
 export { readResearchExplorerHtml } from "./research-self-review.ts";
 export { resolveSharedWorkerRunsDir } from "./worker-cli.ts";
@@ -96,17 +98,6 @@ export interface OpsFrictionItem {
   readonly turn: number;
 }
 
-export interface OpsManagedProcess {
-  readonly command: string;
-  readonly exitCode: number | null;
-  readonly id: string;
-  readonly kind: "digest" | "merge-queue" | "research" | "scout" | "worker";
-  readonly logLines: readonly string[];
-  readonly pid: number | undefined;
-  readonly startedAt: string;
-  readonly status: "exited" | "running" | "stopped";
-}
-
 export interface OpsFrontierMatrixRow {
   readonly counts: Readonly<Record<string, number>>;
   readonly domain: string;
@@ -133,19 +124,6 @@ export interface OpsBranchSummary {
   readonly researchBranches: readonly string[];
   readonly workerBranchDetails?: readonly OpsWorkerBranchDetail[] | undefined;
   readonly workerBranches: readonly string[];
-}
-
-export interface OpsLiveWorkerItem {
-  readonly agentId: string;
-  readonly alive: boolean;
-  readonly branch: string;
-  readonly epoch: number;
-  readonly logTail: readonly string[];
-  readonly phase: string;
-  readonly pid: number | undefined;
-  readonly source: "heartbeat" | "lease";
-  readonly taskId: string;
-  readonly updatedAtMs: number;
 }
 
 export interface OpsPendingProposalItem {
@@ -710,9 +688,9 @@ export const collectOpsSnapshot = async (options: {
       enrichedMergeItems.push({ "baseSha": mi.baseSha, "branch": mbr, "branchExists": bExists, "commitsAhead": cAhead, "conflictedFiles": mi.conflictedFiles, "epoch": mi.epoch, "headSha": mi.headSha, "id": mi.id, reason, "rejectionReason": mi.rejectionReason, "status": mi.status, "supersededByMerged": superseded });
     }
   }
-  const liveWorkers = [] as OpsLiveWorkerItem[];
-  const seenWorkerTasks = new Set<string>();
+  const rawLiveWorkers = [] as OpsLiveWorkerItem[];
   const deadHbEpochByTask = new Map<string, number>();
+  const terminalHbEpochByTask = new Map<string, number>();
   for (const hbr of hbRows) {
     {
       const ph = String((hbr["phase"] ?? "stopped"));
@@ -721,6 +699,11 @@ export const collectOpsSnapshot = async (options: {
       const rawPid = Number((hbr["pid"] ?? 0));
       const pidOpt = rawPid > 0 ? rawPid : undefined;
       const alive = pidOpt !== undefined ? isLocalPidAlive(pidOpt) : true;
+      if (!(alive) || (ph === "stopped")) {
+        if (hbEpoch > (terminalHbEpochByTask.get(tid) ?? -1)) {
+          terminalHbEpochByTask.set(tid, hbEpoch);
+        }
+      }
       if (!(alive)) {
         {
           if (hbEpoch > (deadHbEpochByTask.get(tid) ?? -1)) {
@@ -733,24 +716,24 @@ export const collectOpsSnapshot = async (options: {
         continue;
       }
       const tst = taskStatusById.get(tid);
-      if ((tst === "done") || (taskExpiredById.get(tid) === true)) {
+      if ((tst === "done") || (tst === "awaiting_qa") || (tst === "quarantined") || (taskExpiredById.get(tid) === true)) {
         continue;
       }
-      seenWorkerTasks.add(tid);
-      liveWorkers.push({ "agentId": String((hbr["agent"] ?? "worker")), "alive": true, "branch": String((hbr["branch"] ?? "")), "epoch": hbEpoch, "logTail": readWorkerLogTail(repoRoot, tid, hbEpoch, 80, resolvedStore), "phase": ph, "pid": pidOpt, "source": "heartbeat", "taskId": tid, "updatedAtMs": Number((hbr["updated_at"] ?? 0)) });
+      rawLiveWorkers.push({ "agentId": String((hbr["agent"] ?? "worker")), "alive": true, "branch": String((hbr["branch"] ?? "")), "epoch": hbEpoch, "logTail": readWorkerLogTail(repoRoot, tid, hbEpoch, 80, resolvedStore), "phase": ph, "pid": pidOpt, "source": "heartbeat", "taskId": tid, "updatedAtMs": Number((hbr["updated_at"] ?? 0)) });
     }
   }
+  const filteredLiveWorkers = rawLiveWorkers.filter(((w: OpsLiveWorkerItem) => w.epoch > (terminalHbEpochByTask.get(w.taskId) ?? -1)));
   for (const ti of tasks) {
-    if ((ti.status === "claimed") && !(ti.hasExpiredLease) && (ti.leaseAgent !== undefined) && !(seenWorkerTasks.has(ti.id)) && ((deadHbEpochByTask.get(ti.id) ?? -1) < (ti.leaseEpoch ?? 1))) {
+    if ((ti.status === "claimed") && !(ti.hasExpiredLease) && (ti.leaseAgent !== undefined) && ((deadHbEpochByTask.get(ti.id) ?? -1) < (ti.leaseEpoch ?? 1))) {
       {
         const ep = ti.leaseEpoch ?? 1;
         const matchedBranch = branches.workerBranches.find(((b: string) => b.includes(ti.id)));
-        seenWorkerTasks.add(ti.id);
-        liveWorkers.push({ "agentId": ti.leaseAgent, "alive": true, "branch": (matchedBranch ?? `worker/${ti.id}-e${ep}`), "epoch": ep, "logTail": readWorkerLogTail(repoRoot, ti.id, ep, 80, resolvedStore), "phase": "running", "pid": undefined, "source": "lease", "taskId": ti.id, "updatedAtMs": ti.createdAt });
+        filteredLiveWorkers.push({ "agentId": ti.leaseAgent, "alive": true, "branch": (matchedBranch ?? `worker/${ti.id}-e${ep}`), "epoch": ep, "logTail": readWorkerLogTail(repoRoot, ti.id, ep, 80, resolvedStore), "phase": "running", "pid": undefined, "source": "lease", "taskId": ti.id, "updatedAtMs": ti.createdAt });
       }
     }
   }
-  liveWorkers.sort(((a: OpsLiveWorkerItem, b: OpsLiveWorkerItem) => (`${a.agentId}:${a.taskId}`).localeCompare(`${b.agentId}:${b.taskId}`)));
+  const dedupedProcesses = dedupeManagedProcesses((options.processes ?? []));
+  const liveWorkers = dedupeActiveWorkers(filteredLiveWorkers, dedupedProcesses);
   const dbRevision = options.handle !== undefined ? options.handle.session.revision : 0;
   const workerRuns = readWorkerRunReports(repoRoot, resolvedStore);
   {
@@ -786,5 +769,5 @@ export const collectOpsSnapshot = async (options: {
       traceMemory = { ...(traceMemory), "avgCacheHitPct": cacheN > 0 ? (Math.round(((sumCache / cacheN) * 10)) / 10) : 0, "avgModelMs": latN > 0 ? Math.round((sumModel / latN)) : 0, "avgReconcileMs": latN > 0 ? Math.round((sumRec / latN)) : 0, "avgToolMs": latN > 0 ? Math.round((sumTool / latN)) : 0, "latencySampleCount": latN, "totalParallelReadCalls": sumCalls, "totalParallelReadWaves": sumWaves };
     }
   }
-  return { "alignment": alignmentSnapshot, autonomyData, boardPosts, branches, "budget": readResearchBudget(repoRoot), childApprovalDecisions, claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore, (tasks.filter(((t: OpsTaskItem) => (t.status === "done") || (t.status === "awaiting_qa") || (t.status === "quarantined")))).map(((t: OpsTaskItem) => t.id))), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, pendingChildApprovals, "processes": (options.processes ?? []), "researchRuns": (readResearchRunReports(repoRoot, resolvedStore)).map(((r: OpsResearchRunReport) => r.ok && (r.phase !== "merged") && (r.phase !== "landed") && mergedBranchSet.has(r.branchName) && !(resBranchSet.has(r.branchName)) ? { ...(r), "landedOnMain": true, "merged": true, "phase": "merged" } : r)), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, workerRuns, "board": boardSnapshot, "conductor": readOpsConductorStatus(repoRoot, resolvedStore), "selfEval": loadOpsEvalStatus(repoRoot, resolvedStore), "dbHealth": readOpsDbHealth(repoRoot, resolvedStore, dbRevision), "expediteMaxStreak": DEFAULT_MAX_CONSECUTIVE_EXPEDITED, expediteStreak, expediteYielding };
+  return { "alignment": alignmentSnapshot, autonomyData, boardPosts, branches, "budget": readResearchBudget(repoRoot), childApprovalDecisions, claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore, (tasks.filter(((t: OpsTaskItem) => (t.status === "done") || (t.status === "awaiting_qa") || (t.status === "quarantined")))).map(((t: OpsTaskItem) => t.id))), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, pendingChildApprovals, "processes": dedupedProcesses, "researchRuns": (readResearchRunReports(repoRoot, resolvedStore)).map(((r: OpsResearchRunReport) => r.ok && (r.phase !== "merged") && (r.phase !== "landed") && mergedBranchSet.has(r.branchName) && !(resBranchSet.has(r.branchName)) ? { ...(r), "landedOnMain": true, "merged": true, "phase": "merged" } : r)), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, workerRuns, "board": boardSnapshot, "conductor": readOpsConductorStatus(repoRoot, resolvedStore), "selfEval": loadOpsEvalStatus(repoRoot, resolvedStore), "dbHealth": readOpsDbHealth(repoRoot, resolvedStore, dbRevision), "expediteMaxStreak": DEFAULT_MAX_CONSECUTIVE_EXPEDITED, expediteStreak, expediteYielding };
 };

@@ -2421,84 +2421,67 @@
                     ]
                   ]
                 ],
-                "CachedHistoryReport"
+                "ReportCacheFile"
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "and",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "parsed",
+                      "version"
+                    ],
+                    "CACHE_VERSION"
+                  ],
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      [
+                        ".",
+                        "parsed",
+                        "entries"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "object"
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "parsed",
+                      "entries"
+                    ],
+                    [
+                      "null"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "return",
+                  "parsed"
+                ]
               ]
             ],
             [
               "return",
               [
-                "cond",
-                [
-                  [
-                    "and",
-                    [
-                      "and",
-                      [
-                        "and",
-                        [
-                          "=",
-                          [
-                            ".",
-                            "parsed",
-                            "version"
-                          ],
-                          "CACHE_VERSION"
-                        ],
-                        [
-                          "=",
-                          [
-                            "typeof",
-                            [
-                              ".",
-                              "parsed",
-                              "fingerprint"
-                            ]
-                          ],
-                          [
-                            "quote",
-                            "string"
-                          ]
-                        ]
-                      ],
-                      [
-                        "=",
-                        [
-                          "typeof",
-                          [
-                            ".",
-                            "parsed",
-                            "pages"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "object"
-                        ]
-                      ]
-                    ],
-                    [
-                      "not",
-                      [
-                        "=",
-                        [
-                          ".",
-                          "parsed",
-                          "pages"
-                        ],
-                        [
-                          "null"
-                        ]
-                      ]
-                    ]
-                  ],
-                  "parsed"
-                ],
-                [
-                  "else",
-                  [
-                    "undefined"
-                  ]
-                ]
+                "undefined"
               ]
             ]
           ],
@@ -2522,7 +2505,262 @@
           "string"
         ]
       ],
-      "returns": "CachedHistoryReport | undefined",
+      "returns": "ReportCacheFile | undefined",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "and",
+        [
+          "and",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "entry",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "entry",
+                "version"
+              ],
+              "CACHE_VERSION"
+            ]
+          ],
+          [
+            "=",
+            [
+              "typeof",
+              [
+                ".",
+                "entry",
+                "fingerprint"
+              ]
+            ],
+            [
+              "quote",
+              "string"
+            ]
+          ]
+        ],
+        [
+          "and",
+          [
+            "=",
+            [
+              "typeof",
+              [
+                ".",
+                "entry",
+                "pages"
+              ]
+            ],
+            [
+              "quote",
+              "object"
+            ]
+          ],
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "entry",
+                "pages"
+              ],
+              [
+                "null"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "export": false,
+      "name": "isValidCachedHistoryReport",
+      "params": [
+        [
+          "entry",
+          "CachedHistoryReport | undefined"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "merged",
+          [
+            "as",
+            {},
+            "Record<string, CachedHistoryReport>"
+          ]
+        ],
+        [
+          "define",
+          "keys",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                "global",
+                "Object"
+              ],
+              "keys",
+              "existing"
+            ],
+            "filter",
+            [
+              "lambda",
+              [
+                "k"
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  "k",
+                  [
+                    ".",
+                    "next",
+                    "fingerprint"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "keys",
+          "push",
+          [
+            ".",
+            "next",
+            "fingerprint"
+          ]
+        ],
+        [
+          "define",
+          "start",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "keys",
+                  "length"
+                ],
+                "MAX_REPORT_CACHE_ENTRIES"
+              ],
+              [
+                "number/subtract",
+                [
+                  ".",
+                  "keys",
+                  "length"
+                ],
+                "MAX_REPORT_CACHE_ENTRIES"
+              ]
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "key",
+          [
+            ".call",
+            "keys",
+            "slice",
+            "start"
+          ],
+          [
+            "block",
+            [
+              "define",
+              "item",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "key",
+                    [
+                      ".",
+                      "next",
+                      "fingerprint"
+                    ]
+                  ],
+                  "next"
+                ],
+                [
+                  "else",
+                  [
+                    "index",
+                    "existing",
+                    "key"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "isValidCachedHistoryReport",
+                "item"
+              ],
+              [
+                "block",
+                [
+                  "set-index!",
+                  "merged",
+                  "key",
+                  [
+                    "as",
+                    "item",
+                    "CachedHistoryReport"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "merged"
+        ]
+      ],
+      "export": false,
+      "name": "mergeReportCacheEntries",
+      "params": [
+        [
+          "existing",
+          "Record<string, CachedHistoryReport>"
+        ],
+        [
+          "next",
+          "CachedHistoryReport"
+        ]
+      ],
+      "returns": "Record<string, CachedHistoryReport>",
       "runtimeOnly": true
     },
     {
@@ -2548,26 +2786,6 @@
           ]
         ],
         [
-          "if",
-          [
-            "not",
-            [
-              "=",
-              "local",
-              [
-                "undefined"
-              ]
-            ]
-          ],
-          [
-            "block",
-            [
-              "return",
-              "local"
-            ]
-          ]
-        ],
-        [
           "define",
           "sharedDir",
           [
@@ -2577,7 +2795,8 @@
           ]
         ],
         [
-          "return",
+          "define",
+          "shared",
           [
             "cond",
             [
@@ -2607,6 +2826,285 @@
               ]
             ]
           ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "fingerprint",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "localHit",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "local",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "index",
+                    [
+                      ".",
+                      "local",
+                      "entries"
+                    ],
+                    "fingerprint"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "isValidCachedHistoryReport",
+                  "localHit"
+                ],
+                [
+                  "=",
+                  [
+                    "?.",
+                    "localHit",
+                    "fingerprint"
+                  ],
+                  "fingerprint"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "return",
+                  "localHit"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "sharedHit",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "shared",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "index",
+                    [
+                      ".",
+                      "shared",
+                      "entries"
+                    ],
+                    "fingerprint"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "isValidCachedHistoryReport",
+                  "sharedHit"
+                ],
+                [
+                  "=",
+                  [
+                    "?.",
+                    "sharedHit",
+                    "fingerprint"
+                  ],
+                  "fingerprint"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "return",
+                  "sharedHit"
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "localLatest",
+          [
+            "cond",
+            [
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "=",
+                    "local",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "local",
+                      "latest"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "index",
+                [
+                  ".",
+                  "local",
+                  "entries"
+                ],
+                [
+                  ".",
+                  "local",
+                  "latest"
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "isValidCachedHistoryReport",
+            "localLatest"
+          ],
+          [
+            "block",
+            [
+              "return",
+              "localLatest"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "sharedLatest",
+          [
+            "cond",
+            [
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "=",
+                    "shared",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "shared",
+                      "latest"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "index",
+                [
+                  ".",
+                  "shared",
+                  "entries"
+                ],
+                [
+                  ".",
+                  "shared",
+                  "latest"
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "isValidCachedHistoryReport",
+                "sharedLatest"
+              ],
+              "sharedLatest"
+            ],
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ]
       ],
       "export": true,
@@ -2620,6 +3118,10 @@
           "folder",
           "string",
           "RESEARCH"
+        ],
+        [
+          "fingerprint?",
+          "string"
         ]
       ],
       "returns": "CachedHistoryReport | undefined",
@@ -2646,26 +3148,7 @@
         ],
         [
           "define",
-          "serialized",
-          [
-            "template",
-            [
-              ".call",
-              [
-                "global",
-                "JSON"
-              ],
-              "stringify",
-              "payload"
-            ],
-            [
-              "quote",
-              "\n"
-            ]
-          ]
-        ],
-        [
-          "writeHistoryFileAtomic",
+          "localFile",
           [
             "join",
             [
@@ -2677,8 +3160,60 @@
               "quote",
               "report.json"
             ]
-          ],
-          "serialized"
+          ]
+        ],
+        [
+          "define",
+          "localExisting",
+          [
+            "??",
+            [
+              "?.",
+              [
+                "readReportCacheFile",
+                "localFile"
+              ],
+              "entries"
+            ],
+            {}
+          ]
+        ],
+        [
+          "define",
+          "localPayload",
+          {
+            "entries": [
+              "mergeReportCacheEntries",
+              "localExisting",
+              "payload"
+            ],
+            "latest": [
+              ".",
+              "payload",
+              "fingerprint"
+            ],
+            "version": "CACHE_VERSION"
+          }
+        ],
+        [
+          "writeHistoryFileAtomic",
+          "localFile",
+          [
+            "template",
+            [
+              ".call",
+              [
+                "global",
+                "JSON"
+              ],
+              "stringify",
+              "localPayload"
+            ],
+            [
+              "quote",
+              "\n"
+            ]
+          ]
         ],
         [
           "define",
@@ -2708,7 +3243,8 @@
               [
                 "block",
                 [
-                  "writeHistoryFileAtomic",
+                  "define",
+                  "sharedFile",
                   [
                     "join",
                     "sharedDir",
@@ -2716,8 +3252,60 @@
                       "quote",
                       "report.json"
                     ]
-                  ],
-                  "serialized"
+                  ]
+                ],
+                [
+                  "define",
+                  "sharedExisting",
+                  [
+                    "??",
+                    [
+                      "?.",
+                      [
+                        "readReportCacheFile",
+                        "sharedFile"
+                      ],
+                      "entries"
+                    ],
+                    {}
+                  ]
+                ],
+                [
+                  "define",
+                  "sharedPayload",
+                  {
+                    "entries": [
+                      "mergeReportCacheEntries",
+                      "sharedExisting",
+                      "payload"
+                    ],
+                    "latest": [
+                      ".",
+                      "payload",
+                      "fingerprint"
+                    ],
+                    "version": "CACHE_VERSION"
+                  }
+                ],
+                [
+                  "writeHistoryFileAtomic",
+                  "sharedFile",
+                  [
+                    "template",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "JSON"
+                      ],
+                      "stringify",
+                      "sharedPayload"
+                    ],
+                    [
+                      "quote",
+                      "\n"
+                    ]
+                  ]
                 ]
               ],
               "_err",
@@ -3147,6 +3735,7 @@
   "interfaces": {
     "CachedProbeEntry": "{\n  readonly fingerprint: string;\n  readonly is: string;\n  readonly line: string;\n  readonly says: Said | undefined;\n}",
     "CachedHistoryReport": "{\n  readonly checkText: string;\n  readonly fingerprint: string;\n  readonly ok: boolean;\n  readonly pages: Pages;\n  readonly version: number;\n  readonly writeText: string;\n}",
+    "private:ReportCacheFile": "{\n  readonly entries: Record<string, CachedHistoryReport>;\n  readonly latest?: string;\n  readonly version: number;\n}",
     "CachedQueryEntry": "{\n  readonly fingerprint: string;\n  readonly value: unknown;\n}"
   },
   "constants": [
@@ -3163,7 +3752,13 @@
       "export": false,
       "name": "CACHE_VERSION",
       "runtimeOnly": true,
-      "value": 4
+      "value": 5
+    },
+    {
+      "export": true,
+      "name": "MAX_REPORT_CACHE_ENTRIES",
+      "runtimeOnly": true,
+      "value": 16
     },
     {
       "export": false,
