@@ -16,7 +16,7 @@ import { loadSpineFromObjectStore, type LsmSpine, saveSpineToObjectStore, spillR
 import { valueKey } from "@lionlang/core/logic/terms";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
-import { FsObjectStore } from "../../cli/src/storage.ts";
+import { FsObjectStore } from "@lionlang/cli/storage";
 import { matchesRepositoryScope, type ReachMap, READS_SCOPE_MAP, RUNS_PROBES_TESTS } from "./affected.ts";
 
 export interface ReachTestMeta {

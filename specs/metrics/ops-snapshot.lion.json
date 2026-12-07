@@ -24,16 +24,10 @@
       ]
     },
     {
-      "from": "../../cli/src/agent-coord-sqlite.ts",
-      "fromSpec": "specs/cli/agent-coord-sqlite.lion.json",
+      "from": "@lionlang/cli/runtime",
       "names": [
+        "auditMemorySurface",
         "readCoordSnapshot"
-      ]
-    },
-    {
-      "from": "../../cli/src/mcp-memory-tools.ts",
-      "names": [
-        "auditMemorySurface"
       ]
     },
     {
@@ -1280,8 +1274,18 @@
             "OpsTaskItem[]"
           ]
         ],
-        ["let", "expediteStreak", 0, "number"],
-        ["let", "expediteYielding", false, "boolean"],
+        [
+          "let",
+          "expediteStreak",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "expediteYielding",
+          false,
+          "boolean"
+        ],
         [
           "define",
           "scopeLocks",
@@ -2991,9 +2995,27 @@
             [
               "define",
               "expState",
-              ["ts/await", ["queryExpediteState", [".", "handle", "session"]]]
+              [
+                "ts/await",
+                [
+                  "queryExpediteState",
+                  [
+                    ".",
+                    "handle",
+                    "session"
+                  ]
+                ]
+              ]
             ],
-            ["set!", "expediteStreak", [".", "expState", "consecutiveExpedited"]],
+            [
+              "set!",
+              "expediteStreak",
+              [
+                ".",
+                "expState",
+                "consecutiveExpedited"
+              ]
+            ],
             [
               "define",
               "claimableOrderById",
@@ -3007,7 +3029,12 @@
               "claimableRankIdx",
               0
             ],
-            ["let", "hasNormalClaimable", false, "boolean"],
+            [
+              "let",
+              "hasNormalClaimable",
+              false,
+              "boolean"
+            ],
             [
               "for-of",
               "c",
@@ -3029,8 +3056,20 @@
                 ],
                 [
                   "if",
-                  ["!=", [".", "c", "expedited"], true],
-                  ["set!", "hasNormalClaimable", true]
+                  [
+                    "!=",
+                    [
+                      ".",
+                      "c",
+                      "expedited"
+                    ],
+                    true
+                  ],
+                  [
+                    "set!",
+                    "hasNormalClaimable",
+                    true
+                  ]
                 ],
                 [
                   ".call",
@@ -3055,7 +3094,16 @@
                 ]
               ]
             ],
-            ["set!", "expediteYielding", ["shouldYieldExpediteLane", "expediteStreak", "DEFAULT_MAX_CONSECUTIVE_EXPEDITED", "hasNormalClaimable"]],
+            [
+              "set!",
+              "expediteYielding",
+              [
+                "shouldYieldExpediteLane",
+                "expediteStreak",
+                "DEFAULT_MAX_CONSECUTIVE_EXPEDITED",
+                "hasNormalClaimable"
+              ]
+            ],
             [
               "set!",
               "claimableCount",
@@ -3167,8 +3215,23 @@
             [
               "for-of",
               "wt",
-              ["ts/await", ["queryWallClockExpiredLeaseTaskIds", [".", "handle", "session"]]],
-              [".call", "expiredSet", "add", "wt"]
+              [
+                "ts/await",
+                [
+                  "queryWallClockExpiredLeaseTaskIds",
+                  [
+                    ".",
+                    "handle",
+                    "session"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "expiredSet",
+                "add",
+                "wt"
+              ]
             ],
             [
               "define",
@@ -3561,8 +3624,30 @@
                         "tid"
                       ]
                     ],
-                    "expedited": [".call", [".", "expState", "expeditedByTask"], "has", "tid"],
-                    "expeditedAt": ["?.", [".call", [".", "expState", "expeditedByTask"], "get", "tid"], "updatedAt"],
+                    "expedited": [
+                      ".call",
+                      [
+                        ".",
+                        "expState",
+                        "expeditedByTask"
+                      ],
+                      "has",
+                      "tid"
+                    ],
+                    "expeditedAt": [
+                      "?.",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "expState",
+                          "expeditedByTask"
+                        ],
+                        "get",
+                        "tid"
+                      ],
+                      "updatedAt"
+                    ],
                     "scheduleOrder": [
                       ".call",
                       "claimableOrderById",
@@ -6074,32 +6159,247 @@
             "Set<string>"
           ]
         ],
-        ["define", "deadHbEpochByTask", ["new", "Map<string, number>"]],
+        [
+          "define",
+          "deadHbEpochByTask",
+          [
+            "new",
+            "Map<string, number>"
+          ]
+        ],
         [
           "for-of",
           "hbr",
           "hbRows",
           [
             "block",
-            ["define", "ph", ["ts/call", ["global", "String"], ["??", ["index", "hbr", ["quote", "phase"]], ["quote", "stopped"]]]],
-            ["define", "tid", ["ts/call", ["global", "String"], ["??", ["index", "hbr", ["quote", "task"]], ["quote", ""]]]],
-            ["define", "hbEpoch", ["ts/call", ["global", "Number"], ["??", ["index", "hbr", ["quote", "epoch"]], 1]]],
-            ["define", "rawPid", ["ts/call", ["global", "Number"], ["??", ["index", "hbr", ["quote", "pid"]], 0]]],
-            ["define", "pidOpt", ["if", ["number/greaterThan", "rawPid", 0], "rawPid", ["undefined"]]],
-            ["define", "alive", ["if", ["!=", "pidOpt", ["undefined"]], ["isLocalPidAlive", "pidOpt"], true]],
             [
-              "if",
-              ["not", "alive"],
+              "define",
+              "ph",
               [
-                "block",
-                ["if", ["number/greaterThan", "hbEpoch", ["??", [".call", "deadHbEpochByTask", "get", "tid"], -1]], [".call", "deadHbEpochByTask", "set", "tid", "hbEpoch"]],
-                ["continue"]
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "hbr",
+                    [
+                      "quote",
+                      "phase"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "stopped"
+                  ]
+                ]
               ]
             ],
-            ["if", ["=", "ph", ["quote", "stopped"]], ["continue"]],
-            ["define", "tst", [".call", "taskStatusById", "get", "tid"]],
-            ["if", ["or", ["=", "tst", ["quote", "done"]], ["=", [".call", "taskExpiredById", "get", "tid"], true]], ["continue"]],
-            [".call", "seenWorkerTasks", "add", "tid"],
+            [
+              "define",
+              "tid",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "hbr",
+                    [
+                      "quote",
+                      "task"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "hbEpoch",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "hbr",
+                    [
+                      "quote",
+                      "epoch"
+                    ]
+                  ],
+                  1
+                ]
+              ]
+            ],
+            [
+              "define",
+              "rawPid",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "hbr",
+                    [
+                      "quote",
+                      "pid"
+                    ]
+                  ],
+                  0
+                ]
+              ]
+            ],
+            [
+              "define",
+              "pidOpt",
+              [
+                "if",
+                [
+                  "number/greaterThan",
+                  "rawPid",
+                  0
+                ],
+                "rawPid",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "alive",
+              [
+                "if",
+                [
+                  "!=",
+                  "pidOpt",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "isLocalPidAlive",
+                  "pidOpt"
+                ],
+                true
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                "alive"
+              ],
+              [
+                "block",
+                [
+                  "if",
+                  [
+                    "number/greaterThan",
+                    "hbEpoch",
+                    [
+                      "??",
+                      [
+                        ".call",
+                        "deadHbEpochByTask",
+                        "get",
+                        "tid"
+                      ],
+                      -1
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "deadHbEpochByTask",
+                    "set",
+                    "tid",
+                    "hbEpoch"
+                  ]
+                ],
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "ph",
+                [
+                  "quote",
+                  "stopped"
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
+              "tst",
+              [
+                ".call",
+                "taskStatusById",
+                "get",
+                "tid"
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                [
+                  "=",
+                  "tst",
+                  [
+                    "quote",
+                    "done"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    ".call",
+                    "taskExpiredById",
+                    "get",
+                    "tid"
+                  ],
+                  true
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              ".call",
+              "seenWorkerTasks",
+              "add",
+              "tid"
+            ],
             [
               ".call",
               "liveWorkers",
@@ -6241,7 +6541,32 @@
                   ]
                 ]
               ],
-              ["number/lessThan", ["??", [".call", "deadHbEpochByTask", "get", [".", "ti", "id"]], -1], ["??", [".", "ti", "leaseEpoch"], 1]]
+              [
+                "number/lessThan",
+                [
+                  "??",
+                  [
+                    ".call",
+                    "deadHbEpochByTask",
+                    "get",
+                    [
+                      ".",
+                      "ti",
+                      "id"
+                    ]
+                  ],
+                  -1
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "ti",
+                    "leaseEpoch"
+                  ],
+                  1
+                ]
+              ]
             ],
             [
               "block",

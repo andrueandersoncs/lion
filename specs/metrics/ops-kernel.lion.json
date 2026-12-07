@@ -354,58 +354,6 @@
       ]
     },
     {
-      "name": "isLoopbackHost",
-      "doc": "Fail-closed localhost binding guard: returns true iff host is 127.0.0.1, localhost, or ::1.",
-      "params": [
-        [
-          "host",
-          "string"
-        ]
-      ],
-      "returns": "boolean",
-      "body": [
-        "begin",
-        [
-          "define",
-          "norm",
-          [
-            "string/toLowerCase",
-            [
-              "string/trim",
-              "host"
-            ]
-          ]
-        ],
-        [
-          "or",
-          [
-            "=",
-            "norm",
-            [
-              "quote",
-              "127.0.0.1"
-            ]
-          ],
-          [
-            "=",
-            "norm",
-            [
-              "quote",
-              "localhost"
-            ]
-          ],
-          [
-            "=",
-            "norm",
-            [
-              "quote",
-              "::1"
-            ]
-          ]
-        ]
-      ]
-    },
-    {
       "name": "isAllowedOpsAction",
       "doc": "Returns true iff actionType is in ALLOWED_OPS_ACTIONS.",
       "params": [
@@ -3828,67 +3776,6 @@
               ]
             ]
           ]
-        ]
-      ]
-    },
-    {
-      "name": "isLoopbackHost accepts loopback addresses and rejects wildcard/external hosts",
-      "goal": [
-        "and",
-        [
-          "=",
-          [
-            "isLoopbackHost",
-            [
-              "quote",
-              "127.0.0.1"
-            ]
-          ],
-          true
-        ],
-        [
-          "=",
-          [
-            "isLoopbackHost",
-            [
-              "quote",
-              "localhost"
-            ]
-          ],
-          true
-        ],
-        [
-          "=",
-          [
-            "isLoopbackHost",
-            [
-              "quote",
-              "::1"
-            ]
-          ],
-          true
-        ],
-        [
-          "=",
-          [
-            "isLoopbackHost",
-            [
-              "quote",
-              "0.0.0.0"
-            ]
-          ],
-          false
-        ],
-        [
-          "=",
-          [
-            "isLoopbackHost",
-            [
-              "quote",
-              "192.168.1.5"
-            ]
-          ],
-          false
         ]
       ]
     },

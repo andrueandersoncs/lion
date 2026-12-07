@@ -10,12 +10,17 @@
         ["repo/exports", "packages/metrics/src/ops-kernel.ts"]
       ],
       [
+        "define",
+        "hostHttpExports",
+        ["repo/exports", "packages/rex/src/host-http.ts"]
+      ],
+      [
         "cond",
         [
           [
             "and",
             ["array/includes?", "exports", "clampOpsPort"],
-            ["array/includes?", "exports", "isLoopbackHost"],
+            ["array/includes?", "hostHttpExports", "isLoopbackHost"],
             ["array/includes?", "exports", "isAllowedOpsAction"],
             ["array/includes?", "exports", "taskStatusTone"],
             ["array/includes?", "exports", "frontierCellTone"],

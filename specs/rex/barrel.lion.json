@@ -70,8 +70,39 @@
         ]
       },
       {
+        "from": "./host-http.ts",
+        "reExportNames": [
+          "applyLoopbackHttpTimeouts",
+          "createSseHub",
+          "isLoopbackHost",
+          "listenHttpServer",
+          "readBodyBounded",
+          "timingSafeTokenEqual"
+        ],
+        "reExportTypeNames": [
+          "SseHub"
+        ]
+      },
+      {
+        "from": "./host-security.ts",
+        "reExportNames": [
+          "CORE_SUBPROCESS_ENV_KEYS",
+          "SECRET_ASSIGNMENT_ARG_RE",
+          "SENSITIVE_ENV_NAME_RE",
+          "containsCredentialSecretPattern",
+          "containsSecretAssignmentArg",
+          "filterSafeSubprocessEnv",
+          "isSensitiveEnvName",
+          "redactCredentialSecrets"
+        ],
+        "reExportTypeNames": [
+          "SafeSubprocessEnvOptions"
+        ]
+      },
+      {
         "from": "./loopback-http-kernel.ts",
         "reExportNames": [
+          "HOST_HTTP_SSE_TLA_MODEL",
           "LOOPBACK_HTTP_HEADERS_TIMEOUT_MS",
           "LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS",
           "LOOPBACK_HTTP_MAX_BODY_BYTES",
@@ -79,9 +110,12 @@
           "LOOPBACK_HTTP_REQUEST_TIMEOUT_MS",
           "classifyLoopbackHttpAdmission",
           "isAllowedCorsOrigin",
+          "isBodyLengthWithinLimit",
           "isCrossSiteFetchMetadata",
           "isExactLoopbackHostHeader",
+          "isHostHttpLoopbackNormalized",
           "isSameLoopbackOrigin",
+          "isSseClientWritable",
           "loopbackAdmissionStatusCode",
           "parseCookieValue"
         ],
@@ -265,7 +299,6 @@
         "from": "./bridge.ts",
         "reExportNames": [
           "executeRexMcpTool",
-          "listenHttpServer",
           "runRexCliAction",
           "startRexBridge"
         ],
@@ -293,6 +326,7 @@
         "from": "./mcp-kernel.ts",
         "reExportNames": [
           "REX_MCP_TOOLS",
+          "buildRexCallbackFact",
           "buildRexCallbackProgram",
           "isRexMcpToolName"
         ]

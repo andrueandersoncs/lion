@@ -10,7 +10,7 @@
  * - [prove] bisectMidpoint strictly splits every batch of length >= 2 into two non-empty halves (proved: true, proof/valid?: true)
  */
 
-import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
+import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { withComputeSlot } from "./compute-slots.ts";
 import { classifyMergeCommitFailure } from "./merge-queue-lock-kernel.ts";
 import { completeMergedWorkTask, enqueueMergeItem, extractTaskIdFromMergeItem, pathsOverlap, queryRows, reopenOrQuarantineWorkTask, settleMergeItemAndTaskAtomic } from "./work-queue.ts";

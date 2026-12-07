@@ -35,6 +35,12 @@
       ]
     },
     {
+      "from": "@lionlang/rex/host-security",
+      "names": [
+        "filterSafeSubprocessEnv"
+      ]
+    },
+    {
       "from": "effect",
       "names": [
         "Effect"
@@ -68,70 +74,6 @@
     "private:ContextIndex": "{\n  readonly encryptedByTurn: ReadonlyMap<number, string>;\n  readonly repliedCallIds: ReadonlySet<string>;\n  readonly reqsByTurn: ReadonlyMap<number, readonly StoredToolRequestRow[]>;\n  readonly resultBySeq: ReadonlyMap<number, StoredToolResultRow>;\n  readonly unsafeById: ReadonlyMap<string, string>;\n}"
   },
   "constants": [
-    {
-      "name": "SENSITIVE_ENV_KEY_RE",
-      "export": false,
-      "type": "RegExp",
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "(?:^|_)(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|PRIVATE)(?:$|_)",
-        "i"
-      ]
-    },
-    {
-      "name": "CORE_SHELL_ENV_KEYS",
-      "export": false,
-      "type": "ReadonlySet<string>",
-      "runtimeOnly": true,
-      "value": [
-        "new",
-        "Set",
-        [
-          "array/make",
-          [
-            "quote",
-            "HOME"
-          ],
-          [
-            "quote",
-            "LANG"
-          ],
-          [
-            "quote",
-            "LC_ALL"
-          ],
-          [
-            "quote",
-            "PATH"
-          ],
-          [
-            "quote",
-            "PWD"
-          ],
-          [
-            "quote",
-            "SHELL"
-          ],
-          [
-            "quote",
-            "TERM"
-          ],
-          [
-            "quote",
-            "TMPDIR"
-          ],
-          [
-            "quote",
-            "TZ"
-          ],
-          [
-            "quote",
-            "USER"
-          ]
-        ]
-      ]
-    },
     {
       "name": "DEFAULT_REIFIED_SYSTEM_PROMPT",
       "export": true,
@@ -1109,232 +1051,84 @@
       "returns": "Record<string, string>",
       "runtimeOnly": true,
       "body": [
-        "begin",
+        "filterSafeSubprocessEnv",
+        "sourceEnv",
         [
-          "define",
-          "inherit",
+          "object/spread",
           [
-            "??",
+            "...",
             [
-              ".",
-              "policy",
-              "inherit"
-            ],
-            [
-              "quote",
-              "all"
+              "cond",
+              [
+                [
+                  "=",
+                  [
+                    ".",
+                    "policy",
+                    "allowEnvKeys"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                {}
+              ],
+              [
+                "else",
+                {
+                  "allowEnvKeys": [
+                    ".",
+                    "policy",
+                    "allowEnvKeys"
+                  ]
+                }
+              ]
             ]
-          ]
-        ],
-        [
-          "define",
-          "allow",
+          ],
           [
-            "new",
-            "Set",
+            "...",
             [
+              "cond",
+              [
+                [
+                  "=",
+                  [
+                    ".",
+                    "policy",
+                    "extraEnv"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                {}
+              ],
+              [
+                "else",
+                {
+                  "extraEnv": [
+                    ".",
+                    "policy",
+                    "extraEnv"
+                  ]
+                }
+              ]
+            ]
+          ],
+          {
+            "inherit": [
               "??",
               [
                 ".",
                 "policy",
-                "allowEnvKeys"
+                "inherit"
               ],
-              [
-                "array/make"
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "out",
-          [
-            "as",
-            {},
-            "Record<string, string>"
-          ]
-        ],
-        [
-          "if",
-          [
-            "not",
-            [
-              "value/equals?",
-              "inherit",
               [
                 "quote",
-                "none"
+                "all"
               ]
             ]
-          ],
-          [
-            "for-of",
-            "entry",
-            [
-              ".call",
-              [
-                "global",
-                "Object"
-              ],
-              "entries",
-              "sourceEnv"
-            ],
-            [
-              "define",
-              "key",
-              [
-                "index",
-                "entry",
-                0
-              ]
-            ],
-            [
-              "define",
-              "val",
-              [
-                "index",
-                "entry",
-                1
-              ]
-            ],
-            [
-              "define",
-              "allowed",
-              [
-                ".call",
-                "allow",
-                "has",
-                "key"
-              ]
-            ],
-            [
-              "define",
-              "skipCore",
-              [
-                "and",
-                [
-                  "value/equals?",
-                  "inherit",
-                  [
-                    "quote",
-                    "core"
-                  ]
-                ],
-                [
-                  "not",
-                  [
-                    ".call",
-                    "CORE_SHELL_ENV_KEYS",
-                    "has",
-                    "key"
-                  ]
-                ],
-                [
-                  "not",
-                  "allowed"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "skipSensitive",
-              [
-                "and",
-                [
-                  ".call",
-                  "SENSITIVE_ENV_KEY_RE",
-                  "test",
-                  "key"
-                ],
-                [
-                  "not",
-                  "allowed"
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "and",
-                [
-                  "not",
-                  [
-                    "value/equals?",
-                    "val",
-                    [
-                      "undefined"
-                    ]
-                  ]
-                ],
-                [
-                  "not",
-                  "skipCore"
-                ],
-                [
-                  "not",
-                  "skipSensitive"
-                ]
-              ],
-              [
-                "array/set!",
-                "out",
-                "key",
-                "val"
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "not",
-            [
-              "value/equals?",
-              [
-                ".",
-                "policy",
-                "extraEnv"
-              ],
-              [
-                "undefined"
-              ]
-            ]
-          ],
-          [
-            "for-of",
-            "entry",
-            [
-              ".call",
-              [
-                "global",
-                "Object"
-              ],
-              "entries",
-              [
-                ".",
-                "policy",
-                "extraEnv"
-              ]
-            ],
-            [
-              "array/set!",
-              "out",
-              [
-                "index",
-                "entry",
-                0
-              ],
-              [
-                "index",
-                "entry",
-                1
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          "out"
+          }
         ]
       ]
     },

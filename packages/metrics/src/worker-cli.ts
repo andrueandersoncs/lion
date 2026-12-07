@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { createOsc7501Reporter, createRexShellAdapter, findRexBinary, type OscStreamWriter, type RexClient, shouldEnableRexSupervision } from "@lionlang/rex";
 import { Effect } from "effect";
-import { releaseCoordSessionLocks, upsertCoordSession } from "../../cli/src/agent-coord-sqlite.ts";
+import { releaseCoordSessionLocks, upsertCoordSession } from "@lionlang/cli/runtime";
 import type { AgentPhaseLatency, ModelAdapter } from "../../agent/src/runtime.ts";
 import { type AgentRunnerKind, clampHeartbeatMs, clampWorkerConcurrency, DEFAULT_WORKER_MODEL, runAgentPromptAsync } from "./agent-runner.ts";
 import { cleanGitEnv } from "./git-env.ts";

@@ -54,8 +54,7 @@
       ]
     },
     {
-      "from": "../../cli/src/agent-coord-sqlite.ts",
-      "fromSpec": "specs/cli/agent-coord-sqlite.lion.json",
+      "from": "@lionlang/cli/runtime",
       "names": [
         "releaseCoordSessionLocks",
         "upsertCoordSession"

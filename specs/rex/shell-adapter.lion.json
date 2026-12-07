@@ -27,11 +27,16 @@
       ]
     },
     {
+      "from": "./host-security.ts",
+      "names": [
+        "filterSafeSubprocessEnv"
+      ]
+    },
+    {
       "from": "./supervision-kernel.ts",
       "names": [
         "clampRexShellTimeoutS",
         "computeRexCommandTimeoutMs",
-        "matchesRexEnvAllowlistEntry",
         "REX_DEFAULT_MAX_TIMEOUT_S"
       ]
     }
@@ -43,70 +48,7 @@
     "RexShellAdapter": "{\n  readonly activeSubagentPanes: () => readonly RexSubagentPaneHandle[];\n  readonly closeSubagentPane: (blockId: string) => Promise<boolean>;\n  readonly defaultTimeoutS: number;\n  readonly exec: (command: string, timeoutS: number) => Effect.Effect<RexShellExecResult, Error>;\n  readonly maxSubagentPanes: number;\n  readonly maxTimeoutS: number;\n  readonly openSubagentPane: (subagentId: string, argv: readonly string[]) => Promise<RexSubagentPaneHandle>;\n  readonly preExec?: (command: string) => string | undefined;\n  readonly sessionLabel: string;\n}",
     "private:RexRunJsonShape": "{\n  readonly block_ids?: readonly string[];\n  readonly exit_code?: number;\n  readonly session_id?: string;\n}"
   },
-  "constants": [
-    {
-      "name": "SECRET_ENV_NAME_RE",
-      "export": false,
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "(KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|PRIVATE)",
-        "i"
-      ]
-    },
-    {
-      "name": "SAFE_DEFAULT_ENV_ALLOWLIST",
-      "export": false,
-      "runtimeOnly": true,
-      "value": [
-        "new",
-        "Set<string>",
-        [
-          "array/make",
-          [
-            "quote",
-            "HOME"
-          ],
-          [
-            "quote",
-            "LANG"
-          ],
-          [
-            "quote",
-            "LC_ALL"
-          ],
-          [
-            "quote",
-            "LC_CTYPE"
-          ],
-          [
-            "quote",
-            "PATH"
-          ],
-          [
-            "quote",
-            "SHELL"
-          ],
-          [
-            "quote",
-            "TERM"
-          ],
-          [
-            "quote",
-            "TMPDIR"
-          ],
-          [
-            "quote",
-            "TZ"
-          ],
-          [
-            "quote",
-            "USER"
-          ]
-        ]
-      ]
-    }
-  ],
+  "constants": [],
   "functions": [
     {
       "name": "filterRexSafeEnv",
@@ -124,139 +66,39 @@
       "returns": "Readonly<Record<string, string>>",
       "runtimeOnly": true,
       "body": [
-        "begin",
+        "filterSafeSubprocessEnv",
+        "env",
         [
-          "define",
-          "out",
+          "object/spread",
           [
-            "as",
-            {},
-            "Record<string, string>"
-          ]
-        ],
-        [
-          "for-of",
-          "entry",
-          [
-            ".call",
+            "...",
             [
-              "global",
-              "Object"
-            ],
-            "entries",
-            "env"
-          ],
-          [
-            "block",
-            [
-              "define",
-              "k",
+              "cond",
               [
-                "index",
-                "entry",
-                0
-              ]
-            ],
-            [
-              "define",
-              "v",
-              [
-                "index",
-                "entry",
-                1
-              ]
-            ],
-            [
-              "if",
-              [
-                "value/equals?",
-                "v",
                 [
-                  "undefined"
-                ]
-              ],
-              [
-                "continue"
-              ]
-            ],
-            [
-              "if",
-              [
-                ".call",
-                "SECRET_ENV_NAME_RE",
-                "test",
-                "k"
-              ],
-              [
-                "continue"
-              ]
-            ],
-            [
-              "define",
-              "extraMatched",
-              [
-                "and",
-                [
-                  "not",
-                  [
-                    "value/equals?",
-                    "extraAllowlist",
-                    [
-                      "undefined"
-                    ]
-                  ]
-                ],
-                [
-                  ".call",
+                  "=",
                   "extraAllowlist",
-                  "some",
                   [
-                    "lambda",
-                    [
-                      "pat"
-                    ],
-                    [
-                      "matchesRexEnvAllowlistEntry",
-                      "k",
-                      "pat"
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "or",
-                [
-                  ".call",
-                  "SAFE_DEFAULT_ENV_ALLOWLIST",
-                  "has",
-                  "k"
-                ],
-                [
-                  ".call",
-                  "k",
-                  "startsWith",
-                  [
-                    "quote",
-                    "LION_"
+                    "undefined"
                   ]
                 ],
-                "extraMatched"
+                {}
               ],
               [
-                "set-index!",
-                "out",
-                "k",
-                "v"
+                "else",
+                {
+                  "extraAllowlist": "extraAllowlist"
+                }
               ]
             ]
-          ]
-        ],
-        [
-          "return",
-          "out"
+          ],
+          {
+            "allowLionPrefix": true,
+            "inherit": [
+              "quote",
+              "core"
+            ]
+          }
         ]
       ]
     },

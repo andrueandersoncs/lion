@@ -8,8 +8,7 @@
 import type { LogicDatabase } from "@lionlang/core/logic/database";
 import { quoteData } from "@lionlang/core/logic/reconcile";
 import { Effect } from "effect";
-import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
-import { MEMORY_SURFACE_SCHEMA_FORMS, planMemoryApproveForSurface } from "../../cli/src/mcp-memory-tools.ts";
+import { type LionRuntimeSession, MEMORY_SURFACE_SCHEMA_FORMS, planMemoryApproveForSurface } from "@lionlang/cli/runtime";
 import { hybridSearchMemoryRows } from "../../cli/src/memory-vector-index.ts";
 import { clampPromptMemoryLimit, shouldAutoPromoteWorkerGuardrail, shouldStageMetaOptimizeProposal, shouldStageWorkerProcedureProposal } from "./worker-memory-loop-kernel.ts";
 import { classifyGuardrailHealth, computeGuardrailPriorityScore, computeGuardrailUtilityPermille, shouldAutoFlagDemotion, shouldDistillContrastiveBounce } from "../../agent/src/guardrail-utility-kernel.ts";

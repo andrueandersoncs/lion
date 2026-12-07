@@ -12,6 +12,10 @@ export const REX_MCP_TOOLS = [{ "description": "Inspect Superlogical Rex attachm
 export const isRexMcpToolName = (name: string): boolean =>
   (name === "lion_rex_status") || (name === "lion_rex_attention") || (name === "lion_rex_propose_write");
 
-/** Builds a self-contained Lion transaction asserting a provenance-tracked rex_callback_event fact. */
+/** Builds a canonical 6-column rex_callback_event Lion fact form: (id, session_id, block_id, source, payload, ts). */
+export const buildRexCallbackFact = (id: string, sessionId: string, blockId: string, source: string, payloadJson: string, timestampMs: number): readonly unknown[] =>
+  ["fact", ["rex_callback_event", ["quote", id], ["quote", sessionId], ["quote", blockId], ["quote", source], ["quote", payloadJson], timestampMs]];
+
+/** Builds a self-contained Lion transaction asserting a canonical 6-column provenance-tracked rex_callback_event fact. */
 export const buildRexCallbackProgram = (id: string, sessionId: string, blockId: string, source: string, payloadJson: string, timestampMs: number): readonly unknown[] =>
-  ["begin", ["relation", "rex_callback_event", ["id", "session_id", "block_id", "source", "payload", "ts"], { "key": ["id"] }], ["fact", ["rex_callback_event", ["quote", id], ["quote", sessionId], ["quote", blockId], ["quote", source], ["quote", payloadJson], timestampMs]]];
+  ["begin", ["relation", "rex_callback_event", ["id", "session_id", "block_id", "source", "payload", "ts"], { "key": ["id"] }], buildRexCallbackFact(id, sessionId, blockId, source, payloadJson, timestampMs)];

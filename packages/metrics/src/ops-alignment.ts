@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
+import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { Effect } from "effect";
 import { gitExec } from "./hot-reload.ts";
 import { alignmentMisalignmentWeight, buildQaVerificationTarget, classifyQaSurfaceFromPath, computeAlignmentScorePct, computeAutonomyRatePct, isValidGitCommitSha, type OpsQaSurface, shouldProposePrincipleFromMismatch, taskRequiresManualQa } from "./ops-kernel.ts";

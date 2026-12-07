@@ -5,7 +5,7 @@
   "description": "Selective live QA surface classification, awaiting_qa settlement and human approve/fail transitions, living user understanding/intention principles, and grounded Intent Alignment & Autonomy metrics for Lion Mission Control.",
   "imports": [
     {
-      "from": "../../cli/src/mcp.ts",
+      "from": "@lionlang/cli/runtime",
       "typeNames": [
         "LionRuntimeSession"
       ]

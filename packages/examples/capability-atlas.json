@@ -1734,7 +1734,7 @@
       "pkg_row",
       "@lionlang/cli",
       3,
-      48,
+      49,
       "29 CLI subcommands, HTTP/SSE/MCP server, S3/SQLite ObjectStores, multi-tenant hibernation, FairSemaphore, SPANN/RaBitQ ANN, OSSIE YAML, citation ingest, AST refactoring, anchor/Reflexion, LionClient",
       "#2 Racket Contracts / CIC / JSON Schema · #3 Soufflé / Datalog± / DBSP · #8 SlateDB / Prolly / Raft / CALM / Vector ANN · #9 Coq Extraction / Self-Hosted Compiler · #10 Verified UI / Formal UX / Moldable IDE · #11 Superlogical Rex Terminal · #12 JAZ Harness / TypeSafe AI / AlexNot · #14 Executable Docs / History / Agent Skills",
       [
@@ -1818,7 +1818,7 @@
       "pkg_row",
       "@lionlang/rex",
       8,
-      20,
+      22,
       "Superlogical Rex OSC 7501/7577, Lua plugin, Datalog workspace conductor, RexShellAdapter, Rex MCP, loopback canvas bridge, <lion-rex-canvas>, verified VT100 kernel",
       "#11 Superlogical Rex Terminal",
       [
@@ -1833,7 +1833,7 @@
       "pkg_row",
       "@lionlang/typesafe-ai",
       9,
-      4,
+      5,
       "TypeSafe AI Jev typesafe/* System-One bindings + Understudy shadow distillation proxy (Wilson 95% graduation, drift audit, Datalog rule export)",
       "#12 JAZ Harness / TypeSafe AI / AlexNot",
       [
@@ -5299,9 +5299,9 @@
           [
             "number/add",
             151,
-            504
+            508
           ],
-          655
+          659
         ],
         [
           "=",
@@ -6172,7 +6172,7 @@
                     "tone": "accent"
                   },
                   {
-                    "label": "655 Specs · 901 Theorems",
+                    "label": "659 Specs · 903 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -6185,7 +6185,7 @@
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 655 SPECS · 901 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 659 SPECS · 903 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -6215,7 +6215,7 @@
             [
               "ui/metric",
               {
-                "caption": "151 verified-kernel · 504 compiled-module",
+                "caption": "151 verified-kernel · 508 compiled-module",
                 "label": "Declarative Lion Specs",
                 "tone": "ok",
                 "value": [
@@ -7005,7 +7005,7 @@
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "655 declarative Lion specs (151 verified-kernel + 504 compiled-module) carrying 901 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
+                        "subtitle": "659 declarative Lion specs (151 verified-kernel + 508 compiled-module) carrying 903 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [
@@ -7911,7 +7911,7 @@
                       "ui/section",
                       {
                         "step": "06",
-                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (151 + 504 = 655 specs, 162 + 10 = 172 core files, 9 + 20 = 29 special forms).",
+                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (151 + 508 = 659 specs, 162 + 10 = 172 core files, 9 + 20 = 29 special forms).",
                         "title": "Live Inventory Accounting Proof"
                       },
                       [

@@ -8,6 +8,7 @@
 import type { LogicDatabase } from "@lionlang/core/logic/database";
 import { keyColumns } from "@lionlang/core/logic/model";
 import { discoverForeignKeys } from "@lionlang/core/logic/ontology";
+import { isYamlKeyword, isYamlScalar } from "./ossie-kernel.ts";
 
 export interface OssieBundle {
   readonly "mapping.yaml": string;
@@ -49,8 +50,6 @@ export const OSSIE_EXPORT_FILES = ["semantic_model.yaml", "ontology.yaml", "mapp
 
 const SAFE_BARE_YAML = /^[A-Za-z_][A-Za-z0-9_./-]*$/;
 
-const YAML_KEYWORDS = new Set(["false", "no", "null", "off", "on", "true", "yes", "~"]);
-
 const formatYamlScalar = (value: unknown): string => {
   if ((value === null) || (value === undefined)) {
     return "null";
@@ -59,14 +58,14 @@ const formatYamlScalar = (value: unknown): string => {
     return String(value);
   }
   const text = String(value);
-  if ((SAFE_BARE_YAML.test(text) && !(YAML_KEYWORDS.has(text.toLowerCase()))) && !(text.includes(": "))) {
+  if ((SAFE_BARE_YAML.test(text) && !(isYamlKeyword(text))) && !(text.includes(": "))) {
     return text;
   }
   return JSON.stringify(text);
 };
 
 const isScalar = (value: unknown): boolean =>
-  ((((value === null) || (value === undefined)) || ((typeof value) === "string")) || ((typeof value) === "number")) || ((typeof value) === "boolean");
+  isYamlScalar(value);
 
 const serializeArrayItem = (item: unknown, pad: string, indent: number): string => {
   if (isScalar(item)) {

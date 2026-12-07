@@ -60,7 +60,7 @@
       ]
     },
     {
-      "from": "../../cli/src/storage.ts",
+      "from": "@lionlang/cli/storage",
       "names": [
         "SqliteObjectStore"
       ]
@@ -5437,9 +5437,53 @@
           "rexEnabled",
           [
             "shouldEnableRexSupervision",
-            ["=", [".", "options", "rex"], true],
-            ["??", [".", [".", ["global", "process"], "env"], "REX_BLOCK"], ["quote", ""]],
-            ["??", [".", [".", ["global", "process"], "env"], "REX_SERVER"], ["quote", ""]]
+            [
+              "=",
+              [
+                ".",
+                "options",
+                "rex"
+              ],
+              true
+            ],
+            [
+              "??",
+              [
+                ".",
+                [
+                  ".",
+                  [
+                    "global",
+                    "process"
+                  ],
+                  "env"
+                ],
+                "REX_BLOCK"
+              ],
+              [
+                "quote",
+                ""
+              ]
+            ],
+            [
+              "??",
+              [
+                ".",
+                [
+                  ".",
+                  [
+                    "global",
+                    "process"
+                  ],
+                  "env"
+                ],
+                "REX_SERVER"
+              ],
+              [
+                "quote",
+                ""
+              ]
+            ]
           ]
         ],
         [
@@ -5450,16 +5494,52 @@
             [
               "object/spread",
               {
-                "app": ["quote", "lion-proc-eval"],
-                "disabled": ["not", "rexEnabled"],
-                "jsonMode": ["=", [".", "options", "json"], true]
+                "app": [
+                  "quote",
+                  "lion-proc-eval"
+                ],
+                "disabled": [
+                  "not",
+                  "rexEnabled"
+                ],
+                "jsonMode": [
+                  "=",
+                  [
+                    ".",
+                    "options",
+                    "json"
+                  ],
+                  true
+                ]
               },
               [
                 "...",
                 [
                   "cond",
-                  [["=", [".", "options", "rexOscStream"], ["undefined"]], {}],
-                  ["else", { "stream": [".", "options", "rexOscStream"] }]
+                  [
+                    [
+                      "=",
+                      [
+                        ".",
+                        "options",
+                        "rexOscStream"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    {}
+                  ],
+                  [
+                    "else",
+                    {
+                      "stream": [
+                        ".",
+                        "options",
+                        "rexOscStream"
+                      ]
+                    }
+                  ]
                 ]
               ]
             ]
@@ -5469,8 +5549,35 @@
           ".call",
           "osc7501",
           "reportAgentPhase",
-          ["quote", "inferring"],
-          ["template", ["quote", "proc-eval "], [".", "options", "procedureMode"], ["quote", " (0/"], [".", "jobs", "length"], ["quote", ")"]],
+          [
+            "quote",
+            "inferring"
+          ],
+          [
+            "template",
+            [
+              "quote",
+              "proc-eval "
+            ],
+            [
+              ".",
+              "options",
+              "procedureMode"
+            ],
+            [
+              "quote",
+              " (0/"
+            ],
+            [
+              ".",
+              "jobs",
+              "length"
+            ],
+            [
+              "quote",
+              ")"
+            ]
+          ],
           0
         ],
         [
@@ -5559,15 +5666,46 @@
                   [
                     "define",
                     "jobLabel",
-                    ["template", [".", [".", "job", "task"], "id"], ["quote", "_r"], [".", "job", "round"]]
+                    [
+                      "template",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "job",
+                          "task"
+                        ],
+                        "id"
+                      ],
+                      [
+                        "quote",
+                        "_r"
+                      ],
+                      [
+                        ".",
+                        "job",
+                        "round"
+                      ]
+                    ]
                   ],
                   [
                     ".call",
                     "osc7501",
                     "reportSubagent",
                     "jobLabel",
-                    ["quote", "inferring"],
-                    [".", [".", "job", "task"], "id"]
+                    [
+                      "quote",
+                      "inferring"
+                    ],
+                    [
+                      ".",
+                      [
+                        ".",
+                        "job",
+                        "task"
+                      ],
+                      "id"
+                    ]
                   ],
                   [
                     "define",
@@ -5619,16 +5757,92 @@
                     "osc7501",
                     "reportSubagent",
                     "jobLabel",
-                    ["cond", [[".", "tr", "passed"], ["quote", "completed"]], ["else", ["quote", "error"]]],
-                    [".", [".", "job", "task"], "id"]
+                    [
+                      "cond",
+                      [
+                        [
+                          ".",
+                          "tr",
+                          "passed"
+                        ],
+                        [
+                          "quote",
+                          "completed"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "quote",
+                          "error"
+                        ]
+                      ]
+                    ],
+                    [
+                      ".",
+                      [
+                        ".",
+                        "job",
+                        "task"
+                      ],
+                      "id"
+                    ]
                   ],
                   [
                     ".call",
                     "osc7501",
                     "reportAgentPhase",
-                    ["quote", "inferring"],
-                    ["template", ["quote", "proc-eval "], [".", "options", "procedureMode"], ["quote", " ("], [".", "ordered", "size"], ["quote", "/"], [".", "jobs", "length"], ["quote", ")"]],
-                    ["computeSupervisionProgress", [".", "ordered", "size"], [".", "jobs", "length"]]
+                    [
+                      "quote",
+                      "inferring"
+                    ],
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "proc-eval "
+                      ],
+                      [
+                        ".",
+                        "options",
+                        "procedureMode"
+                      ],
+                      [
+                        "quote",
+                        " ("
+                      ],
+                      [
+                        ".",
+                        "ordered",
+                        "size"
+                      ],
+                      [
+                        "quote",
+                        "/"
+                      ],
+                      [
+                        ".",
+                        "jobs",
+                        "length"
+                      ],
+                      [
+                        "quote",
+                        ")"
+                      ]
+                    ],
+                    [
+                      "computeSupervisionProgress",
+                      [
+                        ".",
+                        "ordered",
+                        "size"
+                      ],
+                      [
+                        ".",
+                        "jobs",
+                        "length"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -7835,17 +8049,47 @@
                 [
                   "cond",
                   [
-                    ["!=", [".", "args", "yardstickCategory"], ["undefined"]],
+                    [
+                      "!=",
+                      [
+                        ".",
+                        "args",
+                        "yardstickCategory"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
                     {
                       "yardstick": [
                         "buildProcEvalCategoryYardstick",
-                        [".", "args", "yardstickCategory"],
+                        [
+                          ".",
+                          "args",
+                          "yardstickCategory"
+                        ],
                         0.5,
-                        [".call", ["global", "Math"], "max", 8, [".", "suite", "length"]]
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Math"
+                          ],
+                          "max",
+                          8,
+                          [
+                            ".",
+                            "suite",
+                            "length"
+                          ]
+                        ]
                       ]
                     }
                   ],
-                  ["else", {}]
+                  [
+                    "else",
+                    {}
+                  ]
                 ]
               ]
             ]

@@ -8,8 +8,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
-import { readCoordSnapshot } from "../../cli/src/agent-coord-sqlite.ts";
-import { auditMemorySurface } from "../../cli/src/mcp-memory-tools.ts";
+import { auditMemorySurface, readCoordSnapshot } from "@lionlang/cli/runtime";
 import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { openSharedQueueSession, queryQueueStatus, queryWallClockExpiredLeaseTaskIds, type SharedQueueSessionHandle } from "./queue-cli.ts";

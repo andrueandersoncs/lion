@@ -859,9 +859,7 @@
             "arg"
           ],
           [
-            ".call",
-            "SECRET_ARG_RE",
-            "test",
+            "containsSecretAssignmentArg",
             "arg"
           ]
         ]
@@ -3177,6 +3175,12 @@
       ]
     },
     {
+      "from": "./host-security.ts",
+      "names": [
+        "containsSecretAssignmentArg"
+      ]
+    },
+    {
       "from": "./osc-kernel.ts",
       "names": [
         "agentPhaseToOsc7501Kind",
@@ -3275,16 +3279,6 @@
         "regex",
         "^[1-9][0-9]*$",
         ""
-      ]
-    },
-    {
-      "export": false,
-      "name": "SECRET_ARG_RE",
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "(api[_-]?key|secret|token|password|credential|auth[_-]?token|bearer)=",
-        "i"
       ]
     }
   ]

@@ -4,7 +4,6 @@
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] clampOpsPort always yields a port inside [1024, 65535] (proved: true, proof/valid?: true)
- * - [prove] isLoopbackHost accepts loopback addresses and rejects wildcard/external hosts (proved: true, proof/valid?: true)
  * - [prove] isAllowedOpsAction accepts known control actions and rejects arbitrary strings (proved: true, proof/valid?: true)
  * - [prove] taskStatusTone prioritizes done > expired claimed lease > blocked > active/open (open never shows error) (proved: true, proof/valid?: true)
  * - [prove] frontierCellTone maps 0 -> muted, 1 -> accent, and >= 2 -> ok (proved: true, proof/valid?: true)
@@ -81,12 +80,6 @@ export const clampOpsPort = (port: number): number => {
     return 65_535;
   }
   return port;
-};
-
-/** Fail-closed localhost binding guard: returns true iff host is 127.0.0.1, localhost, or ::1. */
-export const isLoopbackHost = (host: string): boolean => {
-  const norm = ((host).trim()).toLowerCase();
-  return (norm === "127.0.0.1") || (norm === "localhost") || (norm === "::1");
 };
 
 /** Returns true iff actionType is in ALLOWED_OPS_ACTIONS. */

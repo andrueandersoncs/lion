@@ -1,18 +1,33 @@
 import { defineConfig } from "tsdown";
 
-export default defineConfig({
-  entry: [
-    "src/bin.ts",
-    "src/client.ts",
-    "src/vector-ann.ts",
-    "src/vector-ann-kernel.ts",
-  ],
-  exports: false,
-  dts: {
-    entry: ["src/client.ts", "src/vector-ann.ts", "src/vector-ann-kernel.ts"],
+export default defineConfig([
+  {
+    copy: [{ from: "../repl/dist", to: "dist", rename: "repl" }],
+    deps: {
+      alwaysBundle: [/^@lionlang\/core(?:\/|$)/],
+    },
+    dts: {
+      entry: ["src/client.ts", "src/vector-ann.ts", "src/vector-ann-kernel.ts"],
+    },
+    entry: [
+      "src/bin.ts",
+      "src/client.ts",
+      "src/vector-ann.ts",
+      "src/vector-ann-kernel.ts",
+    ],
+    exports: false,
   },
-  deps: {
-    alwaysBundle: [/^@lionlang\/core(?:\/|$)/],
+  {
+    clean: false,
+    deps: {
+      neverBundle: [
+        /^@lionlang\/core(?:\/|$)/,
+        /^@lionlang\/rex(?:\/|$)/,
+        /^@lionlang\/typesafe-ai(?:\/|$)/,
+      ],
+    },
+    dts: true,
+    entry: ["src/runtime.ts", "src/storage.ts"],
+    exports: false,
   },
-  copy: [{ from: "../repl/dist", to: "dist", rename: "repl" }],
-});
+]);

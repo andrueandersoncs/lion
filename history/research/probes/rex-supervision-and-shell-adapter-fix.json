@@ -6,6 +6,7 @@
       "begin",
       ["define", "rc", ["repo/read", "packages/rex/src/client.ts"]],
       ["define", "sa", ["repo/read", "packages/rex/src/shell-adapter.ts"]],
+      ["define", "hs", ["repo/read", "packages/rex/src/host-security.ts"]],
       [
         "cond",
         [
@@ -13,7 +14,8 @@
             "and",
             ["string/includes", "rc", "timeoutMs?: number"],
             ["string/includes", "sa", "extraAllowlist"],
-            ["string/includes", "sa", "LION_"],
+            ["string/includes", "sa", "allowLionPrefix"],
+            ["string/includes", "hs", "LION_"],
             ["string/includes", "sa", "effectiveTimeoutMs"]
           ],
           ["quote", "supported"]

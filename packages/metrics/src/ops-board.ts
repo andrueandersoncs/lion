@@ -7,8 +7,7 @@
 
 import { type BoardSnapshot, collectBoardSnapshotFromDatabase, createJournalBoard, evaluateAndCertifyBoardProof } from "../../agent/src/board.ts";
 import { createSqliteSharedBoard } from "../../agent/src/board-sqlite.ts";
-import { ackCoordBoardFeedMessage, mergeCoordSessionsIntoPresence, readCoordSnapshot, recordCoordBoardFeedMessage, resolveCoordBoardFeedMessage } from "../../cli/src/agent-coord-sqlite.ts";
-import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
+import { ackCoordBoardFeedMessage, type LionRuntimeSession, mergeCoordSessionsIntoPresence, readCoordSnapshot, recordCoordBoardFeedMessage, resolveCoordBoardFeedMessage } from "@lionlang/cli/runtime";
 import { Effect } from "effect";
 import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 

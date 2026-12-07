@@ -7,6 +7,10 @@
     {
       "from": "./events.ts",
       "typeNames": ["RexEventRecord"]
+    },
+    {
+      "from": "./mcp-kernel.ts",
+      "names": ["buildRexCallbackFact"]
     }
   ],
   "interfaces": {
@@ -166,25 +170,22 @@
       "export": true,
       "runtimeOnly": true,
       "params": [
-        ["seq", "number"],
-        ["blockId", "string"],
+        ["id", "string"],
         ["sessionId", "string"],
+        ["blockId", "string"],
         ["source", "string"],
-        ["payloadJson", "string"]
+        ["payloadJson", "string"],
+        ["timestampMs", "number"]
       ],
       "returns": "unknown",
       "body": [
-        "array/make",
-        ["quote", "fact"],
-        [
-          "array/make",
-          ["quote", "rex_callback_event"],
-          "seq",
-          ["array/make", ["quote", "quote"], "blockId"],
-          ["array/make", ["quote", "quote"], "sessionId"],
-          ["array/make", ["quote", "quote"], "source"],
-          ["array/make", ["quote", "quote"], "payloadJson"]
-        ]
+        "buildRexCallbackFact",
+        "id",
+        "sessionId",
+        "blockId",
+        "source",
+        "payloadJson",
+        "timestampMs"
       ]
     },
     {

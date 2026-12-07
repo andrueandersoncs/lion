@@ -97,9 +97,38 @@
       ]
     },
     {
+      "name": "buildRexCallbackFact",
+      "export": true,
+      "doc": "Builds a canonical 6-column rex_callback_event Lion fact form: (id, session_id, block_id, source, payload, ts).",
+      "params": [
+        ["id", "string"],
+        ["sessionId", "string"],
+        ["blockId", "string"],
+        ["source", "string"],
+        ["payloadJson", "string"],
+        ["timestampMs", "number"]
+      ],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "array/make",
+        ["quote", "fact"],
+        [
+          "array/make",
+          ["quote", "rex_callback_event"],
+          ["array/make", ["quote", "quote"], "id"],
+          ["array/make", ["quote", "quote"], "sessionId"],
+          ["array/make", ["quote", "quote"], "blockId"],
+          ["array/make", ["quote", "quote"], "source"],
+          ["array/make", ["quote", "quote"], "payloadJson"],
+          "timestampMs"
+        ]
+      ]
+    },
+    {
       "name": "buildRexCallbackProgram",
       "export": true,
-      "doc": "Builds a self-contained Lion transaction asserting a provenance-tracked rex_callback_event fact.",
+      "doc": "Builds a self-contained Lion transaction asserting a canonical 6-column provenance-tracked rex_callback_event fact.",
       "params": [
         ["id", "string"],
         ["sessionId", "string"],
@@ -128,20 +157,7 @@
           ],
           { "key": ["array/make", ["quote", "id"]] }
         ],
-        [
-          "array/make",
-          ["quote", "fact"],
-          [
-            "array/make",
-            ["quote", "rex_callback_event"],
-            ["array/make", ["quote", "quote"], "id"],
-            ["array/make", ["quote", "quote"], "sessionId"],
-            ["array/make", ["quote", "quote"], "blockId"],
-            ["array/make", ["quote", "quote"], "source"],
-            ["array/make", ["quote", "quote"], "payloadJson"],
-            "timestampMs"
-          ]
-        ]
+        ["buildRexCallbackFact", "id", "sessionId", "blockId", "source", "payloadJson", "timestampMs"]
       ]
     }
   ],
