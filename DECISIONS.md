@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 695 questions have been decided, 434 records explain them, and of what the records assert, 2228 hold when Lion is run, 0 are broken, 870 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 696 questions have been decided, 435 records explain them, and of what the records assert, 2230 hold when Lion is run, 0 are broken, 871 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -701,6 +701,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`universal-post-landing-closure-design`](#universal-post-landing-closure-design) | `universal-post-landing-closure-and-velocity-auto-enqueue` | [Universal post-landing closure, QA surface classification, and automatic velocity-bottleneck enqueueing](#universal-post-landing-closure) |
 | 2026-12-07 | [`zero-click-autonomy-architecture`](#zero-click-autonomy-architecture) | `zero-click-autonomous-mission-control` | [Zero-click autonomous Mission Control: eliminate all 22 operational-chore button classes and automate every remaining loop](#zero-click-autonomy) |
 | 2026-12-07 | [`iteration-velocity-caching-design`](#iteration-velocity-caching-design) | `per-test-closure-cache-scoped-proof-files-and-multi-entry-history-cache` | [Per-test closure caching, scoped proof-file reach, and multi-entry history report cache](#iteration-velocity-caching) |
+| 2026-12-07 | [`worker-sigterm-wip-checkpoint-and-active-worker-dedup-design`](#worker-sigterm-wip-checkpoint-and-active-worker-dedup-design) | `signal-trap-with-process-group-forwarding-and-wip-checkpoint-plus-snapshot-active-worker-dedup` | [Trap SIGTERM/SIGINT for child agy process-group forwarding and WIP checkpointing, and deduplicate Active Workers by highest live epoch with distinct managed worker IDs](#worker-sigterm-wip-checkpoint-and-active-worker-dedup) |
 
 <a id="program-representation"></a>
 
@@ -17980,3 +17981,34 @@ Recorded 2026-12-07 in `history/notes/iteration-velocity-caching.json`.
 - Holds when Lion is run: `history-multi-entry-shared-report-cache` is `supported`. "specs/history/cache.lion.json and specs/history/history-cli.lion.json upgrade report.json to a bounded multi-fingerprint map merged across local and shared caches, and packages/metrics/merge-main.ts synchronizes spec target manifests before running history write so pre-commit history check hits the warm cache in under a second"
 - Holds when Lion is run: rule `iteration-velocity-caching-proofs-and-docs-rule` holds. "Modular Mission Control proof shards in packages/metrics/ops/proofs/iteration-velocity-caching.{formal,tla}.lion.json, mutation anchors, property tests, and docs-model/blog/iteration-velocity-caching.json formally verify and document cache soundness and velocity gains"
 - Holds when Lion is run: `iteration-velocity-caching-proofs-and-docs` is `supported`. "Modular Mission Control proof shards in packages/metrics/ops/proofs/iteration-velocity-caching.{formal,tla}.lion.json, mutation anchors, property tests, and docs-model/blog/iteration-velocity-caching.json formally verify and document cache soundness and velocity gains"
+
+<a id="worker-sigterm-wip-checkpoint-and-active-worker-dedup-design"></a>
+
+## worker-sigterm-wip-checkpoint-and-active-worker-dedup-design
+
+Now: `signal-trap-with-process-group-forwarding-and-wip-checkpoint-plus-snapshot-active-worker-dedup`.
+
+- 2026-12-07 `worker-sigterm-wip-checkpoint-and-active-worker-dedup-design`: `signal-trap-with-process-group-forwarding-and-wip-checkpoint-plus-snapshot-active-worker-dedup` over `abrupt-worker-exit-without-wip-checkpoint`, `ui-only-active-worker-deduplication`: "Trap SIGTERM/SIGINT in `specs/metrics/worker-cli.lion.json` to forward termination to child agy process groups and commit a WIP checkpoint before exiting, and deduplicate Active Workers by `taskId` preferring highest live epoch and distinct managed worker IDs in `specs/metrics/ops-snapshot.lion.json`." (`worker-sigterm-wip-checkpoint-and-active-worker-dedup.json`)
+
+<a id="worker-sigterm-wip-checkpoint-and-active-worker-dedup"></a>
+
+### Trap SIGTERM/SIGINT for child agy process-group forwarding and WIP checkpointing, and deduplicate Active Workers by highest live epoch with distinct managed worker IDs
+
+Recorded 2026-12-07 in `history/notes/worker-sigterm-wip-checkpoint-and-active-worker-dedup.json`.
+
+**Context.** Autonomous worker pools (`bun run worker`) did not trap SIGTERM/SIGINT, so stopping a worker from Mission Control or the shell could orphan child agy process groups and lose uncommitted worktree edits instead of committing a resumable WIP checkpoint. In parallel, `collectOpsSnapshot` pushed every live `work/worker_heartbeat` row directly into `liveWorkers` without deduplicating by `taskId` (allowing stale lower-epoch heartbeats to duplicate active tasks) or disambiguating colliding `agentId`s across distinct managed worker processes.
+
+**Decision.** Trap SIGTERM/SIGINT in `specs/metrics/worker-cli.lion.json` to forward termination to child agy process groups and commit a WIP checkpoint before exiting, and deduplicate Active Workers by `taskId` preferring highest live epoch and distinct managed worker IDs in `specs/metrics/ops-snapshot.lion.json`. Implement formally verified pure kernels (`resolveSignalExitCode`, `shouldTrapWorkerSignal`, `classifySignalKillTarget`, `selectSignalForwardTargets`, `forwardTerminationToChildGroups`, `commitWorkerWipCheckpoint` in `worker-cli`; `shouldReplaceLiveWorkerEntry`, `dedupeActiveWorkers`, `dedupeManagedProcesses` in `ops-snapshot`), Lion `proof/prove` + `proof/smt` formal proofs, TLA+ `proof/invariant` + negative `proof/bmc` + `proof/liveness` + `proof/refines` shards under `packages/metrics/ops/proofs/`, and `it.prop` property tests.
+
+**Consequences.** Autonomous workers terminated via SIGTERM or SIGINT cleanly forward termination to child agy process groups (never self-signaling their own PID/PGID) and commit uncommitted worktree edits onto their branch as a resumable WIP checkpoint before exiting with POSIX signal exit codes (143/130); Mission Control snapshots emit at most one live worker per taskId preferring the highest live epoch and guarantee distinct managed worker IDs; formal Lion proofs, TLA+ safety/BMC/liveness/refinement checks, and property tests enforce every invariant.
+
+**Alternatives considered.**
+
+- Leave worker-cli without SIGTERM/SIGINT signal traps and rely on OS default abrupt termination. Abrupt termination leaves orphaned child agy process groups running and discards uncommitted worktree edits instead of committing a resumable WIP checkpoint.
+- Deduplicate Active Workers only in the Mission Control UI layer instead of ops-snapshot.lion.json. Leaves API snapshots, SSE fingerprints, liveAlive header counts, and Datalog ops/live_worker facts polluted with duplicate lower-epoch rows and colliding worker IDs.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `worker-sigterm-wip-checkpoint-and-active-worker-dedup-design`: `signal-trap-with-process-group-forwarding-and-wip-checkpoint-plus-snapshot-active-worker-dedup`. "Trap SIGTERM/SIGINT in `specs/metrics/worker-cli.lion.json` to forward termination to child agy process groups and commit a WIP checkpoint before exiting, and deduplicate Active Workers by `taskId` preferring highest live epoch and distinct managed worker IDs in `specs/metrics/ops-snapshot.lion.json`."
+- Holds when Lion is run: rule `worker-sigterm-wip-checkpoint-and-active-worker-dedup-invariant` holds. "Trap SIGTERM/SIGINT in `specs/metrics/worker-cli.lion.json` to forward termination to child agy process groups and commit a WIP checkpoint before exiting, and deduplicate Active Workers by `taskId` preferring highest live epoch and distinct managed worker IDs in `specs/metrics/ops-snapshot.lion.json`."
+- Holds when Lion is run: `worker-sigterm-wip-checkpoint-and-active-worker-dedup-ready` is `supported`. "Trap SIGTERM/SIGINT in `specs/metrics/worker-cli.lion.json` to forward termination to child agy process groups and commit a WIP checkpoint before exiting, and deduplicate Active Workers by `taskId` preferring highest live epoch and distinct managed worker IDs in `specs/metrics/ops-snapshot.lion.json`."
