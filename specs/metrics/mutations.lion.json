@@ -5595,11 +5595,11 @@
           ],
           "find": [
             "quote",
-            "rows === undefined ? toRead(model, literal.relation) : undefined;"
+            "  const pending = rows === undefined ? toRead(model, literal.relation) : undefined;\n  const match = Effect.suspend((() => {\n  const block = joinBlock(model, body, at, reader, optimistic);\n  if (block !== undefined) {\n    const afterBlock = "
           ],
           "replace": [
             "quote",
-            "    undefined as ReturnType<typeof toRead>;"
+            "  const pending = undefined as ReturnType<typeof toRead>;\n  const match = Effect.suspend((() => {\n  const block = joinBlock(model, body, at, reader, optimistic);\n  if (block !== undefined) {\n    const afterBlock = "
           ]
         },
         {
@@ -6248,11 +6248,11 @@
           ],
           "find": [
             "quote",
-            "  if (fullClone) {\n    copy.invariants = [...(database.invariants)];\n    copy.revision = database.revision;\n  }"
+            "  if (resolved === \"clone\") {\n    copy.invariants = [...(database.invariants)];\n    copy.revision = database.revision;\n  }"
           ],
           "replace": [
             "quote",
-            "  copy.invariants = [...(database.invariants)];\n  if (fullClone) {\n    copy.revision = database.revision;\n  }"
+            "  copy.invariants = [...(database.invariants)];\n  if (resolved === \"clone\") {\n    copy.revision = database.revision;\n  }"
           ],
           "tests": [
             "array/make",
@@ -21040,11 +21040,11 @@
           ],
           "find": [
             "quote",
-            "          if (!(sharesVar) && (litVars.length > 0)) {"
+            "      if (!(sharesVar) && (litVars.length > 0)) {"
           ],
           "replace": [
             "quote",
-            "          if (false) {"
+            "      if (false) {"
           ],
           "tests": [
             "array/make",

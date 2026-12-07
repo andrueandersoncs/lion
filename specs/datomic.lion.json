@@ -2,7 +2,7 @@
   "module": "datomic",
   "target": "packages/core/src/logic/datomic.ts",
   "tier": "compiled-module",
-  "description": "Datomic & DataScript-inspired capabilities for Lion: declarative explicit-stack `pull`, temporal views (`as-of` / `since`), composable `filter` views, queryable transaction log/history, and opt-in per-clause `query-stats` profiling.",
+  "description": "Datomic & DataScript-inspired capabilities for Lion: declarative explicit-stack `pull`, temporal views (`as-of` / `since`), composable `filter` views, queryable transaction log/history, bounded relation introspection (`db/describe`), and observer-backed per-clause `query-stats` profiling.",
   "imports": [
     {
       "from": "effect",
@@ -13,8 +13,7 @@
     {
       "from": "@/errors/evaluation",
       "names": [
-        "logicError",
-        "producedNonData"
+        "logicError"
       ],
       "typeNames": [
         "LogicError"
@@ -23,37 +22,36 @@
     {
       "from": "@/logic/compile",
       "typeNames": [
-        "CompiledQuery"
+        "Literal"
       ]
     },
     {
       "from": "@/logic/database",
       "names": [
-        "ensureSpinesHydrated",
-        "LogicDatabase",
-        "reading"
+        "copyOf",
+        "ensureSpinesHydrated"
       ],
       "typeNames": [
+        "LogicDatabase",
         "TxDatom",
         "TxRecord"
       ]
     },
     {
-      "from": "@/logic/fts",
+      "from": "@/logic/fts-kernel",
+      "fromSpec": "specs/fts-kernel.lion.json",
       "names": [
-        "dbApiError"
+        "clampDescribeCount"
       ]
     },
     {
       "from": "@/logic/model",
       "names": [
-        "each",
         "TupleSet"
       ],
       "typeNames": [
-        "LogicEffect",
-        "Tuple",
-        "Vars"
+        "QueryObserver",
+        "Tuple"
       ]
     },
     {
@@ -85,12 +83,11 @@
       "from": "@/logic/terms",
       "names": [
         "Atom",
-        "isGroundValue",
+        "cartesianProductWarningMsg",
         "isPlainObject",
         "show",
         "termVariables",
-        "valueKey",
-        "cartesianProductWarningMsg"
+        "valueKey"
       ],
       "typeNames": [
         "RelationInfo"
@@ -101,7 +98,13 @@
     "ClauseStats": "{\n  readonly bindsIn: readonly string[];\n  readonly bindsOut: readonly string[];\n  readonly clause: string;\n  readonly expansion: number;\n  readonly ms: number;\n  readonly rowsIn: number;\n  readonly rowsOut: number;\n}",
     "QueryStatsWarning": "{\n  readonly clause: string;\n  readonly kind: \"unbound-vars\";\n  readonly message: string;\n}",
     "QueryStatsReport": "{\n  readonly clauses: readonly ClauseStats[];\n  readonly resultCount: number;\n  readonly topExpansions: readonly ClauseStats[];\n  readonly totalMs: number;\n  readonly warnings: readonly QueryStatsWarning[];\n}",
+    "QueryStatsCollector": "extends QueryObserver {\n  readonly finish: (resultCount: number) => QueryStatsReport;\n}",
+    "DescribeRelationOptions": "{\n  readonly cursor?: number;\n  readonly includeSamples?: boolean;\n  readonly limit?: number;\n}",
+    "NumericBound": "{\n  readonly max: number;\n  readonly min: number;\n}",
+    "RelationDescription": "{\n  readonly columns: readonly string[];\n  readonly cursor: number;\n  readonly fulltext?: readonly string[];\n  readonly nextCursor: number | null;\n  readonly numericBounds: Readonly<Record<string, NumericBound>>;\n  readonly observedTypes: Readonly<Record<string, readonly string[]>>;\n  readonly payloadFields: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;\n  readonly relation: string;\n  readonly sampledRows: number;\n  readonly samples?: readonly Readonly<Record<string, unknown>>[];\n  readonly totalRows: number;\n  readonly truncated: boolean;\n}",
     "FilterDatomInput": "{\n  readonly meta?: Readonly<Record<string, unknown>>;\n  readonly relation: string;\n  readonly tuple: Tuple;\n  readonly tx?: number;\n}",
+    "private:ObservedStepAcc": "{\n  readonly bindsIn: Set<string>;\n  readonly bindsOut: Set<string>;\n  readonly end: number;\n  readonly literals: readonly Literal[];\n  ms: number;\n  rowsIn: number;\n  rowsOut: number;\n}",
+    "private:ObservedBody": "{\n  readonly body: readonly Literal[];\n  readonly steps: Map<number, ObservedStepAcc>;\n}",
     "private:PullTarget": "{\n  readonly relation: RelationInfo;\n  readonly tuple: Tuple;\n}",
     "private:ResolvedPullTargets": "{\n  readonly many: boolean;\n  readonly targets: readonly PullTarget[];\n}",
     "private:PullFrame": "{\n  readonly ancestors: ReadonlySet<string>;\n  readonly depth: number;\n  itemIndex: number;\n  readonly maxDepth: number;\n  readonly out: Record<string, unknown>;\n  readonly pattern: readonly unknown[];\n  readonly relation: RelationInfo;\n  readonly tuple: Tuple;\n}"
@@ -311,165 +314,6 @@
       ]
     },
     {
-      "name": "buildShellDatabase",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "source",
-          "LogicDatabase"
-        ]
-      ],
-      "returns": "LogicDatabase",
-      "body": [
-        "begin",
-        [
-          "define",
-          "view",
-          [
-            "new",
-            "LogicDatabase",
-            {
-              "goalDirected": [
-                ".",
-                "source",
-                "goalDirected"
-              ]
-            }
-          ]
-        ],
-        [
-          "for-of",
-          [
-            "name",
-            "rel"
-          ],
-          [
-            ".",
-            "source",
-            "relations"
-          ],
-          [
-            ".call",
-            [
-              ".",
-              "view",
-              "relations"
-            ],
-            "set",
-            "name",
-            "rel"
-          ],
-          [
-            ".call",
-            [
-              ".",
-              "view",
-              "facts"
-            ],
-            "set",
-            "name",
-            [
-              "new",
-              "TupleSet"
-            ]
-          ]
-        ],
-        [
-          "for-of",
-          [
-            "name",
-            "sch"
-          ],
-          [
-            ".",
-            "source",
-            "schemas"
-          ],
-          [
-            ".call",
-            [
-              ".",
-              "view",
-              "schemas"
-            ],
-            "set",
-            "name",
-            "sch"
-          ]
-        ],
-        [
-          "for-of",
-          [
-            "name",
-            "def"
-          ],
-          [
-            ".",
-            "source",
-            "definitions"
-          ],
-          [
-            ".call",
-            [
-              ".",
-              "view",
-              "definitions"
-            ],
-            "set",
-            "name",
-            "def"
-          ]
-        ],
-        [
-          "set-prop!",
-          "view",
-          "rules",
-          [
-            "array/make",
-            [
-              "spread",
-              [
-                ".",
-                "source",
-                "rules"
-              ]
-            ]
-          ]
-        ],
-        [
-          "set-prop!",
-          "view",
-          "excisions",
-          [
-            "array/make",
-            [
-              "spread",
-              [
-                ".",
-                "source",
-                "excisions"
-              ]
-            ]
-          ]
-        ],
-        [
-          "set-prop!",
-          "view",
-          "nextTxId",
-          [
-            ".",
-            "source",
-            "nextTxId"
-          ]
-        ],
-        [
-          "return",
-          "view"
-        ]
-      ]
-    },
-    {
       "name": "replayTemporalView",
       "export": false,
       "runtimeOnly": true,
@@ -494,8 +338,12 @@
           "define",
           "view",
           [
-            "buildShellDatabase",
-            "source"
+            "copyOf",
+            "source",
+            [
+              "array/make"
+            ],
+            "shell"
           ]
         ],
         [
@@ -734,8 +582,12 @@
           "define",
           "view",
           [
-            "buildShellDatabase",
-            "database"
+            "copyOf",
+            "database",
+            [
+              "array/make"
+            ],
+            "shell"
           ]
         ],
         [
@@ -3813,614 +3665,492 @@
       ]
     },
     {
-      "name": "boundVarNames",
+      "name": "dbApiError",
+      "doc": "Formats a structured database API error message for `db/*` operations.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        ["op", "string"],
+        ["kind", "string"],
+        ["detail", "string"]
+      ],
+      "returns": "Effect.Effect<never, LogicError>",
+      "body": [
+        "logicError",
+        ["template", "op", " database error (", "kind", "): ", "detail", "."]
+      ]
+    },
+    {
+      "name": "unknownRelationError",
       "export": false,
       "runtimeOnly": true,
       "params": [
-        [
-          "answers",
-          "readonly Vars[]"
-        ]
+        ["op", "string"],
+        ["relationName", "string"]
       ],
-      "returns": "readonly string[]",
+      "returns": "Effect.Effect<never, LogicError>",
+      "body": [
+        "dbApiError",
+        "op",
+        "unknown relation",
+        "relationName"
+      ]
+    },
+    {
+      "name": "tupleToRow",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        ["relation", "RelationInfo"],
+        ["tuple", "Tuple"]
+      ],
+      "returns": "Record<string, unknown>",
+      "body": [
+        "begin",
+        ["define", "row", {}, "Record<string, unknown>"],
+        [
+          "for-range",
+          "i",
+          0,
+          [".", [".", "relation", "columns"], "length"],
+          1,
+          ["define", "col", ["index", [".", "relation", "columns"], "i"]],
+          ["if", ["not", ["=", "col", ["undefined"]]], ["set-index!", "row", "col", ["index", "tuple", "i"]]]
+        ],
+        ["return", "row"]
+      ]
+    },
+    {
+      "name": "valueKindOf",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["val", "unknown"]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["if", ["=", "val", null], ["return", "null"]],
+        ["if", [".call", ["global", "Array"], "isArray", "val"], ["return", "array"]],
+        ["return", ["typeof", "val"]]
+      ]
+    },
+    {
+      "name": "recordPayloadShape",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["val", "unknown"],
+        ["prefix", "string"],
+        ["depth", "number"],
+        ["fieldTypes", "Map<string, Set<string>>"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        ["if", ["or", ["number/greaterThan", "depth", 2], ["not", ["isPlainObject", "val"]]], ["return"]],
+        [
+          "for-of",
+          ["k", "v"],
+          [".call", ["global", "Object"], "entries", "val"],
+          ["define", "path", ["cond", [["=", "prefix", ""], "k"], ["else", ["template", "prefix", ".", "k"]]]],
+          ["let", "types", [".call", "fieldTypes", "get", "path"]],
+          [
+            "if",
+            ["=", "types", ["undefined"]],
+            [
+              "begin",
+              ["set!", "types", ["new", "Set<string>"]],
+              [".call", "fieldTypes", "set", "path", "types"]
+            ]
+          ],
+          [".call", "types", "add", ["valueKindOf", "v"]],
+          ["if", ["and", ["isPlainObject", "v"], ["number/lessThan", "depth", 2]], ["recordPayloadShape", "v", "path", ["number/add", "depth", 1], "fieldTypes"]]
+        ]
+      ]
+    },
+    {
+      "name": "recordTupleColumnStats",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["tuple", "Tuple"],
+        ["colCount", "number"],
+        ["colTypes", "Set<string>[]"],
+        ["colPayloads", "Map<string, Set<string>>[]"],
+        ["colMins", "(number | undefined)[]"],
+        ["colMaxs", "(number | undefined)[]"]
+      ],
+      "returns": "void",
       "body": [
         "begin",
         [
-          "define",
-          "names",
+          "for-range",
+          "j",
+          0,
+          "colCount",
+          1,
+          ["define", "v", ["index", "tuple", "j"]],
+          ["define", "ts", ["index", "colTypes", "j"]],
+          ["if", ["not", ["=", "ts", ["undefined"]]], [".call", "ts", "add", ["valueKindOf", "v"]]],
+          ["define", "pm", ["index", "colPayloads", "j"]],
+          ["if", ["and", ["not", ["=", "pm", ["undefined"]]], ["isPlainObject", "v"]], ["recordPayloadShape", "v", "", 0, "pm"]],
           [
-            "new",
-            "Set<string>"
-          ]
-        ],
-        [
-          "if",
-          [
-            "number/greaterThan",
+            "if",
+            ["and", ["=", ["typeof", "v"], "number"], [".call", ["global", "Number"], "isFinite", "v"]],
             [
-              ".",
-              "answers",
-              "length"
-            ],
-            0
-          ],
-          [
-            "block",
-            [
-              "define",
-              "first",
-              [
-                "as",
-                [
-                  "index",
-                  "answers",
-                  0
-                ],
-                "Vars"
-              ]
-            ],
-            [
-              "for-of",
-              "k",
-              [
-                ".call",
-                "first",
-                "keys"
-              ],
-              [
-                ".call",
-                "names",
-                "add",
-                "k"
-              ]
+              "begin",
+              ["define", "curMin", ["index", "colMins", "j"]],
+              ["define", "curMax", ["index", "colMaxs", "j"]],
+              ["if", ["or", ["=", "curMin", ["undefined"]], ["number/lessThan", "v", "curMin"]], ["set-index!", "colMins", "j", "v"]],
+              ["if", ["or", ["=", "curMax", ["undefined"]], ["number/greaterThan", "v", "curMax"]], ["set-index!", "colMaxs", "j", "v"]]
             ]
-          ]
-        ],
-        [
-          "return",
-          [
-            ".call",
-            [
-              "array/make",
-              [
-                "spread",
-                "names"
-              ]
-            ],
-            "sort"
           ]
         ]
       ]
     },
     {
-      "name": "queryDatabaseWithStats",
-      "doc": "Executes a compiled query while collecting opt-in per-clause cardinality, timing, binding flow, and unbound-variable expansion warnings.",
+      "name": "summarizePayloadFieldMap",
+      "export": false,
       "runtimeOnly": true,
       "params": [
-        [
-          "database",
-          "LogicDatabase"
-        ],
-        [
-          "compiled",
-          "CompiledQuery"
-        ]
+        ["pm", "Map<string, Set<string>>"]
       ],
-      "returns": "LogicEffect<{ readonly rows: readonly Record<string, unknown>[]; readonly stats: QueryStatsReport }>",
+      "returns": "Readonly<Record<string, readonly string[]>>",
       "body": [
-        "reading",
-        "database",
+        "begin",
+        ["define", "rec", {}, "Record<string, readonly string[]>"],
         [
-          "lambda",
+          "for-of",
+          "fp",
+          [".call", [".call", ["global", "Array"], "from", [".call", "pm", "keys"]], "sort"],
+          ["define", "ft", [".call", "pm", "get", "fp"]],
+          ["if", ["not", ["=", "ft", ["undefined"]]], ["set-index!", "rec", "fp", [".call", [".call", ["global", "Array"], "from", "ft"], "sort"]]]
+        ],
+        ["return", "rec"]
+      ]
+    },
+    {
+      "name": "summarizeRelationColumns",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["columns", "readonly string[]"],
+        ["colTypes", "readonly Set<string>[]"],
+        ["colPayloads", "readonly Map<string, Set<string>>[]"],
+        ["colMins", "readonly (number | undefined)[]"],
+        ["colMaxs", "readonly (number | undefined)[]"]
+      ],
+      "returns": "{ readonly numericBounds: Record<string, NumericBound>; readonly observedTypes: Record<string, readonly string[]>; readonly payloadFields: Record<string, Readonly<Record<string, readonly string[]>>> }",
+      "body": [
+        "begin",
+        ["define", "observedTypes", {}, "Record<string, readonly string[]>"],
+        ["define", "payloadFields", {}, "Record<string, Readonly<Record<string, readonly string[]>>>"],
+        ["define", "numericBounds", {}, "Record<string, NumericBound>"],
+        [
+          "for-range",
+          "k",
+          0,
+          [".", "columns", "length"],
+          1,
+          ["define", "colName", ["index", "columns", "k"]],
           [
-            "model"
-          ],
-          [
-            "effect/gen",
+            "if",
+            ["not", ["=", "colName", ["undefined"]]],
             [
-              "define",
-              "tStart",
-              [
-                ".call",
-                [
-                  "global",
-                  "performance"
-                ],
-                "now"
-              ]
-            ],
-            [
-              "define",
-              "clauses",
-              [
-                "array/make"
-              ],
-              "ClauseStats[]"
-            ],
-            [
-              "define",
-              "warnings",
-              [
-                "array/make"
-              ],
-              "QueryStatsWarning[]"
-            ],
-            [
-              "define",
-              "distinctRows",
-              [
-                "new",
-                "Map<string, Record<string, unknown>>"
-              ]
-            ],
-            [
-              "for-of",
-              "body",
-              [
-                ".",
-                "compiled",
-                "bodies"
-              ],
-              [
-                "let",
-                "current",
-                [
-                  "array/make",
-                  [
-                    "new",
-                    "Map<string, unknown>"
-                  ]
-                ],
-                "Vars[]"
-              ],
-              [
-                "for-of",
-                "lit",
-                "body",
-                [
-                  "define",
-                  "rowsIn",
-                  [
-                    ".",
-                    "current",
-                    "length"
-                  ]
-                ],
-                [
-                  "define",
-                  "bindsIn",
-                  [
-                    "boundVarNames",
-                    "current"
-                  ]
-                ],
-                [
-                  "define",
-                  "cStart",
-                  [
-                    ".call",
-                    [
-                      "global",
-                      "performance"
-                    ],
-                    "now"
-                  ]
-                ],
-                [
-                  "define",
-                  "next",
-                  [
-                    "array/make"
-                  ],
-                  "Vars[]"
-                ],
-                [
-                  "for-of",
-                  "vars",
-                  "current",
-                  [
-                    "yield*",
-                    [
-                      "each",
-                      "model",
-                      [
-                        "array/make",
-                        "lit"
-                      ],
-                      [
-                        "lambda",
-                        [
-                          "batch"
-                        ],
-                        [
-                          ".call",
-                          "Effect",
-                          "sync",
-                          [
-                            "lambda",
-                            [],
-                            [
-                              "begin",
-                              [
-                                "for-of",
-                                "ans",
-                                "batch",
-                                [
-                                  ".call",
-                                  "next",
-                                  "push",
-                                  "ans"
-                                ]
-                              ]
-                            ]
-                          ]
-                        ]
-                      ],
-                      "vars"
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "ms",
-                  [
-                    "number/subtract",
-                    [
-                      ".call",
-                      [
-                        "global",
-                        "performance"
-                      ],
-                      "now"
-                    ],
-                    "cStart"
-                  ]
-                ],
-                [
-                  "define",
-                  "rowsOut",
-                  [
-                    ".",
-                    "next",
-                    "length"
-                  ]
-                ],
-                [
-                  "define",
-                  "bindsOut",
-                  [
-                    "boundVarNames",
-                    "next"
-                  ]
-                ],
-                [
-                  "define",
-                  "expansion",
-                  [
-                    "cond",
-                    [
-                      [
-                        "=",
-                        "rowsIn",
-                        0
-                      ],
-                      0
-                    ],
-                    [
-                      "else",
-                      [
-                        "number/divide",
-                        "rowsOut",
-                        "rowsIn"
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "clauseText",
-                  [
-                    "show",
-                    "lit"
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "and",
-                    [
-                      "instanceof",
-                      "lit",
-                      "Atom"
-                    ],
-                    [
-                      "number/greaterThan",
-                      [
-                        ".",
-                        "bindsIn",
-                        "length"
-                      ],
-                      0
-                    ]
-                  ],
-                  [
-                    "block",
-                    [
-                      "define",
-                      "litVars",
-                      [
-                        "termVariables",
-                        "lit"
-                      ]
-                    ],
-                    [
-                      "define",
-                      "sharesVar",
-                      [
-                        ".call",
-                        "litVars",
-                        "some",
-                        [
-                          "lambda",
-                          [
-                            "v"
-                          ],
-                          [
-                            ".call",
-                            "bindsIn",
-                            "includes",
-                            "v"
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
-                      "if",
-                      [
-                        "and",
-                        [
-                          "not",
-                          "sharesVar"
-                        ],
-                        [
-                          "number/greaterThan",
-                          [
-                            ".",
-                            "litVars",
-                            "length"
-                          ],
-                          0
-                        ]
-                      ],
-                      [
-                        "block",
-                        [
-                          ".call",
-                          "warnings",
-                          "push",
-                          {
-                            "clause": "clauseText",
-                            "kind": "unbound-vars",
-                            "message": [
-                              "cartesianProductWarningMsg",
-                              "clauseText"
-                            ]
-                          }
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  ".call",
-                  "clauses",
-                  "push",
-                  {
-                    "bindsIn": "bindsIn",
-                    "bindsOut": "bindsOut",
-                    "clause": "clauseText",
-                    "expansion": "expansion",
-                    "ms": "ms",
-                    "rowsIn": "rowsIn",
-                    "rowsOut": "rowsOut"
-                  }
-                ],
-                [
-                  "set!",
-                  "current",
-                  "next"
-                ]
-              ],
-              [
-                "for-of",
-                "vars",
-                "current",
-                [
-                  "define",
-                  "row",
-                  [
-                    ".call",
-                    [
-                      "global",
-                      "Object"
-                    ],
-                    "fromEntries",
-                    [
-                      ".call",
-                      [
-                        ".",
-                        "compiled",
-                        "outputs"
-                      ],
-                      "flatMap",
-                      [
-                        "lambda",
-                        [
-                          "name"
-                        ],
-                        [
-                          "cond",
-                          [
-                            [
-                              ".call",
-                              "vars",
-                              "has",
-                              "name"
-                            ],
-                            [
-                              "array/make",
-                              [
-                                "array/make",
-                                "name",
-                                [
-                                  ".call",
-                                  "vars",
-                                  "get",
-                                  "name"
-                                ]
-                              ]
-                            ]
-                          ],
-                          [
-                            "else",
-                            [
-                              "array/make"
-                            ]
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "not",
-                    [
-                      "isGroundValue",
-                      "row"
-                    ]
-                  ],
-                  [
-                    "block",
-                    [
-                      "return",
-                      [
-                        "yield*",
-                        [
-                          "logicError",
-                          [
-                            "producedNonData",
-                            "The query",
-                            "row"
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  ".call",
-                  "distinctRows",
-                  "set",
-                  [
-                    "valueKey",
-                    "row"
-                  ],
-                  "row"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "rows",
-              [
-                "array/make",
-                [
-                  "spread",
-                  [
-                    ".call",
-                    "distinctRows",
-                    "values"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "totalMs",
-              [
-                "number/subtract",
-                [
-                  ".call",
-                  [
-                    "global",
-                    "performance"
-                  ],
-                  "now"
-                ],
-                "tStart"
-              ]
-            ],
-            [
-              "define",
-              "topExpansions",
-              [
-                ".call",
-                [
-                  ".call",
-                  [
-                    "array/make",
-                    [
-                      "spread",
-                      "clauses"
-                    ]
-                  ],
-                  "sort",
-                  [
-                    "lambda",
-                    [
-                      "a",
-                      "b"
-                    ],
-                    [
-                      "number/subtract",
-                      [
-                        ".",
-                        "b",
-                        "expansion"
-                      ],
-                      [
-                        ".",
-                        "a",
-                        "expansion"
-                      ]
-                    ]
-                  ]
-                ],
-                "slice",
-                0,
-                5
-              ]
-            ],
-            [
-              "return",
-              {
-                "rows": "rows",
-                "stats": {
-                  "clauses": "clauses",
-                  "resultCount": [
-                    ".",
-                    "rows",
-                    "length"
-                  ],
-                  "topExpansions": "topExpansions",
-                  "totalMs": "totalMs",
-                  "warnings": "warnings"
-                }
-              }
+              "begin",
+              ["define", "ts", ["index", "colTypes", "k"]],
+              ["set-index!", "observedTypes", "colName", ["cond", [["=", "ts", ["undefined"]], ["array/make"]], ["else", [".call", [".call", ["global", "Array"], "from", "ts"], "sort"]]]],
+              ["define", "pm", ["index", "colPayloads", "k"]],
+              ["if", ["and", ["not", ["=", "pm", ["undefined"]]], ["number/greaterThan", [".", "pm", "size"], 0]], ["set-index!", "payloadFields", "colName", ["summarizePayloadFieldMap", "pm"]]],
+              ["define", "mn", ["index", "colMins", "k"]],
+              ["define", "mx", ["index", "colMaxs", "k"]],
+              ["if", ["and", ["not", ["=", "mn", ["undefined"]]], ["not", ["=", "mx", ["undefined"]]]], ["set-index!", "numericBounds", "colName", { "max": "mx", "min": "mn" }]]
             ]
           ]
+        ],
+        ["return", { "numericBounds": "numericBounds", "observedTypes": "observedTypes", "payloadFields": "payloadFields" }]
+      ]
+    },
+    {
+      "name": "describeOneRelation",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["relation", "RelationInfo"],
+        ["options", "DescribeRelationOptions"]
+      ],
+      "returns": "RelationDescription",
+      "body": [
+        "begin",
+        ["define", "set", [".call", [".", "database", "facts"], "get", [".", "relation", "name"]]],
+        ["define", "rows", ["cond", [["=", "set", ["undefined"]], ["array/make"]], ["else", [".call", ["global", "Array"], "from", [".call", "set", "values"]]]]],
+        ["define", "totalRows", [".", "rows", "length"]],
+        ["define", "cursor", [".call", ["global", "Math"], "max", 0, ["??", [".", "options", "cursor"], 0]]],
+        ["define", "limit", ["??", [".", "options", "limit"], 200]],
+        ["define", "sampledRows", ["clampDescribeCount", "totalRows", "cursor", "limit"]],
+        ["define", "truncated", ["number/lessThan", ["number/add", "cursor", "sampledRows"], "totalRows"]],
+        ["define", "nextCursor", ["cond", ["truncated", ["number/add", "cursor", "sampledRows"]], ["else", null]]],
+        ["define", "colTypes", ["array/make"], "Set<string>[]"],
+        ["define", "colPayloads", ["array/make"], "Map<string, Set<string>>[]"],
+        ["define", "colMins", ["array/make"], "(number | undefined)[]"],
+        ["define", "colMaxs", ["array/make"], "(number | undefined)[]"],
+        [
+          "for-range",
+          "c",
+          0,
+          [".", [".", "relation", "columns"], "length"],
+          1,
+          [".call", "colTypes", "push", ["new", "Set<string>"]],
+          [".call", "colPayloads", "push", ["new", "Map<string, Set<string>>"]],
+          [".call", "colMins", "push", ["undefined"]],
+          [".call", "colMaxs", "push", ["undefined"]]
+        ],
+        ["define", "samples", ["array/make"], "Record<string, unknown>[]"],
+        ["define", "end", ["number/add", "cursor", "sampledRows"]],
+        [
+          "for-range",
+          "idx",
+          "cursor",
+          "end",
+          1,
+          ["define", "tuple", ["index", "rows", "idx"]],
+          [
+            "if",
+            ["not", ["=", "tuple", ["undefined"]]],
+            [
+              "begin",
+              ["if", ["=", [".", "options", "includeSamples"], true], [".call", "samples", "push", ["tupleToRow", "relation", "tuple"]]],
+              ["recordTupleColumnStats", "tuple", [".", [".", "relation", "columns"], "length"], "colTypes", "colPayloads", "colMins", "colMaxs"]
+            ]
+          ]
+        ],
+        ["define", "colStats", ["summarizeRelationColumns", [".", "relation", "columns"], "colTypes", "colPayloads", "colMins", "colMaxs"]],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "columns", [".call", ["global", "Array"], "from", [".", "relation", "columns"]]],
+            ["kv", "cursor", "cursor"],
+            ["...", ["cond", [["=", [".", "relation", "fulltext"], ["undefined"]], {}], ["else", { "fulltext": [".call", ["global", "Array"], "from", [".", "relation", "fulltext"]] }]]],
+            ["kv", "nextCursor", "nextCursor"],
+            ["kv", "numericBounds", [".", "colStats", "numericBounds"]],
+            ["kv", "observedTypes", [".", "colStats", "observedTypes"]],
+            ["kv", "payloadFields", [".", "colStats", "payloadFields"]],
+            ["kv", "relation", [".", "relation", "name"]],
+            ["kv", "sampledRows", "sampledRows"],
+            ["...", ["cond", [["=", [".", "options", "includeSamples"], true], { "samples": "samples" }], ["else", {}]]],
+            ["kv", "totalRows", "totalRows"],
+            ["kv", "truncated", "truncated"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "describeRelation",
+      "doc": "Introspects observed types, nested JSON payload fields, numeric bounds, and optional sample rows for one relation or all declared relations, respecting the active database view (`db/filter`, `db/as-of`, `assuming`).",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["relationName?", "string"],
+        ["options", "DescribeRelationOptions", {}]
+      ],
+      "returns": "Effect.Effect<RelationDescription | readonly RelationDescription[], LogicError>",
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          ["=", "relationName", ["undefined"]],
+          [
+            "begin",
+            ["define", "names", [".call", [".call", ["global", "Array"], "from", [".call", [".", "database", "relations"], "keys"]], "sort"]],
+            ["define", "out", ["array/make"], "RelationDescription[]"],
+            [
+              "for-of",
+              "n",
+              "names",
+              ["define", "rel", [".call", [".", "database", "relations"], "get", "n"]],
+              ["if", ["not", ["=", "rel", ["undefined"]]], [".call", "out", "push", ["describeOneRelation", "database", "rel", "options"]]]
+            ],
+            ["return", "out"]
+          ]
+        ],
+        ["define", "relation", [".call", [".", "database", "relations"], "get", "relationName"]],
+        ["if", ["=", "relation", ["undefined"]], ["return", ["yield*", ["unknownRelationError", "db/describe", "relationName"]]]],
+        ["return", ["describeOneRelation", "database", "relation", "options"]]
+      ]
+    },
+    {
+      "name": "formatObservedClause",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["literals", "readonly Literal[]"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["=", [".", "literals", "length"], 1], ["show", ["index", "literals", 0]]],
+        ["else", [".call", [".call", "literals", "map", ["lambda", ["lit"], ["show", "lit"]]], "join", " & "]]
+      ]
+    },
+    {
+      "name": "collectCartesianWarnings",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["literals", "readonly Literal[]"],
+        ["bindsIn", "readonly string[]"],
+        ["clauseText", "string"],
+        ["warnings", "QueryStatsWarning[]"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        ["if", ["=", [".", "bindsIn", "length"], 0], ["return"]],
+        ["define", "known", ["new", "Set<string>", "bindsIn"]],
+        [
+          "for-of",
+          "lit",
+          "literals",
+          [
+            "if",
+            ["instanceof", "lit", "Atom"],
+            [
+              "begin",
+              ["define", "litVars", ["termVariables", "lit"]],
+              ["define", "sharesVar", [".call", "litVars", "some", ["lambda", ["v"], [".call", "known", "has", "v"]]]],
+              [
+                "if",
+                ["and", ["not", "sharesVar"], ["number/greaterThan", [".", "litVars", "length"], 0]],
+                [
+                  "begin",
+                  ["define", "label", ["cond", [["=", [".", "literals", "length"], 1], "clauseText"], ["else", ["show", "lit"]]]],
+                  [".call", "warnings", "push", { "clause": "label", "kind": "unbound-vars", "message": ["cartesianProductWarningMsg", "label"] }]
+                ]
+              ],
+              ["for-of", "v", "litVars", [".call", "known", "add", "v"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "finalizeObservedBody",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["rec", "ObservedBody"],
+        ["clauses", "ClauseStats[]"],
+        ["warnings", "QueryStatsWarning[]"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        ["let", "pos", 0],
+        [
+          "while",
+          ["number/lessThan", "pos", [".", [".", "rec", "body"], "length"]],
+          ["define", "step", [".call", [".", "rec", "steps"], "get", "pos"]],
+          [
+            "if",
+            ["=", "step", ["undefined"]],
+            [
+              "begin",
+              ["define", "lit", ["as", ["index", [".", "rec", "body"], "pos"], "Literal"]],
+              [".call", "clauses", "push", { "bindsIn": ["array/make"], "bindsOut": ["array/make"], "clause": ["show", "lit"], "expansion": 0, "ms": 0, "rowsIn": 0, "rowsOut": 0 }],
+              ["set!", "pos", ["number/add", "pos", 1]],
+              ["continue"]
+            ]
+          ],
+          ["define", "bindsIn", [".call", ["array/make", ["spread", [".", "step", "bindsIn"]]], "sort"]],
+          ["define", "bindsOut", [".call", ["array/make", ["spread", [".", "step", "bindsOut"]]], "sort"]],
+          ["define", "clauseText", ["formatObservedClause", [".", "step", "literals"]]],
+          ["define", "expansion", ["cond", [["=", [".", "step", "rowsIn"], 0], 0], ["else", ["number/divide", [".", "step", "rowsOut"], [".", "step", "rowsIn"]]]]],
+          ["collectCartesianWarnings", [".", "step", "literals"], "bindsIn", "clauseText", "warnings"],
+          [".call", "clauses", "push", { "bindsIn": "bindsIn", "bindsOut": "bindsOut", "clause": "clauseText", "expansion": "expansion", "ms": [".", "step", "ms"], "rowsIn": [".", "step", "rowsIn"], "rowsOut": [".", "step", "rowsOut"] }],
+          ["set!", "pos", [".call", ["global", "Math"], "max", ["number/add", "pos", 1], [".", "step", "end"]]]
+        ]
+      ]
+    },
+    {
+      "name": "createQueryStatsObserver",
+      "doc": "Creates a `QueryObserver` that attaches directly to `runQueryBodies`/`flow` so `query(..., { stats: true })` executes the exact optimized query plan (magic sets, Generic Join, IEJoin, SortedColumnIndex, and spilled spine pushdown) while collecting per-clause stats and Cartesian-join warnings.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [],
+      "returns": "QueryStatsCollector",
+      "body": [
+        "begin",
+        ["define", "tStart", [".call", ["global", "performance"], "now"]],
+        ["let", "observedBodies", ["array/make"], "ObservedBody[]"],
+        [
+          "return",
+          {
+            "beginBody": [
+              "lambda",
+              [["body", "readonly Literal[]"]],
+              [".call", "observedBodies", "push", { "body": "body", "steps": ["new", "Map<number, ObservedStepAcc>"] }]
+            ],
+            "finish": [
+              "lambda",
+              [["resultCount", "number"]],
+              [
+                "begin",
+                ["define", "clauses", ["array/make"], "ClauseStats[]"],
+                ["define", "warnings", ["array/make"], "QueryStatsWarning[]"],
+                [
+                  "for-of",
+                  "rec",
+                  "observedBodies",
+                  ["finalizeObservedBody", "rec", "clauses", "warnings"]
+                ],
+                ["define", "totalMs", ["number/subtract", [".call", ["global", "performance"], "now"], "tStart"]],
+                ["define", "topExpansions", [".call", [".call", ["array/make", ["spread", "clauses"]], "sort", ["lambda", ["a", "b"], ["number/subtract", [".", "b", "expansion"], [".", "a", "expansion"]]]], "slice", 0, 5]],
+                ["return", { "clauses": "clauses", "resultCount": "resultCount", "topExpansions": "topExpansions", "totalMs": "totalMs", "warnings": "warnings" }]
+              ]
+            ],
+            "onStep": [
+              "lambda",
+              [
+                ["at", "number"],
+                ["end", "number"],
+                ["literals", "readonly Literal[]"],
+                ["rowsIn", "number"],
+                ["bindsIn", "readonly string[]"],
+                ["rowsOut", "number"],
+                ["bindsOut", "readonly string[]"],
+                ["ms", "number"]
+              ],
+              [
+                "begin",
+                ["define", "curBody", ["index", "observedBodies", ["number/subtract", [".", "observedBodies", "length"], 1]]],
+                ["if", ["=", "curBody", ["undefined"]], ["return"]],
+                ["let", "acc", [".call", [".", "curBody", "steps"], "get", "at"]],
+                [
+                  "if",
+                  ["=", "acc", ["undefined"]],
+                  [
+                    "begin",
+                    ["set!", "acc", { "bindsIn": ["new", "Set<string>"], "bindsOut": ["new", "Set<string>"], "end": "end", "literals": "literals", "ms": 0, "rowsIn": 0, "rowsOut": 0 }],
+                    [".call", [".", "curBody", "steps"], "set", "at", "acc"]
+                  ]
+                ],
+                ["set-prop!", "acc", "rowsIn", ["number/add", [".", "acc", "rowsIn"], "rowsIn"]],
+                ["set-prop!", "acc", "rowsOut", ["number/add", [".", "acc", "rowsOut"], "rowsOut"]],
+                ["set-prop!", "acc", "ms", ["number/add", [".", "acc", "ms"], "ms"]],
+                ["for-of", "b", "bindsIn", [".call", [".", "acc", "bindsIn"], "add", "b"]],
+                ["for-of", "b", "bindsOut", [".call", [".", "acc", "bindsOut"], "add", "b"]]
+              ]
+            ],
+            "reset": [
+              "lambda",
+              [],
+              ["set!", "observedBodies", ["array/make"]]
+            ]
+          }
         ]
       ]
     }

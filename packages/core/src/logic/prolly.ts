@@ -16,7 +16,9 @@ import { sha256Utf8 } from "@/modules/lib/encoding";
 import { type Tuple, TupleSet } from "@/logic/model";
 import { clampChunkBounds, compareKeys, DEFAULT_MIN_CHUNK, DEFAULT_TARGET_CHUNK, HASH_BASE, HASH_MOD, shouldSplitChunk } from "@/logic/prolly-kernel";
 import { databaseSnapshotParts, loadDatabase, type SnapshotOptions, snapshotWriter } from "@/logic/snapshot";
+import { zoneMayOverlap } from "@/logic/spine-kernel";
 import { valueKey, write } from "@/logic/terms";
+import { isNumber, toNearest } from "@/numbers/exact";
 import type { EvaluationError } from "@/types/evaluation";
 
 export interface ProllyEntry {
@@ -1132,6 +1134,22 @@ export class LazyProllySpine implements RelationSpine {
   }
   return [...(seen.values())];
 });
+  }
+
+  /** Numeric range scan over column `position` in `[min, max]` backed directly by the lazy Prolly tree without hydrating the full relation. */
+  rangeLookup(position: number, min: number | undefined = undefined, max: number | undefined = undefined): Effect.Effect<readonly Tuple[], LogicError> {
+    const qMin = min ?? Number.NEGATIVE_INFINITY;
+    const qMax = max ?? Number.POSITIVE_INFINITY;
+    return Effect.map(this.scan(), ((rows) => {
+  const matched: Tuple[] = [];
+  for (const entry of rows) {
+    const val = entry.tuple[position];
+    if (isNumber(val) && zoneMayOverlap(toNearest(val), toNearest(val), qMin, qMax)) {
+      matched.push(entry.tuple);
+    }
+  }
+  return matched;
+}));
   }
 
   scan(): Effect.Effect<readonly { readonly tuple: Tuple; readonly weight: number }[], LogicError> {
