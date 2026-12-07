@@ -36,6 +36,7 @@ import { loadBoardBriefingForWorker } from "./board-cli.ts";
 import { formatAgentStreamLogLines, normalizeIntegrityMode, recordWorkerRunTrace, runIndependentVerificationGate, type WorkerIntegrityMode, type WorkerVerificationGateResult, type WorkerVerifierExecutor } from "./worker-verifier.ts";
 import { shouldDistillContrastiveBounce } from "../../agent/src/guardrail-utility-kernel.ts";
 import { appendCoordAgentEvent, releaseCoordSessionLocks, upsertCoordSession } from "@lionlang/cli/runtime";
+import { recordIterationTimingSafe } from "./iteration-speed-telemetry.ts";
 
 export { screenCheating } from "./failure-analysis.ts";
 export { appendWorkerLogLine, buildWorkerPrompt, DEFAULT_HEARTBEAT_SUMMARY_EVERY, formatWorkerHeartbeatLogLine, nextHeartbeatSuppressedCount, normalizeWorkerGateLabel, parsePorcelainZPaths, resolveSharedWorkerRunsDir, sanitizeBranchSegment, shouldEmitWorkerHeartbeatLog, type WorkerResumeContext } from "./worker-cli-helpers.ts";
@@ -214,6 +215,9 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   const hbMs = clampHeartbeatMs(ttlMs);
   let hbInFlight: boolean = false;
   let workerStopped: boolean = false;
+  const taskStartMs = Date.now();
+  let depsInstallMs: number = -1;
+  let verifyGateMs: number = -1;
   let activeGate: string = "setup";
   const hbState = { "lastGate": "", "suppressed": 0 };
   const workerPid = process.pid;
@@ -380,7 +384,11 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
       {
         activeGate = "deps-install";
         if (existsSync(join(wtDir, "bun.lock"))) {
-          await ensureWorktreeDepsInstalledAsync(wtDir);
+          {
+            const depsT0 = Date.now();
+            await ensureWorktreeDepsInstalledAsync(wtDir);
+            depsInstallMs = Date.now() - depsT0;
+          }
         }
         activeGate = "agent";
         const liveLogDir = resolveSharedWorkerRunsDir(repoRoot, storePath);
@@ -451,7 +459,9 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
       }
     }
     {
+      const verifyT0 = Date.now();
       let gate = await runWorktreeGate();
+      verifyGateMs = Date.now() - verifyT0;
       changedFiles = gate.changedFiles;
       blogUrls = gate.blogUrls;
       missingDeliverables = gate.missingDeliverables;
@@ -537,6 +547,18 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
     undefined;
   }
   workerStopped = true;
+  const workerTotalMs = Date.now() - taskStartMs;
+  recordIterationTimingSafe({ branch, "detail": receipt.taskId, "durationMs": workerTotalMs, "loopKind": "worker_task", ok, "phase": "total", "source": agentId }, { branch, storePath });
+  if (depsInstallMs >= 0) {
+    recordIterationTimingSafe({ branch, "detail": receipt.taskId, "durationMs": depsInstallMs, "loopKind": "worker_task", ok, "phase": "deps_install", "source": agentId }, { branch, storePath });
+  }
+  if (verifyGateMs >= 0) {
+    recordIterationTimingSafe({ branch, "detail": receipt.taskId, "durationMs": verifyGateMs, "loopKind": "worker_task", ok, "phase": "verify", "source": agentId }, { branch, storePath });
+  }
+  const agentEstMs = workerTotalMs - ((depsInstallMs > 0 ? depsInstallMs : 0) + (verifyGateMs > 0 ? verifyGateMs : 0));
+  if (agentEstMs > 0) {
+    recordIterationTimingSafe({ branch, "detail": receipt.taskId, "durationMs": agentEstMs, "loopKind": "worker_task", ok, "phase": "agent", "source": agentId }, { branch, storePath });
+  }
   clearInterval(hbTimer);
   try {
     await withSharedQueueRetry(repoRoot, storePath, (async (s) => await recordWorkerHeartbeat(s, { agentId, branch, "epoch": receipt.epoch, "phase": "stopped", "pid": workerPid, "taskId": receipt.taskId, "updatedAtMs": Date.now() })), 3);
@@ -615,7 +637,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
       const gExisting = new Set<string>(s.database.relations.keys());
       const gProg = buildGuardrailOutcomeProgram(gIds, runId, ok, totalBounces, gExisting);
       await Effect.runPromise(s.commit(gProg));
-      appendWorkerLogLine("logPath", `proc/guardrail_outcome recorded for ${gIds.length} injected guardrail(s)`);
+      appendWorkerLogLine(workerLogPath, `proc/guardrail_outcome recorded for ${gIds.length} injected guardrail(s)`);
     }
   }
   if (afi > 0) {

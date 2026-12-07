@@ -1,0 +1,424 @@
+{
+  "module": "metrics-iteration-speed-telemetry",
+  "target": "packages/metrics/src/iteration-speed-telemetry.ts",
+  "tier": "compiled-module",
+  "description": "Fail-open sub-2ms iteration speed telemetry recorder and deterministic velocity/trend/bottleneck aggregator for Lion Mission Control across pre-commit, merge-queue, worker_task, and inner_loop workflows.",
+  "imports": [
+    {
+      "from": "@lionlang/cli/runtime",
+      "names": [
+        "appendCoordIterationTimingsBatch",
+        "readCoordIterationTimings",
+        "resolveFastCoordRepoContext"
+      ],
+      "typeNames": [
+        "CoordIterationTimingInput",
+        "CoordIterationTimingRecord"
+      ]
+    },
+    {
+      "from": "./iteration-speed-kernel.ts",
+      "fromSpec": "specs/metrics/iteration-speed-kernel.lion.json",
+      "names": [
+        "classifyIterationTrendCode",
+        "computeIterationSpeedIndexPct",
+        "computeIterationTrendDeltaPct",
+        "computePhaseSharePct",
+        "scoreLatencyAgainstSlaPct",
+        "shouldTriggerSpeedRegressionTask",
+        "slaMsForIterationLoop",
+        "trendLabelFromCode"
+      ],
+      "typeNames": [
+        "IterationLoopKind",
+        "IterationTrendStatus"
+      ]
+    }
+  ],
+  "interfaces": {
+    "IterationPhaseCatalogEntry": "{\n  readonly label: string;\n  readonly loopKind: IterationLoopKind;\n  readonly phase: string;\n}",
+    "OpsIterationLoopStat": "{\n  readonly label: string;\n  readonly latestMs: number;\n  readonly latestRecordedAtMs: number;\n  readonly loopKind: IterationLoopKind;\n  readonly p50Ms: number;\n  readonly p90Ms: number;\n  readonly passRatePct: number;\n  readonly priorP50Ms: number;\n  readonly sampleCount: number;\n  readonly scorePct: number;\n  readonly slaMs: number;\n  readonly trendCode: number;\n  readonly trendDeltaPct: number;\n  readonly trendStatus: IterationTrendStatus;\n}",
+    "OpsIterationBottleneck": "{\n  readonly id: string;\n  readonly latestMs: number;\n  readonly latestRecordedAtMs: number;\n  readonly loopKind: string;\n  readonly loopSharePct: number;\n  readonly p50Ms: number;\n  readonly p90Ms: number;\n  readonly phase: string;\n  readonly sampleCount: number;\n}",
+    "OpsIterationSpeedSummary": "{\n  readonly bottlenecks: readonly OpsIterationBottleneck[];\n  readonly loops: readonly OpsIterationLoopStat[];\n  readonly measuredLoopCount: number;\n  readonly overallTrend: IterationTrendStatus;\n  readonly overallTrendDeltaPct: number;\n  readonly recentRuns: readonly CoordIterationTimingRecord[];\n  readonly regressionTriggered: boolean;\n  readonly speedIndexPct: number;\n  readonly topBottleneck?: OpsIterationBottleneck | undefined;\n  readonly totalSamples: number;\n}",
+    "RecordIterationTimingOptions": "{\n  readonly branch?: string | undefined;\n  readonly cwd?: string | undefined;\n  readonly storePath?: string | undefined;\n}"
+  },
+  "constants": [
+    {
+      "name": "ITERATION_LOOP_KINDS",
+      "export": true,
+      "type": "readonly IterationLoopKind[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        ["quote", "pre_commit"],
+        ["quote", "merge_queue"],
+        ["quote", "worker_task"],
+        ["quote", "inner_loop"]
+      ]
+    },
+    {
+      "name": "ITERATION_PHASE_CATALOG",
+      "export": true,
+      "type": "readonly IterationPhaseCatalogEntry[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        { "label": ["quote", "Pre-Commit Extract Check"], "loopKind": ["quote", "pre_commit"], "phase": ["quote", "extract_check"] },
+        { "label": ["quote", "Pre-Commit Format/Lint"], "loopKind": ["quote", "pre_commit"], "phase": ["quote", "format"] },
+        { "label": ["quote", "Pre-Commit Typecheck"], "loopKind": ["quote", "pre_commit"], "phase": ["quote", "typecheck"] },
+        { "label": ["quote", "Pre-Commit Build"], "loopKind": ["quote", "pre_commit"], "phase": ["quote", "build"] },
+        { "label": ["quote", "Pre-Commit Policy"], "loopKind": ["quote", "pre_commit"], "phase": ["quote", "policy"] },
+        { "label": ["quote", "Pre-Commit History At-Risk"], "loopKind": ["quote", "pre_commit"], "phase": ["quote", "history_at_risk"] },
+        { "label": ["quote", "Pre-Commit Docs Check"], "loopKind": ["quote", "pre_commit"], "phase": ["quote", "docs_check"] },
+        { "label": ["quote", "Pre-Commit Affected Tests"], "loopKind": ["quote", "pre_commit"], "phase": ["quote", "affected_tests"] },
+        { "label": ["quote", "Pre-Commit Total"], "loopKind": ["quote", "pre_commit"], "phase": ["quote", "total"] },
+        { "label": ["quote", "Merge-Queue Deps Install"], "loopKind": ["quote", "merge_queue"], "phase": ["quote", "deps"] },
+        { "label": ["quote", "Merge-Queue Regen Extract"], "loopKind": ["quote", "merge_queue"], "phase": ["quote", "regen_extract"] },
+        { "label": ["quote", "Merge-Queue Regen Docs"], "loopKind": ["quote", "merge_queue"], "phase": ["quote", "regen_docs"] },
+        { "label": ["quote", "Merge-Queue Regen Artifacts"], "loopKind": ["quote", "merge_queue"], "phase": ["quote", "regen_artifacts"] },
+        { "label": ["quote", "Merge-Queue Regen History Write"], "loopKind": ["quote", "merge_queue"], "phase": ["quote", "regen_history_write"] },
+        { "label": ["quote", "Merge-Queue Validate Extract"], "loopKind": ["quote", "merge_queue"], "phase": ["quote", "validate_extract_check"] },
+        { "label": ["quote", "Merge-Queue Validate Typecheck"], "loopKind": ["quote", "merge_queue"], "phase": ["quote", "validate_typecheck"] },
+        { "label": ["quote", "Merge-Queue Validate Policy"], "loopKind": ["quote", "merge_queue"], "phase": ["quote", "validate_policy"] },
+        { "label": ["quote", "Merge-Queue Validate Check"], "loopKind": ["quote", "merge_queue"], "phase": ["quote", "validate_check"] },
+        { "label": ["quote", "Merge-Queue Validate History"], "loopKind": ["quote", "merge_queue"], "phase": ["quote", "validate_history_check"] },
+        { "label": ["quote", "Merge-Queue Validate Affected"], "loopKind": ["quote", "merge_queue"], "phase": ["quote", "validate_affected"] },
+        { "label": ["quote", "Merge-Queue Batch Total"], "loopKind": ["quote", "merge_queue"], "phase": ["quote", "total"] },
+        { "label": ["quote", "Worker Deps Install"], "loopKind": ["quote", "worker_task"], "phase": ["quote", "deps_install"] },
+        { "label": ["quote", "Worker Agent Run"], "loopKind": ["quote", "worker_task"], "phase": ["quote", "agent"] },
+        { "label": ["quote", "Worker Verify Gate"], "loopKind": ["quote", "worker_task"], "phase": ["quote", "verify"] },
+        { "label": ["quote", "Worker Self-Repair"], "loopKind": ["quote", "worker_task"], "phase": ["quote", "self_repair"] },
+        { "label": ["quote", "Worker Task Total"], "loopKind": ["quote", "worker_task"], "phase": ["quote", "total"] },
+        { "label": ["quote", "Inner-Loop Extract"], "loopKind": ["quote", "inner_loop"], "phase": ["quote", "extract"] },
+        { "label": ["quote", "Inner-Loop Policy"], "loopKind": ["quote", "inner_loop"], "phase": ["quote", "policy"] },
+        { "label": ["quote", "Inner-Loop History Write"], "loopKind": ["quote", "inner_loop"], "phase": ["quote", "history_write"] },
+        { "label": ["quote", "Inner-Loop History Check"], "loopKind": ["quote", "inner_loop"], "phase": ["quote", "history_check"] },
+        { "label": ["quote", "Inner-Loop Docs"], "loopKind": ["quote", "inner_loop"], "phase": ["quote", "docs"] },
+        { "label": ["quote", "Inner-Loop Typecheck"], "loopKind": ["quote", "inner_loop"], "phase": ["quote", "typecheck"] },
+        { "label": ["quote", "Inner-Loop Check"], "loopKind": ["quote", "inner_loop"], "phase": ["quote", "check"] },
+        { "label": ["quote", "Inner-Loop Total"], "loopKind": ["quote", "inner_loop"], "phase": ["quote", "total"] }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "normalizeIterationGatePhase",
+      "export": true,
+      "doc": "Maps a merge-queue or worker gate command label into a canonical iteration phase identifier.",
+      "params": [
+        ["prefix", "string"],
+        ["gateLabel", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "low", [".call", [".call", "gateLabel", "trim"], "toLowerCase"]],
+        [
+          "define",
+          "slug",
+          [
+            "cond",
+            [[".call", "low", "includes", ["quote", "extract --check"]], ["quote", "extract_check"]],
+            [[".call", "low", "includes", ["quote", "extract"]], ["quote", "extract"]],
+            [[".call", "low", "includes", ["quote", "history write"]], ["quote", "history_write"]],
+            [[".call", "low", "includes", ["quote", "history check"]], ["quote", "history_check"]],
+            [[".call", "low", "includes", ["quote", "history at-risk"]], ["quote", "history_at_risk"]],
+            [[".call", "low", "includes", ["quote", "artifacts"]], ["quote", "artifacts"]],
+            [[".call", "low", "includes", ["quote", "docs"]], ["quote", "docs"]],
+            [[".call", "low", "includes", ["quote", "typecheck"]], ["quote", "typecheck"]],
+            [[".call", "low", "includes", ["quote", "policy"]], ["quote", "policy"]],
+            [[".call", "low", "includes", ["quote", "affected"]], ["quote", "affected"]],
+            [[".call", "low", "includes", ["quote", "check"]], ["quote", "check"]],
+            ["else", [".call", [".call", [".call", "low", "replace", ["regex", "[^a-z0-9]+", "g"], ["quote", "_"]], "replace", ["regex", "^_+|_+$", "g"], ["quote", ""]], "slice", 0, 40]]
+          ]
+        ],
+        ["define", "cleanSlug", ["cond", [["number/greaterThan", [".", "slug", "length"], 0], "slug"], ["else", ["quote", "step"]]]],
+        ["if", ["=", [".", "prefix", "length"], 0], ["return", "cleanSlug"]],
+        ["return", ["template", "prefix", ["quote", "_"], "cleanSlug"]]
+      ]
+    },
+    {
+      "name": "loopLabelForKind",
+      "export": false,
+      "params": [["loopKind", "IterationLoopKind"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [["=", "loopKind", ["quote", "pre_commit"]], ["quote", "Pre-Commit Hook"]],
+        [["=", "loopKind", ["quote", "merge_queue"]], ["quote", "Merge-Queue Landing"]],
+        [["=", "loopKind", ["quote", "worker_task"]], ["quote", "Worker Turnaround"]],
+        ["else", ["quote", "Inner-Loop Commands"]]
+      ]
+    },
+    {
+      "name": "computePercentileMs",
+      "export": true,
+      "doc": "Computes the integer nearest-rank percentile (0..100) from a non-empty list of durations in milliseconds, returning -1 when empty.",
+      "params": [
+        ["values", "readonly number[]"],
+        ["pct", "number"]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", [".", "values", "length"], 0], ["return", -1]],
+        ["define", "sorted", [".call", [".call", "values", "slice"], "sort", ["lambda", ["a", "b"], ["number/subtract", "a", "b"]]]],
+        ["define", "clampedPct", [".call", ["global", "Math"], "max", 0, [".call", ["global", "Math"], "min", 100, "pct"]]],
+        ["define", "rawIdx", [".call", ["global", "Math"], "floor", ["number/divide", ["number/multiply", ["number/subtract", [".", "sorted", "length"], 1], "clampedPct"], 100]]],
+        ["return", [".call", ["global", "Math"], "round", ["??", ["index", "sorted", "rawIdx"], 0]]]
+      ]
+    },
+    {
+      "name": "recordIterationTimingsBatchSafe",
+      "export": true,
+      "doc": "Fail-open sub-2ms batch recorder into <git-common-dir>/lion-project.sqlite (skips ambient Vitest runs unless storePath is explicitly supplied).",
+      "params": [
+        ["inputs", "readonly CoordIterationTimingInput[]"],
+        ["opts", "RecordIterationTimingOptions | undefined", ["undefined"]]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", [".", "inputs", "length"], 0], ["return", false]],
+        ["define", "explicitStore", ["cond", [["and", ["!=", "opts", ["undefined"]], ["!=", [".", "opts", "storePath"], ["undefined"]], ["number/greaterThan", [".", [".call", [".", "opts", "storePath"], "trim"], "length"], 0]], [".call", [".", "opts", "storePath"], "trim"]], ["else", ["undefined"]]]],
+        ["define", "env", [".", ["global", "process"], "env"]],
+        ["if", ["=", [".", "env", "LION_DISABLE_ITERATION_TELEMETRY"], ["quote", "1"]], ["return", false]],
+        ["if", ["and", ["=", "explicitStore", ["undefined"]], ["or", ["!=", [".", "env", "VITEST"], ["undefined"]], ["=", [".", "env", "NODE_ENV"], ["quote", "test"]]]], ["return", false]],
+        [
+          "try",
+          [
+            "begin",
+            ["define", "ctx", ["resolveFastCoordRepoContext", ["??", ["?.", "opts", "cwd"], [".call", ["global", "process"], "cwd"]], false]],
+            ["define", "targetStore", ["??", "explicitStore", ["?.", "ctx", "storePath"]]],
+            ["if", ["=", "targetStore", ["undefined"]], ["return", false]],
+            ["define", "fallbackBranch", ["??", ["?.", "opts", "branch"], ["??", ["?.", "ctx", "branch"], ["quote", ""]]]],
+            [
+              "define",
+              "enriched",
+              [
+                ".call",
+                "inputs",
+                "map",
+                [
+                  "lambda",
+                  ["it"],
+                  {
+                    "branch": ["cond", [["and", ["!=", [".", "it", "branch"], ["undefined"]], ["number/greaterThan", [".", [".", "it", "branch"], "length"], 0]], [".", "it", "branch"]], ["else", "fallbackBranch"]],
+                    "detail": [".", "it", "detail"],
+                    "durationMs": [".", "it", "durationMs"],
+                    "loopKind": [".", "it", "loopKind"],
+                    "ok": [".", "it", "ok"],
+                    "phase": [".", "it", "phase"],
+                    "recordedAtMs": [".", "it", "recordedAtMs"],
+                    "source": [".", "it", "source"],
+                    "timingId": [".", "it", "timingId"]
+                  }
+                ]
+              ]
+            ],
+            ["appendCoordIterationTimingsBatch", "targetStore", "enriched"],
+            ["return", true]
+          ],
+          "_recErr",
+          ["return", false]
+        ]
+      ]
+    },
+    {
+      "name": "recordIterationTimingSafe",
+      "export": true,
+      "doc": "Fail-open sub-2ms recorder for a single iteration timing sample into <git-common-dir>/lion-project.sqlite.",
+      "params": [
+        ["input", "CoordIterationTimingInput"],
+        ["opts", "RecordIterationTimingOptions | undefined", ["undefined"]]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": ["recordIterationTimingsBatchSafe", ["array/make", "input"], "opts"]
+    },
+    {
+      "name": "summarizeIterationSpeed",
+      "export": true,
+      "doc": "Computes Mission Control's formally grounded Iteration Speed summary: composite speed index, per-loop SLA scores and rolling-window velocity trends, top phase bottlenecks, and regression trigger status.",
+      "params": [["records", "readonly CoordIterationTimingRecord[]"]],
+      "returns": "OpsIterationSpeedSummary",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "loops", ["as", ["array/make"], "OpsIterationLoopStat[]"]],
+        ["define", "loopP50Map", ["new", "Map<string, number>"]],
+        ["let", "preCommitScore", -1, "number"],
+        ["let", "mergeQueueScore", -1, "number"],
+        ["let", "workerScore", -1, "number"],
+        ["let", "innerLoopScore", -1, "number"],
+        ["let", "measuredLoopCount", 0, "number"],
+        ["let", "regressionTriggered", false, "boolean"],
+        ["let", "trendSum", 0, "number"],
+        ["let", "trendLoopCount", 0, "number"],
+        [
+          "for-of",
+          "lk",
+          "ITERATION_LOOP_KINDS",
+          [
+            "begin",
+            ["define", "slaMs", ["slaMsForIterationLoop", "lk"]],
+            ["define", "loopTotalRows", [".call", [".call", "records", "filter", ["lambda", ["r"], ["and", ["=", [".", "r", "loopKind"], "lk"], ["=", [".", "r", "phase"], ["quote", "total"]]]]], "sort", ["lambda", ["a", "b"], ["number/subtract", [".", "a", "recordedAtMs"], [".", "b", "recordedAtMs"]]]]],
+            ["define", "effectiveRows", ["cond", [["number/greaterThan", [".", "loopTotalRows", "length"], 0], "loopTotalRows"], ["else", [".call", [".call", "records", "filter", ["lambda", ["r"], ["=", [".", "r", "loopKind"], "lk"]]], "sort", ["lambda", ["a", "b"], ["number/subtract", [".", "a", "recordedAtMs"], [".", "b", "recordedAtMs"]]]]]]],
+            ["define", "n", [".", "effectiveRows", "length"]],
+            ["define", "allDurs", [".call", "effectiveRows", "map", ["lambda", ["r"], [".", "r", "durationMs"]]]],
+            ["define", "p50Ms", ["computePercentileMs", "allDurs", 50]],
+            ["define", "p90Ms", ["computePercentileMs", "allDurs", 90]],
+            ["define", "winSize", [".call", ["global", "Math"], "min", 10, [".call", ["global", "Math"], "floor", ["number/divide", "n", 2]]]],
+            ["define", "recentSlice", ["cond", [["number/greaterThanOrEqualTo", "winSize", 2], [".call", "allDurs", "slice", ["number/subtract", "n", "winSize"]]], ["else", "allDurs"]]],
+            ["define", "priorSlice", ["cond", [["number/greaterThanOrEqualTo", "winSize", 2], [".call", "allDurs", "slice", ["number/subtract", "n", ["number/multiply", "winSize", 2]], ["number/subtract", "n", "winSize"]]], ["else", ["array/make"]]]],
+            ["define", "recentP50", ["computePercentileMs", "recentSlice", 50]],
+            ["define", "priorP50", ["computePercentileMs", "priorSlice", 50]],
+            ["define", "trendDeltaPct", ["cond", [["and", ["number/greaterThanOrEqualTo", "n", 4], ["number/greaterThan", "priorP50", 0]], ["computeIterationTrendDeltaPct", "recentP50", "priorP50"]], ["else", 0]]],
+            ["define", "trendCode", ["classifyIterationTrendCode", "n", "trendDeltaPct"]],
+            ["define", "trendStatus", ["trendLabelFromCode", "trendCode"]],
+            ["define", "scorePct", ["scoreLatencyAgainstSlaPct", ["cond", [["number/greaterThanOrEqualTo", "recentP50", 0], "recentP50"], ["else", "p50Ms"]], "slaMs"]],
+            ["define", "okCount", [".", [".call", "effectiveRows", "filter", ["lambda", ["r"], [".", "r", "ok"]]], "length"]],
+            ["define", "passRatePct", ["cond", [["number/greaterThan", "n", 0], [".call", ["global", "Math"], "round", ["number/divide", ["number/multiply", "okCount", 100], "n"]]], ["else", 100]]],
+            ["define", "lastRow", ["cond", [["number/greaterThan", "n", 0], ["index", "effectiveRows", ["number/subtract", "n", 1]]], ["else", ["undefined"]]]],
+            ["define", "latestMs", ["cond", [["!=", "lastRow", ["undefined"]], [".", "lastRow", "durationMs"]], ["else", -1]]],
+            ["define", "latestRecordedAtMs", ["cond", [["!=", "lastRow", ["undefined"]], [".", "lastRow", "recordedAtMs"]], ["else", 0]]],
+            [
+              "if",
+              ["number/greaterThanOrEqualTo", "scorePct", 0],
+              [
+                "begin",
+                ["set!", "measuredLoopCount", ["number/add", "measuredLoopCount", 1]],
+                [".call", "loopP50Map", "set", "lk", ["cond", [["number/greaterThan", "recentP50", 0], "recentP50"], ["else", "p50Ms"]]],
+                ["if", ["=", "lk", ["quote", "pre_commit"]], ["set!", "preCommitScore", "scorePct"]],
+                ["if", ["=", "lk", ["quote", "merge_queue"]], ["set!", "mergeQueueScore", "scorePct"]],
+                ["if", ["=", "lk", ["quote", "worker_task"]], ["set!", "workerScore", "scorePct"]],
+                ["if", ["=", "lk", ["quote", "inner_loop"]], ["set!", "innerLoopScore", "scorePct"]],
+                ["if", ["shouldTriggerSpeedRegressionTask", "trendCode", ["cond", [["number/greaterThanOrEqualTo", "recentP50", 0], "recentP50"], ["else", "p50Ms"]], "slaMs", false], ["set!", "regressionTriggered", true]]
+              ]
+            ],
+            [
+              "if",
+              ["number/greaterThanOrEqualTo", "n", 4],
+              [
+                "begin",
+                ["set!", "trendSum", ["number/add", "trendSum", "trendDeltaPct"]],
+                ["set!", "trendLoopCount", ["number/add", "trendLoopCount", 1]]
+              ]
+            ],
+            [
+              ".call",
+              "loops",
+              "push",
+              {
+                "label": ["loopLabelForKind", "lk"],
+                "latestMs": "latestMs",
+                "latestRecordedAtMs": "latestRecordedAtMs",
+                "loopKind": "lk",
+                "p50Ms": ["cond", [["number/greaterThanOrEqualTo", "recentP50", 0], "recentP50"], ["else", "p50Ms"]],
+                "p90Ms": "p90Ms",
+                "passRatePct": "passRatePct",
+                "priorP50Ms": "priorP50",
+                "sampleCount": "n",
+                "scorePct": "scorePct",
+                "slaMs": "slaMs",
+                "trendCode": "trendCode",
+                "trendDeltaPct": "trendDeltaPct",
+                "trendStatus": "trendStatus"
+              }
+            ]
+          ]
+        ],
+        ["define", "speedIndexPct", ["computeIterationSpeedIndexPct", "preCommitScore", "mergeQueueScore", "workerScore", "innerLoopScore"]],
+        ["define", "overallTrendDeltaPct", ["cond", [["number/greaterThan", "trendLoopCount", 0], [".call", ["global", "Math"], "round", ["number/divide", "trendSum", "trendLoopCount"]]], ["else", 0]]],
+        ["define", "overallTrend", ["trendLabelFromCode", ["classifyIterationTrendCode", ["cond", [["number/greaterThan", "trendLoopCount", 0], 4], ["else", 0]], "overallTrendDeltaPct"]]],
+        ["define", "phaseGroups", ["new", "Map<string, CoordIterationTimingRecord[]>"]],
+        [
+          "for-of",
+          "rec",
+          "records",
+          [
+            "begin",
+            ["if", ["=", [".", "rec", "phase"], ["quote", "total"]], ["continue"]],
+            ["define", "key", ["template", [".", "rec", "loopKind"], ["quote", ":"], [".", "rec", "phase"]]],
+            ["define", "bucket", ["as", [".call", "phaseGroups", "get", "key"], "CoordIterationTimingRecord[] | undefined"]],
+            [
+              "if",
+              ["=", "bucket", ["undefined"]],
+              [".call", "phaseGroups", "set", "key", ["array/make", "rec"]],
+              [".call", "bucket", "push", "rec"]
+            ]
+          ]
+        ],
+        ["define", "bottlenecks", ["as", ["array/make"], "OpsIterationBottleneck[]"]],
+        [
+          "for-of",
+          "entry",
+          [".call", ["global", "Array"], "from", [".call", "phaseGroups", "entries"]],
+          [
+            "begin",
+            ["define", "key", ["as", ["index", "entry", 0], "string"]],
+            ["define", "rows", ["as", ["index", "entry", 1], "CoordIterationTimingRecord[]"]],
+            ["define", "first", ["index", "rows", 0]],
+            ["if", ["=", "first", ["undefined"]], ["continue"]],
+            ["define", "durs", [".call", "rows", "map", ["lambda", ["r"], [".", "r", "durationMs"]]]],
+            ["define", "p50Ms", ["computePercentileMs", "durs", 50]],
+            ["define", "p90Ms", ["computePercentileMs", "durs", 90]],
+            ["define", "loopTotal", ["as", ["??", [".call", "loopP50Map", "get", [".", "first", "loopKind"]], "p50Ms"], "number"]],
+            ["define", "sharePct", ["computePhaseSharePct", "p50Ms", "loopTotal"]],
+            ["define", "newest", [".call", [".call", "rows", "slice"], "sort", ["lambda", ["a", "b"], ["number/subtract", [".", "b", "recordedAtMs"], [".", "a", "recordedAtMs"]]]]],
+            ["define", "latestRow", ["index", "newest", 0]],
+            [
+              ".call",
+              "bottlenecks",
+              "push",
+              {
+                "id": "key",
+                "latestMs": ["??", ["?.", "latestRow", "durationMs"], "p50Ms"],
+                "latestRecordedAtMs": ["??", ["?.", "latestRow", "recordedAtMs"], 0],
+                "loopKind": [".", "first", "loopKind"],
+                "loopSharePct": "sharePct",
+                "p50Ms": "p50Ms",
+                "p90Ms": "p90Ms",
+                "phase": [".", "first", "phase"],
+                "sampleCount": [".", "rows", "length"]
+              }
+            ]
+          ]
+        ],
+        [".call", "bottlenecks", "sort", ["lambda", ["a", "b"], ["cond", [["!=", [".", "b", "p50Ms"], [".", "a", "p50Ms"]], ["number/subtract", [".", "b", "p50Ms"], [".", "a", "p50Ms"]]], ["else", [".call", [".", "a", "id"], "localeCompare", [".", "b", "id"]]]]]],
+        ["define", "recentRuns", [".call", [".call", [".call", "records", "filter", ["lambda", ["r"], ["or", ["=", [".", "r", "phase"], ["quote", "total"]], ["=", [".", "r", "loopKind"], ["quote", "inner_loop"]]]]], "sort", ["lambda", ["a", "b"], ["number/subtract", [".", "b", "recordedAtMs"], [".", "a", "recordedAtMs"]]]], "slice", 0, 100]],
+        [
+          "return",
+          {
+            "bottlenecks": "bottlenecks",
+            "loops": "loops",
+            "measuredLoopCount": "measuredLoopCount",
+            "overallTrend": "overallTrend",
+            "overallTrendDeltaPct": "overallTrendDeltaPct",
+            "recentRuns": "recentRuns",
+            "regressionTriggered": "regressionTriggered",
+            "speedIndexPct": "speedIndexPct",
+            "topBottleneck": ["index", "bottlenecks", 0],
+            "totalSamples": [".", "records", "length"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "readIterationSpeedSummary",
+      "export": true,
+      "doc": "Reads recent iteration timing records from lion-project.sqlite and returns Mission Control's computed Iteration Speed summary.",
+      "params": [
+        ["storePath", "string"],
+        ["limit", "number", 1000]
+      ],
+      "returns": "OpsIterationSpeedSummary",
+      "runtimeOnly": true,
+      "body": ["summarizeIterationSpeed", ["readCoordIterationTimings", "storePath", "limit"]]
+    }
+  ]
+}

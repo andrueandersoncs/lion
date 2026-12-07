@@ -46,6 +46,7 @@
     "worker": "bun run --cwd packages/metrics worker",
     "ops": "bun run --cwd packages/metrics ops",
     "merge-queue": "bun run --cwd packages/metrics merge-queue",
+    "record-iteration": "bun run --cwd packages/metrics record-iteration",
     "proc-eval": "bun run --cwd packages/metrics proc-eval",
     "jaz-eval": "bun run --cwd packages/metrics jaz-eval",
     "history": "bun run --cwd packages/history history"

@@ -4282,6 +4282,60 @@
             "quote",
             "Eliminate Structural Agent Friction Classes"
           ]
+        },
+        {
+          "direction": [
+            "quote",
+            "up"
+          ],
+          "goalId": [
+            "quote",
+            "iteration-speed-fast"
+          ],
+          "kind": [
+            "quote",
+            "velocity"
+          ],
+          "metricName": [
+            "quote",
+            "iteration_speed_index_pct"
+          ],
+          "status": [
+            "quote",
+            "active"
+          ],
+          "targetValue": 100,
+          "title": [
+            "quote",
+            "Continuously Improve Iteration Speeds (Target: 100% Speed Index, Improving Trend)"
+          ]
+        },
+        {
+          "direction": [
+            "quote",
+            "down"
+          ],
+          "goalId": [
+            "quote",
+            "iteration-landing-latency-sla"
+          ],
+          "kind": [
+            "quote",
+            "velocity"
+          ],
+          "metricName": [
+            "quote",
+            "iteration_merge_queue_p50_sec"
+          ],
+          "status": [
+            "quote",
+            "active"
+          ],
+          "targetValue": 60,
+          "title": [
+            "quote",
+            "Keep Median Merge-Queue Landing Latency <= 60s"
+          ]
         }
       ]
     },

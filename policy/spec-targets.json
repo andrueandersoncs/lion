@@ -1177,6 +1177,10 @@
       "target": "packages/metrics/queue.ts"
     },
     {
+      "spec": "specs/metrics/record-iteration-entry.lion.json",
+      "target": "packages/metrics/record-iteration.ts"
+    },
+    {
       "spec": "specs/metrics/regen-entry.lion.json",
       "target": "packages/metrics/regen.ts"
     },
@@ -1399,6 +1403,14 @@
     {
       "spec": "specs/metrics/hot-reload.lion.json",
       "target": "packages/metrics/src/hot-reload.ts"
+    },
+    {
+      "spec": "specs/metrics/iteration-speed-kernel.lion.json",
+      "target": "packages/metrics/src/iteration-speed-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/iteration-speed-telemetry.lion.json",
+      "target": "packages/metrics/src/iteration-speed-telemetry.ts"
     },
     {
       "spec": "specs/metrics/jaz-eval-cli.lion.json",
@@ -1667,6 +1679,10 @@
     {
       "spec": "specs/metrics/policy-immutable-research-sources.lion.json",
       "target": "packages/metrics/src/policy/immutable-research-sources.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-iteration-speed-telemetry.lion.json",
+      "target": "packages/metrics/src/policy/iteration-speed-telemetry.ts"
     },
     {
       "spec": "specs/metrics/policy-lion-app-formal-artifacts.lion.json",
@@ -3032,6 +3048,7 @@
     "packages/metrics/project-prime.ts",
     "packages/metrics/quality.ts",
     "packages/metrics/queue.ts",
+    "packages/metrics/record-iteration.ts",
     "packages/metrics/regen.ts",
     "packages/metrics/release.ts",
     "packages/metrics/research-audit.ts",
@@ -3088,6 +3105,8 @@
     "packages/metrics/src/harness-stats-kernel.ts",
     "packages/metrics/src/harness-stats.ts",
     "packages/metrics/src/hot-reload.ts",
+    "packages/metrics/src/iteration-speed-kernel.ts",
+    "packages/metrics/src/iteration-speed-telemetry.ts",
     "packages/metrics/src/jaz-eval-cli.ts",
     "packages/metrics/src/jaz-eval-kernel.ts",
     "packages/metrics/src/jaz-eval.ts",
@@ -3155,6 +3174,7 @@
     "packages/metrics/src/policy/generated-artifacts-sync.ts",
     "packages/metrics/src/policy/grammar-mcp-exhaustiveness.ts",
     "packages/metrics/src/policy/immutable-research-sources.ts",
+    "packages/metrics/src/policy/iteration-speed-telemetry.ts",
     "packages/metrics/src/policy/lion-app-formal-artifacts.ts",
     "packages/metrics/src/policy/living-arch-and-hook-hygiene.ts",
     "packages/metrics/src/policy/lockfile-workspace-version-sync.ts",

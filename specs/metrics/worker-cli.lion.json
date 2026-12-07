@@ -292,6 +292,13 @@
         "upsertCoordSession",
         "appendCoordAgentEvent"
       ]
+    },
+    {
+      "from": "./iteration-speed-telemetry.ts",
+      "fromSpec": "specs/metrics/iteration-speed-telemetry.lion.json",
+      "names": [
+        "recordIterationTimingSafe"
+      ]
     }
   ],
   "types": {
@@ -1015,6 +1022,9 @@
           false,
           "boolean"
         ],
+        ["define", "taskStartMs", [".call", ["global", "Date"], "now"]],
+        ["let", "depsInstallMs", -1, "number"],
+        ["let", "verifyGateMs", -1, "number"],
         [
           "let",
           "activeGate",
@@ -3065,11 +3075,16 @@
                     ]
                   ],
                   [
-                    "ts/await",
+                    "block",
+                    ["define", "depsT0", [".call", ["global", "Date"], "now"]],
                     [
-                      "ensureWorktreeDepsInstalledAsync",
-                      "wtDir"
-                    ]
+                      "ts/await",
+                      [
+                        "ensureWorktreeDepsInstalledAsync",
+                        "wtDir"
+                      ]
+                    ],
+                    ["set!", "depsInstallMs", ["number/subtract", [".call", ["global", "Date"], "now"], "depsT0"]]
                   ]
                 ],
                 [
@@ -4180,6 +4195,7 @@
             ],
             [
               "begin",
+              ["define", "verifyT0", [".call", ["global", "Date"], "now"]],
               [
                 "let",
                 "gate",
@@ -4190,6 +4206,7 @@
                   ]
                 ]
               ],
+              ["set!", "verifyGateMs", ["number/subtract", [".call", ["global", "Date"], "now"], "verifyT0"]],
               [
                 "set!",
                 "changedFiles",
@@ -5324,6 +5341,12 @@
           "workerStopped",
           true
         ],
+        ["define", "workerTotalMs", ["number/subtract", [".call", ["global", "Date"], "now"], "taskStartMs"]],
+        ["recordIterationTimingSafe", { "branch": "branch", "detail": [".", "receipt", "taskId"], "durationMs": "workerTotalMs", "loopKind": ["quote", "worker_task"], "ok": "ok", "phase": ["quote", "total"], "source": "agentId" }, { "branch": "branch", "storePath": "storePath" }],
+        ["if", ["number/greaterThanOrEqualTo", "depsInstallMs", 0], ["recordIterationTimingSafe", { "branch": "branch", "detail": [".", "receipt", "taskId"], "durationMs": "depsInstallMs", "loopKind": ["quote", "worker_task"], "ok": "ok", "phase": ["quote", "deps_install"], "source": "agentId" }, { "branch": "branch", "storePath": "storePath" }]],
+        ["if", ["number/greaterThanOrEqualTo", "verifyGateMs", 0], ["recordIterationTimingSafe", { "branch": "branch", "detail": [".", "receipt", "taskId"], "durationMs": "verifyGateMs", "loopKind": ["quote", "worker_task"], "ok": "ok", "phase": ["quote", "verify"], "source": "agentId" }, { "branch": "branch", "storePath": "storePath" }]],
+        ["define", "agentEstMs", ["number/subtract", "workerTotalMs", ["number/add", ["cond", [["number/greaterThan", "depsInstallMs", 0], "depsInstallMs"], ["else", 0]], ["cond", [["number/greaterThan", "verifyGateMs", 0], "verifyGateMs"], ["else", 0]]]]],
+        ["if", ["number/greaterThan", "agentEstMs", 0], ["recordIterationTimingSafe", { "branch": "branch", "detail": [".", "receipt", "taskId"], "durationMs": "agentEstMs", "loopKind": ["quote", "worker_task"], "ok": "ok", "phase": ["quote", "agent"], "source": "agentId" }, { "branch": "branch", "storePath": "storePath" }]],
         [
           "ts/call",
           [
@@ -6393,7 +6416,7 @@
                           ],
                           [
                             "appendWorkerLogLine",
-                            "logPath",
+                            "workerLogPath",
                             [
                               "template",
                               [

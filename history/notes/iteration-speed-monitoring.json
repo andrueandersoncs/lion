@@ -1,0 +1,54 @@
+{
+  "alternatives": [
+    {
+      "option": "Log timings to ad-hoc text files without Mission Control goals, trends, or formal proofs",
+      "rejected": "Leaves regressions invisible, breaks cross-worktree aggregation, and fails to hill-climb iteration speed toward faster developer and agent velocity."
+    },
+    {
+      "option": "Commit full Lion WAL transactions on every individual git hook step",
+      "rejected": "Adds seconds of WAL replay overhead to every commit gate and slows down the very iteration loop we are trying to accelerate."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Implement a formally verified Iteration Speed telemetry and monitoring subsystem directly in Lion specs",
+      "says": {
+        "area": "metrics",
+        "because": "Sub-2ms ACID SQLite timing capture in lion_iteration_timings plus mirrored work/metric_sample summaries and Mission Control velocity goals provide zero-overhead continuous speed visibility, rolling-window trend detection, bottleneck attribution, and automatic hill-climbing without slowing down commits.",
+        "chose": "iteration-speed-telemetry-and-ops-monitoring",
+        "decision": "iteration-speed-monitoring-design",
+        "over": [
+          "ad-hoc-log-files",
+          "wal-replay-per-gate-step"
+        ]
+      }
+    },
+    {
+      "quote": "Every pre-commit hook, merge-queue batch, worker task, and instrumented inner-loop command automatically records wall-clock durations into <git-common-dir>/lion-project.sqlite",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "iteration-speed-monitoring",
+            "is": "supported"
+          }
+        ],
+        "rule": "iteration-speed-monitoring-invariant",
+        "statement": "Mission Control tracks iteration speeds across all 4 loops (pre_commit, merge_queue, worker_task, inner_loop) via sub-2ms lion_iteration_timings + work/metric_sample, exposes Iteration Speed Index, rolling-window trend delta, and top bottlenecks under visible velocity goals (iteration-speed-fast, iteration-landing-latency-sla) with formal proofs, TLA+ models, comprehensiveness proofs, and policy invariants."
+      }
+    },
+    {
+      "quote": "Track, prove, and hill-climb iteration speeds in Mission Control",
+      "says": {
+        "area": "metrics",
+        "behavior": "iteration-speed-monitoring",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Every pre-commit hook, merge-queue batch, worker task, and instrumented inner-loop command automatically records wall-clock durations into <git-common-dir>/lion-project.sqlite, enabling Mission Control to track whether iteration speeds are improving over time and surface exact phase bottlenecks for autonomous hill-climbing.",
+  "context": "Long pre-commit and merge-queue runs (e.g., 181.5s history write inside a 309s merge-queue batch and 5-18 minute full-monorepo pre-commit hooks) went unmonitored as a first-class Mission Control metric. Without continuous per-loop and per-phase timing capture, rolling trend comparison, and bottleneck attribution wired into Mission Control Goals and AGENTS.md, iteration speed regressions are not caught or systematically hill-climbed.",
+  "decision": "Implement a formally verified Iteration Speed telemetry and monitoring subsystem directly in Lion specs: sub-2ms SQLite lion_iteration_timings capture in @lionlang/cli/runtime, a kernel-proved iteration-speed-kernel spec, automatic instrumentation across .husky/pre-commit, merge-queue, worker-cli, and inner-loop CLI tools, first-class Mission Control velocity goals (iteration-speed-fast and iteration-landing-latency-sla) with trend/bottleneck UI and one-click hill-climbing, formal/TLA+/comprehensiveness proof shards auto-discovered in #proofs, a standalone policy invariant, and updated AGENTS.md/docs/blog.",
+  "title": "Track, prove, and hill-climb iteration speeds in Mission Control"
+}

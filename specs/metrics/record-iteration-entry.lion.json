@@ -1,0 +1,153 @@
+{
+  "module": "metrics-record-iteration-entry",
+  "target": "packages/metrics/record-iteration.ts",
+  "tier": "compiled-module",
+  "description": "Zero-WAL-replay (<20ms) CLI entrypoint (`bun run record-iteration`) invoked by .husky/pre-commit and inner-loop scripts to record wall-clock phase and total iteration durations into <git-common-dir>/lion-project.sqlite.",
+  "imports": [
+    {
+      "from": "@lionlang/cli/runtime",
+      "typeNames": ["CoordIterationTimingInput"]
+    },
+    {
+      "from": "./src/iteration-speed-telemetry.ts",
+      "fromSpec": "specs/metrics/iteration-speed-telemetry.lion.json",
+      "names": ["readIterationSpeedSummary", "recordIterationTimingsBatchSafe"]
+    },
+    {
+      "from": "./src/project-db-collectors.ts",
+      "fromSpec": "specs/metrics/project-db-collectors.lion.json",
+      "names": ["resolveSharedProjectDbPath"]
+    },
+    {
+      "from": "./src/report.ts",
+      "fromSpec": "specs/metrics/report.lion.json",
+      "names": ["assertKnownFlags", "readArguments"]
+    },
+    {
+      "from": "./src/sources.ts",
+      "names": ["REPOSITORY"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "parsePhasePairs",
+      "export": true,
+      "doc": "Parses comma-separated phase:durationMs pairs into structured timing inputs.",
+      "params": [
+        ["rawPhases", "string"],
+        ["loopKind", "string"],
+        ["ok", "boolean"],
+        ["source", "string"],
+        ["branch", "string"],
+        ["detail", "string"],
+        ["recordedAtMs", "number"]
+      ],
+      "returns": "readonly CoordIterationTimingInput[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "out", ["as", ["array/make"], "CoordIterationTimingInput[]"]],
+        ["define", "trimmed", [".call", "rawPhases", "trim"]],
+        ["if", ["=", [".", "trimmed", "length"], 0], ["return", "out"]],
+        [
+          "for-of",
+          "part",
+          [".call", "trimmed", "split", ["quote", ","]],
+          [
+            "begin",
+            ["define", "tok", [".call", "part", "trim"]],
+            ["define", "sep", [".call", "tok", "indexOf", ["quote", ":"]]],
+            ["if", ["number/lessThanOrEqualTo", "sep", 0], ["continue"]],
+            ["define", "phase", [".call", [".call", "tok", "slice", 0, "sep"], "trim"]],
+            ["define", "ms", ["ts/call", ["global", "Number"], [".call", [".call", "tok", "slice", ["number/add", "sep", 1]], "trim"]]],
+            ["if", ["and", ["number/greaterThan", [".", "phase", "length"], 0], [".call", ["global", "Number"], "isFinite", "ms"], ["number/greaterThanOrEqualTo", "ms", 0]], [".call", "out", "push", { "branch": "branch", "detail": "detail", "durationMs": [".call", ["global", "Math"], "round", "ms"], "loopKind": "loopKind", "ok": "ok", "phase": "phase", "recordedAtMs": "recordedAtMs", "source": "source" }]]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "runRecordIterationCli",
+      "export": true,
+      "doc": "Parses CLI flags (--loop, --phase, --ms, --total-ms, --phases, --ok, --source, --detail, --branch, --store, --status, --json) and records or summarizes iteration speed timings.",
+      "params": [["argv", "readonly string[]", [".call", [".", ["global", "process"], "argv"], "slice", 2]]],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "args",
+          [
+            "readArguments",
+            "argv",
+            [
+              "array/make",
+              ["quote", "loop"],
+              ["quote", "phase"],
+              ["quote", "ms"],
+              ["quote", "total-ms"],
+              ["quote", "phases"],
+              ["quote", "ok"],
+              ["quote", "source"],
+              ["quote", "detail"],
+              ["quote", "branch"],
+              ["quote", "store"]
+            ]
+          ]
+        ],
+        [
+          "assertKnownFlags",
+          ["quote", "record-iteration"],
+          "args",
+          ["array/make", ["quote", "status"], ["quote", "json"]]
+        ],
+        ["define", "loopKind", ["??", [".call", "args", "option", ["quote", "loop"]], ["quote", "inner_loop"]]],
+        ["define", "phase", ["??", [".call", "args", "option", ["quote", "phase"]], ["quote", "total"]]],
+        ["define", "msRaw", [".call", "args", "option", ["quote", "ms"]]],
+        ["define", "totalMsRaw", [".call", "args", "option", ["quote", "total-ms"]]],
+        ["define", "ms", ["cond", [["!=", "msRaw", ["undefined"]], ["ts/call", ["global", "Number"], "msRaw"]], ["else", -1]]],
+        ["define", "totalMs", ["cond", [["!=", "totalMsRaw", ["undefined"]], ["ts/call", ["global", "Number"], "totalMsRaw"]], ["else", -1]]],
+        ["define", "phasesRaw", ["??", [".call", "args", "option", ["quote", "phases"]], ["quote", ""]]],
+        ["define", "okRaw", [".call", "args", "option", ["quote", "ok"]]],
+        ["define", "ok", ["and", ["!=", "okRaw", ["quote", "0"]], ["!=", "okRaw", ["quote", "false"]]]],
+        ["define", "source", ["??", [".call", "args", "option", ["quote", "source"]], ["quote", "cli"]]],
+        ["define", "detail", ["??", [".call", "args", "option", ["quote", "detail"]], ["quote", ""]]],
+        ["define", "branch", ["??", [".call", "args", "option", ["quote", "branch"]], ["quote", ""]]],
+        ["define", "storePath", [".call", "args", "option", ["quote", "store"]]],
+        ["define", "statusOnly", [".call", "args", "flag", ["quote", "status"]]],
+        ["define", "asJson", [".call", "args", "flag", ["quote", "json"]]],
+        [
+          "if",
+          "statusOnly",
+          [
+            "begin",
+            ["define", "targetStore", ["??", "storePath", ["resolveSharedProjectDbPath", "REPOSITORY"]]],
+            ["define", "summary", ["readIterationSpeedSummary", "targetStore", 1000]],
+            [
+              "if",
+              "asJson",
+              [".call", ["global", "console"], "log", [".call", ["global", "JSON"], "stringify", "summary", null, 2]],
+              [".call", ["global", "console"], "log", ["template", ["quote", "Iteration Speed Index: "], ["cond", [["number/greaterThanOrEqualTo", [".", "summary", "speedIndexPct"], 0], ["template", [".", "summary", "speedIndexPct"], ["quote", "%"]]], ["else", ["quote", "Pending"]]], ["quote", " | Trend: "], [".", "summary", "overallTrend"], ["quote", " ("], [".", "summary", "overallTrendDeltaPct"], ["quote", "%) | Samples: "], [".", "summary", "totalSamples"]]]
+            ],
+            ["return", 0]
+          ]
+        ],
+        ["define", "now", [".call", ["global", "Date"], "now"]],
+        ["define", "batch", ["as", ["array/make"], "CoordIterationTimingInput[]"]],
+        ["for-of", "item", ["parsePhasePairs", "phasesRaw", "loopKind", "ok", "source", "branch", "detail", "now"], [".call", "batch", "push", "item"]],
+        ["if", ["and", [".call", ["global", "Number"], "isFinite", "totalMs"], ["number/greaterThanOrEqualTo", "totalMs", 0]], [".call", "batch", "push", { "branch": "branch", "detail": "detail", "durationMs": [".call", ["global", "Math"], "round", "totalMs"], "loopKind": "loopKind", "ok": "ok", "phase": ["quote", "total"], "recordedAtMs": "now", "source": "source" }]],
+        ["if", ["and", [".call", ["global", "Number"], "isFinite", "ms"], ["number/greaterThanOrEqualTo", "ms", 0]], [".call", "batch", "push", { "branch": "branch", "detail": "detail", "durationMs": [".call", ["global", "Math"], "round", "ms"], "loopKind": "loopKind", "ok": "ok", "phase": "phase", "recordedAtMs": "now", "source": "source" }]],
+        ["recordIterationTimingsBatchSafe", "batch", { "branch": "branch", "storePath": "storePath" }],
+        ["return", 0]
+      ]
+    }
+  ],
+  "statements": [
+    [
+      "if",
+      [".", ["global", "import.meta"], "main"],
+      ["set!", [".", ["global", "process"], "exitCode"], ["runRecordIterationCli"]]
+    ]
+  ]
+}

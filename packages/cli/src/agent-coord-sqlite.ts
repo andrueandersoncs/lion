@@ -152,7 +152,31 @@ export interface CoordAgentEventInput {
   readonly taskId?: string | undefined;
 }
 
-const COORD_SQLITE_SCHEMA: string = "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 2000; CREATE TABLE IF NOT EXISTS lion_agent_sessions (agent_id TEXT PRIMARY KEY, host TEXT NOT NULL, worktree TEXT NOT NULL, branch TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', intent TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'active', pid INTEGER NOT NULL DEFAULT 0, started_at_ms INTEGER NOT NULL, heartbeat_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, last_brief_hash TEXT NOT NULL DEFAULT ''); CREATE TABLE IF NOT EXISTS lion_agent_locks (path TEXT NOT NULL, agent_id TEXT NOT NULL, mode TEXT NOT NULL DEFAULT 'write', task_id TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', acquired_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, PRIMARY KEY (path, agent_id)); CREATE TABLE IF NOT EXISTS lion_board_feed (msg_id TEXT PRIMARY KEY, channel TEXT NOT NULL, author TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL, mentions_csv TEXT NOT NULL DEFAULT '', task_id TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', resolved INTEGER NOT NULL DEFAULT 0, created_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_board_feed_acks (msg_id TEXT NOT NULL, agent_id TEXT NOT NULL, ack_at_ms INTEGER NOT NULL, PRIMARY KEY (msg_id, agent_id)); CREATE TABLE IF NOT EXISTS lion_agent_events (event_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, host TEXT NOT NULL, event_kind TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', path_or_tool TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', recorded_at_ms INTEGER NOT NULL);";
+export interface CoordIterationTimingRecord {
+  readonly branch: string;
+  readonly detail: string;
+  readonly durationMs: number;
+  readonly loopKind: string;
+  readonly ok: boolean;
+  readonly phase: string;
+  readonly recordedAtMs: number;
+  readonly source: string;
+  readonly timingId: string;
+}
+
+export interface CoordIterationTimingInput {
+  readonly branch?: string | undefined;
+  readonly detail?: string | undefined;
+  readonly durationMs: number;
+  readonly loopKind: string;
+  readonly ok?: boolean | undefined;
+  readonly phase: string;
+  readonly recordedAtMs?: number | undefined;
+  readonly source?: string | undefined;
+  readonly timingId?: string | undefined;
+}
+
+const COORD_SQLITE_SCHEMA: string = "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 2000; CREATE TABLE IF NOT EXISTS lion_agent_sessions (agent_id TEXT PRIMARY KEY, host TEXT NOT NULL, worktree TEXT NOT NULL, branch TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', intent TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'active', pid INTEGER NOT NULL DEFAULT 0, started_at_ms INTEGER NOT NULL, heartbeat_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, last_brief_hash TEXT NOT NULL DEFAULT ''); CREATE TABLE IF NOT EXISTS lion_agent_locks (path TEXT NOT NULL, agent_id TEXT NOT NULL, mode TEXT NOT NULL DEFAULT 'write', task_id TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', acquired_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, PRIMARY KEY (path, agent_id)); CREATE TABLE IF NOT EXISTS lion_board_feed (msg_id TEXT PRIMARY KEY, channel TEXT NOT NULL, author TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL, mentions_csv TEXT NOT NULL DEFAULT '', task_id TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', resolved INTEGER NOT NULL DEFAULT 0, created_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_board_feed_acks (msg_id TEXT NOT NULL, agent_id TEXT NOT NULL, ack_at_ms INTEGER NOT NULL, PRIMARY KEY (msg_id, agent_id)); CREATE TABLE IF NOT EXISTS lion_agent_events (event_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, host TEXT NOT NULL, event_kind TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', path_or_tool TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', recorded_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_iteration_timings (timing_id TEXT PRIMARY KEY, loop_kind TEXT NOT NULL, phase TEXT NOT NULL, duration_ms INTEGER NOT NULL, ok INTEGER NOT NULL DEFAULT 1, branch TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', recorded_at_ms INTEGER NOT NULL);";
 
 /** Normalizes a file path relative to repoRoot with forward slashes, returning empty string if empty or outside repoRoot. */
 export const normalizeRepoRelativePath = (repoRoot: string, rawPath: string): string => {
@@ -540,6 +564,61 @@ export const readCoordAgentEvents = (storePath: string, limit = 250): readonly C
   try {
     const rows = (db.prepare("SELECT event_id, agent_id, host, event_kind, task_id, path_or_tool, detail, branch, recorded_at_ms FROM lion_agent_events ORDER BY recorded_at_ms DESC LIMIT ?")).all(safeLimit) as readonly Record<string, unknown>[];
     return rows.map(((r) => ({ "agentId": String((r.agent_id ?? "")), "branch": String((r.branch ?? "")), "detail": String((r.detail ?? "")), "eventId": String((r.event_id ?? "")), "eventKind": String((r.event_kind ?? "")), "host": String((r.host ?? "")), "pathOrTool": String((r.path_or_tool ?? "")), "recordedAtMs": Number((r.recorded_at_ms ?? 0)), "taskId": String((r.task_id ?? "")) })));
+  } finally {
+    db.close();
+  }
+};
+
+/** Appends one or more iteration speed timing samples into lion_iteration_timings in a single ACID SQLite transaction (auto-pruned to latest 2000 rows for sub-2ms commit/merge/worker telemetry). */
+export const appendCoordIterationTimingsBatch = (storePath: string, inputs: readonly CoordIterationTimingInput[]): void => {
+  if (inputs.length === 0) {
+    return;
+  }
+  const db = openCoordSqlite(storePath);
+  try {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const stmt = db.prepare("INSERT OR REPLACE INTO lion_iteration_timings (timing_id, loop_kind, phase, duration_ms, ok, branch, source, detail, recorded_at_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+      let idx: number = 0;
+      for (const item of inputs) {
+        {
+          const now = item.recordedAtMs ?? Date.now();
+          const rawMs = Math.round(item.durationMs);
+          const safeMs = Number.isFinite(rawMs) && (rawMs >= 0) ? rawMs : 0;
+          const tid = item.timingId ?? `it-${now}-${idx}-${((Math.random()).toString(36)).slice(2, 8)}`;
+          idx += 1;
+          stmt.run(tid, item.loopKind.slice(0, 60), item.phase.slice(0, 80), safeMs, (item.ok === false ? 0 : 1), ((item.branch ?? "")).slice(0, 120), ((item.source ?? "")).slice(0, 80), ((item.detail ?? "")).slice(0, 320), now);
+        }
+      }
+      (db.prepare("DELETE FROM lion_iteration_timings WHERE timing_id NOT IN (SELECT timing_id FROM lion_iteration_timings ORDER BY recorded_at_ms DESC LIMIT 2000)")).run();
+      db.exec("COMMIT");
+    } catch (txErr) {
+      try {
+        db.exec("ROLLBACK");
+      } catch (_rbErr) {
+        undefined;
+      }
+      throw txErr;
+    }
+  } finally {
+    db.close();
+  }
+};
+
+/** Appends a single iteration speed timing sample into lion_iteration_timings (<2ms ACID SQLite write). */
+export const appendCoordIterationTiming = (storePath: string, input: CoordIterationTimingInput): void =>
+  appendCoordIterationTimingsBatch(storePath, [input]);
+
+/** Reads recent iteration speed timing samples from lion_iteration_timings ordered newest-first for Mission Control velocity tracking. */
+export const readCoordIterationTimings = (storePath: string, limit = 500): readonly CoordIterationTimingRecord[] => {
+  if ((storePath !== ":memory:") && !(existsSync(storePath))) {
+    return [];
+  }
+  const safeLimit = Math.max(1, Math.min(2000, Math.floor(limit)));
+  const db = openCoordSqlite(storePath);
+  try {
+    const rows = (db.prepare("SELECT timing_id, loop_kind, phase, duration_ms, ok, branch, source, detail, recorded_at_ms FROM lion_iteration_timings ORDER BY recorded_at_ms DESC LIMIT ?")).all(safeLimit) as readonly Record<string, unknown>[];
+    return rows.map(((r) => ({ "branch": String((r.branch ?? "")), "detail": String((r.detail ?? "")), "durationMs": Number((r.duration_ms ?? 0)), "loopKind": String((r.loop_kind ?? "")), "ok": (Number((r.ok ?? 1)) === 1), "phase": String((r.phase ?? "")), "recordedAtMs": Number((r.recorded_at_ms ?? 0)), "source": String((r.source ?? "")), "timingId": String((r.timing_id ?? "")) })));
   } finally {
     db.close();
   }

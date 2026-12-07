@@ -91,6 +91,14 @@
         "shouldRunCasConflictResolve",
         "shouldRunConflictResolve"
       ]
+    },
+    {
+      "from": "./iteration-speed-telemetry.ts",
+      "fromSpec": "specs/metrics/iteration-speed-telemetry.lion.json",
+      "names": [
+        "normalizeIterationGatePhase",
+        "recordIterationTimingSafe"
+      ]
     }
   ],
   "interfaces": {
@@ -532,6 +540,7 @@
             ["define", "t0", [".call", ["global", "Date"], "now"]],
             ["define", "res", ["ts/await", ["runShellInDirAsync", "cwd", "step"]]],
             ["define", "elapsed", ["number/subtract", [".call", ["global", "Date"], "now"], "t0"]],
+            ["recordIterationTimingSafe", { "detail": "gate", "durationMs": "elapsed", "loopKind": ["quote", "merge_queue"], "ok": [".", "res", "ok"], "phase": ["normalizeIterationGatePhase", "phase", "gate"], "source": ["quote", "merge-queue"] }, { "storePath": [".", "options", "storePath"] }],
             [
               "if",
               ["not", [".", "res", "ok"]],
@@ -3424,7 +3433,9 @@
               "ensureWorktreeDepsInstalled",
               "wtDir"
             ],
-            ["emitMergeQueueProgress", "options", ["formatMergeQueueProgressLine", ["quote", "deps"], ["quote", "worktree dependencies ready"], 0, 0, ["quote", "ok"], ["number/subtract", [".call", ["global", "Date"], "now"], "depsT0"]]],
+            ["define", "depsElapsed", ["number/subtract", [".call", ["global", "Date"], "now"], "depsT0"]],
+            ["recordIterationTimingSafe", { "detail": "branchList", "durationMs": "depsElapsed", "loopKind": ["quote", "merge_queue"], "ok": true, "phase": ["quote", "deps"], "source": ["quote", "merge-queue"] }, { "storePath": [".", "options", "storePath"] }],
+            ["emitMergeQueueProgress", "options", ["formatMergeQueueProgressLine", ["quote", "deps"], ["quote", "worktree dependencies ready"], 0, 0, ["quote", "ok"], "depsElapsed"]],
             [
               "set!",
               "depsInstalled",
@@ -4169,6 +4180,8 @@
             "mergedSha": "mergedSha"
           }
         ],
+        ["define", "batchElapsed", ["number/subtract", [".call", ["global", "Date"], "now"], "batchStartMs"]],
+        ["recordIterationTimingSafe", { "detail": "branchList", "durationMs": "batchElapsed", "loopKind": ["quote", "merge_queue"], "ok": true, "phase": ["quote", "total"], "source": ["quote", "merge-queue"] }, { "storePath": [".", "options", "storePath"] }],
         [
           "emitMergeQueueProgress",
           "options",
@@ -4179,7 +4192,7 @@
             0,
             0,
             ["quote", "ok"],
-            ["number/subtract", [".call", ["global", "Date"], "now"], "batchStartMs"]
+            "batchElapsed"
           ]
         ],
         [

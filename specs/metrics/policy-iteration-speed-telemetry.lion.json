@@ -1,0 +1,106 @@
+{
+  "module": "policy-iteration-speed-telemetry",
+  "target": "packages/metrics/src/policy/iteration-speed-telemetry.ts",
+  "tier": "compiled-module",
+  "description": "Modular Lion policy collector verifying continuous Iteration Speed telemetry wiring across SQLite storage, pre-commit, merge-queue, worker-cli, Mission Control goals/UI, formal/TLA+ proof shards, and AGENTS.md.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join", "resolve"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "constants": [
+    {
+      "name": "REQUIRED_ITERATION_CHECKS",
+      "export": false,
+      "type": "readonly { readonly file: string; readonly needle: string; readonly label: string }[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        { "file": ["quote", "packages/cli/src/agent-coord-sqlite.ts"], "label": ["quote", "sqlite-table"], "needle": ["quote", "lion_iteration_timings"] },
+        { "file": ["quote", "packages/metrics/src/iteration-speed-kernel.ts"], "label": ["quote", "verified-kernel"], "needle": ["quote", "computeIterationSpeedIndexPct"] },
+        { "file": ["quote", "packages/metrics/src/work-provenance.ts"], "label": ["quote", "velocity-goal"], "needle": ["quote", "iteration-speed-fast"] },
+        { "file": ["quote", "packages/metrics/src/ops-autonomy-data.ts"], "label": ["quote", "ops-data"], "needle": ["quote", "optimize-iteration-bottleneck"] },
+        { "file": ["quote", "packages/metrics/src/merge-queue-cli-helpers.ts"], "label": ["quote", "merge-queue-hook"], "needle": ["quote", "recordIterationTimingSafe"] },
+        { "file": ["quote", "packages/metrics/src/worker-cli.ts"], "label": ["quote", "worker-hook"], "needle": ["quote", "recordIterationTimingSafe"] },
+        { "file": ["quote", ".husky/pre-commit"], "label": ["quote", "pre-commit-hook"], "needle": ["quote", "record-iteration"] },
+        { "file": ["quote", "packages/metrics/ops/app.lion.json"], "label": ["quote", "ops-ui"], "needle": ["quote", "ops-iteration-speed-card"] },
+        { "file": ["quote", "packages/metrics/ops/proofs/iteration-speed.formal.lion.json"], "label": ["quote", "formal-proof"], "needle": ["quote", "iter:recursive_loop_phase_comprehensiveness"] },
+        { "file": ["quote", "packages/metrics/ops/proofs/iteration-speed-tla.lion.json"], "label": ["quote", "tla-proof"], "needle": ["quote", "tla:iter_speed_monitoring_refines"] },
+        { "file": ["quote", "AGENTS.md"], "label": ["quote", "agents-md"], "needle": ["quote", "iteration-speed"] }
+      ]
+    },
+    {
+      "name": "ITERATION_SPEED_TELEMETRY_EXTENSION",
+      "export": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": ["lambda", ["repoRoot"], ["collectIterationSpeedTelemetryAtoms", "repoRoot"]],
+        "formatHint": [
+          "lambda",
+          [["violation", "PolicyViolationHintInput"]],
+          [
+            "cond",
+            [
+              ["=", [".", "violation", "kind"], ["quote", "iteration-speed-telemetry-problem"]],
+              ["template", ["quote", "Restore Iteration Speed telemetry wiring in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")."]]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ],
+        "name": ["quote", "iteration-speed-telemetry"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "collectIterationSpeedTelemetryAtoms",
+      "export": true,
+      "doc": "Collects iteration_speed_telemetry_problem atoms whenever any required Iteration Speed telemetry store, loop hook, Mission Control UI/goal, formal/TLA+ proof shard, or AGENTS.md wiring is missing.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        ["define", "root", ["resolve", "repoRoot"]],
+        [
+          "for-of",
+          "chk",
+          "REQUIRED_ITERATION_CHECKS",
+          [
+            "begin",
+            ["define", "full", ["join", "root", [".", "chk", "file"]]],
+            [
+              "if",
+              ["not", ["existsSync", "full"]],
+              [
+                "begin",
+                [".call", "atoms", "push", ["array/make", ["quote", "iteration_speed_telemetry_problem"], ["array/make", ["quote", "quote"], [".", "chk", "file"]], ["array/make", ["quote", "quote"], [".", "chk", "label"]], ["array/make", ["quote", "quote"], ["quote", "required file is missing"]]]],
+                ["continue"]
+              ]
+            ],
+            ["define", "src", ["readFileSync", "full", ["quote", "utf8"]]],
+            [
+              "if",
+              ["not", [".call", "src", "includes", [".", "chk", "needle"]]],
+              [".call", "atoms", "push", ["array/make", ["quote", "iteration_speed_telemetry_problem"], ["array/make", ["quote", "quote"], [".", "chk", "file"]], ["array/make", ["quote", "quote"], [".", "chk", "label"]], ["array/make", ["quote", "quote"], ["template", ["quote", "missing required marker \""], [".", "chk", "needle"], ["quote", "\""]]]]]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    }
+  ],
+  "theorems": []
+}

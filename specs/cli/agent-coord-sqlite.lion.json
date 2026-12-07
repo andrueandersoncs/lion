@@ -49,7 +49,9 @@
     "CoordBoardFeedInput": "{\n  readonly author: string;\n  readonly body: string;\n  readonly channel: string;\n  readonly createdAtMs?: number | undefined;\n  readonly kind: string;\n  readonly mentions?: readonly string[] | undefined;\n  readonly msgId: string;\n  readonly path?: string | undefined;\n  readonly taskId?: string | undefined;\n}",
     "CoordPresenceViewItem": "{\n  readonly agentId: string;\n  readonly channel: string;\n  readonly role: string;\n  readonly status: string;\n  readonly taskId: string;\n  readonly updatedAtMs: number;\n}",
     "CoordAgentEventRecord": "{\n  readonly agentId: string;\n  readonly branch: string;\n  readonly detail: string;\n  readonly eventId: string;\n  readonly eventKind: string;\n  readonly host: string;\n  readonly pathOrTool: string;\n  readonly recordedAtMs: number;\n  readonly taskId: string;\n}",
-    "CoordAgentEventInput": "{\n  readonly agentId: string;\n  readonly branch?: string | undefined;\n  readonly detail?: string | undefined;\n  readonly eventId?: string | undefined;\n  readonly eventKind: string;\n  readonly host: string;\n  readonly pathOrTool?: string | undefined;\n  readonly recordedAtMs?: number | undefined;\n  readonly taskId?: string | undefined;\n}"
+    "CoordAgentEventInput": "{\n  readonly agentId: string;\n  readonly branch?: string | undefined;\n  readonly detail?: string | undefined;\n  readonly eventId?: string | undefined;\n  readonly eventKind: string;\n  readonly host: string;\n  readonly pathOrTool?: string | undefined;\n  readonly recordedAtMs?: number | undefined;\n  readonly taskId?: string | undefined;\n}",
+    "CoordIterationTimingRecord": "{\n  readonly branch: string;\n  readonly detail: string;\n  readonly durationMs: number;\n  readonly loopKind: string;\n  readonly ok: boolean;\n  readonly phase: string;\n  readonly recordedAtMs: number;\n  readonly source: string;\n  readonly timingId: string;\n}",
+    "CoordIterationTimingInput": "{\n  readonly branch?: string | undefined;\n  readonly detail?: string | undefined;\n  readonly durationMs: number;\n  readonly loopKind: string;\n  readonly ok?: boolean | undefined;\n  readonly phase: string;\n  readonly recordedAtMs?: number | undefined;\n  readonly source?: string | undefined;\n  readonly timingId?: string | undefined;\n}"
   },
   "constants": [
     {
@@ -59,7 +61,7 @@
       "runtimeOnly": true,
       "value": [
         "quote",
-        "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 2000; CREATE TABLE IF NOT EXISTS lion_agent_sessions (agent_id TEXT PRIMARY KEY, host TEXT NOT NULL, worktree TEXT NOT NULL, branch TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', intent TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'active', pid INTEGER NOT NULL DEFAULT 0, started_at_ms INTEGER NOT NULL, heartbeat_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, last_brief_hash TEXT NOT NULL DEFAULT ''); CREATE TABLE IF NOT EXISTS lion_agent_locks (path TEXT NOT NULL, agent_id TEXT NOT NULL, mode TEXT NOT NULL DEFAULT 'write', task_id TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', acquired_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, PRIMARY KEY (path, agent_id)); CREATE TABLE IF NOT EXISTS lion_board_feed (msg_id TEXT PRIMARY KEY, channel TEXT NOT NULL, author TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL, mentions_csv TEXT NOT NULL DEFAULT '', task_id TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', resolved INTEGER NOT NULL DEFAULT 0, created_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_board_feed_acks (msg_id TEXT NOT NULL, agent_id TEXT NOT NULL, ack_at_ms INTEGER NOT NULL, PRIMARY KEY (msg_id, agent_id)); CREATE TABLE IF NOT EXISTS lion_agent_events (event_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, host TEXT NOT NULL, event_kind TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', path_or_tool TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', recorded_at_ms INTEGER NOT NULL);"
+        "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 2000; CREATE TABLE IF NOT EXISTS lion_agent_sessions (agent_id TEXT PRIMARY KEY, host TEXT NOT NULL, worktree TEXT NOT NULL, branch TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', intent TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'active', pid INTEGER NOT NULL DEFAULT 0, started_at_ms INTEGER NOT NULL, heartbeat_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, last_brief_hash TEXT NOT NULL DEFAULT ''); CREATE TABLE IF NOT EXISTS lion_agent_locks (path TEXT NOT NULL, agent_id TEXT NOT NULL, mode TEXT NOT NULL DEFAULT 'write', task_id TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', acquired_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, PRIMARY KEY (path, agent_id)); CREATE TABLE IF NOT EXISTS lion_board_feed (msg_id TEXT PRIMARY KEY, channel TEXT NOT NULL, author TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL, mentions_csv TEXT NOT NULL DEFAULT '', task_id TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', resolved INTEGER NOT NULL DEFAULT 0, created_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_board_feed_acks (msg_id TEXT NOT NULL, agent_id TEXT NOT NULL, ack_at_ms INTEGER NOT NULL, PRIMARY KEY (msg_id, agent_id)); CREATE TABLE IF NOT EXISTS lion_agent_events (event_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, host TEXT NOT NULL, event_kind TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', path_or_tool TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', recorded_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_iteration_timings (timing_id TEXT PRIMARY KEY, loop_kind TEXT NOT NULL, phase TEXT NOT NULL, duration_ms INTEGER NOT NULL, ok INTEGER NOT NULL DEFAULT 1, branch TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', recorded_at_ms INTEGER NOT NULL);"
       ]
     }
   ],
@@ -849,6 +851,133 @@
                     "pathOrTool": ["ts/call", ["global", "String"], ["??", [".", "r", "path_or_tool"], ["quote", ""]]],
                     "recordedAtMs": ["ts/call", ["global", "Number"], ["??", [".", "r", "recorded_at_ms"], 0]],
                     "taskId": ["ts/call", ["global", "String"], ["??", [".", "r", "task_id"], ["quote", ""]]]
+                  }
+                ]
+              ]
+            ]
+          ],
+          [".call", "db", "close"]
+        ]
+      ]
+    },
+    {
+      "name": "appendCoordIterationTimingsBatch",
+      "export": true,
+      "doc": "Appends one or more iteration speed timing samples into lion_iteration_timings in a single ACID SQLite transaction (auto-pruned to latest 2000 rows for sub-2ms commit/merge/worker telemetry).",
+      "params": [
+        ["storePath", "string"],
+        ["inputs", "readonly CoordIterationTimingInput[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", [".", "inputs", "length"], 0], ["return"]],
+        ["define", "db", ["openCoordSqlite", "storePath"]],
+        [
+          "try-finally",
+          [
+            "begin",
+            [".call", "db", "exec", ["quote", "BEGIN IMMEDIATE"]],
+            [
+              "try",
+              [
+                "begin",
+                ["define", "stmt", [".call", "db", "prepare", ["quote", "INSERT OR REPLACE INTO lion_iteration_timings (timing_id, loop_kind, phase, duration_ms, ok, branch, source, detail, recorded_at_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"]]],
+                ["let", "idx", 0, "number"],
+                [
+                  "for-of",
+                  "item",
+                  "inputs",
+                  [
+                    "begin",
+                    ["define", "now", ["??", [".", "item", "recordedAtMs"], [".call", ["global", "Date"], "now"]]],
+                    ["define", "rawMs", [".call", ["global", "Math"], "round", [".", "item", "durationMs"]]],
+                    ["define", "safeMs", ["cond", [["and", [".call", ["global", "Number"], "isFinite", "rawMs"], ["number/greaterThanOrEqualTo", "rawMs", 0]], "rawMs"], ["else", 0]]],
+                    ["define", "tid", ["??", [".", "item", "timingId"], ["template", ["quote", "it-"], "now", ["quote", "-"], "idx", ["quote", "-"], [".call", [".call", [".call", ["global", "Math"], "random"], "toString", 36], "slice", 2, 8]]]],
+                    ["set!", "idx", ["number/add", "idx", 1]],
+                    [
+                      ".call",
+                      "stmt",
+                      "run",
+                      "tid",
+                      [".call", [".", "item", "loopKind"], "slice", 0, 60],
+                      [".call", [".", "item", "phase"], "slice", 0, 80],
+                      "safeMs",
+                      ["cond", [["=", [".", "item", "ok"], false], 0], ["else", 1]],
+                      [".call", ["??", [".", "item", "branch"], ["quote", ""]], "slice", 0, 120],
+                      [".call", ["??", [".", "item", "source"], ["quote", ""]], "slice", 0, 80],
+                      [".call", ["??", [".", "item", "detail"], ["quote", ""]], "slice", 0, 320],
+                      "now"
+                    ]
+                  ]
+                ],
+                [".call", [".call", "db", "prepare", ["quote", "DELETE FROM lion_iteration_timings WHERE timing_id NOT IN (SELECT timing_id FROM lion_iteration_timings ORDER BY recorded_at_ms DESC LIMIT 2000)"]], "run"],
+                [".call", "db", "exec", ["quote", "COMMIT"]]
+              ],
+              "txErr",
+              [
+                "begin",
+                ["try", [".call", "db", "exec", ["quote", "ROLLBACK"]], "_rbErr", ["undefined"]],
+                ["throw", "txErr"]
+              ]
+            ]
+          ],
+          [".call", "db", "close"]
+        ]
+      ]
+    },
+    {
+      "name": "appendCoordIterationTiming",
+      "export": true,
+      "doc": "Appends a single iteration speed timing sample into lion_iteration_timings (<2ms ACID SQLite write).",
+      "params": [
+        ["storePath", "string"],
+        ["input", "CoordIterationTimingInput"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": ["appendCoordIterationTimingsBatch", "storePath", ["array/make", "input"]]
+    },
+    {
+      "name": "readCoordIterationTimings",
+      "export": true,
+      "doc": "Reads recent iteration speed timing samples from lion_iteration_timings ordered newest-first for Mission Control velocity tracking.",
+      "params": [
+        ["storePath", "string"],
+        ["limit", "number", 500]
+      ],
+      "returns": "readonly CoordIterationTimingRecord[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["and", ["!=", "storePath", ["quote", ":memory:"]], ["not", ["existsSync", "storePath"]]], ["return", ["array/make"]]],
+        ["define", "safeLimit", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "min", 2000, [".call", ["global", "Math"], "floor", "limit"]]]],
+        ["define", "db", ["openCoordSqlite", "storePath"]],
+        [
+          "try-finally",
+          [
+            "begin",
+            ["define", "rows", ["as", [".call", [".call", "db", "prepare", ["quote", "SELECT timing_id, loop_kind, phase, duration_ms, ok, branch, source, detail, recorded_at_ms FROM lion_iteration_timings ORDER BY recorded_at_ms DESC LIMIT ?"]], "all", "safeLimit"], "readonly Record<string, unknown>[]"]],
+            [
+              "return",
+              [
+                ".call",
+                "rows",
+                "map",
+                [
+                  "lambda",
+                  ["r"],
+                  {
+                    "branch": ["ts/call", ["global", "String"], ["??", [".", "r", "branch"], ["quote", ""]]],
+                    "detail": ["ts/call", ["global", "String"], ["??", [".", "r", "detail"], ["quote", ""]]],
+                    "durationMs": ["ts/call", ["global", "Number"], ["??", [".", "r", "duration_ms"], 0]],
+                    "loopKind": ["ts/call", ["global", "String"], ["??", [".", "r", "loop_kind"], ["quote", ""]]],
+                    "ok": ["=", ["ts/call", ["global", "Number"], ["??", [".", "r", "ok"], 1]], 1],
+                    "phase": ["ts/call", ["global", "String"], ["??", [".", "r", "phase"], ["quote", ""]]],
+                    "recordedAtMs": ["ts/call", ["global", "Number"], ["??", [".", "r", "recorded_at_ms"], 0]],
+                    "source": ["ts/call", ["global", "String"], ["??", [".", "r", "source"], ["quote", ""]]],
+                    "timingId": ["ts/call", ["global", "String"], ["??", [".", "r", "timing_id"], ["quote", ""]]]
                   }
                 ]
               ]
