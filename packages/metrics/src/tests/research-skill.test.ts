@@ -1,10 +1,12 @@
 /**
  * The lion-research skill ships Lion programs: `assets/core.json`, whose
- * rules say who stands behind each answer of a research model, and
- * `assets/utc-minutes.json`, which turns a clock time into a number. It also
- * ships a script that packs a model into an explorer page. These properties
- * check the rules against a plain model of what they define, the clock
- * against JavaScript's, and the page against what it was given.
+ * rules say who stands behind each answer of a research model, plus native
+ * `time/*` compatibility shims (`LEGACY_UTC_SHIMS`) in `scripts/replay.mjs`
+ * retiring the legacy 8.5 KB `utc-minutes.json` / `utc-text.json` macros. It
+ * also ships a script that packs a model into an explorer page. These
+ * properties check the rules against a plain model of what they define, the
+ * `time/*` clock shims against JavaScript's, and the page against what it was
+ * given.
  */
 import { spawnSync } from "node:child_process";
 import {
@@ -48,8 +50,6 @@ const OPTIONS = {
 const asset = (name: string): unknown =>
   JSON.parse(readFileSync(join(SKILL, "assets", name), "utf8"));
 const core = asset("core.json");
-const utcMinutes = asset("utc-minutes.json");
-const utcText = asset("utc-text.json");
 const lion = Effect.runPromise(load(join(REPOSITORY, CORE)));
 const baseCore = lion.then((evaluator) =>
   Effect.runPromise(preloadDatabase(evaluator, core))
@@ -974,8 +974,20 @@ describe("the research skill's leads", () => {
 });
 
 describe("the research skill's clock", () => {
+  it("retires the legacy 8.5 KB assets/utc-minutes.json and utc-text.json macros onto time/* shims", async () => {
+    expect(existsSync(join(SKILL, "assets", "utc-minutes.json"))).toBe(false);
+    expect(existsSync(join(SKILL, "assets", "utc-text.json"))).toBe(false);
+    const { LEGACY_UTC_SHIMS } = await replayer;
+    expect(JSON.stringify(LEGACY_UTC_SHIMS["utc-minutes"])).toContain(
+      "time/fromParts"
+    );
+    expect(JSON.stringify(LEGACY_UTC_SHIMS["utc-text"])).toContain(
+      "time/format"
+    );
+  });
+
   it.effect.prop(
-    "counts the minutes from 1970 to a time, as JavaScript does",
+    "counts the minutes from 1970 to a time via native time/fromParts shim, as JavaScript does",
     {
       day: between(1, 28),
       hour: between(0, 23),
@@ -986,8 +998,9 @@ describe("the research skill's clock", () => {
     },
     ({ day, hour, minute, month, offset, year }) =>
       Effect.gen(function* () {
+        const { LEGACY_UTC_SHIMS } = yield* Effect.promise(() => replayer);
         const outcome = yield* answerOf([
-          utcMinutes,
+          LEGACY_UTC_SHIMS["utc-minutes"],
           year,
           month,
           day,
@@ -1008,13 +1021,16 @@ const two = (part: number) => String(part).padStart(2, "0");
 
 describe("the research skill's clock, as text", () => {
   it.effect.prop(
-    "writes a count of minutes as the time JavaScript says it is",
+    "writes a count of minutes via native time/format shim as the time JavaScript says it is",
     { minutes: between(-200_000_000, 250_000_000) },
     ({ minutes }) =>
       Effect.gen(function* () {
+        const { LEGACY_UTC_SHIMS } = yield* Effect.promise(() => replayer);
         const at = new Date(minutes * 60_000);
         const date = `${at.getUTCFullYear()}-${two(at.getUTCMonth() + 1)}-${two(at.getUTCDate())}`;
-        expect(yield* answerOf([utcText, minutes])).toEqual({
+        expect(
+          yield* answerOf([LEGACY_UTC_SHIMS["utc-text"], minutes])
+        ).toEqual({
           ok: true,
           value: `${date} ${two(at.getUTCHours())}:${two(at.getUTCMinutes())} UTC`,
         });
@@ -2087,6 +2103,10 @@ describe("the research skill's recorder", () => {
 });
 
 const replayer = scripts<{
+  readonly LEGACY_UTC_SHIMS: {
+    readonly "utc-minutes": unknown;
+    readonly "utc-text": unknown;
+  };
   readonly expanded: (
     program: unknown,
     helpers: Record<string, unknown>
@@ -2120,15 +2140,18 @@ describe("the research skill's replay", () => {
     { minutes: between(-200_000_000, 250_000_000) },
     ({ minutes }) =>
       Effect.gen(function* () {
-        const { expanded } = yield* Effect.promise(() => replayer);
+        const { expanded, LEGACY_UTC_SHIMS } = yield* Effect.promise(
+          () => replayer
+        );
+        const utcTextShim = LEGACY_UTC_SHIMS["utc-text"];
         const frame = [
           "begin",
           ["define", "as-text", "@utc-text"],
           { kept: ["quote", "@utc-text"], text: ["as-text", minutes] },
         ];
-        const direct = yield* answerOf([utcText, minutes]);
+        const direct = yield* answerOf([utcTextShim, minutes]);
         expect(
-          yield* answerOf(expanded(frame, { "utc-text": utcText }))
+          yield* answerOf(expanded(frame, { "utc-text": utcTextShim }))
         ).toEqual({
           ok: true,
           value: {

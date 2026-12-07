@@ -34,6 +34,7 @@ import { batchKey, cleanupDetachedWorktree, emitMergeQueueProgress, formatMergeQ
 import { readIterationSpeedSummary } from "./iteration-speed-telemetry.ts";
 import { classifyQaSurfaceFromPath, mergeQaSurfaces, type OpsQaSurface, taskRequiresManualQa } from "./ops-kernel.ts";
 import { enqueueVelocityBottleneckTasksOnSession, resolvePostLandingParentTaskId, runPostLandingClosureOnSession, shouldRunPostLandingClosureForLanding } from "./post-landing-closure.ts";
+import { finalizeAndQueueSessionSlowestAspectOnSession } from "./session-bottleneck.ts";
 import { appendCoordAgentEvent } from "@lionlang/cli/runtime";
 
 export { clampWorkerConcurrency as clampMergeWindow } from "./agent-runner.ts";
@@ -250,6 +251,7 @@ const recoverStrandedTestingItems = async (repoRoot: string, targetBranch: strin
 };
 
 const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, repoRoot: string, targetBranch: string, dryRun: boolean, useDb: boolean, initialTargetSha: string): Promise<GitMergeCycleReport> => {
+  const cycleStartMs = Date.now();
   let currentTargetSha = initialTargetSha;
   const maxAttempts = Math.max(1, Math.floor((options.maxAttempts ?? 3)));
   const repoGeneratedTargets = generatedPathsOf(repoRoot);
@@ -558,7 +560,10 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
       try {
         {
           const iterSummary = readIterationSpeedSummary(effectiveStorePath, 500);
-          await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (ch: SharedQueueSessionHandle) => await enqueueVelocityBottleneckTasksOnSession(ch.session, iterSummary)));
+          await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (ch: SharedQueueSessionHandle) => {
+  await enqueueVelocityBottleneckTasksOnSession(ch.session, iterSummary);
+  return await finalizeAndQueueSessionSlowestAspectOnSession(ch.session, effectiveStorePath, { "branch": targetBranch, "completedAtMs": Date.now(), "sessionId": "merge-queue", "sessionKind": "merge_queue_session", "startedAtMs": cycleStartMs });
+}));
         }
       } catch (_velErr) {
         undefined;

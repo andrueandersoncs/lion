@@ -1,0 +1,107 @@
+{
+  "module": "policy-session-bottleneck-autonomy",
+  "target": "packages/metrics/src/policy/session-bottleneck-autonomy.ts",
+  "tier": "compiled-module",
+  "description": "Pure-leaf modular Lion policy collector enforcing AGENTS.md Goal #14 across every enumerated session completion boundary (interactive Stop hook, worker, merge-queue, research, Conductor drain), Mission Control visibility, and formal/TLA+ proofs.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join", "resolve"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "constants": [
+    {
+      "name": "REQUIRED_SESSION_BOTTLENECK_MARKERS",
+      "export": true,
+      "type": "readonly { readonly file: string; readonly label: string; readonly needle: string }[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        { "file": ["quote", "packages/cli/src/agent-coord-sqlite.ts"], "label": ["quote", "sqlite-completions-table"], "needle": ["quote", "lion_session_completions"] },
+        { "file": ["quote", "packages/cli/src/agent-coord-sqlite.ts"], "label": ["quote", "stop-and-worker-auto-record"], "needle": ["quote", "recordCoordSessionCompletionOnDb"] },
+        { "file": ["quote", "packages/cli/src/hook-runner.ts"], "label": ["quote", "interactive-stop-hook"], "needle": ["quote", "releaseCoordSessionLocks"] },
+        { "file": ["quote", "packages/metrics/src/worker-cli.ts"], "label": ["quote", "worker-session-completion"], "needle": ["quote", "releaseCoordSessionLocks"] },
+        { "file": ["quote", "packages/metrics/src/session-bottleneck.ts"], "label": ["quote", "verified-kernel-and-drainer"], "needle": ["quote", "drainPendingSessionBottlenecksOnSession"] },
+        { "file": ["quote", "packages/metrics/src/ops-zero-click-autonomy.ts"], "label": ["quote", "conductor-auto-drain"], "needle": ["quote", "drainPendingSessionBottlenecksOnSession"] },
+        { "file": ["quote", "packages/metrics/src/merge-queue-cli.ts"], "label": ["quote", "merge-queue-session-boundary"], "needle": ["quote", "finalizeAndQueueSessionSlowestAspect"] },
+        { "file": ["quote", "packages/metrics/src/research-execute.ts"], "label": ["quote", "research-session-boundary"], "needle": ["quote", "finalizeAndQueueSessionSlowestAspect"] },
+        { "file": ["quote", "packages/metrics/ops/app.lion.json"], "label": ["quote", "ops-session-bottlenecks-ui"], "needle": ["quote", "ops-session-bottlenecks-table"] },
+        { "file": ["quote", "packages/metrics/ops/proofs/session-bottleneck.formal.lion.json"], "label": ["quote", "formal-define-then-enumerate-proof"], "needle": ["quote", "session_bottleneck:define_then_enumerate_boundaries"] },
+        { "file": ["quote", "packages/metrics/ops/proofs/session-bottleneck.tla.lion.json"], "label": ["quote", "tla-refinement-proof"], "needle": ["quote", "tla:session_bottleneck_refines"] },
+        { "file": ["quote", "AGENTS.md"], "label": ["quote", "agents-goal-14"], "needle": ["quote", "slowest aspect"] }
+      ]
+    },
+    {
+      "name": "SESSION_BOTTLENECK_AUTONOMY_EXTENSION",
+      "export": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": ["lambda", ["repoRoot"], ["collectSessionBottleneckAutonomyAtoms", "repoRoot"]],
+        "formatHint": [
+          "lambda",
+          [["violation", "PolicyViolationHintInput"]],
+          [
+            "cond",
+            [
+              ["=", [".", "violation", "kind"], ["quote", "session-bottleneck-autonomy"]],
+              ["template", ["quote", "Restore post-session slowest-aspect auto-queueing (AGENTS.md Goal #14) in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")."]]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ],
+        "name": ["quote", "session-bottleneck-autonomy"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "collectSessionBottleneckAutonomyAtoms",
+      "export": true,
+      "doc": "Verifies every enumerated session completion boundary, Mission Control visibility, formal/TLA+ proofs, and AGENTS.md Goal #14 remain wired.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        ["define", "root", ["resolve", "repoRoot"]],
+        [
+          "for-of",
+          "chk",
+          "REQUIRED_SESSION_BOTTLENECK_MARKERS",
+          [
+            "begin",
+            ["define", "full", ["join", "root", [".", "chk", "file"]]],
+            [
+              "if",
+              ["not", ["existsSync", "full"]],
+              [
+                "begin",
+                [".call", "atoms", "push", ["array/make", ["quote", "session_bottleneck_autonomy_problem"], ["array/make", ["quote", "quote"], [".", "chk", "file"]], ["array/make", ["quote", "quote"], [".", "chk", "label"]], ["array/make", ["quote", "quote"], ["quote", "required file is missing"]]]],
+                ["continue"]
+              ]
+            ],
+            ["define", "src", ["readFileSync", "full", ["quote", "utf8"]]],
+            [
+              "if",
+              ["not", [".call", "src", "includes", [".", "chk", "needle"]]],
+              [".call", "atoms", "push", ["array/make", ["quote", "session_bottleneck_autonomy_problem"], ["array/make", ["quote", "quote"], [".", "chk", "file"]], ["array/make", ["quote", "quote"], [".", "chk", "label"]], ["array/make", ["quote", "quote"], ["template", ["quote", "missing required marker \""], [".", "chk", "needle"], ["quote", "\""]]]]]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    }
+  ],
+  "theorems": []
+}

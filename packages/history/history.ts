@@ -97,7 +97,7 @@ const cachedCheckOutcome = (fingerprint: string | undefined): Outcome | undefine
       return undefined;
     }
   }
-  const cached = readReportCache(REPOSITORY);
+  const cached = readReportCache(REPOSITORY, undefined, fingerprint);
   if (((cached === undefined) || (cached.fingerprint !== fingerprint)) || !(cached.ok)) {
     {
       return undefined;
@@ -135,7 +135,7 @@ const cachedWriteOutcome = (fingerprint: string | undefined): Outcome | undefine
       return undefined;
     }
   }
-  const cached = readReportCache(REPOSITORY);
+  const cached = readReportCache(REPOSITORY, undefined, fingerprint);
   if (((cached === undefined) || (cached.fingerprint !== fingerprint)) || !(cached.ok)) {
     {
       return undefined;

@@ -834,6 +834,14 @@
           ]
         ],
         [
+          "define",
+          "fileLiterals",
+          [
+            "new",
+            "Map<string, Set<string>>"
+          ]
+        ],
+        [
           "for-of",
           "file",
           "files",
@@ -962,6 +970,136 @@
                   "scanner"
                 ]
               ]
+            ],
+            [
+              "for-of",
+              "litMatch",
+              [
+                ".call",
+                "source",
+                "matchAll",
+                "QUOTED_PATH_RE"
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "rawLit",
+                  [
+                    "index",
+                    "litMatch",
+                    1
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "and",
+                      [
+                        "and",
+                        [
+                          "not",
+                          [
+                            "=",
+                            "rawLit",
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ],
+                        [
+                          "number/greaterThanOrEqualTo",
+                          [
+                            ".",
+                            "rawLit",
+                            "length"
+                          ],
+                          4
+                        ]
+                      ],
+                      [
+                        "number/lessThanOrEqualTo",
+                        [
+                          ".",
+                          "rawLit",
+                          "length"
+                        ],
+                        160
+                      ]
+                    ],
+                    [
+                      "or",
+                      [
+                        ".call",
+                        "rawLit",
+                        "endsWith",
+                        [
+                          "quote",
+                          ".json"
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "rawLit",
+                        "includes",
+                        [
+                          "quote",
+                          "/"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "normLit",
+                      [
+                        ".call",
+                        "rawLit",
+                        "replace",
+                        "TRAILING_SLASH_RE",
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "readers",
+                      [
+                        "??",
+                        [
+                          ".call",
+                          "fileLiterals",
+                          "get",
+                          "normLit"
+                        ],
+                        [
+                          "new",
+                          "Set<string>"
+                        ]
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "readers",
+                      "add",
+                      "file"
+                    ],
+                    [
+                      ".call",
+                      "fileLiterals",
+                      "set",
+                      "normLit",
+                      "readers"
+                    ]
+                  ]
+                ]
+              ]
             ]
           ]
         ],
@@ -969,6 +1107,7 @@
           "return",
           {
             "dirScanners": "dirScanners",
+            "fileLiterals": "fileLiterals",
             "reverseImports": "reverseImports"
           }
         ]
@@ -1247,6 +1386,134 @@
           ]
         ],
         [
+          "define",
+          "pkgRelFile",
+          [
+            "cond",
+            [
+              [
+                ".call",
+                "file",
+                "startsWith",
+                [
+                  "template",
+                  "pkgDir",
+                  [
+                    "quote",
+                    "/"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "file",
+                "slice",
+                [
+                  "number/add",
+                  [
+                    ".",
+                    "pkgDir",
+                    "length"
+                  ],
+                  1
+                ]
+              ]
+            ],
+            [
+              "else",
+              "file"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "baseName",
+          [
+            "basename",
+            "file"
+          ]
+        ],
+        [
+          "define",
+          "literalKeys",
+          [
+            "cond",
+            [
+              [
+                ".call",
+                "DATA_JSON_RE",
+                "test",
+                "file"
+              ],
+              [
+                "array/make",
+                "file",
+                "pkgRelFile",
+                "baseName"
+              ]
+            ],
+            [
+              "else",
+              [
+                "array/make",
+                "file",
+                "pkgRelFile"
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "litKey",
+          "literalKeys",
+          [
+            "block",
+            [
+              "for-of",
+              "reader",
+              [
+                "??",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "index",
+                    "fileLiterals"
+                  ],
+                  "get",
+                  "litKey"
+                ],
+                [
+                  "array/make"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "=",
+                      "reader",
+                      "file"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "consumers",
+                      "add",
+                      "reader"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
           "if",
           [
             "and",
@@ -1359,34 +1626,125 @@
               ]
             ],
             [
+              "let",
+              "pkgDir",
+              [
+                "as",
+                [
+                  "undefined"
+                ],
+                "string | undefined"
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "=",
+                  "match",
+                  [
+                    "null"
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "set!",
+                  "pkgDir",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "packages/"
+                    ],
+                    [
+                      "index",
+                      "match",
+                      1
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "pkgMatch",
+                  [
+                    ".call",
+                    "PACKAGE_FILE_RE",
+                    "exec",
+                    "file"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "not",
+                      [
+                        "=",
+                        "pkgMatch",
+                        [
+                          "null"
+                        ]
+                      ]
+                    ],
+                    [
+                      "isScopedPackageDataFile",
+                      true,
+                      [
+                        ".call",
+                        "DATA_JSON_RE",
+                        "test",
+                        "file"
+                      ],
+                      [
+                        ".call",
+                        "CONFIG_JSON_RE",
+                        "test",
+                        "file"
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "set!",
+                      "pkgDir",
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "packages/"
+                        ],
+                        [
+                          "index",
+                          "pkgMatch",
+                          1
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
               "if",
               [
                 "=",
-                "match",
+                "pkgDir",
                 [
-                  "null"
+                  "undefined"
                 ]
               ],
               [
                 "block",
                 [
                   "continue"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "pkgDir",
-              [
-                "template",
-                [
-                  "quote",
-                  "packages/"
-                ],
-                [
-                  "index",
-                  "match",
-                  1
                 ]
               ]
             ],
@@ -2139,6 +2497,7 @@
     {
       "from": "node:path",
       "names": [
+        "basename",
         "dirname",
         "join",
         "posix"
@@ -2151,6 +2510,12 @@
       ]
     },
     {
+      "from": "./affected-test-cache-kernel.ts",
+      "names": [
+        "isScopedPackageDataFile"
+      ]
+    },
+    {
       "from": "./policy.ts",
       "names": [
         "extractModuleImports"
@@ -2159,7 +2524,7 @@
   ],
   "interfaces": {
     "private:DirScannerInfo": "{\n  readonly dir: string;\n  readonly file: string;\n  readonly literals: ReadonlySet<string>;\n  readonly scansOwnDir: boolean;\n}",
-    "private:PackageConsumerIndex": "{\n  readonly dirScanners: readonly DirScannerInfo[];\n  readonly reverseImports: ReadonlyMap<string, ReadonlySet<string>>;\n}"
+    "private:PackageConsumerIndex": "{\n  readonly dirScanners: readonly DirScannerInfo[];\n  readonly fileLiterals: ReadonlyMap<string, ReadonlySet<string>>;\n  readonly reverseImports: ReadonlyMap<string, ReadonlySet<string>>;\n}"
   },
   "constants": [
     {
@@ -2169,6 +2534,36 @@
       "value": [
         "regex",
         "^packages\\/([^/]+)\\/src\\/.+\\.(?:ts|tsx|mts|js|mjs)$",
+        ""
+      ]
+    },
+    {
+      "export": false,
+      "name": "PACKAGE_FILE_RE",
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^packages\\/([^/]+)\\/(.+)$",
+        ""
+      ]
+    },
+    {
+      "export": false,
+      "name": "DATA_JSON_RE",
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "\\.json$",
+        ""
+      ]
+    },
+    {
+      "export": false,
+      "name": "CONFIG_JSON_RE",
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "(?:^|\\/)(?:package|tsconfig[^/]*|biome|vitest[^/]*)\\.json$",
         ""
       ]
     },

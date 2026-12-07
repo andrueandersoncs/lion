@@ -7369,6 +7369,37 @@
         ],
         [
           "define",
+          "sess_comps",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "ad",
+                null
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "ad",
+                [
+                  "quote",
+                  "sessionCompletions"
+                ],
+                [
+                  "array/make"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "ispd",
           [
             "cond",
@@ -8857,6 +8888,271 @@
                                 "quote",
                                 "%"
                               ]
+                            ]
+                          }
+                        ]
+                      ]
+                    ]
+                  },
+                  10
+                ]
+              ],
+              [
+                "else",
+                null
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "number/greaterThan",
+                  [
+                    "array/length",
+                    "sess_comps"
+                  ],
+                  0
+                ],
+                [
+                  "paginate_table",
+                  [
+                    "quote",
+                    "ops-session-bottlenecks-table"
+                  ],
+                  {
+                    "columns": [
+                      "array/make",
+                      {
+                        "key": [
+                          "quote",
+                          "session"
+                        ],
+                        "label": [
+                          "quote",
+                          "Completed Session"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "kind"
+                        ],
+                        "label": [
+                          "quote",
+                          "Boundary"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "aspect"
+                        ],
+                        "label": [
+                          "quote",
+                          "Slowest Aspect"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "dur"
+                        ],
+                        "label": [
+                          "quote",
+                          "Duration"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "queued"
+                        ],
+                        "label": [
+                          "quote",
+                          "Auto-Queued Optimization"
+                        ]
+                      }
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-session-bottlenecks-table"
+                    ],
+                    "rowKey": [
+                      "quote",
+                      "id"
+                    ],
+                    "rows": [
+                      "array/map",
+                      "sess_comps",
+                      [
+                        "lambda",
+                        [
+                          "sc"
+                        ],
+                        [
+                          "begin",
+                          [
+                            "define",
+                            "cid",
+                            [
+                              "object/get",
+                              "sc",
+                              [
+                                "quote",
+                                "completionId"
+                              ],
+                              [
+                                "quote",
+                                "sc"
+                              ]
+                            ]
+                          ],
+                          [
+                            "define",
+                            "eq",
+                            [
+                              "object/get",
+                              "sc",
+                              [
+                                "quote",
+                                "enqueuedTaskId"
+                              ],
+                              [
+                                "quote",
+                                ""
+                              ]
+                            ]
+                          ],
+                          {
+                            "aspect": [
+                              "string/concat",
+                              [
+                                "object/get",
+                                "sc",
+                                [
+                                  "quote",
+                                  "slowestLoop"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ],
+                              [
+                                "quote",
+                                ":"
+                              ],
+                              [
+                                "object/get",
+                                "sc",
+                                [
+                                  "quote",
+                                  "slowestPhase"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ],
+                            "dur": [
+                              "fmt_dur",
+                              [
+                                "object/get",
+                                "sc",
+                                [
+                                  "quote",
+                                  "slowestDurationMs"
+                                ],
+                                0
+                              ]
+                            ],
+                            "id": "cid",
+                            "kind": [
+                              "object/get",
+                              "sc",
+                              [
+                                "quote",
+                                "sessionKind"
+                              ],
+                              [
+                                "quote",
+                                "session"
+                              ]
+                            ],
+                            "queued": [
+                              "ui/badge",
+                              {
+                                "id": [
+                                  "string/concat",
+                                  [
+                                    "quote",
+                                    "ops-sc-badge-"
+                                  ],
+                                  "cid"
+                                ],
+                                "tone": [
+                                  "cond",
+                                  [
+                                    [
+                                      "=",
+                                      "eq",
+                                      [
+                                        "quote",
+                                        ""
+                                      ]
+                                    ],
+                                    [
+                                      "quote",
+                                      "warn"
+                                    ]
+                                  ],
+                                  [
+                                    "else",
+                                    [
+                                      "quote",
+                                      "ok"
+                                    ]
+                                  ]
+                                ]
+                              },
+                              [
+                                "cond",
+                                [
+                                  [
+                                    "=",
+                                    "eq",
+                                    [
+                                      "quote",
+                                      ""
+                                    ]
+                                  ],
+                                  [
+                                    "quote",
+                                    "Pending Conductor drain"
+                                  ]
+                                ],
+                                [
+                                  "else",
+                                  "eq"
+                                ]
+                              ]
+                            ],
+                            "session": [
+                              "short_text",
+                              [
+                                "object/get",
+                                "sc",
+                                [
+                                  "quote",
+                                  "sessionId"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ],
+                              40
                             ]
                           }
                         ]
