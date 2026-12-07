@@ -139,6 +139,7 @@
     "./logic/terms": "./dist/logic/terms.mjs",
     "./logic/trace": "./dist/logic/trace.mjs",
     "./logic/trace-kernel": "./dist/logic/trace-kernel.mjs",
+    "./logic/transition-spec": "./dist/logic/transition-spec.mjs",
     "./logic/transport": "./dist/logic/transport.mjs",
     "./logic/transport-kernel": "./dist/logic/transport-kernel.mjs",
     "./logic/verify": "./dist/logic/verify.mjs",

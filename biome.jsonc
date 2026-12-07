@@ -254,6 +254,7 @@
       "!packages/core/src/logic/terms.ts",
       "!packages/core/src/logic/trace-kernel.ts",
       "!packages/core/src/logic/trace.ts",
+      "!packages/core/src/logic/transition-spec.ts",
       "!packages/core/src/logic/transport-kernel.ts",
       "!packages/core/src/logic/transport.ts",
       "!packages/core/src/logic/verify-kernel.ts",

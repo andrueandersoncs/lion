@@ -1,0 +1,89 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep separate transition-system parsers, duplicate ACI law builders, dual certificate registries, and DNF Ackermannization across logic modules",
+      "rejected": "Causes live drift bugs (unknown law silently falling through to associative, liveness/LTL edge-tuple inversion via actionMiddle, duplicated SymbolicState/unwrapTransportSource/THEORY_CERT_CHECKERS) and exponential DNF blowup on EUF congruence chains."
+    },
+    {
+      "option": "Replace Pugh Omega arithmetic solver in solver.ts with an external solver or drop bare Farkas certificate compatibility",
+      "rejected": "Violates Pugh Omega completeness and breaks verification of existing serialized bare Farkas certificates."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Extract shared logic/transition-spec.ts (SymbolicState, parseTransitionSystemSpec, canonical [from, actionIdx, to] edge tuple), unify ACI law proving on forAllGoal, standardize kinded certificate dispatch, and stage ObligationIR/EGraph solver unification.",
+      "says": {
+        "area": "logic",
+        "because": "Consolidating transition-system parsing, canonical [from, actionIdx, to] edges, forAllGoal ACI law proving, kinded certificate dispatch, optimize-in-bounds folding, and EGraph-backed ObligationIR eliminates live proof-layer drift bugs and DNF Ackermann blowup while preserving Pugh Omega completeness and bare Farkas compatibility",
+        "chose": "unified-proof-transition-and-certificate-spine",
+        "decision": "unified-proof-transition-and-certificate-spine-design",
+        "over": [
+          "separate-transition-parsers-and-dnf-ackermann"
+        ]
+      }
+    },
+    {
+      "quote": "Extract shared logic/transition-spec.ts (SymbolicState, parseTransitionSystemSpec, canonical [from, actionIdx, to] edge tuple), unify ACI law proving on forAllGoal, standardize kinded certificate dispatch, and stage ObligationIR/EGraph solver unification.",
+      "says": {
+        "area": "logic",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "transition-spec-and-canonical-edges",
+            "is": "supported"
+          },
+          {
+            "behavior": "unified-aci-forAllGoal-no-fallback",
+            "is": "supported"
+          },
+          {
+            "behavior": "unified-kinded-certificate-spine",
+            "is": "supported"
+          },
+          {
+            "behavior": "obligation-ir-egraph-unification",
+            "is": "supported"
+          }
+        ],
+        "rule": "unified-proof-transition-and-certificate-spine-invariant",
+        "statement": "packages/core/src/logic shares transition-spec.ts (SymbolicState, parseTransitionSystemSpec, canonical [from, actionIdx, to] edges without actionMiddle), single-source forAllGoal ACI law proving in verify.ts rejecting unknown laws, single-source kinded certificate dispatch with bare Farkas compat and optimize folded into bounds, and EGraph-backed ObligationIR replacing DNF Ackermannization"
+      }
+    },
+    {
+      "quote": "Extract shared logic/transition-spec.ts (SymbolicState, parseTransitionSystemSpec, canonical [from, actionIdx, to] edge tuple)",
+      "says": {
+        "area": "logic",
+        "behavior": "transition-spec-and-canonical-edges",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "unify ACI law proving on forAllGoal",
+      "says": {
+        "area": "logic",
+        "behavior": "unified-aci-forAllGoal-no-fallback",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "standardize kinded certificate dispatch",
+      "says": {
+        "area": "logic",
+        "behavior": "unified-kinded-certificate-spine",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "stage ObligationIR/EGraph solver unification",
+      "says": {
+        "area": "logic",
+        "behavior": "obligation-ir-egraph-unification",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Eliminates Bug #12 (unknown law silent associative fallback), unifies temporal/LTL edges onto canonical [from, actionIdx, to], removes PdrSymbolicState, trace:parseActionsMap, unwrapTransportSource, duplicate THEORY_CERT_CHECKERS, and DNF ackermannCongruenceFormula while preserving Pugh Omega completeness and bare Farkas decoding.",
+  "context": "Pillar 5 of the code-redundancy architectural audit identified duplicated transition-system parsing (bmc/pdr/trace/symbolic-temporal), inverted edge tuples requiring actionMiddle in ltl/temporal, duplicated ACI law provers (verify.ts vs proof.ts) with a live silent associative fallback bug on unknown law names, duplicated unwrapTransportSource/unwrapInnerProof and THEORY_CERT_CHECKERS/KINDED_PROOF_VERIFIERS, separate proof/optimize formatting and verification, and quadratic DNF Ackermannization in model.ts.",
+  "decision": "Extract shared logic/transition-spec.ts (SymbolicState, parseTransitionSystemSpec, canonical [from, actionIdx, to] edge tuple), unify ACI law proving on forAllGoal, standardize kinded certificate dispatch, and stage ObligationIR/EGraph solver unification. Specifically, implement specs/transition-spec.lion.json and specs/obligation-ir.lion.json, consolidate proof-kernel unwrapInnerProof, unify ACI law proving on forAllGoal in verify.ts, merge THEORY_CERT_VERIFIERS into KINDED_PROOF_VERIFIERS while preserving bare Farkas compatibility, fold proof/optimize into proof/bounds, and retire DNF ackermannCongruenceFormula in favor of EGraph congruence propagation on ObligationIR.",
+  "title": "Unified proof transition-spec, ACI law prover, kinded certificate spine, and ObligationIR/EGraph solver"
+}

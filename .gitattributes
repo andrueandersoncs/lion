@@ -275,6 +275,7 @@ packages/core/src/logic/temporal.ts merge=lion-generated
 packages/core/src/logic/terms.ts merge=lion-generated
 packages/core/src/logic/trace-kernel.ts merge=lion-generated
 packages/core/src/logic/trace.ts merge=lion-generated
+packages/core/src/logic/transition-spec.ts merge=lion-generated
 packages/core/src/logic/transport-kernel.ts merge=lion-generated
 packages/core/src/logic/transport.ts merge=lion-generated
 packages/core/src/logic/verify-kernel.ts merge=lion-generated

@@ -15,8 +15,13 @@
       "fromSpec": "specs/ltl-kernel.lion.json",
       "names": [
         "dualOp",
-        "dualTemporalOp",
-        "isValidProductEdgeIndices"
+        "dualTemporalOp"
+      ]
+    },
+    {
+      "from": "@/logic/transition-spec",
+      "names": [
+        "parseCanonicalEdge"
       ]
     },
     {
@@ -6106,215 +6111,6 @@
       ]
     },
     {
-      "name": "parseCertEdge",
-      "runtimeOnly": true,
-      "params": [
-        [
-          "raw",
-          "unknown"
-        ],
-        [
-          "maxState",
-          "number"
-        ],
-        [
-          "actions",
-          "readonly string[]"
-        ],
-        [
-          "actionMiddle",
-          "boolean"
-        ]
-      ],
-      "returns": "LtlEdge | undefined",
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "or",
-            [
-              "not",
-              [
-                ".call",
-                [
-                  "global",
-                  "Array"
-                ],
-                "isArray",
-                "raw"
-              ]
-            ],
-            [
-              "not",
-              [
-                "=",
-                [
-                  ".",
-                  "raw",
-                  "length"
-                ],
-                3
-              ]
-            ]
-          ],
-          [
-            "begin",
-            [
-              "return",
-              [
-                "undefined"
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "from",
-          [
-            "index",
-            "raw",
-            0
-          ]
-        ],
-        [
-          "define",
-          "actIdx",
-          [
-            "cond",
-            [
-              "actionMiddle",
-              [
-                "index",
-                "raw",
-                1
-              ]
-            ],
-            [
-              "else",
-              [
-                "index",
-                "raw",
-                2
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "to",
-          [
-            "cond",
-            [
-              "actionMiddle",
-              [
-                "index",
-                "raw",
-                2
-              ]
-            ],
-            [
-              "else",
-              [
-                "index",
-                "raw",
-                1
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "not",
-            [
-              "and",
-              [
-                "and",
-                [
-                  "and",
-                  [
-                    "=",
-                    [
-                      "typeof",
-                      "from"
-                    ],
-                    "number"
-                  ],
-                  [
-                    "=",
-                    [
-                      "typeof",
-                      "actIdx"
-                    ],
-                    "number"
-                  ]
-                ],
-                [
-                  "=",
-                  [
-                    "typeof",
-                    "to"
-                  ],
-                  "number"
-                ]
-              ],
-              [
-                "isValidProductEdgeIndices",
-                "from",
-                "actIdx",
-                "to",
-                "maxState",
-                [
-                  ".",
-                  "actions",
-                  "length"
-                ]
-              ]
-            ]
-          ],
-          [
-            "begin",
-            [
-              "return",
-              [
-                "undefined"
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "object/spread",
-            [
-              "kv",
-              "action",
-              [
-                "as",
-                [
-                  "index",
-                  "actions",
-                  "actIdx"
-                ],
-                "string"
-              ]
-            ],
-            [
-              "kv",
-              "from",
-              "from"
-            ],
-            [
-              "kv",
-              "to",
-              "to"
-            ]
-          ]
-        ]
-      ]
-    },
-    {
       "name": "isLtlCertHeader",
       "export": false,
       "runtimeOnly": true,
@@ -6765,11 +6561,10 @@
             "define",
             "parsed",
             [
-              "parseCertEdge",
+              "parseCanonicalEdge",
               "raw",
               "n",
-              "actions",
-              true
+              "actions"
             ]
           ],
           [

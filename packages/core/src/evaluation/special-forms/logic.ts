@@ -16,7 +16,7 @@ import { queryDatabaseWithStats } from "@/logic/datomic";
 import { addInvariant, addRule, assertFacts, checkAssertion, declareRelation, declareSchemas, type LogicDatabase, queryIn, relationValue, retract, retractWhere, type SchemaDeclaration } from "@/logic/database";
 import { makeSchema, schemaShapeKnownMsg, schemaShapeNoQuestionMsg } from "@/logic/fit";
 import { plainValue } from "@/logic/model";
-import { certifyMergeAci } from "@/logic/proof";
+import { certifyMergeAci } from "@/logic/verify";
 import { applyQueryOptions, invalidDeclNameMsg, isMergeLambdaForm, parseInvariantOptions, parseQueryOptions, parseRelationOptions, parseRetractOptions, schemaNotDeclaredForRelationMsg, validateRelationParts } from "@/logic/query-options";
 import { Atom, callsOf, type CustomMerge, DeferredCall, type Goal, invoke, isForm, isGoal, isLogicVariableName, isPlainObject, isQuestion, isWaitingForm, lambdaInfo, type LionFunction, LogicForm, LogicValue, LogicVariable, type RelationInfo, render, replaceVariables, sameValue, schemaOf, show, termVariables } from "@/logic/terms";
 import { tellWatchers } from "@/logic/watch";

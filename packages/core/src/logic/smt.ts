@@ -3,7 +3,6 @@
  * DPLL(T) SMT solver combining CDCL SAT with LIA/LRA, EUF, ADTs, arrays, and E-matching theories.
  *
  * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] isFalseConstantConstraint accepts all non-positive strict inequalities and rejects positive constants (proved: true, proof/valid?: true)
  */
 
 import { Effect } from "effect";
@@ -1333,7 +1332,7 @@ const checkTheoryLemmaCertificate = (cert: unknown): boolean => {
   if (!(isPlainObject(cert))) {
     return false;
   }
-  const checker = (typeof cert.kind) === "string" ? THEORY_CERT_CHECKERS[cert.kind] : undefined;
+  const checker = ((typeof cert.kind) === "string") && Object.hasOwn(THEORY_CERT_VERIFIERS, cert.kind) ? THEORY_CERT_VERIFIERS[cert.kind] : undefined;
   if (checker !== undefined) {
     return checker(cert);
   }
@@ -1498,8 +1497,9 @@ export const checkArrayExtCertificate = checkArrayExtKernel;
 /** Independent kernel checker for bounded `forall-inst` E-matching certificates. */
 export const checkForallInstCertificate = checkForallInstKernel;
 
-const THEORY_CERT_CHECKERS: Readonly<
-  Record<string, (cert: unknown) => boolean>
-> = { "adt-axiom": checkAdtAxiomCertificate, "array-axiom": checkArrayAxiomCertificate, "array-ext": checkArrayExtCertificate, "congruence": checkCongruenceCertificate, "forall-inst": checkForallInstCertificate, "sos": checkSosCertificate };
+/** Single-source kinded verifier registry for all zero-recursion theory, SAT, and linear proof certificates; shared by DPLL(T) lemma verification and top-level `proof/valid?`. */
+export const THEORY_CERT_VERIFIERS: Readonly<
+  Record<string, (cert: Record<string, unknown>) => boolean>
+> = { "adt-axiom": checkAdtAxiomCertificate, "array-axiom": checkArrayAxiomCertificate, "array-ext": checkArrayExtCertificate, "congruence": checkCongruenceCertificate, "dpll-t": checkDpllTCertificate, "forall-inst": checkForallInstCertificate, "linear": checksProof, "rup": checkRupCertificate, "sos": checkSosCertificate, "split": checksProof };
 
 export { BOOL_OPS };
