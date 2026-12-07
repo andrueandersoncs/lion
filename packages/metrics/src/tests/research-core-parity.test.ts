@@ -7,6 +7,9 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { load } from "../lion.ts";
 import {
+  auditStandaloneSkillScript,
+  checkCanonicalTypographicSurface,
+  checkCoreNormalizerConsumer,
   collectResearchCoreParityAtoms,
   extractDeclaredRelations,
   researchCoreParityExtension,
@@ -140,9 +143,78 @@ describe("research-core-parity modular policy invariant", () => {
         });
         expect(
           report.violations.filter(
-            (v) => v.kind === "research-core-relation-drift"
+            (v) =>
+              v.kind === "research-core-relation-drift" ||
+              v.kind === "typographic-normalizer-drift" ||
+              v.kind === "skill-standalone-import"
           )
         ).toEqual([]);
       })
+  );
+
+  it.effect.prop(
+    "policy flags typographic-normalizer-drift and skill-standalone-import violations and passes when synced and standalone",
+    {
+      slug: relNameArb,
+    },
+    ({ slug }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const surface = `skills/${slug}/scripts/check-quotes.mjs`;
+        expect(
+          checkCanonicalTypographicSurface(
+            "const SINGLE_QUOTES = /[\\u2018\\u2019\\u201a\\u201b\\u2032]/g;\nconst DOUBLE_QUOTES = /[\\u201c\\u201d\\u201e\\u201f\\u2033]/g;\nconst DASHES = /[\\u2010-\\u2015\\u2212]/g;\nconst ELLIPSIS = /\\u2026/g;\nconst WHITESPACE = /\\s+/g;\nexport const normalize = (s) => s;",
+            "export const normalize"
+          )
+        ).toBe(true);
+        expect(
+          checkCanonicalTypographicSurface(
+            "export const normalize = (s) => s;",
+            "export const normalize"
+          )
+        ).toBe(false);
+        expect(
+          checkCoreNormalizerConsumer(
+            'import { normalizeText } from "@lionlang/core/modules/string";\nconst y = normalizeText(x);'
+          )
+        ).toBe(true);
+        expect(
+          auditStandaloneSkillScript('import { readFileSync } from "node:fs";')
+        ).toBe(true);
+        expect(
+          auditStandaloneSkillScript(
+            'import { normalizeText } from "@lionlang/core/modules/string";'
+          )
+        ).toBe(false);
+        expect(
+          auditStandaloneSkillScript(
+            'import { isMain } from "../../lion-reasoning/scripts/lib.mjs";'
+          )
+        ).toBe(false);
+
+        const violationReport = yield* evaluateRepoPolicy(lion, policyProgram, {
+          ...emptyFacts(),
+          extraAtoms: [
+            ["typographic_normalizer_surface", ["quote", surface], false],
+            ["skill_standalone_script", ["quote", surface], false],
+          ],
+        });
+        const normHit = violationReport.violations.find(
+          (v) =>
+            v.kind === "typographic-normalizer-drift" && v.subject === surface
+        );
+        const standaloneHit = violationReport.violations.find(
+          (v) => v.kind === "skill-standalone-import" && v.subject === surface
+        );
+        expect(normHit?.proofValid).toBe(true);
+        expect(standaloneHit?.proofValid).toBe(true);
+        if (normHit !== undefined) {
+          expect(formatPolicyHint(normHit)).toContain(surface);
+        }
+        if (standaloneHit !== undefined) {
+          expect(formatPolicyHint(standaloneHit)).toContain(surface);
+        }
+      }),
+    { arbitrary: { runs: 10 } }
   );
 });

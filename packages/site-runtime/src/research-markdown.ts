@@ -5,6 +5,8 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+import { normalizeText } from "@lionlang/core/modules/string";
+
 export interface ResearchListItem {
   readonly depth: number;
   readonly isBoldLead: boolean;
@@ -113,6 +115,10 @@ const TRAILING_PIPE_RE = /\|$/;
 const TRAILING_COLON_RE = /:$/;
 
 const BLOCKQUOTE_PREFIX_RE = /^>\s?/;
+
+/** Applies canonical NFKC + typographic quote/dash/ellipsis + whitespace normalization shared with @lionlang/core/modules/string. */
+export const normalizeResearchText = (text: string): string =>
+  normalizeText(text);
 
 export const stripEmoji = (text: string): string =>
   ((text.replace(EMOJI_RE, "")).replace(WHITESPACE_RE, " ")).trim();

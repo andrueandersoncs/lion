@@ -1,0 +1,105 @@
+[
+  {
+    "area": "record",
+    "case": "skills-eval-grade-lib-extracted",
+    "program": [
+      "begin",
+      ["define", "gradeLib", ["repo/files", "skills/lion-research/evals/grade-lib.mjs"]],
+      ["define", "w1", ["repo/read", "skills/lion-research/evals/audits-merger-bounds/grade.mjs"]],
+      ["define", "w2", ["repo/read", "skills/lion-research/evals/audits-orbital-portfolio/grade.mjs"]],
+      ["define", "w3", ["repo/read", "skills/lion-research/evals/investigates-incident-sla/grade.mjs"]],
+      ["define", "w4", ["repo/read", "skills/lion-research/evals/reconciles-coupled-ledger/grade.mjs"]],
+      ["define", "w5", ["repo/read", "skills/lion-research/evals/verifies-company-figures/grade.mjs"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "gradeLib"], 0],
+            ["string/includes", "w1", "grade-lib.mjs"],
+            ["string/includes", "w2", "grade-lib.mjs"],
+            ["string/includes", "w3", "grade-lib.mjs"],
+            ["string/includes", "w4", "grade-lib.mjs"],
+            ["string/includes", "w5", "grade-lib.mjs"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "skills-standalone-and-git-env-fixed",
+    "program": [
+      "begin",
+      ["define", "cr", ["repo/read", "skills/lion-research/scripts/check-report.mjs"]],
+      ["define", "rp", ["repo/read", "skills/lion-research/scripts/replay.mjs"]],
+      ["define", "cq", ["repo/read", "skills/lion-research/scripts/check-quotes.mjs"]],
+      ["define", "ln", ["repo/read", "skills/lion-research/scripts/lion.mjs"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "cr", "isMain(import.meta.url)"],
+            ["string/includes", "rp", "GIT_IMPLICIT_WORK_TREE"],
+            ["boolean/not", ["string/includes", "cq", "../../lion-reasoning"]],
+            ["boolean/not", ["string/includes", "ln", "../../lion-reasoning"]],
+            ["boolean/not", ["string/includes", "rp", "@lionlang/"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "safe-runner-helpers-and-policy-reuse",
+    "program": [
+      "begin",
+      ["define", "sr", ["repo/read", "research/probes/safe-runner.mjs"]],
+      ["define", "imm", ["repo/read", "packages/metrics/src/policy/immutable-research-sources.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "sr", "export const probeHeader"],
+            ["string/includes", "sr", "export const measureMs"],
+            ["string/includes", "imm", "collectCitedResearchSources"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "typographic-quote-normalizer-synced-and-gated",
+    "program": [
+      "begin",
+      ["define", "coreStr", ["repo/read", "packages/core/src/modules/string.ts"]],
+      ["define", "agentGr", ["repo/read", "packages/agent/src/grounding.ts"]],
+      ["define", "siteMd", ["repo/read", "packages/site-runtime/src/research-markdown.ts"]],
+      ["define", "inv", ["repo/read", "policy/invariants/research-core-parity.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "coreStr", "export const normalizeText"],
+            ["string/includes", "agentGr", "@lionlang/core/modules/string"],
+            ["string/includes", "siteMd", "@lionlang/core/modules/string"],
+            ["string/includes", "inv", "typographic-normalizer-drift"],
+            ["string/includes", "inv", "skill-standalone-import"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

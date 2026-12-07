@@ -178,7 +178,7 @@
           "string/includes",
           [
             "repo/read",
-            "skills/lion-research/evals/verifies-company-figures/grade.mjs"
+            "skills/lion-research/evals/grade-lib.mjs"
           ],
           "LION_CLI"
         ],

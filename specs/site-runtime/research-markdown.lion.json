@@ -3,6 +3,12 @@
   "target": "packages/site-runtime/src/research-markdown.ts",
   "tier": "compiled-module",
   "description": "Pure Markdown-to-structured-blocks parser and README runs table reader for the Lion Research Runs Viewer.",
+  "imports": [
+    {
+      "from": "@lionlang/core/modules/string",
+      "names": ["normalizeText"]
+    }
+  ],
   "types": {
     "ResearchTopic": "| \"Agent & Memory\"\n  | \"Language & Types\"\n  | \"Storage & Scaling\"\n  | \"Tooling & UI\"\n  | \"Verification & Logic\"",
     "ResearchBlock": "| { readonly kind: \"code\"; readonly lang: string; readonly text: string }\n  | { readonly items: readonly ResearchListItem[]; readonly kind: \"list\" }\n  | { readonly kind: \"paragraph\"; readonly text: string }\n  | { readonly kind: \"quote\"; readonly text: string }\n  | { readonly kind: \"subheading\"; readonly text: string }\n  | {\n      readonly columns: readonly string[];\n      readonly kind: \"table\";\n      readonly rows: readonly (readonly string[])[];\n    }"
@@ -385,6 +391,23 @@
     }
   ],
   "functions": [
+    {
+      "name": "normalizeResearchText",
+      "export": true,
+      "doc": "Applies canonical NFKC + typographic quote/dash/ellipsis + whitespace normalization shared with @lionlang/core/modules/string.",
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "normalizeText",
+        "text"
+      ]
+    },
     {
       "name": "stripEmoji",
       "export": true,

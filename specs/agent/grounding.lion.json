@@ -17,6 +17,10 @@
       "names": ["safeStdlib"]
     },
     {
+      "from": "@lionlang/core/modules/string",
+      "names": ["normalizeText"]
+    },
+    {
       "from": "effect",
       "names": ["Effect"]
     },
@@ -250,15 +254,24 @@
       ]
     },
     {
+      "name": "normalizeGroundingQuote",
+      "export": true,
+      "doc": "Applies canonical NFKC + typographic quote/dash/ellipsis + whitespace normalization shared with @lionlang/core/modules/string.",
+      "params": [["text", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": ["normalizeText", "text"]
+    },
+    {
       "name": "stripCitationMarkers",
-      "doc": "Strips inline `[^id]` footnote markers and collapses whitespace for verbatim quote comparison and entailment scoring.",
+      "doc": "Strips inline `[^id]` footnote markers and applies canonical typographic quote/dash/ellipsis and whitespace normalization for verbatim quote comparison and entailment scoring.",
       "params": [["text", "string"]],
       "returns": "string",
       "runtimeOnly": true,
       "body": [
         "begin",
         ["define", "noCite", [".call", "text", "replace", ["regex", "\\[\\^[A-Za-z0-9_.:-]+\\]", "g"], ["quote", ""]]],
-        ["return", [".call", [".call", "noCite", "replace", ["regex", "\\s+", "g"], ["quote", " "]], "trim"]]
+        ["return", ["normalizeText", "noCite"]]
       ]
     },
     {

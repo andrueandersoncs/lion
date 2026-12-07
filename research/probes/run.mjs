@@ -14,7 +14,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { emitOrSnapshot } from "./safe-runner.mjs";
+import { emitOrSnapshot, probeHeader } from "./safe-runner.mjs";
 
 const [id, ...probes] = process.argv.slice(2);
 if (id === undefined || probes.length === 0) {
@@ -25,11 +25,7 @@ if (id === undefined || probes.length === 0) {
 }
 
 const cli = join("packages", "cli", "dist", "bin.mjs");
-const version = (path) => JSON.parse(readFileSync(path, "utf8")).version;
-const commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], {
-  encoding: "utf8",
-}).trim();
-const day = new Date().toISOString().slice(0, 10);
+const header = probeHeader(process.cwd());
 
 const run = (path) => {
   try {
@@ -42,9 +38,7 @@ const run = (path) => {
   }
 };
 
-const parts = [
-  `Lion programs run for research with @lionlang/cli ${version("packages/cli/package.json")} built at commit ${commit} (core ${version("packages/core/package.json")}), ${day}.`,
-];
+const parts = [`Lion programs run for research with ${header.line}.`];
 for (const probe of probes) {
   const path = join("research", "probes", `${probe}.json`);
   parts.push(

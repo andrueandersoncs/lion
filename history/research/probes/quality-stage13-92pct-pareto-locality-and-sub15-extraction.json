@@ -43,15 +43,16 @@
     "case": "stage13-script-clone-dedup-and-ratchets",
     "program": [
       "begin",
-      ["define", "checkQuotes", ["repo/read", "skills/lion-research/scripts/check-quotes.mjs"]],
-      ["define", "lionScript", ["repo/read", "skills/lion-research/scripts/lion.mjs"]],
+      ["define", "gradeLib", ["repo/files", "skills/lion-research/evals/grade-lib.mjs"]],
+      ["define", "parityInv", ["repo/read", "policy/invariants/research-core-parity.json"]],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "checkQuotes", "lion-reasoning/scripts/lib.mjs"],
-            ["string/includes", "lionScript", "lion-reasoning/scripts/lib.mjs"]
+            ["number/greaterThan", ["array/length", "gradeLib"], 0],
+            ["string/includes", "parityInv", "typographic-normalizer-drift"],
+            ["string/includes", "parityInv", "skill-standalone-import"]
           ],
           ["quote", "enforced"]
         ],

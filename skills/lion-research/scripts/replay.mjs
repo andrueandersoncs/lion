@@ -82,18 +82,27 @@ export const compareStepNames = (a, b) => {
   return ka.name < kb.name ? -1 : 1;
 };
 
-const REPO_GIT_ENV_KEYS = new Set([
+export const REPO_GIT_ENV_KEYS = new Set([
   "GIT_ALTERNATE_OBJECT_DIRECTORIES",
   "GIT_COMMON_DIR",
+  "GIT_CONFIG",
+  "GIT_CONFIG_COUNT",
+  "GIT_CONFIG_PARAMETERS",
   "GIT_DIR",
+  "GIT_GRAFT_FILE",
+  "GIT_IMPLICIT_WORK_TREE",
   "GIT_INDEX_FILE",
+  "GIT_NO_REPLACE_OBJECTS",
   "GIT_OBJECT_DIRECTORY",
+  "GIT_PREFIX",
+  "GIT_REPLACE_REF_BASE",
+  "GIT_SHALLOW_FILE",
   "GIT_WORK_TREE",
 ]);
 
-const cleanGitEnv = () =>
+export const cleanGitEnv = (env = process.env) =>
   Object.fromEntries(
-    Object.entries(process.env).filter(([k]) => !REPO_GIT_ENV_KEYS.has(k))
+    Object.entries(env).filter(([k]) => !REPO_GIT_ENV_KEYS.has(k))
   );
 
 /**

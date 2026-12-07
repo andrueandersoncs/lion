@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { deflateRawSync } from "node:zlib";
@@ -8,30 +7,17 @@ import { encodeWire } from "../../../packages/core/src/evaluation/wire.ts";
 import { AGGREGATORS } from "../../../packages/core/src/logic/aggregates.ts";
 import { LogicDatabase } from "../../../packages/core/src/logic/database.ts";
 import { stdlib } from "../../../packages/core/src/modules/index.ts";
-import { emitOrSnapshot } from "../safe-runner.mjs";
+import { emitOrSnapshot, measureMs, probeHeader } from "../safe-runner.mjs";
 
 const root = resolve(import.meta.dirname, "../../..");
-const commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], {
-  cwd: root,
-  encoding: "utf8",
-}).trim();
-const day = new Date().toISOString().slice(0, 10);
-
-const medianOf = (arr) => {
-  const s = [...arr].sort((a, b) => a - b);
-  return s[Math.floor(s.length / 2)];
-};
+const { commit, day } = probeHeader(root);
 
 const timeLion = (program, runs = 3) => {
-  const times = [];
-  let lastResult = null;
-  for (let i = 0; i < runs; i += 1) {
+  const { ms, result } = measureMs(() => {
     const db = new LogicDatabase();
-    const t0 = performance.now();
-    lastResult = Effect.runSync(run(program, stdlib, { database: db }));
-    times.push(performance.now() - t0);
-  }
-  return { ms: Number(medianOf(times).toFixed(2)), result: lastResult };
+    return Effect.runSync(run(program, stdlib, { database: db }));
+  }, runs);
+  return { ms, result };
 };
 
 // 1. Self-join inequality (`v1 < v2`) vs single-pass `min != max` on 20 groups x 100 values
@@ -93,14 +79,11 @@ Effect.runSync(
   )
 );
 const benchOnDb = (queryExpr, runs = 5) => {
-  const times = [];
-  let res = null;
-  for (let i = 0; i < runs; i += 1) {
-    const t0 = performance.now();
-    res = Effect.runSync(run(queryExpr, stdlib, { database: rangeDb }));
-    times.push(performance.now() - t0);
-  }
-  return { ms: Number(medianOf(times).toFixed(2)), count: res.length };
+  const { ms, result } = measureMs(
+    () => Effect.runSync(run(queryExpr, stdlib, { database: rangeDb })),
+    runs
+  );
+  return { count: result.length, ms };
 };
 // Warm up range index once
 Effect.runSync(

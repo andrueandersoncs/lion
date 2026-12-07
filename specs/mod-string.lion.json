@@ -71,7 +71,7 @@
       "runtimeOnly": true,
       "value": [
         "regex",
-        "[‘’‚‛′]",
+        "[\\u2018\\u2019\\u201a\\u201b\\u2032]",
         "g"
       ]
     },
@@ -82,7 +82,7 @@
       "runtimeOnly": true,
       "value": [
         "regex",
-        "[“”„‟″]",
+        "[\\u201c\\u201d\\u201e\\u201f\\u2033]",
         "g"
       ]
     },
@@ -104,7 +104,7 @@
       "runtimeOnly": true,
       "value": [
         "regex",
-        "…",
+        "\\u2026",
         "g"
       ]
     },
@@ -2063,7 +2063,7 @@
     {
       "name": "normalizeText",
       "doc": "Canonical text normalization for quote verification and entity matching: NFKC, typographic quotes/dashes/ellipsis to ASCII, collapsed single spaces, and trimmed ends.",
-      "export": false,
+      "export": true,
       "runtimeOnly": true,
       "params": [
         [
@@ -2071,7 +2071,7 @@
           "string"
         ]
       ],
-      "returns": "",
+      "returns": "string",
       "body": [
         ".call",
         [

@@ -14392,7 +14392,7 @@
           ],
           [
             "quote",
-            "evals/verifies-company-figures/grade.mjs"
+            "evals/grade-lib.mjs"
           ]
         ],
         [
@@ -14411,7 +14411,7 @@
           ],
           [
             "quote",
-            "evals/verifies-company-figures/grade.mjs"
+            "evals/grade-lib.mjs"
           ]
         ],
         [

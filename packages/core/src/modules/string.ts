@@ -116,18 +116,18 @@ const matchRecord = (found: RegExpMatchArray) =>
   ({ "match": found[0] ?? "", "index": found.index ?? 0, "groups": (found.slice(1)).map(((group) => group ?? null)), "named": Object.fromEntries((Object.entries((found.groups ?? {  }))).map((([key, value]) => [key, (value ?? null)]))) });
 
 /** Canonical text normalization for quote verification and entity matching: NFKC, typographic quotes/dashes/ellipsis to ASCII, collapsed single spaces, and trimmed ends. */
-const normalizeText = (text: string) =>
+export const normalizeText = (text: string): string =>
   ((((((text.normalize("NFKC")).replace(SINGLE_QUOTES, "'")).replace(DOUBLE_QUOTES, "\"")).replace(DASHES, "-")).replace(ELLIPSIS, "...")).replace(WHITESPACE, " ")).trim();
 
 const SAFE_FLAGS = /^[ims]*$/;
 
-const SINGLE_QUOTES = /[‘’‚‛′]/g;
+const SINGLE_QUOTES = /[\u2018\u2019\u201a\u201b\u2032]/g;
 
-const DOUBLE_QUOTES = /[“”„‟″]/g;
+const DOUBLE_QUOTES = /[\u201c\u201d\u201e\u201f\u2033]/g;
 
 const DASHES = /[\u2010-\u2015\u2212]/g;
 
-const ELLIPSIS = /…/g;
+const ELLIPSIS = /\u2026/g;
 
 const WHITESPACE = /\s+/g;
 

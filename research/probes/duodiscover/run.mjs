@@ -1,9 +1,8 @@
 // Live host audit of Lion's evaluation loops, statistical tests, evolutionary
 // search, worker fleet, and merge queue against DuoDiscover's mechanisms.
-import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { emitOrSnapshot } from "../safe-runner.mjs";
+import { emitOrSnapshot, probeHeader } from "../safe-runner.mjs";
 
 const REPO = resolve(import.meta.dirname, "../../..");
 
@@ -12,11 +11,7 @@ const readText = (relPath) => {
   return existsSync(full) ? readFileSync(full, "utf8") : "";
 };
 
-const head = execFileSync("git", ["rev-parse", "--short", "HEAD"], {
-  cwd: REPO,
-  encoding: "utf8",
-}).trim();
-const coreVersion = JSON.parse(readText("packages/core/package.json")).version;
+const { commit: head, coreVersion } = probeHeader(REPO);
 
 // 1. Measure real recorded true-evaluation durations in improvement/seen/*.txt
 const seenDir = join(REPO, "improvement/seen");

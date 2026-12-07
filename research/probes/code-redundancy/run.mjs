@@ -1,7 +1,6 @@
 // Empirical full-monorepo audit of Type-3/Type-4 architectural redundancy,
 // "multiple ways to do the same thing", orphaned verified kernels, and live
 // drift bugs caused by redundancy across all 11 Lion packages + skills/.
-import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 import { Effect } from "effect";
@@ -22,7 +21,7 @@ import {
   fromRational,
   ratio,
 } from "../../../packages/core/src/numbers/exact.ts";
-import { emitOrSnapshot } from "../safe-runner.mjs";
+import { emitOrSnapshot, probeHeader } from "../safe-runner.mjs";
 
 const REPO = resolve(import.meta.dirname, "../../..");
 
@@ -62,13 +61,7 @@ const isNonTestTs = (p, name) =>
   !p.includes("/tests/") &&
   !p.includes("/__tests__/");
 
-const head = execFileSync("git", ["rev-parse", "--short", "HEAD"], {
-  cwd: REPO,
-  encoding: "utf8",
-}).trim();
-const coreVersion = JSON.parse(
-  readFileSync(join(REPO, "packages/core/package.json"), "utf8")
-).version;
+const { commit: head, coreVersion } = probeHeader(REPO);
 const pkgs = readdirSync(join(REPO, "packages"))
   .filter((d) => statSync(join(REPO, "packages", d)).isDirectory())
   .sort();

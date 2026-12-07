@@ -9,18 +9,22 @@
 // Runs under node or bun.
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import {
-  normalize as normalizeText,
-  unquoted,
-} from "../../lion-reasoning/scripts/lib.mjs";
 import { isMain } from "./lion.mjs";
 
-const SINGLE_QUOTES = /[‘’‚‛′]/g;
-const DOUBLE_QUOTES = /[“”„‟″]/g;
-const DASHES = /[‐-―−]/g;
-const ELLIPSIS = /…/g;
+// Canonical typographic quote/dash/ellipsis normalizer — parity-enforced
+// with `@lionlang/core/modules/string` and `skills/lion-reasoning/scripts/lib.mjs`
+// via `policy/invariants/research-core-parity.json` (zero workspace imports).
+const SINGLE_QUOTES = /[\u2018\u2019\u201a\u201b\u2032]/g;
+const DOUBLE_QUOTES = /[\u201c\u201d\u201e\u201f\u2033]/g;
+const DASHES = /[\u2010-\u2015\u2212]/g;
+const ELLIPSIS = /\u2026/g;
 const WHITESPACE = /\s+/g;
 const SHOWN = 90;
+
+const unquoted = (value) =>
+  Array.isArray(value) && value[0] === "quote" && value.length === 2
+    ? value[1]
+    : value;
 
 /** A character with the marks that combine with it, such as an accent. */
 const CLUSTER = /\P{M}\p{M}*|\p{M}+/gsu;
@@ -64,7 +68,15 @@ const indexed = (text) => {
   };
 };
 
-export const normalize = normalizeText;
+export const normalize = (text) =>
+  text
+    .normalize("NFKC")
+    .replace(SINGLE_QUOTES, "'")
+    .replace(DOUBLE_QUOTES, '"')
+    .replace(DASHES, "-")
+    .replace(ELLIPSIS, "...")
+    .replace(WHITESPACE, " ")
+    .trim();
 
 // Claims in model.json frequently interleave sources, so normalized and
 // indexed source texts are cached in bounded Maps: each long source is

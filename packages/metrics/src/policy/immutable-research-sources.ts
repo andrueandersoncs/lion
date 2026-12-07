@@ -8,14 +8,13 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import { collectCitedResearchSources } from "../../../../research/probes/safe-runner.mjs";
 
 export interface ResearchProbeWriteAudit {
   readonly file: string;
   readonly guarded: boolean;
   readonly writesSources: boolean;
 }
-
-const CITED_SOURCE_RE: RegExp = /research\/sources\/[A-Za-z0-9._-]+\.txt/g;
 
 const DIRECT_SOURCES_WRITE_RE: RegExp = /\bwriteFile(?:Sync)?\s*\(\s*(?:join\([^)]*sources|["'`][^"'`]*research\/sources)/;
 
@@ -65,23 +64,7 @@ export const collectImmutableResearchSourcesAtoms = (repoRoot: string): readonly
       }
     }
   }
-  const cited = new Set<string>();
-  const stepsDir = join(repoRoot, "research/steps");
-  if (existsSync(stepsDir)) {
-    for (const ent of readdirSync(stepsDir, { "withFileTypes": true })) {
-      if (ent.isFile() && ent.name.endsWith(".json")) {
-        {
-          const txt = readFileSync(join(stepsDir, ent.name), "utf8");
-          const matches = txt.match(CITED_SOURCE_RE);
-          if (!(((matches) === null))) {
-            for (const m of matches) {
-              (cited).add(m);
-            }
-          }
-        }
-      }
-    }
-  }
+  const cited = collectCitedResearchSources(repoRoot, { "includeModel": false });
   for (const srcRel of (Array.from(cited)).sort()) {
     (atoms).push(["cited_research_source_exists", ["quote", srcRel], existsSync(join(repoRoot, srcRel))]);
   }
