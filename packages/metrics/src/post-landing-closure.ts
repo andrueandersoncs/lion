@@ -7,6 +7,8 @@
  * - [prove] shouldAutoEnqueueVelocityBottleneck is strictly idempotent when alreadyExists=true (proved: true, proof/valid?: true)
  * - [prove] shouldAutoEnqueueVelocityBottleneck suppresses fast, unmeasured, or minor phases (proved: true, proof/valid?: true)
  * - [prove] shouldAutoEnqueueVelocityBottleneck fires for every novel below-SLA bottleneck (proved: true, proof/valid?: true)
+ * - [prove] shouldAutoRequeueVelocityBottleneck never duplicates active tasks or stale pre-fix samples (proved: true, proof/valid?: true)
+ * - [prove] shouldAutoRequeueVelocityBottleneck automatically re-triggers after completion on fresh slow samples (proved: true, proof/valid?: true)
  */
 
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
@@ -50,6 +52,10 @@ export const shouldRunPostLandingClosureForLanding = (dryRun: boolean, mergedCou
 /** Returns true iff a slow iteration bottleneck should auto-enqueue a deduplicated metric_hill_climb task. */
 export const shouldAutoEnqueueVelocityBottleneck = (loopScorePct: number, phaseSharePct: number, phaseP50Ms: number, alreadyExists: boolean): boolean =>
   !(alreadyExists) && (loopScorePct >= 0) && (loopScorePct < 85) && (phaseSharePct >= 25) && (phaseP50Ms >= 10_000);
+
+/** Zero-click velocity re-trigger predicate: spawns when no active task exists and fresh telemetry after any prior completed fix still violates SLA (never requires a manual button click). */
+export const shouldAutoRequeueVelocityBottleneck = (loopScorePct: number, phaseSharePct: number, phaseP50Ms: number, hasActiveTask: boolean, hasFreshPostDoneSample: boolean): boolean =>
+  !(hasActiveTask) && hasFreshPostDoneSample && (loopScorePct >= 0) && (loopScorePct < 85) && (phaseSharePct >= 25) && (phaseP50Ms >= 10_000);
 
 export const isDerivedPostLandingTaskId = (taskId: string): boolean => {
   const low = (taskId.trim()).toLowerCase();
@@ -145,13 +151,63 @@ export const runPostLandingClosureOnSession = async (session: LionRuntimeSession
   return { enqueuedTaskIds, "skippedDerived": false };
 };
 
-/** Idempotently enqueues deduplicated metric_hill_climb tasks for live below-SLA iteration bottlenecks traced to iteration-speed-fast. */
+/** Zero-click idempotent velocity bottleneck enqueuer: keeps <= 1 active task per bottleneck and automatically spawns -r<N> revisions when fresh post-completion telemetry still violates SLA. */
 export const enqueueVelocityBottleneckTasksOnSession = async (session: LionRuntimeSession, summary: OpsIterationSpeedSummary): Promise<readonly string[]> => {
   const candidates = planVelocityBottleneckTasks(summary);
   const enqueuedTaskIds: string[] = [] as string[];
+  if (candidates.length === 0) {
+    return enqueuedTaskIds;
+  }
+  const allTasks = await queryRows(session, ["query", ["work/task", "?id", "?_t", "?_m", "?status", "?at"]]);
+  const scoreByLoop = new Map<string, number>();
+  for (const lp of summary.loops) {
+    scoreByLoop.set(lp.loopKind, lp.scorePct);
+  }
+  const bnById = new Map<string, { readonly latestRecordedAtMs: number; readonly loopKind: string; readonly loopSharePct: number; readonly p50Ms: number }>();
+  for (const bn of summary.bottlenecks) {
+    bnById.set(`speed-${(normalizeBranchSlug(bn.id)).slice(0, 36)}`, { "latestRecordedAtMs": bn.latestRecordedAtMs, "loopKind": bn.loopKind, "loopSharePct": bn.loopSharePct, "p50Ms": bn.p50Ms });
+  }
   for (const cand of candidates) {
-    if (await enqueueClosureCandidateIfNew(session, cand, false, "merge-queue-velocity-guard", cand.id)) {
-      enqueuedTaskIds.push(cand.id);
+    {
+      const baseId = cand.id;
+      const revPrefix = `${baseId}-r`;
+      let hasActive: boolean = false;
+      let doneCount: number = 0;
+      let latestDoneAtMs: number = 0;
+      for (const row of allTasks) {
+        {
+          const rid = String((row["id"] ?? ""));
+          if ((rid !== baseId) && !(rid.startsWith(revPrefix))) {
+            continue;
+          }
+          const st = String((row["status"] ?? ""));
+          const atMs = Number((row["at"] ?? 0));
+          if (st === "done") {
+            {
+              doneCount += 1;
+              if (atMs > latestDoneAtMs) {
+                latestDoneAtMs = atMs;
+              }
+            }
+          } else {
+            hasActive = true;
+          }
+        }
+      }
+      const bnMeta = bnById.get(baseId);
+      const loopScore = bnMeta !== undefined ? (scoreByLoop.get(bnMeta.loopKind) ?? -1) : 0;
+      const sharePct = bnMeta !== undefined ? bnMeta.loopSharePct : 50;
+      const p50Ms = bnMeta !== undefined ? bnMeta.p50Ms : 20_000;
+      const latestRecMs = bnMeta !== undefined ? bnMeta.latestRecordedAtMs : 0;
+      const hasFreshSample = (doneCount === 0) || (latestRecMs > latestDoneAtMs);
+      if (!(shouldAutoRequeueVelocityBottleneck(loopScore, sharePct, p50Ms, hasActive, hasFreshSample))) {
+        continue;
+      }
+      const nextId = doneCount === 0 ? baseId : `${baseId}-r${doneCount + 1}`;
+      const revCand = { "goalId": cand.goalId, "id": nextId, "magnitude": cand.magnitude, "originKind": cand.originKind, "rationale": cand.rationale, "title": cand.title };
+      if (await enqueueClosureCandidateIfNew(session, revCand, false, "merge-queue-velocity-guard", nextId)) {
+        enqueuedTaskIds.push(nextId);
+      }
     }
   }
   return enqueuedTaskIds;

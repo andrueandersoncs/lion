@@ -191,6 +191,14 @@
       ]
     },
     {
+      "from": "./ops-zero-click-autonomy.ts",
+      "fromSpec": "specs/metrics/ops-zero-click-autonomy.lion.json",
+      "names": [
+        "resolveEffectiveAutoDrainFailures",
+        "shouldAutoDispatchInboxResearch"
+      ]
+    },
+    {
       "from": "./queue-cli.ts",
       "names": [
         "openSharedQueueSession",
@@ -2448,7 +2456,7 @@
                   ]
                 ],
                 [
-                  "block",
+                  "begin",
                   [
                     "define",
                     "rr",
@@ -2616,7 +2624,7 @@
                   ]
                 ],
                 [
-                  "block",
+                  "begin",
                   [
                     "define",
                     "autoRes",
@@ -2659,7 +2667,7 @@
                   ]
                 ],
                 [
-                  "block",
+                  "begin",
                   [
                     "set!",
                     "latestSnap",
@@ -4600,30 +4608,88 @@
                 [
                   "not",
                   [
-                    "shouldTriggerScheduledResearch",
-                    "ivMin",
-                    "runningResearch",
+                    "or",
                     [
-                      ".",
-                      "bd",
-                      "spentTodayCents"
+                      "shouldTriggerScheduledResearch",
+                      "ivMin",
+                      "runningResearch",
+                      [
+                        ".",
+                        "bd",
+                        "spentTodayCents"
+                      ],
+                      [
+                        ".",
+                        "bd",
+                        "dailyCapCents"
+                      ],
+                      [
+                        ".",
+                        "bd",
+                        "spentWeekCents"
+                      ],
+                      [
+                        ".",
+                        "bd",
+                        "weeklyCapCents"
+                      ],
+                      "elapsedMs"
                     ],
                     [
-                      ".",
-                      "bd",
-                      "dailyCapCents"
-                    ],
-                    [
-                      ".",
-                      "bd",
-                      "spentWeekCents"
-                    ],
-                    [
-                      ".",
-                      "bd",
-                      "weeklyCapCents"
-                    ],
-                    "elapsedMs"
+                      "shouldAutoDispatchInboxResearch",
+                      [
+                        ".",
+                        [
+                          ".call",
+                          [
+                            ".",
+                            "latestSnap",
+                            "inboxItems"
+                          ],
+                          "filter",
+                          [
+                            "lambda",
+                            [
+                              "i"
+                            ],
+                            [
+                              "=",
+                              [
+                                ".",
+                                "i",
+                                "status"
+                              ],
+                              [
+                                "quote",
+                                "queued"
+                              ]
+                            ]
+                          ]
+                        ],
+                        "length"
+                      ],
+                      "runningResearch",
+                      [
+                        ".",
+                        "bd",
+                        "spentTodayCents"
+                      ],
+                      [
+                        ".",
+                        "bd",
+                        "dailyCapCents"
+                      ],
+                      [
+                        ".",
+                        "bd",
+                        "spentWeekCents"
+                      ],
+                      [
+                        ".",
+                        "bd",
+                        "weeklyCapCents"
+                      ]
+                    ]
                   ]
                 ],
                 [
@@ -4788,13 +4854,30 @@
                   [
                     "shouldTripAutoDrainCircuitBreaker",
                     [
-                      "??",
+                      "resolveEffectiveAutoDrainFailures",
+                      [
+                        "??",
+                        [
+                          ".",
+                          "autoCfg",
+                          "autoDrainFastFailures"
+                        ],
+                        0
+                      ],
+                      "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES",
                       [
                         ".",
                         "autoCfg",
-                        "autoDrainFastFailures"
+                        "lastAutoDrainAtMs"
                       ],
-                      0
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Date"
+                        ],
+                        "now"
+                      ]
                     ],
                     "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES"
                   ]

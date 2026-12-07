@@ -1,0 +1,54 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep manual Optimize, Hill-Climb, Capture QA Video, Compact DB, Run Self-Eval, Prune, Queue, Auto-Resolve, and Research trigger buttons in Mission Control",
+      "rejected": "Buttons require human clicking, which breaks true 24/7 autonomy and forces the human operator to babysit operational chores instead of steering goals and reviewing QA videos."
+    },
+    {
+      "option": "Deduplicate velocity speed-* tasks against completed (done) tasks forever",
+      "rejected": "Blocks autonomous re-optimization after a prior speed-* fix completes and forces a human to click a manual button on future latency regressions."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Eliminate all 22 operational-chore button classes from Mission Control UI and execute every remaining operational loop autonomously inside the active Conductor with zero human clicking",
+      "says": {
+        "area": "metrics",
+        "because": "True autonomy means operational remediation, velocity hill-climbing (including post-completion re-triggering), goal hill-climbing, QA video capture, circuit-breaker recovery, orphan branch queueing/pruning, closed merge-item cleanup, and reactive inbox research run continuously with zero clicking while Mission Control exposes only human intent steering, QA review, read-only inspection, and emergency stops.",
+        "chose": "zero-click-autonomous-mission-control",
+        "decision": "zero-click-autonomy-architecture",
+        "over": [
+          "manual-operational-chore-buttons",
+          "forever-done-deduplication-requiring-clicks"
+        ]
+      }
+    },
+    {
+      "quote": "Mission Control contains zero operational-chore ui/button controls; the active Conductor automatically re-triggers velocity bottlenecks after completion, hill-climbs lagging active goals, captures QA videos for awaiting_qa tasks, self-recovers tripped auto-drain circuit breakers, queues/prunes orphan branches and closed merge items, and dispatches queued inbox research immediately",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "zero-click-autonomy",
+            "is": "supported"
+          }
+        ],
+        "rule": "zero-click-autonomy-invariant",
+        "statement": "Mission Control forbids operational-chore UI buttons (enforced via AST policy/invariants/zero-click-autonomy.json and exhaustive Lion proof over every ui/button in packages/metrics/ops/app.lion.json) while ops-zero-click-autonomy executes post-completion velocity re-triggering, lagging goal auto-hill-climbing, automatic Playwright QA video capture, breaker auto-recovery, orphan branch/closed-item hygiene, and immediate reactive inbox research on every active Conductor tick."
+      }
+    },
+    {
+      "quote": "Zero-click autonomous Mission Control: eliminate all 22 operational-chore button classes and automate every remaining loop",
+      "says": {
+        "area": "metrics",
+        "behavior": "zero-click-autonomy",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Mission Control contains zero operational-chore ui/button controls; the active Conductor automatically re-triggers velocity bottlenecks after completion, hill-climbs lagging active goals, captures QA videos for awaiting_qa tasks, self-recovers tripped auto-drain circuit breakers, queues/prunes orphan branches and closed merge items, and dispatches queued inbox research immediately.",
+  "context": "Live human review flagged that Mission Control still exposed 97 UI buttons across 64 action types—including 22 operational-chore classes (Optimize, Hill-Climb, Capture QA Video, Reset & Resume, Compact DB, Run Self-Eval Now, Start Workers, Drain Queue, Prune Closed, Queue, Auto-Resolve, Prune, Requeue, Dismiss, Harvest Feeds, Run Autonomous Research, Research Now, Generate Digest, Merge Now, Discard Branch, Promote, Retry Task, Archive Run, Run Trace-Memory/Meta-Optimize Eval)—and that speed-* deduplication against done rows required clicking Optimize on recurring regressions.",
+  "decision": "Eliminate all 22 operational-chore button classes from Mission Control UI and execute every remaining operational loop autonomously inside the active Conductor with zero human clicking: create specs/metrics/ops-zero-click-autonomy.lion.json with verified Lion theorems for post-completion velocity re-triggering, lagging goal auto-hill-climbing, QA video auto-capture, breaker auto-recovery, orphan branch/closed-item hygiene, and immediate inbox research dispatch; wire reconcileOpsZeroClickAutonomyTick into ops-server.lion.json; upgrade post-landing-closure.lion.json to deduplicate velocity tasks only against active tasks with monotonic -r<N> revisions on fresh post-done slow samples; strip all 22 operational chore button classes from packages/metrics/ops/app.lion.json; prove zero-chore-button exhaustiveness over every ui/button in packages/metrics/ops/proofs/zero-click-autonomy.{formal,tla}.lion.json; lock via policy/invariants/zero-click-autonomy.json; and codify Zero-Click Autonomy in AGENTS.md.",
+  "title": "Zero-click autonomous Mission Control: eliminate all 22 operational-chore button classes and automate every remaining loop"
+}

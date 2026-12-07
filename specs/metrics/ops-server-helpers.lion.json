@@ -175,6 +175,13 @@
       ]
     },
     {
+      "from": "./ops-zero-click-autonomy.ts",
+      "fromSpec": "specs/metrics/ops-zero-click-autonomy.lion.json",
+      "names": [
+        "reconcileOpsZeroClickAutonomyTick"
+      ]
+    },
+    {
       "from": "./worker-memory-loop.ts",
       "names": [
         "reconcileAutonomousTraceMemoriesOnSession"
@@ -9158,14 +9165,68 @@
           ]
         ],
         [
+          "let",
+          "changed",
+          false,
+          "boolean"
+        ],
+        [
           "if",
+          "hasWork",
           [
-            "not",
-            "hasWork"
-          ],
-          [
-            "return",
-            false
+            "try",
+            [
+              "block",
+              [
+                "define",
+                "summary",
+                [
+                  "ts/await",
+                  [
+                    "withSharedQueueRetry",
+                    "repoRoot",
+                    "storePath",
+                    [
+                      "ts/async-lambda",
+                      [
+                        [
+                          "h",
+                          "SharedQueueSessionHandle"
+                        ]
+                      ],
+                      [
+                        "ts/await",
+                        [
+                          "reconcileAutonomousTraceMemoriesOnSession",
+                          [
+                            ".",
+                            "h",
+                            "session"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  ".",
+                  "summary",
+                  "changed"
+                ],
+                [
+                  "set!",
+                  "changed",
+                  true
+                ]
+              ]
+            ],
+            "_memRecErr",
+            [
+              "undefined"
+            ]
           ]
         ],
         [
@@ -9174,50 +9235,43 @@
             "block",
             [
               "define",
-              "summary",
+              "zc",
               [
                 "ts/await",
                 [
-                  "withSharedQueueRetry",
+                  "reconcileOpsZeroClickAutonomyTick",
                   "repoRoot",
                   "storePath",
-                  [
-                    "ts/async-lambda",
-                    [
-                      [
-                        "h",
-                        "SharedQueueSessionHandle"
-                      ]
-                    ],
-                    [
-                      "ts/await",
-                      [
-                        "reconcileAutonomousTraceMemoriesOnSession",
-                        [
-                          ".",
-                          "h",
-                          "session"
-                        ]
-                      ]
-                    ]
-                  ]
+                  "snap"
                 ]
               ]
             ],
             [
-              "return",
+              "if",
               [
-                ".",
-                "summary",
-                "changed"
+                "or",
+                ["number/greaterThan", [".", [".", "zc", "enqueuedVelocityTasks"], "length"], 0],
+                ["number/greaterThan", [".", [".", "zc", "enqueuedGoalTasks"], "length"], 0],
+                ["number/greaterThan", [".", [".", "zc", "enqueuedOrphanBranches"], "length"], 0],
+                ["number/greaterThan", [".", [".", "zc", "prunedBranches"], "length"], 0],
+                ["number/greaterThan", [".", "zc", "prunedMergeItems"], 0],
+                ["number/greaterThan", [".", [".", "zc", "capturedQaVideos"], "length"], 0]
+              ],
+              [
+                "set!",
+                "changed",
+                true
               ]
             ]
           ],
-          "_memRecErr",
+          "_zcErr",
           [
-            "return",
-            false
+            "undefined"
           ]
+        ],
+        [
+          "return",
+          "changed"
         ]
       ]
     }

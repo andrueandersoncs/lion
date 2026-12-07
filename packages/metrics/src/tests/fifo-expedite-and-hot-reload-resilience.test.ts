@@ -419,10 +419,10 @@ describe("Starvation-free expedite lane, hot-reload dist rebuild, and auto-drain
             { ...state, activeTab: "workers" },
             []
           );
-          expect(JSON.stringify(workersUi)).toContain(
-            "reset-auto-drain-breaker"
+          expect(JSON.stringify(workersUi)).toContain("Auto-recovering");
+          expect(JSON.stringify(workersUi)).not.toContain(
+            '"type":"reset-auto-drain-breaker"'
           );
-          expect(JSON.stringify(workersUi)).toContain("Reset & Resume");
 
           // Reset action clears breaker and re-enables auto-drain
           const resetRes = applyOpsAutonomyAction(

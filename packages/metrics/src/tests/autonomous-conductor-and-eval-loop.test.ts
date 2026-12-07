@@ -738,7 +738,7 @@ describe("autonomous conductor, git-ref auto-ff, worker auto-push & self-eval lo
         }
         if (tab === "proofs") {
           expect(JSON.stringify(tree)).toContain("ops-self-eval-card");
-          expect(JSON.stringify(tree)).toContain("Run Self-Eval Now");
+          expect(JSON.stringify(tree)).not.toContain('"type":"run-self-eval"');
         }
       }
 

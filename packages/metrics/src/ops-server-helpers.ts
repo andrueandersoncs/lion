@@ -24,6 +24,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import type { UiNode } from "@lionlang/ui/types";
 import { serveQaMediaAsset, sliceOpsPaginatedCollection } from "./ops-autonomy-data.ts";
+import { reconcileOpsZeroClickAutonomyTick } from "./ops-zero-click-autonomy.ts";
 import { reconcileAutonomousTraceMemoriesOnSession } from "./worker-memory-loop.ts";
 
 export interface ManagedProcRecord {
@@ -807,15 +808,28 @@ export const reconcileOpsAutonomousMemoriesOnStore = async (repoRoot: string, st
     return false;
   }
   const hasWork = (tm.flaggedDemoteCount > 0) || ((tm.pendingProposalCount > 0) && ((tm.contaminatedPassCount > 0) || tm.pendingProposals.some(((p) => p.proposalKey.startsWith("worker-memory:") || p.proposalKey.startsWith("contrastive-repair:") || p.proposalKey.startsWith("meta-optimize:")))));
-  if (!(hasWork)) {
-    return false;
+  let changed: boolean = false;
+  if (hasWork) {
+    try {
+      {
+        const summary = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await reconcileAutonomousTraceMemoriesOnSession(h.session)));
+        if (summary.changed) {
+          changed = true;
+        }
+      }
+    } catch (_memRecErr) {
+      undefined;
+    }
   }
   try {
     {
-      const summary = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await reconcileAutonomousTraceMemoriesOnSession(h.session)));
-      return summary.changed;
+      const zc = await reconcileOpsZeroClickAutonomyTick(repoRoot, storePath, snap);
+      if ((zc.enqueuedVelocityTasks.length > 0) || (zc.enqueuedGoalTasks.length > 0) || (zc.enqueuedOrphanBranches.length > 0) || (zc.prunedBranches.length > 0) || (zc.prunedMergeItems > 0) || (zc.capturedQaVideos.length > 0)) {
+        changed = true;
+      }
     }
-  } catch (_memRecErr) {
-    return false;
+  } catch (_zcErr) {
+    undefined;
   }
+  return changed;
 };

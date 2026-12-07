@@ -253,17 +253,15 @@ describe("Mission Control merge-rejection UX & merge-queue hygiene", () => {
         expect(uiReport.hardPassed).toBe(true);
 
         const json = JSON.stringify(tree);
-        // Live unmerged conflict shows Auto-Resolve & Merge and exact reason
-        expect(json).toContain(`"id":"ops-mq-ar-mq-live-${slug}-e1"`);
+        // Zero-click autonomy replaces manual Auto-Resolve & Prune buttons with autonomous status badges
+        expect(json).toContain("Auto-reconciling");
         expect(json).toContain("conflict (retryable)");
         expect(json).toContain("git-merge-conflict (+1 commit)");
-        // Deleted, 0-ahead, and superseded rejected items MUST NOT show Auto-Resolve & Merge
-        expect(json).not.toContain(`"id":"ops-mq-ar-mq-gone-${slug}-e1"`);
-        expect(json).not.toContain(`"id":"ops-mq-ar-mq-zero-${slug}-e1"`);
-        expect(json).not.toContain(`"id":"ops-mq-ar-mq-sup-${slug}-e1"`);
+        expect(json).not.toContain('"type":"auto-resolve-branch"');
+        expect(json).not.toContain('"type":"prune-closed-merge-items"');
         expect(json).toContain("closed (gone)");
         expect(json).toContain("already landed");
-        expect(json).toContain("Prune Closed (3)");
+        expect(json).toContain("Auto-landing");
       }),
     { arbitrary: { runs: 4 } }
   );

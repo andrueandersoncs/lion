@@ -89,7 +89,7 @@
             ["repo/includes-tokens?", "kern", ["quote", ["shouldRunScheduledSelfEval", "detectEvalRegression", "run-self-eval"]]],
             ["string/includes", "snap", ["quote", "BRANCH_OVERVIEW_CACHE"]],
             ["repo/includes-tokens?", "srv", ["quote", ["runOpsSelfEvalCycle", "fix-eval-regression-"]]],
-            ["string/includes", "app", ["quote", "run-self-eval"]]
+            ["string/includes", "app", ["quote", "ops-self-eval-badge"]]
           ],
           ["quote", "supported"]
         ],

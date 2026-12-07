@@ -68,6 +68,28 @@
     },
     {
       "body": [
+        "and",
+        ["not", "hasActiveTask"],
+        "hasFreshPostDoneSample",
+        ["number/greaterThanOrEqualTo", "loopScorePct", 0],
+        ["number/lessThan", "loopScorePct", 85],
+        ["number/greaterThanOrEqualTo", "phaseSharePct", 25],
+        ["number/greaterThanOrEqualTo", "phaseP50Ms", 10000]
+      ],
+      "doc": "Zero-click velocity re-trigger predicate: spawns when no active task exists and fresh telemetry after any prior completed fix still violates SLA (never requires a manual button click).",
+      "export": true,
+      "name": "shouldAutoRequeueVelocityBottleneck",
+      "params": [
+        ["loopScorePct", "number"],
+        ["phaseSharePct", "number"],
+        ["phaseP50Ms", "number"],
+        ["hasActiveTask", "boolean"],
+        ["hasFreshPostDoneSample", "boolean"]
+      ],
+      "returns": "boolean"
+    },
+    {
+      "body": [
         "begin",
         ["define", "low", [".call", [".call", "taskId", "trim"], "toLowerCase"]],
         [
@@ -520,19 +542,127 @@
         "begin",
         ["define", "candidates", ["planVelocityBottleneckTasks", "summary"]],
         ["define", "enqueuedTaskIds", ["as", ["array/make"], "string[]"], "string[]"],
+        ["if", ["=", [".", "candidates", "length"], 0], ["return", "enqueuedTaskIds"]],
+        [
+          "define",
+          "allTasks",
+          [
+            "ts/await",
+            [
+              "queryRows",
+              "session",
+              [
+                "array/make",
+                ["quote", "query"],
+                [
+                  "array/make",
+                  ["quote", "work/task"],
+                  ["quote", "?id"],
+                  ["quote", "?_t"],
+                  ["quote", "?_m"],
+                  ["quote", "?status"],
+                  ["quote", "?at"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "scoreByLoop", ["new", "Map<string, number>"]],
+        [
+          "for-of",
+          "lp",
+          [".", "summary", "loops"],
+          [".call", "scoreByLoop", "set", [".", "lp", "loopKind"], [".", "lp", "scorePct"]]
+        ],
+        ["define", "bnById", ["new", "Map<string, { readonly latestRecordedAtMs: number; readonly loopKind: string; readonly loopSharePct: number; readonly p50Ms: number }>"]],
+        [
+          "for-of",
+          "bn",
+          [".", "summary", "bottlenecks"],
+          [
+            ".call",
+            "bnById",
+            "set",
+            ["template", ["quote", "speed-"], [".call", ["normalizeBranchSlug", [".", "bn", "id"]], "slice", 0, 36]],
+            {
+              "latestRecordedAtMs": [".", "bn", "latestRecordedAtMs"],
+              "loopKind": [".", "bn", "loopKind"],
+              "loopSharePct": [".", "bn", "loopSharePct"],
+              "p50Ms": [".", "bn", "p50Ms"]
+            }
+          ]
+        ],
         [
           "for-of",
           "cand",
           "candidates",
           [
-            "if",
-            ["ts/await", ["enqueueClosureCandidateIfNew", "session", "cand", false, ["quote", "merge-queue-velocity-guard"], [".", "cand", "id"]]],
-            [".call", "enqueuedTaskIds", "push", [".", "cand", "id"]]
+            "block",
+            ["define", "baseId", [".", "cand", "id"]],
+            ["define", "revPrefix", ["template", "baseId", ["quote", "-r"]]],
+            ["let", "hasActive", false, "boolean"],
+            ["let", "doneCount", 0, "number"],
+            ["let", "latestDoneAtMs", 0, "number"],
+            [
+              "for-of",
+              "row",
+              "allTasks",
+              [
+                "block",
+                ["define", "rid", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "id"]], ["quote", ""]]]],
+                [
+                  "if",
+                  ["and", ["!=", "rid", "baseId"], ["not", [".call", "rid", "startsWith", "revPrefix"]]],
+                  ["continue"]
+                ],
+                ["define", "st", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "status"]], ["quote", ""]]]],
+                ["define", "atMs", ["ts/call", ["global", "Number"], ["??", ["index", "row", ["quote", "at"]], 0]]],
+                [
+                  "if",
+                  ["=", "st", ["quote", "done"]],
+                  [
+                    "block",
+                    ["set!", "doneCount", ["number/add", "doneCount", 1]],
+                    ["if", ["number/greaterThan", "atMs", "latestDoneAtMs"], ["set!", "latestDoneAtMs", "atMs"]]
+                  ],
+                  ["set!", "hasActive", true]
+                ]
+              ]
+            ],
+            ["define", "bnMeta", [".call", "bnById", "get", "baseId"]],
+            ["define", "loopScore", ["cond", [["!=", "bnMeta", ["undefined"]], ["??", [".call", "scoreByLoop", "get", [".", "bnMeta", "loopKind"]], -1]], ["else", 0]]],
+            ["define", "sharePct", ["cond", [["!=", "bnMeta", ["undefined"]], [".", "bnMeta", "loopSharePct"]], ["else", 50]]],
+            ["define", "p50Ms", ["cond", [["!=", "bnMeta", ["undefined"]], [".", "bnMeta", "p50Ms"]], ["else", 20000]]],
+            ["define", "latestRecMs", ["cond", [["!=", "bnMeta", ["undefined"]], [".", "bnMeta", "latestRecordedAtMs"]], ["else", 0]]],
+            ["define", "hasFreshSample", ["or", ["=", "doneCount", 0], ["number/greaterThan", "latestRecMs", "latestDoneAtMs"]]],
+            [
+              "if",
+              ["not", ["shouldAutoRequeueVelocityBottleneck", "loopScore", "sharePct", "p50Ms", "hasActive", "hasFreshSample"]],
+              ["continue"]
+            ],
+            ["define", "nextId", ["cond", [["=", "doneCount", 0], "baseId"], ["else", ["template", "baseId", ["quote", "-r"], ["number/add", "doneCount", 1]]]]],
+            [
+              "define",
+              "revCand",
+              {
+                "goalId": [".", "cand", "goalId"],
+                "id": "nextId",
+                "magnitude": [".", "cand", "magnitude"],
+                "originKind": [".", "cand", "originKind"],
+                "rationale": [".", "cand", "rationale"],
+                "title": [".", "cand", "title"]
+              }
+            ],
+            [
+              "if",
+              ["ts/await", ["enqueueClosureCandidateIfNew", "session", "revCand", false, ["quote", "merge-queue-velocity-guard"], "nextId"]],
+              [".call", "enqueuedTaskIds", "push", "nextId"]
+            ]
           ]
         ],
         ["return", "enqueuedTaskIds"]
       ],
-      "doc": "Idempotently enqueues deduplicated metric_hill_climb tasks for live below-SLA iteration bottlenecks traced to iteration-speed-fast.",
+      "doc": "Zero-click idempotent velocity bottleneck enqueuer: keeps <= 1 active task per bottleneck and automatically spawns -r<N> revisions when fresh post-completion telemetry still violates SLA.",
       "export": true,
       "name": "enqueueVelocityBottleneckTasksOnSession",
       "params": [
@@ -649,6 +779,41 @@
       ],
       "kind": "prove",
       "name": "shouldAutoEnqueueVelocityBottleneck fires for every novel below-SLA bottleneck"
+    },
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?score", "value/integer?"], ["?share", "value/integer?"], ["?p50", "value/integer?"], ["?active", "value/boolean?"], ["?fresh", "value/boolean?"]],
+          [
+            "and",
+            ["or", "?active", ["not", "?fresh"]],
+            ["shouldAutoRequeueVelocityBottleneck", "?score", "?share", "?p50", "?active", "?fresh"]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "shouldAutoRequeueVelocityBottleneck never duplicates active tasks or stale pre-fix samples"
+    },
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?score", "value/integer?"], ["?share", "value/integer?"], ["?p50", "value/integer?"]],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "?score", 0],
+            ["number/lessThan", "?score", 85],
+            ["number/greaterThanOrEqualTo", "?share", 25],
+            ["number/greaterThanOrEqualTo", "?p50", 10000],
+            ["not", ["shouldAutoRequeueVelocityBottleneck", "?score", "?share", "?p50", false, true]]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "shouldAutoRequeueVelocityBottleneck automatically re-triggers after completion on fresh slow samples"
     }
   ],
   "tier": "compiled-module"
