@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 653 questions have been decided, 406 records explain them, and of what the records assert, 2088 hold when Lion is run, 0 are broken, 828 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 655 questions have been decided, 407 records explain them, and of what the records assert, 2092 hold when Lion is run, 0 are broken, 830 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -659,6 +659,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`ops-eval-window-and-m-friction-design`](#ops-eval-window-and-m-friction-design) | `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination` | [Require rolling-window or multi-failure proc-eval drops and eliminate top M-task bounce causes](#ops-eval-window-and-m-friction) |
 | 2026-12-06 | [`rex-wave5-binary-pty-streaming-design`](#rex-wave5-binary-pty-streaming-design) | `spec-extracted-binary-pty-streaming-over-rex-data-v1` | [Wave 5: real-time binary PTY streaming (data.connect / rex.data.terminal.v1) for <lion-rex-canvas>](#rex-wave5-binary-pty-streaming) |
 | 2026-12-06 | [`typed-hole-live-incomplete-eval-design`](#typed-hole-live-incomplete-eval-design) | `opt-in-repl-typed-hole-membranes` | [Opt-in typed hole membranes for live incomplete evaluation in @lionlang/repl](#typed-hole-live-incomplete-eval) |
+| 2026-12-06 | [`ops-qa-change-inspector-design`](#ops-qa-change-inspector-design) | `ops-qa-change-inspector-and-diff-api` | [Built-in Live QA Change Inspector, UI/CLI-ranked diff preview, and precision ops surface classification](#ops-qa-inspector-and-surface-precision) |
+| 2026-12-06 | [`ops-qa-surface-precision-design`](#ops-qa-surface-precision-design) | `ops-qa-surface-precision` | [Built-in Live QA Change Inspector, UI/CLI-ranked diff preview, and precision ops surface classification](#ops-qa-inspector-and-surface-precision) |
 
 <a id="program-representation"></a>
 
@@ -16856,3 +16858,45 @@ Recorded 2026-12-06 in `history/notes/typed-hole-live-incomplete-eval.json`.
 - Holds when Lion is run: `typed-hole-preview-engine` is `supported`. "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models."
 - Holds when Lion is run: `typed-hole-repl-wiring` is `supported`. "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models."
 - Holds when Lion is run: `typed-hole-formal-and-tla-models` is `supported`. "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models."
+
+<a id="ops-qa-change-inspector-design"></a>
+
+## ops-qa-change-inspector-design
+
+Now: `ops-qa-change-inspector-and-diff-api`.
+
+- 2026-12-06 `ops-qa-change-inspector-design`: `ops-qa-change-inspector-and-diff-api` over `alphabetical-name-only-qa-summary`: "upgrade inspectLandedQaCommit with UI/CLI-first ranking plus commitSubject/fileStat/diffPreview/blogPath, expose fail-closed /api/ops/qa-diff and /api/ops/doc/<relPath> routes, and render a built-in Live QA Change Inspector in packages/metrics/ops/app.lion.json" (`ops-qa-inspector-and-surface-precision.json`)
+
+<a id="ops-qa-inspector-and-surface-precision"></a>
+
+### Built-in Live QA Change Inspector, UI/CLI-ranked diff preview, and precision ops surface classification
+
+Recorded 2026-12-06 in `history/notes/ops-qa-inspector-and-surface-precision.json`.
+
+**Context.** During live QA of Mission Control #queue, a human operator reported being unable to see what actual changes awaiting_qa items pointed to, while two backend-only ops commits (proof cache/merge driver and eval-window kernel) falsely paused in awaiting_qa. Root causes: inspectLandedQaCommit sliced the first 6 alphabetical paths from git show --name-only (always capturing root boilerplate like .gitattributes, AGENTS.md, CHANGELOG.md), Mission Control lacked an inline diff/walkthrough viewer, and classifyQaSurfaceFromPath over-matched all packages/metrics/ops/* and ops-* backend specs as ui.
+
+**Decision.** Tighten classifyQaSurfaceFromPath to visual UI/CLI/user-facing files only and add reconcileFalsePositivePendingQa to graduate backend-only awaiting_qa tasks to done; upgrade inspectLandedQaCommit with UI/CLI-first ranking plus commitSubject/fileStat/diffPreview/blogPath, expose fail-closed /api/ops/qa-diff and /api/ops/doc/<relPath> routes, and render a built-in Live QA Change Inspector in packages/metrics/ops/app.lion.json; and verify all invariants with modular Lion formal/TLA+ proofs, property-based tests, updated Mission Control docs, and a published blog post.
+
+**Consequences.** Eliminates false-positive awaiting_qa interruptions from backend ops/proof commits and solves the human live-QA mental_model_gap by showing UI/CLI-ranked diffs, commit summaries, and 1-click diff/walkthrough/playground links right inside Mission Control #queue, with 0 LOC added to @lionlang/core.
+
+**Alternatives considered.**
+
+- Keep alphabetical git show --name-only truncation and ask operators to run raw git show commands manually. Caught as genuine human live-QA friction (mental_model_gap): boilerplate root files (.gitattributes, AGENTS.md, CHANGELOG.md, CLAUDE.md, DECISIONS.md, biome.jsonc) displace real UI/CLI paths, hide what actually changed, and break verification target inference.
+- Leave packages/metrics/ops/* and ops-* backend plumbing classified as UI surface. Backend proof cache, merge driver, conductor, and kernel changes trigger false-positive awaiting_qa prompts that violate Minimal Human Intervention.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-qa-surface-precision-design`: `ops-qa-surface-precision`. "Tighten classifyQaSurfaceFromPath to visual UI/CLI/user-facing files only and add reconcileFalsePositivePendingQa to graduate backend-only awaiting_qa tasks to done"
+- Stated, not checked by running Lion: decided `ops-qa-change-inspector-design`: `ops-qa-change-inspector-and-diff-api`. "upgrade inspectLandedQaCommit with UI/CLI-first ranking plus commitSubject/fileStat/diffPreview/blogPath, expose fail-closed /api/ops/qa-diff and /api/ops/doc/<relPath> routes, and render a built-in Live QA Change Inspector in packages/metrics/ops/app.lion.json"
+- Holds when Lion is run: rule `ops-qa-inspector-and-surface-precision-invariant` holds. "verify all invariants with modular Lion formal/TLA+ proofs, property-based tests, updated Mission Control docs, and a published blog post"
+- Holds when Lion is run: `ops-qa-surface-precision` is `supported`. "Tighten classifyQaSurfaceFromPath to visual UI/CLI/user-facing files only and add reconcileFalsePositivePendingQa to graduate backend-only awaiting_qa tasks to done"
+- Holds when Lion is run: `ops-qa-change-inspector-and-diff-api` is `supported`. "upgrade inspectLandedQaCommit with UI/CLI-first ranking plus commitSubject/fileStat/diffPreview/blogPath, expose fail-closed /api/ops/qa-diff and /api/ops/doc/<relPath> routes, and render a built-in Live QA Change Inspector in packages/metrics/ops/app.lion.json"
+- Holds when Lion is run: `ops-qa-inspector-proofs-and-docs` is `supported`. "verify all invariants with modular Lion formal/TLA+ proofs, property-based tests, updated Mission Control docs, and a published blog post"
+
+<a id="ops-qa-surface-precision-design"></a>
+
+## ops-qa-surface-precision-design
+
+Now: `ops-qa-surface-precision`.
+
+- 2026-12-06 `ops-qa-surface-precision-design`: `ops-qa-surface-precision` over `broad-ops-prefix-qa-gating`: "Tighten classifyQaSurfaceFromPath to visual UI/CLI/user-facing files only and add reconcileFalsePositivePendingQa to graduate backend-only awaiting_qa tasks to done" (`ops-qa-inspector-and-surface-precision.json`)

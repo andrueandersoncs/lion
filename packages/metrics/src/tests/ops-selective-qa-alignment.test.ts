@@ -101,6 +101,8 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
           "research/runs/",
           "docs-model/blog/",
           "packages/metrics/src/policy/",
+          "packages/metrics/ops/proofs/",
+          "specs/metrics/ops-kernel-",
         ])
       ),
       userPrefix: Arbitrary.schema(
@@ -108,7 +110,7 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
           "packages/ui/src/",
           "specs/ui/",
           "packages/repl/src/",
-          "packages/metrics/ops/",
+          "specs/repl/",
           "packages/cli/src/",
           "specs/cli/",
           "packages/rex/src/",
@@ -473,8 +475,11 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
               {
                 changedFiles: ["packages/metrics/ops/app.lion.json"],
                 commitSha: "abc1234def",
+                commitSubject: `feat(ops): UI polish ${slug}`,
+                diffPreview: "+ui polish diff",
                 diffStat: "1 file changed, 12 insertions(+)",
                 epoch: 1,
+                fileStat: " packages/metrics/ops/app.lion.json | 12 ++",
                 landedMs: Date.now(),
                 surface: "ui",
                 taskId: `ui-${slug}`,

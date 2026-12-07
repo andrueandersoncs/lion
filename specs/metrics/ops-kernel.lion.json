@@ -268,6 +268,10 @@
         [
           "quote",
           "run-jaz-eval"
+        ],
+        [
+          "quote",
+          "select-qa-item"
         ]
       ]
     },
@@ -1729,7 +1733,7 @@
     },
     {
       "name": "classifyQaSurfaceFromPath",
-      "doc": "Deterministically classifies a changed repository file path into a QA surface (ui, cli, user-facing, or internal). Unit/property test files are always internal so test-only edits never interrupt human operators.",
+      "doc": "Deterministically classifies a changed repository file path into a QA surface (ui, cli, user-facing, or internal). Unit/property tests, formal/TLA+ proof specs, and backend ops plumbing are always internal so non-visual edits never interrupt human operators.",
       "params": [
         [
           "filePath",
@@ -1803,6 +1807,54 @@
                 ]
               ],
               [
+                "string/endsWith",
+                "p",
+                [
+                  "quote",
+                  "formal-spec.lion.json"
+                ]
+              ],
+              [
+                "string/endsWith",
+                "p",
+                [
+                  "quote",
+                  "tla-model.lion.json"
+                ]
+              ],
+              [
+                "string/endsWith",
+                "p",
+                [
+                  "quote",
+                  ".formal.lion.json"
+                ]
+              ],
+              [
+                "string/endsWith",
+                "p",
+                [
+                  "quote",
+                  ".tla.lion.json"
+                ]
+              ],
+              [
+                "string/endsWith",
+                "p",
+                [
+                  "quote",
+                  "-formal.lion.json"
+                ]
+              ],
+              [
+                "string/endsWith",
+                "p",
+                [
+                  "quote",
+                  "-tla.lion.json"
+                ]
+              ],
+              [
                 "=",
                 "p",
                 [
@@ -1852,59 +1904,27 @@
                 ]
               ],
               [
-                "string/startsWith",
+                "=",
                 "p",
                 [
                   "quote",
-                  "packages/metrics/ops/"
+                  "packages/metrics/ops/app.lion.json"
                 ]
               ],
               [
-                "string/startsWith",
+                "=",
                 "p",
                 [
                   "quote",
-                  "specs/metrics/ops-ui"
+                  "specs/metrics/ops-ui.lion.json"
                 ]
               ],
               [
-                "string/startsWith",
+                "=",
                 "p",
                 [
                   "quote",
-                  "specs/metrics/ops-server"
-                ]
-              ],
-              [
-                "string/startsWith",
-                "p",
-                [
-                  "quote",
-                  "specs/metrics/ops-snapshot"
-                ]
-              ],
-              [
-                "string/startsWith",
-                "p",
-                [
-                  "quote",
-                  "specs/metrics/ops-kernel"
-                ]
-              ],
-              [
-                "string/startsWith",
-                "p",
-                [
-                  "quote",
-                  "specs/metrics/ops-alignment"
-                ]
-              ],
-              [
-                "string/startsWith",
-                "p",
-                [
-                  "quote",
-                  "packages/metrics/src/ops-"
+                  "packages/metrics/src/ops-ui.ts"
                 ]
               ]
             ],
@@ -3389,6 +3409,245 @@
           "number/greaterThanOrEqualTo",
           "wallNowMs",
           "expiresAtMs"
+        ]
+      ]
+    },
+    {
+      "name": "isValidGitCommitSha",
+      "doc": "Fail-closed Git commit SHA validator for Mission Control /api/ops/qa-diff: accepts only 7..40 hexadecimal characters with no flags, spaces, or path separators.",
+      "export": true,
+      "params": [
+        [
+          "raw",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "define",
+          "s",
+          [
+            "string/toLowerCase",
+            [
+              "string/trim",
+              "raw"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "len",
+          [
+            "string/length",
+            "s"
+          ]
+        ],
+        [
+          "and",
+          [
+            "number/greaterThanOrEqualTo",
+            "len",
+            7
+          ],
+          [
+            "number/lessThanOrEqualTo",
+            "len",
+            40
+          ],
+          [
+            "array/every?",
+            [
+              "string/split",
+              "s",
+              [
+                "quote",
+                ""
+              ]
+            ],
+            [
+              "lambda",
+              [
+                "ch"
+              ],
+              [
+                "string/includes",
+                [
+                  "quote",
+                  "0123456789abcdef"
+                ],
+                "ch"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isSafeOpsDocRelPath",
+      "doc": "Fail-closed relative path guard for Mission Control /api/ops/doc/<relPath>: blocks traversal, backslashes, URL schemes, query/hash fragments, whitespace, and non-asset extensions.",
+      "export": true,
+      "params": [
+        [
+          "raw",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "define",
+          "s",
+          [
+            "string/trim",
+            "raw"
+          ]
+        ],
+        [
+          "define",
+          "len",
+          [
+            "string/length",
+            "s"
+          ]
+        ],
+        [
+          "and",
+          [
+            "number/greaterThan",
+            "len",
+            0
+          ],
+          [
+            "number/lessThanOrEqualTo",
+            "len",
+            180
+          ],
+          [
+            "not",
+            [
+              "string/startsWith",
+              "s",
+              [
+                "quote",
+                "/"
+              ]
+            ]
+          ],
+          [
+            "not",
+            [
+              "string/startsWith",
+              "s",
+              [
+                "quote",
+                "."
+              ]
+            ]
+          ],
+          [
+            "not",
+            [
+              "string/includes",
+              "s",
+              [
+                "quote",
+                ".."
+              ]
+            ]
+          ],
+          [
+            "not",
+            [
+              "string/includes",
+              "s",
+              [
+                "quote",
+                "\\"
+              ]
+            ]
+          ],
+          [
+            "not",
+            [
+              "string/includes",
+              "s",
+              [
+                "quote",
+                "://"
+              ]
+            ]
+          ],
+          [
+            "not",
+            [
+              "string/includes",
+              "s",
+              [
+                "quote",
+                "?"
+              ]
+            ]
+          ],
+          [
+            "not",
+            [
+              "string/includes",
+              "s",
+              [
+                "quote",
+                "#"
+              ]
+            ]
+          ],
+          [
+            "not",
+            [
+              "string/includes",
+              "s",
+              [
+                "quote",
+                " "
+              ]
+            ]
+          ],
+          [
+            "or",
+            [
+              "string/endsWith",
+              "s",
+              [
+                "quote",
+                ".html"
+              ]
+            ],
+            [
+              "string/endsWith",
+              "s",
+              [
+                "quote",
+                ".css"
+              ]
+            ],
+            [
+              "string/endsWith",
+              "s",
+              [
+                "quote",
+                ".js"
+              ]
+            ],
+            [
+              "string/endsWith",
+              "s",
+              [
+                "quote",
+                ".svg"
+              ]
+            ]
+          ]
         ]
       ]
     }
@@ -5625,6 +5884,90 @@
             "quote",
             "internal"
           ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "packages/metrics/ops/formal-spec.lion.json"
+            ]
+          ],
+          [
+            "quote",
+            "internal"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "packages/metrics/ops/tla-model.lion.json"
+            ]
+          ],
+          [
+            "quote",
+            "internal"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "packages/metrics/ops/proofs/structural-merge-and-lock.formal.lion.json"
+            ]
+          ],
+          [
+            "quote",
+            "internal"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "packages/metrics/src/ops-proof-cache.ts"
+            ]
+          ],
+          [
+            "quote",
+            "internal"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "specs/metrics/ops-kernel.lion.json"
+            ]
+          ],
+          [
+            "quote",
+            "internal"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "packages/metrics/src/ops-ui.ts"
+            ]
+          ],
+          [
+            "quote",
+            "ui"
+          ]
         ]
       ]
     },
@@ -7239,6 +7582,133 @@
               ]
             ]
           ]
+        ]
+      ]
+    },
+    {
+      "name": "isValidGitCommitSha and isSafeOpsDocRelPath accept safe QA diff SHAs and docs asset paths while rejecting flags, traversal, and scripts",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "isValidGitCommitSha",
+            [
+              "quote",
+              "995ac9aa"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isValidGitCommitSha",
+            [
+              "quote",
+              "0123456789abcdef0123456789abcdef01234567"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isValidGitCommitSha",
+            [
+              "quote",
+              "--option"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isValidGitCommitSha",
+            [
+              "quote",
+              "abc12"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isValidGitCommitSha",
+            [
+              "quote",
+              "995ac9aa; rm -rf /"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isSafeOpsDocRelPath",
+            [
+              "quote",
+              "blog/typed-hole-live-incomplete-eval.html"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isSafeOpsDocRelPath",
+            [
+              "quote",
+              "playground.html"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isSafeOpsDocRelPath",
+            [
+              "quote",
+              "../package.json"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isSafeOpsDocRelPath",
+            [
+              "quote",
+              "blog/../../etc/passwd.html"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isSafeOpsDocRelPath",
+            [
+              "quote",
+              "/etc/passwd.html"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isSafeOpsDocRelPath",
+            [
+              "quote",
+              "secret.json"
+            ]
+          ],
+          false
         ]
       ]
     }

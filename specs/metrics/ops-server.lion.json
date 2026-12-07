@@ -4246,68 +4246,61 @@
                 ]
               ],
               [
+                "define",
+                "alRes",
+                [
+                  "ts/await",
+                  [
+                    "handleOpsAlignmentAction",
+                    "repoRoot",
+                    "storePath",
+                    "type",
+                    "action",
+                    [
+                      ".",
+                      "uiState",
+                      "drafts"
+                    ]
+                  ]
+                ]
+              ],
+              [
                 "if",
                 [
-                  "or",
+                  "!=",
+                  "alRes",
                   [
-                    "=",
-                    "type",
-                    [
-                      "quote",
-                      "approve-qa"
-                    ]
-                  ],
-                  [
-                    "=",
-                    "type",
-                    [
-                      "quote",
-                      "fail-qa"
-                    ]
-                  ],
-                  [
-                    "=",
-                    "type",
-                    [
-                      "quote",
-                      "record-intent-signal"
-                    ]
-                  ],
-                  [
-                    "=",
-                    "type",
-                    [
-                      "quote",
-                      "add-user-principle"
-                    ]
-                  ],
-                  [
-                    "=",
-                    "type",
-                    [
-                      "quote",
-                      "toggle-user-principle"
-                    ]
+                    "undefined"
                   ]
                 ],
                 [
                   "block",
                   [
-                    "define",
-                    "alRes",
+                    "if",
                     [
-                      "ts/await",
+                      "!=",
                       [
-                        "handleOpsAlignmentAction",
-                        "repoRoot",
-                        "storePath",
-                        "type",
-                        "action",
-                        [
-                          ".",
-                          "uiState",
-                          "drafts"
-                        ]
+                        ".",
+                        "alRes",
+                        "drafts"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "uiState",
+                      [
+                        "object/spread",
+                        "uiState",
+                        {
+                          "drafts": [
+                            ".",
+                            "alRes",
+                            "drafts"
+                          ]
+                        }
                       ]
                     ]
                   ],
@@ -4315,50 +4308,30 @@
                     "if",
                     [
                       "!=",
-                      "alRes",
+                      "type",
                       [
-                        "undefined"
+                        "quote",
+                        "select-qa-item"
                       ]
                     ],
                     [
-                      "block",
+                      "set!",
+                      "latestSnap",
                       [
-                        "if",
+                        "ts/await",
                         [
-                          "!=",
-                          [
-                            ".",
-                            "alRes",
-                            "drafts"
-                          ],
-                          [
-                            "undefined"
-                          ]
-                        ],
-                        [
-                          "set!",
-                          "uiState",
-                          [
-                            "object/spread",
-                            "uiState",
-                            {
-                              "drafts": [
-                                ".",
-                                "alRes",
-                                "drafts"
-                              ]
-                            }
-                          ]
-                        ]
-                      ],
-                      [
-                        "return",
-                        [
-                          ".",
-                          "alRes",
-                          "message"
+                          "ts/call",
+                          "buildCurrentSnapshot"
                         ]
                       ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      ".",
+                      "alRes",
+                      "message"
                     ]
                   ]
                 ]
@@ -4829,6 +4802,7 @@
                         ],
                         "handleAction": "handleAction",
                         "renderForTab": "renderForTab",
+                        "repoRoot": "repoRoot",
                         "setLatestSnap": [
                           "lambda",
                           [

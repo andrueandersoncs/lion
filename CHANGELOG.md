@@ -233,6 +233,9 @@
 - adds a loopback-guarded RFC 6455 /rex/block/:session/:block/pty WebSocket upgrade in bridge backed by Rex's ticketed data.connect /api/data (rex.data.terminal.v1) channel and upgrades <lion-rex-canvas> xterm.js tiles to incremental sub-50ms binary delta rendering (`rex-wave5-bridge-and-canvas-pty-upgrade` is `supported`)
 - verifies the protocol with packages/rex/pty-stream-tla.lion.json, property-based tests, and a live website blog post (`rex-wave5-tla-formal-proofs-and-docs` is `supported`)
 - Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models. (`typed-hole-formal-and-tla-models` is `supported`; `typed-hole-kernel-safety` is `supported`; `typed-hole-preview-engine` is `supported`; `typed-hole-repl-wiring` is `supported`)
+- upgrade inspectLandedQaCommit with UI/CLI-first ranking plus commitSubject/fileStat/diffPreview/blogPath, expose fail-closed /api/ops/qa-diff and /api/ops/doc/<relPath> routes, and render a built-in Live QA Change Inspector in packages/metrics/ops/app.lion.json (`ops-qa-change-inspector-and-diff-api` is `supported`)
+- verify all invariants with modular Lion formal/TLA+ proofs, property-based tests, updated Mission Control docs, and a published blog post (`ops-qa-inspector-proofs-and-docs` is `supported`)
+- Tighten classifyQaSurfaceFromPath to visual UI/CLI/user-facing files only and add reconcileFalsePositivePendingQa to graduate backend-only awaiting_qa tasks to done (`ops-qa-surface-precision` is `supported`)
 
 ### Documentation
 
@@ -358,6 +361,8 @@
 - Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps). (`ops-eval-window-and-m-friction-design`: `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination` over `single-run-cumulative-proc-eval-and-naive-command-substring-bounces`)
 - Wave 5 extracts verified pty-stream-kernel and pty-stream-transport specs in specs/rex/ (`rex-wave5-binary-pty-streaming-design`: `spec-extracted-binary-pty-streaming-over-rex-data-v1` over `high-frequency-sse-format-vt-polling`, `query-token-ws-auth-with-third-party-deps`)
 - Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models. (`typed-hole-live-incomplete-eval-design`: `opt-in-repl-typed-hole-membranes` over `core-embedded-modal-hole-semantics`, `always-on-silent-ast-rewriting`)
+- upgrade inspectLandedQaCommit with UI/CLI-first ranking plus commitSubject/fileStat/diffPreview/blogPath, expose fail-closed /api/ops/qa-diff and /api/ops/doc/<relPath> routes, and render a built-in Live QA Change Inspector in packages/metrics/ops/app.lion.json (`ops-qa-change-inspector-design`: `ops-qa-change-inspector-and-diff-api` over `alphabetical-name-only-qa-summary`)
+- Tighten classifyQaSurfaceFromPath to visual UI/CLI/user-facing files only and add reconcileFalsePositivePendingQa to graduate backend-only awaiting_qa tasks to done (`ops-qa-surface-precision-design`: `ops-qa-surface-precision` over `broad-ops-prefix-qa-gating`)
 
 ### Rules
 
@@ -502,6 +507,7 @@
 - Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps). (rule `ops-eval-window-and-m-friction-invariant`)
 - enforcing single-use tickets, 64 KiB per-chunk caps, OSC-52 stripping, sub-50ms flush windows, 4-predicate loopback WebSocket admission, unsafe_rex_write input gating, zero JournaledDatabase writes on PTY frames, and clean Tier-1 SSE fallback (rule `rex-wave5-binary-pty-streaming-invariant`)
 - Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models. (rule `typed-hole-live-incomplete-eval-invariant`)
+- verify all invariants with modular Lion formal/TLA+ proofs, property-based tests, updated Mission Control docs, and a published blog post (rule `ops-qa-inspector-and-surface-precision-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

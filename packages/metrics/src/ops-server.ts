@@ -430,17 +430,16 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return msg;
     }
   }
-  if ((type === "approve-qa") || (type === "fail-qa") || (type === "record-intent-signal") || (type === "add-user-principle") || (type === "toggle-user-principle")) {
+  const alRes = await handleOpsAlignmentAction(repoRoot, storePath, type, action, uiState.drafts);
+  if (alRes !== undefined) {
     {
-      const alRes = await handleOpsAlignmentAction(repoRoot, storePath, type, action, uiState.drafts);
-      if (alRes !== undefined) {
-        {
-          if (alRes.drafts !== undefined) {
-            uiState = { ...(uiState), "drafts": alRes.drafts };
-          }
-          return alRes.message;
-        }
+      if (alRes.drafts !== undefined) {
+        uiState = { ...(uiState), "drafts": alRes.drafts };
       }
+      if (type !== "select-qa-item") {
+        latestSnap = await buildCurrentSnapshot();
+      }
+      return alRes.message;
     }
   }
   if ((type === "approve-brief") || (type === "approve-child") || (type === "deny-child") || (type === "post-board")) {
@@ -486,7 +485,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       if ((reqMethod === "GET") && tryServeOpsStaticGet(res, pathOnly, repoRoot, shellJsPath, uiCssPath, corsHeaderOrigin, authToken)) {
         return;
       }
-      await handleOpsHttpApiRoute({ broadcastUi, buildCurrentSnapshot, "getRev": (() => rev), "getUiState": (() => uiState), handleAction, renderForTab, "setLatestSnap": ((s: OpsSnapshot) => {
+      await handleOpsHttpApiRoute({ broadcastUi, buildCurrentSnapshot, "getRev": (() => rev), "getUiState": (() => uiState), handleAction, renderForTab, repoRoot, "setLatestSnap": ((s: OpsSnapshot) => {
   latestSnap = s;
 }), "setToast": ((m: string, t: "error" | "ok") => {
   toastSetAtMs = Date.now();

@@ -6781,6 +6781,619 @@
   ],
   [
     "define",
+    "build_qa_inspector_panel",
+    [
+      "lambda",
+      [
+        "qa"
+      ],
+      [
+        "cond",
+        [
+          [
+            "=",
+            "qa",
+            null
+          ],
+          null
+        ],
+        [
+          "else",
+          [
+            "begin",
+            [
+              "define",
+              "qid",
+              [
+                "object/get",
+                "qa",
+                [
+                  "quote",
+                  "taskId"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "define",
+              "qtitle",
+              [
+                "object/get",
+                "qa",
+                [
+                  "quote",
+                  "title"
+                ],
+                "qid"
+              ]
+            ],
+            [
+              "define",
+              "qsha",
+              [
+                "object/get",
+                "qa",
+                [
+                  "quote",
+                  "commitSha"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "define",
+              "qshort",
+              [
+                "short_text",
+                "qsha",
+                10
+              ]
+            ],
+            [
+              "define",
+              "qsurf",
+              [
+                "object/get",
+                "qa",
+                [
+                  "quote",
+                  "surface"
+                ],
+                [
+                  "quote",
+                  "ui"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "qsubj",
+              [
+                "object/get",
+                "qa",
+                [
+                  "quote",
+                  "commitSubject"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "define",
+              "qstat",
+              [
+                "object/get",
+                "qa",
+                [
+                  "quote",
+                  "diffStat"
+                ],
+                [
+                  "quote",
+                  "Landed on main"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "qverify",
+              [
+                "object/get",
+                "qa",
+                [
+                  "quote",
+                  "verifyTarget"
+                ],
+                [
+                  "quote",
+                  "Inspect landed commit live"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "qblog",
+              [
+                "object/get",
+                "qa",
+                [
+                  "quote",
+                  "blogPath"
+                ],
+                null
+              ]
+            ],
+            [
+              "define",
+              "qfilestat",
+              [
+                "object/get",
+                "qa",
+                [
+                  "quote",
+                  "fileStat"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "define",
+              "qdiff",
+              [
+                "object/get",
+                "qa",
+                [
+                  "quote",
+                  "diffPreview"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "define",
+              "has_blog",
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "=",
+                    "qblog",
+                    null
+                  ]
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    "string/length",
+                    "qblog"
+                  ],
+                  0
+                ]
+              ]
+            ],
+            [
+              "define",
+              "has_sha",
+              [
+                "number/greaterThan",
+                [
+                  "string/length",
+                  "qsha"
+                ],
+                0
+              ]
+            ],
+            [
+              "define",
+              "show_pg",
+              [
+                "and",
+                [
+                  "=",
+                  "qsurf",
+                  [
+                    "quote",
+                    "ui"
+                  ]
+                ],
+                [
+                  "string/includes",
+                  "qverify",
+                  [
+                    "quote",
+                    "playground.html"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "ui/card",
+              {
+                "id": [
+                  "quote",
+                  "ops-qa-inspector"
+                ],
+                "subtitle": [
+                  "string/concat",
+                  [
+                    "cond",
+                    [
+                      [
+                        "number/greaterThan",
+                        [
+                          "string/length",
+                          "qsubj"
+                        ],
+                        0
+                      ],
+                      [
+                        "string/concat",
+                        "qsubj",
+                        [
+                          "quote",
+                          " · "
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ],
+                  "qshort",
+                  [
+                    "quote",
+                    " · "
+                  ],
+                  "qstat"
+                ],
+                "title": [
+                  "string/concat",
+                  [
+                    "quote",
+                    "Live QA Change Inspector — "
+                  ],
+                  "qid"
+                ]
+              },
+              [
+                "ui/stack",
+                {
+                  "gap": [
+                    "quote",
+                    "sm"
+                  ],
+                  "id": [
+                    "quote",
+                    "ops-qa-inspector-body"
+                  ]
+                },
+                [
+                  "ui/text",
+                  {
+                    "id": [
+                      "quote",
+                      "ops-qa-inspector-title"
+                    ]
+                  },
+                  "qtitle"
+                ],
+                [
+                  "ui/text",
+                  {
+                    "id": [
+                      "quote",
+                      "ops-qa-inspector-verify"
+                    ],
+                    "tone": [
+                      "quote",
+                      "accent"
+                    ]
+                  },
+                  [
+                    "string/concat",
+                    [
+                      "quote",
+                      "How to verify live: "
+                    ],
+                    "qverify"
+                  ]
+                ],
+                [
+                  "ui/row",
+                  {
+                    "gap": [
+                      "quote",
+                      "sm"
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-qa-inspector-links"
+                    ]
+                  },
+                  [
+                    "cond",
+                    [
+                      "has_sha",
+                      [
+                        "ui/link",
+                        {
+                          "className": [
+                            "quote",
+                            "ops-btn-link"
+                          ],
+                          "external": true,
+                          "href": [
+                            "string/concat",
+                            [
+                              "quote",
+                              "/api/ops/qa-diff?sha="
+                            ],
+                            "qsha"
+                          ],
+                          "id": [
+                            "quote",
+                            "ops-qa-link-diff"
+                          ]
+                        },
+                        [
+                          "quote",
+                          "Open Full Git Diff"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      null
+                    ]
+                  ],
+                  [
+                    "cond",
+                    [
+                      "has_blog",
+                      [
+                        "ui/link",
+                        {
+                          "className": [
+                            "quote",
+                            "ops-btn-link"
+                          ],
+                          "external": true,
+                          "href": [
+                            "string/concat",
+                            [
+                              "quote",
+                              "/api/ops/doc/"
+                            ],
+                            "qblog"
+                          ],
+                          "id": [
+                            "quote",
+                            "ops-qa-link-blog"
+                          ]
+                        },
+                        [
+                          "quote",
+                          "Open Feature Walkthrough"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      null
+                    ]
+                  ],
+                  [
+                    "cond",
+                    [
+                      "show_pg",
+                      [
+                        "ui/link",
+                        {
+                          "className": [
+                            "quote",
+                            "ops-btn-link"
+                          ],
+                          "external": true,
+                          "href": [
+                            "quote",
+                            "/api/ops/doc/playground.html"
+                          ],
+                          "id": [
+                            "quote",
+                            "ops-qa-link-playground"
+                          ]
+                        },
+                        [
+                          "quote",
+                          "Open Live Playground"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      null
+                    ]
+                  ],
+                  [
+                    "ui/button",
+                    {
+                      "action": {
+                        "taskId": "qid",
+                        "type": [
+                          "quote",
+                          "approve-qa"
+                        ]
+                      },
+                      "id": [
+                        "quote",
+                        "ops-qa-insp-approve"
+                      ],
+                      "label": [
+                        "quote",
+                        "Approve QA"
+                      ],
+                      "tone": [
+                        "quote",
+                        "ok"
+                      ],
+                      "variant": [
+                        "quote",
+                        "secondary"
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/button",
+                    {
+                      "action": {
+                        "taskId": "qid",
+                        "type": [
+                          "quote",
+                          "fail-qa"
+                        ]
+                      },
+                      "id": [
+                        "quote",
+                        "ops-qa-insp-fail"
+                      ],
+                      "label": [
+                        "quote",
+                        "Fail QA"
+                      ],
+                      "tone": [
+                        "quote",
+                        "warn"
+                      ],
+                      "variant": [
+                        "quote",
+                        "ghost"
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  "ui/text",
+                  {
+                    "id": [
+                      "quote",
+                      "ops-qa-files-lbl"
+                    ],
+                    "tone": [
+                      "quote",
+                      "muted"
+                    ]
+                  },
+                  [
+                    "quote",
+                    "Changed UI/CLI Files (ranked ahead of root boilerplate)"
+                  ]
+                ],
+                [
+                  "ui/code",
+                  {
+                    "id": [
+                      "quote",
+                      "ops-qa-files-code"
+                    ]
+                  },
+                  [
+                    "cond",
+                    [
+                      [
+                        "number/greaterThan",
+                        [
+                          "string/length",
+                          "qfilestat"
+                        ],
+                        0
+                      ],
+                      "qfilestat"
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "No UI/CLI file stat captured."
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "ui/text",
+                  {
+                    "id": [
+                      "quote",
+                      "ops-qa-diff-lbl"
+                    ],
+                    "tone": [
+                      "quote",
+                      "muted"
+                    ]
+                  },
+                  [
+                    "quote",
+                    "Inline UI/CLI Code Diff Preview"
+                  ]
+                ],
+                [
+                  "ui/code",
+                  {
+                    "id": [
+                      "quote",
+                      "ops-qa-diff-code"
+                    ]
+                  },
+                  [
+                    "cond",
+                    [
+                      [
+                        "number/greaterThan",
+                        [
+                          "string/length",
+                          "qdiff"
+                        ],
+                        0
+                      ],
+                      "qdiff"
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "No inline diff preview captured — click Open Full Git Diff above."
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
     "build_qa_pending_card",
     [
       "lambda",
@@ -6841,6 +7454,121 @@
                 ],
                 [
                   "array/make"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "sel_qa_id",
+          [
+            "object/get",
+            "d",
+            [
+              "quote",
+              "selectedQaTaskId"
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "define",
+          "pinned_qa",
+          [
+            "find_or_null",
+            "items",
+            [
+              "lambda",
+              [
+                "it"
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "it",
+                  [
+                    "quote",
+                    "taskId"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                "sel_qa_id"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "active_qa",
+          [
+            "cond",
+            [
+              [
+                "not",
+                [
+                  "=",
+                  "pinned_qa",
+                  null
+                ]
+              ],
+              "pinned_qa"
+            ],
+            [
+              [
+                "number/greaterThan",
+                [
+                  "array/length",
+                  "items"
+                ],
+                0
+              ],
+              [
+                "array/head",
+                "items"
+              ]
+            ],
+            [
+              "else",
+              null
+            ]
+          ]
+        ],
+        [
+          "define",
+          "active_qa_id",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "active_qa",
+                null
+              ],
+              [
+                "quote",
+                ""
+              ]
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "active_qa",
+                [
+                  "quote",
+                  "taskId"
+                ],
+                [
+                  "quote",
+                  ""
                 ]
               ]
             ]
@@ -7322,6 +8050,72 @@
                                     "taskId": "qid",
                                     "type": [
                                       "quote",
+                                      "select-qa-item"
+                                    ]
+                                  },
+                                  "id": [
+                                    "string/concat",
+                                    [
+                                      "quote",
+                                      "ops-qa-inspect-"
+                                    ],
+                                    "qid"
+                                  ],
+                                  "label": [
+                                    "cond",
+                                    [
+                                      [
+                                        "=",
+                                        "qid",
+                                        "active_qa_id"
+                                      ],
+                                      [
+                                        "quote",
+                                        "Inspecting"
+                                      ]
+                                    ],
+                                    [
+                                      "else",
+                                      [
+                                        "quote",
+                                        "Inspect"
+                                      ]
+                                    ]
+                                  ],
+                                  "tone": [
+                                    "cond",
+                                    [
+                                      [
+                                        "=",
+                                        "qid",
+                                        "active_qa_id"
+                                      ],
+                                      [
+                                        "quote",
+                                        "accent"
+                                      ]
+                                    ],
+                                    [
+                                      "else",
+                                      [
+                                        "quote",
+                                        "muted"
+                                      ]
+                                    ]
+                                  ],
+                                  "variant": [
+                                    "quote",
+                                    "ghost"
+                                  ]
+                                }
+                              ],
+                              [
+                                "ui/button",
+                                {
+                                  "action": {
+                                    "taskId": "qid",
+                                    "type": [
+                                      "quote",
                                       "approve-qa"
                                     ]
                                   },
@@ -7430,6 +8224,10 @@
                       ]
                     ]
                   }
+                ],
+                [
+                  "build_qa_inspector_panel",
+                  "active_qa"
                 ]
               ]
             ]

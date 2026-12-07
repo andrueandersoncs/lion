@@ -59,6 +59,7 @@
       "from": "./ops-kernel.ts",
       "names": [
         "classifyRejectedMergeItem",
+        "isSafeOpsDocRelPath",
         "shouldEvictManagedProc",
         "validateInboxUrl"
       ]
@@ -81,6 +82,7 @@
         "readOpsRequestBody as readRequestBody",
         "resolveOpsActionMeta",
         "sendOpsJson as sendJson",
+        "sendOpsStaticAsset",
         "writeInboxItems",
         "writeOpsSseHandshake"
       ],
@@ -134,6 +136,7 @@
         "approveTaskQa",
         "dismissUserPrinciple",
         "failTaskQa",
+        "readQaCommitFullDiff",
         "recordIntentSignal",
         "toggleUserPrinciple"
       ]
@@ -141,13 +144,16 @@
     {
       "from": "node:fs",
       "names": [
-        "existsSync"
+        "existsSync",
+        "readFileSync"
       ]
     },
     {
       "from": "node:path",
       "names": [
-        "join"
+        "join",
+        "resolve",
+        "sep"
       ]
     }
   ],
@@ -155,7 +161,7 @@
     "ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  startedAt: string;\n  status: \"exited\" | \"running\" | \"stopped\";\n}",
     "OpsManagedSpawnContext": "{\n  readonly broadcastUi: () => unknown;\n  readonly buildCurrentSnapshot: () => Promise<OpsSnapshot>;\n  readonly getLatestSnap: () => OpsSnapshot;\n  readonly nextProcId: (kind: ManagedProcRecord[\"kind\"]) => string;\n  readonly procs: ManagedProcRecord[];\n  readonly repoRoot: string;\n  readonly reportSubagent: (id: string, state: \"completed\" | \"error\" | \"inferring\", label: string) => void;\n  readonly setLatestSnap: (snap: OpsSnapshot) => void;\n  readonly snapshotProcs: () => readonly OpsManagedProcess[];\n  readonly sseClients: ReadonlyMap<ServerResponse, OpsUiState[\"activeTab\"]>;\n}",
     "OpsQueueInboxActionContext": "{\n  readonly drafts: OpsUiState[\"drafts\"];\n  readonly repoRoot: string;\n  readonly storePath: string | undefined;\n}",
-    "OpsHttpApiRouteContext": "{\n  readonly broadcastUi: (tab?: OpsUiState[\"activeTab\"]) => UiNode | undefined;\n  readonly buildCurrentSnapshot: () => Promise<OpsSnapshot>;\n  readonly getRev: () => number;\n  readonly getUiState: () => OpsUiState;\n  readonly handleAction: (action: Record<string, unknown>, value: unknown) => Promise<string>;\n  readonly renderForTab: (tab: OpsUiState[\"activeTab\"]) => UiNode;\n  readonly setLatestSnap: (snap: OpsSnapshot) => void;\n  readonly setToast: (message: string, tone: \"error\" | \"ok\") => void;\n  readonly sseClients: Map<ServerResponse, OpsUiState[\"activeTab\"]>;\n}"
+    "OpsHttpApiRouteContext": "{\n  readonly broadcastUi: (tab?: OpsUiState[\"activeTab\"]) => UiNode | undefined;\n  readonly buildCurrentSnapshot: () => Promise<OpsSnapshot>;\n  readonly getRev: () => number;\n  readonly getUiState: () => OpsUiState;\n  readonly handleAction: (action: Record<string, unknown>, value: unknown) => Promise<string>;\n  readonly renderForTab: (tab: OpsUiState[\"activeTab\"]) => UiNode;\n  readonly repoRoot: string;\n  readonly setLatestSnap: (snap: OpsSnapshot) => void;\n  readonly setToast: (message: string, tone: \"error\" | \"ok\") => void;\n  readonly sseClients: Map<ServerResponse, OpsUiState[\"activeTab\"]>;\n}"
   },
   "constants": [
     {
@@ -2222,7 +2228,7 @@
       "name": "handleOpsHttpApiRoute",
       "export": true,
       "async": true,
-      "doc": "Dispatches authenticated Mission Control HTTP API routes (/api/ops/snapshot, /api/ops/ui, /api/ops/events, /api/ops/action, and 404).",
+      "doc": "Dispatches authenticated Mission Control HTTP API routes (/api/ops/snapshot, /api/ops/ui, /api/ops/events, /api/ops/qa-diff, /api/ops/doc/*, /api/ops/action, and 404).",
       "params": [
         [
           "ctx",
@@ -2257,6 +2263,387 @@
       "runtimeOnly": true,
       "body": [
         "begin",
+        [
+          "if",
+          [
+            "and",
+            [
+              "=",
+              "reqMethod",
+              [
+                "quote",
+                "GET"
+              ]
+            ],
+            [
+              "=",
+              "pathOnly",
+              [
+                "quote",
+                "/api/ops/qa-diff"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "qIdx",
+              [
+                ".call",
+                "rawUrl",
+                "indexOf",
+                [
+                  "quote",
+                  "?"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "rawSha",
+              [
+                "if",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "qIdx",
+                  0
+                ],
+                [
+                  "??",
+                  [
+                    ".call",
+                    [
+                      "new",
+                      "URLSearchParams",
+                      [
+                        ".call",
+                        "rawUrl",
+                        "slice",
+                        [
+                          "number/add",
+                          "qIdx",
+                          1
+                        ]
+                      ]
+                    ],
+                    "get",
+                    [
+                      "quote",
+                      "sha"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "define",
+              "diffRes",
+              [
+                "readQaCommitFullDiff",
+                [
+                  ".",
+                  "ctx",
+                  "repoRoot"
+                ],
+                "rawSha"
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                [
+                  ".",
+                  "diffRes",
+                  "status"
+                ],
+                200
+              ],
+              [
+                "block",
+                [
+                  "sendJson",
+                  "res",
+                  [
+                    ".",
+                    "diffRes",
+                    "status"
+                  ],
+                  {
+                    "error": [
+                      "??",
+                      [
+                        ".",
+                        "diffRes",
+                        "error"
+                      ],
+                      [
+                        "quote",
+                        "Unavailable"
+                      ]
+                    ]
+                  },
+                  "corsHeaderOrigin"
+                ],
+                [
+                  "return"
+                ]
+              ]
+            ],
+            [
+              "sendOpsStaticAsset",
+              "res",
+              [
+                "quote",
+                "text/plain; charset=utf-8"
+              ],
+              [
+                ".",
+                "diffRes",
+                "diff"
+              ]
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "=",
+              "reqMethod",
+              [
+                "quote",
+                "GET"
+              ]
+            ],
+            [
+              ".call",
+              "pathOnly",
+              "startsWith",
+              [
+                "quote",
+                "/api/ops/doc/"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "rel",
+              [
+                ".call",
+                "pathOnly",
+                "slice",
+                13
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "isSafeOpsDocRelPath",
+                  "rel"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "sendJson",
+                  "res",
+                  400,
+                  {
+                    "error": [
+                      "quote",
+                      "Invalid docs asset path."
+                    ]
+                  },
+                  "corsHeaderOrigin"
+                ],
+                [
+                  "return"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "docsRoot",
+              [
+                "resolve",
+                [
+                  ".",
+                  "ctx",
+                  "repoRoot"
+                ],
+                [
+                  "quote",
+                  "docs"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "target",
+              [
+                "resolve",
+                "docsRoot",
+                "rel"
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".call",
+                  "target",
+                  "startsWith",
+                  [
+                    "template",
+                    "docsRoot",
+                    "sep"
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "sendJson",
+                  "res",
+                  400,
+                  {
+                    "error": [
+                      "quote",
+                      "Docs asset escapes docs/ root."
+                    ]
+                  },
+                  "corsHeaderOrigin"
+                ],
+                [
+                  "return"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "existsSync",
+                  "target"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "sendJson",
+                  "res",
+                  404,
+                  {
+                    "error": [
+                      "template",
+                      [
+                        "quote",
+                        "Docs file not found: docs/"
+                      ],
+                      "rel"
+                    ]
+                  },
+                  "corsHeaderOrigin"
+                ],
+                [
+                  "return"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "ct",
+              [
+                "if",
+                [
+                  ".call",
+                  "rel",
+                  "endsWith",
+                  [
+                    "quote",
+                    ".html"
+                  ]
+                ],
+                [
+                  "quote",
+                  "text/html; charset=utf-8"
+                ],
+                [
+                  "if",
+                  [
+                    ".call",
+                    "rel",
+                    "endsWith",
+                    [
+                      "quote",
+                      ".css"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "text/css; charset=utf-8"
+                  ],
+                  [
+                    "if",
+                    [
+                      ".call",
+                      "rel",
+                      "endsWith",
+                      [
+                        "quote",
+                        ".js"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "application/javascript; charset=utf-8"
+                    ],
+                    [
+                      "quote",
+                      "image/svg+xml"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "sendOpsStaticAsset",
+              "res",
+              "ct",
+              [
+                "readFileSync",
+                "target",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ]
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
         [
           "if",
           [
@@ -5181,6 +5568,41 @@
                     "qaNote": [
                       "quote",
                       ""
+                    ],
+                    "selectedQaTaskId": [
+                      "if",
+                      [
+                        "=",
+                        [
+                          "??",
+                          [
+                            ".",
+                            "drafts",
+                            "selectedQaTaskId"
+                          ],
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ],
+                        "taskId"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ],
+                      [
+                        "??",
+                        [
+                          ".",
+                          "drafts",
+                          "selectedQaTaskId"
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
                     ]
                   }
                 ],
@@ -5378,6 +5800,41 @@
                     "qaNote": [
                       "quote",
                       ""
+                    ],
+                    "selectedQaTaskId": [
+                      "if",
+                      [
+                        "=",
+                        [
+                          "??",
+                          [
+                            ".",
+                            "drafts",
+                            "selectedQaTaskId"
+                          ],
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ],
+                        "taskId"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ],
+                      [
+                        "??",
+                        [
+                          ".",
+                          "drafts",
+                          "selectedQaTaskId"
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
                     ]
                   }
                 ],
@@ -6131,6 +6588,86 @@
                   "Dismissed proposed principle ",
                   "pid",
                   "."
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "type",
+            [
+              "quote",
+              "select-qa-item"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "tid",
+              [
+                ".call",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      "index",
+                      "action",
+                      [
+                        "quote",
+                        "taskId"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ],
+                "trim"
+              ]
+            ],
+            [
+              "return",
+              {
+                "drafts": [
+                  "object/spread",
+                  "drafts",
+                  {
+                    "selectedQaTaskId": "tid"
+                  }
+                ],
+                "message": [
+                  "if",
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "tid",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "Inspecting landed changes for "
+                    ],
+                    "tid"
+                  ],
+                  [
+                    "quote",
+                    "Cleared QA inspector selection"
+                  ]
                 ]
               }
             ]

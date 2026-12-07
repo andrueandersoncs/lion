@@ -45,6 +45,7 @@
  * - [prove] normalizeOpsJazEvalSuite always returns trace-memory or meta-optimize (proved: true, proof/valid?: true)
  * - [prove] buildOpsJazEvalArgs always pins --provider agy and --stage-proposals (proved: true, proof/valid?: true)
  * - [prove] isLeaseWallClockExpired expires iff expiresAtMs >= 1e12 and wallNowMs >= expiresAtMs (proved: true, proof/valid?: true)
+ * - [prove] isValidGitCommitSha and isSafeOpsDocRelPath accept safe QA diff SHAs and docs asset paths while rejecting flags, traversal, and scripts (proved: true, proof/valid?: true)
  */
 
 export type OpsRejectedMergeDisposition = "not_rejected" | "retry_resolve" | "already_landed" | "superseded_merged" | "closed_gone" | "manual_only";
@@ -57,7 +58,7 @@ export type OpsQaSurface = "ui" | "cli" | "user-facing" | "internal";
 
 export type OpsTaskLane = "urgent" | "roadmap" | "followup";
 
-export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor", "compact-db", "approve-qa", "fail-qa", "record-intent-signal", "add-user-principle", "toggle-user-principle", "adopt-user-principle", "dismiss-user-principle", "run-jaz-eval"];
+export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor", "compact-db", "approve-qa", "fail-qa", "record-intent-signal", "add-user-principle", "toggle-user-principle", "adopt-user-principle", "dismiss-user-principle", "run-jaz-eval", "select-qa-item"];
 
 export const HOT_RELOAD_EXIT_CODE: number = 75;
 
@@ -242,14 +243,14 @@ export const shouldAutoHarvestResearchInbox = (queuedInboxCount: number, uncover
 export const shouldEnqueueCeilingSplitTask = (usedPctBps: number, thresholdBps: number, existingOpenSplit: boolean): boolean =>
   (thresholdBps > 0) && (usedPctBps >= thresholdBps) && !(existingOpenSplit);
 
-/** Deterministically classifies a changed repository file path into a QA surface (ui, cli, user-facing, or internal). Unit/property test files are always internal so test-only edits never interrupt human operators. */
+/** Deterministically classifies a changed repository file path into a QA surface (ui, cli, user-facing, or internal). Unit/property tests, formal/TLA+ proof specs, and backend ops plumbing are always internal so non-visual edits never interrupt human operators. */
 export const classifyQaSurfaceFromPath = (filePath: string): OpsQaSurface => {
   const raw = (filePath).trim();
   const p = (raw).startsWith("./") ? (raw).slice(2) : raw;
-  if ((p).endsWith(".test.ts") || (p).endsWith(".spec.ts") || (p).includes("/tests/") || (p === "")) {
+  if ((p).endsWith(".test.ts") || (p).endsWith(".spec.ts") || (p).includes("/tests/") || (p).endsWith("formal-spec.lion.json") || (p).endsWith("tla-model.lion.json") || (p).endsWith(".formal.lion.json") || (p).endsWith(".tla.lion.json") || (p).endsWith("-formal.lion.json") || (p).endsWith("-tla.lion.json") || (p === "")) {
     return "internal";
   }
-  if ((p).startsWith("packages/ui/") || (p).startsWith("specs/ui/") || (p).startsWith("packages/repl/") || (p).startsWith("specs/repl/") || (p).startsWith("packages/metrics/ops/") || (p).startsWith("specs/metrics/ops-ui") || (p).startsWith("specs/metrics/ops-server") || (p).startsWith("specs/metrics/ops-snapshot") || (p).startsWith("specs/metrics/ops-kernel") || (p).startsWith("specs/metrics/ops-alignment") || (p).startsWith("packages/metrics/src/ops-")) {
+  if ((p).startsWith("packages/ui/") || (p).startsWith("specs/ui/") || (p).startsWith("packages/repl/") || (p).startsWith("specs/repl/") || (p === "packages/metrics/ops/app.lion.json") || (p === "specs/metrics/ops-ui.lion.json") || (p === "packages/metrics/src/ops-ui.ts")) {
     return "ui";
   }
   if ((p).startsWith("packages/cli/") || (p).startsWith("specs/cli/") || (p).startsWith("packages/rex/") || (p).startsWith("specs/rex/")) {
@@ -424,3 +425,17 @@ export const buildOpsJazEvalArgs = (suite: "meta-optimize" | "trace-memory", mod
 /** Fail-closed wall-clock lease expiration predicate: returns true iff expiresAtMs is a real Unix epoch millisecond deadline (>= 1_000_000_000_000) at or before wallNowMs, breaking the work/clock Catch-22 deadlock while preserving synthetic small-timestamp unit test clocks. */
 export const isLeaseWallClockExpired = (expiresAtMs: number, wallNowMs: number): boolean =>
   (expiresAtMs >= 1_000_000_000_000) && (wallNowMs >= expiresAtMs);
+
+/** Fail-closed Git commit SHA validator for Mission Control /api/ops/qa-diff: accepts only 7..40 hexadecimal characters with no flags, spaces, or path separators. */
+export const isValidGitCommitSha = (raw: string): boolean => {
+  const s = ((raw).trim()).toLowerCase();
+  const len = (s).length;
+  return (len >= 7) && (len <= 40) && ((s).split("")).every(((ch) => ("0123456789abcdef").includes(ch)));
+};
+
+/** Fail-closed relative path guard for Mission Control /api/ops/doc/<relPath>: blocks traversal, backslashes, URL schemes, query/hash fragments, whitespace, and non-asset extensions. */
+export const isSafeOpsDocRelPath = (raw: string): boolean => {
+  const s = (raw).trim();
+  const len = (s).length;
+  return (len > 0) && (len <= 180) && !((s).startsWith("/")) && !((s).startsWith(".")) && !((s).includes("..")) && !((s).includes("\\")) && !((s).includes("://")) && !((s).includes("?")) && !((s).includes("#")) && !((s).includes(" ")) && ((s).endsWith(".html") || (s).endsWith(".css") || (s).endsWith(".js") || (s).endsWith(".svg"));
+};

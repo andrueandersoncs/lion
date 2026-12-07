@@ -8,7 +8,7 @@
 import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import { Effect } from "effect";
 import { gitExec } from "./hot-reload.ts";
-import { alignmentMisalignmentWeight, buildQaVerificationTarget, classifyQaSurfaceFromPath, computeAlignmentScorePct, computeAutonomyRatePct, type OpsQaSurface, shouldProposePrincipleFromMismatch, taskRequiresManualQa } from "./ops-kernel.ts";
+import { alignmentMisalignmentWeight, buildQaVerificationTarget, classifyQaSurfaceFromPath, computeAlignmentScorePct, computeAutonomyRatePct, isValidGitCommitSha, type OpsQaSurface, shouldProposePrincipleFromMismatch, taskRequiresManualQa } from "./ops-kernel.ts";
 import { extractTaskIdFromMergeItem, queryRows, settleMergeItemAndTaskAtomic, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkMergeSettleRequest } from "./work-queue.ts";
 
 export interface OpsQaSurfaceClassification {
@@ -19,15 +19,29 @@ export interface OpsQaSurfaceClassification {
 }
 
 export interface OpsPendingQaItem {
+  readonly blogPath?: string | undefined;
   readonly changedFiles: readonly string[];
   readonly commitSha: string;
+  readonly commitSubject: string;
+  readonly diffPreview: string;
   readonly diffStat: string;
   readonly epoch: number;
+  readonly fileStat: string;
   readonly landedMs: number;
   readonly surface: string;
   readonly taskId: string;
   readonly title: string;
   readonly touchedSummary: string;
+  readonly verifyTarget: string;
+}
+
+export interface OpsQaCommitInspection {
+  readonly blogPath?: string | undefined;
+  readonly changedFiles: readonly string[];
+  readonly commitSubject: string;
+  readonly diffPreview: string;
+  readonly diffStat: string;
+  readonly fileStat: string;
   readonly verifyTarget: string;
 }
 
@@ -90,6 +104,8 @@ export interface OpsAlignmentSummary {
 }
 
 export const DEFAULT_USER_PRINCIPLES: readonly OpsUserPrincipleItem[] = [{ "active": true, "principleId": "p-single-queue-dod", "statement": "Merged into main (plus live manual QA for UI, user-facing, and CLI changes) is done; keep branch landing internal instead of exposing a separate merge queue.", "title": "Single Queue Definition of Done", "updatedMs": 0, "status": "active" }, { "active": true, "principleId": "p-minimal-human-intervention", "statement": "Maximize autonomy: only UI, user-facing, and CLI tasks pause in awaiting_qa for live QA; internal core, policy, compiler, test, and research tasks auto-complete on merge.", "title": "Minimal Human Intervention", "updatedMs": 0, "status": "active" }, { "active": true, "principleId": "p-workers-auto-drain", "statement": "Autonomous workers automatically claim, implement, verify, and land queued tasks without requiring manual start clicks.", "title": "Automatic Queue Drain", "updatedMs": 0, "status": "active" }, { "active": true, "principleId": "p-honest-mental-model", "statement": "Never show controls that contradict live state or fake alignment metrics; always explain plainly what changed, why, and how to verify it live.", "title": "Mental-Model Honest Controls", "updatedMs": 0, "status": "active" }];
+
+const QA_COMMIT_INSPECTION_CACHE: Map<string, OpsQaCommitInspection> = new Map<string, OpsQaCommitInspection>();
 
 const qStr = (s: string): readonly ["quote", string] =>
   ["quote", s];
@@ -170,7 +186,7 @@ export const classifyBranchQaSurface = (repoRoot: string, baseSha: string, headS
   }
   if ((paths.length === 0) && (headSha.length > 0)) {
     {
-      const sRes = gitExec(repoRoot, ["show", "--pretty=format:", "--name-only", headSha]);
+      const sRes = gitExec(repoRoot, ["show", "-m", "--first-parent", "--pretty=format:", "--name-only", headSha]);
       if (sRes.ok) {
         paths = ((sRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0));
       }
@@ -468,7 +484,7 @@ export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, t
           const gSurf = gate !== undefined ? gate.surface : "ui";
           const gTouched = gate !== undefined ? gate.touchedSummary : "UI/CLI surface change on main";
           const qaInfo = inspectLandedQaCommit(repoRoot, gSha, gSurf, gTouched, opsPort);
-          pendingQaItems.push({ "changedFiles": qaInfo.changedFiles, "commitSha": gSha, "diffStat": qaInfo.diffStat, "epoch": (gate !== undefined ? gate.epoch : 1), "landedMs": (gate !== undefined ? gate.landedMs : 0), "surface": gSurf, "taskId": t.id, "title": t.title, "touchedSummary": gTouched, "verifyTarget": qaInfo.verifyTarget });
+          pendingQaItems.push({ "blogPath": qaInfo.blogPath, "changedFiles": qaInfo.changedFiles, "commitSha": gSha, "commitSubject": qaInfo.commitSubject, "diffPreview": qaInfo.diffPreview, "diffStat": qaInfo.diffStat, "epoch": (gate !== undefined ? gate.epoch : 1), "fileStat": qaInfo.fileStat, "landedMs": (gate !== undefined ? gate.landedMs : 0), "surface": gSurf, "taskId": t.id, "title": t.title, "touchedSummary": gTouched, "verifyTarget": qaInfo.verifyTarget });
         }
       } else if (t.status === "done") {
         if ((gate !== undefined) && (gate.mode === "manual_qa")) {
@@ -594,30 +610,99 @@ export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, t
   return { alignedCount, autoDoneCount, autonomyRatePct, confidence, firstPassQaPct, intentAlignmentPct, interventionsPerLandedTask, manualQaDoneCount, mentalModelClarityPct, misalignedCount, "mismatchBreakdown": { defectRegression, mentalModelGap, overengineeredScope, wrongIntent }, "pendingQaCount": pendingQaItems.length, pendingQaItems, preventableInterventionPct, "principles": settledPrinciples, ratedDecisions, "recentReviews": reviews.slice(0, 12), "recentSignals": signals.slice(0, 12), totalLandedCount, proposedPrinciples, "proposedPrinciplesCount": proposedPrinciples.length };
 };
 
-/** Extracts concise landed changedFiles, git shortstat diffStat, and deterministic 10-second verifyTarget (URL or CLI command) for an awaiting_qa task. */
-export const inspectLandedQaCommit = (repoRoot: string, commitSha: string, surface: string, touchedSummary: string, opsPort = 3040): { readonly changedFiles: readonly string[]; readonly diffStat: string; readonly verifyTarget: string } => {
+/** Extracts UI/CLI-ranked changedFiles, commitSubject, per-file stat, bounded inline diffPreview, optional docs blog walkthrough path, shortstat diffStat, and deterministic 10-second verifyTarget for an awaiting_qa task (memoized per immutable commit SHA). */
+export const inspectLandedQaCommit = (repoRoot: string, commitSha: string, surface: string, touchedSummary: string, opsPort = 3040): OpsQaCommitInspection => {
   const normSurf = ((surface === "ui") || (surface === "cli") || (surface === "user-facing") ? surface : "internal") as OpsQaSurface;
-  let changedFiles: string[] = [] as string[];
-  let diffStat: string = "";
-  if ((repoRoot.length > 0) && (commitSha.length > 0)) {
+  const cacheKey = `${repoRoot}|${commitSha}|${normSurf}|${opsPort}`;
+  if ((repoRoot.length > 0) && isValidGitCommitSha(commitSha)) {
     {
-      const nRes = gitExec(repoRoot, ["show", "--pretty=format:", "--name-only", commitSha]);
-      if (nRes.ok) {
-        changedFiles = (((nRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0))).slice(0, 6);
+      const hit = QA_COMMIT_INSPECTION_CACHE.get(cacheKey);
+      if (hit !== undefined) {
+        return hit;
       }
-      const sRes = gitExec(repoRoot, ["show", "--shortstat", "--pretty=format:", commitSha]);
+    }
+  }
+  let allPaths: string[] = [] as string[];
+  let commitSubject: string = "";
+  let diffStat: string = "";
+  let fileStat: string = "";
+  let diffPreview: string = "";
+  let blogPath: string | undefined = undefined;
+  if ((repoRoot.length > 0) && isValidGitCommitSha(commitSha)) {
+    {
+      const nRes = gitExec(repoRoot, ["show", "-m", "--first-parent", "--pretty=format:%s%n__LION_FILES__", "--name-only", commitSha]);
+      if (nRes.ok) {
+        {
+          const rawLines = nRes.stdout.split("\n");
+          const markerIdx = rawLines.indexOf("__LION_FILES__");
+          if (markerIdx > 0) {
+            commitSubject = ((rawLines[0] ?? "")).trim();
+          }
+          const fileSlice = markerIdx >= 0 ? rawLines.slice((markerIdx + 1)) : rawLines;
+          allPaths = (fileSlice.map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0));
+        }
+      }
+      const sRes = gitExec(repoRoot, ["show", "-m", "--first-parent", "--shortstat", "--pretty=format:", commitSha]);
       if (sRes.ok) {
         diffStat = sRes.stdout.trim();
       }
     }
   }
+  const uiCliPaths = [] as string[];
+  const codePaths = [] as string[];
+  const otherPaths = [] as string[];
+  for (const p of allPaths) {
+    {
+      if ((blogPath === undefined) && p.startsWith("docs/blog/") && p.endsWith(".html")) {
+        blogPath = p.slice(5);
+      }
+      if (classifyQaSurfaceFromPath(p) !== "internal") {
+        uiCliPaths.push(p);
+      } else if ((p.startsWith("packages/") || p.startsWith("specs/")) && !(p.includes("/tests/")) && !(p.endsWith(".test.ts"))) {
+        codePaths.push(p);
+      } else {
+        otherPaths.push(p);
+      }
+    }
+  }
+  const rankedPaths = (uiCliPaths.concat(codePaths)).concat(otherPaths);
+  let changedFiles: string[] = rankedPaths.slice(0, 8);
   if ((changedFiles.length === 0) && (touchedSummary.length > 0)) {
     changedFiles = (((touchedSummary.split(",")).map(((p: string) => p.trim()))).filter(((p: string) => (p.length > 0) && (p.charCodeAt(0) !== 40)))).slice(0, 6);
   }
-  const hintText = changedFiles.length > 0 ? changedFiles.join(", ") : touchedSummary;
+  const previewTargets = ((uiCliPaths.length > 0 ? uiCliPaths : (codePaths.length > 0 ? codePaths : rankedPaths))).slice(0, 6);
+  if ((repoRoot.length > 0) && isValidGitCommitSha(commitSha) && (previewTargets.length > 0)) {
+    {
+      const fsRes = gitExec(repoRoot, (["show", "-m", "--first-parent", "--stat=96", "--pretty=format:", commitSha, "--"]).concat(previewTargets));
+      if (fsRes.ok) {
+        fileStat = fsRes.stdout.trim();
+      }
+      const dpRes = gitExec(repoRoot, (["show", "-m", "--first-parent", "--no-color", "--pretty=format:", "--unified=2", commitSha, "--"]).concat(previewTargets));
+      if (dpRes.ok) {
+        {
+          const dpLines = (dpRes.stdout.trim()).split("\n");
+          const clipped = (dpLines.slice(0, 85)).join("\n");
+          const bounded = clipped.length > 5200 ? `${clipped.slice(0, 5200)}\n... (truncated — click Open Full Git Diff for complete patch)` : (dpLines.length > 85 ? `${clipped}\n... (${dpLines.length - 85} more lines — click Open Full Git Diff)` : clipped);
+          diffPreview = bounded;
+        }
+      }
+    }
+  }
+  const hintText = uiCliPaths.length > 0 ? (uiCliPaths.slice(0, 6)).join(", ") : (changedFiles.length > 0 ? changedFiles.join(", ") : touchedSummary);
   const verifyTarget = buildQaVerificationTarget(normSurf, hintText, opsPort);
   const finalStat = diffStat.length > 0 ? diffStat : (touchedSummary.length > 0 ? touchedSummary : "Landed on main");
-  return { changedFiles, "diffStat": finalStat, verifyTarget };
+  const finalFileStat = fileStat.length > 0 ? fileStat : changedFiles.join("\n");
+  const finalDiffPreview = diffPreview.length > 0 ? diffPreview : "No inline UI/CLI patch available (click Open Full Git Diff to inspect commit).";
+  const result = { blogPath, changedFiles, commitSubject, "diffPreview": finalDiffPreview, "diffStat": finalStat, "fileStat": finalFileStat, verifyTarget };
+  if ((repoRoot.length > 0) && isValidGitCommitSha(commitSha) && (allPaths.length > 0)) {
+    {
+      if (QA_COMMIT_INSPECTION_CACHE.size > 64) {
+        QA_COMMIT_INSPECTION_CACHE.clear();
+      }
+      QA_COMMIT_INSPECTION_CACHE.set(cacheKey, result);
+    }
+  }
+  return result;
 };
 
 /** Synthesizes a deduplicated draft User Principle (status=proposed, active=2) from human wrong_intent or mental_model_gap feedback without auto-activating it into worker prompts until explicitly adopted. */
@@ -682,4 +767,82 @@ export const dismissUserPrinciple = async (session: LionRuntimeSession, principl
   }
   const res = await Effect.runPromise(session.commit(["fact", ["work/user_principle", qStr(principleId), qStr(title), qStr(statement), -1, Date.now()]]));
   return { principleId, "revision": Number((res.revision ?? session.revision)), "status": "dismissed" };
+};
+
+/** Fail-closed plain-text Git diff reader for Mission Control GET /api/ops/qa-diff?sha=<hex>: validates commitSha via isValidGitCommitSha and returns bounded stat+patch output. */
+export const readQaCommitFullDiff = (repoRoot: string, rawSha: string): { readonly diff: string; readonly error?: string | undefined; readonly status: number } => {
+  const sha = rawSha.trim();
+  if (!(isValidGitCommitSha(sha))) {
+    return { "diff": "", "error": "Invalid commit SHA (expected 7..40 hex chars).", "status": 400 };
+  }
+  const res = gitExec(repoRoot, ["show", "-m", "--first-parent", "--no-color", "--stat=110", "--patch", sha]);
+  if (!(res.ok)) {
+    return { "diff": "", "error": "Commit not found in repository.", "status": 404 };
+  }
+  const text = res.stdout;
+  const bounded = text.length > 240_000 ? `${text.slice(0, 240_000)}\n\n... (diff truncated at 240 KB; inspect locally with: git show ${sha})\n` : text;
+  return { "diff": bounded, "status": 200 };
+};
+
+/** Re-classifies existing awaiting_qa tasks against the tightened visual UI/CLI classifier using each landed commit's git diff and atomically graduates internal-only false positives to done (work/qa_gate mode = auto_done). */
+export const reconcileFalsePositivePendingQa = async (session: LionRuntimeSession, repoRoot: string): Promise<{ readonly checked: number; readonly graduated: readonly string[] }> => {
+  if (!(session.database.relations.has("work/task")) || !(session.database.relations.has("work/qa_gate"))) {
+    return { "checked": 0, "graduated": [] };
+  }
+  const tRows = await queryRows(session, ["query", ["work/task", "?id", "?title", "?mag", "?st", "?cr"]]);
+  const gRows = await queryRows(session, ["query", ["work/qa_gate", "?tid", "?ep", "?sha", "?surf", "?touched", "?mode", "?ts"]]);
+  const gateByTask = new Map<string, { readonly commitSha: string; readonly epoch: number; readonly landedMs: number }>();
+  for (const g of gRows) {
+    {
+      const tid = String((g.tid ?? ""));
+      if (tid.length > 0) {
+        {
+          const ep = Number((g.ep ?? 1));
+          const prev = gateByTask.get(tid);
+          if ((prev === undefined) || (ep >= prev.epoch)) {
+            gateByTask.set(tid, { "commitSha": String((g.sha ?? "")), "epoch": ep, "landedMs": Number((g.ts ?? 0)) });
+          }
+        }
+      }
+    }
+  }
+  const forms = [] as unknown[];
+  const graduated = [] as string[];
+  let checked: number = 0;
+  for (const t of tRows) {
+    {
+      if (String((t.st ?? "")) !== "awaiting_qa") {
+        continue;
+      }
+      checked += 1;
+      const tid = String((t.id ?? ""));
+      const title = String((t.title ?? ""));
+      const mag = String((t.mag ?? "M"));
+      const cr = Number((t.cr ?? 0));
+      const gate = gateByTask.get(tid);
+      if ((gate === undefined) || !(isValidGitCommitSha(gate.commitSha))) {
+        continue;
+      }
+      const sRes = gitExec(repoRoot, ["show", "-m", "--first-parent", "--pretty=format:", "--name-only", gate.commitSha]);
+      if (!(sRes.ok)) {
+        continue;
+      }
+      const paths = ((sRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0));
+      if (paths.length === 0) {
+        continue;
+      }
+      const cls = classifyPathsQaSurface(paths, title);
+      if (!(cls.requiresManualQa)) {
+        {
+          forms.push(["fact", ["work/task", qStr(tid), qStr(title), qStr(mag), qStr("done"), cr]]);
+          forms.push(["fact", ["work/qa_gate", qStr(tid), gate.epoch, qStr(gate.commitSha), qStr("internal"), qStr("Internal changes only (reconciled)"), qStr("auto_done"), gate.landedMs]]);
+          graduated.push(tid);
+        }
+      }
+    }
+  }
+  if (forms.length > 0) {
+    await Effect.runPromise(session.commit(["begin", ...(forms)]));
+  }
+  return { checked, graduated };
 };

@@ -12,17 +12,17 @@ import type { UiNode } from "../../ui/src/types.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
 import { pruneMergedResearchBranches, pruneStaleTempWorktrees, resolveMergeLockDir } from "./merge-queue-recovery.ts";
-import { classifyRejectedMergeItem, shouldEvictManagedProc, validateInboxUrl } from "./ops-kernel.ts";
+import { classifyRejectedMergeItem, isSafeOpsDocRelPath, shouldEvictManagedProc, validateInboxUrl } from "./ops-kernel.ts";
 import { clearOpsBranchCache, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
-import { type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, sendOpsJson as sendJson, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
+import { type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, sendOpsJson as sendJson, sendOpsStaticAsset, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
 import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
 import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, queryRows, releaseWorkLease } from "./work-queue.ts";
 import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-execute.ts";
-import { addUserPrinciple, adoptUserPrinciple, approveTaskQa, dismissUserPrinciple, failTaskQa, recordIntentSignal, toggleUserPrinciple } from "./ops-alignment.ts";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { addUserPrinciple, adoptUserPrinciple, approveTaskQa, dismissUserPrinciple, failTaskQa, readQaCommitFullDiff, recordIntentSignal, toggleUserPrinciple } from "./ops-alignment.ts";
+import { existsSync, readFileSync } from "node:fs";
+import { join, resolve, sep } from "node:path";
 
 export interface ManagedProcRecord {
   child: ChildProcess | null;
@@ -62,6 +62,7 @@ export interface OpsHttpApiRouteContext {
   readonly getUiState: () => OpsUiState;
   readonly handleAction: (action: Record<string, unknown>, value: unknown) => Promise<string>;
   readonly renderForTab: (tab: OpsUiState["activeTab"]) => UiNode;
+  readonly repoRoot: string;
   readonly setLatestSnap: (snap: OpsSnapshot) => void;
   readonly setToast: (message: string, tone: "error" | "ok") => void;
   readonly sseClients: Map<ServerResponse, OpsUiState["activeTab"]>;
@@ -233,8 +234,51 @@ export const runOpsQueueAndInboxActions = async (ctx: OpsQueueInboxActionContext
   return undefined;
 };
 
-/** Dispatches authenticated Mission Control HTTP API routes (/api/ops/snapshot, /api/ops/ui, /api/ops/events, /api/ops/action, and 404). */
+/** Dispatches authenticated Mission Control HTTP API routes (/api/ops/snapshot, /api/ops/ui, /api/ops/events, /api/ops/qa-diff, /api/ops/doc/*, /api/ops/action, and 404). */
 export const handleOpsHttpApiRoute = async (ctx: OpsHttpApiRouteContext, req: IncomingMessage, res: ServerResponse, rawUrl: string, pathOnly: string, reqMethod: string, corsHeaderOrigin: string | undefined): Promise<void> => {
+  if ((reqMethod === "GET") && (pathOnly === "/api/ops/qa-diff")) {
+    {
+      const qIdx = rawUrl.indexOf("?");
+      const rawSha = qIdx >= 0 ? ((new URLSearchParams(rawUrl.slice((qIdx + 1)))).get("sha") ?? "") : "";
+      const diffRes = readQaCommitFullDiff(ctx.repoRoot, rawSha);
+      if (diffRes.status !== 200) {
+        {
+          sendJson(res, diffRes.status, { "error": (diffRes.error ?? "Unavailable") }, corsHeaderOrigin);
+          return;
+        }
+      }
+      sendOpsStaticAsset(res, "text/plain; charset=utf-8", diffRes.diff);
+      return;
+    }
+  }
+  if ((reqMethod === "GET") && pathOnly.startsWith("/api/ops/doc/")) {
+    {
+      const rel = pathOnly.slice(13);
+      if (!(isSafeOpsDocRelPath(rel))) {
+        {
+          sendJson(res, 400, { "error": "Invalid docs asset path." }, corsHeaderOrigin);
+          return;
+        }
+      }
+      const docsRoot = resolve(ctx.repoRoot, "docs");
+      const target = resolve(docsRoot, rel);
+      if (!(target.startsWith(`${docsRoot}${sep}`))) {
+        {
+          sendJson(res, 400, { "error": "Docs asset escapes docs/ root." }, corsHeaderOrigin);
+          return;
+        }
+      }
+      if (!(existsSync(target))) {
+        {
+          sendJson(res, 404, { "error": `Docs file not found: docs/${rel}` }, corsHeaderOrigin);
+          return;
+        }
+      }
+      const ct = rel.endsWith(".html") ? "text/html; charset=utf-8" : (rel.endsWith(".css") ? "text/css; charset=utf-8" : (rel.endsWith(".js") ? "application/javascript; charset=utf-8" : "image/svg+xml"));
+      sendOpsStaticAsset(res, ct, readFileSync(target, "utf8"));
+      return;
+    }
+  }
   if ((reqMethod === "GET") && (pathOnly === "/api/ops/snapshot")) {
     {
       const snap = await ctx.buildCurrentSnapshot();
@@ -505,7 +549,7 @@ export const handleOpsAlignmentAction = async (repoRoot: string, storePath: stri
       }
       const note = String((action["note"] ?? (drafts.qaNote ?? "")));
       await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await approveTaskQa(h.session, taskId, note)));
-      return { "drafts": { ...(drafts), "qaNote": "" }, "message": `Live QA approved — marked ${taskId} done (aligned).` };
+      return { "drafts": { ...(drafts), "qaNote": "", "selectedQaTaskId": (drafts.selectedQaTaskId ?? "") === taskId ? "" : (drafts.selectedQaTaskId ?? "") }, "message": `Live QA approved — marked ${taskId} done (aligned).` };
     }
   }
   if (type === "fail-qa") {
@@ -517,7 +561,7 @@ export const handleOpsAlignmentAction = async (repoRoot: string, storePath: stri
       const kind = String((action["mismatchKind"] ?? (drafts.qaMismatchKind ?? "wrong_intent")));
       const note = String((action["note"] ?? (drafts.qaNote ?? "")));
       const res = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await failTaskQa(h.session, taskId, kind, note)));
-      return { "drafts": { ...(drafts), "qaNote": "" }, "message": `Live QA failed (${res.mismatchKind}) — reopened ${taskId} for worker repair.` };
+      return { "drafts": { ...(drafts), "qaNote": "", "selectedQaTaskId": (drafts.selectedQaTaskId ?? "") === taskId ? "" : (drafts.selectedQaTaskId ?? "") }, "message": `Live QA failed (${res.mismatchKind}) — reopened ${taskId} for worker repair.` };
     }
   }
   if (type === "record-intent-signal") {
@@ -567,6 +611,12 @@ export const handleOpsAlignmentAction = async (repoRoot: string, storePath: stri
       }
       await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await dismissUserPrinciple(h.session, pid)));
       return { "message": `Dismissed proposed principle ${pid}.` };
+    }
+  }
+  if (type === "select-qa-item") {
+    {
+      const tid = (String((action["taskId"] ?? ""))).trim();
+      return { "drafts": { ...(drafts), "selectedQaTaskId": tid }, "message": (tid.length > 0 ? `Inspecting landed changes for ${tid}` : "Cleared QA inspector selection") };
     }
   }
   return undefined;
