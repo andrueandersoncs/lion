@@ -114,7 +114,7 @@
           },
           {
             "items": [
-              "**Core footprint (`bun run measure --against main`)**: `+798` extracted code lines (`+1.8%`) across `@lionlang/core` specs with `0` new special forms (`29`), `0` new library functions (`215`), `0` new error kinds (`12`), `0` new messages (`252`), and max cyclomatic complexity unchanged at `14`.",
+              "**Core footprint (`bun run measure --against main`)**: `+802` extracted code lines (`+1.8%`) across `@lionlang/core` specs with `0` new special forms (`29`), `0` new library functions (`215`), `0` new error kinds (`12`), `0` new messages (`252`), and max cyclomatic complexity unchanged at `14`.",
               "**Pure-relation & homogeneity gating**: `SelfJoinAggregate` activates strictly on non-computed, non-recursive relations and checks every scanned value against the operator's domain (`number` or `string`), falling back cleanly on mixed types so runtime `LogicError` behavior is 100% preserved.",
               "**Safe over-approximation at IEEE-754 zone-map boundary**: `LsmSpine` zone maps store `toNearest` doubles, which is monotone (`a <= v <= b => toNearest(a) <= toNearest(v) <= toNearest(b)`), guaranteeing zero false negatives for arbitrary-precision rationals/`BigInt`s while exact `Model` evaluation enforces strict endpoints and full precision."
             ],

@@ -1570,21 +1570,21 @@ const tryFastRule = (run: Run, rule: CompiledRule): LogicEffect<boolean> => {
   }
   const sjaPlan = rule.selfJoinAggregate;
   if ((sjaPlan !== undefined) && (rule.body.length === 3) && (rule.body[0] instanceof Atom)) {
-    return Effect.andThen(ensure(run.model, ((rule.body[0] as Atom)).relation), (() => {
+    return Effect.flatMap(ensure(run.model, ((rule.body[0] as Atom)).relation), (() => {
   const sjaRows = trySelfJoinAggregateRule(sjaPlan, rule.body.length, getRows);
   if (sjaRows === undefined) {
-    return false;
+    return Effect.succeed(false);
   }
   run.support.fastAggregateUsed = true;
   const relName = rule.head.relation.name;
   for (const row of sjaRows) {
     const problem = rowProblem(rule, row);
     if (problem !== undefined) {
-      throw problem;
+      return Effect.fail(problem);
     }
     weigh(run, relName, row, valueKey(row), 0, 1);
   }
-  return true;
+  return Effect.succeed(true);
 }));
   }
   return Effect.succeed(false);

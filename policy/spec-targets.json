@@ -725,6 +725,10 @@
       "target": "packages/core/src/logic/search-index.ts"
     },
     {
+      "spec": "specs/self-join-aggregate.lion.json",
+      "target": "packages/core/src/logic/self-join-aggregate.ts"
+    },
+    {
       "spec": "specs/simp-kernel.lion.json",
       "target": "packages/core/src/logic/simp-kernel.ts"
     },
@@ -2779,6 +2783,7 @@
     "packages/core/src/logic/sat.ts",
     "packages/core/src/logic/search-index-kernel.ts",
     "packages/core/src/logic/search-index.ts",
+    "packages/core/src/logic/self-join-aggregate.ts",
     "packages/core/src/logic/simp-kernel.ts",
     "packages/core/src/logic/simp.ts",
     "packages/core/src/logic/smt-arena-kernel.ts",

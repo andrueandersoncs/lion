@@ -14961,7 +14961,7 @@
             [
               ".call",
               "Effect",
-              "andThen",
+              "flatMap",
               ["ensure", [".", "run", "model"], [".", ["as", ["index", [".", "rule", "body"], 0], "Atom"], "relation"]],
               [
                 "lambda",
@@ -14969,7 +14969,7 @@
                 [
                   "begin",
                   ["define", "sjaRows", ["trySelfJoinAggregateRule", "sjaPlan", [".", [".", "rule", "body"], "length"], "getRows"]],
-                  ["if", ["=", "sjaRows", ["undefined"]], ["return", false]],
+                  ["if", ["=", "sjaRows", ["undefined"]], ["return", [".call", "Effect", "succeed", false]]],
                   ["set-prop!", [".", "run", "support"], "fastAggregateUsed", true],
                   ["define", "relName", [".", [".", [".", "rule", "head"], "relation"], "name"]],
                   [
@@ -14977,10 +14977,10 @@
                     "row",
                     "sjaRows",
                     ["define", "problem", ["rowProblem", "rule", "row"]],
-                    ["if", ["not", ["=", "problem", ["undefined"]]], ["throw", "problem"]],
+                    ["if", ["not", ["=", "problem", ["undefined"]]], ["return", [".call", "Effect", "fail", "problem"]]],
                     ["weigh", "run", "relName", "row", ["valueKey", "row"], 0, 1]
                   ],
-                  ["return", true]
+                  ["return", [".call", "Effect", "succeed", true]]
                 ]
               ]
             ]
