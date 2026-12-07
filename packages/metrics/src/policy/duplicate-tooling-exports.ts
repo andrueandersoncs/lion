@@ -18,7 +18,7 @@ export interface ToolingExportDef {
 
 const TOOLING_SRC_ROOTS = ["packages/history/src", "packages/metrics/src", "packages/site-runtime/src"] as const;
 
-const GENERATED_MARKER = "Generated from specs/";
+const TOOLING_CLI_ROOTS = ["packages/history", "packages/metrics", "packages/site-runtime"] as const;
 
 const collectToolingTsFiles = (repoRoot: string): readonly string[] => {
   const out = [] as string[];
@@ -49,6 +49,19 @@ const collectToolingTsFiles = (repoRoot: string): readonly string[] => {
   for (const relRoot of TOOLING_SRC_ROOTS) {
     {
       walk(join(repoRoot, relRoot));
+    }
+  }
+  for (const cliRoot of TOOLING_CLI_ROOTS) {
+    {
+      const cliDir = join(repoRoot, cliRoot);
+      if (!(existsSync(cliDir))) {
+        continue;
+      }
+      for (const entry of readdirSync(cliDir, { "withFileTypes": true })) {
+        if (entry.isFile() && entry.name.endsWith(".ts") && !(entry.name.endsWith(".test.ts")) && !(entry.name.endsWith(".d.ts")) && (entry.name !== "vitest.config.ts")) {
+          out.push(join(cliDir, entry.name));
+        }
+      }
     }
   }
   return out.sort();
@@ -119,11 +132,6 @@ const isThinInitializerDelegation = (init: Expression, importedIds: ReadonlySet<
 };
 
 export const extractNonDelegatingExportedFunctions = (sourceText: string, fileName = "module.ts"): readonly string[] => {
-  if (sourceText.includes(GENERATED_MARKER)) {
-    {
-      return [];
-    }
-  }
   const sf = createSourceFile(fileName, sourceText, ScriptTarget.Latest, true);
   const importedIds = collectImportedIdentifiers(sf);
   const symbols = [] as string[];

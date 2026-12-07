@@ -11,11 +11,58 @@
     }
   ],
   [
+    "relation",
+    "metrics_cli_argv_audit",
+    ["file", "reads_argv", "uses_read_arguments"],
+    {
+      "certified": true,
+      "description": "Audit of every packages/metrics/*.ts root CLI recording whether it reads process.argv and whether it parses flags via readArguments (directly or via delegated src module)",
+      "key": ["file"]
+    }
+  ],
+  [
+    "relation",
+    "bootstrap_exempt_metrics_cli",
+    ["file"],
+    {
+      "certified": true,
+      "description": "Bootstrap-constrained metrics CLI permanently exempt from readArguments because Stage-0 extraction must run with zero generated imports",
+      "key": ["file"]
+    }
+  ],
+  [
+    "relation",
+    "legacy_bypassing_metrics_cli",
+    ["file"],
+    {
+      "certified": true,
+      "description": "Shrink-only legacy baseline of pre-existing packages/metrics/*.ts CLIs reading process.argv without readArguments; never add new entries",
+      "key": ["file"]
+    }
+  ],
+  [
     "fact",
+    ["bootstrap_exempt_metrics_cli", "packages/metrics/extract.ts"],
+    ["legacy_bypassing_metrics_cli", "packages/metrics/capability.ts"],
+    ["legacy_bypassing_metrics_cli", "packages/metrics/compare.ts"],
+    ["legacy_bypassing_metrics_cli", "packages/metrics/git-hook-check.ts"],
+    ["legacy_bypassing_metrics_cli", "packages/metrics/merge-generated.ts"],
+    ["legacy_bypassing_metrics_cli", "packages/metrics/merge-main.ts"],
+    ["legacy_bypassing_metrics_cli", "packages/metrics/oracle.ts"],
+    ["legacy_bypassing_metrics_cli", "packages/metrics/pairs.ts"],
+    ["legacy_bypassing_metrics_cli", "packages/metrics/regen.ts"],
+    ["legacy_bypassing_metrics_cli", "packages/metrics/research-audit.ts"],
+    ["legacy_bypassing_metrics_cli", "packages/metrics/try.ts"],
+    ["legacy_bypassing_metrics_cli", "packages/metrics/variants.ts"],
     [
       "policy_hint",
       "metrics-cli-unvalidated-flags",
       "call `assertKnownFlags(\"<cli>\", args, KNOWN_FLAGS)` or check `args.unknownFlags(...)` in {subject} ({detail}) so mistyped CLI flags fail fast instead of silently falling through"
+    ],
+    [
+      "policy_hint",
+      "metrics-cli-bypasses-read-arguments",
+      "parse CLI arguments via `readArguments(process.argv.slice(2), ...)` + `assertKnownFlags(...)` in {subject} instead of hand-parsing process.argv ({detail})"
     ]
   ],
   [
@@ -31,6 +78,23 @@
       "=",
       "?detail",
       "CLI uses readArguments without unknownFlags/assertKnownFlags validation"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "metrics-cli-bypasses-read-arguments",
+      "?file",
+      "?detail"
+    ],
+    ["metrics_cli_argv_audit", "?file", true, false],
+    ["not", ["bootstrap_exempt_metrics_cli", "?file"]],
+    ["not", ["legacy_bypassing_metrics_cli", "?file"]],
+    [
+      "=",
+      "?detail",
+      "CLI reads process.argv directly while bypassing readArguments"
     ]
   ]
 ]

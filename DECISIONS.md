@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 663 questions have been decided, 415 records explain them, and of what the records assert, 2138 hold when Lion is run, 0 are broken, 838 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 667 questions have been decided, 416 records explain them, and of what the records assert, 2143 hold when Lion is run, 0 are broken, 842 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -669,6 +669,10 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`duckbox-summarize-and-visual-plan-profiler-design`](#duckbox-summarize-and-visual-plan-profiler-design) | `duckbox-summarize-and-visual-plan-profiler-outer-packages` | [DuckBox table renderer, lion summarize column profiler, framed Unicode query-stats tree, and monotonic progress bar in @lionlang/ui and @lionlang/cli](#duckbox-summarize-and-visual-plan-profiler) |
 | 2026-12-06 | [`paired-bench-regression-and-bwc-matrix-design`](#paired-bench-regression-and-bwc-matrix-design) | `paired-alternating-confirmation-bwc-matrix-api-spec-and-max-ms` | [Paired alternating median benchmark regression confirmation, cross-version wire/Prolly BWC matrix, declarative API spec, and cooperative maxMs interrupts](#paired-bench-regression-and-bwc-matrix) |
 | 2026-12-06 | [`skills-dedup-and-grounded-text-primitives-design`](#skills-dedup-and-grounded-text-primitives-design) | `skills-eval-grade-lib-extracted` | [Consolidate skills eval graders, safe-runner probe helpers, and synced typographic quote normalization](#skills-dedup-and-grounded-text-primitives) |
+| 2026-12-07 | [`duplicate-tooling-exports-generated-and-root-clis`](#duplicate-tooling-exports-generated-and-root-clis) | `duplicate-tooling-exports-generated-and-root-clis` | [Enforce structural and semantic redundancy policy gates across kernels, tooling exports, CLIs, grammar, and MCP](#structural-semantic-redundancy-policy-gates) |
+| 2026-12-07 | [`grammar-mcp-exhaustiveness-policy-gate`](#grammar-mcp-exhaustiveness-policy-gate) | `grammar-mcp-exhaustiveness-policy-gate` | [Enforce structural and semantic redundancy policy gates across kernels, tooling exports, CLIs, grammar, and MCP](#structural-semantic-redundancy-policy-gates) |
+| 2026-12-07 | [`metrics-cli-bypass-read-arguments-gate`](#metrics-cli-bypass-read-arguments-gate) | `metrics-cli-bypass-read-arguments-gate` | [Enforce structural and semantic redundancy policy gates across kernels, tooling exports, CLIs, grammar, and MCP](#structural-semantic-redundancy-policy-gates) |
+| 2026-12-07 | [`unused-kernel-exports-policy-gate`](#unused-kernel-exports-policy-gate) | `unused-kernel-exports-policy-gate` | [Enforce structural and semantic redundancy policy gates across kernels, tooling exports, CLIs, grammar, and MCP](#structural-semantic-redundancy-policy-gates) |
 
 <a id="program-representation"></a>
 
@@ -17187,3 +17191,64 @@ Recorded 2026-12-06 in `history/notes/skills-dedup-and-grounded-text-primitives.
 - Holds when Lion is run: `safe-runner-helpers-and-policy-reuse` is `supported`. "unify research/probes/safe-runner.mjs helpers"
 - Holds when Lion is run: `typographic-quote-normalizer-synced-and-gated` is `supported`. "sync typographic quote normalization across standalone skills, site-runtime, and @lionlang/agent"
 - Holds when Lion is run: `skills-standalone-and-git-env-fixed` is `supported`. "keep published skills standalone with symlink-safe check-report.mjs isMain and 15-var replay.mjs cleanGitEnv"
+
+<a id="duplicate-tooling-exports-generated-and-root-clis"></a>
+
+## duplicate-tooling-exports-generated-and-root-clis
+
+Now: `duplicate-tooling-exports-generated-and-root-clis`.
+
+- 2026-12-07 `duplicate-tooling-exports-generated-and-root-clis`: `duplicate-tooling-exports-generated-and-root-clis` over `skip-generated-and-root-cli-files`: "The duplicate-tooling-exports policy scans spec-generated files and root metrics CLIs rather than skipping generated outputs, allowlisting only explicit Stage-0 bootstrap seed pairs." (`structural-semantic-redundancy-policy-gates.json`)
+
+<a id="structural-semantic-redundancy-policy-gates"></a>
+
+### Enforce structural and semantic redundancy policy gates across kernels, tooling exports, CLIs, grammar, and MCP
+
+Recorded 2026-12-07 in `history/notes/structural-semantic-redundancy-policy-gates.json`.
+
+**Context.** The code-redundancy research audit showed that literal Type-1/Type-2 AST clone detection reported 0 clones while four policy blind spots allowed Type-3/Type-4 redundancy and live drift bugs: no transitive production reachability gate for verified-kernel exports, duplicate-tooling-exports skipping spec-generated files and root CLIs, metrics-cli-flag-validation skipping 12 root CLIs reading process.argv directly, and no single-source exhaustiveness gate guarding core JSON Schema grammar tables and MCP tool/handler argument registries (where lion_compact omitted dryRun, graceMs, and orphanGraceMs).
+
+**Decision.** Implement structural-semantic-redundancy-policy-gates across @lionlang/metrics and policy/invariants/ to close unreachable kernel, duplicate tooling export, CLI flag bypass, and grammar/MCP exhaustiveness blind spots. A modular policy invariant policy/invariants/unused-kernel-exports.json backed by a verified kernel computes transitive intra-module production reachability in Lion Datalog and rejects any new unreachable verified-kernel export while monotonically ratcheting legacy entries. The duplicate-tooling-exports policy scans spec-generated files and root metrics CLIs rather than skipping generated outputs, allowlisting only explicit Stage-0 bootstrap seed pairs. The metrics-cli-flag-validation policy flags root CLIs reading process.argv while bypassing readArguments, permanently allowlisting only bootstrap-constrained packages/metrics/extract.ts and monotonically ratcheting legacy CLIs. A modular policy invariant policy/invariants/grammar-mcp-exhaustiveness.json backed by a verified kernel enforces single-source JSON Schema special-form and option exhaustiveness, calm-kernel purity derivation, and MCP tool/handler argument parity including lion_compact.
+
+**Consequences.** Permanently closes four structural/semantic redundancy policy blind spots identified in the code-redundancy audit while fixing live lion_compact MCP argument schema drift and preserving Stage-0 bootstrap acyclicity.
+
+**Alternatives considered.**
+
+- Rely on literal Type-1/Type-2 AST clone detection and leave policy blind spots unguarded. Literal AST clone detection reported 0 clones while 21+ unreachable verified-kernel exports, spec-generated and root-CLI duplicate exports, 12 metrics CLIs bypassing readArguments, and MCP lion_compact argument schema drift escaped unchecked.
+- Globally allowlist duplicate symbol names or silently allow all bypassing CLIs without a monotonic ratchet. Global symbol allowlists let third copies duplicate bootstrap helpers, and unratcheted CLI bypasses or unreachable kernels permit unbounded semantic redundancy regression.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unused-kernel-exports-policy-gate`: `unused-kernel-exports-policy-gate`. "A modular policy invariant policy/invariants/unused-kernel-exports.json backed by a verified kernel computes transitive intra-module production reachability in Lion Datalog and rejects any new unreachable verified-kernel export while monotonically ratcheting legacy entries."
+- Stated, not checked by running Lion: decided `duplicate-tooling-exports-generated-and-root-clis`: `duplicate-tooling-exports-generated-and-root-clis`. "The duplicate-tooling-exports policy scans spec-generated files and root metrics CLIs rather than skipping generated outputs, allowlisting only explicit Stage-0 bootstrap seed pairs."
+- Stated, not checked by running Lion: decided `metrics-cli-bypass-read-arguments-gate`: `metrics-cli-bypass-read-arguments-gate`. "The metrics-cli-flag-validation policy flags root CLIs reading process.argv while bypassing readArguments, permanently allowlisting only bootstrap-constrained packages/metrics/extract.ts and monotonically ratcheting legacy CLIs."
+- Stated, not checked by running Lion: decided `grammar-mcp-exhaustiveness-policy-gate`: `grammar-mcp-exhaustiveness-policy-gate`. "A modular policy invariant policy/invariants/grammar-mcp-exhaustiveness.json backed by a verified kernel enforces single-source JSON Schema special-form and option exhaustiveness, calm-kernel purity derivation, and MCP tool/handler argument parity including lion_compact."
+- Holds when Lion is run: rule `structural-semantic-redundancy-policy-gates-invariant` holds. "Implement structural-semantic-redundancy-policy-gates across @lionlang/metrics and policy/invariants/ to close unreachable kernel, duplicate tooling export, CLI flag bypass, and grammar/MCP exhaustiveness blind spots."
+- Holds when Lion is run: `unused-kernel-exports-policy-gate` is `supported`. "A modular policy invariant policy/invariants/unused-kernel-exports.json backed by a verified kernel computes transitive intra-module production reachability in Lion Datalog and rejects any new unreachable verified-kernel export while monotonically ratcheting legacy entries."
+- Holds when Lion is run: `duplicate-tooling-exports-generated-and-root-clis` is `supported`. "The duplicate-tooling-exports policy scans spec-generated files and root metrics CLIs rather than skipping generated outputs, allowlisting only explicit Stage-0 bootstrap seed pairs."
+- Holds when Lion is run: `metrics-cli-bypass-read-arguments-gate` is `supported`. "The metrics-cli-flag-validation policy flags root CLIs reading process.argv while bypassing readArguments, permanently allowlisting only bootstrap-constrained packages/metrics/extract.ts and monotonically ratcheting legacy CLIs."
+- Holds when Lion is run: `grammar-mcp-exhaustiveness-policy-gate` is `supported`. "A modular policy invariant policy/invariants/grammar-mcp-exhaustiveness.json backed by a verified kernel enforces single-source JSON Schema special-form and option exhaustiveness, calm-kernel purity derivation, and MCP tool/handler argument parity including lion_compact."
+
+<a id="grammar-mcp-exhaustiveness-policy-gate"></a>
+
+## grammar-mcp-exhaustiveness-policy-gate
+
+Now: `grammar-mcp-exhaustiveness-policy-gate`.
+
+- 2026-12-07 `grammar-mcp-exhaustiveness-policy-gate`: `grammar-mcp-exhaustiveness-policy-gate` over `unchecked-grammar-and-mcp-registries`: "A modular policy invariant policy/invariants/grammar-mcp-exhaustiveness.json backed by a verified kernel enforces single-source JSON Schema special-form and option exhaustiveness, calm-kernel purity derivation, and MCP tool/handler argument parity including lion_compact." (`structural-semantic-redundancy-policy-gates.json`)
+
+<a id="metrics-cli-bypass-read-arguments-gate"></a>
+
+## metrics-cli-bypass-read-arguments-gate
+
+Now: `metrics-cli-bypass-read-arguments-gate`.
+
+- 2026-12-07 `metrics-cli-bypass-read-arguments-gate`: `metrics-cli-bypass-read-arguments-gate` over `audit-only-read-arguments-callers`: "The metrics-cli-flag-validation policy flags root CLIs reading process.argv while bypassing readArguments, permanently allowlisting only bootstrap-constrained packages/metrics/extract.ts and monotonically ratcheting legacy CLIs." (`structural-semantic-redundancy-policy-gates.json`)
+
+<a id="unused-kernel-exports-policy-gate"></a>
+
+## unused-kernel-exports-policy-gate
+
+Now: `unused-kernel-exports-policy-gate`.
+
+- 2026-12-07 `unused-kernel-exports-policy-gate`: `unused-kernel-exports-policy-gate` over `manual-kernel-reachability-audits`: "A modular policy invariant policy/invariants/unused-kernel-exports.json backed by a verified kernel computes transitive intra-module production reachability in Lion Datalog and rejects any new unreachable verified-kernel export while monotonically ratcheting legacy entries." (`structural-semantic-redundancy-policy-gates.json`)
