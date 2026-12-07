@@ -275,6 +275,10 @@
 - mergeLionProgramJson supports conflict hooks backed by verified kernel classifyThreeWayMergeConflict while Stage-0-safe extract-ts-barrel.ts hosts the canonical SPEC_DIALECT_TABLE shared by extract-ts-core, spec-grammar-helpers, and spec-grammar-rules with zero Stage-0 bootstrap inversion. (`unified-semantic-merger-and-stage0-spec-dialect-table` is `supported`)
 - Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification onto one formally verified path kernel (classifyQaSurfaceFromPath, mergeQaSurfaces, selectQaDiffMode, selectQaPreviewPathSource) in ops-kernel.lion.json and ops-alignment.lion.json (`qa-gate-classification-parity` is `supported`)
 - Verify QA gate classification parity with kernel proof/prove theorems, modular formal/SMT + TLA+ shards (invariant, negative BMC, liveness, refinement), property-based tests, and live docs (`qa-gate-parity-proofs-and-tests` is `supported`)
+- Deduplicate agent runtime-helpers.ts interfaces against context-helpers.ts and single-source tool descriptions between DEFAULT_TOOL_CATALOG and AGENT_TOOL_SCHEMAS (`agent-runtime-interfaces-and-tool-catalog-deduped` is `supported`)
+- Eliminate the 10x-20x SubQ pricing drift in jaz-eval-cli.ts by importing SUBQ_SAVANT_PRICING_PER_MILLION from @lionlang/agent/models (`jaz-subq-pricing-and-agent-runner-unified` is `supported`)
+- Upgrade packages/metrics/src/git-env.ts (keeping it a Stage-0-safe handwritten leaf), packages/cli/src/arch-ops.ts, and packages/agent/src/subagent-worktree.ts to the canonical 15-var GIT_* superset (`unified-15-var-git-env-and-atomic-fs` is `supported`)
+- Introduce formally verified worktree-lifecycle-kernel.ts, worktree-lifecycle-tla.lion.json, and worktree-lifecycle.ts (`withTempWorktree`, `ensureWorktreeDepsInstalled`, `removeWorktreeCleanly`, `runIsolatedAgainstCommit`) unifying worktree lifecycles and cross-commit CLI runners (`verified-worktree-lifecycle-and-isolated-commit-runner` is `supported`)
 
 ### Documentation
 
@@ -423,6 +427,7 @@
 - mergeLionProgramJson supports conflict hooks backed by verified kernel classifyThreeWayMergeConflict while Stage-0-safe extract-ts-barrel.ts hosts the canonical SPEC_DIALECT_TABLE shared by extract-ts-core, spec-grammar-helpers, and spec-grammar-rules with zero Stage-0 bootstrap inversion. (`unified-semantic-merger-and-stage0-spec-dialect-table`: `unified-semantic-merger-and-stage0-spec-dialect-table` over `duplicated-dialect-tables-and-unhooked-mergers`)
 - Pass pre-computed branch touchedPaths from merge-queue-cli into settleMergedItemWithSelectiveQa and run read-only-guarded reconcileFalsePositivePendingQa so internal CLI plumbing and diverged branches never enter awaiting_qa (`merge-queue-qa-settlement-parity-design`: `merge-queue-branch-scoped-qa-settlement` over `post-land-two-dot-diff-settlement`)
 - Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification onto one formally verified path kernel (classifyQaSurfaceFromPath, mergeQaSurfaces, selectQaDiffMode, selectQaPreviewPathSource) in ops-kernel.lion.json and ops-alignment.lion.json (`ops-qa-gate-classification-parity-design`: `unified-qa-gate-classification-parity` over `prose-heuristic-preview-and-two-dot-diff`)
+- Upgrade packages/metrics/src/git-env.ts (keeping it a Stage-0-safe handwritten leaf), packages/cli/src/arch-ops.ts, and packages/agent/src/subagent-worktree.ts to the canonical 15-var GIT_* superset (`unified-git-worktree-fs-and-agent-runner-design`: `unified-15-var-git-env-and-atomic-fs` over `node-host-adapters-in-core`, `stage1-generated-git-env`, `scattered-6-var-git-env`)
 
 ### Rules
 
@@ -586,6 +591,7 @@
 - unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility (rule `unified-core-codecs-and-binary-hashing-invariant`)
 - Implement unified-repo-scan-dist-freshness-and-tooling-spine across @lionlang/metrics and @lionlang/history while preserving acyclic package edges and Stage-0 bootstrap independence. (rule `unified-repo-scan-dist-freshness-and-tooling-spine-invariant`)
 - Verify QA gate classification parity with kernel proof/prove theorems, modular formal/SMT + TLA+ shards (invariant, negative BMC, liveness, refinement), property-based tests, and live docs (rule `ops-qa-gate-classification-parity-invariant`)
+- Upgrade packages/metrics/src/git-env.ts (keeping it a Stage-0-safe handwritten leaf), packages/cli/src/arch-ops.ts, and packages/agent/src/subagent-worktree.ts to the canonical 15-var GIT_* superset (rule `unified-git-worktree-fs-and-agent-runner-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 
