@@ -1182,9 +1182,28 @@
               "validateSpecExpressions"
             ],
             [
-              "string/includes",
-              "batch",
-              "renameSync"
+              "or",
+              [
+                "string/includes",
+                "batch",
+                "renameSync"
+              ],
+              [
+                "and",
+                [
+                  "string/includes",
+                  "batch",
+                  "writeFileAtomic"
+                ],
+                [
+                  "string/includes",
+                  [
+                    "repo/read",
+                    "packages/metrics/src/git-env.ts"
+                  ],
+                  "renameSync"
+                ]
+              ]
             ]
           ],
           [
@@ -1374,9 +1393,28 @@
         "cond",
         [
           [
-            "string/includes",
-            "src",
-            "--git-common-dir"
+            "or",
+            [
+              "string/includes",
+              "src",
+              "--git-common-dir"
+            ],
+            [
+              "and",
+              [
+                "string/includes",
+                "src",
+                "resolveGitCommonDir"
+              ],
+              [
+                "string/includes",
+                [
+                  "repo/read",
+                  "packages/metrics/src/git-env.ts"
+                ],
+                "--git-common-dir"
+              ]
+            ]
           ],
           [
             "quote",

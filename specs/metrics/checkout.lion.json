@@ -11,6 +11,9 @@
         "args",
         {
           "cwd": "REPOSITORY",
+          "env": [
+            "cleanGitEnv"
+          ],
           "stdio": [
             "quote",
             "pipe"
@@ -30,52 +33,12 @@
     },
     {
       "body": [
-        "begin",
-        [
-          "try",
-          [
-            "block",
-            [
-              "git",
-              [
-                "quote",
-                "worktree"
-              ],
-              [
-                "quote",
-                "remove"
-              ],
-              [
-                "quote",
-                "--force"
-              ],
-              "directory"
-            ]
-          ],
-          "_err",
-          [
-            "block",
-            [
-              "rmSync",
-              "directory",
-              {
-                "force": true,
-                "recursive": true
-              }
-            ]
-          ]
-        ],
-        [
-          "git",
-          [
-            "quote",
-            "worktree"
-          ],
-          [
-            "quote",
-            "prune"
-          ]
-        ]
+        "removeWorktreeCleanly",
+        "REPOSITORY",
+        "directory",
+        {
+          "prune": true
+        }
       ],
       "export": true,
       "name": "removeCheckout",
@@ -549,9 +512,21 @@
       ]
     },
     {
+      "from": "./git-env.ts",
+      "names": [
+        "cleanGitEnv"
+      ]
+    },
+    {
       "from": "./sources.ts",
       "names": [
         "REPOSITORY"
+      ]
+    },
+    {
+      "from": "./worktree-lifecycle.ts",
+      "names": [
+        "removeWorktreeCleanly"
       ]
     }
   ]

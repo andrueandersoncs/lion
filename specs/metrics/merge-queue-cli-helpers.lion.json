@@ -14,8 +14,7 @@
       "from": "node:fs",
       "names": [
         "existsSync",
-        "mkdtempSync",
-        "rmSync"
+        "mkdtempSync"
       ]
     },
     {
@@ -40,6 +39,13 @@
       "from": "./hot-reload.ts",
       "names": [
         "gitExec"
+      ]
+    },
+    {
+      "from": "./worktree-lifecycle.ts",
+      "names": [
+        "ensureWorktreeDepsInstalled",
+        "removeWorktreeCleanly"
       ]
     },
     {
@@ -320,158 +326,9 @@
       "returns": "void",
       "runtimeOnly": true,
       "body": [
-        "begin",
-        [
-          "stmt",
-          [
-            "gitExec",
-            "repoRoot",
-            [
-              "array/make",
-              [
-                "quote",
-                "worktree"
-              ],
-              [
-                "quote",
-                "remove"
-              ],
-              [
-                "quote",
-                "--force"
-              ],
-              "wtDir"
-            ]
-          ]
-        ],
-        [
-          "rmSync",
-          "wtDir",
-          {
-            "force": true,
-            "recursive": true
-          }
-        ],
-        [
-          "return"
-        ]
-      ]
-    },
-    {
-      "name": "ensureWorktreeDepsInstalled",
-      "export": true,
-      "params": [
-        [
-          "wtDir",
-          "string"
-        ]
-      ],
-      "returns": "void",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "not",
-            [
-              "existsSync",
-              [
-                "join",
-                "wtDir",
-                [
-                  "quote",
-                  "bun.lock"
-                ]
-              ]
-            ]
-          ],
-          [
-            "return"
-          ]
-        ],
-        [
-          "define",
-          "inst",
-          [
-            "spawnSync",
-            [
-              "quote",
-              "bun"
-            ],
-            [
-              "array/make",
-              [
-                "quote",
-                "install"
-              ],
-              [
-                "quote",
-                "--frozen-lockfile"
-              ],
-              [
-                "quote",
-                "--offline"
-              ]
-            ],
-            {
-              "cwd": "wtDir",
-              "encoding": [
-                "quote",
-                "utf8"
-              ],
-              "env": [
-                "cleanGitEnv"
-              ]
-            }
-          ]
-        ],
-        [
-          "if",
-          [
-            "not",
-            [
-              "=",
-              [
-                ".",
-                "inst",
-                "status"
-              ],
-              0
-            ]
-          ],
-          [
-            "spawnSync",
-            [
-              "quote",
-              "bun"
-            ],
-            [
-              "array/make",
-              [
-                "quote",
-                "install"
-              ],
-              [
-                "quote",
-                "--frozen-lockfile"
-              ]
-            ],
-            {
-              "cwd": "wtDir",
-              "encoding": [
-                "quote",
-                "utf8"
-              ],
-              "env": [
-                "cleanGitEnv"
-              ]
-            }
-          ]
-        ],
-        [
-          "return"
-        ]
+        "removeWorktreeCleanly",
+        "repoRoot",
+        "wtDir"
       ]
     },
     {
@@ -935,111 +792,19 @@
                     [
                       "if",
                       [
-                        "and",
+                        "=",
                         [
-                          "=",
-                          [
-                            ".",
-                            "options",
-                            "resolveConflictBranch"
-                          ],
-                          [
-                            "undefined"
-                          ]
+                          ".",
+                          "options",
+                          "resolveConflictBranch"
                         ],
                         [
-                          "existsSync",
-                          [
-                            "join",
-                            "resWt",
-                            [
-                              "quote",
-                              "bun.lock"
-                            ]
-                          ]
+                          "undefined"
                         ]
                       ],
                       [
-                        "block",
-                        [
-                          "define",
-                          "inst",
-                          [
-                            "spawnSync",
-                            [
-                              "quote",
-                              "bun"
-                            ],
-                            [
-                              "array/make",
-                              [
-                                "quote",
-                                "install"
-                              ],
-                              [
-                                "quote",
-                                "--frozen-lockfile"
-                              ],
-                              [
-                                "quote",
-                                "--offline"
-                              ]
-                            ],
-                            {
-                              "cwd": "resWt",
-                              "encoding": [
-                                "quote",
-                                "utf8"
-                              ],
-                              "env": [
-                                "cleanGitEnv"
-                              ]
-                            }
-                          ]
-                        ],
-                        [
-                          "if",
-                          [
-                            "!=",
-                            [
-                              ".",
-                              "inst",
-                              "status"
-                            ],
-                            0
-                          ],
-                          [
-                            "stmt",
-                            [
-                              "spawnSync",
-                              [
-                                "quote",
-                                "bun"
-                              ],
-                              [
-                                "array/make",
-                                [
-                                  "quote",
-                                  "install"
-                                ],
-                                [
-                                  "quote",
-                                  "--frozen-lockfile"
-                                ]
-                              ],
-                              {
-                                "cwd": "resWt",
-                                "encoding": [
-                                  "quote",
-                                  "utf8"
-                                ],
-                                "env": [
-                                  "cleanGitEnv"
-                                ]
-                              }
-                            ]
-                          ]
-                        ]
+                        "ensureWorktreeDepsInstalled",
+                        "resWt"
                       ]
                     ],
                     [
@@ -4008,5 +3773,13 @@
       ]
     }
   ],
-  "theorems": []
+  "theorems": [],
+  "reExports": [
+    {
+      "from": "./worktree-lifecycle.ts",
+      "names": [
+        "ensureWorktreeDepsInstalled"
+      ]
+    }
+  ]
 }

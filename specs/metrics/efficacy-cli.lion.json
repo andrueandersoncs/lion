@@ -285,21 +285,15 @@
       ]
     },
     {
-      "from": "node:path",
-      "names": [
-        "join"
-      ]
-    },
-    {
       "from": "effect",
       "names": [
         "Effect"
       ]
     },
     {
-      "from": "./src/checkout.ts",
+      "from": "./src/worktree-lifecycle.ts",
       "names": [
-        "withCheckout"
+        "runIsolatedAgainstCommit"
       ]
     },
     {
@@ -328,9 +322,7 @@
     {
       "from": "./src/sources.ts",
       "names": [
-        "CORE",
-        "commitOf",
-        "REPOSITORY"
+        "commitOf"
       ]
     }
   ],
@@ -488,70 +480,44 @@
         ],
         [
           "define",
+          "comparedRun",
+          [
+            "yield*",
+            [
+              "runIsolatedAgainstCommit",
+              {
+                "commit": "commit",
+                "ref": "ref",
+                "runInSource": [
+                  "lambda",
+                  [
+                    "dir"
+                  ],
+                  [
+                    "runInSubprocess",
+                    "dir"
+                  ]
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "define",
           "before",
           [
-            "cond",
-            [
-              [
-                "or",
-                [
-                  "=",
-                  "ref",
-                  [
-                    "undefined"
-                  ]
-                ],
-                [
-                  "=",
-                  "commit",
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
-              [
-                "undefined"
-              ]
-            ],
-            [
-              "else",
-              [
-                "yield*",
-                [
-                  "withCheckout",
-                  "commit",
-                  [
-                    "lambda",
-                    [
-                      "dir"
-                    ],
-                    [
-                      "runInSubprocess",
-                      [
-                        "join",
-                        "dir",
-                        "CORE"
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ]
+            ".",
+            "comparedRun",
+            "before"
           ]
         ],
         [
           "define",
           "now",
           [
-            "yield*",
-            [
-              "runInSubprocess",
-              [
-                "join",
-                "REPOSITORY",
-                "CORE"
-              ]
-            ]
+            ".",
+            "comparedRun",
+            "now"
           ]
         ],
         [

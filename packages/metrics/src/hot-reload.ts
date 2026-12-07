@@ -5,14 +5,16 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { cleanGitEnv } from "./git-env.ts";
+import { spawn } from "node:child_process";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { gitExec, writeFileAtomic } from "./git-env.ts";
 import { findStaleBuiltPackages, refreshStaleBuiltPackages } from "./dist-freshness.ts";
 import { clampAutoWorkerCount, HOT_RELOAD_EXIT_CODE, shouldAutoFastForwardCheckout, shouldTriggerHotReload } from "./ops-kernel.ts";
 import type { OpsAutonomyState, OpsUiState } from "./ops-ui.ts";
 import { loadResearchRoadmapAsync, type RoadmapCandidateItem } from "./research-promote.ts";
+
+export { gitExec } from "./git-env.ts";
 
 export interface CheckoutUpgradeResult {
   readonly fromSha: string;
@@ -51,12 +53,6 @@ export interface HotReloadDistRefreshResult {
 export const OPS_WATCHED_PATHS: readonly string[] = ["packages/metrics/src/hot-reload.ts", "packages/metrics/src/merge-queue-cli.ts", "packages/metrics/src/merge-queue-recovery.ts", "packages/metrics/src/ops-alignment.ts", "packages/metrics/src/ops-conductor.ts", "packages/metrics/src/ops-kernel.ts", "packages/metrics/src/ops-server-helpers.ts", "packages/metrics/src/ops-server.ts", "packages/metrics/src/ops-snapshot-readers.ts", "packages/metrics/src/ops-snapshot.ts", "packages/metrics/src/ops-ui.ts", "packages/metrics/src/queue-cli.ts"];
 
 export const WORKER_WATCHED_PATHS: readonly string[] = ["packages/metrics/src/agent-runner.ts", "packages/metrics/src/hot-reload.ts", "packages/metrics/src/merge-queue-cli.ts", "packages/metrics/src/merge-queue-recovery.ts", "packages/metrics/src/queue-cli.ts", "packages/metrics/src/worker-cli.ts", "packages/metrics/src/worker-followups.ts", "packages/metrics/src/worker-procedure-kernel.ts"];
-
-/** Executes a git command synchronously in cwd using sanitized cleanGitEnv and returns trimmed stdout/stderr. */
-export const gitExec = (cwd: string, args: readonly string[]): { readonly ok: boolean; readonly stderr: string; readonly stdout: string } => {
-  const res = spawnSync("git", [...(args)], { cwd, "encoding": "utf8", "env": cleanGitEnv(), "maxBuffer": 16_777_216 });
-  return { "ok": (res.status === 0), "stderr": ((res.stderr ?? "")).trim(), "stdout": ((res.stdout ?? "")).trim() };
-};
 
 /** Checks whether a positive local OS process ID is currently alive using signal 0 (treating EPERM as alive and ESRCH as exited). */
 export const isLocalPidAlive = (pid: number): boolean => {
@@ -131,12 +127,7 @@ export const loadPersistedOpsAutonomy = (statePath: string, defaults: OpsAutonom
 /** Atomically writes Mission Control autonomy settings to disk so hot-reloads preserve toggles and schedule timestamps. */
 export const savePersistedOpsAutonomy = (statePath: string, autonomy: OpsAutonomyState): void => {
   try {
-    {
-      mkdirSync(dirname(statePath), { "recursive": true });
-      const tmp = `${statePath}.tmp-${process.pid}`;
-      writeFileSync(tmp, `${JSON.stringify(autonomy, null, 2)}\n`, "utf8");
-      renameSync(tmp, statePath);
-    }
+    writeFileAtomic(statePath, `${JSON.stringify(autonomy, null, 2)}\n`);
   } catch (saveErr) {
     undefined;
   }
