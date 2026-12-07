@@ -3461,6 +3461,102 @@
           ]
         ],
         [
+          "for-of",
+          "path",
+          "paths",
+          [
+            "block",
+            [
+              "define",
+              "hasExactFriction",
+              [
+                ".call",
+                "findings",
+                "some",
+                [
+                  "lambda",
+                  [
+                    "f"
+                  ],
+                  [
+                    "and",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "f",
+                        "path"
+                      ],
+                      "path"
+                    ],
+                    [
+                      "=",
+                      [
+                        ".",
+                        "f",
+                        "kind"
+                      ],
+                      [
+                        "quote",
+                        "friction_trap"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                "hasExactFriction"
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "fuzzyHits",
+                  [
+                    "yield*",
+                    [
+                      "queryProjectDbFuzzyPreflight",
+                      "session",
+                      "path",
+                      2
+                    ]
+                  ]
+                ],
+                [
+                  "for-of",
+                  "fh",
+                  "fuzzyHits",
+                  [
+                    "addFinding",
+                    {
+                      "detail": [
+                        ".",
+                        "fh",
+                        "detail"
+                      ],
+                      "kind": [
+                        ".",
+                        "fh",
+                        "kind"
+                      ],
+                      "path": "path",
+                      "ref": [
+                        ".",
+                        "fh",
+                        "ref"
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
           "return",
           [
             ".call",
@@ -3542,6 +3638,60 @@
         ]
       ],
       "returns": "Effect.Effect<readonly PreflightFinding[], unknown>",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "queryProjectDbFuzzyPreflight",
+        "session",
+        "queryText",
+        "limit"
+      ],
+      "export": true,
+      "name": "queryFuzzyPreflight",
+      "params": [
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "queryText",
+          "string"
+        ],
+        [
+          "limit",
+          "number",
+          2
+        ]
+      ],
+      "returns": "Effect.Effect<readonly PreflightFinding[], unknown>",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "searchProjectDbViaHybridAnn",
+        "session",
+        "queryText",
+        "options"
+      ],
+      "export": true,
+      "name": "searchProjectDbHybridAnn",
+      "params": [
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "queryText",
+          "string"
+        ],
+        [
+          "options",
+          "RepoHybridAnnOptions",
+          {}
+        ]
+      ],
+      "returns": "Effect.Effect<RepoHybridAnnResult, unknown>",
       "runtimeOnly": true
     },
     {
@@ -5729,6 +5879,17 @@
       "from": "@lionlang/cli/storage",
       "names": [
         "SqliteObjectStore"
+      ]
+    },
+    {
+      "from": "./repo-search-ann.ts",
+      "names": [
+        "queryProjectDbFuzzyPreflight",
+        "searchProjectDbViaHybridAnn"
+      ],
+      "typeNames": [
+        "RepoHybridAnnOptions",
+        "RepoHybridAnnResult"
       ]
     },
     {

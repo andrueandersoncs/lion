@@ -1678,7 +1678,7 @@
       "pkg_row",
       "@lionlang/metrics",
       0,
-      295,
+      297,
       "Self-hosted compiler, extraction, Project DB, queue/worker/merge-queue/ops, nonstop research, quality, affected, mutate, evals, policy, semantic merge, release",
       "#9 Coq Extraction / Self-Hosted Compiler · #12 JAZ Harness / TypeSafe AI / AlexNot · #13 Project DB / Zuul / Mission Control · #15 Formal Quality / Mutation / GEPA / Policy",
       [
@@ -1772,7 +1772,7 @@
       "pkg_row",
       "@lionlang/site-runtime",
       5,
-      23,
+      25,
       "Diátaxis docs compiler, live blog publishing, Web Worker playground, doc probes & speed budgets, llms.txt, sharded Research Viewer, live HEAD capability probes, artifact gallery",
       "#14 Executable Docs / History / Agent Skills",
       [
@@ -4870,46 +4870,36 @@
             "items": [
               {
                 "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "autonomous-memory-storage",
+                "searchText": "autonomous-memory-storage auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (5)",
+                "tag": ""
+              },
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
                 "name": "cli-flag-and-default-hygiene",
-                "searchText": "cli-flag-and-default-hygiene auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (3)",
+                "searchText": "cli-flag-and-default-hygiene auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (5)",
                 "tag": ""
               },
               {
                 "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
                 "name": "feature-dogfood-and-provenance",
-                "searchText": "feature-dogfood-and-provenance auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (3)",
+                "searchText": "feature-dogfood-and-provenance auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (5)",
+                "tag": ""
+              },
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "iteration-speed-telemetry",
+                "searchText": "iteration-speed-telemetry auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (5)",
                 "tag": ""
               },
               {
                 "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
                 "name": "site-nav-hygiene",
-                "searchText": "site-nav-hygiene auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (3)",
+                "searchText": "site-nav-hygiene auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (5)",
                 "tag": ""
               }
             ],
-            "name": "Additional Policy Invariants (3)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "autonomous-memory-storage",
-                "searchText": "autonomous-memory-storage auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "iteration-speed-telemetry",
-                "searchText": "iteration-speed-telemetry auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
+            "name": "Additional Policy Invariants (5)"
           }
         ]
       ]
@@ -5354,10 +5344,10 @@
           "=",
           [
             "number/add",
-            158,
-            530
+            160,
+            532
           ],
-          688
+          692
         ],
         [
           "=",
@@ -6228,7 +6218,7 @@
                     "tone": "accent"
                   },
                   {
-                    "label": "688 Specs · 979 Theorems",
+                    "label": "692 Specs · 985 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -6241,7 +6231,7 @@
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 688 SPECS · 979 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 692 SPECS · 985 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -6271,7 +6261,7 @@
             [
               "ui/metric",
               {
-                "caption": "158 verified-kernel · 530 compiled-module",
+                "caption": "160 verified-kernel · 532 compiled-module",
                 "label": "Declarative Lion Specs",
                 "tone": "ok",
                 "value": [
@@ -7061,7 +7051,7 @@
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "688 declarative Lion specs (158 verified-kernel + 530 compiled-module) carrying 979 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
+                        "subtitle": "692 declarative Lion specs (160 verified-kernel + 532 compiled-module) carrying 985 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [
@@ -7967,7 +7957,7 @@
                       "ui/section",
                       {
                         "step": "06",
-                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (158 + 530 = 688 specs, 166 + 10 = 176 core files, 9 + 20 = 29 special forms).",
+                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (160 + 532 = 692 specs, 166 + 10 = 176 core files, 9 + 20 = 29 special forms).",
                         "title": "Live Inventory Accounting Proof"
                       },
                       [

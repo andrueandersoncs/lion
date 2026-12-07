@@ -1957,6 +1957,14 @@
       "target": "packages/metrics/src/repo-scan-context.ts"
     },
     {
+      "spec": "specs/metrics/repo-search-ann-kernel.lion.json",
+      "target": "packages/metrics/src/repo-search-ann-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/repo-search-ann.lion.json",
+      "target": "packages/metrics/src/repo-search-ann.ts"
+    },
+    {
       "spec": "specs/metrics/report.lion.json",
       "target": "packages/metrics/src/report.ts"
     },
@@ -2555,6 +2563,14 @@
     {
       "spec": "specs/site-runtime/site-catalog.lion.json",
       "target": "packages/site-runtime/src/site-catalog.ts"
+    },
+    {
+      "spec": "specs/site-runtime/static-bm25-kernel.lion.json",
+      "target": "packages/site-runtime/src/static-bm25-kernel.ts"
+    },
+    {
+      "spec": "specs/site-runtime/static-bm25.lion.json",
+      "target": "packages/site-runtime/src/static-bm25.ts"
     },
     {
       "spec": "specs/site-runtime/stamp-assets.lion.json",
@@ -3243,6 +3259,8 @@
     "packages/metrics/src/release.ts",
     "packages/metrics/src/repo-helpers.ts",
     "packages/metrics/src/repo-scan-context.ts",
+    "packages/metrics/src/repo-search-ann-kernel.ts",
+    "packages/metrics/src/repo-search-ann.ts",
     "packages/metrics/src/report.ts",
     "packages/metrics/src/research-budget-kernel.ts",
     "packages/metrics/src/research-core-parity-kernel.ts",
@@ -3393,6 +3411,8 @@
     "packages/site-runtime/src/research-viewer-shards-kernel.ts",
     "packages/site-runtime/src/research-viewer.ts",
     "packages/site-runtime/src/site-catalog.ts",
+    "packages/site-runtime/src/static-bm25-kernel.ts",
+    "packages/site-runtime/src/static-bm25.ts",
     "packages/site-runtime/stamp-assets.ts",
     "packages/typesafe-ai/src/binding-kernel.ts",
     "packages/typesafe-ai/src/index.ts",

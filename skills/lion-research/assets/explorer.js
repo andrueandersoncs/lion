@@ -672,6 +672,140 @@ const columnsOf = (rows) => {
   return [...columns];
 };
 
+const EXPLORER_TOKEN_RE = /[\p{L}\p{N}_]+/gu;
+
+const tokenizeExplorerText = (text) => {
+  const out = [];
+  for (const m of String(text ?? "")
+    .normalize("NFKC")
+    .matchAll(EXPLORER_TOKEN_RE)) {
+    const tok = (m[0] ?? "").toLowerCase();
+    if (tok.length > 0) {
+      out.push(tok);
+      if (tok.includes("_")) {
+        for (const part of tok.split("_")) {
+          if (part.length > 0) {
+            out.push(part);
+          }
+        }
+      }
+    }
+  }
+  return out;
+};
+
+const explorerOsaStep = (a, b, i, j, prev2, prev, curr) => {
+  const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+  let val = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+  if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+    val = Math.min(val, prev2[j - 2] + 1);
+  }
+  return val;
+};
+
+const explorerOsaDistance = (a, b, maxEdits) => {
+  if (a === b) {
+    return 0;
+  }
+  const la = a.length;
+  const lb = b.length;
+  if (Math.abs(la - lb) > maxEdits) {
+    return maxEdits + 1;
+  }
+  let prev2 = new Array(lb + 1).fill(0);
+  let prev = Array.from({ length: lb + 1 }, (_, j) => j);
+  let curr = new Array(lb + 1).fill(0);
+  for (let i = 1; i <= la; i += 1) {
+    curr[0] = i;
+    let rowMin = curr[0];
+    for (let j = 1; j <= lb; j += 1) {
+      const val = explorerOsaStep(a, b, i, j, prev2, prev, curr);
+      curr[j] = val;
+      if (val < rowMin) {
+        rowMin = val;
+      }
+    }
+    if (rowMin > maxEdits) {
+      return maxEdits + 1;
+    }
+    const tmp = prev2;
+    prev2 = prev;
+    prev = curr;
+    curr = tmp;
+  }
+  return prev[lb];
+};
+
+const scoreFuzzyTermMatch = (qTerm, vocab) => {
+  if (qTerm.length < 4) {
+    return 0;
+  }
+  const maxEdits = qTerm.length >= 7 ? 2 : 1;
+  for (const vocabTerm of vocab) {
+    const edits = explorerOsaDistance(qTerm, vocabTerm, maxEdits);
+    if (edits <= maxEdits) {
+      return edits === 1 ? 0.5 : 0.25;
+    }
+  }
+  return 0;
+};
+
+const scoreSingleRowBm25 = (d, queryTerms, dfMap, totalDocs, avgdl, needle) => {
+  let score = 0;
+  for (const qTerm of queryTerms) {
+    const tf = d.tf.get(qTerm) ?? 0;
+    if (tf > 0) {
+      const df = dfMap.get(qTerm) ?? 1;
+      const idf = Math.log((totalDocs - df + 0.5) / (df + 0.5) + 1);
+      score += (idf * tf * 2.2) / (tf + 1.2 * (0.25 + (0.75 * d.len) / avgdl));
+      continue;
+    }
+    score += scoreFuzzyTermMatch(qTerm, d.tf.keys());
+  }
+  return score + (d.text.includes(needle) ? 0.5 : 0);
+};
+
+const rankTableRowsBm25 = (rows, needle) => {
+  if (needle === "") {
+    return rows;
+  }
+  const queryTerms = [...new Set(tokenizeExplorerText(needle))];
+  const docs = rows.map((row) => {
+    const text = plain(row).toLowerCase();
+    const tokens = tokenizeExplorerText(text);
+    const tf = new Map();
+    for (const tok of tokens) {
+      tf.set(tok, (tf.get(tok) ?? 0) + 1);
+    }
+    return { len: tokens.length, row, text, tf };
+  });
+  const dfMap = new Map();
+  let totalLen = 0;
+  for (const d of docs) {
+    totalLen += d.len;
+    for (const term of d.tf.keys()) {
+      dfMap.set(term, (dfMap.get(term) ?? 0) + 1);
+    }
+  }
+  const avgdl = Math.max(1, totalLen / Math.max(1, docs.length));
+  const scored = [];
+  for (let i = 0; i < docs.length; i += 1) {
+    const score = scoreSingleRowBm25(
+      docs[i],
+      queryTerms,
+      dfMap,
+      docs.length,
+      avgdl,
+      needle
+    );
+    if (score > 0) {
+      scored.push({ i, row: docs[i].row, score });
+    }
+  }
+  scored.sort((a, b) => (b.score === a.score ? a.i - b.i : b.score - a.score));
+  return scored.map((entry) => entry.row);
+};
+
 /** Rows of an answer as a table a reader can filter and sort. */
 const plainTable = (rows) => {
   const columns = columnsOf(rows);
@@ -688,9 +822,7 @@ const plainTable = (rows) => {
   });
   function draw() {
     const needle = filter.value.trim().toLowerCase();
-    const kept = ordered.filter((row) =>
-      plain(row).toLowerCase().includes(needle)
-    );
+    const kept = rankTableRowsBm25(ordered, needle);
     body.replaceChildren(
       ...kept.map((row) =>
         el(
@@ -1005,7 +1137,7 @@ const qa = (entry) => {
   );
 };
 
-/** A search box that hides the items whose text lacks what is typed. */
+/** A search box that filters items using BM25 + bounded OSA fuzzy ranking. */
 const searchOver = (placeholder, items, none) => {
   const missing = el("p", { class: "empty", hidden: true }, none);
   const box = el("input", {
@@ -1015,9 +1147,17 @@ const searchOver = (placeholder, items, none) => {
     "aria-label": placeholder,
     oninput: () => {
       const needle = box.value.trim().toLowerCase();
+      const matched = new Set(
+        needle === ""
+          ? items
+          : rankTableRowsBm25(
+              items.map((item) => ({ item, text: item.dataset.text ?? "" })),
+              needle
+            ).map((entry) => entry.item)
+      );
       let kept = 0;
       for (const item of items) {
-        item.hidden = !item.dataset.text.includes(needle);
+        item.hidden = !matched.has(item);
         kept += item.hidden ? 0 : 1;
       }
       missing.hidden = kept > 0;

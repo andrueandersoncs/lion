@@ -8,6 +8,9 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { DEFAULT_ANN_PREFIX } from "@lionlang/cli/vector-ann";
+import { Effect } from "effect";
+import { buildScoutDedupIndex, checkAndIndexScoutLead, collectKnownResearchSources } from "./repo-search-ann.ts";
 import { assertKnownFlags, readArguments, table } from "./report.ts";
 import { computeExploreQuota, computeFrontierPriority, nicheKey, selectFrontierBatch } from "./research-frontier-kernel.ts";
 import { canonicalizeUrl, classifyDomainFromTag, isDuplicateSourceUrl, minIntervalMsForHost } from "./research-scout-kernel.ts";
@@ -32,16 +35,20 @@ export interface ScoutLead {
 export interface ScoutHarvestOptions {
   readonly cacheDir?: string;
   readonly channels?: readonly string[];
+  readonly disableSemanticDedup?: boolean;
   readonly dryRun?: boolean;
   readonly fetchFn?: typeof fetch;
   readonly limitPerChannel?: number;
   readonly repoRoot?: string;
+  readonly semanticDedupMinBm25Milli?: number;
+  readonly semanticDedupMinCosineMilli?: number;
   readonly sleepFn?: (ms: number) => Promise<void>;
 }
 
 export interface ScoutHarvestReport {
   readonly channelErrors: Readonly<Record<string, string>>;
   readonly leads: readonly ScoutLead[];
+  readonly semanticDuplicates: number;
   readonly skippedDuplicates: number;
 }
 
@@ -263,6 +270,36 @@ export const loadFrontierLocalData = (repoRoot: string): {
   return { leads, "status": { coveredNiches, "domainsCount": domains.size, "exploredNicheKeys": (Array.from(exploredKeys)).sort(), inboxCount, "knownSourceUrlsCount": knownUrls.length, "levelsCount": levels.size, "seedDirectionsCount": seedCount, totalNiches, "uncoveredNiches": (totalNiches > coveredNiches ? (totalNiches - coveredNiches) : 0), "uxCatalogCount": uxCount } };
 };
 
+/** Applies Tier-0 canonical URL deduplication and persistent @lionlang/cli/vector-ann cross-URL semantic deduplication over harvested scout leads. */
+const deduplicateScoutLeads = async (rawLeads: readonly ScoutLead[], knownUrls: readonly string[], repoRoot: string, cacheDir: string, options: ScoutHarvestOptions): Promise<{ readonly leads: readonly ScoutLead[]; readonly semanticDuplicates: number; readonly skippedDuplicates: number }> => {
+  const seen = new Set<string>();
+  const deduped = [] as ScoutLead[];
+  let skippedDuplicates = 0;
+  let semanticDuplicates = 0;
+  const knownSources = options.disableSemanticDedup ? [] : collectKnownResearchSources(repoRoot);
+  const annDedupIndex = options.disableSemanticDedup ? undefined : (await Effect.runPromise(buildScoutDedupIndex(knownSources, { "checkpointDir": join(cacheDir, "vector-ann"), "minBm25Milli": options.semanticDedupMinBm25Milli, "minCosineMilli": options.semanticDedupMinCosineMilli, "prefix": `${DEFAULT_ANN_PREFIX}-scout-dedup` })));
+  for (const lead of rawLeads) {
+    {
+      const urlDup = isDuplicateSourceUrl(lead.url, knownUrls) || seen.has(lead.url);
+      const semDup = urlDup || (annDedupIndex === undefined) ? false : ((await Effect.runPromise(checkAndIndexScoutLead(annDedupIndex, lead)))).duplicate;
+      const dup = urlDup || semDup;
+      const t0 = tier0FilterLead(dup, false, false);
+      if (t0 !== "pass_to_tier1") {
+        {
+          skippedDuplicates += 1;
+          if (semDup) {
+            semanticDuplicates += 1;
+          }
+          continue;
+        }
+      }
+      seen.add(lead.url);
+      deduped.push(lead);
+    }
+  }
+  return { "leads": deduped, semanticDuplicates, skippedDuplicates };
+};
+
 /** Harvests discovery leads across selected open channels with per-host rate-limit spacing, local SHA-256 response caching, fault isolation, and Tier-0 canonical URL deduplication. */
 export const harvestDiscoveryChannels = async (options: ScoutHarvestOptions): Promise<ScoutHarvestReport> => {
   const repoRoot = options.repoRoot || REPOSITORY;
@@ -449,24 +486,8 @@ export const harvestDiscoveryChannels = async (options: ScoutHarvestOptions): Pr
       }
     }
   }
-  const seen = new Set<string>();
-  const deduped = [] as ScoutLead[];
-  let skippedDuplicates = 0;
-  for (const lead of rawLeads) {
-    {
-      const dup = isDuplicateSourceUrl(lead.url, knownUrls) || seen.has(lead.url);
-      const t0 = tier0FilterLead(dup, false, false);
-      if (t0 !== "pass_to_tier1") {
-        {
-          skippedDuplicates += 1;
-          continue;
-        }
-      }
-      seen.add(lead.url);
-      deduped.push(lead);
-    }
-  }
-  return { "channelErrors": Object.fromEntries(channelErrorMap), "leads": deduped, skippedDuplicates };
+  const dedupRes = await deduplicateScoutLeads(rawLeads, knownUrls, repoRoot, cacheDir, options);
+  return { "channelErrors": Object.fromEntries(channelErrorMap), "leads": dedupRes.leads, "semanticDuplicates": dedupRes.semanticDuplicates, "skippedDuplicates": dedupRes.skippedDuplicates };
 };
 
 /** Executes bun run research-scout (status | frontier | harvest). */

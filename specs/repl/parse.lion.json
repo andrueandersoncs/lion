@@ -1365,101 +1365,330 @@
           ]
         ],
         [
-          "return",
+          "define",
+          "nodes",
           [
-            ".call",
+            ".",
+            "projection",
+            "nodes"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "nodes",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "index",
+          [
+            "new",
+            "LexicalIndex",
+            {
+              "kind": [
+                "quote",
+                "identifier"
+              ],
+              "version": 1
+            }
+          ]
+        ],
+        [
+          "define",
+          "byId",
+          [
+            "new",
+            "Map<string, (typeof nodes)[number]>"
+          ]
+        ],
+        [
+          "for-of",
+          "node",
+          "nodes",
+          [
+            "block",
             [
               ".call",
+              "byId",
+              "set",
               [
                 ".",
-                "projection",
-                "nodes"
+                "node",
+                "id"
               ],
-              "filter",
+              "node"
+            ],
+            [
+              ".call",
+              "index",
+              "addDocument",
               [
-                "lambda",
+                ".",
+                "node",
+                "id"
+              ],
+              [
+                ".",
+                "node",
+                "searchText"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "bm25Hits",
+          [
+            ".call",
+            "index",
+            "searchBm25",
+            "normalized",
+            {
+              "limit": [
+                ".",
+                "nodes",
+                "length"
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "rankedHits",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
                 [
-                  "__p0"
+                  ".",
+                  "bm25Hits",
+                  "length"
+                ],
+                0
+              ],
+              "bm25Hits"
+            ],
+            [
+              "else",
+              [
+                ".call",
+                "index",
+                "searchFuzzy",
+                "normalized",
+                {
+                  "fuzziness": 1,
+                  "limit": [
+                    ".",
+                    "nodes",
+                    "length"
+                  ]
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "seen",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "out",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "SearchMatch[]"
+          ]
+        ],
+        [
+          "for-of",
+          "hit",
+          "rankedHits",
+          [
+            "block",
+            [
+              "define",
+              "hid",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
                 ],
                 [
-                  "begin",
-                  [
-                    "define",
-                    "searchText",
-                    [
-                      ".",
-                      "__p0",
-                      "searchText"
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      ".call",
-                      "searchText",
-                      "includes",
-                      "normalized"
-                    ]
-                  ]
+                  ".",
+                  "hit",
+                  "id"
                 ]
               ]
             ],
-            "map",
             [
-              "lambda",
+              "define",
+              "node",
               [
-                "__p0"
+                ".call",
+                "byId",
+                "get",
+                "hid"
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "!=",
+                  "node",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "seen",
+                    "has",
+                    "hid"
+                  ]
+                ]
               ],
               [
-                "begin",
+                "block",
                 [
-                  "define",
-                  "id",
-                  [
-                    ".",
-                    "__p0",
-                    "id"
-                  ]
+                  ".call",
+                  "seen",
+                  "add",
+                  "hid"
                 ],
                 [
-                  "define",
-                  "label",
-                  [
-                    ".",
-                    "__p0",
-                    "label"
-                  ]
-                ],
-                [
-                  "define",
-                  "pointer",
-                  [
-                    ".",
-                    "__p0",
-                    "pointer"
-                  ]
-                ],
-                [
-                  "define",
-                  "range",
-                  [
-                    ".",
-                    "__p0",
-                    "range"
-                  ]
-                ],
-                [
-                  "return",
+                  ".call",
+                  "out",
+                  "push",
                   {
-                    "id": "id",
-                    "label": "label",
-                    "pointer": "pointer",
-                    "range": "range"
+                    "id": [
+                      ".",
+                      "node",
+                      "id"
+                    ],
+                    "label": [
+                      ".",
+                      "node",
+                      "label"
+                    ],
+                    "pointer": [
+                      ".",
+                      "node",
+                      "pointer"
+                    ],
+                    "range": [
+                      ".",
+                      "node",
+                      "range"
+                    ]
                   }
                 ]
               ]
             ]
           ]
+        ],
+        [
+          "for-of",
+          "node",
+          "nodes",
+          [
+            "if",
+            [
+              "and",
+              [
+                "not",
+                [
+                  ".call",
+                  "seen",
+                  "has",
+                  [
+                    ".",
+                    "node",
+                    "id"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "node",
+                  "searchText"
+                ],
+                "includes",
+                "normalized"
+              ]
+            ],
+            [
+              "block",
+              [
+                ".call",
+                "seen",
+                "add",
+                [
+                  ".",
+                  "node",
+                  "id"
+                ]
+              ],
+              [
+                ".call",
+                "out",
+                "push",
+                {
+                  "id": [
+                    ".",
+                    "node",
+                    "id"
+                  ],
+                  "label": [
+                    ".",
+                    "node",
+                    "label"
+                  ],
+                  "pointer": [
+                    ".",
+                    "node",
+                    "pointer"
+                  ],
+                  "range": [
+                    ".",
+                    "node",
+                    "range"
+                  ]
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "out"
         ]
       ],
       "export": true,
@@ -1494,6 +1723,12 @@
         "SemanticNode",
         "StringMeaning",
         "StructuralPath"
+      ]
+    },
+    {
+      "from": "@lionlang/core/logic/search-index",
+      "names": [
+        "LexicalIndex"
       ]
     },
     {

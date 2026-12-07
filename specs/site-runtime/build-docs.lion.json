@@ -2666,7 +2666,10 @@
           "index",
           [
             "escapeScriptJson",
-            "search"
+            [
+              "compileStaticDocsBm25Index",
+              "search"
+            ]
           ]
         ],
         [
@@ -4929,13 +4932,6 @@
       ]
     },
     {
-      "from": "./src/render-updates.ts",
-      "names": [
-        "loadUpdatesFeed",
-        "renderUpdatesHtml"
-      ]
-    },
-    {
       "from": "./src/render-index.ts",
       "names": [
         "renderIndexHtml"
@@ -4956,6 +4952,19 @@
         "expandSiteCatalogTokens",
         "renderArtifactCatalogHtml",
         "renderSiteNav"
+      ]
+    },
+    {
+      "from": "./src/render-updates.ts",
+      "names": [
+        "loadUpdatesFeed",
+        "renderUpdatesHtml"
+      ]
+    },
+    {
+      "from": "./src/static-bm25.ts",
+      "names": [
+        "compileStaticDocsBm25Index"
       ]
     }
   ],

@@ -1,0 +1,108 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "dogfooding-bm25-fts-and-vector-ann",
+      "2026-12-07",
+      "Dogfooding Native db/search BM25/Fuzzy and Persistent @lionlang/cli/vector-ann Across the Lion Monorepo",
+      "How Lion replaced naive substring scans across Project DB MCP, docs.html, changelog.html, research.html, explorer.html, @lionlang/ui palette, @lionlang/repl AST search, and research-scout cross-URL deduplication using native db/search BM25/fuzzy, pre-compiled static BM25 postings, and persistent @lionlang/cli/vector-ann checkpoints.",
+      [
+        "quote",
+        ["search", "bm25", "vector-ann", "dogfooding", "formal-verification", "tla-plus"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Lion's repository dogfooding audit (`research/runs/dogfooding/`) revealed a sharp irony: `@lionlang/core` ships an active Block-Max WAND BM25 + bounded OSA fuzzy `db/search` engine and `@lionlang/cli/vector-ann` ships persistent SPANN/IVF+RaBitQ hybrid ANN retrieval, yet `0` core Project DB relations declared `\"fulltext\"` (leaving `lion_search(scope=\"content\")` empty on `bun run mcp:repo`), `@lionlang/cli/vector-ann` had `0` production repo callers, and seven user-facing and agent surfaces (`docs/research.html`, `docs/docs.js`, `docs/changelog.js`, `explorer.js`, `@lionlang/ui` `lowerPalette`, `@lionlang/repl` `searchProjection`, and `research-scout` deduplication) relied on naive `.includes()` / exact-URL scans.",
+              "We closed all seven surfaces with `0` changes to `@lionlang/core` while honoring Caveat Gate `df-c-fts-index-memory-and-static-bundle`: Project DB indexes targeted metadata/summary columns only (`<= 4` columns per relation, `0` raw file blobs), `docs/docs.html` embeds pre-compiled compact BM25 postings so static docs search stays fast and typo-tolerant without bundling the `775` KB core runtime (`>= 715` KB saved, proved via `proof/bounds`), and `research-scout` persists `@lionlang/cli/vector-ann` `FsObjectStore` checkpoints for cross-URL semantic deduplication."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Project DB Fulltext Relations",
+                "note": "Targeted summary/metadata columns across hist/*, res/*, pol/*, doc/*, work/*, board/*",
+                "value": "11 relations"
+              },
+              {
+                "label": "Static Docs Bundle Savings",
+                "note": "Pre-compiled compact BM25 postings vs 775 KB @lionlang/core bundle (proof/bounds)",
+                "value": ">= 715 KB"
+              },
+              {
+                "label": "ANN Cold Query Waves",
+                "note": "Persistent @lionlang/cli/vector-ann FsObjectStore checkpoint budget",
+                "value": "<= 4 waves"
+              },
+              {
+                "label": "Live Probes Flipped",
+                "note": "project-db-fulltext-bm25, web-search-on-lion-bm25, vector-ann-wired-in-repo",
+                "value": "3 / 3 true"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Targeted Fulltext BM25 & Fuzzy Preflight in Unified Project DB"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`policy/project-db.json` now declares targeted `\"fulltext\"` columns on `hist/note`, `hist/decision`, `hist/rule`, `res/source`, `res/candidate`, `res/caveat`, `pol/friction`, `doc/guideline`, `doc/page`, and `work/task` (joining `board/message`), immediately powering `lion_search(scope=\"content\")` and `lion_search(scope=\"all\")` over `bun run mcp:repo` without indexing raw source blobs.",
+              "`packages/metrics/src/mcp-repo.ts` (extracted from `specs/metrics/mcp-repo.lion.json`) adds `queryFuzzyPreflight` (running native Lion `db/search` with `fuzziness: 1` over `pol/friction`, `hist/decision`, and `res/caveat` when exact path preflight finds no direct friction trap) and `searchProjectDbHybridAnn` (running persistent `@lionlang/cli/vector-ann` hybrid BM25 + RaBitQ ANN search over Project DB metadata)."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"relation\", \"pol/friction\", [\"id\", \"category\", \"target\", \"enforcement\"], {\"fulltext\": [\"id\", \"category\", \"target\", \"enforcement\"], \"key\": [\"id\"]}],\n  [\"fact\",\n    [\"pol/friction\", \"wal-arity-guard\", \"metrics\", \"policy/project-db.json\", \"policy:wal-arity-evolution\"],\n    [\"pol/friction\", \"static-bm25-bundle\", \"docs\", \"docs/docs.html\", \"policy:bundle-budget\"]],\n  {\n    \"bm25\": [\"array/map\", [\"db/search\", \"pol/friction\", \"target\", \"project db\", {\"limit\": 2}], [\"lambda\", [\"h\"], [\"object/get\", \"h\", \"id\"]]],\n    \"fuzzy\": [\"array/map\", [\"db/search\", \"pol/friction\", \"id\", \"wal arity gaurd\", {\"fuzziness\": 1, \"limit\": 2}], [\"lambda\", [\"h\"], [\"object/get\", \"h\", \"id\"]]]\n  }\n]",
+            "kind": "code",
+            "label": "Runnable Lion db/search BM25 and 1-edit fuzzy typo recovery over Project DB friction lessons",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Native db/search in Research Viewer, UI Palette, REPL & Pre-Compiled Static Docs BM25"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`docs/research.html` (`specs/site-runtime/research-viewer.lion.json`) now declares `\"fulltext\": [\"search_text\"]` on `run_meta` and `candidate_row` and executes native Lion `db/search` BM25 with `fuzziness: 1` fallback directly inside the live browser `@lionlang/ui` session. `@lionlang/ui` `lowerPalette` (`specs/ui/render-rich.lion.json`) and `@lionlang/repl` `searchProjection` (`specs/repl/parse.lion.json`) now rank matches via `@lionlang/core/logic/search-index` `LexicalIndex` BM25 + fuzzy fallback.",
+              "For static HTML pages that must not ship the `775` KB core bundle, `specs/site-runtime/static-bm25.lion.json` compiles a deterministic compact BM25 postings table (`{ v: 2, e, p, l, a, k1, b }`) into `#docs-index` at build time, while `docs/pure.js`, `docs/docs.js`, `docs/changelog.js`, and `skills/lion-research/assets/explorer.js` execute zero-dependency BM25 + bounded OSA fuzzy ranking."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Persistent @lionlang/cli/vector-ann Cross-URL Deduplication & Formal Verification"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`specs/metrics/repo-search-ann-kernel.lion.json` (verified-kernel, `3` `proof/prove` theorems) certifies our conjunctive non-averaging cross-URL duplicate gate (`isCrossUrlSemanticDuplicate`: both cosine similarity and BM25 lexical floors must hold simultaneously, monotone in both scores). `specs/metrics/repo-search-ann.lion.json` persists known `research/steps/*.json` source embeddings to `FsObjectStore` checkpoints under `.cache/research-scout/vector-ann` and deduplicates cross-URL duplicates across arXiv, OpenAlex, Lobsters, Hacker News, and GitHub inside `specs/metrics/research-scout.lion.json`.",
+              "Standalone `packages/metrics/search-formal-spec.lion.json` (`proof/prove`, `proof/smt`, `proof/bounds`, `proof/valid? = true`) and `packages/metrics/search-tla-model.lion.json` (`proof/invariant`, negative `proof/bmc` wave-overflow counterexample, `proof/liveness` with weak fairness `wf`, and `proof/refines`) mechanically certify safety, progress, and caveated bundle/column budgets."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"savings\", [\"proof/bounds\", [\"number/subtract\", 775, \"?postings_kb\"], [\"and\", [\"schema/fits?\", \"?postings_kb\", \"value/integer?\"], [\"number/greaterThanOrEqualTo\", \"?postings_kb\", 5], [\"number/lessThanOrEqualTo\", \"?postings_kb\", 60]]]],\n  {\"saves_at_least_715kb\": [\"proof/valid?\", \"savings\", {\"atLeast\": 715}]}\n]",
+            "kind": "code",
+            "label": "Kernel-checked Lion proof/bounds certifying >=715 KB static docs savings over bundling @lionlang/core",
+            "lang": "json"
+          },
+          {
+            "kind": "callout",
+            "text": "All three dogfooding capability probes (`cap-df-project-db-fulltext-bm25`, `cap-df-web-search-on-lion-bm25`, and `cap-df-vector-ann-wired-in-repo`) now evaluate to `true` on `research/model.json`. Summary for X/Twitter: Lion now dogfoods native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings (>=715 KB saved), and persistent @lionlang/cli/vector-ann FsObjectStore checkpoints across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL dedup — backed by 6 verified-kernel theorems and TLA+ proofs.",
+            "title": "All 3 live dogfooding probes flipped to true",
+            "tone": "info"
+          }
+        ]
+      ]
+    ]
+  ]
+]

@@ -1,0 +1,213 @@
+[
+  "begin",
+  [
+    "define",
+    "search_checkpoint_invariant",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "phase"], 0],
+            ["=", ["object/get", "s", "indexedDocs"], 0],
+            ["=", ["object/get", "s", "wavesUsed"], 0],
+            ["=", ["object/get", "s", "checkpointed"], 0],
+            ["=", ["object/get", "s", "rawBlobCols"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "phase"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "phase"], 3],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "wavesUsed"], 4],
+            ["=", ["object/get", "s", "rawBlobCols"], 0],
+            [
+              "or",
+              ["number/lessThan", ["object/get", "s", "phase"], 3],
+              ["=", ["object/get", "s", "checkpointed"], 1]
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "n"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 0],
+              ["=", ["object/get", "n", "phase"], 1],
+              ["=", ["object/get", "n", "indexedDocs"], 1],
+              ["=", ["object/get", "n", "wavesUsed"], 0],
+              ["=", ["object/get", "n", "checkpointed"], 0],
+              ["=", ["object/get", "n", "rawBlobCols"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 1],
+              ["=", ["object/get", "n", "phase"], 2],
+              ["=", ["object/get", "n", "indexedDocs"], ["object/get", "s", "indexedDocs"]],
+              ["=", ["object/get", "n", "wavesUsed"], 3],
+              ["=", ["object/get", "n", "checkpointed"], 0],
+              ["=", ["object/get", "n", "rawBlobCols"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 2],
+              ["=", ["object/get", "n", "phase"], 3],
+              ["=", ["object/get", "n", "indexedDocs"], ["object/get", "s", "indexedDocs"]],
+              ["=", ["object/get", "n", "wavesUsed"], ["object/get", "s", "wavesUsed"]],
+              ["=", ["object/get", "n", "checkpointed"], 1],
+              ["=", ["object/get", "n", "rawBlobCols"], 0]
+            ]
+          ]
+        ],
+        "vars": {
+          "checkpointed": "value/integer?",
+          "indexedDocs": "value/integer?",
+          "phase": "value/integer?",
+          "rawBlobCols": "value/integer?",
+          "wavesUsed": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "search_wave_overflow_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "phase"], 0],
+            ["=", ["object/get", "s", "wavesUsed"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "n"],
+          [
+            "and",
+            ["=", ["object/get", "s", "phase"], 0],
+            ["=", ["object/get", "n", "phase"], 1],
+            ["=", ["object/get", "n", "wavesUsed"], 6]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/lessThanOrEqualTo", ["object/get", "s", "wavesUsed"], 4]
+        ],
+        "vars": {
+          "phase": "value/integer?",
+          "wavesUsed": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "search_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", "stutter"], "s"],
+        [
+          ["and", ["=", "action", "index_corpus"], ["=", ["object/get", "s", "phase"], 0]],
+          { "checkpointed": 0, "phase": 1, "wavesUsed": 0 }
+        ],
+        [
+          ["and", ["=", "action", "hybrid_query"], ["=", ["object/get", "s", "phase"], 1]],
+          { "checkpointed": 0, "phase": 2, "wavesUsed": 3 }
+        ],
+        [
+          ["and", ["=", "action", "persist_checkpoint"], ["=", ["object/get", "s", "phase"], 2]],
+          { "checkpointed": 1, "phase": 3, "wavesUsed": 3 }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "search_checkpoint_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "index_corpus", "hybrid_query", "persist_checkpoint"],
+        "init": ["array/make", { "checkpointed": 0, "phase": 0, "wavesUsed": 0 }],
+        "p": ["lambda", ["s"], ["=", ["object/get", "s", "phase"], 0]],
+        "q": ["lambda", ["s"], ["=", ["object/get", "s", "phase"], 3]],
+        "step": "search_step",
+        "wf": ["array/make", "index_corpus", "hybrid_query", "persist_checkpoint"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "search_protocol_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", 0],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["=", "a2", "a1"],
+              ["and", ["=", "a1", 0], ["=", "a2", 1]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", "index_corpus", "hybrid_query", "persist_checkpoint"],
+          "init": ["array/make", { "checkpointed": 0, "phase": 0, "wavesUsed": 0 }],
+          "step": "search_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          [
+            "cond",
+            [["=", ["object/get", "s", "phase"], 3], 1],
+            ["else", 0]
+          ]
+        ],
+        "maxStates": 50
+      }
+    ]
+  ],
+  {
+    "all_valid": [
+      "and",
+      ["proof/valid?", "search_checkpoint_invariant"],
+      ["object/get", "search_checkpoint_invariant", "proved"],
+      ["=", ["object/get", "search_wave_overflow_bug_bmc", "proved"], false],
+      ["number/greaterThan", ["array/length", ["object/get", "search_wave_overflow_bug_bmc", "trace"]], 1],
+      ["proof/valid?", "search_checkpoint_liveness"],
+      ["object/get", "search_checkpoint_liveness", "holds"],
+      ["proof/valid?", "search_protocol_refines"],
+      ["object/get", "search_protocol_refines", "refines"]
+    ],
+    "bug_bmc_caught": ["=", ["object/get", "search_wave_overflow_bug_bmc", "proved"], false],
+    "bug_bmc_trace_len": ["array/length", ["object/get", "search_wave_overflow_bug_bmc", "trace"]],
+    "invariant_proved": ["object/get", "search_checkpoint_invariant", "proved"],
+    "liveness_holds": ["object/get", "search_checkpoint_liveness", "holds"],
+    "refines": ["object/get", "search_protocol_refines", "refines"]
+  }
+]

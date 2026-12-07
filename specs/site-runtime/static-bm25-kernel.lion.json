@@ -1,0 +1,131 @@
+{
+  "module": "site-runtime-static-bm25-kernel",
+  "target": "packages/site-runtime/src/static-bm25-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified kernel for static docs and changelog pre-compiled BM25 postings limits, bounded OSA fuzzy edit thresholds, and zero-core bundle savings.",
+  "functions": [
+    {
+      "name": "clampStaticBm25Limit",
+      "doc": "Clamps static docs/changelog BM25 result limit into [1, 100].",
+      "params": [["limit", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "limit", 1], 1],
+        [["number/greaterThanOrEqualTo", "limit", 100], 100],
+        ["else", "limit"]
+      ]
+    },
+    {
+      "name": "maxFuzzyEditsForTokenLength",
+      "doc": "Returns maximum allowed OSA edit distance for a query token length: 0 for short tokens (< 4), 1 for length 4..6, and 2 for length >= 7.",
+      "params": [["tokenLen", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "tokenLen", 4], 0],
+        [["number/lessThan", "tokenLen", 7], 1],
+        ["else", 2]
+      ]
+    },
+    {
+      "name": "shouldAcceptFuzzyEdit",
+      "doc": "Returns true iff editDistance is non-negative and within maxFuzzyEditsForTokenLength(tokenLen).",
+      "params": [
+        ["edits", "number"],
+        ["tokenLen", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "edits", 0],
+        ["number/lessThanOrEqualTo", "edits", ["maxFuzzyEditsForTokenLength", "tokenLen"]]
+      ]
+    },
+    {
+      "name": "staticBm25BundleSavingsKb",
+      "doc": "Computes KB saved by emitting pre-compiled static BM25 postings instead of bundling @lionlang/core.",
+      "params": [
+        ["coreBundleKb", "number"],
+        ["postingsKb", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "coreBundleKb", "postingsKb"], 0],
+        ["else", ["number/subtract", "coreBundleKb", "postingsKb"]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "clampStaticBm25Limit always stays within [1, 100]",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampStaticBm25Limit", "?n"], 1],
+              ["number/greaterThan", ["clampStaticBm25Limit", "?n"], 100]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldAcceptFuzzyEdit always rejects edits > 2 and requires tokenLen >= 4 for edits >= 1",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?e", "?len"],
+          [
+            "and",
+            ["schema/fits?", "?e", "value/integer?"],
+            ["schema/fits?", "?len", "value/integer?"],
+            ["=", ["shouldAcceptFuzzyEdit", "?e", "?len"], true],
+            [
+              "or",
+              ["number/lessThan", "?e", 0],
+              ["number/greaterThan", "?e", 2],
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?e", 1],
+                ["number/lessThan", "?len", 4]
+              ],
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?e", 2],
+                ["number/lessThan", "?len", 7]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "staticBm25BundleSavingsKb saves at least 715 KB when coreBundleKb >= 775 and postingsKb <= 60",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?core", "?post"],
+          [
+            "and",
+            ["schema/fits?", "?core", "value/integer?"],
+            ["schema/fits?", "?post", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?core", 775],
+            ["number/greaterThanOrEqualTo", "?post", 0],
+            ["number/lessThanOrEqualTo", "?post", 60],
+            ["number/lessThan", ["staticBm25BundleSavingsKb", "?core", "?post"], 715]
+          ]
+        ]
+      ]
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 690 questions have been decided, 429 records explain them, and of what the records assert, 2208 hold when Lion is run, 0 are broken, 865 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 691 questions have been decided, 430 records explain them, and of what the records assert, 2210 hold when Lion is run, 0 are broken, 866 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -696,6 +696,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`ops-process-log-progress-and-heartbeat-noise-design`](#ops-process-log-progress-and-heartbeat-noise-design) | `streamed-merge-queue-gate-progress-and-deduped-annotated-worker-heartbeats` | [Stream merge-queue phase/gate progress and deduplicate/annotate worker verification heartbeats](#ops-process-log-progress-and-heartbeat-noise) |
 | 2026-12-07 | [`autonomous-memory-storage-design`](#autonomous-memory-storage-design) | `autonomous-host-memory-storage-and-self-healing-decay` | [Automatic trace memory storage, background reconciliation, and guardrail auto-decay in Mission Control](#autonomous-memory-storage) |
 | 2026-12-07 | [`iteration-speed-monitoring-design`](#iteration-speed-monitoring-design) | `iteration-speed-telemetry-and-ops-monitoring` | [Track, prove, and hill-climb iteration speeds in Mission Control](#iteration-speed-monitoring) |
+| 2026-12-07 | [`df-fts-bm25-and-vector-ann-repo-search-design`](#df-fts-bm25-and-vector-ann-repo-search-design) | `targeted-fts-static-bm25-and-persistent-vector-ann` | [Dogfood native db/search BM25/fuzzy and persistent @lionlang/cli/vector-ann across Project DB, docs, UI, REPL, and scout dedup](#df-fts-bm25-and-vector-ann-repo-search) |
 
 <a id="program-representation"></a>
 
@@ -17810,3 +17811,34 @@ Recorded 2026-12-07 in `history/notes/iteration-speed-monitoring.json`.
 - Stated, not checked by running Lion: decided `iteration-speed-monitoring-design`: `iteration-speed-telemetry-and-ops-monitoring`. "Implement a formally verified Iteration Speed telemetry and monitoring subsystem directly in Lion specs"
 - Holds when Lion is run: rule `iteration-speed-monitoring-invariant` holds. "Every pre-commit hook, merge-queue batch, worker task, and instrumented inner-loop command automatically records wall-clock durations into <git-common-dir>/lion-project.sqlite"
 - Holds when Lion is run: `iteration-speed-monitoring` is `supported`. "Track, prove, and hill-climb iteration speeds in Mission Control"
+
+<a id="df-fts-bm25-and-vector-ann-repo-search-design"></a>
+
+## df-fts-bm25-and-vector-ann-repo-search-design
+
+Now: `targeted-fts-static-bm25-and-persistent-vector-ann`.
+
+- 2026-12-07 `df-fts-bm25-and-vector-ann-repo-search-design`: `targeted-fts-static-bm25-and-persistent-vector-ann` over `core-bundle-in-static-docs-and-raw-blob-fts`, `naive-substring-and-exact-url-only-search`: "dogfood native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings, and persistent @lionlang/cli/vector-ann across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL deduplication with 0 @lionlang/core LOC" (`df-fts-bm25-and-vector-ann-repo-search.json`)
+
+<a id="df-fts-bm25-and-vector-ann-repo-search"></a>
+
+### Dogfood native db/search BM25/fuzzy and persistent @lionlang/cli/vector-ann across Project DB, docs, UI, REPL, and scout dedup
+
+Recorded 2026-12-07 in `history/notes/df-fts-bm25-and-vector-ann-repo-search.json`.
+
+**Context.** Lion's dogfooding audit (research/runs/dogfooding/report.md) identified that despite shipping Block-Max WAND BM25 + bounded OSA fuzzy db/search in @lionlang/core and persistent SPANN/IVF+RaBitQ hybrid ANN retrieval in @lionlang/cli/vector-ann, zero core Project DB relations declared fulltext columns, @lionlang/cli/vector-ann had zero production repo callers, and docs, changelog, research viewer, explorer, @lionlang/ui palette, @lionlang/repl, and research-scout relied on naive substring or exact-URL scans. Caveat df-c-fts-index-memory-and-static-bundle requires indexing targeted metadata/summary columns only (<=4 columns per relation, 0 raw source blobs) and avoiding bundling @lionlang/core into static HTML pages.
+
+**Decision.** We will dogfood native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings, and persistent @lionlang/cli/vector-ann across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL deduplication with 0 @lionlang/core LOC, certified by verified Lion kernels and a TLA+ behavioral model.
+
+**Consequences.** Flips all three dogfooding search capability probes (cap-df-project-db-fulltext-bm25, cap-df-web-search-on-lion-bm25, cap-df-vector-ann-wired-in-repo) to true with zero @lionlang/core changes: policy/project-db.json enables lion_search(scope="content"|"all") across 11 targeted relations, mcp-repo adds queryFuzzyPreflight and searchProjectDbHybridAnn, research-scout deduplicates cross-URL leads via persistent FsObjectStore @lionlang/cli/vector-ann checkpoints, docs/research.html executes native db/search BM25+fuzzy, static docs/changelog/explorer rank via zero-core pre-compiled BM25 + bounded OSA fuzzy, @lionlang/ui and @lionlang/repl use LexicalIndex, and formal kernels plus search-formal-spec.lion.json and search-tla-model.lion.json mechanically certify all invariants and budgets.
+
+**Alternatives considered.**
+
+- Bundle @lionlang/core into static docs/changelog HTML and index raw source file blobs in Project DB. Violates caveat df-c-fts-index-memory-and-static-bundle: bundling @lionlang/core adds ~775 KB to static pages, and indexing raw file blobs bloats Project DB fulltext memory.
+- Keep naive substring scans across docs, changelog, research viewer, explorer, UI palette, REPL, and exact-URL-only scout deduplication. Leaves native @lionlang/core db/search BM25/fuzzy and @lionlang/cli/vector-ann completely unused across repo surfaces and misses cross-URL duplicate research leads.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `df-fts-bm25-and-vector-ann-repo-search-design`: `targeted-fts-static-bm25-and-persistent-vector-ann`. "dogfood native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings, and persistent @lionlang/cli/vector-ann across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL deduplication with 0 @lionlang/core LOC"
+- Holds when Lion is run: rule `df-fts-bm25-and-vector-ann-repo-search-invariant` holds. "dogfood native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings, and persistent @lionlang/cli/vector-ann across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL deduplication with 0 @lionlang/core LOC"
+- Holds when Lion is run: `df-fts-bm25-and-vector-ann-repo-search-ready` is `supported`. "dogfood native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings, and persistent @lionlang/cli/vector-ann across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL deduplication with 0 @lionlang/core LOC"
