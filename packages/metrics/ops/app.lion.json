@@ -27532,6 +27532,10 @@
               [
                 "ui/badge",
                 {
+                  "className": [
+                    "quote",
+                    "lion-live-pill"
+                  ],
                   "id": [
                     "quote",
                     "ops-live-badge"
