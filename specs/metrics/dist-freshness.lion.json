@@ -1438,236 +1438,112 @@
     {
       "body": [
         "begin",
-        [
-          "define",
-          "pkgRoot",
-          [
-            "join",
-            "repoRoot",
-            [
-              ".",
-              "pkg",
-              "dir"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "distScan",
-          [
-            "scanDistTree",
-            [
-              "join",
-              "pkgRoot",
-              [
-                "quote",
-                "dist"
-              ]
-            ],
-            {
-              "skipTests": false
-            }
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            [
-              ".",
-              "distScan",
-              "maxMtimeMs"
-            ],
-            [
-              "undefined"
-            ]
-          ],
-          [
-            "block",
-            [
-              "return",
-              [
-                "quote",
-                "missing-dist"
-              ]
-            ]
-          ]
-        ],
+        ["define", "results", ["as", ["array/make"], "DistPackageInspection[]"]],
         [
           "for-of",
-          "relEntry",
+          "target",
+          "targets",
           [
-            ".",
-            "pkg",
-            "entryPaths"
-          ],
-          [
-            "block",
+            "begin",
+            ["define", "srcScan", ["scanDistTree", ["join", "repoRoot", [".", "target", "srcDir"]], { "repoRoot": "repoRoot", "skipTests": true }]],
+            ["define", "distScan", ["scanDistTree", ["join", "repoRoot", [".", "target", "distDir"]], { "skipTests": false }]],
+            ["define", "pkgRoot", ["join", "repoRoot", ["dirname", [".", "target", "srcDir"]]]],
+            ["define", "entryPaths", ["??", [".", "target", "entryPaths"], ["as", ["array/make"], "readonly string[]"]]],
+            ["define", "hasSrc", ["number/greaterThan", [".", "srcScan", "count"], 0]],
+            ["define", "hasDist", ["and", ["number/greaterThan", [".", "distScan", "count"], 0], ["!=", [".", "distScan", "maxMtimeMs"], ["undefined"]]]],
+            ["let", "hasMissingEntry", false, "boolean"],
+            [
+              "for-of",
+              "relEntry",
+              "entryPaths",
+              [
+                "if",
+                ["not", ["existsSync", ["join", "pkgRoot", "relEntry"]]],
+                [
+                  "begin",
+                  ["set!", "hasMissingEntry", true],
+                  ["break"]
+                ]
+              ]
+            ],
+            ["let", "srcMtimeMs", ["if", "hasSrc", [".", "srcScan", "maxMtimeMs"], ["undefined"]], "number | undefined"],
+            ["let", "newestSrcFile", [".", "srcScan", "newestFile"], "string | undefined"],
             [
               "if",
+              ["or", ["!=", "srcMtimeMs", ["undefined"]], ["number/greaterThan", [".", "entryPaths", "length"], 0]],
               [
-                "not",
+                "begin",
+                ["define", "pkgJsonPath", ["join", "pkgRoot", ["quote", "package.json"]]],
                 [
-                  "existsSync",
+                  "if",
+                  ["existsSync", "pkgJsonPath"],
                   [
-                    "join",
-                    "pkgRoot",
-                    "relEntry"
-                  ]
-                ]
-              ],
-              [
-                "block",
-                [
-                  "return",
-                  [
-                    "quote",
-                    "missing-entry"
+                    "begin",
+                    ["define", "pkgMtime", [".", ["statSync", "pkgJsonPath"], "mtimeMs"]],
+                    [
+                      "if",
+                      ["number/greaterThan", "pkgMtime", ["??", "srcMtimeMs", 0]],
+                      [
+                        "begin",
+                        ["set!", "srcMtimeMs", "pkgMtime"],
+                        ["set!", "newestSrcFile", [".call", ["relative", "repoRoot", "pkgJsonPath"], "replaceAll", ["quote", "\\"], ["quote", "/"]]]
+                      ]
+                    ]
                   ]
                 ]
               ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "contentFresh",
-          [
-            "isPackageDistContentFresh",
-            "pkgRoot"
-          ]
-        ],
-        [
-          "if",
-          [
-            "not",
+            ],
+            ["define", "contentFresh", ["isPackageDistContentFresh", "pkgRoot"]],
+            ["define", "contentFreshCode", ["cond", [["=", "contentFresh", true], 1], [["=", "contentFresh", false], -1], ["else", 0]]],
+            ["define", "shouldCheck", ["or", "hasSrc", ["number/greaterThan", [".", "entryPaths", "length"], 0]]],
+            ["define", "stale", ["and", "shouldCheck", ["isDistPackageStale", "hasDist", "hasMissingEntry", "contentFreshCode", ["??", "srcMtimeMs", 0], ["??", [".", "distScan", "maxMtimeMs"], 0]]]],
             [
-              "=",
-              "contentFresh",
-              [
-                "undefined"
-              ]
-            ]
-          ],
-          [
-            "block",
-            [
-              "return",
+              "define",
+              "reason",
               [
                 "cond",
-                [
-                  "contentFresh",
-                  [
-                    "undefined"
-                  ]
-                ],
-                [
-                  "else",
-                  [
-                    "quote",
-                    "src-newer"
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "srcScan",
-          [
-            "scanDistTree",
-            [
-              "join",
-              "pkgRoot",
-              [
-                "quote",
-                "src"
+                [["not", "stale"], ["undefined"]],
+                [["not", "hasDist"], ["as", ["quote", "missing-dist"], "StaleDistReason"]],
+                ["hasMissingEntry", ["as", ["quote", "missing-entry"], "StaleDistReason"]],
+                ["else", ["as", ["quote", "src-newer"], "StaleDistReason"]]
               ]
             ],
-            {
-              "skipTests": true
-            }
-          ]
-        ],
-        [
-          "define",
-          "manifestMtime",
-          [
-            ".",
+            ["let", "distMtimeMs", ["if", "hasDist", [".", "distScan", "maxMtimeMs"], ["undefined"]], "number | undefined"],
             [
-              "statSync",
+              "if",
+              ["and", ["!=", "distMtimeMs", ["undefined"]], ["!=", "srcMtimeMs", ["undefined"]]],
               [
-                "join",
-                "pkgRoot",
-                [
-                  "quote",
-                  "package.json"
-                ]
+                "begin",
+                ["if", ["=", "contentFresh", true], ["set!", "distMtimeMs", [".call", ["global", "Math"], "max", "distMtimeMs", "srcMtimeMs"]]],
+                ["if", ["=", "contentFresh", false], ["set!", "distMtimeMs", [".call", ["global", "Math"], "min", "distMtimeMs", ["number/subtract", "srcMtimeMs", 1]]]]
               ]
             ],
-            "mtimeMs"
-          ]
-        ],
-        [
-          "if",
-          [
-            "number/greaterThan",
             [
               ".call",
-              [
-                "global",
-                "Math"
-              ],
-              "max",
-              [
-                "??",
-                [
-                  ".",
-                  "srcScan",
-                  "maxMtimeMs"
-                ],
-                0
-              ],
-              "manifestMtime"
-            ],
-            [
-              ".",
-              "distScan",
-              "maxMtimeMs"
-            ]
-          ],
-          [
-            "block",
-            [
-              "return",
-              [
-                "quote",
-                "src-newer"
-              ]
+              "results",
+              "push",
+              {
+                "dir": [".", "target", "dir"],
+                "distMtimeMs": "distMtimeMs",
+                "name": [".", "target", "name"],
+                "newestSrcFile": "newestSrcFile",
+                "reason": "reason",
+                "srcMtimeMs": "srcMtimeMs",
+                "stale": "stale"
+              }
             ]
           ]
         ],
-        [
-          "return",
-          [
-            "undefined"
-          ]
-        ]
+        ["return", "results"]
       ],
-      "export": false,
-      "name": "staleReasonFor",
+      "doc": "Single canonical dist-freshness inspector backed by verified kernel isDistPackageStale, unifying mtime, package.json, entry-path, and content-hash freshness checks.",
+      "export": true,
+      "name": "inspectDistFreshness",
       "params": [
-        [
-          "repoRoot",
-          "string"
-        ],
-        [
-          "pkg",
-          "DistExportingPackage"
-        ]
+        ["repoRoot", "string"],
+        ["targets", "readonly DistInspectionTarget[]"]
       ],
-      "returns": "StaleDistReason | undefined",
+      "returns": "readonly DistPackageInspection[]",
       "runtimeOnly": true
     },
     {
@@ -1675,82 +1551,41 @@
         "begin",
         [
           "define",
-          "stale",
+          "targets",
           [
-            "as",
+            ".call",
+            ["discoverDistExportingPackages", "repoRoot"],
+            "map",
             [
-              "array/make"
-            ],
-            "StaleBuiltPackage[]"
-          ],
-          "StaleBuiltPackage[]"
-        ],
-        [
-          "for-of",
-          "pkg",
-          [
-            "discoverDistExportingPackages",
-            "repoRoot"
-          ],
-          [
-            "block",
-            [
-              "define",
-              "reason",
-              [
-                "staleReasonFor",
-                "repoRoot",
-                "pkg"
-              ]
-            ],
-            [
-              "if",
-              [
-                "not",
-                [
-                  "=",
-                  "reason",
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
-              [
-                "block",
-                [
-                  ".call",
-                  "stale",
-                  "push",
-                  {
-                    "dir": [
-                      ".",
-                      "pkg",
-                      "dir"
-                    ],
-                    "name": [
-                      ".",
-                      "pkg",
-                      "name"
-                    ],
-                    "reason": "reason"
-                  }
-                ]
-              ]
+              "lambda",
+              ["pkg"],
+              {
+                "dir": [".", "pkg", "dir"],
+                "distDir": ["template", [".", "pkg", "dir"], ["quote", "/dist"]],
+                "entryPaths": [".", "pkg", "entryPaths"],
+                "name": [".", "pkg", "name"],
+                "srcDir": ["template", [".", "pkg", "dir"], ["quote", "/src"]]
+              }
             ]
           ]
         ],
+        ["define", "stale", ["as", ["array/make"], "StaleBuiltPackage[]"]],
         [
-          "return",
-          "stale"
-        ]
+          "for-of",
+          "item",
+          ["inspectDistFreshness", "repoRoot", "targets"],
+          [
+            "if",
+            ["and", [".", "item", "stale"], ["!=", [".", "item", "reason"], ["undefined"]]],
+            [".call", "stale", "push", { "dir": [".", "item", "dir"], "name": [".", "item", "name"], "reason": [".", "item", "reason"] }]
+          ]
+        ],
+        ["return", "stale"]
       ],
       "export": true,
       "name": "findStaleBuiltPackages",
       "params": [
-        [
-          "repoRoot",
-          "string"
-        ]
+        ["repoRoot", "string"]
       ],
       "returns": "readonly StaleBuiltPackage[]",
       "runtimeOnly": true
@@ -1760,257 +1595,42 @@
         "begin",
         [
           "define",
-          "stale",
+          "targets",
           [
-            "as",
+            ".call",
+            ["discoverDistBuiltPackageNames", "repoRoot"],
+            "map",
             [
-              "array/make"
-            ],
-            "string[]"
-          ],
-          "string[]"
-        ],
-        [
-          "for-of",
-          "pkg",
-          [
-            "discoverDistBuiltPackageNames",
-            "repoRoot"
-          ],
-          [
-            "block",
-            [
-              "define",
-              "pkgRoot",
-              [
-                "join",
-                "repoRoot",
-                [
-                  "quote",
-                  "packages"
-                ],
-                "pkg"
-              ]
-            ],
-            [
-              "define",
-              "srcScan",
-              [
-                "scanDistTree",
-                [
-                  "join",
-                  "pkgRoot",
-                  [
-                    "quote",
-                    "src"
-                  ]
-                ],
-                {
-                  "skipTests": true
-                }
-              ]
-            ],
-            [
-              "if",
-              [
-                "=",
-                [
-                  ".",
-                  "srcScan",
-                  "count"
-                ],
-                0
-              ],
-              [
-                "block",
-                [
-                  "continue"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "distScan",
-              [
-                "scanDistTree",
-                [
-                  "join",
-                  "pkgRoot",
-                  [
-                    "quote",
-                    "dist"
-                  ]
-                ],
-                {
-                  "skipTests": false
-                }
-              ]
-            ],
-            [
-              "if",
-              [
-                "=",
-                [
-                  ".",
-                  "distScan",
-                  "count"
-                ],
-                0
-              ],
-              [
-                "block",
-                [
-                  ".call",
-                  "stale",
-                  "push",
-                  "pkg"
-                ],
-                [
-                  "continue"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "contentFresh",
-              [
-                "isPackageDistContentFresh",
-                "pkgRoot"
-              ]
-            ],
-            [
-              "if",
-              [
-                "not",
-                [
-                  "=",
-                  "contentFresh",
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
-              [
-                "block",
-                [
-                  "if",
-                  [
-                    "not",
-                    "contentFresh"
-                  ],
-                  [
-                    "block",
-                    [
-                      ".call",
-                      "stale",
-                      "push",
-                      "pkg"
-                    ]
-                  ]
-                ],
-                [
-                  "continue"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "pkgJsonPath",
-              [
-                "join",
-                "pkgRoot",
-                [
-                  "quote",
-                  "package.json"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "pkgMtime",
-              [
-                "cond",
-                [
-                  [
-                    "existsSync",
-                    "pkgJsonPath"
-                  ],
-                  [
-                    ".",
-                    [
-                      "statSync",
-                      "pkgJsonPath"
-                    ],
-                    "mtimeMs"
-                  ]
-                ],
-                [
-                  "else",
-                  0
-                ]
-              ]
-            ],
-            [
-              "define",
-              "latestInput",
-              [
-                ".call",
-                [
-                  "global",
-                  "Math"
-                ],
-                "max",
-                [
-                  "??",
-                  [
-                    ".",
-                    "srcScan",
-                    "maxMtimeMs"
-                  ],
-                  0
-                ],
-                "pkgMtime"
-              ]
-            ],
-            [
-              "if",
-              [
-                "number/greaterThan",
-                "latestInput",
-                [
-                  "??",
-                  [
-                    ".",
-                    "distScan",
-                    "maxMtimeMs"
-                  ],
-                  0
-                ]
-              ],
-              [
-                "block",
-                [
-                  ".call",
-                  "stale",
-                  "push",
-                  "pkg"
-                ]
-              ]
+              "lambda",
+              ["pkg"],
+              {
+                "dir": "pkg",
+                "distDir": ["template", ["quote", "packages/"], "pkg", ["quote", "/dist"]],
+                "name": "pkg",
+                "srcDir": ["template", ["quote", "packages/"], "pkg", ["quote", "/src"]]
+              }
             ]
           ]
         ],
         [
           "return",
-          "stale"
+          [
+            ".call",
+            [
+              ".call",
+              ["inspectDistFreshness", "repoRoot", "targets"],
+              "filter",
+              ["lambda", ["item"], [".", "item", "stale"]]
+            ],
+            "map",
+            ["lambda", ["item"], [".", "item", "dir"]]
+          ]
         ]
       ],
       "export": true,
       "name": "findStaleDistBuiltPackageNames",
       "params": [
-        [
-          "repoRoot",
-          "string"
-        ]
+        ["repoRoot", "string"]
       ],
       "returns": "readonly string[]",
       "runtimeOnly": true
@@ -2242,6 +1862,7 @@
     {
       "from": "node:path",
       "names": [
+        "dirname",
         "join",
         "relative"
       ]
@@ -2252,10 +1873,18 @@
         "isPackageDistContentFresh",
         "stampPackageDistHash"
       ]
+    },
+    {
+      "from": "./tooling-spine-kernel.ts",
+      "names": [
+        "isDistPackageStale"
+      ]
     }
   ],
   "interfaces": {
     "DistExportingPackage": "{\n  readonly dir: string;\n  readonly entryPaths: readonly string[];\n  readonly name: string;\n}",
+    "DistInspectionTarget": "{\n  readonly dir: string;\n  readonly distDir: string;\n  readonly entryPaths?: readonly string[] | undefined;\n  readonly name: string;\n  readonly srcDir: string;\n}",
+    "DistPackageInspection": "{\n  readonly dir: string;\n  readonly distMtimeMs: number | undefined;\n  readonly name: string;\n  readonly newestSrcFile?: string | undefined;\n  readonly reason: StaleDistReason | undefined;\n  readonly srcMtimeMs: number | undefined;\n  readonly stale: boolean;\n}",
     "StaleBuiltPackage": "{\n  readonly dir: string;\n  readonly name: string;\n  readonly reason: StaleDistReason;\n}",
     "DistTreeScan": "{\n  readonly count: number;\n  readonly maxMtimeMs: number | undefined;\n  readonly newestFile?: string | undefined;\n}",
     "ScanDistTreeOptions": "{\n  readonly filePredicate?: (fileName: string) => boolean;\n  readonly repoRoot?: string;\n  readonly skipTests?: boolean;\n}",

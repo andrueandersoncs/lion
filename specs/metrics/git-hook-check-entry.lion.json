@@ -19,6 +19,12 @@
         "readAndConsumeCommitSource",
         "recordPrepareCommitSource"
       ]
+    },
+    {
+      "from": "./src/report.ts",
+      "names": [
+        "runMetricsCli"
+      ]
     }
   ],
   "functions": [
@@ -42,23 +48,23 @@
         "begin",
         [
           "define",
-          "cmd",
+          "args",
           [
-            "index",
-            "argv",
-            0
+            "runMetricsCli",
+            {
+              "knownFlags": [
+                "array/make",
+                ["quote", "commit-msg"],
+                ["quote", "prepare-commit-msg"]
+              ],
+              "name": ["quote", "git-hook-check"]
+            },
+            "argv"
           ]
         ],
         [
           "if",
-          [
-            "=",
-            "cmd",
-            [
-              "quote",
-              "--prepare-commit-msg"
-            ]
-          ],
+          [".call", "args", "flag", ["quote", "prepare-commit-msg"]],
           [
             "begin",
             [
@@ -66,45 +72,19 @@
               [
                 "recordPrepareCommitSource",
                 "cwd",
-                [
-                  "index",
-                  "argv",
-                  2
-                ],
-                [
-                  "index",
-                  "argv",
-                  3
-                ]
+                ["index", [".", "args", "rest"], 1],
+                ["index", [".", "args", "rest"], 2]
               ]
             ],
-            [
-              "return",
-              0
-            ]
+            ["return", 0]
           ]
         ],
         [
           "if",
-          [
-            "=",
-            "cmd",
-            [
-              "quote",
-              "--commit-msg"
-            ]
-          ],
+          [".call", "args", "flag", ["quote", "commit-msg"]],
           [
             "begin",
-            [
-              "define",
-              "msgFile",
-              [
-                "index",
-                "argv",
-                1
-              ]
-            ],
+            ["define", "msgFile", ["index", [".", "args", "rest"], 0]],
             [
               "if",
               [

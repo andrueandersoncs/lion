@@ -43,17 +43,6 @@
   [
     "fact",
     ["bootstrap_exempt_metrics_cli", "packages/metrics/extract.ts"],
-    ["legacy_bypassing_metrics_cli", "packages/metrics/capability.ts"],
-    ["legacy_bypassing_metrics_cli", "packages/metrics/compare.ts"],
-    ["legacy_bypassing_metrics_cli", "packages/metrics/git-hook-check.ts"],
-    ["legacy_bypassing_metrics_cli", "packages/metrics/merge-generated.ts"],
-    ["legacy_bypassing_metrics_cli", "packages/metrics/merge-main.ts"],
-    ["legacy_bypassing_metrics_cli", "packages/metrics/oracle.ts"],
-    ["legacy_bypassing_metrics_cli", "packages/metrics/pairs.ts"],
-    ["legacy_bypassing_metrics_cli", "packages/metrics/regen.ts"],
-    ["legacy_bypassing_metrics_cli", "packages/metrics/research-audit.ts"],
-    ["legacy_bypassing_metrics_cli", "packages/metrics/try.ts"],
-    ["legacy_bypassing_metrics_cli", "packages/metrics/variants.ts"],
     [
       "policy_hint",
       "metrics-cli-unvalidated-flags",

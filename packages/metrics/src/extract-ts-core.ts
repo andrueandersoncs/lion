@@ -43,6 +43,8 @@ import {
   type LionParamSpec,
   paramMatchesType,
   returnTypeMatches,
+  SPEC_DIALECT_TABLE as SPEC_DIALECT_TABLE_IMPL,
+  type SpecDialectTable,
   STATEMENT_FORMS,
   STATEMENT_ONLY_FORMS as STATEMENT_ONLY_FORMS_IMPL,
   stripOuterParens as stripOuterParensImpl,
@@ -65,8 +67,11 @@ export type {
   LionReExportSpec,
   LionRegisterInSpec,
   LionTheoremSpec,
+  SpecDialectTable,
   TheoremVerificationSummary,
 } from "./extract-ts-barrel.ts";
+export const SPEC_DIALECT_TABLE: SpecDialectTable = SPEC_DIALECT_TABLE_IMPL;
+
 export const STATEMENT_ONLY_FORMS: ReadonlySet<string> =
   STATEMENT_ONLY_FORMS_IMPL;
 

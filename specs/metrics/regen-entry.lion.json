@@ -33,6 +33,12 @@
       ]
     },
     {
+      "from": "./src/report.ts",
+      "names": [
+        "runMetricsCli"
+      ]
+    },
+    {
       "from": "./src/sources.ts",
       "names": [
         "REPOSITORY"
@@ -132,64 +138,41 @@
         "begin",
         [
           "define",
-          "flags",
+          "args",
           [
-            "new",
-            "Set",
+            "runMetricsCli",
+            {
+              "knownFlags": [
+                "array/make",
+                ["quote", "all"],
+                ["quote", "check"],
+                ["quote", "resolve-generated"],
+                ["quote", "theirs"]
+              ],
+              "name": ["quote", "regen"]
+            },
             "argv"
           ]
         ],
         [
           "define",
           "resolveGenerated",
-          [
-            ".call",
-            "flags",
-            "has",
-            [
-              "quote",
-              "--resolve-generated"
-            ]
-          ]
+          [".call", "args", "flag", ["quote", "resolve-generated"]]
         ],
         [
           "define",
           "useTheirs",
-          [
-            ".call",
-            "flags",
-            "has",
-            [
-              "quote",
-              "--theirs"
-            ]
-          ]
+          [".call", "args", "flag", ["quote", "theirs"]]
         ],
         [
           "define",
           "checkOnly",
-          [
-            ".call",
-            "flags",
-            "has",
-            [
-              "quote",
-              "--check"
-            ]
-          ]
+          [".call", "args", "flag", ["quote", "check"]]
         ],
         [
           "let",
           "extractAll",
-          [
-            ".call",
-            "flags",
-            "has",
-            [
-              "quote",
-              "--all"
-            ]
-          ]
+          [".call", "args", "flag", ["quote", "all"]]
         ],
         [
           "if",

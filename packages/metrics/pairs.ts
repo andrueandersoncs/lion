@@ -10,6 +10,7 @@ import { Effect } from "effect";
 import { runGrid } from "./src/grid.ts";
 import { load } from "./src/lion.ts";
 import { isSurprise, type PairCell, pairOf, pairsOf, singlesOf, summarizePairs } from "./src/pairs.ts";
+import { runMetricsCli } from "./src/report.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
 
 const main = Effect.gen(function* () {
@@ -25,7 +26,8 @@ const main = Effect.gen(function* () {
   }
   const summary = summarizePairs(cells, singles);
   const surprises = cells.filter(((cell) => isSurprise(cell, singles)));
-  if (process.argv.includes("--json")) {
+  const cliArgs = runMetricsCli({ "knownFlags": ["json"], "name": "pairs" }, process.argv.slice(2));
+  if (cliArgs.flag("json")) {
     {
       console.log(JSON.stringify({ summary, surprises }, null, 2));
       return;

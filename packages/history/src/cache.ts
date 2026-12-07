@@ -22,11 +22,6 @@ export interface CachedProbeEntry {
   readonly says: Said | undefined;
 }
 
-interface ProbeCacheFile {
-  readonly entries: Record<string, CachedProbeEntry>;
-  readonly version: number;
-}
-
 export interface CachedHistoryReport {
   readonly checkText: string;
   readonly fingerprint: string;
@@ -39,11 +34,6 @@ export interface CachedHistoryReport {
 export interface CachedQueryEntry {
   readonly fingerprint: string;
   readonly value: unknown;
-}
-
-interface QueryCacheFile {
-  readonly entries: Record<string, CachedQueryEntry>;
-  readonly version: number;
 }
 
 const RESEARCH = "history/research";
@@ -265,57 +255,51 @@ export const writeHistoryFileAtomic = (file: string, content: string): void => {
   }
 };
 
-const readProbeCacheFile = (file: string): Record<string, CachedProbeEntry> => {
+const readVersionedEntryCacheFile = <T>(file: string): Record<string, T> => {
   if (!(existsSync(file))) {
-    {
-      return {  };
-    }
+    return {  };
   }
   try {
-    {
-      const parsed = JSON.parse(readFileSync(file, "utf8")) as ProbeCacheFile;
-      return ((parsed.version === CACHE_VERSION) && ((typeof parsed.entries) === "object")) && (parsed.entries !== null) ? parsed.entries : {  };
-    }
+    const parsed = JSON.parse(readFileSync(file, "utf8")) as { readonly entries?: Record<string, T>; readonly version?: number };
+    return (parsed.version === CACHE_VERSION) && ((typeof parsed.entries) === "object") && (parsed.entries !== null) ? (parsed.entries as Record<string, T>) : {  };
   } catch (_err) {
-    {
-      return {  };
-    }
+    return {  };
   }
 };
 
-export const readProbeCache = (repository: string, folder: string = RESEARCH): Record<string, CachedProbeEntry> => {
-  const local = readProbeCacheFile(join(cacheDirOf(repository, folder), "probes.json"));
+const readVersionedEntryCache = <T>(repository: string, fileName: string, folder: string = RESEARCH): Record<string, T> => {
+  const local = readVersionedEntryCacheFile<T>(join(cacheDirOf(repository, folder), fileName));
   const sharedDir = sharedHistoryCacheDir(repository, folder);
   if (sharedDir === undefined) {
-    {
-      return local;
-    }
+    return local;
   }
-  const shared = readProbeCacheFile(join(sharedDir, "probes.json"));
+  const shared = readVersionedEntryCacheFile<T>(join(sharedDir, fileName));
   return { ...(shared), ...(local) };
 };
 
-export const writeProbeCache = (repository: string, entries: Record<string, CachedProbeEntry>, folder: string = RESEARCH): void => {
-  const localFile = join(cacheDirOf(repository, folder), "probes.json");
+const writeVersionedEntryCache = <T>(repository: string, fileName: string, entries: Record<string, T>, folder: string = RESEARCH): void => {
+  const localFile = join(cacheDirOf(repository, folder), fileName);
   const payload = { entries, "version": CACHE_VERSION };
   writeHistoryFileAtomic(localFile, `${JSON.stringify(payload)}\n`);
   const sharedDir = sharedHistoryCacheDir(repository, folder);
   if (sharedDir !== undefined) {
-    {
-      try {
-        {
-          const sharedFile = join(sharedDir, "probes.json");
-          const merged = { "entries": { ...(readProbeCacheFile(sharedFile)), ...(entries) }, "version": CACHE_VERSION };
-          writeHistoryFileAtomic(sharedFile, `${JSON.stringify(merged)}\n`);
-        }
-      } catch (_err) {
-        {
+    try {
+      const sharedFile = join(sharedDir, fileName);
+      const merged = { "entries": { ...(readVersionedEntryCacheFile<T>(sharedFile)), ...(entries) }, "version": CACHE_VERSION };
+      writeHistoryFileAtomic(sharedFile, `${JSON.stringify(merged)}\n`);
+    } catch (_err) {
+      {
 
-        }
       }
     }
   }
 };
+
+export const readProbeCache = (repository: string, folder: string = RESEARCH): Record<string, CachedProbeEntry> =>
+  readVersionedEntryCache<CachedProbeEntry>(repository, "probes.json", folder);
+
+export const writeProbeCache = (repository: string, entries: Record<string, CachedProbeEntry>, folder: string = RESEARCH): void =>
+  writeVersionedEntryCache(repository, "probes.json", entries, folder);
 
 const runGit = (repository: string, args: readonly string[]): string | undefined => {
   try {
@@ -497,52 +481,8 @@ export const historyQueryFingerprint = (repository: string, query: unknown, fold
   return hash.digest("hex");
 };
 
-const readQueryCacheFile = (file: string): Record<string, CachedQueryEntry> => {
-  if (!(existsSync(file))) {
-    {
-      return {  };
-    }
-  }
-  try {
-    {
-      const parsed = JSON.parse(readFileSync(file, "utf8")) as QueryCacheFile;
-      return ((parsed.version === CACHE_VERSION) && ((typeof parsed.entries) === "object")) && (parsed.entries !== null) ? parsed.entries : {  };
-    }
-  } catch (_err) {
-    {
-      return {  };
-    }
-  }
-};
+export const readQueryCache = (repository: string, folder: string = RESEARCH): Record<string, CachedQueryEntry> =>
+  readVersionedEntryCache<CachedQueryEntry>(repository, "queries.json", folder);
 
-export const readQueryCache = (repository: string, folder: string = RESEARCH): Record<string, CachedQueryEntry> => {
-  const local = readQueryCacheFile(join(cacheDirOf(repository, folder), "queries.json"));
-  const sharedDir = sharedHistoryCacheDir(repository, folder);
-  if (sharedDir === undefined) {
-    {
-      return local;
-    }
-  }
-  return { ...(readQueryCacheFile(join(sharedDir, "queries.json"))), ...(local) };
-};
-
-export const writeQueryCache = (repository: string, entries: Record<string, CachedQueryEntry>, folder: string = RESEARCH): void => {
-  const payload = { entries, "version": CACHE_VERSION };
-  writeHistoryFileAtomic(join(cacheDirOf(repository, folder), "queries.json"), `${JSON.stringify(payload)}\n`);
-  const sharedDir = sharedHistoryCacheDir(repository, folder);
-  if (sharedDir !== undefined) {
-    {
-      try {
-        {
-          const sharedFile = join(sharedDir, "queries.json");
-          const merged = { "entries": { ...(readQueryCacheFile(sharedFile)), ...(entries) }, "version": CACHE_VERSION };
-          writeHistoryFileAtomic(sharedFile, `${JSON.stringify(merged)}\n`);
-        }
-      } catch (_err) {
-        {
-
-        }
-      }
-    }
-  }
-};
+export const writeQueryCache = (repository: string, entries: Record<string, CachedQueryEntry>, folder: string = RESEARCH): void =>
+  writeVersionedEntryCache(repository, "queries.json", entries, folder);

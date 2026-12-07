@@ -20,22 +20,23 @@
     {
       "from": "typescript",
       "names": [
-        "ScriptTarget",
-        "createSourceFile",
-        "forEachChild",
-        "isArrowFunction",
         "isExportDeclaration",
-        "isFunctionDeclaration",
-        "isFunctionExpression",
-        "isIdentifier",
         "isImportDeclaration",
         "isNamedImports",
         "isNamespaceImport",
-        "isStringLiteral",
-        "isVariableDeclaration"
-      ],
-      "typeNames": [
-        "Node"
+        "isStringLiteral"
+      ]
+    },
+    {
+      "from": "./repo-scan-context.ts",
+      "names": [
+        "getDefaultRepoScanContext"
+      ]
+    },
+    {
+      "from": "./ts-module-graph.ts",
+      "names": [
+        "collectFunctionClonesFromSourceFile"
       ]
     },
     {
@@ -64,9 +65,7 @@
         "collectIdentifiers",
         "connectedComponentsCount",
         "countJsonNodes",
-        "countTsNodes",
         "normalizeSpecExpr",
-        "normalizeTsNode",
         "resolveTsImport",
         "sha16",
         "singularStem"
@@ -2952,15 +2951,13 @@
               "define",
               "sf",
               [
-                "createSourceFile",
-                "relPath",
-                "text",
+                ".call",
                 [
-                  ".",
-                  "ScriptTarget",
-                  "Latest"
+                  "getDefaultRepoScanContext",
+                  "repoRoot"
                 ],
-                true
+                "parseSourceFile",
+                "relPath"
               ]
             ],
             [
@@ -3440,334 +3437,16 @@
                 "isGen"
               ],
               [
-                "block",
+                "set!",
+                "nonTrivialFunctions",
                 [
-                  "define",
-                  "visit",
+                  "number/add",
+                  "nonTrivialFunctions",
                   [
-                    "lambda",
-                    [
-                      [
-                        "node",
-                        "Node"
-                      ]
-                    ],
-                    [
-                      "begin",
-                      [
-                        "if",
-                        [
-                          "and",
-                          [
-                            "or",
-                            [
-                              "isFunctionDeclaration",
-                              "node"
-                            ],
-                            [
-                              "isArrowFunction",
-                              "node"
-                            ],
-                            [
-                              "isFunctionExpression",
-                              "node"
-                            ]
-                          ],
-                          [
-                            "not",
-                            [
-                              "=",
-                              [
-                                ".",
-                                "node",
-                                "body"
-                              ],
-                              [
-                                "undefined"
-                              ]
-                            ]
-                          ]
-                        ],
-                        [
-                          "block",
-                          [
-                            "define",
-                            "body",
-                            [
-                              "as",
-                              [
-                                ".",
-                                "node",
-                                "body"
-                              ],
-                              "Node"
-                            ]
-                          ],
-                          [
-                            "define",
-                            "nodes",
-                            [
-                              "countTsNodes",
-                              "body"
-                            ]
-                          ],
-                          [
-                            "if",
-                            [
-                              "number/greaterThanOrEqualTo",
-                              "nodes",
-                              18
-                            ],
-                            [
-                              "block",
-                              [
-                                "set!",
-                                "nonTrivialFunctions",
-                                [
-                                  "number/add",
-                                  "nonTrivialFunctions",
-                                  1
-                                ]
-                              ],
-                              [
-                                "let",
-                                "name",
-                                [
-                                  "quote",
-                                  "(anonymous)"
-                                ],
-                                "string"
-                              ],
-                              [
-                                "if",
-                                [
-                                  "and",
-                                  [
-                                    "isFunctionDeclaration",
-                                    "node"
-                                  ],
-                                  [
-                                    "not",
-                                    [
-                                      "=",
-                                      [
-                                        ".",
-                                        "node",
-                                        "name"
-                                      ],
-                                      [
-                                        "undefined"
-                                      ]
-                                    ]
-                                  ]
-                                ],
-                                [
-                                  "set!",
-                                  "name",
-                                  [
-                                    ".",
-                                    [
-                                      ".",
-                                      "node",
-                                      "name"
-                                    ],
-                                    "text"
-                                  ]
-                                ],
-                                [
-                                  "if",
-                                  [
-                                    "and",
-                                    [
-                                      "isVariableDeclaration",
-                                      [
-                                        ".",
-                                        "node",
-                                        "parent"
-                                      ]
-                                    ],
-                                    [
-                                      "isIdentifier",
-                                      [
-                                        ".",
-                                        [
-                                          ".",
-                                          "node",
-                                          "parent"
-                                        ],
-                                        "name"
-                                      ]
-                                    ]
-                                  ],
-                                  [
-                                    "set!",
-                                    "name",
-                                    [
-                                      ".",
-                                      [
-                                        ".",
-                                        [
-                                          ".",
-                                          "node",
-                                          "parent"
-                                        ],
-                                        "name"
-                                      ],
-                                      "text"
-                                    ]
-                                  ]
-                                ]
-                              ],
-                              [
-                                "define",
-                                "lmap",
-                                [
-                                  "new",
-                                  "Map<string, string>"
-                                ]
-                              ],
-                              [
-                                "let",
-                                "pidx",
-                                0,
-                                "number"
-                              ],
-                              [
-                                "for-of",
-                                "p",
-                                [
-                                  ".",
-                                  "node",
-                                  "parameters"
-                                ],
-                                [
-                                  "block",
-                                  [
-                                    "if",
-                                    [
-                                      "isIdentifier",
-                                      [
-                                        ".",
-                                        "p",
-                                        "name"
-                                      ]
-                                    ],
-                                    [
-                                      "stmt",
-                                      [
-                                        ".call",
-                                        "lmap",
-                                        "set",
-                                        [
-                                          ".",
-                                          [
-                                            ".",
-                                            "p",
-                                            "name"
-                                          ],
-                                          "text"
-                                        ],
-                                        [
-                                          "template",
-                                          [
-                                            "quote",
-                                            "$p"
-                                          ],
-                                          "pidx"
-                                        ]
-                                      ]
-                                    ]
-                                  ],
-                                  [
-                                    "set!",
-                                    "pidx",
-                                    [
-                                      "number/add",
-                                      "pidx",
-                                      1
-                                    ]
-                                  ]
-                                ]
-                              ],
-                              [
-                                "define",
-                                "h",
-                                [
-                                  "sha16",
-                                  [
-                                    ".call",
-                                    [
-                                      "global",
-                                      "JSON"
-                                    ],
-                                    "stringify",
-                                    [
-                                      "normalizeTsNode",
-                                      "body",
-                                      "lmap"
-                                    ]
-                                  ]
-                                ]
-                              ],
-                              [
-                                "define",
-                                "bucket",
-                                [
-                                  "??",
-                                  [
-                                    ".call",
-                                    "cloneMap",
-                                    "get",
-                                    "h"
-                                  ],
-                                  [
-                                    "array/make"
-                                  ]
-                                ]
-                              ],
-                              [
-                                "stmt",
-                                [
-                                  ".call",
-                                  "bucket",
-                                  "push",
-                                  {
-                                    "location": "relPath",
-                                    "name": "name",
-                                    "nodes": "nodes"
-                                  }
-                                ]
-                              ],
-                              [
-                                "stmt",
-                                [
-                                  ".call",
-                                  "cloneMap",
-                                  "set",
-                                  "h",
-                                  "bucket"
-                                ]
-                              ]
-                            ]
-                          ]
-                        ]
-                      ],
-                      [
-                        "stmt",
-                        [
-                          "forEachChild",
-                          "node",
-                          "visit"
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "stmt",
-                  [
-                    "visit",
-                    "sf"
+                    "collectFunctionClonesFromSourceFile",
+                    "sf",
+                    "relPath",
+                    "cloneMap"
                   ]
                 ]
               ]

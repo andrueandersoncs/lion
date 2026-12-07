@@ -501,6 +501,71 @@ export const EXTRA_SLASH_OPERATORS: readonly string[] =
     " "
   );
 
+export interface SpecDialectTable {
+  readonly controlFlowHeads: ReadonlySet<string>;
+  readonly extraSlashOperators: readonly string[];
+  readonly functionBoundaryHeads: ReadonlySet<string>;
+  readonly hyphenatedSpecHeads: readonly string[];
+  readonly skipSpecHeads: ReadonlySet<string>;
+  readonly statementForms: ReadonlySet<string>;
+  readonly statementOnlyForms: ReadonlySet<string>;
+  readonly validSymbolicSpecHeads: ReadonlySet<string>;
+}
+
+/** Stage-0-safe single source of truth for Lion spec dialect head and operator tables. */
+export const SPEC_DIALECT_TABLE: SpecDialectTable = {
+  controlFlowHeads: new Set(["break", "continue", "return"]),
+  extraSlashOperators: EXTRA_SLASH_OPERATORS,
+  functionBoundaryHeads: new Set([
+    "effect/gen",
+    "effect/gen-self",
+    "lambda",
+    "ts/async-lambda",
+    "ts/fn",
+    "ts/gen",
+  ]),
+  hyphenatedSpecHeads: [
+    "define-destr",
+    "for-of",
+    "for-await",
+    "for-range",
+    "in-op",
+    "let-decl",
+    "let-destr",
+    "set-index!",
+    "set-prop!",
+  ],
+  skipSpecHeads: new Set([
+    "global",
+    "null",
+    "quote",
+    "raw",
+    "regex",
+    "ts/bigint",
+    "undefined",
+  ]),
+  statementForms: STATEMENT_FORMS,
+  statementOnlyForms: STATEMENT_ONLY_FORMS,
+  validSymbolicSpecHeads: new Set([
+    "!=",
+    ".",
+    ".call",
+    "=",
+    "?.",
+    "??",
+    "define-destr",
+    "for-of",
+    "for-range",
+    "in-op",
+    "let-decl",
+    "let-destr",
+    "set!",
+    "set-index!",
+    "set-prop!",
+    "yield*",
+  ]),
+};
+
 export const escapeTemplateChunk = (s: string): string =>
   s
     .replaceAll("\\", "\\\\")

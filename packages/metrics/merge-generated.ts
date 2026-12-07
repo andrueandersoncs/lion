@@ -31,6 +31,7 @@ import {
   syncVitestCacheWithLockfile,
 } from "./src/merge-driver.ts";
 import { generatedPathsOf, isGeneratedPath } from "./src/regen.ts";
+import { runMetricsCli } from "./src/report.ts";
 import { REPOSITORY } from "./src/sources.ts";
 import {
   buildSpecTargetManifest,
@@ -38,8 +39,13 @@ import {
 } from "./src/spec-manifest.ts";
 import { decideJsonDriverFallback } from "./src/universal-json-merge-kernel.ts";
 
-const argv = process.argv.slice(2);
-const mode = argv[0];
+const cliArgs = runMetricsCli(
+  {
+    knownFlags: ["install", "post-checkout", "post-merge", "post-rewrite"],
+    name: "merge-generated",
+  },
+  process.argv.slice(2)
+);
 
 const activeRoot = (): string =>
   resolveGitDir(process.cwd()) === undefined ? REPOSITORY : process.cwd();
@@ -216,7 +222,7 @@ const regenerateMerged = (kind: "merge" | "rebase" | "other"): void => {
   }
 };
 
-if (mode === "--install") {
+if (cliArgs.flag("install")) {
   const root = activeRoot();
   const ok = installMergeDriver(root);
   if (!ok) {
@@ -225,19 +231,19 @@ if (mode === "--install") {
   }
   syncAndLogVitestCaches(root, resolveGitDir(root));
   syncStaleBuiltDist(root);
-} else if (mode === "--post-merge") {
+} else if (cliArgs.flag("post-merge")) {
   regenerateMerged("merge");
-} else if (mode === "--post-rewrite") {
-  const kind = argv[1] === "rebase" ? "rebase" : "other";
+} else if (cliArgs.flag("post-rewrite")) {
+  const kind = cliArgs.rest[0] === "rebase" ? "rebase" : "other";
   regenerateMerged(kind);
-} else if (mode === "--post-checkout") {
-  if (argv[1] === undefined || argv[1] === "1") {
+} else if (cliArgs.flag("post-checkout")) {
+  if (cliArgs.rest[0] === undefined || cliArgs.rest[0] === "1") {
     const root = activeRoot();
     syncAndLogVitestCaches(root, resolveGitDir(root));
     syncStaleBuiltDist(root);
   }
 } else {
-  const [basePath, currentPath, otherPath, repoPath = ""] = argv;
+  const [basePath, currentPath, otherPath, repoPath = ""] = cliArgs.rest;
   if (currentPath === undefined) {
     console.error(
       "Usage: merge-generated.ts --install | --post-merge | --post-rewrite <kind> | --post-checkout [branchFlag] | %O %A %B %P"

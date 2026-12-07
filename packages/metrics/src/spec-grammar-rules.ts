@@ -6,7 +6,7 @@
  */
 
 import { nearestNameInSorted } from "@lionlang/core/evaluation/edit-distance-kernel";
-import { type LionModuleSpec, STATEMENT_ONLY_FORMS, SUPPORTED_SPEC_OPERATORS } from "./extract-ts-core.ts";
+import { type LionModuleSpec, SPEC_DIALECT_TABLE, STATEMENT_ONLY_FORMS, SUPPORTED_SPEC_OPERATORS } from "./extract-ts-core.ts";
 import { applyDeclToConstScope, bindingsFromDecl, extractBoundNames, findConstReassignments, SKIP_SPEC_HEADS } from "./spec-grammar-helpers.ts";
 import { findUnusedSpecSymbols, formatUnusedSpecSymbolDiagnostic } from "./spec-unused-symbols.ts";
 import { findUnresolvedSpecConstants, formatUnresolvedSpecConstantDiagnostic } from "./spec-unresolved-constants.ts";
@@ -32,7 +32,7 @@ export const BARE_GLOBAL_HINTS: Readonly<Record<string, string>> = { "Array": "u
 
 export const JS_RESERVED_KEYWORD_HINTS: Readonly<Record<string, string>> = { "await": "use [\"ts/await\", expr] inside an async spec function", "case": "use [\"switch\", expr, [caseVal, body], [\"default\", fallback]]", "catch": "use [\"try\", body, \"err\", handler]", "class": "declare classes via the spec's top-level \"classes\" array", "const": "use [\"define\", name, value]", "debugger": "not supported in Lion specs", "default": "use [\"default\", body] inside a [\"switch\", ...] branch", "delete": "use [\"object/remove\", obj, key] or [\"map/delete!\", m, k]", "do": "use [\"while\", cond, body]", "else": "use [\"else\", value] inside [\"cond\", ...] or 4-arg [\"if\", test, then, else]", "enum": "declare union types via the spec's top-level \"types\" map", "export": "set \"export\": true on the spec function/constant entry", "extends": "declare inheritance in the spec's top-level \"classes\" or \"interfaces\" metadata", "false": "use boolean literal false rather than calling [\"false\", ...]", "finally": "use [\"try\", body, \"err\", handler]", "function": "use [\"lambda\", [params...], body] or [\"ts/fn\", [params...], body]", "implements": "declare interface conformance in the spec's top-level \"classes\" metadata", "import": "declare imports in the spec's top-level \"imports\" array", "in": "use [\"object/has?\", obj, key] or [\"for-of\", ...] instead of JS in", "interface": "declare interfaces in the spec's top-level \"interfaces\" map", "package": "not a valid Lion spec operator", "private": "set \"export\": false on the spec function/constant entry", "protected": "not a valid Lion spec operator", "public": "set \"export\": true on the spec function/constant entry", "static": "declare static members via the spec's top-level \"classes\" metadata", "this": "reference \"this\" as an identifier or property target ([ \".\", \"this\", ... ]), not a call head", "true": "use boolean literal true rather than calling [\"true\", ...]", "var": "use [\"let\", name, value] for mutable bindings or [\"define\", name, value] for const", "void": "use [\"undefined\"] instead of void", "with": "not supported in strict TypeScript" };
 
-export const EXTRA_SLASH_OPERATORS: readonly string[] = ["array/pop!", "array/push!", "array/set!", "array/sort-by", "bigint/from", "effect/fail", "effect/flatMap", "effect/forEach", "effect/gen", "effect/gen-self", "effect/map", "effect/succeed", "effect/suspend", "effect/sync", "effect/try", "effect/void", "func/raise", "map/clear!", "map/delete!", "map/entries", "map/from", "map/get", "map/has?", "map/keys", "map/new", "map/set!", "map/size", "map/values", "number/fromBigint", "number/isFinite", "number/isSafeInteger", "object/spread", "set/add!", "set/delete!", "set/from", "set/has?", "set/new", "set/size", "set/values", "ts/async-lambda", "ts/await", "ts/bigint", "ts/call", "ts/call-t", "ts/fn", "ts/gen", "ts/inst", "ts/opt-call", "ts/opt-index", "ts/opt-mcall", "ts/satisfies", "weakmap/new"];
+export const EXTRA_SLASH_OPERATORS: readonly string[] = SPEC_DIALECT_TABLE.extraSlashOperators;
 
 export const STATEMENT_IN_EXPR_HINTS: Readonly<Record<string, string>> = { "block": "use [\"begin\", ...] when an expression value is needed, or place [\"block\", ...] in statement position", "define": "place [\"define\", name, value] directly as a statement inside [\"begin\", ...] or [\"block\", ...]", "if": "2-argument if without an else branch is statement-only (provide an else expression [\"if\", test, thenExpr, elseExpr])", "let": "place [\"let\", name, value] directly as a statement inside [\"begin\", ...] or [\"block\", ...]" };
 
@@ -50,7 +50,7 @@ const SUPPORTED_SPEC_OPERATOR_SET: ReadonlySet<string> = new Set(SUPPORTED_SPEC_
 
 const IDENT_HEAD_REGEX: RegExp = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
-export const VALID_SYMBOLIC_SPEC_HEADS: ReadonlySet<string> = new Set(["!=", ".", ".call", "=", "?.", "??", "define-destr", "for-of", "for-range", "in-op", "let-decl", "let-destr", "set!", "set-index!", "set-prop!", "yield*"]);
+export const VALID_SYMBOLIC_SPEC_HEADS: ReadonlySet<string> = SPEC_DIALECT_TABLE.validSymbolicSpecHeads;
 
 const GENERIC_CALL_HEAD_REGEX: RegExp = /^([A-Za-z_$][A-Za-z0-9_$.]*)<(.+)>$/;
 
@@ -58,15 +58,15 @@ const IMPORT_ALIAS_SPLIT_REGEX: RegExp = /\s+as\s+/;
 
 const DOTTED_IDENT_REGEX: RegExp = /^([A-Za-z_$][A-Za-z0-9_$]*)\.([A-Za-z_$][A-Za-z0-9_$]*)$/;
 
-const FUNCTION_BOUNDARY_HEADS: ReadonlySet<string> = new Set(["effect/gen", "effect/gen-self", "lambda", "ts/async-lambda", "ts/fn", "ts/gen"]);
+const FUNCTION_BOUNDARY_HEADS: ReadonlySet<string> = SPEC_DIALECT_TABLE.functionBoundaryHeads;
 
-export const HYPHENATED_SPEC_HEADS: readonly string[] = ["define-destr", "for-of", "for-await", "for-range", "in-op", "let-decl", "let-destr", "set-index!", "set-prop!"];
+export const HYPHENATED_SPEC_HEADS: readonly string[] = SPEC_DIALECT_TABLE.hyphenatedSpecHeads;
 
 const HYPHENATED_SPEC_HEAD_SET: ReadonlySet<string> = new Set(HYPHENATED_SPEC_HEADS);
 
 export const CONSTANT_BUILTIN_HEADS: ReadonlySet<string> = new Set([...(SUPPORTED_SPEC_OPERATORS), ".", "?.", ".call", "?.call", "index", "as", "typeof", "instanceof", "void", "delete", "spread", "...", "??", "?", "and", "or", "not", "+", "-", "*", "/", "%", "=", "<", "<=", ">", ">=", "in-op", "kv", "prop", "obj", "record", "template", "global", "new", "cond", "else", "begin", "quote", "regex", "undefined", "null", "lambda", "ts/fn", "ts/gen", "ts/async-lambda", "yield", "yield*", "await", "return"]);
 
-const CONTROL_FLOW_HEADS: ReadonlySet<string> = new Set(["break", "continue", "return"]);
+const CONTROL_FLOW_HEADS: ReadonlySet<string> = SPEC_DIALECT_TABLE.controlFlowHeads;
 
 export const formatArityRange = (range: readonly [number, number]): string => {
   const min = range[0];

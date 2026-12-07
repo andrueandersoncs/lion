@@ -193,467 +193,95 @@
     {
       "body": [
         "begin",
+        ["define", "normalized", ["as", ["array/make"], "string[]"]],
+        [
+          "for-range",
+          "i",
+          0,
+          [".", "argv", "length"],
+          [
+            "block",
+            ["define", "arg", ["??", ["index", "argv", "i"], ["quote", ""]]],
+            [
+              "if",
+              ["=", "arg", ["quote", "--wait"]],
+              [
+                "block",
+                ["define", "next", ["index", "argv", ["number/add", "i", 1]]],
+                [
+                  "if",
+                  ["or", ["=", "next", ["undefined"]], [".call", "next", "startsWith", ["quote", "--"]]],
+                  [
+                    "block",
+                    [".call", "normalized", "push", ["template", ["quote", "--wait="], "DEFAULT_WAIT_SECONDS"]],
+                    ["continue"]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["=", "arg", ["quote", "--retries"]],
+              [
+                "block",
+                ["define", "next", ["index", "argv", ["number/add", "i", 1]]],
+                [
+                  "if",
+                  ["or", ["=", "next", ["undefined"]], [".call", "next", "startsWith", ["quote", "--"]]],
+                  [
+                    "block",
+                    [".call", "normalized", "push", ["template", ["quote", "--retries="], "DEFAULT_MERGE_RETRIES"]],
+                    ["continue"]
+                  ]
+                ]
+              ]
+            ],
+            [".call", "normalized", "push", "arg"]
+          ]
+        ],
         [
           "define",
-          "arg",
+          "args",
           [
-            "??",
-            [
-              "index",
-              "argv",
-              "index"
-            ],
-            [
-              "quote",
-              ""
-            ]
+            "runMetricsCli",
+            {
+              "knownFlags": [
+                "array/make",
+                ["quote", "check"],
+                ["quote", "continue"],
+                ["quote", "dry-run"],
+                ["quote", "trace-unmapped"],
+                ["quote", "via-merge-queue"]
+              ],
+              "name": ["quote", "merge-main"],
+              "options": ["array/make", ["quote", "retries"], ["quote", "wait"]]
+            },
+            "normalized"
           ]
         ],
-        [
-          "if",
-          [
-            "=",
-            "arg",
-            "prefix"
-          ],
-          [
-            "block",
-            [
-              "define",
-              "next",
-              [
-                "index",
-                "argv",
-                [
-                  "number/add",
-                  "index",
-                  1
-                ]
-              ]
-            ],
-            [
-              "define",
-              "hasValue",
-              [
-                "and",
-                [
-                  "not",
-                  [
-                    "=",
-                    "next",
-                    [
-                      "undefined"
-                    ]
-                  ]
-                ],
-                [
-                  "not",
-                  [
-                    ".call",
-                    "next",
-                    "startsWith",
-                    [
-                      "quote",
-                      "--"
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "return",
-              {
-                "advance": [
-                  "cond",
-                  [
-                    "hasValue",
-                    1
-                  ],
-                  [
-                    "else",
-                    0
-                  ]
-                ],
-                "value": [
-                  "cond",
-                  [
-                    "hasValue",
-                    "next"
-                  ],
-                  [
-                    "else",
-                    [
-                      "undefined"
-                    ]
-                  ]
-                ]
-              }
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            ".call",
-            "arg",
-            "startsWith",
-            [
-              "template",
-              "prefix",
-              [
-                "quote",
-                "="
-              ]
-            ]
-          ],
-          [
-            "block",
-            [
-              "return",
-              {
-                "advance": 0,
-                "value": [
-                  ".call",
-                  "arg",
-                  "slice",
-                  [
-                    "number/add",
-                    [
-                      ".",
-                      "prefix",
-                      "length"
-                    ],
-                    1
-                  ]
-                ]
-              }
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "undefined"
-          ]
-        ]
-      ],
-      "export": false,
-      "name": "readNamedOption",
-      "params": [
-        [
-          "argv",
-          "readonly string[]"
-        ],
-        [
-          "index",
-          "number"
-        ],
-        [
-          "prefix",
-          "string"
-        ]
-      ],
-      "returns": "| { readonly advance: number; readonly value: string | undefined }\n  | undefined",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "begin",
-        [
-          "let",
-          "checkOnly",
-          false
-        ],
-        [
-          "let",
-          "continueMerge",
-          false
-        ],
-        [
-          "let",
-          "maxRetries",
-          "DEFAULT_MERGE_RETRIES"
-        ],
-        [
-          "let",
-          "traceUnmapped",
-          false
-        ],
-        [
-          "let",
-          "viaMergeQueue",
-          false
-        ],
-        [
-          "let",
-          "waitSeconds",
-          0
-        ],
-        [
-          "for",
-          [
-            "let",
-            "i",
-            0
-          ],
-          [
-            "number/lessThan",
-            "i",
-            [
-              ".",
-              "argv",
-              "length"
-            ]
-          ],
-          [
-            "set!",
-            "i",
-            [
-              "number/add",
-              "i",
-              1
-            ]
-          ],
-          [
-            "block",
-            [
-              "define",
-              "arg",
-              [
-                "??",
-                [
-                  "index",
-                  "argv",
-                  "i"
-                ],
-                [
-                  "quote",
-                  ""
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "or",
-                [
-                  "=",
-                  "arg",
-                  [
-                    "quote",
-                    "--check"
-                  ]
-                ],
-                [
-                  "=",
-                  "arg",
-                  [
-                    "quote",
-                    "--dry-run"
-                  ]
-                ]
-              ],
-              [
-                "block",
-                [
-                  "set!",
-                  "checkOnly",
-                  true
-                ],
-                [
-                  "continue"
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "=",
-                "arg",
-                [
-                  "quote",
-                  "--continue"
-                ]
-              ],
-              [
-                "block",
-                [
-                  "set!",
-                  "continueMerge",
-                  true
-                ],
-                [
-                  "continue"
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "=",
-                "arg",
-                [
-                  "quote",
-                  "--trace-unmapped"
-                ]
-              ],
-              [
-                "block",
-                [
-                  "set!",
-                  "traceUnmapped",
-                  true
-                ],
-                [
-                  "continue"
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "=",
-                "arg",
-                [
-                  "quote",
-                  "--via-merge-queue"
-                ]
-              ],
-              [
-                "block",
-                [
-                  "set!",
-                  "viaMergeQueue",
-                  true
-                ],
-                [
-                  "continue"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "waitOpt",
-              [
-                "readNamedOption",
-                "argv",
-                "i",
-                [
-                  "quote",
-                  "--wait"
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "not",
-                [
-                  "=",
-                  "waitOpt",
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
-              [
-                "block",
-                [
-                  "set!",
-                  "waitSeconds",
-                  [
-                    "parseWaitValue",
-                    [
-                      ".",
-                      "waitOpt",
-                      "value"
-                    ]
-                  ]
-                ],
-                [
-                  "set!",
-                  "i",
-                  [
-                    "number/add",
-                    "i",
-                    [
-                      ".",
-                      "waitOpt",
-                      "advance"
-                    ]
-                  ]
-                ],
-                [
-                  "continue"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "retryOpt",
-              [
-                "readNamedOption",
-                "argv",
-                "i",
-                [
-                  "quote",
-                  "--retries"
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "not",
-                [
-                  "=",
-                  "retryOpt",
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
-              [
-                "block",
-                [
-                  "set!",
-                  "maxRetries",
-                  [
-                    "parseRetryValue",
-                    [
-                      ".",
-                      "retryOpt",
-                      "value"
-                    ],
-                    "maxRetries"
-                  ]
-                ],
-                [
-                  "set!",
-                  "i",
-                  [
-                    "number/add",
-                    "i",
-                    [
-                      ".",
-                      "retryOpt",
-                      "advance"
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
+        ["define", "waitRaw", [".call", "args", "option", ["quote", "wait"]]],
+        ["define", "retriesRaw", [".call", "args", "option", ["quote", "retries"]]],
         [
           "return",
           {
-            "checkOnly": "checkOnly",
-            "continueMerge": "continueMerge",
-            "maxRetries": "maxRetries",
-            "traceUnmapped": "traceUnmapped",
-            "viaMergeQueue": "viaMergeQueue",
-            "waitSeconds": "waitSeconds"
+            "checkOnly": [
+              "or",
+              [".call", "args", "flag", ["quote", "check"]],
+              [".call", "args", "flag", ["quote", "dry-run"]]
+            ],
+            "continueMerge": [".call", "args", "flag", ["quote", "continue"]],
+            "maxRetries": [
+              "cond",
+              [["=", "retriesRaw", ["undefined"]], "DEFAULT_MERGE_RETRIES"],
+              ["else", ["parseRetryValue", "retriesRaw", "DEFAULT_MERGE_RETRIES"]]
+            ],
+            "traceUnmapped": [".call", "args", "flag", ["quote", "trace-unmapped"]],
+            "viaMergeQueue": [".call", "args", "flag", ["quote", "via-merge-queue"]],
+            "waitSeconds": [
+              "cond",
+              [["=", "waitRaw", ["undefined"]], 0],
+              ["else", ["parseWaitValue", "waitRaw"]]
+            ]
           }
         ]
       ],
@@ -4673,6 +4301,12 @@
       "names": [
         "cleanGitEnv",
         "gitEnvForCwd"
+      ]
+    },
+    {
+      "from": "./report.ts",
+      "names": [
+        "runMetricsCli"
       ]
     },
     {

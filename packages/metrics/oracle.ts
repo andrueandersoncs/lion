@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import { load } from "./src/lion.ts";
 import { cases, caseText, judge } from "./src/oracle.ts";
+import { runMetricsCli } from "./src/report.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
 
 const main = Effect.gen(function* () {
@@ -24,7 +25,8 @@ const main = Effect.gen(function* () {
   const verdict = __p0.verdict;
   return verdict.kind === "disagrees" ? [`${caseText(c)}: ${verdict.why}`] : [];
 }));
-  if (process.argv.includes("--json")) {
+  const cliArgs = runMetricsCli({ "knownFlags": ["json"], "name": "oracle" }, process.argv.slice(2));
+  if (cliArgs.flag("json")) {
     {
       console.log(JSON.stringify({ "agrees": count("agrees"), "cases": all.length, disagreements, "undecided": count("undecided") }, null, 2));
       return;

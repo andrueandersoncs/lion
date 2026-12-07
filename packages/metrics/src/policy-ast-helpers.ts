@@ -7,7 +7,8 @@
 
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { canHaveModifiers, type Expression, getModifiers, isAsExpression, isIdentifier, isParenthesizedExpression, isSatisfiesExpression, isStringLiteral, type Node, type PropertyName, type SourceFile, SyntaxKind } from "typescript";
+import { canHaveModifiers, type Expression, getModifiers, isAsExpression, isIdentifier, isNumericLiteral, isParenthesizedExpression, isPropertyAssignment, isSatisfiesExpression, isStringLiteral, type Node, type PropertyName, type SourceFile, SyntaxKind } from "typescript";
+import { getDefaultRepoScanContext, walkAstNodes } from "./repo-scan-context.ts";
 
 const TEST_FILE_RE = /\.test\.tsx?$/;
 
@@ -60,4 +61,23 @@ export const walkTestFiles = (dir: string, out: string[]): void => {
       }
     }
   }
+};
+
+/** Finds raw numeric literal `timeout: <ms>` property assignments >= minMs using the TypeScript AST (immune to comments, strings, and scaled helper calls). */
+export const findNumericTimeoutProperties = (sourceText: string, minMs: number): readonly { readonly line: number; readonly ms: number }[] => {
+  const ctx = getDefaultRepoScanContext(".");
+  const sf = ctx.parseSourceText("timeout-scan.test.ts", sourceText);
+  const hits = [] as { readonly line: number; readonly ms: number }[];
+  walkAstNodes(sf, ((node: Node) => {
+  if (isPropertyAssignment(node) && (propNameText(node.name) === "timeout")) {
+    const init = unwrapExpr(node.initializer);
+    if (isNumericLiteral(init)) {
+      const ms = Number(init.text);
+      if (Number.isFinite(ms) && (ms >= minMs)) {
+        hits.push({ "line": lineNumberOf(sf, node), ms });
+      }
+    }
+  }
+}));
+  return hits.sort(((a, b) => a.line - b.line));
 };

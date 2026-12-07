@@ -3,6 +3,15 @@
   "target": "packages/metrics/src/ops-proof-merge.ts",
   "tier": "compiled-module",
   "description": "Fail-closed 3-way AST-union semantic merge driver for packages/metrics/ops/{formal-spec,tla-model}.lion.json. Unions disjoint top-level define bindings and trailing array/make check descriptors with stable dependency-order preservation and dangling-reference safety.",
+  "imports": [
+    {
+      "from": "./tooling-spine-kernel.ts",
+      "fromSpec": "specs/metrics/tooling-spine-kernel.lion.json",
+      "names": [
+        "classifyThreeWayMergeConflict"
+      ]
+    }
+  ],
   "types": {
     "OpsProofMergeOutcome": "| { readonly conflicts: readonly []; readonly merged: string; readonly ok: true }\n  | { readonly conflicts: readonly string[]; readonly merged?: undefined; readonly ok: false; readonly reason: string }"
   },
@@ -80,27 +89,11 @@
       ],
       "returns": "number",
       "body": [
-        "cond",
-        [
-          [
-            "or",
-            "oursEqTheirs",
-            "theirsEqBase"
-          ],
-          0
-        ],
-        [
-          "oursEqBase",
-          1
-        ],
-        [
-          "preferOurs",
-          2
-        ],
-        [
-          "else",
-          3
-        ]
+        "classifyThreeWayMergeConflict",
+        "oursEqTheirs",
+        "theirsEqBase",
+        "oursEqBase",
+        "preferOurs"
       ]
     },
     {

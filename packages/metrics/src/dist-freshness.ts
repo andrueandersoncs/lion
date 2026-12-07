@@ -7,13 +7,32 @@
 
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { isPackageDistContentFresh, stampPackageDistHash } from "./dist-hash.ts";
+import { isDistPackageStale } from "./tooling-spine-kernel.ts";
 
 export interface DistExportingPackage {
   readonly dir: string;
   readonly entryPaths: readonly string[];
   readonly name: string;
+}
+
+export interface DistInspectionTarget {
+  readonly dir: string;
+  readonly distDir: string;
+  readonly entryPaths?: readonly string[] | undefined;
+  readonly name: string;
+  readonly srcDir: string;
+}
+
+export interface DistPackageInspection {
+  readonly dir: string;
+  readonly distMtimeMs: number | undefined;
+  readonly name: string;
+  readonly newestSrcFile?: string | undefined;
+  readonly reason: StaleDistReason | undefined;
+  readonly srcMtimeMs: number | undefined;
+  readonly stale: boolean;
 }
 
 export interface StaleBuiltPackage {
@@ -271,94 +290,70 @@ export const stampAllBuiltPackageDistHashes = (repoRoot: string): readonly strin
   return stamped;
 };
 
-const staleReasonFor = (repoRoot: string, pkg: DistExportingPackage): StaleDistReason | undefined => {
-  const pkgRoot = join(repoRoot, pkg.dir);
-  const distScan = scanDistTree(join(pkgRoot, "dist"), { "skipTests": false });
-  if (distScan.maxMtimeMs === undefined) {
+/** Single canonical dist-freshness inspector backed by verified kernel isDistPackageStale, unifying mtime, package.json, entry-path, and content-hash freshness checks. */
+export const inspectDistFreshness = (repoRoot: string, targets: readonly DistInspectionTarget[]): readonly DistPackageInspection[] => {
+  const results = [] as DistPackageInspection[];
+  for (const target of targets) {
     {
-      return "missing-dist";
-    }
-  }
-  for (const relEntry of pkg.entryPaths) {
-    {
-      if (!(existsSync(join(pkgRoot, relEntry)))) {
-        {
-          return "missing-entry";
+      const srcScan = scanDistTree(join(repoRoot, target.srcDir), { repoRoot, "skipTests": true });
+      const distScan = scanDistTree(join(repoRoot, target.distDir), { "skipTests": false });
+      const pkgRoot = join(repoRoot, dirname(target.srcDir));
+      const entryPaths = target.entryPaths ?? ([] as readonly string[]);
+      const hasSrc = srcScan.count > 0;
+      const hasDist = (distScan.count > 0) && (distScan.maxMtimeMs !== undefined);
+      let hasMissingEntry: boolean = false;
+      for (const relEntry of entryPaths) {
+        if (!(existsSync(join(pkgRoot, relEntry)))) {
+          hasMissingEntry = true;
+          break;
         }
       }
+      let srcMtimeMs: number | undefined = hasSrc ? srcScan.maxMtimeMs : undefined;
+      let newestSrcFile: string | undefined = srcScan.newestFile;
+      if ((srcMtimeMs !== undefined) || (entryPaths.length > 0)) {
+        const pkgJsonPath = join(pkgRoot, "package.json");
+        if (existsSync(pkgJsonPath)) {
+          const pkgMtime = (statSync(pkgJsonPath)).mtimeMs;
+          if (pkgMtime > (srcMtimeMs ?? 0)) {
+            srcMtimeMs = pkgMtime;
+            newestSrcFile = (relative(repoRoot, pkgJsonPath)).replaceAll("\\", "/");
+          }
+        }
+      }
+      const contentFresh = isPackageDistContentFresh(pkgRoot);
+      const contentFreshCode = contentFresh === true ? 1 : (contentFresh === false ? -1 : 0);
+      const shouldCheck = hasSrc || (entryPaths.length > 0);
+      const stale = shouldCheck && isDistPackageStale(hasDist, hasMissingEntry, contentFreshCode, (srcMtimeMs ?? 0), (distScan.maxMtimeMs ?? 0));
+      const reason = !(stale) ? undefined : (!(hasDist) ? ("missing-dist" as StaleDistReason) : (hasMissingEntry ? ("missing-entry" as StaleDistReason) : ("src-newer" as StaleDistReason)));
+      let distMtimeMs: number | undefined = hasDist ? distScan.maxMtimeMs : undefined;
+      if ((distMtimeMs !== undefined) && (srcMtimeMs !== undefined)) {
+        if (contentFresh === true) {
+          distMtimeMs = Math.max(distMtimeMs, srcMtimeMs);
+        }
+        if (contentFresh === false) {
+          distMtimeMs = Math.min(distMtimeMs, (srcMtimeMs - 1));
+        }
+      }
+      results.push({ "dir": target.dir, distMtimeMs, "name": target.name, newestSrcFile, reason, srcMtimeMs, stale });
     }
   }
-  const contentFresh = isPackageDistContentFresh(pkgRoot);
-  if (contentFresh !== undefined) {
-    {
-      return contentFresh ? undefined : "src-newer";
-    }
-  }
-  const srcScan = scanDistTree(join(pkgRoot, "src"), { "skipTests": true });
-  const manifestMtime = (statSync(join(pkgRoot, "package.json"))).mtimeMs;
-  if (Math.max((srcScan.maxMtimeMs ?? 0), manifestMtime) > distScan.maxMtimeMs) {
-    {
-      return "src-newer";
-    }
-  }
-  return undefined;
+  return results;
 };
 
 export const findStaleBuiltPackages = (repoRoot: string): readonly StaleBuiltPackage[] => {
-  const stale: StaleBuiltPackage[] = [] as StaleBuiltPackage[];
-  for (const pkg of discoverDistExportingPackages(repoRoot)) {
-    {
-      const reason = staleReasonFor(repoRoot, pkg);
-      if (reason !== undefined) {
-        {
-          stale.push({ "dir": pkg.dir, "name": pkg.name, reason });
-        }
-      }
+  const targets = (discoverDistExportingPackages(repoRoot)).map(((pkg) => ({ "dir": pkg.dir, "distDir": `${pkg.dir}/dist`, "entryPaths": pkg.entryPaths, "name": pkg.name, "srcDir": `${pkg.dir}/src` })));
+  const stale = [] as StaleBuiltPackage[];
+  for (const item of inspectDistFreshness(repoRoot, targets)) {
+    if (item.stale && (item.reason !== undefined)) {
+      stale.push({ "dir": item.dir, "name": item.name, "reason": item.reason });
     }
   }
   return stale;
 };
 
 export const findStaleDistBuiltPackageNames = (repoRoot: string): readonly string[] => {
-  const stale: string[] = [] as string[];
-  for (const pkg of discoverDistBuiltPackageNames(repoRoot)) {
-    {
-      const pkgRoot = join(repoRoot, "packages", pkg);
-      const srcScan = scanDistTree(join(pkgRoot, "src"), { "skipTests": true });
-      if (srcScan.count === 0) {
-        {
-          continue;
-        }
-      }
-      const distScan = scanDistTree(join(pkgRoot, "dist"), { "skipTests": false });
-      if (distScan.count === 0) {
-        {
-          stale.push(pkg);
-          continue;
-        }
-      }
-      const contentFresh = isPackageDistContentFresh(pkgRoot);
-      if (contentFresh !== undefined) {
-        {
-          if (!(contentFresh)) {
-            {
-              stale.push(pkg);
-            }
-          }
-          continue;
-        }
-      }
-      const pkgJsonPath = join(pkgRoot, "package.json");
-      const pkgMtime = existsSync(pkgJsonPath) ? (statSync(pkgJsonPath)).mtimeMs : 0;
-      const latestInput = Math.max((srcScan.maxMtimeMs ?? 0), pkgMtime);
-      if (latestInput > (distScan.maxMtimeMs ?? 0)) {
-        {
-          stale.push(pkg);
-        }
-      }
-    }
-  }
-  return stale;
+  const targets = (discoverDistBuiltPackageNames(repoRoot)).map(((pkg) => ({ "dir": pkg, "distDir": `packages/${pkg}/dist`, "name": pkg, "srcDir": `packages/${pkg}/src` })));
+  return ((inspectDistFreshness(repoRoot, targets)).filter(((item) => item.stale))).map(((item) => item.dir));
 };
 
 export const buildFilteredTurboArgs = (stale: readonly StaleBuiltPackage[]): readonly string[] =>

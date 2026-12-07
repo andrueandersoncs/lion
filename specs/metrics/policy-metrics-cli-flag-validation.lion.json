@@ -109,13 +109,22 @@
                     ["else", ["quote", ""]]
                   ]
                 ],
-                ["if", ["value/equals?", "calleeName", ["quote", "readArguments"]], ["assign", "usesReadArguments", "=", true]],
+                [
+                  "if",
+                  [
+                    "or",
+                    ["value/equals?", "calleeName", ["quote", "readArguments"]],
+                    ["value/equals?", "calleeName", ["quote", "runMetricsCli"]]
+                  ],
+                  ["assign", "usesReadArguments", "=", true]
+                ],
                 [
                   "if",
                   [
                     "or",
                     ["value/equals?", "calleeName", ["quote", "assertKnownFlags"]],
-                    ["value/equals?", "calleeName", ["quote", "unknownFlags"]]
+                    ["value/equals?", "calleeName", ["quote", "unknownFlags"]],
+                    ["value/equals?", "calleeName", ["quote", "runMetricsCli"]]
                   ],
                   ["assign", "validated", "=", true]
                 ]

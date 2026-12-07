@@ -16,7 +16,6 @@ import {
   extractPolicyViolationKinds,
   findDuplicateJsonKeys,
   formatPolicyHint,
-  parseGitattributesMergeDrivers,
   parseGitattributesMerges,
   parseJsonWithTrailingCommas,
   type RepoFacts,
@@ -598,7 +597,7 @@ describe("declarative Lion workspace & tooling policy guards", () => {
       Effect.gen(function* () {
         const lion = yield* load(join(REPOSITORY, CORE));
         const pattern = `policy/${slug}.json`;
-        const parsed = parseGitattributesMergeDrivers(
+        const parsed = parseGitattributesMerges(
           driver === "missing" ? "# comment\n" : `${pattern} merge=${driver}\n`
         );
         const facts: RepoFacts = {

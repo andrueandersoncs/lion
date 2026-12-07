@@ -9,6 +9,7 @@ import { spawnSync } from "node:child_process";
 import { syncGeneratedArtifactsManifest } from "./src/generated-artifacts-manifest.ts";
 import { HISTORY_OUTPUT_FILES } from "./src/generated-paths.ts";
 import { classifyConflicts, generatedPathsOf, resolveFrictionConflictsInRepo, shouldRetryHistoryWrite, snapshotFileHashes } from "./src/regen.ts";
+import { runMetricsCli } from "./src/report.ts";
 import { REPOSITORY } from "./src/sources.ts";
 
 const runStep = (cmd: string, args: readonly string[]): void => {
@@ -20,11 +21,11 @@ const runStep = (cmd: string, args: readonly string[]): void => {
 
 /** Executes bun run regen [--all] [--check] [--resolve-generated [--theirs]]. */
 export const runRegenCli = (argv: readonly string[]): void => {
-  const flags = new Set(argv);
-  const resolveGenerated = flags.has("--resolve-generated");
-  const useTheirs = flags.has("--theirs");
-  const checkOnly = flags.has("--check");
-  let extractAll = flags.has("--all");
+  const args = runMetricsCli({ "knownFlags": ["all", "check", "resolve-generated", "theirs"], "name": "regen" }, argv);
+  const resolveGenerated = args.flag("resolve-generated");
+  const useTheirs = args.flag("theirs");
+  const checkOnly = args.flag("check");
+  let extractAll = args.flag("all");
   if (resolveGenerated) {
     const diff = spawnSync("git", ["diff", "--name-only", "--diff-filter=U"], { "cwd": REPOSITORY, "encoding": "utf8" });
     if (diff.status !== 0) {

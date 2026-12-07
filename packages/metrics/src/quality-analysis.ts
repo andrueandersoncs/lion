@@ -7,10 +7,12 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createSourceFile, forEachChild, isArrowFunction, isExportDeclaration, isFunctionDeclaration, isFunctionExpression, isIdentifier, isImportDeclaration, isNamedImports, isNamespaceImport, isStringLiteral, isVariableDeclaration, type Node, ScriptTarget } from "typescript";
+import { isExportDeclaration, isImportDeclaration, isNamedImports, isNamespaceImport, isStringLiteral } from "typescript";
+import { getDefaultRepoScanContext } from "./repo-scan-context.ts";
+import { collectFunctionClonesFromSourceFile } from "./ts-module-graph.ts";
 import { clampedModularity, componentCohesion, localityScore } from "./quality-metrics-kernel.ts";
 import { detectGravityWells, detectSplitClusters, extractExposedFilesFromModel, type GravityWellDiagnostic, type SplitClusterDiagnostic } from "./component-cohesion.ts";
-import { collectIdentifiers, connectedComponentsCount, countJsonNodes, countTsNodes, normalizeSpecExpr, normalizeTsNode, resolveTsImport, sha16, singularStem } from "./quality-analysis-helpers.ts";
+import { collectIdentifiers, connectedComponentsCount, countJsonNodes, normalizeSpecExpr, resolveTsImport, sha16, singularStem } from "./quality-analysis-helpers.ts";
 
 export { analyzeMirrorsRestatements, type HandListRestatement, handListSurprisalBits, type MirrorsRestatementReport, surprisalOfValue, tokenSurprisalBits } from "./mirrors-restatements.ts";
 export { computeLcaFolder, type MigrationArrow, migrationArrowLabel, mineGitMigrationArrows } from "./mirrors-migrations.ts";
@@ -386,7 +388,7 @@ export const analyzeTypeScriptCorpus = (repoRoot: string, nonTestRelPaths: reado
       } else {
         handwrittenFiles += 1;
       }
-      const sf = createSourceFile(relPath, text, ScriptTarget.Latest, true);
+      const sf = (getDefaultRepoScanContext(repoRoot)).parseSourceFile(relPath);
       for (const stmt of sf.statements) {
         {
           if (isImportDeclaration(stmt) && ((stmt.importClause === undefined) || !(stmt.importClause.isTypeOnly))) {
@@ -448,43 +450,7 @@ export const analyzeTypeScriptCorpus = (repoRoot: string, nonTestRelPaths: reado
         }
       }
       if (!(isGen)) {
-        {
-          const visit = (node: Node) => {
-  if ((isFunctionDeclaration(node) || isArrowFunction(node) || isFunctionExpression(node)) && (node.body !== undefined)) {
-    {
-      const body = node.body as Node;
-      const nodes = countTsNodes(body);
-      if (nodes >= 18) {
-        {
-          nonTrivialFunctions += 1;
-          let name: string = "(anonymous)";
-          if (isFunctionDeclaration(node) && (node.name !== undefined)) {
-            name = node.name.text;
-          } else if (isVariableDeclaration(node.parent) && isIdentifier(node.parent.name)) {
-            name = node.parent.name.text;
-          }
-          const lmap = new Map<string, string>();
-          let pidx: number = 0;
-          for (const p of node.parameters) {
-            {
-              if (isIdentifier(p.name)) {
-                lmap.set(p.name.text, `$p${pidx}`);
-              }
-              pidx += 1;
-            }
-          }
-          const h = sha16(JSON.stringify(normalizeTsNode(body, lmap)));
-          const bucket = cloneMap.get(h) ?? [];
-          bucket.push({ "location": relPath, name, nodes });
-          cloneMap.set(h, bucket);
-        }
-      }
-    }
-  }
-  forEachChild(node, visit);
-};
-          visit(sf);
-        }
+        nonTrivialFunctions += collectFunctionClonesFromSourceFile(sf, relPath, cloneMap);
       }
     }
   }

@@ -15,7 +15,8 @@
     }
   ],
   "interfaces": {
-    "Arguments": "{\n  /** True when `--name` is given. */\n  readonly flag: (name: string) => boolean;\n  /** All `--name` flags given (excluding known options), sorted uniquely. */\n  readonly flags: readonly string[];\n  /** The last word after `--name` (or inline `--name=value`), when it is given. */\n  readonly option: (name: string) => string | undefined;\n  /** All values given for `--name` in order (supports repeated `--name a --name b` and `--name=a`). */\n  readonly optionAll: (name: string) => readonly string[];\n  /** The words that are neither a flag nor an option's value. */\n  readonly rest: readonly string[];\n  /** Returns sorted unique parsed `--flag` names not listed in `knownFlags`. */\n  readonly unknownFlags: (knownFlags: readonly string[]) => readonly string[];\n}"
+    "Arguments": "{\n  /** True when `--name` is given. */\n  readonly flag: (name: string) => boolean;\n  /** All `--name` flags given (excluding known options), sorted uniquely. */\n  readonly flags: readonly string[];\n  /** The last word after `--name` (or inline `--name=value`), when it is given. */\n  readonly option: (name: string) => string | undefined;\n  /** All values given for `--name` in order (supports repeated `--name a --name b` and `--name=a`). */\n  readonly optionAll: (name: string) => readonly string[];\n  /** The words that are neither a flag nor an option's value. */\n  readonly rest: readonly string[];\n  /** Returns sorted unique parsed `--flag` names not listed in `knownFlags`. */\n  readonly unknownFlags: (knownFlags: readonly string[]) => readonly string[];\n}",
+    "MetricsCliSpec": "{\n  readonly knownFlags: readonly string[];\n  readonly name: string;\n  readonly options?: readonly string[] | undefined;\n}"
   },
   "functions": [
     {
@@ -1106,6 +1107,67 @@
               ]
             ]
           ]
+        ]
+      ]
+    },
+    {
+      "name": "runMetricsCli",
+      "doc": "Parses CLI words via readArguments and validates unknown flags via assertKnownFlags in one canonical helper.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "spec",
+          "MetricsCliSpec"
+        ],
+        [
+          "argv",
+          "readonly string[]"
+        ]
+      ],
+      "returns": "Arguments",
+      "body": [
+        "begin",
+        [
+          "define",
+          "args",
+          [
+            "readArguments",
+            "argv",
+            [
+              "??",
+              [
+                ".",
+                "spec",
+                "options"
+              ],
+              [
+                "as",
+                [
+                  "array/make"
+                ],
+                "readonly string[]"
+              ]
+            ]
+          ]
+        ],
+        [
+          "assertKnownFlags",
+          [
+            ".",
+            "spec",
+            "name"
+          ],
+          "args",
+          [
+            ".",
+            "spec",
+            "knownFlags"
+          ]
+        ],
+        [
+          "return",
+          "args"
         ]
       ]
     }

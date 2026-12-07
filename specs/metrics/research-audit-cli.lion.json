@@ -1877,6 +1877,12 @@
       ]
     },
     {
+      "from": "./src/report.ts",
+      "names": [
+        "runMetricsCli"
+      ]
+    },
+    {
       "from": "node:path",
       "names": [
         "basename",
@@ -2036,6 +2042,19 @@
     },
     {
       "export": false,
+      "name": "cliArgs",
+      "runtimeOnly": true,
+      "value": [
+        "runMetricsCli",
+        {
+          "knownFlags": ["as", ["array/make"], "readonly string[]"],
+          "name": ["quote", "research-audit"]
+        },
+        [".call", [".", ["global", "process"], "argv"], "slice", 2]
+      ]
+    },
+    {
+      "export": false,
       "name": "targets",
       "runtimeOnly": true,
       "value": [
@@ -2043,40 +2062,12 @@
         [
           [
             "number/greaterThan",
-            [
-              ".",
-              [
-                ".call",
-                [
-                  ".",
-                  [
-                    "global",
-                    "process"
-                  ],
-                  "argv"
-                ],
-                "slice",
-                2
-              ],
-              "length"
-            ],
+            [".", [".", "cliArgs", "rest"], "length"],
             0
           ],
           [
             ".call",
-            [
-              ".call",
-              [
-                ".",
-                [
-                  "global",
-                  "process"
-                ],
-                "argv"
-              ],
-              "slice",
-              2
-            ],
+            [".", "cliArgs", "rest"],
             "map",
             [
               "lambda",

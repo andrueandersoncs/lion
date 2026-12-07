@@ -14,23 +14,20 @@
     },
     {
       "from": "typescript",
-      "names": [
-        "createSourceFile",
-        "forEachChild",
-        "isArrowFunction",
-        "isFunctionDeclaration",
-        "isFunctionExpression",
-        "isIdentifier",
-        "isVariableDeclaration",
-        "ScriptKind",
-        "ScriptTarget"
-      ],
-      "typeNames": ["Node"]
+      "names": ["ScriptKind"]
     },
     {
       "from": "./quality-analysis.ts",
-      "names": ["countTsNodes", "normalizeTsNode", "sha16", "walkRepoFiles"],
+      "names": ["walkRepoFiles"],
       "typeNames": ["CloneGroup", "CloneItem"]
+    },
+    {
+      "from": "./repo-scan-context.ts",
+      "names": ["getDefaultRepoScanContext"]
+    },
+    {
+      "from": "./ts-module-graph.ts",
+      "names": ["collectFunctionClonesFromSourceFile"]
     }
   ],
   "interfaces": {
@@ -275,6 +272,7 @@
       "runtimeOnly": true,
       "body": [
         "begin",
+        ["define", "scanCtx", ["getDefaultRepoScanContext", "repoRoot"]],
         ["define", "analyzedFiles", ["array/make"], "(readonly [string, string])[]"],
         ["define", "accountedNonCode", ["array/make"], "(readonly [string, string])[]"],
         ["define", "invalidJsonFiles", ["array/make"], "string[]"],
@@ -306,8 +304,7 @@
                   ["or", "isJsImpl", "isTsImpl"],
                   [
                     "block",
-                    ["define", "text", ["readFileSync", ["join", "repoRoot", "p"], ["quote", "utf8"]]],
-                    ["stmt", ["createSourceFile", "p", "text", [".", "ScriptTarget", "Latest"], true, ["cond", ["isJsImpl", [".", "ScriptKind", "JS"]], ["else", [".", "ScriptKind", "TS"]]]]],
+                    ["stmt", [".call", "scanCtx", "parseSourceFile", "p", ["cond", ["isJsImpl", [".", "ScriptKind", "JS"]], ["else", [".", "ScriptKind", "TS"]]]]],
                     ["stmt", [".call", "analyzedFiles", "push", ["array/make", "p", ["quote", "eval-harness-audit"]]]],
                     ["continue"]
                   ]
@@ -334,8 +331,7 @@
               "isTsImpl",
               [
                 "block",
-                ["define", "text", ["readFileSync", ["join", "repoRoot", "p"], ["quote", "utf8"]]],
-                ["stmt", ["createSourceFile", "p", "text", [".", "ScriptTarget", "Latest"], true]],
+                ["stmt", [".call", "scanCtx", "parseSourceFile", "p"]],
                 ["stmt", [".call", "analyzedFiles", "push", ["array/make", "p", ["quote", "ts-script-and-test-ast"]]]],
                 ["continue"]
               ]
@@ -345,65 +341,8 @@
               "isJsImpl",
               [
                 "block",
-                ["define", "text", ["readFileSync", ["join", "repoRoot", "p"], ["quote", "utf8"]]],
-                ["define", "sf", ["createSourceFile", "p", "text", [".", "ScriptTarget", "Latest"], true, [".", "ScriptKind", "JS"]]],
-                [
-                  "define",
-                  "visit",
-                  [
-                    "lambda",
-                    [["node", "Node"]],
-                    [
-                      "begin",
-                      [
-                        "if",
-                        ["and", ["or", ["isFunctionDeclaration", "node"], ["isArrowFunction", "node"], ["isFunctionExpression", "node"]], ["not", ["=", [".", "node", "body"], ["undefined"]]]],
-                        [
-                          "block",
-                          ["define", "body", ["as", [".", "node", "body"], "Node"]],
-                          ["define", "nodes", ["countTsNodes", "body"]],
-                          [
-                            "if",
-                            ["number/greaterThanOrEqualTo", "nodes", 18],
-                            [
-                              "block",
-                              ["set!", "nonTrivialScriptFunctions", ["number/add", "nonTrivialScriptFunctions", 1]],
-                              ["let", "name", ["quote", "(anonymous)"], "string"],
-                              [
-                                "if",
-                                ["and", ["isFunctionDeclaration", "node"], ["not", ["=", [".", "node", "name"], ["undefined"]]]],
-                                ["set!", "name", [".", [".", "node", "name"], "text"]],
-                                [
-                                  "if",
-                                  ["and", ["isVariableDeclaration", [".", "node", "parent"]], ["isIdentifier", [".", [".", "node", "parent"], "name"]]],
-                                  ["set!", "name", [".", [".", [".", "node", "parent"], "name"], "text"]]
-                                ]
-                              ],
-                              ["define", "lmap", ["new", "Map<string, string>"]],
-                              ["let", "pidx", 0, "number"],
-                              [
-                                "for-of",
-                                "param",
-                                [".", "node", "parameters"],
-                                [
-                                  "block",
-                                  ["if", ["isIdentifier", [".", "param", "name"]], ["stmt", [".call", "lmap", "set", [".", [".", "param", "name"], "text"], ["template", ["quote", "$p"], "pidx"]]]],
-                                  ["set!", "pidx", ["number/add", "pidx", 1]]
-                                ]
-                              ],
-                              ["define", "h", ["sha16", [".call", ["global", "JSON"], "stringify", ["normalizeTsNode", "body", "lmap"]]]],
-                              ["define", "bucket", ["??", [".call", "cloneMap", "get", "h"], ["array/make"]]],
-                              ["stmt", [".call", "bucket", "push", {"location": "p", "name": "name", "nodes": "nodes"}]],
-                              ["stmt", [".call", "cloneMap", "set", "h", "bucket"]]
-                            ]
-                          ]
-                        ]
-                      ],
-                      ["stmt", ["forEachChild", "node", "visit"]]
-                    ]
-                  ]
-                ],
-                ["stmt", ["visit", "sf"]],
+                ["define", "sf", [".call", "scanCtx", "parseSourceFile", "p", [".", "ScriptKind", "JS"]]],
+                ["set!", "nonTrivialScriptFunctions", ["number/add", "nonTrivialScriptFunctions", ["collectFunctionClonesFromSourceFile", "sf", "p", "cloneMap"]]],
                 ["stmt", [".call", "analyzedFiles", "push", ["array/make", "p", ["quote", "js-script-ast"]]]],
                 ["continue"]
               ]
