@@ -1865,6 +1865,10 @@
       "target": "packages/metrics/src/research-budget-kernel.ts"
     },
     {
+      "spec": "specs/metrics/policy-research-core-parity-kernel.lion.json",
+      "target": "packages/metrics/src/research-core-parity-kernel.ts"
+    },
+    {
       "spec": "specs/metrics/research-execute-helpers.lion.json",
       "target": "packages/metrics/src/research-execute-helpers.ts"
     },
@@ -3068,6 +3072,7 @@
     "packages/metrics/src/repo-helpers.ts",
     "packages/metrics/src/report.ts",
     "packages/metrics/src/research-budget-kernel.ts",
+    "packages/metrics/src/research-core-parity-kernel.ts",
     "packages/metrics/src/research-execute-helpers.ts",
     "packages/metrics/src/research-execute.ts",
     "packages/metrics/src/research-frontier-kernel.ts",

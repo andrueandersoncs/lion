@@ -258,6 +258,10 @@
 - a cross-version wire/Prolly BWC replay matrix with frozen minor-release fixtures in test/bwc/ (`cross-version-wire-and-prolly-bwc-matrix` is `supported`)
 - a declarative versioned public API lifecycle spec under api_spec/v1/, and cooperative maxMs wall-clock interrupt checks in @lionlang/metrics and @lionlang/cli (`declarative-api-spec-and-cooperative-max-ms` is `supported`)
 - paired alternating median benchmark regression confirmation (5 fast screening pairs with 30-100 alternating confirmation runs on threshold breach) (`paired-alternating-median-bench-confirmation` is `supported`)
+- unify research/probes/safe-runner.mjs helpers (`safe-runner-helpers-and-policy-reuse` is `supported`)
+- Extract skills/lion-research/evals/grade-lib.mjs (collapsing 5 copy-pasted 207-LOC graders) (`skills-eval-grade-lib-extracted` is `supported`)
+- keep published skills standalone with symlink-safe check-report.mjs isMain and 15-var replay.mjs cleanGitEnv (`skills-standalone-and-git-env-fixed` is `supported`)
+- sync typographic quote normalization across standalone skills, site-runtime, and @lionlang/agent (`typographic-quote-normalizer-synced-and-gated` is `supported`)
 
 ### Documentation
 
@@ -392,6 +396,7 @@
 - Implement three semantics-preserving Datalog optimizer passes in Lion specs (specs/self-join-aggregate.lion.json, specs/range-index.lion.json + specs/range-index-kernel.lion.json, and specs/spine-pushdown.lion.json) (`self-join-inequality-rewrite-and-monotone-range-pushdown-design`: `verified-self-join-monotone-preimage-and-spine-zone-pushdown` over `naive-self-join-and-full-hydration`, `separate-vectorized-optimizer-engine`)
 - Implement DuckBox TTY table rendering (--format box|markdown|csv|json with middle-elision, type subtitles, and large-number footers), one-command lion summarize column profiling, framed Unicode query-stats tree profiling with timing-heat folding, and a monotonic progress bar strictly inside @lionlang/ui and @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests. (`duckbox-summarize-and-visual-plan-profiler-design`: `duckbox-summarize-and-visual-plan-profiler-outer-packages` over `core-engine-renderer-bloat`, `unconditional-tty-box-on-pipes`)
 - implement paired alternating median benchmark regression confirmation (5 fast screening pairs with 30-100 alternating confirmation runs on threshold breach), a cross-version wire/Prolly BWC replay matrix with frozen minor-release fixtures in test/bwc/, a declarative versioned public API lifecycle spec under api_spec/v1/, and cooperative maxMs wall-clock interrupt checks in @lionlang/metrics and @lionlang/cli with formal Lion proofs, a TLA+ behavioral model, and 0 @lionlang/core LOC (`paired-bench-regression-and-bwc-matrix-design`: `paired-alternating-confirmation-bwc-matrix-api-spec-and-max-ms` over `unconditional-100-run-bench-and-per-commit-bwc-churn`, `in-core-bench-bwc-and-api-tooling`)
+- Extract skills/lion-research/evals/grade-lib.mjs (collapsing 5 copy-pasted 207-LOC graders) (`skills-dedup-and-grounded-text-primitives-design`: `skills-eval-grade-lib-extracted` over `workspace-imports-in-skills`, `five-copy-pasted-graders`)
 
 ### Rules
 
@@ -549,6 +554,7 @@
 - wire SelfJoinAggregate into compile.ts and weights.ts, monotonePreimage and bound-key seeks into range-index.ts and model.ts, and dynamic join-filter min/max zone-map pushdown with EmptyResultPullup into spine-pushdown.ts and spine.ts. (rule `self-join-inequality-rewrite-and-monotone-range-pushdown-invariant`)
 - Implement DuckBox TTY table rendering (--format box|markdown|csv|json with middle-elision, type subtitles, and large-number footers), one-command lion summarize column profiling, framed Unicode query-stats tree profiling with timing-heat folding, and a monotonic progress bar strictly inside @lionlang/ui and @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests. (rule `duckbox-summarize-and-visual-plan-profiler-invariant`)
 - implement paired alternating median benchmark regression confirmation (5 fast screening pairs with 30-100 alternating confirmation runs on threshold breach), a cross-version wire/Prolly BWC replay matrix with frozen minor-release fixtures in test/bwc/, a declarative versioned public API lifecycle spec under api_spec/v1/, and cooperative maxMs wall-clock interrupt checks in @lionlang/metrics and @lionlang/cli with formal Lion proofs, a TLA+ behavioral model, and 0 @lionlang/core LOC (rule `paired-bench-regression-and-bwc-matrix-invariant`)
+- Extract skills/lion-research/evals/grade-lib.mjs (collapsing 5 copy-pasted 207-LOC graders) (rule `skills-dedup-and-grounded-text-primitives-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 
