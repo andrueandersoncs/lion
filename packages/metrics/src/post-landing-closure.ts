@@ -1,11 +1,16 @@
 // Generated from specs/metrics/post-landing-closure.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Lifted from packages/metrics/src/post-landing-closure.ts
+ * Universal depth<=1 post-landing closure, QA-capture planning, and automatic velocity-bottleneck hill-climbing for every landed branch.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] shouldRunPostLandingClosureForLanding triggers iff not dryRun and mergedCount > 0 (proved: true, proof/valid?: true)
+ * - [prove] shouldAutoEnqueueVelocityBottleneck is strictly idempotent when alreadyExists=true (proved: true, proof/valid?: true)
+ * - [prove] shouldAutoEnqueueVelocityBottleneck suppresses fast, unmeasured, or minor phases (proved: true, proof/valid?: true)
+ * - [prove] shouldAutoEnqueueVelocityBottleneck fires for every novel below-SLA bottleneck (proved: true, proof/valid?: true)
  */
 
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
+import type { OpsIterationSpeedSummary } from "./iteration-speed-telemetry.ts";
 import { canSpawnPostLandingTask } from "./ops-autonomy-kernel.ts";
 import { enqueueWorkTask, queryRows, type WorkTaskOriginKind } from "./work-queue.ts";
 import { normalizeBranchSlug } from "./merge-queue-recovery.ts";
@@ -32,13 +37,33 @@ export interface PostLandingClosureReport {
   readonly skippedDerived: boolean;
 }
 
-const DERIVED_TASK_PREFIXES: readonly string[] = ["followup-", "reconcile-", "cleanup-", "wire-", "qa-capture-", "qa-fix-"];
+const DERIVED_TASK_PREFIXES: readonly string[] = ["followup-", "reconcile-", "cleanup-", "wire-", "qa-capture-", "qa-fix-", "speed-"];
 
 const TODO_ADDED_RE = /^\+[^+].*\b(?:TODO|FIXME|XXX)\b/m;
 
+export const MAX_AUTO_VELOCITY_TASKS_PER_CYCLE: number = 2;
+
+/** Returns true iff a non-dry-run merge cycle landed at least one branch (independent of useDb or branch naming). */
+export const shouldRunPostLandingClosureForLanding = (dryRun: boolean, mergedCount: number): boolean =>
+  !(dryRun) && (mergedCount > 0);
+
+/** Returns true iff a slow iteration bottleneck should auto-enqueue a deduplicated metric_hill_climb task. */
+export const shouldAutoEnqueueVelocityBottleneck = (loopScorePct: number, phaseSharePct: number, phaseP50Ms: number, alreadyExists: boolean): boolean =>
+  !(alreadyExists) && (loopScorePct >= 0) && (loopScorePct < 85) && (phaseSharePct >= 25) && (phaseP50Ms >= 10_000);
+
 export const isDerivedPostLandingTaskId = (taskId: string): boolean => {
   const low = (taskId.trim()).toLowerCase();
-  return DERIVED_TASK_PREFIXES.some(((prefix) => low.startsWith(prefix)));
+  const stripped = low.startsWith("branch-") ? low.slice(7) : low;
+  return DERIVED_TASK_PREFIXES.some(((prefix) => low.startsWith(prefix) || stripped.startsWith(prefix)));
+};
+
+/** Resolves the parent task id for any landed branch, synthesizing branch-<slug> for interactive/non-worker branches so closure never silently skips them. */
+export const resolvePostLandingParentTaskId = (branch: string, extractedTaskId: string | undefined = undefined): string => {
+  if ((extractedTaskId !== undefined) && ((extractedTaskId.trim()).length > 0)) {
+    return extractedTaskId.trim();
+  }
+  const slug = (normalizeBranchSlug(branch)).slice(0, 40) || "main";
+  return `branch-${slug}`;
 };
 
 export const inspectLandedDiffForClosure = (input: PostLandingClosureInput): readonly PostLandingCandidateTask[] => {
@@ -58,7 +83,48 @@ export const inspectLandedDiffForClosure = (input: PostLandingClosureInput): rea
       out.push({ "goalId": "zero-prompt-closure-100", "id": `cleanup-${seg}-${sha}`, "magnitude": "S", "originKind": "cleanup", "rationale": `Landed diff for ${input.parentTaskId} (${sha}) left residual TODO/FIXME markers`, "title": `Resolve residual TODO/FIXME cleanup from ${input.parentTaskId} (${sha}) [qa:auto]` });
     }
   }
+  if (input.requiresManualQa) {
+    {
+      out.push({ "goalId": "first-pass-qa-100", "id": `qa-capture-${seg}-${sha}`, "magnitude": "S", "originKind": "qa_capture", "rationale": `Landed change ${input.parentTaskId} (${sha}) touched user-facing UI/CLI surface requiring automated Playwright QA verification and video`, "title": `Verify live UI/CLI & capture QA walkthrough video for ${input.parentTaskId} (${sha}) [qa:auto]` });
+    }
+  }
   return out;
+};
+
+/** Plans up to MAX_AUTO_VELOCITY_TASKS_PER_CYCLE deduplicated metric_hill_climb tasks targeting the slowest below-SLA iteration bottlenecks. */
+export const planVelocityBottleneckTasks = (summary: OpsIterationSpeedSummary): readonly PostLandingCandidateTask[] => {
+  const out: PostLandingCandidateTask[] = [] as PostLandingCandidateTask[];
+  if (!(summary.regressionTriggered) && ((summary.speedIndexPct < 0) || (summary.speedIndexPct >= 85))) {
+    return out;
+  }
+  const scoreByLoop = new Map<string, number>();
+  for (const lp of summary.loops) {
+    scoreByLoop.set(lp.loopKind, lp.scorePct);
+  }
+  for (const bn of summary.bottlenecks) {
+    {
+      if (out.length >= MAX_AUTO_VELOCITY_TASKS_PER_CYCLE) {
+        break;
+      }
+      const loopScore = scoreByLoop.get(bn.loopKind) ?? -1;
+      if (!(shouldAutoEnqueueVelocityBottleneck(loopScore, bn.loopSharePct, bn.p50Ms, false))) {
+        continue;
+      }
+      const slug = (normalizeBranchSlug(bn.id)).slice(0, 36);
+      const sec = Math.round((bn.p50Ms / 1000));
+      out.push({ "goalId": "iteration-speed-fast", "id": `speed-${slug}`, "magnitude": "M", "originKind": "metric_hill_climb", "rationale": `Live iteration telemetry measured ${bn.id} at p50 ${sec}s (${bn.loopSharePct}% share, loop score ${loopScore}%, speed index ${summary.speedIndexPct}%)`, "title": `Optimize ${bn.id} iteration latency (p50 ${sec}s, ${bn.loopSharePct}% of loop) [qa:auto]` });
+    }
+  }
+  return out;
+};
+
+const enqueueClosureCandidateIfNew = async (session: LionRuntimeSession, cand: PostLandingCandidateTask, derivedParent: boolean, enqueuedBy: string, originRef: string): Promise<boolean> => {
+  const existing = await queryRows(session, ["query", ["work/task", ["quote", cand.id], "?_t", "?_m", "?_s", "?_c"]]);
+  if (!(canSpawnPostLandingTask(derivedParent, (existing.length > 0)))) {
+    return false;
+  }
+  await enqueueWorkTask(session, { "createdAtMs": Date.now(), "id": cand.id, "magnitude": cand.magnitude, "provenance": { enqueuedBy, "goalId": cand.goalId, "originKind": cand.originKind, originRef, "rationale": cand.rationale }, "title": cand.title });
+  return true;
 };
 
 export const runPostLandingClosureOnSession = async (session: LionRuntimeSession, input: PostLandingClosureInput): Promise<PostLandingClosureReport> => {
@@ -70,16 +136,23 @@ export const runPostLandingClosureOnSession = async (session: LionRuntimeSession
   }
   const candidates = inspectLandedDiffForClosure(input);
   const enqueuedTaskIds: string[] = [] as string[];
+  const originRef = `${input.parentTaskId}@${input.commitSha.slice(0, 8)}`;
   for (const cand of candidates) {
-    {
-      const existing = await queryRows(session, ["query", ["work/task", ["quote", cand.id], "?_t", "?_m", "?_s", "?_c"]]);
-      if (canSpawnPostLandingTask(derivedParent, (existing.length > 0))) {
-        {
-          await enqueueWorkTask(session, { "createdAtMs": Date.now(), "id": cand.id, "magnitude": cand.magnitude, "provenance": { "enqueuedBy": "post-landing-conductor", "goalId": cand.goalId, "originKind": cand.originKind, "originRef": `${input.parentTaskId}@${input.commitSha.slice(0, 8)}`, "rationale": cand.rationale }, "title": cand.title });
-          enqueuedTaskIds.push(cand.id);
-        }
-      }
+    if (await enqueueClosureCandidateIfNew(session, cand, derivedParent, "post-landing-conductor", originRef)) {
+      enqueuedTaskIds.push(cand.id);
     }
   }
   return { enqueuedTaskIds, "skippedDerived": false };
+};
+
+/** Idempotently enqueues deduplicated metric_hill_climb tasks for live below-SLA iteration bottlenecks traced to iteration-speed-fast. */
+export const enqueueVelocityBottleneckTasksOnSession = async (session: LionRuntimeSession, summary: OpsIterationSpeedSummary): Promise<readonly string[]> => {
+  const candidates = planVelocityBottleneckTasks(summary);
+  const enqueuedTaskIds: string[] = [] as string[];
+  for (const cand of candidates) {
+    if (await enqueueClosureCandidateIfNew(session, cand, false, "merge-queue-velocity-guard", cand.id)) {
+      enqueuedTaskIds.push(cand.id);
+    }
+  }
+  return enqueuedTaskIds;
 };

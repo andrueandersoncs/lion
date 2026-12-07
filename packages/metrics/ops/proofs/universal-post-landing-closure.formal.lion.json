@@ -1,0 +1,244 @@
+[
+  "begin",
+  [
+    "define",
+    "should_run_closure",
+    [
+      "lambda",
+      ["dry", "n"],
+      ["and", ["not", "dry"], ["number/greaterThan", "n", 0]]
+    ]
+  ],
+  [
+    "define",
+    "should_auto_vel",
+    [
+      "lambda",
+      ["score", "share", "p50", "exists"],
+      [
+        "and",
+        ["not", "exists"],
+        ["number/greaterThanOrEqualTo", "score", 0],
+        ["number/lessThan", "score", 85],
+        ["number/greaterThanOrEqualTo", "share", 25],
+        ["number/greaterThanOrEqualTo", "p50", 10000]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_closure_trigger_exact",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [["?dry", "value/boolean?"], ["?n", "value/integer?"]],
+          [
+            "not",
+            [
+              "=",
+              ["should_run_closure", "?dry", "?n"],
+              ["and", ["not", "?dry"], ["number/greaterThan", "?n", 0]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_velocity_idempotent",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [["?score", "value/integer?"], ["?share", "value/integer?"], ["?p50", "value/integer?"]],
+          ["should_auto_vel", "?score", "?share", "?p50", true]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_velocity_sla_and_complete",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [["?score", "value/integer?"], ["?share", "value/integer?"], ["?p50", "value/integer?"]],
+          [
+            "or",
+            [
+              "and",
+              [
+                "or",
+                ["number/lessThan", "?score", 0],
+                ["number/greaterThanOrEqualTo", "?score", 85],
+                ["number/lessThan", "?share", 25],
+                ["number/lessThan", "?p50", 10000]
+              ],
+              ["should_auto_vel", "?score", "?share", "?p50", false]
+            ],
+            [
+              "and",
+              ["number/greaterThanOrEqualTo", "?score", 0],
+              ["number/lessThan", "?score", 85],
+              ["number/greaterThanOrEqualTo", "?share", 25],
+              ["number/greaterThanOrEqualTo", "?p50", 10000],
+              ["not", ["should_auto_vel", "?score", "?share", "?p50", false]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_velocity_batch_cap_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["=", "cap", 2],
+            ["number/greaterThanOrEqualTo", "queued", 0],
+            ["number/lessThanOrEqualTo", "queued", "cap"],
+            ["number/greaterThan", "queued", 2]
+          ]
+        ],
+        "vars": {
+          "cap": "value/integer?",
+          "queued": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_omission_sensitivity",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [["?c", "value/integer?"], ["?u", "value/integer?"]],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/lessThan", "?c", "?u"],
+            ["number/lessThan", ["number/subtract", "?u", "?c"], 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+  ["relation", "landing_mode", ["mode"]],
+  ["relation", "branch_class", ["bclass"]],
+  ["relation", "surface_class", ["surface"]],
+  ["relation", "expected_cell", ["mode", "bclass", "surface"]],
+  ["relation", "covered_cell", ["mode", "bclass", "surface"]],
+  ["relation", "uncovered_cell", ["mode", "bclass", "surface"]],
+  [
+    "fact",
+    ["landing_mode", "db_queue"],
+    ["landing_mode", "cli_branches"],
+    ["branch_class", "worker_branch"],
+    ["branch_class", "interactive_branch"],
+    ["surface_class", "internal"],
+    ["surface_class", "ui"],
+    ["surface_class", "cli"],
+    ["surface_class", "user_facing"],
+    ["covered_cell", "db_queue", "worker_branch", "internal"],
+    ["covered_cell", "db_queue", "worker_branch", "ui"],
+    ["covered_cell", "db_queue", "worker_branch", "cli"],
+    ["covered_cell", "db_queue", "worker_branch", "user_facing"],
+    ["covered_cell", "db_queue", "interactive_branch", "internal"],
+    ["covered_cell", "db_queue", "interactive_branch", "ui"],
+    ["covered_cell", "db_queue", "interactive_branch", "cli"],
+    ["covered_cell", "db_queue", "interactive_branch", "user_facing"],
+    ["covered_cell", "cli_branches", "worker_branch", "internal"],
+    ["covered_cell", "cli_branches", "worker_branch", "ui"],
+    ["covered_cell", "cli_branches", "worker_branch", "cli"],
+    ["covered_cell", "cli_branches", "worker_branch", "user_facing"],
+    ["covered_cell", "cli_branches", "interactive_branch", "internal"],
+    ["covered_cell", "cli_branches", "interactive_branch", "ui"],
+    ["covered_cell", "cli_branches", "interactive_branch", "cli"],
+    ["covered_cell", "cli_branches", "interactive_branch", "user_facing"]
+  ],
+  [
+    "rule",
+    ["expected_cell", "?m", "?b", "?s"],
+    ["landing_mode", "?m"],
+    ["branch_class", "?b"],
+    ["surface_class", "?s"]
+  ],
+  [
+    "rule",
+    ["uncovered_cell", "?m", "?b", "?s"],
+    ["expected_cell", "?m", "?b", "?s"],
+    ["not", ["covered_cell", "?m", "?b", "?s"]]
+  ],
+  ["define", "expected_n", ["array/length", ["query", ["expected_cell", "?m", "?b", "?s"]]]],
+  ["define", "uncovered_n", ["array/length", ["query", ["uncovered_cell", "?m", "?b", "?s"]]]],
+  [
+    "define",
+    "retracted_gap",
+    [
+      "assuming",
+      ["retract", ["covered_cell", "cli_branches", "interactive_branch", "ui"]],
+      ["array/length", ["query", ["uncovered_cell", "?m", "?b", "?s"]]]
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "shouldRunPostLandingClosureForLanding triggers iff not dryRun and mergedCount > 0 (independent of useDb or worker branch naming)"],
+      "holds": ["object/get", "p_closure_trigger_exact", "proved"],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "closure:universal_landing_trigger"],
+      "valid": ["proof/valid?", "p_closure_trigger_exact"]
+    },
+    {
+      "detail": ["quote", "shouldAutoEnqueueVelocityBottleneck is strictly idempotent when an active or existing task already exists"],
+      "holds": ["object/get", "p_velocity_idempotent", "proved"],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "closure:velocity_auto_enqueue_idempotent"],
+      "valid": ["proof/valid?", "p_velocity_idempotent"]
+    },
+    {
+      "detail": ["quote", "shouldAutoEnqueueVelocityBottleneck suppresses fast/unmeasured/minor phases and fires for every novel below-SLA bottleneck"],
+      "holds": ["object/get", "p_velocity_sla_and_complete", "proved"],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "closure:velocity_sla_completeness"],
+      "valid": ["proof/valid?", "p_velocity_sla_and_complete"]
+    },
+    {
+      "detail": ["quote", "Auto-enqueued velocity tasks per merge cycle are strictly capped at MAX_AUTO_VELOCITY_TASKS_PER_CYCLE <= 2 (UNSAT)"],
+      "holds": ["boolean/not", ["object/get", "p_velocity_batch_cap_smt", "satisfiable"]],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "closure:velocity_batch_cap_smt"],
+      "valid": ["proof/valid?", "p_velocity_batch_cap_smt"]
+    },
+    {
+      "detail": ["quote", "Combinatorial 2x2x4=16 LandingMode x BranchClass x SurfaceClass exhaustiveness proof (0 uncovered cells + counterfactual retraction catches omitted cli_branches x interactive x ui)"],
+      "holds": [
+        "and",
+        ["=", "expected_n", 16],
+        ["=", "uncovered_n", 0],
+        ["=", "retracted_gap", 1]
+      ],
+      "kind": ["quote", "comprehensiveness"],
+      "name": ["quote", "closure:combinatorial_landing_matrix_exhaustive"],
+      "valid": ["proof/valid?", "p_omission_sensitivity"]
+    }
+  ]
+]

@@ -1,0 +1,116 @@
+{
+  "module": "policy-universal-post-landing-closure",
+  "target": "packages/metrics/src/policy/universal-post-landing-closure.ts",
+  "tier": "compiled-module",
+  "description": "Modular Lion policy collector guaranteeing merge-queue runs post-landing closure, semilattice QA classification, shared-DB merge_landed events, and automatic velocity-bottleneck enqueueing for every non-dry-run merged branch.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join", "resolve"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "constants": [
+    {
+      "name": "REQUIRED_CLOSURE_CHECKS",
+      "export": false,
+      "type": "readonly { readonly file: string; readonly forbidden?: boolean; readonly label: string; readonly needle: string }[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        { "file": ["quote", "packages/metrics/src/post-landing-closure.ts"], "label": ["quote", "universal-trigger-kernel"], "needle": ["quote", "shouldRunPostLandingClosureForLanding"] },
+        { "file": ["quote", "packages/metrics/src/post-landing-closure.ts"], "label": ["quote", "velocity-kernel"], "needle": ["quote", "shouldAutoEnqueueVelocityBottleneck"] },
+        { "file": ["quote", "packages/metrics/src/post-landing-closure.ts"], "label": ["quote", "interactive-branch-id"], "needle": ["quote", "resolvePostLandingParentTaskId"] },
+        { "file": ["quote", "packages/metrics/src/post-landing-closure.ts"], "label": ["quote", "qa-capture-candidate"], "needle": ["quote", "qa_capture"] },
+        { "file": ["quote", "packages/metrics/src/post-landing-closure.ts"], "label": ["quote", "velocity-enqueue"], "needle": ["quote", "enqueueVelocityBottleneckTasksOnSession"] },
+        { "file": ["quote", "packages/metrics/src/merge-queue-cli.ts"], "label": ["quote", "merge-queue-universal-gate"], "needle": ["quote", "shouldRunPostLandingClosureForLanding"] },
+        { "file": ["quote", "packages/metrics/src/merge-queue-cli.ts"], "label": ["quote", "merge-queue-qa-surface"], "needle": ["quote", "classifyQaSurfaceFromPath"] },
+        { "file": ["quote", "packages/metrics/src/merge-queue-cli.ts"], "label": ["quote", "merge-queue-velocity-guard"], "needle": ["quote", "enqueueVelocityBottleneckTasksOnSession"] },
+        { "file": ["quote", "packages/metrics/src/merge-queue-cli.ts"], "forbidden": true, "label": ["quote", "no-hardcoded-qa-false"], "needle": ["quote", "\"requiresManualQa\": false"] },
+        { "file": ["quote", "packages/metrics/ops/proofs/universal-post-landing-closure.formal.lion.json"], "label": ["quote", "formal-proof"], "needle": ["quote", "closure:combinatorial_landing_matrix_exhaustive"] },
+        { "file": ["quote", "packages/metrics/ops/proofs/universal-post-landing-closure.tla.lion.json"], "label": ["quote", "tla-proof"], "needle": ["quote", "tla:universal_closure_refines"] }
+      ]
+    },
+    {
+      "name": "UNIVERSAL_POST_LANDING_CLOSURE_EXTENSION",
+      "export": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": ["lambda", ["repoRoot"], ["collectUniversalPostLandingClosureAtoms", "repoRoot"]],
+        "formatHint": [
+          "lambda",
+          [["violation", "PolicyViolationHintInput"]],
+          [
+            "cond",
+            [
+              ["=", [".", "violation", "kind"], ["quote", "universal-post-landing-closure"]],
+              ["template", ["quote", "Restore universal post-landing closure wiring in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")."]]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ],
+        "name": ["quote", "universal-post-landing-closure"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "collectUniversalPostLandingClosureAtoms",
+      "export": true,
+      "doc": "Collects universal_post_landing_closure_problem atoms whenever merge-queue closure bypasses, hardcoded requiresManualQa=false, missing velocity auto-enqueueing, or missing proof shards appear.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        ["define", "root", ["resolve", "repoRoot"]],
+        [
+          "for-of",
+          "chk",
+          "REQUIRED_CLOSURE_CHECKS",
+          [
+            "begin",
+            ["define", "full", ["join", "root", [".", "chk", "file"]]],
+            [
+              "if",
+              ["not", ["existsSync", "full"]],
+              [
+                "begin",
+                [".call", "atoms", "push", ["array/make", ["quote", "universal_post_landing_closure_problem"], ["array/make", ["quote", "quote"], [".", "chk", "file"]], ["array/make", ["quote", "quote"], [".", "chk", "label"]], ["array/make", ["quote", "quote"], ["quote", "required file is missing"]]]],
+                ["continue"]
+              ]
+            ],
+            ["define", "src", ["readFileSync", "full", ["quote", "utf8"]]],
+            ["define", "has", [".call", "src", "includes", [".", "chk", "needle"]]],
+            [
+              "if",
+              [".", "chk", "forbidden"],
+              [
+                "if",
+                "has",
+                [".call", "atoms", "push", ["array/make", ["quote", "universal_post_landing_closure_problem"], ["array/make", ["quote", "quote"], [".", "chk", "file"]], ["array/make", ["quote", "quote"], [".", "chk", "label"]], ["array/make", ["quote", "quote"], ["template", ["quote", "forbidden bypass pattern present: "], [".", "chk", "needle"]]]]]
+              ],
+              [
+                "if",
+                ["not", "has"],
+                [".call", "atoms", "push", ["array/make", ["quote", "universal_post_landing_closure_problem"], ["array/make", ["quote", "quote"], [".", "chk", "file"]], ["array/make", ["quote", "quote"], [".", "chk", "label"]], ["array/make", ["quote", "quote"], ["template", ["quote", "missing required marker \""], [".", "chk", "needle"], ["quote", "\""]]]]]
+              ]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    }
+  ],
+  "theorems": []
+}
