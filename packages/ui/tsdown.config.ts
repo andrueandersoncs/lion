@@ -6,6 +6,8 @@ export default defineConfig({
     "src/barrel.ts",
     "src/bindings.ts",
     "src/dom.ts",
+    "src/duckbox.ts",
+    "src/duckbox-kernel.ts",
     "src/dynamic-document.ts",
     "src/dynamic-document-kernel.ts",
     "src/html.ts",

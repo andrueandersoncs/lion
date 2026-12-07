@@ -1,0 +1,128 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "duckbox-summarize-and-visual-plan-profiler",
+      "2026-12-06",
+      "DuckBox Terminal Tables, One-Command lion summarize, and Visual Query-Stats Trees in @lionlang/ui and @lionlang/cli",
+      "Adopted from DuckDB research with 0 @lionlang/core LOC: @lionlang/ui and @lionlang/cli now ship DuckBox TTY table rendering (--format box|markdown|csv|json with middle-elision, type subtitles, and large-number footers), one-command lion summarize column profiling, a framed Unicode query-stats tree profiler with timing-heat folding, and a monotonic progress bar — gated by a formally proved non-TTY pipe JSON safety guarantee.",
+      [
+        "quote",
+        ["cli", "ui", "duckbox", "summarize", "profiler", "duckdb", "formal-verification"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Following our deep audit of [`duckdb/duckdb`](https://github.com/duckdb/duckdb) (`68f07121`), we have shipped the tied #1 UX adoption `duckbox-summarize-and-visual-plan-profiler` across `@lionlang/ui` and `@lionlang/cli` with **0 lines added to `@lionlang/core`**.",
+              "Interactive inspection of Lion query results, saved databases, CSV/TSV/JSON files, and `query(..., { stats: true })` profiles now gets DuckDB-grade visual clarity — while keeping downstream piped JSON pipelines (`lion.mjs`, CI scripts, MCP) 100% untouched."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "100% isolated in @lionlang/ui & @lionlang/cli specs",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Spec Theorems",
+                "note": "7 duckbox-kernel + 2 ui/duckbox + 1 profiler-tree",
+                "value": "10 proved"
+              },
+              {
+                "label": "Formal Proofs",
+                "note": "4 proof/prove + 1 proof/smt + 1 proof/bounds (proof/valid? = true)",
+                "value": "6 valid"
+              },
+              {
+                "label": "TLA+ Model Checks",
+                "note": "invariant, 2 injected-bug BMC counterexamples, liveness + wf, refines",
+                "value": "5 verified"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. DuckBox Table Renderer & Non-TTY Pipe Safety Gate"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`specs/ui/duckbox-kernel.lion.json` (`@lionlang/ui/duckbox-kernel`) and `specs/ui/duckbox.lion.json` (`@lionlang/ui/duckbox`) implement DuckDB's `BoxRenderer` in pure DOM-free Lion specs: Unicode box-drawing (`┌┬┐├┼┤└┴┘│─…·`) with ASCII fallback, column type subtitles (`integer`, `number`, `string`, `boolean`, `null`, `json`, `mixed`), middle-elision for both wide columns and long tables (`head + tail + hidden === total` proved in `proof/prove` and `proof/smt`), and `LargeNumberRendering::FOOTER` single-row human-readable footers (`(2.50 million)`).",
+              "To honor caveat `dk-c-cli-tty-pipe-script-breakage`, `resolveOutputFormat` unconditionally returns `json` whenever stdout is non-TTY/piped (even when `--tty-box` is passed), and `resolveColorEnabled` forbids ANSI escape codes on pipes and whenever `NO_COLOR` is set. Explicit `--format box|markdown|csv|json` overrides formatting deterministically."
+            ]
+          },
+          {
+            "code": "# Render a query result as a DuckBox table with type subtitles and large-number footer\nlion -e '{\"revenue\": 2500000, \"orders\": 42}' --format box\n\n# Render as Markdown or CSV for docs and spreadsheets\nlion -e '[\"quote\",[{\"id\":1,\"score\":98},{\"id\":2,\"score\":87}]]' --format markdown\nlion -e '[\"quote\",[{\"id\":1,\"score\":98},{\"id\":2,\"score\":87}]]' --format csv",
+            "kind": "code",
+            "label": "Multi-format DuckBox CLI output (--format box|markdown|csv|json)",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. One-Command `lion summarize` Column Profiler"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Modeled after DuckDB's `BindSummarize`, `lion summarize` profiles any saved Lion database (base facts or `--derived` rules, optionally narrowed via `--relation <name>`), any inline `--eval` Lion query, or any CSV/TSV/JSON/JSONL file in a single command — computing `min`, `max`, exact `distinct`, `avg`, `std`, `q25`/`q50`/`q75`, `count`, `null_count`, and `null_percentage`.",
+              "Both `@lionlang/ui` (`buildSummarizeUiNode`) and `@lionlang/cli` (`summarizeProfilesToTable`) share the exact `SummarizeColumnProfile` contract so web artifacts and terminal output stay structurally identical."
+            ]
+          },
+          {
+            "code": "# Profile a CSV file or saved Lion database in one command\nlion summarize metrics.csv --format box\nlion summarize model.lion.json --relation sale --derived --format box\n\n# Pipe raw JSON summary into jq or downstream scripts (default on non-TTY pipes)\nlion summarize metrics.csv | jq '.[].null_percentage'",
+            "kind": "code",
+            "label": "One-command lion summarize column profiling",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Framed Unicode Query-Stats Tree Profiler & Monotonic Progress Bar"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`specs/cli/profiler-tree.lion.json` (`packages/cli/src/profiler-tree.ts`) transforms Lion's existing `query(..., { stats: true })` `QueryStatsReport` into a framed Unicode `EXPLAIN ANALYZE` tree with operator classification (`SCAN`, `JOIN`, `FILTER`, `AGGREGATE`, `ORDER`), DuckDB `TreeRenderType` timing-heat buckets (`critical >= 50%`, `high >= 20%`, `moderate >= 5%`, `low < 5%`), and automatic folding of low-heat clauses (`--no-fold` expands all clauses).",
+              "Paired with `createMonotonicProgressTracker` and `renderMonotonicProgressBar` (wired via `--progress` to stderr so stdout remains pure), progress percentage is formally proved monotonic in `[0, 100]` matching DuckDB's `verify_progress.json` contract, and two injected-bug BMC counterexamples prove that both progress regressions and non-TTY box leaks are immediately caught."
+            ]
+          },
+          {
+            "code": "# Profile a Lion Datalog join visually with --profile-tree and monotonic --progress\nlion -e '[\"begin\",[\"relation\",\"edge\",[\"from\",\"to\"]],[\"fact\",[\"edge\",\"a\",\"b\"],[\"edge\",\"b\",\"c\"]],[\"query\",[\"and\",[\"edge\",\"?x\",\"?y\"],[\"edge\",\"?y\",\"?z\"]],{\"stats\":true}]]' --profile-tree --no-fold --progress",
+            "kind": "code",
+            "label": "Visual EXPLAIN ANALYZE query-stats tree and monotonic progress bar",
+            "lang": "bash"
+          },
+          {
+            "kind": "callout",
+            "text": "All three DuckDB UX capability probes (cap-dk-duckbox-cli-renderer, cap-dk-cli-summarize-command, cap-dk-visual-plan-profiler) now evaluate to true with 0 @lionlang/core LOC delta, 10 kernel-checked spec theorems, 6 formal proofs, and 5 TLA+ model checks.",
+            "title": "Verification summary",
+            "tone": "emerald"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "4. Caveats, Tradeoffs & Social Summary"
+          },
+          {
+            "items": [
+              "**Non-TTY pipe safety (`dk-c-cli-tty-pipe-script-breakage`)**: Box drawing and ANSI escapes never activate automatically on non-TTY pipes; pass `--format box` explicitly when you intentionally want framed output captured into a file or pipe.",
+              "**Zero core runtime impact**: Every renderer, profiler tree, and progress tracker lives strictly in `@lionlang/ui` and `@lionlang/cli` (`0` core LOC), keeping Lion's single exact-rational Datalog engine untouched.",
+              "**Twitter/X summary**: Shipped DuckDB-inspired UX in @lionlang/cli & @lionlang/ui (0 core LOC): DuckBox TTY tables (--format box|markdown|csv|json w/ middle-elision & large-number footers), one-command `lion summarize`, framed Unicode query-stats trees w/ heat folding, and a formally proved monotonic progress bar. Non-TTY pipes stay 100% raw JSON."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

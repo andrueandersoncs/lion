@@ -1,0 +1,396 @@
+{
+  "module": "cli-profiler-tree",
+  "target": "packages/cli/src/profiler-tree.ts",
+  "tier": "compiled-module",
+  "description": "DuckDB-inspired framed Unicode EXPLAIN ANALYZE query-stats tree profiler with timing-heat classification, folding, and monotonic progress bar integration for @lionlang/cli.",
+  "imports": [
+    {
+      "from": "@lionlang/core/logic/datomic",
+      "typeNames": [
+        "ClauseStats",
+        "QueryStatsReport"
+      ]
+    },
+    {
+      "from": "@lionlang/ui/duckbox",
+      "fromSpec": "specs/ui/duckbox.lion.json",
+      "names": [
+        "styleAnsi"
+      ],
+      "typeNames": [
+        "ProfilerTreeNodeView",
+        "ProfilerTreeSummary"
+      ]
+    },
+    {
+      "from": "@lionlang/ui/duckbox-kernel",
+      "fromSpec": "specs/ui/duckbox-kernel.lion.json",
+      "names": [
+        "classifyTimingHeat",
+        "resolveColorEnabled",
+        "shouldFoldProfilerNode"
+      ],
+      "typeNames": [
+        "ProfilerOperatorKind",
+        "TimingHeat"
+      ]
+    }
+  ],
+  "reExports": [
+    {
+      "from": "@lionlang/ui/duckbox",
+      "names": [
+        "buildQueryStatsTreeUiNode",
+        "createMonotonicProgressTracker",
+        "renderMonotonicProgressBar"
+      ],
+      "typeNames": [
+        "MonotonicProgressTracker",
+        "ProfilerTreeNodeView",
+        "ProfilerTreeSummary",
+        "ProgressBarRenderOptions",
+        "ProgressBarState"
+      ]
+    }
+  ],
+  "interfaces": {
+    "ProfilerTreeOptions": "{\n  readonly ascii?: boolean | undefined;\n  readonly boxWidth?: number | undefined;\n  readonly colorOptIn?: boolean | undefined;\n  readonly isTty?: boolean | undefined;\n  readonly maxDepth?: number | undefined;\n  readonly minSharePct?: number | undefined;\n  readonly noColor?: boolean | undefined;\n  readonly noFold?: boolean | undefined;\n}",
+    "ProfilerTreeRenderResult": "{\n  readonly folded: boolean;\n  readonly heatCounts: Readonly<Record<TimingHeat, number>>;\n  readonly hiddenCount: number;\n  readonly maxRenderWidth: number;\n  readonly rendered: string;\n  readonly summary: ProfilerTreeSummary;\n}",
+    "QueryStatsEnvelope": "{\n  readonly rows: readonly unknown[];\n  readonly stats: QueryStatsReport;\n}"
+  },
+  "constants": [
+    {
+      "name": "DEFAULT_PROFILER_BOX_WIDTH",
+      "export": true,
+      "type": "number",
+      "value": 44
+    },
+    {
+      "name": "DEFAULT_FOLD_MAX_DEPTH",
+      "export": true,
+      "type": "number",
+      "value": 12
+    },
+    {
+      "name": "DEFAULT_FOLD_MIN_SHARE_PCT",
+      "export": true,
+      "type": "number",
+      "value": 2
+    }
+  ],
+  "functions": [
+    {
+      "name": "classifyClauseOperator",
+      "export": true,
+      "doc": "Classifies a Lion Datalog clause into DuckDB-style operator buckets (scan, join, aggregate, filter, order, project).",
+      "params": [
+        ["clause", "string"],
+        ["bindsInCount", "number"]
+      ],
+      "returns": "ProfilerOperatorKind",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "lc", [".call", "clause", "toLowerCase"]],
+        ["if", ["or", [".call", "lc", "includes", ["quote", "aggregate"]], [".call", "lc", "includes", ["quote", "count"]], [".call", "lc", "includes", ["quote", "quantile"]], [".call", "lc", "includes", ["quote", "sum"]]], ["return", ["quote", "aggregate"]]],
+        ["if", ["or", [".call", "lc", "includes", ["quote", "order"]], [".call", "lc", "includes", ["quote", "sort"]]], ["return", ["quote", "order"]]],
+        ["if", ["or", [".call", "lc", "startsWith", ["quote", "(not "]], [".call", "lc", "includes", ["quote", "number/"]], [".call", "lc", "includes", ["quote", "string/"]], [".call", "lc", "startsWith", ["quote", "(="]], [".call", "lc", "startsWith", ["quote", "(<"]], [".call", "lc", "startsWith", ["quote", "(>"]]], ["return", ["quote", "filter"]]],
+        ["if", ["number/greaterThan", "bindsInCount", 0], ["return", ["quote", "join"]]],
+        ["return", ["quote", "scan"]]
+      ]
+    },
+    {
+      "name": "isQueryStatsEnvelope",
+      "export": true,
+      "doc": "Type guard identifying a { rows, stats: QueryStatsReport } result produced by Lion `query(..., { stats: true })`.",
+      "params": [["value", "unknown"]],
+      "returns": "value is QueryStatsEnvelope",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["or", ["not", ["=", ["typeof", "value"], ["quote", "object"]]], ["=", "value", null], [".call", ["global", "Array"], "isArray", "value"]], ["return", false]],
+        ["define", "rec", ["as", "value", "Record<string, unknown>"]],
+        ["if", ["not", [".call", ["global", "Array"], "isArray", [".", "rec", "rows"]]], ["return", false]],
+        ["define", "st", [".", "rec", "stats"]],
+        ["if", ["or", ["not", ["=", ["typeof", "st"], ["quote", "object"]]], ["=", "st", null], [".call", ["global", "Array"], "isArray", "st"]], ["return", false]],
+        ["define", "stRec", ["as", "st", "Record<string, unknown>"]],
+        ["return", ["and", [".call", ["global", "Array"], "isArray", [".", "stRec", "clauses"]], ["=", ["typeof", [".", "stRec", "totalMs"]], ["quote", "number"]], ["=", ["typeof", [".", "stRec", "resultCount"]], ["quote", "number"]]]]
+      ]
+    },
+    {
+      "name": "heatAnsiCode",
+      "doc": "Maps TimingHeat to ANSI SGR foreground color codes (critical=red bold, high=yellow bold, moderate=cyan, low=dim).",
+      "params": [["heat", "TimingHeat"]],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["=", "heat", ["quote", "critical"]], ["quote", "1;31"]],
+        [["=", "heat", ["quote", "high"]], ["quote", "1;33"]],
+        [["=", "heat", ["quote", "moderate"]], ["quote", "36"]],
+        ["else", ["quote", "2"]]
+      ]
+    },
+    {
+      "name": "clipToWidth",
+      "doc": "Clips a line to innerWidth characters using an ellipsis when needed.",
+      "params": [
+        ["text", "string"],
+        ["innerWidth", "number"],
+        ["ascii", "boolean"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["number/lessThanOrEqualTo", [".", "text", "length"], "innerWidth"], ["return", "text"]],
+        ["define", "el", ["cond", ["ascii", ["quote", "..."]], ["else", ["quote", "…"]]]],
+        ["if", ["number/lessThanOrEqualTo", "innerWidth", [".", "el", "length"]], ["return", [".call", "text", "slice", 0, "innerWidth"]]],
+        ["return", ["template", [".call", "text", "slice", 0, ["number/subtract", "innerWidth", [".", "el", "length"]]], "el"]]
+      ]
+    },
+    {
+      "name": "renderFramedBox",
+      "doc": "Renders a single DuckDB-style framed box for a query-stats tree node with top/bottom connector pins.",
+      "params": [
+        ["bodyLines", "readonly string[]"],
+        ["innerWidth", "number"],
+        ["hasTopPin", "boolean"],
+        ["hasBottomPin", "boolean"],
+        ["ascii", "boolean"],
+        ["headerAnsi", "string"],
+        ["color", "boolean"]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "lt", ["cond", ["ascii", ["quote", "+"]], ["else", ["quote", "┌"]]]],
+        ["define", "rt", ["cond", ["ascii", ["quote", "+"]], ["else", ["quote", "┐"]]]],
+        ["define", "ld", ["cond", ["ascii", ["quote", "+"]], ["else", ["quote", "└"]]]],
+        ["define", "rd", ["cond", ["ascii", ["quote", "+"]], ["else", ["quote", "┘"]]]],
+        ["define", "hCh", ["cond", ["ascii", ["quote", "-"]], ["else", ["quote", "─"]]]],
+        ["define", "vCh", ["cond", ["ascii", ["quote", "|"]], ["else", ["quote", "│"]]]],
+        ["define", "tPin", ["cond", ["ascii", ["quote", "+"]], ["else", ["quote", "┴"]]]],
+        ["define", "bPin", ["cond", ["ascii", ["quote", "+"]], ["else", ["quote", "┬"]]]],
+        ["define", "totalSpan", ["number/add", "innerWidth", 2]],
+        ["define", "leftSpan", ["number/floor", ["number/divide", "totalSpan", 2]]],
+        ["define", "rightSpan", ["number/subtract", ["number/subtract", "totalSpan", "leftSpan"], 1]],
+        ["define", "topBar", ["cond", ["hasTopPin", ["template", "lt", [".call", "hCh", "repeat", "leftSpan"], "tPin", [".call", "hCh", "repeat", "rightSpan"], "rt"]], ["else", ["template", "lt", [".call", "hCh", "repeat", "totalSpan"], "rt"]]]],
+        ["define", "botBar", ["cond", ["hasBottomPin", ["template", "ld", [".call", "hCh", "repeat", "leftSpan"], "bPin", [".call", "hCh", "repeat", "rightSpan"], "rd"]], ["else", ["template", "ld", [".call", "hCh", "repeat", "totalSpan"], "rd"]]]],
+        ["define", "out", ["as", ["array/make", "topBar"], "string[]"]],
+        [
+          "for-range",
+          "idx",
+          0,
+          [".", "bodyLines", "length"],
+          [
+            "begin",
+            ["define", "clipped", ["clipToWidth", ["??", ["index", "bodyLines", "idx"], ["quote", ""]], "innerWidth", "ascii"]],
+            ["define", "padded", ["template", "clipped", [".call", ["quote", " "], "repeat", ["number/subtract", "innerWidth", [".", "clipped", "length"]]]]],
+            ["define", "styled", ["cond", [["and", ["=", "idx", 0], ["number/greaterThan", [".", "headerAnsi", "length"], 0]], ["styleAnsi", "padded", "headerAnsi", "color"]], ["else", "padded"]]],
+            [".call", "out", "push", ["template", "vCh", ["quote", " "], "styled", ["quote", " "], "vCh"]]
+          ]
+        ],
+        [".call", "out", "push", "botBar"],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "buildProfilerTreeSummary",
+      "export": true,
+      "doc": "Transforms a QueryStatsReport into structured ProfilerTreeNodeView nodes with timing heat and folding flags.",
+      "params": [
+        ["report", "QueryStatsReport"],
+        ["options?", "ProfilerTreeOptions | undefined"]
+      ],
+      "returns": "ProfilerTreeSummary",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "opts", ["??", "options", {}]],
+        ["define", "noFold", ["=", [".", "opts", "noFold"], true]],
+        ["define", "maxDepth", ["??", [".", "opts", "maxDepth"], "DEFAULT_FOLD_MAX_DEPTH"]],
+        ["define", "minSharePct", ["??", [".", "opts", "minSharePct"], "DEFAULT_FOLD_MIN_SHARE_PCT"]],
+        ["define", "clauses", [".", "report", "clauses"]],
+        ["let", "sumClauseMs", 0],
+        ["for-of", "c", "clauses", ["set!", "sumClauseMs", ["number/add", "sumClauseMs", [".", "c", "ms"]]]],
+        ["define", "denomMs", ["cond", [["number/greaterThan", [".", "report", "totalMs"], 0], [".", "report", "totalMs"]], ["else", "sumClauseMs"]]],
+        ["define", "warningByClause", ["new", "Map"]],
+        ["for-of", "w", [".", "report", "warnings"], [".call", "warningByClause", "set", [".", "w", "clause"], [".", "w", "message"]]],
+        ["define", "nodes", ["as", ["array/make"], "ProfilerTreeNodeView[]"]],
+        ["let", "foldedCount", 0],
+        [
+          "for-range",
+          "i",
+          0,
+          [".", "clauses", "length"],
+          [
+            "begin",
+            ["define", "cl", ["as", ["index", "clauses", "i"], "ClauseStats"]],
+            ["define", "depth", ["number/add", "i", 1]],
+            ["define", "sharePct", ["cond", [["number/greaterThan", "denomMs", 0], ["number/divide", ["number/multiply", [".", "cl", "ms"], 100], "denomMs"]], ["else", ["cond", [["number/greaterThan", [".", "clauses", "length"], 0], ["number/divide", 100, [".", "clauses", "length"]]], ["else", 0]]]]],
+            ["define", "heat", ["classifyTimingHeat", "sharePct"]],
+            ["define", "folded", ["cond", ["noFold", false], ["else", ["shouldFoldProfilerNode", "depth", "maxDepth", "sharePct", "minSharePct"]]]],
+            ["if", "folded", ["set!", "foldedCount", ["number/add", "foldedCount", 1]]],
+            ["define", "warnMsg", [".call", "warningByClause", "get", [".", "cl", "clause"]]],
+            [
+              ".call",
+              "nodes",
+              "push",
+              {
+                "bindsIn": [".", "cl", "bindsIn"],
+                "bindsOut": [".", "cl", "bindsOut"],
+                "clause": [".", "cl", "clause"],
+                "depth": "depth",
+                "expansion": [".", "cl", "expansion"],
+                "folded": "folded",
+                "heat": "heat",
+                "id": ["template", ["quote", "clause-"], "i"],
+                "ms": [".", "cl", "ms"],
+                "operatorKind": ["classifyClauseOperator", [".", "cl", "clause"], [".", [".", "cl", "bindsIn"], "length"]],
+                "rowsIn": [".", "cl", "rowsIn"],
+                "rowsOut": [".", "cl", "rowsOut"],
+                "sharePct": "sharePct",
+                "warning": ["as", "warnMsg", "string | undefined"]
+              }
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "clauseCount": [".", "clauses", "length"],
+            "foldedCount": "foldedCount",
+            "nodes": "nodes",
+            "resultCount": [".", "report", "resultCount"],
+            "totalMs": [".", "report", "totalMs"],
+            "warnings": [".call", [".", "report", "warnings"], "map", ["lambda", ["w"], [".", "w", "message"]]]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "renderQueryStatsTree",
+      "export": true,
+      "doc": "Renders a DuckDB EXPLAIN ANALYZE framed Unicode (or ASCII) query-stats tree with timing-heat classification, ANSI gating, and low-heat folding.",
+      "params": [
+        ["report", "QueryStatsReport"],
+        ["options?", "ProfilerTreeOptions | undefined"]
+      ],
+      "returns": "ProfilerTreeRenderResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "opts", ["??", "options", {}]],
+        ["define", "ascii", ["=", [".", "opts", "ascii"], true]],
+        ["define", "innerWidth", [".call", ["global", "Math"], "max", 28, ["??", [".", "opts", "boxWidth"], "DEFAULT_PROFILER_BOX_WIDTH"]]],
+        ["define", "isTty", ["??", [".", "opts", "isTty"], ["=", [".", [".", ["global", "process"], "stdout"], "isTTY"], true]]],
+        ["define", "noColor", ["??", [".", "opts", "noColor"], ["not", ["=", [".", [".", ["global", "process"], "env"], "NO_COLOR"], ["undefined"]]]]],
+        ["define", "color", ["resolveColorEnabled", "isTty", "noColor", ["not", ["=", [".", "opts", "colorOptIn"], false]]]],
+        ["define", "summary", ["buildProfilerTreeSummary", "report", "options"]],
+        ["define", "visibleNodes", [".call", [".", "summary", "nodes"], "filter", ["lambda", ["n"], ["not", [".", "n", "folded"]]]]],
+        ["define", "hasChildren", ["or", ["number/greaterThan", [".", "visibleNodes", "length"], 0], ["number/greaterThan", [".", "summary", "foldedCount"], 0]]],
+        ["define", "sepLine", [".call", ["cond", ["ascii", ["quote", "-"]], ["else", ["quote", "─"]]], "repeat", "innerWidth"]],
+        ["define", "connPad", [".call", ["quote", " "], "repeat", ["number/add", 1, ["number/floor", ["number/divide", ["number/add", "innerWidth", 2], 2]]]]],
+        ["define", "connLine", ["template", "connPad", ["cond", ["ascii", ["quote", "|"]], ["else", ["quote", "│"]]]]],
+        ["define", "lines", ["as", ["array/make"], "string[]"]],
+        [
+          "define",
+          "headerLines",
+          [
+            "array/make",
+            ["quote", "QUERY PLAN PROFILE"],
+            "sepLine",
+            ["template", ["quote", "Total Time:  "], [".call", [".", "summary", "totalMs"], "toFixed", 2], ["quote", " ms"]],
+            ["template", ["quote", "Result Rows: "], [".", "summary", "resultCount"]],
+            ["template", ["quote", "Clauses:     "], [".", "summary", "clauseCount"], ["cond", [["number/greaterThan", [".", "summary", "foldedCount"], 0], ["template", ["quote", " ("], [".", "summary", "foldedCount"], ["quote", " folded)"]]], ["else", ["quote", ""]]]]
+          ]
+        ],
+        ["for-of", "hl", ["renderFramedBox", "headerLines", "innerWidth", false, "hasChildren", "ascii", ["quote", "1;36"], "color"], [".call", "lines", "push", "hl"]],
+        ["define", "totalRenderedBoxes", ["number/add", [".", "visibleNodes", "length"], ["cond", [["number/greaterThan", [".", "summary", "foldedCount"], 0], 1], ["else", 0]]]],
+        [
+          "for-range",
+          "idx",
+          0,
+          [".", "visibleNodes", "length"],
+          [
+            "begin",
+            ["define", "node", ["index", "visibleNodes", "idx"]],
+            ["if", ["=", "node", ["undefined"]], ["continue"]],
+            ["define", "hasNext", ["number/lessThan", ["number/add", "idx", 1], "totalRenderedBoxes"]],
+            [".call", "lines", "push", "connLine"],
+            [
+              "define",
+              "nodeLines",
+              [
+                "as",
+                [
+                  "array/make",
+                  ["template", [".call", [".", "node", "operatorKind"], "toUpperCase"], ["quote", " ["], [".", "node", "heat"], ["quote", " "], [".call", [".", "node", "sharePct"], "toFixed", 1], ["quote", "%]"]],
+                  [".", "node", "clause"],
+                  "sepLine",
+                  ["template", ["quote", "Time:  "], [".call", [".", "node", "ms"], "toFixed", 2], ["quote", " ms"]],
+                  ["template", ["quote", "Rows:  "], [".", "node", "rowsIn"], ["quote", " -> "], [".", "node", "rowsOut"], ["quote", " (x"], [".call", [".", "node", "expansion"], "toFixed", 2], ["quote", ")"]],
+                  ["template", ["quote", "Binds: ["], [".call", [".", "node", "bindsIn"], "join", ["quote", ", "]], ["quote", "] -> ["], [".call", [".", "node", "bindsOut"], "join", ["quote", ", "]], ["quote", "]"]]
+                ],
+                "string[]"
+              ]
+            ],
+            ["if", ["not", ["=", [".", "node", "warning"], ["undefined"]]], [".call", "nodeLines", "push", ["template", ["quote", "WARN:  "], [".", "node", "warning"]]]],
+            ["for-of", "bl", ["renderFramedBox", "nodeLines", "innerWidth", true, "hasNext", "ascii", ["heatAnsiCode", [".", "node", "heat"]], "color"], [".call", "lines", "push", "bl"]]
+          ]
+        ],
+        [
+          "if",
+          ["number/greaterThan", [".", "summary", "foldedCount"], 0],
+          [
+            "begin",
+            [".call", "lines", "push", "connLine"],
+            [
+              "define",
+              "foldLines",
+              [
+                "array/make",
+                ["template", ["quote", "FOLDED ("], [".", "summary", "foldedCount"], ["quote", " low-heat clause(s))"]],
+                ["quote", "Pass --no-fold to expand all clauses"]
+              ]
+            ],
+            ["for-of", "fl", ["renderFramedBox", "foldLines", "innerWidth", true, false, "ascii", ["quote", "2"], "color"], [".call", "lines", "push", "fl"]]
+          ]
+        ],
+        ["define", "heatCounts", { "critical": 0, "high": 0, "low": 0, "moderate": 0 }],
+        [
+          "for-of",
+          "n",
+          [".", "summary", "nodes"],
+          ["set!", ["index", "heatCounts", [".", "n", "heat"]], ["number/add", ["index", "heatCounts", [".", "n", "heat"]], 1]]
+        ],
+        ["let", "maxW", 0],
+        ["for-of", "ln", "lines", ["if", ["number/greaterThan", [".", "ln", "length"], "maxW"], ["set!", "maxW", [".", "ln", "length"]]]],
+        [
+          "return",
+          {
+            "folded": ["number/greaterThan", [".", "summary", "foldedCount"], 0],
+            "heatCounts": "heatCounts",
+            "hiddenCount": [".", "summary", "foldedCount"],
+            "maxRenderWidth": "maxW",
+            "rendered": [".call", "lines", "join", ["quote", "\n"]],
+            "summary": "summary"
+          }
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "heatAnsiCode maps all four timing heat categories deterministically",
+      "goal": [
+        "and",
+        ["=", ["heatAnsiCode", "critical"], "1;31"],
+        ["=", ["heatAnsiCode", "high"], "1;33"],
+        ["=", ["heatAnsiCode", "moderate"], "36"],
+        ["=", ["heatAnsiCode", "low"], "2"]
+      ]
+    }
+  ]
+}

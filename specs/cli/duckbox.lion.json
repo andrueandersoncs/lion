@@ -1,0 +1,215 @@
+{
+  "module": "cli-duckbox",
+  "target": "packages/cli/src/duckbox.ts",
+  "tier": "compiled-module",
+  "description": "CLI DuckBox output formatter (--format box|markdown|csv|json) enforcing non-TTY pipe JSON safety (dk-c-cli-tty-pipe-script-breakage) and delegating table rendering to @lionlang/ui/duckbox.",
+  "imports": [
+    {
+      "from": "@lionlang/core/evaluation/reading",
+      "names": [
+        "writeJson"
+      ]
+    },
+    {
+      "from": "@lionlang/ui/duckbox",
+      "fromSpec": "specs/ui/duckbox.lion.json",
+      "names": [
+        "inferScalarTypeName",
+        "normalizeToDuckBoxTable",
+        "renderDuckBoxTable"
+      ],
+      "typeNames": [
+        "DuckBoxRenderOptions",
+        "DuckBoxRenderResult",
+        "DuckBoxTableInput"
+      ]
+    },
+    {
+      "from": "@lionlang/ui/duckbox-kernel",
+      "fromSpec": "specs/ui/duckbox-kernel.lion.json",
+      "names": [
+        "resolveColorEnabled",
+        "resolveOutputFormat"
+      ],
+      "typeNames": [
+        "DuckBoxFormat",
+        "LargeNumberMode"
+      ]
+    },
+    {
+      "from": "effect",
+      "names": [
+        "Effect"
+      ]
+    }
+  ],
+  "interfaces": {
+    "CliDuckBoxOptions": "{\n  readonly ascii?: boolean | undefined;\n  readonly colorOptIn?: boolean | undefined;\n  readonly explicitFormat?: string | undefined;\n  readonly isTty?: boolean | undefined;\n  readonly largeNumberMode?: LargeNumberMode | undefined;\n  readonly maxCols?: number | undefined;\n  readonly maxColWidth?: number | undefined;\n  readonly maxRows?: number | undefined;\n  readonly maxWidth?: number | undefined;\n  readonly noColor?: boolean | undefined;\n  readonly showTypes?: boolean | undefined;\n  readonly title?: string | undefined;\n  readonly ttyOptIn?: boolean | undefined;\n}"
+  },
+  "constants": [
+    {
+      "name": "DUCKBOX_FORMATS",
+      "export": true,
+      "type": "readonly DuckBoxFormat[]",
+      "value": ["array/make", ["quote", "json"], ["quote", "box"], ["quote", "markdown"], ["quote", "csv"]]
+    }
+  ],
+  "functions": [
+    {
+      "name": "parseCliFormat",
+      "export": true,
+      "doc": "Validates an explicit --format CLI flag value (json, box, markdown, csv), returning undefined when omitted.",
+      "params": [["raw?", "string | undefined"]],
+      "returns": "DuckBoxFormat | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["or", ["=", "raw", ["undefined"]], ["=", "raw", ["quote", ""]]], ["return", ["undefined"]]],
+        ["define", "norm", [".call", [".call", "raw", "trim"], "toLowerCase"]],
+        ["if", ["=", "norm", ["quote", "json"]], ["return", ["quote", "json"]]],
+        ["if", ["or", ["=", "norm", ["quote", "box"]], ["=", "norm", ["quote", "duckbox"]]], ["return", ["quote", "box"]]],
+        ["if", ["or", ["=", "norm", ["quote", "markdown"]], ["=", "norm", ["quote", "md"]]], ["return", ["quote", "markdown"]]],
+        ["if", ["=", "norm", ["quote", "csv"]], ["return", ["quote", "csv"]]],
+        ["throw", ["new", "Error", ["template", ["quote", "Unsupported --format \""], "raw", ["quote", "\". Expected one of: json, box, markdown, csv."]]]]
+      ]
+    },
+    {
+      "name": "parseLargeNumberMode",
+      "export": true,
+      "doc": "Parses the --large-numbers flag (none, footer, all), defaulting to footer.",
+      "params": [["raw?", "string | undefined"]],
+      "returns": "LargeNumberMode",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["or", ["=", "raw", ["undefined"]], ["=", "raw", ["quote", ""]]], ["return", ["quote", "footer"]]],
+        ["define", "norm", [".call", [".call", "raw", "trim"], "toLowerCase"]],
+        ["if", ["=", "norm", ["quote", "none"]], ["return", ["quote", "none"]]],
+        ["if", ["=", "norm", ["quote", "footer"]], ["return", ["quote", "footer"]]],
+        ["if", ["=", "norm", ["quote", "all"]], ["return", ["quote", "all"]]],
+        ["throw", ["new", "Error", ["template", ["quote", "Unsupported --large-numbers \""], "raw", ["quote", "\". Expected one of: none, footer, all."]]]]
+      ]
+    },
+    {
+      "name": "valueToTableInput",
+      "export": true,
+      "doc": "Normalizes any Lion result value into a DuckBoxTableInput, wrapping scalars in a single-cell value table.",
+      "params": [
+        ["value", "unknown"],
+        ["title?", "string | undefined"]
+      ],
+      "returns": "DuckBoxTableInput",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "norm", ["normalizeToDuckBoxTable", "value"]],
+        [
+          "if",
+          ["not", ["=", "norm", ["undefined"]]],
+          [
+            "return",
+            [
+              "cond",
+              [["=", "title", ["undefined"]], "norm"],
+              ["else", { "columns": [".", "norm", "columns"], "rows": [".", "norm", "rows"], "title": "title" }]
+            ]
+          ]
+        ],
+        ["define", "colType", ["inferScalarTypeName", "value"]],
+        ["define", "isNum", ["or", ["=", "colType", ["quote", "integer"]], ["=", "colType", ["quote", "number"]]]],
+        [
+          "return",
+          {
+            "columns": ["array/make", { "align": ["cond", ["isNum", ["quote", "right"]], ["else", ["quote", "left"]]], "name": ["quote", "value"], "type": "colType" }],
+            "rows": ["array/make", ["array/make", "value"]],
+            "title": "title"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "renderCliTable",
+      "export": true,
+      "doc": "Renders an explicit DuckBoxTableInput respecting the non-TTY pipe safety gate and terminal options.",
+      "params": [
+        ["table", "DuckBoxTableInput"],
+        ["options?", "CliDuckBoxOptions | undefined"]
+      ],
+      "returns": "DuckBoxRenderResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "opts", ["??", "options", {}]],
+        ["define", "isTty", ["??", [".", "opts", "isTty"], ["=", [".", [".", ["global", "process"], "stdout"], "isTTY"], true]]],
+        ["define", "noColor", ["??", [".", "opts", "noColor"], ["not", ["=", [".", [".", ["global", "process"], "env"], "NO_COLOR"], ["undefined"]]]]],
+        ["define", "explicit", ["parseCliFormat", [".", "opts", "explicitFormat"]]],
+        ["define", "format", ["resolveOutputFormat", ["??", "explicit", ["quote", ""]], "isTty", ["=", [".", "opts", "ttyOptIn"], true]]],
+        ["define", "color", ["resolveColorEnabled", "isTty", "noColor", ["not", ["=", [".", "opts", "colorOptIn"], false]]]],
+        ["define", "termCols", ["??", [".", [".", ["global", "process"], "stdout"], "columns"], 100]],
+        ["define", "rawMaxW", ["??", [".", "opts", "maxWidth"], 0]],
+        ["define", "resolvedWidth", ["cond", [["number/greaterThan", "rawMaxW", 0], "rawMaxW"], ["else", "termCols"]]],
+        [
+          "define",
+          "renderOpts",
+          {
+            "ascii": [".", "opts", "ascii"],
+            "color": "color",
+            "format": "format",
+            "largeNumberMode": ["??", [".", "opts", "largeNumberMode"], ["quote", "footer"]],
+            "maxCols": [".", "opts", "maxCols"],
+            "maxColWidth": [".", "opts", "maxColWidth"],
+            "maxRows": [".", "opts", "maxRows"],
+            "maxWidth": "resolvedWidth",
+            "showTypes": [".", "opts", "showTypes"]
+          }
+        ],
+        ["return", ["renderDuckBoxTable", "table", ["as", "renderOpts", "DuckBoxRenderOptions"]]]
+      ]
+    },
+    {
+      "name": "formatCliOutput",
+      "export": true,
+      "doc": "Formats a Lion CLI evaluation result: preserves exact writeJson output unconditionally on non-TTY pipes unless an explicit non-json --format is requested.",
+      "params": [
+        ["value", "unknown"],
+        ["options?", "CliDuckBoxOptions | undefined"]
+      ],
+      "returns": "Effect.Effect<string, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "opts", ["??", "options", {}]],
+        ["define", "isTty", ["??", [".", "opts", "isTty"], ["=", [".", [".", ["global", "process"], "stdout"], "isTTY"], true]]],
+        ["define", "explicit", ["parseCliFormat", [".", "opts", "explicitFormat"]]],
+        ["define", "format", ["resolveOutputFormat", ["??", "explicit", ["quote", ""]], "isTty", ["=", [".", "opts", "ttyOptIn"], true]]],
+        ["if", ["=", "format", ["quote", "json"]], ["return", ["writeJson", "value", 2]]],
+        ["define", "table", ["valueToTableInput", "value", [".", "opts", "title"]]],
+        ["define", "res", ["renderCliTable", "table", "options"]],
+        ["return", [".call", "Effect", "succeed", [".", "res", "rendered"]]]
+      ]
+    },
+    {
+      "name": "formatCliTableOutput",
+      "export": true,
+      "doc": "Formats a pre-built DuckBoxTableInput (such as lion summarize output) while returning raw writeJson(rawValue, 2) unconditionally when format resolves to json.",
+      "params": [
+        ["table", "DuckBoxTableInput"],
+        ["rawValue", "unknown"],
+        ["options?", "CliDuckBoxOptions | undefined"]
+      ],
+      "returns": "Effect.Effect<string, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "opts", ["??", "options", {}]],
+        ["define", "isTty", ["??", [".", "opts", "isTty"], ["=", [".", [".", ["global", "process"], "stdout"], "isTTY"], true]]],
+        ["define", "explicit", ["parseCliFormat", [".", "opts", "explicitFormat"]]],
+        ["define", "format", ["resolveOutputFormat", ["??", "explicit", ["quote", ""]], "isTty", ["=", [".", "opts", "ttyOptIn"], true]]],
+        ["if", ["=", "format", ["quote", "json"]], ["return", ["writeJson", "rawValue", 2]]],
+        ["define", "res", ["renderCliTable", "table", "options"]],
+        ["return", [".call", "Effect", "succeed", [".", "res", "rendered"]]]
+      ]
+    }
+  ],
+  "theorems": []
+}

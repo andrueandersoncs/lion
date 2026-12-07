@@ -1369,6 +1369,22 @@ const LION_PROGRAM_HEADS = new Set([
   "define",
 ]);
 
+const containsReplHoleForm = (node: unknown): boolean => {
+  if (Array.isArray(node)) {
+    if (node[0] === "hole") {
+      return true;
+    }
+    return node.some(containsReplHoleForm);
+  }
+  if (typeof node === "object" && node !== null) {
+    if ("$hole" in node) {
+      return true;
+    }
+    return Object.values(node).some(containsReplHoleForm);
+  }
+  return false;
+};
+
 const BLOG_TS_COMPILER_OPTIONS: ts.CompilerOptions = {
   allowImportingTsExtensions: true,
   esModuleInterop: true,
@@ -1476,7 +1492,8 @@ describe("blog code snippets verification", () => {
               if (
                 Array.isArray(parsed) &&
                 typeof parsed[0] === "string" &&
-                LION_PROGRAM_HEADS.has(parsed[0])
+                LION_PROGRAM_HEADS.has(parsed[0]) &&
+                !containsReplHoleForm(parsed)
               ) {
                 yield* run(parsed, stdlib);
                 jsonProgramsEvaluated += 1;

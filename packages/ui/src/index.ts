@@ -7,3 +7,4 @@
 
 export { makeUiBindings } from "./bindings.ts";
 export { createUiSession, type UiSession, type UiSessionOptions, type UiSessionVerifyMode } from "./session.ts";
+export { buildDuckBoxTableUiNode, buildMonotonicProgressUiNode, buildQueryStatsTreeUiNode, buildSummarizeUiNode, createMonotonicProgressTracker, type DuckBoxColumn, type DuckBoxRenderOptions, type DuckBoxRenderResult, type DuckBoxTableInput, type MonotonicProgressTracker, type ProfilerTreeNodeView, type ProfilerTreeSummary, type ProgressBarState, renderDuckBoxTable, renderMonotonicProgressBar, type SummarizeColumnProfile } from "./duckbox.ts";

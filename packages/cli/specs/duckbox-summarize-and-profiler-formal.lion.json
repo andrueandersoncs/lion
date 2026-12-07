@@ -1,0 +1,296 @@
+[
+  "begin",
+  [
+    "define",
+    "non_tty_pipe_json_safety_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?ttyOptIn", "?noColor", "?colorOptIn"],
+          [
+            "and",
+            ["schema/fits?", "?ttyOptIn", "value/integer?"],
+            ["schema/fits?", "?noColor", "value/integer?"],
+            ["schema/fits?", "?colorOptIn", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?ttyOptIn", 0],
+            ["number/lessThanOrEqualTo", "?ttyOptIn", 1],
+            ["number/greaterThanOrEqualTo", "?noColor", 0],
+            ["number/lessThanOrEqualTo", "?noColor", 1],
+            ["number/greaterThanOrEqualTo", "?colorOptIn", 0],
+            ["number/lessThanOrEqualTo", "?colorOptIn", 1],
+            [
+              "or",
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "cond",
+                    [["and", ["=", 0, 1], ["=", "?ttyOptIn", 1]], 1],
+                    ["else", 0]
+                  ],
+                  0
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "cond",
+                    [["and", ["=", 0, 1], ["=", "?noColor", 0], ["=", "?colorOptIn", 1]], 1],
+                    ["else", 0]
+                  ],
+                  0
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "elision_conservation_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?total", "?maxVis", "?head", "?tail", "?hidden"],
+          [
+            "and",
+            ["schema/fits?", "?total", "value/integer?"],
+            ["schema/fits?", "?maxVis", "value/integer?"],
+            ["schema/fits?", "?head", "value/integer?"],
+            ["schema/fits?", "?tail", "value/integer?"],
+            ["schema/fits?", "?hidden", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?total", 0],
+            ["number/greaterThanOrEqualTo", "?maxVis", 1],
+            [
+              "or",
+              [
+                "and",
+                ["number/lessThanOrEqualTo", "?total", "?maxVis"],
+                ["=", "?head", "?total"],
+                ["=", "?tail", 0],
+                ["=", "?hidden", 0]
+              ],
+              [
+                "and",
+                ["number/greaterThan", "?total", "?maxVis"],
+                ["number/greaterThanOrEqualTo", "?head", 1],
+                ["number/greaterThanOrEqualTo", "?tail", 0],
+                ["=", ["number/add", "?head", "?tail"], "?maxVis"],
+                ["=", "?hidden", ["number/subtract", "?total", "?maxVis"]]
+              ]
+            ],
+            [
+              "or",
+              ["not", ["=", ["number/add", ["number/add", "?head", "?tail"], "?hidden"], "?total"]],
+              ["number/greaterThan", ["number/add", "?head", "?tail"], "?maxVis"],
+              ["number/lessThan", "?hidden", 0]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "timing_heat_monotonicity_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?a", "?b"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?b", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?a", 0],
+            ["number/lessThanOrEqualTo", "?a", "?b"],
+            ["number/lessThanOrEqualTo", "?b", 100],
+            [
+              "number/greaterThan",
+              [
+                "cond",
+                [["number/greaterThanOrEqualTo", "?a", 50], 3],
+                [["number/greaterThanOrEqualTo", "?a", 20], 2],
+                [["number/greaterThanOrEqualTo", "?a", 5], 1],
+                ["else", 0]
+              ],
+              [
+                "cond",
+                [["number/greaterThanOrEqualTo", "?b", 50], 3],
+                [["number/greaterThanOrEqualTo", "?b", 20], 2],
+                [["number/greaterThanOrEqualTo", "?b", 5], 1],
+                ["else", 0]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "monotonic_progress_non_regression_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?prev", "?raw", "?p", "?n", "?out"],
+          [
+            "and",
+            ["schema/fits?", "?prev", "value/integer?"],
+            ["schema/fits?", "?raw", "value/integer?"],
+            ["schema/fits?", "?p", "value/integer?"],
+            ["schema/fits?", "?n", "value/integer?"],
+            ["schema/fits?", "?out", "value/integer?"],
+            [
+              "=",
+              "?p",
+              [
+                "cond",
+                [["number/lessThan", "?prev", 0], 0],
+                [["number/greaterThan", "?prev", 100], 100],
+                ["else", "?prev"]
+              ]
+            ],
+            [
+              "=",
+              "?n",
+              [
+                "cond",
+                [["number/lessThan", "?raw", 0], 0],
+                [["number/greaterThan", "?raw", 100], 100],
+                ["else", "?raw"]
+              ]
+            ],
+            [
+              "=",
+              "?out",
+              [
+                "cond",
+                [["number/greaterThan", "?n", "?p"], "?n"],
+                ["else", "?p"]
+              ]
+            ],
+            [
+              "or",
+              ["number/lessThan", "?out", "?p"],
+              ["number/lessThan", "?out", 0],
+              ["number/greaterThan", "?out", 100]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "large_number_footer_and_elision_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "total", 0],
+            ["number/greaterThanOrEqualTo", "head", 0],
+            ["number/greaterThanOrEqualTo", "tail", 0],
+            ["number/greaterThanOrEqualTo", "hidden", 0],
+            ["=", "total", ["number/add", ["number/add", "head", "tail"], "hidden"]],
+            ["=", "shown", ["number/add", "head", "tail"]],
+            ["number/greaterThanOrEqualTo", "pct_before", 0],
+            ["number/lessThanOrEqualTo", "pct_before", 100],
+            ["number/greaterThanOrEqualTo", "pct_after", "pct_before"],
+            ["number/lessThanOrEqualTo", "pct_after", 100],
+            [
+              "or",
+              ["not", ["=", ["number/add", "shown", "hidden"], "total"]],
+              ["number/lessThan", "pct_after", "pct_before"],
+              ["number/greaterThan", "pct_after", 100]
+            ]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "head": "int",
+            "hidden": "int",
+            "pct_after": "int",
+            "pct_before": "int",
+            "shown": "int",
+            "tail": "int",
+            "total": "int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "progress_bar_width_bounds",
+    [
+      "proof/bounds",
+      ["number/add", 2, ["number/multiply", "?cols", 1]],
+      [
+        "and",
+        ["schema/fits?", "?cols", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?cols", 4],
+        ["number/lessThanOrEqualTo", "?cols", 80]
+      ]
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "holds": ["=", ["object/get", "non_tty_pipe_json_safety_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "non_tty_pipe_json_safety_proof"],
+      "valid": ["proof/valid?", "non_tty_pipe_json_safety_proof"]
+    },
+    {
+      "holds": ["=", ["object/get", "elision_conservation_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "elision_conservation_proof"],
+      "valid": ["proof/valid?", "elision_conservation_proof"]
+    },
+    {
+      "holds": ["=", ["object/get", "timing_heat_monotonicity_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "timing_heat_monotonicity_proof"],
+      "valid": ["proof/valid?", "timing_heat_monotonicity_proof"]
+    },
+    {
+      "holds": ["=", ["object/get", "monotonic_progress_non_regression_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "monotonic_progress_non_regression_proof"],
+      "valid": ["proof/valid?", "monotonic_progress_non_regression_proof"]
+    },
+    {
+      "holds": ["=", ["object/get", "large_number_footer_and_elision_smt", "satisfiable"], false],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "large_number_footer_and_elision_smt"],
+      "valid": ["proof/valid?", ["object/get", "large_number_footer_and_elision_smt", "proof"]]
+    },
+    {
+      "holds": ["proof/valid?", "progress_bar_width_bounds", { "atLeast": 6, "atMost": 82 }],
+      "kind": ["quote", "proof/bounds"],
+      "name": ["quote", "progress_bar_width_bounds"],
+      "valid": ["proof/valid?", "progress_bar_width_bounds", { "atLeast": 6, "atMost": 82 }]
+    }
+  ]
+]
