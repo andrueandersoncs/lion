@@ -12,11 +12,10 @@ import { andThen, compile, compileAll, type Compiled, evaluate, Pending, runAll,
 import { boundNames, declares, type Environment, lookup, madeNow, makeEnvironment, type Scope, scopeWith, setGlobalBinding, UNBOUND } from "@/evaluation/environment";
 import { dataStrings, lambdaOf, suspend } from "@/evaluation/special-forms/lambda";
 import { compileQuery } from "@/logic/compile";
-import { queryDatabaseWithStats } from "@/logic/datomic";
-import { addInvariant, addRule, assertFacts, checkAssertion, declareRelation, declareSchemas, type LogicDatabase, queryIn, relationValue, retract, retractWhere, type SchemaDeclaration } from "@/logic/database";
+import { createQueryStatsObserver } from "@/logic/datomic";
+import { addInvariant, addRule, assertFacts, checkAssertion, declareRelation, declareSchemas, type LogicDatabase, queryDatabase, queryIn, relationValue, retract, retractWhere, type SchemaDeclaration } from "@/logic/database";
 import { makeSchema, schemaShapeKnownMsg, schemaShapeNoQuestionMsg } from "@/logic/fit";
 import { plainValue } from "@/logic/model";
-import { certifyMergeAci } from "@/logic/verify";
 import { applyQueryOptions, invalidDeclNameMsg, isMergeLambdaForm, parseInvariantOptions, parseQueryOptions, parseRelationOptions, parseRetractOptions, schemaNotDeclaredForRelationMsg, validateRelationParts } from "@/logic/query-options";
 import { Atom, callsOf, type CustomMerge, DeferredCall, type Goal, invoke, isForm, isGoal, isLogicVariableName, isPlainObject, isQuestion, isWaitingForm, lambdaInfo, type LionFunction, LogicForm, LogicValue, LogicVariable, type RelationInfo, render, replaceVariables, sameValue, schemaOf, show, termVariables } from "@/logic/terms";
 import { tellWatchers } from "@/logic/watch";
@@ -26,6 +25,7 @@ import { LionAskerService } from "@/services/asker";
 import { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluateResult } from "@/types/evaluation";
 import { saveDatabase } from "@/logic/snapshot-write";
+import { certifyMergeAci } from "@/logic/verify";
 
 export type Part = (expression: LionExpressionType) => EvaluateResult;
 
@@ -352,7 +352,9 @@ export const evaluateQuery = ([_, goal, options]: typeof QueryFormSchema.Type, p
     {
       const query = yield* compileQuery(goalValue);
       const parsed = yield* parseQueryOptions(options, query.outputs);
-      const { rows, stats } = yield* queryDatabaseWithStats(store, query);
+      const observer = createQueryStatsObserver();
+      const rows = yield* queryDatabase(store, query, observer);
+      const stats = observer.finish(rows.length);
       yield* checkAssertion(store, "query", parsed.assert, rows, goalValue);
       return { "rows": applyQueryOptions(rows, parsed), stats };
     }

@@ -5,7 +5,7 @@
   "description": "Canonical Lion spec authoring guard tables, whole-class spec schema validator, empty-generic collection guard, and actionable diagnostic formatters for extract-ts.",
   "imports": [
     {
-      "from": "@lionlang/core/evaluation/edit-distance-kernel",
+      "from": "../../core/src/evaluation/edit-distance-kernel.ts",
       "names": [
         "nearestNameInSorted"
       ]

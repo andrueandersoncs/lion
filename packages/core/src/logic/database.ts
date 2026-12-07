@@ -15,7 +15,7 @@ import { checkOf, misfit } from "@/logic/fit";
 import { rewriteQueries } from "@/logic/magic";
 import { factsName, originalName } from "@/logic/magic-kernel";
 import { maintain, type Pass, type Rows } from "@/logic/maintain";
-import { addNet, aggregateKind, answer, answerKey, type Change, changedAnswers, each, EMPTY, forgetBehind, found, isHomeQuestion, keyColumns, type LogicEffect, Model, type NetCounts, readable, type Sink, splitNet, term, type Tuple, tupleOf, TupleSet, UNDIRECTED, undo, type Vars } from "@/logic/model";
+import { addNet, aggregateKind, answer, answerKey, type Change, changedAnswers, each, EMPTY, forgetBehind, found, isHomeQuestion, keyColumns, type LogicEffect, Model, type NetCounts, type QueryObserver, readable, type Sink, splitNet, term, type Tuple, tupleOf, TupleSet, UNDIRECTED, undo, type Vars } from "@/logic/model";
 import { alreadyDeclaredWithMsg, applyQueryOptions, type Assertion, assertionProblem, backfillUnknownColumnMsg, changeBreaksInvariantMsg, declareBeforeNamingMsg, exampleOf, invariantRejectedMsg, mergeRuleAggregateMismatchMsg, mergeRuleColumnMismatchMsg, nameAlreadyKindMsg, parseQueryOptions, relationEvolutionErrorMsg, relationNotDeclaredMsg, validateRelationParts } from "@/logic/query-options";
 import { tryBuildSpilledPushdownModel } from "@/logic/spine-pushdown";
 import { aggregateCycleMsg, aggregateThroughRecursionMsg, asked, components, computedNotRecursiveMsg, dependencyEdges, equalityHome, type Flow, flowsOf, forbiddenQuestions, isOpaque, makingRecursionActionLabel, mentioned, newValueInRecursionMsg, questionThroughRecursionMsg, reachableFrom, stronglyConnected } from "@/logic/strata";
@@ -176,6 +176,8 @@ export interface ModelProvers {
   readonly prove: (model: Model, goal: unknown, vars?: Vars, options?: unknown) => LogicEffect<unknown>;
   readonly sensitivity: (database: LogicDatabase, model: Model, goal: unknown, vars?: Vars) => LogicEffect<unknown>;
 }
+
+export type DatabaseCopyMode = "assume" | "clone" | "shell";
 
 type Merge = readonly (readonly [number, MergeKind])[];
 
@@ -1275,8 +1277,9 @@ export const retractWhere = (database: LogicDatabase, atoms: readonly Atom[], wh
   return yield* deleteFactEntries(database, entries, `Retracting ${these(entries.map((([atom]) => atom)))}`);
 });
 
-/** A database that starts as this one is and goes its own way: it shares the declarations and rules, and the facts of each relation until it changes them, when it changes its own copy. A rule it adds or takes back changes only its own list of rules. It keeps no invariants: an invariant keeps the database itself, and a change made here is only assumed. So an invariant that asks with `assuming` does not ask itself again, and holds of the same facts in whatever order they came. */
-export const copyOf = (database: LogicDatabase, changing: Iterable<string>, fullClone = false) => {
+/** Creates a derived `LogicDatabase` in one of three modes: `"assume"` (default: shares untouched facts and rules, clones `changing` facts, omits invariants), `"clone"` (deep-clones all facts, rules, invariants, revision, and txLog), or `"shell"` (copies declarations, schemas, definitions, rules, excisions, and nextTxId with empty `TupleSet`s and empty `txLog`). Boolean `true`/`false` are accepted as aliases for `"clone"`/`"assume"`. */
+export const copyOf = (database: LogicDatabase, changing: Iterable<string> = [], mode: DatabaseCopyMode | boolean = "assume"): LogicDatabase => {
+  const resolved: DatabaseCopyMode = mode === true ? "clone" : (mode === false ? "assume" : mode);
   const copy = new LogicDatabase({ "goalDirected": database.goalDirected });
   for (const [name, relation] of database.relations) {
     copy.relations.set(name, relation);
@@ -1287,23 +1290,15 @@ export const copyOf = (database: LogicDatabase, changing: Iterable<string>, full
   for (const [name, def] of database.definitions) {
     copy.definitions.set(name, def);
   }
-  for (const [name, facts] of database.facts) {
-    copy.facts.set(name, (fullClone ? facts.clone() : facts));
-  }
-  if (!(fullClone)) {
-    for (const name of changing) {
-      const facts = database.facts.get(name);
-      if (facts !== undefined) {
-        copy.facts.set(name, facts.clone());
-      }
-    }
-  }
-  copy.rules = fullClone ? [...(database.rules)] : database.rules;
-  if (fullClone) {
+  copyFactsForMode(database, copy, changing, resolved);
+  copy.rules = resolved === "assume" ? database.rules : [...(database.rules)];
+  if (resolved === "clone") {
     copy.invariants = [...(database.invariants)];
     copy.revision = database.revision;
   }
-  copy.txLog = [...(database.txLog)];
+  if (resolved !== "shell") {
+    copy.txLog = [...(database.txLog)];
+  }
   copy.excisions = [...(database.excisions)];
   copy.nextTxId = database.nextTxId;
   return copy;
@@ -1412,13 +1407,18 @@ const answering = (database: LogicDatabase, model: Model, bodies: readonly (read
 };
 
 /** Gives the answers of a goal's alternatives to what `taking` makes, a batch at a time, and returns it. A query that asks about an argument that is not data cannot be directed by it, so it is answered from every row instead, into something `taking` makes anew. */
-const solve = <A>(database: LogicDatabase, base: Model, alternatives: readonly (readonly Literal[])[], taking: () => readonly [A, Sink]) =>
+const solve = <A>(database: LogicDatabase, base: Model, alternatives: readonly (readonly Literal[])[], taking: () => readonly [A, Sink], observer?: QueryObserver) =>
   Effect.suspend((() => {
   const run = ({ bodies, model }: Asked) => {
   const [taken, sink] = taking();
-  return (Effect.forEach(bodies, ((body) => each(model, body, sink)), { "discard": true })).pipe(Effect.as(taken));
+  return (Effect.forEach(bodies, ((body) => each(model, body, sink, undefined, undefined, false, observer)), { "discard": true })).pipe(Effect.as(taken));
 };
-  return (run(answering(database, base, alternatives))).pipe(Effect.catchIf(((error) => error === UNDIRECTED), (() => run({ "bodies": alternatives, "model": base }))));
+  return (run(answering(database, base, alternatives))).pipe(Effect.catchIf(((error) => error === UNDIRECTED), (() => {
+  if ((observer !== undefined) && (observer.reset !== undefined)) {
+    observer.reset();
+  }
+  return run({ "bodies": alternatives, "model": base });
+})));
 }));
 
 const projectRow = (outputs: readonly string[], vars: Vars) =>
@@ -1427,7 +1427,7 @@ const projectRow = (outputs: readonly string[], vars: Vars) =>
 const readingForBodies = <A>(database: LogicDatabase, bodies: readonly (readonly Literal[])[], use: (model: Model) => LogicEffect<A>): LogicEffect<A> =>
   (tryBuildSpilledPushdownModel(database, bodies)).pipe(Effect.andThen(((scopedModel) => scopedModel === undefined ? reading(database, use) : withAsker(scopedModel, use(scopedModel)))));
 
-const runQueryBodies = (database: LogicDatabase, model: Model, bodies: readonly (readonly Literal[])[], outputs: readonly string[]) =>
+const runQueryBodies = (database: LogicDatabase, model: Model, bodies: readonly (readonly Literal[])[], outputs: readonly string[], observer?: QueryObserver) =>
   Effect.map(solve(database, model, bodies, (() => {
   const rows = new Map<string, Record<string, unknown>>();
   const sink: Sink = (answers) => {
@@ -1441,11 +1441,11 @@ const runQueryBodies = (database: LogicDatabase, model: Model, bodies: readonly 
   return Effect.void;
 };
   return [rows, sink] as const;
-})), ((rows) => [...(rows.values())]));
+}), observer), ((rows) => [...(rows.values())]));
 
-/** Runs a query and returns one record per distinct answer. */
-export const queryDatabase = (database: LogicDatabase, { bodies, outputs }: CompiledQuery) =>
-  readingForBodies(database, bodies, ((model) => runQueryBodies(database, model, bodies, outputs)));
+/** Runs a query and returns one record per distinct answer, optionally notifying `observer` for per-clause profiling without altering the query execution plan. */
+export const queryDatabase = (database: LogicDatabase, { bodies, outputs }: CompiledQuery, observer?: QueryObserver) =>
+  readingForBodies(database, bodies, ((model) => runQueryBodies(database, model, bodies, outputs, observer)));
 
 /** Answers a question asked outside of any rule or query, where no variable has a value: whether a goal has a match, or what a find finds. */
 export const askDatabase = (database: LogicDatabase, question: LogicValue) => {
@@ -1616,6 +1616,26 @@ const explainIn = (database: LogicDatabase, model: Model) =>
 /** Explains how a fact holds, or why it does not. */
 export const explainFact = (database: LogicDatabase, atom: Atom) =>
   reading(database, ((model) => (explainIn(database, model))(atom)));
+
+const copyFactsForMode = (database: LogicDatabase, copy: LogicDatabase, changing: Iterable<string>, resolved: DatabaseCopyMode): void => {
+  if (resolved === "shell") {
+    for (const name of database.relations.keys()) {
+      copy.facts.set(name, new TupleSet());
+    }
+    return;
+  }
+  for (const [name, facts] of database.facts) {
+    copy.facts.set(name, (resolved === "clone" ? facts.clone() : facts));
+  }
+  if (resolved === "assume") {
+    for (const name of changing) {
+      const facts = database.facts.get(name);
+      if (facts !== undefined) {
+        copy.facts.set(name, facts.clone());
+      }
+    }
+  }
+};
 
 /** The relations whose facts are candidates of a merge, not rows: those the rules give a rule that reads their facts, by a relation's declaration or by the rules that aggregate into it. */
 export const candidateRelations: (

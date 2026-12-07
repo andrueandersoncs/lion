@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { nearestNameInSorted } from "@lionlang/core/evaluation/edit-distance-kernel";
+import { nearestNameInSorted } from "../../core/src/evaluation/edit-distance-kernel.ts";
 import { type LionModuleSpec, SPEC_DIALECT_TABLE, STATEMENT_ONLY_FORMS, SUPPORTED_SPEC_OPERATORS } from "./extract-ts-core.ts";
 import { applyDeclToConstScope, bindingsFromDecl, extractBoundNames, findConstReassignments, SKIP_SPEC_HEADS } from "./spec-grammar-helpers.ts";
 import { findUnusedSpecSymbols, formatUnusedSpecSymbolDiagnostic } from "./spec-unused-symbols.ts";
