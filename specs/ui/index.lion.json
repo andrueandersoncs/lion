@@ -20,6 +20,29 @@
         "UiSessionOptions",
         "UiSessionVerifyMode"
       ]
+    },
+    {
+      "from": "./duckbox.ts",
+      "names": [
+        "buildDuckBoxTableUiNode",
+        "buildMonotonicProgressUiNode",
+        "buildQueryStatsTreeUiNode",
+        "buildSummarizeUiNode",
+        "createMonotonicProgressTracker",
+        "renderDuckBoxTable",
+        "renderMonotonicProgressBar"
+      ],
+      "typeNames": [
+        "DuckBoxColumn",
+        "DuckBoxRenderOptions",
+        "DuckBoxRenderResult",
+        "DuckBoxTableInput",
+        "MonotonicProgressTracker",
+        "ProfilerTreeNodeView",
+        "ProfilerTreeSummary",
+        "ProgressBarState",
+        "SummarizeColumnProfile"
+      ]
     }
   ],
   "functions": [],
