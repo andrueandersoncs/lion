@@ -1,0 +1,102 @@
+{
+  "alternatives": [
+    {
+      "option": "Eagerly load all SKILL.md bodies into every agent prompt without a root router or policy gate",
+      "rejected": "Eager loading scales linearly with catalog size (32,725 tokens for 14 skills vs 3,737-8,411 tokens under max-3 progressive disclosure, a 3.89x-8.76x context tax) and lets frontmatter, line budgets (lion-research at 667 lines), and manifest versions (0.25.0 vs 0.27.0) silently drift."
+    },
+    {
+      "option": "Add ad-hoc prose checklists in README without a compiled Lion kernel or modular policy invariant",
+      "rejected": "Unenforced prose rules regress immediately; a verified Lion kernel plus modular policy/invariants/skill-progressive-disclosure.json enforces Agent Skills frontmatter, <=500-line SKILL.md budgets, supply-chain safety, and cross-harness manifest parity on every commit."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs",
+      "says": {
+        "area": "record",
+        "because": "the ibelick-skills deep research audit proved Lion lacked opencode.json, a max-3-skill progressive-disclosure root router, and mechanical skill validation while .claude-plugin manifests drifted at 0.25.0 vs 0.27.0 and skills/lion-research/SKILL.md exceeded 500 lines at 667 lines",
+        "chose": "progressive-disclosure-skill-router-and-mechanical-policy-validator",
+        "decision": "progressive-disclosure-skill-router-and-validator-design",
+        "over": [
+          "eager-full-skill-loading",
+          "unenforced-prose-skill-guidelines"
+        ]
+      }
+    },
+    {
+      "quote": "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs",
+      "says": {
+        "area": "record",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "skill-router-verified-kernel",
+            "is": "supported"
+          },
+          {
+            "behavior": "skill-root-router-and-manifests",
+            "is": "supported"
+          },
+          {
+            "behavior": "skill-policy-validator-invariant",
+            "is": "supported"
+          },
+          {
+            "behavior": "skill-router-cli-and-ops-proofs",
+            "is": "supported"
+          },
+          {
+            "behavior": "skill-router-docs-and-blog",
+            "is": "supported"
+          }
+        ],
+        "rule": "progressive-disclosure-skill-router-and-validator-invariant",
+        "statement": "Lion enforces max-3-skill progressive-disclosure routing (skills/lion-skills-root/SKILL.md + bun run skills), cross-harness manifest parity (opencode.json + .claude-plugin/* synced to @lionlang/core version), <=500-line SKILL.md budgets (lion-research split into references/), and mechanical supply-chain/frontmatter validation via policy/invariants/skill-progressive-disclosure.json with Mission Control formal/TLA+ proofs and 0 @lionlang/core LOC."
+      }
+    },
+    {
+      "quote": "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs",
+      "says": {
+        "area": "record",
+        "behavior": "skill-router-verified-kernel",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs",
+      "says": {
+        "area": "record",
+        "behavior": "skill-root-router-and-manifests",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs",
+      "says": {
+        "area": "record",
+        "behavior": "skill-policy-validator-invariant",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs",
+      "says": {
+        "area": "record",
+        "behavior": "skill-router-cli-and-ops-proofs",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs",
+      "says": {
+        "area": "record",
+        "behavior": "skill-router-docs-and-blog",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Ships progressive-disclosure skill routing (max 3 active skills, deterministic ambiguity fallback, recall/latency benchmark), opencode.json plus version-synced Claude plugin manifests, <=500-line SKILL.md budgets, and mechanical Agent Skills frontmatter and supply-chain validation in bun run policy with 0 @lionlang/core LOC, flipping both ibelick-skills live capability probes to true.",
+  "context": "The ibelick-skills architectural audit surfaced three concrete gaps in Lion's Agent Skills governance: no max-3-skill progressive-disclosure root router, missing opencode.json alongside drifted .claude-plugin manifests (0.25.0 vs @lionlang/core 0.27.0), and zero mechanical policy invariants enforcing Agent Skills frontmatter, supply-chain hygiene, or <=500-line SKILL.md budgets (violated by skills/lion-research/SKILL.md at 667 lines).",
+  "decision": "We will add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs, adding 0 LOC to @lionlang/core.",
+  "title": "Progressive-disclosure skill router, opencode.json manifest, and mechanical Lion skill policy validator"
+}
