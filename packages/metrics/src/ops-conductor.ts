@@ -142,22 +142,20 @@ export const resolveOpsConductorLeasePath = (repoRoot: string, storePath: string
 
 const readRawConductorLease = (leasePath: string): OpsConductorLeaseRecord | undefined => {
   try {
-    {
-      if (!(existsSync(leasePath))) {
-        return undefined;
-      }
-      const raw = JSON.parse(readFileSync(leasePath, "utf8")) as Record<string, unknown>;
-      const pid = Number((raw["pid"] ?? 0));
-      const port = Number((raw["port"] ?? 0));
-      const acquiredAtMs = Number((raw["acquiredAtMs"] ?? 0));
-      const renewedAtMs = Number((raw["renewedAtMs"] ?? 0));
-      const expiresAtMs = Number((raw["expiresAtMs"] ?? 0));
-      const worktree = String((raw["worktree"] ?? ""));
-      if (!(Number.isInteger(pid)) || (pid <= 0)) {
-        return undefined;
-      }
-      return { acquiredAtMs, expiresAtMs, pid, port, renewedAtMs, worktree };
+    if (!(existsSync(leasePath))) {
+      return undefined;
     }
+    const raw = JSON.parse(readFileSync(leasePath, "utf8")) as Record<string, unknown>;
+    const pid = Number((raw["pid"] ?? 0));
+    const port = Number((raw["port"] ?? 0));
+    const acquiredAtMs = Number((raw["acquiredAtMs"] ?? 0));
+    const renewedAtMs = Number((raw["renewedAtMs"] ?? 0));
+    const expiresAtMs = Number((raw["expiresAtMs"] ?? 0));
+    const worktree = String((raw["worktree"] ?? ""));
+    if (!(Number.isInteger(pid)) || (pid <= 0)) {
+      return undefined;
+    }
+    return { acquiredAtMs, expiresAtMs, pid, port, renewedAtMs, worktree };
   } catch (readErr) {
     return undefined;
   }
@@ -190,12 +188,10 @@ export const tryAcquireOrRenewOpsConductor = (repoRoot: string, storePath: strin
   const tookOver = (ownerPid > 0) && (ownerPid !== selfPid);
   const nextRec = { "acquiredAtMs": ((existing !== undefined) && (ownerPid === selfPid) ? existing.acquiredAtMs : nowMs), "expiresAtMs": nextExp, "pid": selfPid, port, "renewedAtMs": nowMs, "worktree": worktreeName };
   try {
-    {
-      mkdirSync(dirname(leasePath), { "recursive": true });
-      const tmp = `${leasePath}.tmp-${selfPid}`;
-      writeFileSync(tmp, `${JSON.stringify(nextRec, null, 2)}\n`, "utf8");
-      renameSync(tmp, leasePath);
-    }
+    mkdirSync(dirname(leasePath), { "recursive": true });
+    const tmp = `${leasePath}.tmp-${selfPid}`;
+    writeFileSync(tmp, `${JSON.stringify(nextRec, null, 2)}\n`, "utf8");
+    renameSync(tmp, leasePath);
   } catch (wrErr) {
     return { expiresAtMs, "isConductor": false, leasePath, ownerAlive, ownerPid, "ownerPort": (existing !== undefined ? existing.port : 0), "ownerWorktree": (existing !== undefined ? existing.worktree : ""), "tookOver": false };
   }
@@ -205,15 +201,13 @@ export const tryAcquireOrRenewOpsConductor = (repoRoot: string, storePath: strin
 /** Releases the Mission Control active-conductor lease file iff it is still owned by selfPid. */
 export const releaseOpsConductorLease = (repoRoot: string, storePath: string | undefined = undefined, selfPid: number = process.pid): boolean => {
   try {
-    {
-      const leasePath = resolveOpsConductorLeasePath(repoRoot, storePath);
-      const rec = readRawConductorLease(leasePath);
-      if ((rec === undefined) || (rec.pid !== selfPid)) {
-        return false;
-      }
-      unlinkSync(leasePath);
-      return true;
+    const leasePath = resolveOpsConductorLeasePath(repoRoot, storePath);
+    const rec = readRawConductorLease(leasePath);
+    if ((rec === undefined) || (rec.pid !== selfPid)) {
+      return false;
     }
+    unlinkSync(leasePath);
+    return true;
   } catch (relErr) {
     return false;
   }
@@ -225,16 +219,14 @@ export const resolveOpsEvalHistoryPath = (repoRoot: string, storePath: string | 
 
 const readOpsEvalEntries = (histPath: string): readonly OpsSelfEvalEntry[] => {
   try {
-    {
-      if (!(existsSync(histPath))) {
-        return [];
-      }
-      const parsed = JSON.parse(readFileSync(histPath, "utf8"));
-      if (Array.isArray(parsed)) {
-        return parsed as readonly OpsSelfEvalEntry[];
-      }
+    if (!(existsSync(histPath))) {
       return [];
     }
+    const parsed = JSON.parse(readFileSync(histPath, "utf8"));
+    if (Array.isArray(parsed)) {
+      return parsed as readonly OpsSelfEvalEntry[];
+    }
+    return [];
   } catch (eErr) {
     return [];
   }
@@ -267,14 +259,12 @@ const dedupeProcEntriesByTaskCount = (entries: readonly OpsSelfEvalEntry[]): rea
   const out = [] as OpsSelfEvalEntry[];
   for (const e of entries) {
     if ((e.procTaskCount > 0) && (e.procPassBps > 0)) {
-      {
-        const len = out.length;
-        const last = len > 0 ? out[(len - 1)] : undefined;
-        if ((last !== undefined) && (last.procTaskCount === e.procTaskCount)) {
-          out[(len - 1)] = e;
-        } else {
-          out.push(e);
-        }
+      const len = out.length;
+      const last = len > 0 ? out[(len - 1)] : undefined;
+      if ((last !== undefined) && (last.procTaskCount === e.procTaskCount)) {
+        out[(len - 1)] = e;
+      } else {
+        out.push(e);
       }
     }
   }
@@ -332,11 +322,10 @@ export const recordAndCheckOpsSelfEval = async (repoRoot: string, storePath: str
   let enqueuedTaskId: string | undefined = undefined;
   if (regressionDetected && enqueueFix) {
     try {
-      {
-        const shortSha = ((headSha.length > 0 ? headSha : "head")).slice(0, 8);
-        const taskId = `fix-eval-regression-${shortSha}`;
-        const title = `Investigate and fix self-eval regression at ${shortSha}: ${regressionSummary} [scope:write:packages/metrics]`;
-        await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
+      const shortSha = ((headSha.length > 0 ? headSha : "head")).slice(0, 8);
+      const taskId = `fix-eval-regression-${shortSha}`;
+      const title = `Investigate and fix self-eval regression at ${shortSha}: ${regressionSummary} [scope:write:packages/metrics]`;
+      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
   const allTasks = await queryRows(h.session, ["query", ["work/task", "?id", "?_t", "?_m", "?st", "?_ts"]]);
   const existing = allTasks.filter(((r: Record<string, unknown>) => {
   const rid = String((r["id"] ?? ""));
@@ -344,13 +333,10 @@ export const recordAndCheckOpsSelfEval = async (repoRoot: string, storePath: str
   return (rid === taskId) || (rid.startsWith("fix-eval-regression-") && (rst !== "done"));
 }));
   if (existing.length === 0) {
-    {
-      await enqueueWorkTask(h.session, { "id": taskId, "magnitude": "M", "provenance": { "enqueuedBy": "ops-self-eval-conductor", "goalId": "aligned-autonomy-100", "originKind": "self_eval", "originRef": headSha, "rationale": title }, title });
-      enqueuedTaskId = taskId;
-    }
+    await enqueueWorkTask(h.session, { "id": taskId, "magnitude": "M", "provenance": { "enqueuedBy": "ops-self-eval-conductor", "goalId": "aligned-autonomy-100", "originKind": "self_eval", "originRef": headSha, "rationale": title }, title });
+    enqueuedTaskId = taskId;
   }
 }));
-      }
     } catch (enqErr) {
       undefined;
     }
@@ -359,12 +345,10 @@ export const recordAndCheckOpsSelfEval = async (repoRoot: string, storePath: str
   entries.push(entry);
   const trimmed = entries.length > 30 ? entries.slice(-30) : entries;
   try {
-    {
-      mkdirSync(dirname(histPath), { "recursive": true });
-      const tmp = `${histPath}.tmp-${process.pid}`;
-      writeFileSync(tmp, `${JSON.stringify(trimmed, null, 2)}\n`, "utf8");
-      renameSync(tmp, histPath);
-    }
+    mkdirSync(dirname(histPath), { "recursive": true });
+    const tmp = `${histPath}.tmp-${process.pid}`;
+    writeFileSync(tmp, `${JSON.stringify(trimmed, null, 2)}\n`, "utf8");
+    renameSync(tmp, histPath);
   } catch (saveErr) {
     undefined;
   }
@@ -378,10 +362,8 @@ const runJsonSubprocess = async (repoRoot: string, args: readonly string[], time
   const child = spawn("bun", [...(args)], { "cwd": repoRoot, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "ignore"] });
   const finish = (val: Record<string, unknown> | undefined) => {
   if (!(settled)) {
-    {
-      settled = true;
-      resolve(val);
-    }
+    settled = true;
+    resolve(val);
   }
 };
   const timer = setTimeout((() => {
@@ -404,22 +386,16 @@ const runJsonSubprocess = async (repoRoot: string, args: readonly string[], time
   return child.on("close", ((code: number | null) => {
   clearTimeout(timer);
   if (code !== 0) {
-    {
+    finish(undefined);
+    return;
+  }
+  try {
+    const idx = stdout.indexOf("{");
+    if (idx < 0) {
       finish(undefined);
       return;
     }
-  }
-  try {
-    {
-      const idx = stdout.indexOf("{");
-      if (idx < 0) {
-        {
-          finish(undefined);
-          return;
-        }
-      }
-      finish((JSON.parse(stdout.slice(idx)) as Record<string, unknown>));
-    }
+    finish((JSON.parse(stdout.slice(idx)) as Record<string, unknown>));
   } catch (pErr) {
     finish(undefined);
   }
@@ -450,17 +426,13 @@ export const runOpsSelfEvalCycle = async (repoRoot: string, storePath: string | 
   const alignRes = await checkAlignmentEvalHealth(repoRoot, storePath, headSha, DEFAULT_ALIGNMENT_EVAL_MIN_VERDICTS, DEFAULT_ALIGNMENT_EVAL_THRESHOLD_PCT, true);
   const enriched = { ...(entry), "alignmentRegressed": alignRes.alignmentRegressed, "alignmentScorePct": alignRes.alignmentScorePct, "alignmentVerdicts": alignRes.alignmentVerdicts, "ceilingWarningCount": ceilRes.warningCount, "enqueuedAlignmentTaskId": alignRes.enqueuedAlignmentTaskId, "enqueuedCeilingTaskId": ceilRes.enqueuedTaskId, "firstPassQaPct": alignRes.firstPassQaPct, "proposedPrinciplesCount": alignRes.proposedPrinciplesCount, "regressionDetected": entry.regressionDetected || alignRes.alignmentRegressed, "regressionSummary": !(entry.regressionDetected) && alignRes.alignmentRegressed ? `Intent Alignment / First-Pass QA regression (alignment=${alignRes.alignmentScorePct ?? -1}%, firstPassQa=${alignRes.firstPassQaPct ?? -1}%)` : entry.regressionSummary, "tightestCeilingSubject": ceilRes.tightestSubject, "tightestCeilingUsedPct": ceilRes.tightestUsedPctBps > 0 ? (ceilRes.tightestUsedPctBps / 100) : undefined };
   try {
-    {
-      const histPath = resolveOpsEvalHistoryPath(repoRoot, storePath);
-      const prevEntries = [...(readOpsEvalEntries(histPath))];
-      if (prevEntries.length > 0) {
-        {
-          prevEntries[(prevEntries.length - 1)] = enriched;
-          const tmp = `${histPath}.tmp-${process.pid}`;
-          writeFileSync(tmp, `${JSON.stringify(prevEntries, null, 2)}\n`, "utf8");
-          renameSync(tmp, histPath);
-        }
-      }
+    const histPath = resolveOpsEvalHistoryPath(repoRoot, storePath);
+    const prevEntries = [...(readOpsEvalEntries(histPath))];
+    if (prevEntries.length > 0) {
+      prevEntries[(prevEntries.length - 1)] = enriched;
+      const tmp = `${histPath}.tmp-${process.pid}`;
+      writeFileSync(tmp, `${JSON.stringify(prevEntries, null, 2)}\n`, "utf8");
+      renameSync(tmp, histPath);
     }
   } catch (_pErr) {
     undefined;
@@ -503,15 +475,13 @@ export const readOpsDbHealth = (repoRoot: string, storePath: string | undefined 
   let lastSavedBytes: number = 0;
   if (existsSync(metaPath)) {
     try {
-      {
-        const parsed = JSON.parse(readFileSync(metaPath, "utf8")) as Record<string, unknown>;
-        if ((typeof parsed["lastCompactedAt"]) === "string") {
-          lastCompactedAt = String(parsed["lastCompactedAt"]);
-        }
-        lastCompactedAtMs = Number((parsed["lastCompactedAtMs"] ?? 0));
-        lastCompactedRevision = Number((parsed["lastCompactedRevision"] ?? 0));
-        lastSavedBytes = Number((parsed["lastSavedBytes"] ?? 0));
+      const parsed = JSON.parse(readFileSync(metaPath, "utf8")) as Record<string, unknown>;
+      if ((typeof parsed["lastCompactedAt"]) === "string") {
+        lastCompactedAt = String(parsed["lastCompactedAt"]);
       }
+      lastCompactedAtMs = Number((parsed["lastCompactedAtMs"] ?? 0));
+      lastCompactedRevision = Number((parsed["lastCompactedRevision"] ?? 0));
+      lastSavedBytes = Number((parsed["lastSavedBytes"] ?? 0));
     } catch (_mErr) {
       undefined;
     }
@@ -539,10 +509,8 @@ export const runOpsScheduledCompaction = async (repoRoot: string, storePath: str
   const metaPath = resolveOpsCompactMetaPath(repoRoot, storePath);
   const tmpPath = `${metaPath}.${process.pid}.${Date.now()}.tmp`;
   try {
-    {
-      writeFileSync(tmpPath, `${JSON.stringify({ "afterBytes": res.afterBytes, "beforeBytes": res.beforeBytes, "lastCompactedAt": (new Date()).toISOString(), "lastCompactedAtMs": Date.now(), "lastCompactedRevision": res.checkpointRevision, "lastSavedBytes": savedBytes }, null, 2)}\n`, "utf8");
-      renameSync(tmpPath, metaPath);
-    }
+    writeFileSync(tmpPath, `${JSON.stringify({ "afterBytes": res.afterBytes, "beforeBytes": res.beforeBytes, "lastCompactedAt": (new Date()).toISOString(), "lastCompactedAtMs": Date.now(), "lastCompactedRevision": res.checkpointRevision, "lastSavedBytes": savedBytes }, null, 2)}\n`, "utf8");
+    renameSync(tmpPath, metaPath);
   } catch (_wErr) {
     undefined;
   }
@@ -553,11 +521,9 @@ export const runOpsScheduledCompaction = async (repoRoot: string, storePath: str
 export const parsePolicyBudgetTightFiles = (budgetOutput: string): readonly OpsCeilingBudgetEntry[] => {
   const out = [] as OpsCeilingBudgetEntry[];
   for (const line of budgetOutput.split("\n")) {
-    {
-      const m = (/^(\S+)\s+(tooling-file|legacy-file)\s+(\d+)\s*\/\s*(\d+)\s+(\d+)\s+(\d+(?:\.\d+)?)%$/).exec(line.trim());
-      if ((m !== null) && (m[1] !== undefined)) {
-        out.push({ "actual": Number(m[3]), "ceiling": Number(m[4]), "kind": String(m[2]), "subject": String(m[1]), "usedPctBps": Math.round((Number(m[6]) * 100)) });
-      }
+    const m = (/^(\S+)\s+(tooling-file|legacy-file)\s+(\d+)\s*\/\s*(\d+)\s+(\d+)\s+(\d+(?:\.\d+)?)%$/).exec(line.trim());
+    if ((m !== null) && (m[1] !== undefined)) {
+      out.push({ "actual": Number(m[3]), "ceiling": Number(m[4]), "kind": String(m[2]), "subject": String(m[1]), "usedPctBps": Math.round((Number(m[6]) * 100)) });
     }
   }
   out.sort(((a, b) => b.usedPctBps - a.usedPctBps));
@@ -606,25 +572,21 @@ export const checkPolicyCeilingHeadroom = async (repoRoot: string, storePath: st
   const existing = await queryRows(h.session, ["query", ["work/task", "?id", "?_t", "?_m", "?st", "?_ts"]]);
   const openIds = new Set() as Set<string>;
   for (const r of existing) {
-    {
-      const rst = String((r["st"] ?? ""));
-      if ((rst === "open") || (rst === "claimed") || (rst === "merging")) {
-        openIds.add(String((r["id"] ?? "")));
-      }
+    const rst = String((r["st"] ?? ""));
+    if ((rst === "open") || (rst === "claimed") || (rst === "merging")) {
+      openIds.add(String((r["id"] ?? "")));
     }
   }
   for (const item of hot) {
-    {
-      const base = ((item.subject.toLowerCase()).replace(/^packages\/[^\/]+\/src\/(?:tests\/)?/, "")).replace(/[^a-z0-9]+/g, "-");
-      const slug = (base.replace(/^-+|-+$/g, "")).slice(0, 36);
-      const tid = `fix-ceiling-${slug}`;
-      const hasOpen = openIds.has(tid);
-      if (shouldEnqueueCeilingSplitTask(item.usedPctBps, thresholdBps, hasOpen)) {
-        const pctStr = ((item.usedPctBps / 100)).toFixed(1);
-        await enqueueWorkTask(h.session, { "createdAtMs": Date.now(), "id": tid, "magnitude": "M", "provenance": { "enqueuedBy": "ops-ceiling-conductor", "goalId": "zero-agent-friction", "originKind": "policy_ceiling", "originRef": item.subject, "rationale": `Proactive modular split before ceiling breach: ${item.subject} at ${pctStr}%` }, "title": `Proactively split ${item.subject} (${item.actual}/${item.ceiling} lines, ${pctStr}% ceiling) into cohesive helper module` });
-        enqueuedTaskId = tid;
-        break;
-      }
+    const base = ((item.subject.toLowerCase()).replace(/^packages\/[^\/]+\/src\/(?:tests\/)?/, "")).replace(/[^a-z0-9]+/g, "-");
+    const slug = (base.replace(/^-+|-+$/g, "")).slice(0, 36);
+    const tid = `fix-ceiling-${slug}`;
+    const hasOpen = openIds.has(tid);
+    if (shouldEnqueueCeilingSplitTask(item.usedPctBps, thresholdBps, hasOpen)) {
+      const pctStr = ((item.usedPctBps / 100)).toFixed(1);
+      await enqueueWorkTask(h.session, { "createdAtMs": Date.now(), "id": tid, "magnitude": "M", "provenance": { "enqueuedBy": "ops-ceiling-conductor", "goalId": "zero-agent-friction", "originKind": "policy_ceiling", "originRef": item.subject, "rationale": `Proactive modular split before ceiling breach: ${item.subject} at ${pctStr}%` }, "title": `Proactively split ${item.subject} (${item.actual}/${item.ceiling} lines, ${pctStr}% ceiling) into cohesive helper module` });
+      enqueuedTaskId = tid;
+      break;
     }
   }
 }));
@@ -660,43 +622,31 @@ export const readFrontierMatrix = (repoRoot: string): OpsFrontierSummary => {
   const countsMap = new Map<string, number>();
   if (existsSync(taxPath)) {
     try {
-      {
-        const tax = JSON.parse(readFileSync(taxPath, "utf8")) as unknown[];
-        for (const form of tax) {
-          {
-            if (!(Array.isArray(form)) || (form[0] !== "fact")) {
-              continue;
+      const tax = JSON.parse(readFileSync(taxPath, "utf8")) as unknown[];
+      for (const form of tax) {
+        if (!(Array.isArray(form)) || (form[0] !== "fact")) {
+          continue;
+        }
+        for (const atom of form.slice(1)) {
+          if (!(Array.isArray(atom))) {
+            continue;
+          }
+          const rel = atom[0];
+          if (rel === "research_domain") {
+            const d = String(atom[1]);
+            if (!(domains.includes(d))) {
+              domains.push(d);
             }
-            for (const atom of form.slice(1)) {
-              {
-                if (!(Array.isArray(atom))) {
-                  continue;
-                }
-                const rel = atom[0];
-                if (rel === "research_domain") {
-                  {
-                    const d = String(atom[1]);
-                    if (!(domains.includes(d))) {
-                      domains.push(d);
-                    }
-                  }
-                }
-                if (rel === "abstraction_level") {
-                  {
-                    const lv = String(atom[1]);
-                    if (!(levels.includes(lv))) {
-                      levels.push(lv);
-                    }
-                  }
-                }
-                if (rel === "explored_run") {
-                  {
-                    const k = `${String(atom[2])}::${String(atom[3])}`;
-                    countsMap.set(k, ((countsMap.get(k) ?? 0) + 1));
-                  }
-                }
-              }
+          }
+          if (rel === "abstraction_level") {
+            const lv = String(atom[1]);
+            if (!(levels.includes(lv))) {
+              levels.push(lv);
             }
+          }
+          if (rel === "explored_run") {
+            const k = `${String(atom[2])}::${String(atom[3])}`;
+            countsMap.set(k, ((countsMap.get(k) ?? 0) + 1));
           }
         }
       }
@@ -707,21 +657,17 @@ export const readFrontierMatrix = (repoRoot: string): OpsFrontierSummary => {
   const rows = [] as OpsFrontierMatrixRow[];
   let coveredNiches: number = 0;
   for (const d of domains) {
-    {
-      const counts = {  } as Record<string, number>;
-      let total: number = 0;
-      for (const lv of levels) {
-        {
-          const c = countsMap.get(`${d}::${lv}`) ?? 0;
-          counts[lv] = c;
-          total += c;
-          if (c > 0) {
-            coveredNiches += 1;
-          }
-        }
+    const counts = {  } as Record<string, number>;
+    let total: number = 0;
+    for (const lv of levels) {
+      const c = countsMap.get(`${d}::${lv}`) ?? 0;
+      counts[lv] = c;
+      total += c;
+      if (c > 0) {
+        coveredNiches += 1;
       }
-      rows.push({ counts, "domain": d, total });
     }
+    rows.push({ counts, "domain": d, total });
   }
   const totalNiches = domains.length * levels.length;
   return { coveredNiches, domains, levels, rows, totalNiches, "uncoveredNiches": (totalNiches - coveredNiches) };
@@ -737,8 +683,7 @@ export const checkAlignmentEvalHealth = async (repoRoot: string, storePath: stri
   let alignmentRegressed: boolean = false;
   let enqueuedAlignmentTaskId: string | undefined = undefined;
   try {
-    {
-      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
+    await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
   const tRows = await queryRows(h.session, ["query", ["work/task", "?id", "?title", "?_m", "?st", "?_ts"]]);
   const tasks = tRows.map(((r: Record<string, unknown>) => ({ "id": String((r["id"] ?? "")), "status": String((r["st"] ?? "open")), "title": String((r["title"] ?? "")) })));
   const briefs = h.session.database.relations.has("work/brief") ? (await queryWorkBriefs(h.session)) : [];
@@ -753,20 +698,15 @@ export const checkAlignmentEvalHealth = async (repoRoot: string, storePath: stri
   const fpNum = firstPassQaPct !== null ? firstPassQaPct : -1;
   alignmentRegressed = detectAlignmentEvalRegression(alignNum, fpNum, alignmentVerdicts, qaReviewCount, minVerdicts, thresholdPct);
   if (alignmentRegressed && autoEnqueue) {
-    {
-      const shortSha = ((headSha.length > 0 ? headSha : "head")).slice(0, 8);
-      const tid = `fix-alignment-regression-${shortSha}`;
-      const ex = tasks.filter(((t: { readonly id: string; readonly status: string }) => (t.id === tid) || (t.id.startsWith("fix-alignment-regression-") && (t.status !== "done"))));
-      if (ex.length === 0) {
-        {
-          await enqueueWorkTask(h.session, { "id": tid, "magnitude": "M", "provenance": { "enqueuedBy": "ops-alignment-conductor", "goalId": "intent-alignment-100", "originKind": "alignment_eval", "originRef": shortSha, "rationale": `Intent alignment / First-Pass QA regression at ${shortSha} (alignment=${alignmentScorePct ?? -1}%, firstPassQa=${firstPassQaPct ?? -1}%)` }, "title": `Investigate and fix Intent Alignment / First-Pass QA regression at ${shortSha} (alignment=${alignmentScorePct ?? -1}%, firstPassQa=${firstPassQaPct ?? -1}%, verdicts=${alignmentVerdicts})` });
-          enqueuedAlignmentTaskId = tid;
-        }
-      }
+    const shortSha = ((headSha.length > 0 ? headSha : "head")).slice(0, 8);
+    const tid = `fix-alignment-regression-${shortSha}`;
+    const ex = tasks.filter(((t: { readonly id: string; readonly status: string }) => (t.id === tid) || (t.id.startsWith("fix-alignment-regression-") && (t.status !== "done"))));
+    if (ex.length === 0) {
+      await enqueueWorkTask(h.session, { "id": tid, "magnitude": "M", "provenance": { "enqueuedBy": "ops-alignment-conductor", "goalId": "intent-alignment-100", "originKind": "alignment_eval", "originRef": shortSha, "rationale": `Intent alignment / First-Pass QA regression at ${shortSha} (alignment=${alignmentScorePct ?? -1}%, firstPassQa=${firstPassQaPct ?? -1}%)` }, "title": `Investigate and fix Intent Alignment / First-Pass QA regression at ${shortSha} (alignment=${alignmentScorePct ?? -1}%, firstPassQa=${firstPassQaPct ?? -1}%, verdicts=${alignmentVerdicts})` });
+      enqueuedAlignmentTaskId = tid;
     }
   }
 }));
-    }
   } catch (_alErr) {
     undefined;
   }
