@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 724 questions have been decided, 456 records explain them, and of what the records assert, 2320 hold when Lion is run, 0 are broken, 905 are stated but not checked by running Lion, and 64 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 726 questions have been decided, 457 records explain them, and of what the records assert, 2323 hold when Lion is run, 0 are broken, 907 are stated but not checked by running Lion, and 64 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -730,6 +730,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-08 | [`infinite-agent-retry-loop-design`](#infinite-agent-retry-loop-design) | `universal-infinite-wip-resuming-round-robin-retry-loop` | [Eliminate terminal failed and quarantined states with universal WIP-resuming continuous retry loops across Research, Workers, and Merge Queue](#infinite-agent-retry-loop) |
 | 2026-12-08 | [`async-verification-no-git-hooks-design`](#async-verification-no-git-hooks-design) | `zero-git-hooks-with-mission-control-async-verification` | [Remove git hooks and move full-repo checks into Mission Control Asynchronous Continuous Verification](#async-verification-no-git-hooks) |
 | 2026-12-08 | [`retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi-decision`](#retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi-decision) | `retire-retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi` | [Policy floor decision for policy-rule:living-arch-and-hook-hygiene:precommit-hook-unsafe-git-add](#retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi) |
+| 2026-12-08 | [`fast-code-and-tests-worker-reset`](#fast-code-and-tests-worker-reset) | `fast-code-and-tests-isolated-slot-workers` | [First-principles fast worker queue reset (Option A)](#first-principles-fast-worker-queue) |
+| 2026-12-08 | [`sqlite-operational-work-queue`](#sqlite-operational-work-queue) | `native-sqlite-operational-work-queue` | [First-principles fast worker queue reset (Option A)](#first-principles-fast-worker-queue) |
 
 <a id="program-representation"></a>
 
@@ -18823,3 +18825,43 @@ Recorded 2026-12-08 in `history/notes/retire-policy-rule-living-arch-and-hook-hy
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi-decision`: `retire-retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi`. "We explicitly retire or adjust policy-rule:living-arch-and-hook-hygiene:precommit-hook-unsafe-git-add because: Permanently removed all .husky git hooks in favor of Mission Control Asynchronous Continuous Verification (async-verification-no-git-hooks)"
+
+<a id="fast-code-and-tests-worker-reset"></a>
+
+## fast-code-and-tests-worker-reset
+
+Now: `fast-code-and-tests-isolated-slot-workers`.
+
+- 2026-12-08 `fast-code-and-tests-worker-reset`: `fast-code-and-tests-isolated-slot-workers` over `synchronous-per-task-ceremony-in-shared-process`: "We will default autonomous workers to a fast code-and-tests workflow and isolate multi-slot pools into 1 OS child process per worker slot with path-aware merge regen" (`first-principles-fast-worker-queue.json`)
+
+<a id="first-principles-fast-worker-queue"></a>
+
+### First-principles fast worker queue reset (Option A)
+
+Recorded 2026-12-08 in `history/notes/first-principles-fast-worker-queue.json`.
+
+**Context.** Empirical telemetry from lion-project.sqlite showed autonomous worker tasks averaging 37.2 minutes (max 84.5 min), merge cycles averaging 5.5 minutes (3.1 minutes in regen_history_write alone), and 16-slot waves stalling for 5+ minutes at 108% CPU replaying the 117MB lion_objects journal behind .write.lock before spawning turn 1.
+
+**Decision.** We will store high-churn operational work-queue state in native SQLite WAL tables (lion_work_tasks, lion_work_leases, lion_work_merge_items, lion_work_meta) instead of replaying lion_objects behind .write.lock. We will default autonomous workers to a fast code-and-tests workflow and isolate multi-slot pools into 1 OS child process per worker slot with path-aware merge regen.
+
+**Consequences.** Operational task claims, lease renewals, and merge handoffs run in <1ms via lion_work_* SQLite tables. Workers default to the fast code-and-tests prompt and validation gate while keeping --strict-procedure as explicit opt-in. Multi-slot worker pools spawn isolated OS child processes per slot and merge-queue skips untouched history/docs regen, cutting startup latency from 5+ minutes to milliseconds and eliminating shared-process crashes.
+
+**Alternatives considered.**
+
+- Keep strict-procedure deliverables on every worker task and only add another caching layer around the 117MB lion_objects journal. Leaves every routine task at 25-40 minutes touching global hot files (AGENTS.md, docs/, CHANGELOG.md), preserves single-process event-loop contention across 16 workers, and still pays 3+ minutes per merge in regen_history_write.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `sqlite-operational-work-queue`: `native-sqlite-operational-work-queue`. "We will store high-churn operational work-queue state in native SQLite WAL tables (lion_work_tasks, lion_work_leases, lion_work_merge_items, lion_work_meta) instead of replaying lion_objects behind .write.lock"
+- Stated, not checked by running Lion: decided `fast-code-and-tests-worker-reset`: `fast-code-and-tests-isolated-slot-workers`. "We will default autonomous workers to a fast code-and-tests workflow and isolate multi-slot pools into 1 OS child process per worker slot with path-aware merge regen"
+- Holds when Lion is run: rule `sqlite-operational-queue-invariant` holds. "Operational task claims, lease renewals, and merge handoffs run in <1ms via lion_work_* SQLite tables"
+- Holds when Lion is run: rule `fast-code-and-tests-worker-invariant` holds. "Workers default to the fast code-and-tests prompt and validation gate while keeping --strict-procedure as explicit opt-in"
+- Holds when Lion is run: rule `slot-isolation-and-selective-regen-invariant` holds. "Multi-slot worker pools spawn isolated OS child processes per slot and merge-queue skips untouched history/docs regen"
+
+<a id="sqlite-operational-work-queue"></a>
+
+## sqlite-operational-work-queue
+
+Now: `native-sqlite-operational-work-queue`.
+
+- 2026-12-08 `sqlite-operational-work-queue`: `native-sqlite-operational-work-queue` over `journal-replay-per-claim-and-heartbeat`: "We will store high-churn operational work-queue state in native SQLite WAL tables (lion_work_tasks, lion_work_leases, lion_work_merge_items, lion_work_meta) instead of replaying lion_objects behind .write.lock" (`first-principles-fast-worker-queue.json`)

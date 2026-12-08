@@ -22,6 +22,7 @@ import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { computeRoundRobinRotatedTimestamp } from "./infinite-retry-kernel.ts";
 import { commitFactRev, qStr, queryExpediteState, queryRows } from "./work-queue-hitl.ts";
 import { buildMissingRelationDeclForm, validateTaskProvenance, type WorkTaskProvenanceInput } from "./work-provenance.ts";
+import { mirrorSessionLeaseUpsert, mirrorSessionMergeDelete, mirrorSessionMergeEnqueue, mirrorSessionMergeSettle, mirrorSessionTaskStatus, mirrorSessionTaskUpsert } from "./work-queue-sqlite.ts";
 
 export { approveWorkBrief, buildMilestoneHandoffContext, decideWorkChildApproval, expediteWorkTask, postBoardMessage, queryBoardPosts, queryChildApprovalDecisions, queryExpediteState, queryPendingChildApprovals, queryRows, queryStalledTasks, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, recordChildApprovalRequest, recordVerificationGate, recordWorkBrief, recordWorkMilestone, unexpediteWorkTask, type WorkBoardPostInput, type WorkBoardPostRow, type WorkBriefInput, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkChildApprovalPendingRow, type WorkChildApprovalRequestInput, type WorkExpediteEntry, type WorkExpediteState, type WorkMilestoneInput, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateInput, type WorkVerificationGateRow } from "./work-queue-hitl.ts";
 export { DEFAULT_AUTONOMY_GOALS, DEFAULT_NORTH_STAR_GOAL_ID, ensureDefaultAutonomyGoals, inferDefaultTaskProvenance, isValidTaskOriginKindValue, normalizeTaskOriginKind, queryTaskProvenance, queryWorkFeatureWiring, queryWorkGoalFeedback, queryWorkGoals, queryWorkMetricSamples, queryWorkQaArtifacts, recordWorkFeatureWiring, recordWorkGoalFeedback, recordWorkMetricSample, recordWorkQaArtifact, upsertWorkGoal, VALID_TASK_ORIGIN_KINDS, validateTaskProvenance, type WorkFeatureWiringInput, type WorkFeatureWiringRow, type WorkGoalDirection, type WorkGoalFeedbackAction, type WorkGoalFeedbackInput, type WorkGoalFeedbackRow, type WorkGoalInput, type WorkGoalRow, type WorkGoalStatus, type WorkMetricSampleInput, type WorkMetricSampleRow, type WorkQaArtifactInput, type WorkQaArtifactKind, type WorkQaArtifactRow, type WorkTaskOriginKind, type WorkTaskProvenanceInput, type WorkTaskProvenanceRow } from "./work-provenance.ts";
@@ -242,6 +243,7 @@ export const enqueueWorkTask = async (session: LionRuntimeSession, task: WorkTas
   }
   forms.push(["fact", ...(atoms)]);
   const res = await Effect.runPromise(session.commit((forms.length === 1 ? forms[0] : ["begin", ...(forms)])));
+  mirrorSessionTaskUpsert(session, { "blockedBy": (task.blockedBy ?? []), "createdAtMs": (task.createdAtMs ?? Date.now()), "id": task.id, "magnitude": task.magnitude, "status": "open", "title": task.title });
   return Number((res.revision ?? session.revision));
 };
 
@@ -322,6 +324,7 @@ export const claimWorkTask = async (session: LionRuntimeSession, req: WorkClaimR
   }
   forms.push(["fact", ...(facts)]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
+  mirrorSessionLeaseUpsert(session, { "agentId": req.agentId, epoch, expiresAtMs, "nowMs": req.nowMs, "scopeLocks": (req.scopeLocks ?? []), "taskId": req.taskId });
   return { "agentId": req.agentId, epoch, expiresAtMs, "revision": Number((res.revision ?? session.revision)), "taskId": req.taskId };
 };
 
@@ -339,6 +342,7 @@ export const renewWorkLease = async (session: LionRuntimeSession, req: WorkRenew
   await assertActiveLeaseOwner(session, req.taskId, req.agentId, req.epoch);
   const expiresAtMs = computeLeaseExpiry(req.nowMs, (req.ttlMs ?? DEFAULT_LEASE_TTL_MS));
   const res = await Effect.runPromise(session.commit(["fact", ["work/lease", qStr(req.taskId), qStr(req.agentId), req.epoch, expiresAtMs]], { "expectedRevision": baseRev }));
+  mirrorSessionLeaseUpsert(session, { "agentId": req.agentId, "epoch": req.epoch, expiresAtMs, "nowMs": req.nowMs, "taskId": req.taskId });
   return { "agentId": req.agentId, "epoch": req.epoch, expiresAtMs, "revision": Number((res.revision ?? session.revision)), "taskId": req.taskId };
 };
 
@@ -361,6 +365,7 @@ const transitionOwnedTask = async (session: LionRuntimeSession, req: WorkComplet
   }
   forms.push(["fact", ...(facts)]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
+  mirrorSessionTaskStatus(session, req.taskId, nextStatus);
   return Number((res.revision ?? session.revision));
 };
 
@@ -406,6 +411,7 @@ export const completeMergedWorkTask = async (session: LionRuntimeSession, taskId
   }
   forms.push(["fact", ["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr("done"), Number((taskRow.created ?? 0))]]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
+  mirrorSessionTaskStatus(session, taskId, "done");
   return Number((res.revision ?? session.revision));
 };
 
@@ -454,6 +460,7 @@ export const reopenWorkTaskForContinuousRetry = async (session: LionRuntimeSessi
   const meta = await resolveTaskLeaseAndTail(session, taskId, Number((taskRow.created ?? 0)), req.agentId, req.epoch);
   const facts: unknown[] = [["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr("open"), meta.rotatedCreatedAt], ["work/lease", qStr(taskId), qStr(meta.leaseAgent), meta.leaseEpoch, 0], ["work/friction_event", qStr(`fr-reopen-${taskId}-e${req.epoch}`), qStr(req.agentId), qStr("agent"), qStr("task-retrying"), qStr(req.reason), req.epoch]];
   const res = await Effect.runPromise(session.commit(["begin", ...(meta.retractForms), ["fact", ...(facts)]], { "expectedRevision": baseRev }));
+  mirrorSessionTaskStatus(session, req.taskId, "open");
   return { "revision": Number((res.revision ?? session.revision)), "rotatedCreatedAt": meta.rotatedCreatedAt };
 };
 
@@ -501,6 +508,7 @@ export const settleMergeItemAndTaskAtomic = async (session: LionRuntimeSession, 
   }
   forms.push(["fact", ...(facts)]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
+  mirrorSessionMergeSettle(session, { "baseSha": req.baseSha, "branch": req.branch, "epoch": req.epoch, "headSha": req.headSha, "id": req.id, "outcome": req.outcome, "reason": req.reason, "requiresManualQa": req.requiresManualQa, taskId });
   return { "revision": Number((res.revision ?? session.revision)), taskId, "taskStatus": nextTaskStatus };
 };
 
@@ -569,6 +577,7 @@ export const enqueueMergeItem = async (session: LionRuntimeSession, item: WorkMe
   }
   forms.push(["fact", ["work/merge_item", qStr(item.id), qStr(item.branch), qStr(item.baseSha), qStr(item.headSha), item.epoch, qStr(nextStatus)]]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)]));
+  mirrorSessionMergeEnqueue(session, { "baseSha": item.baseSha, "branch": item.branch, "epoch": item.epoch, "headSha": item.headSha, "id": item.id, "status": nextStatus });
   return Number((res.revision ?? session.revision));
 };
 
@@ -616,6 +625,7 @@ export const dismissMergeItem = async (session: LionRuntimeSession, idOrBranch: 
       }
     }
   }
+  mirrorSessionMergeDelete(session, idOrBranch);
   if (forms.length === 0) {
     return { "dismissed": 0, "revision": session.revision };
   }
@@ -761,6 +771,7 @@ export const reopenWorkTaskForRetry = async (session: LionRuntimeSession, taskId
   }
   forms.push(["fact", ...(facts)]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
+  mirrorSessionTaskStatus(session, taskId, "open");
   return Number((res.revision ?? session.revision));
 };
 

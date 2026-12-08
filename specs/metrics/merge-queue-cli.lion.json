@@ -244,6 +244,13 @@
       "names": [
         "appendCoordAgentEvent"
       ]
+    },
+    {
+      "from": "./work-queue-sqlite.ts",
+      "names": [
+        "hasSqliteOperationalQueueBootstrapped",
+        "querySqliteQueueSnapshot"
+      ]
     }
   ],
   "interfaces": {
@@ -6916,180 +6923,32 @@
         ],
         [
           "define",
-          "ro",
+          "sqRecStore",
           [
-            "ts/await",
-            [
-              "openSharedQueueSession",
-              "repoRoot",
-              "storePath",
-              {
-                "readOnly": true
-              }
-            ]
+            "resolveSharedProjectDbPath",
+            "repoRoot",
+            "storePath"
           ]
         ],
         [
-          "try",
+          "if",
+          [
+            "hasSqliteOperationalQueueBootstrapped",
+            "sqRecStore"
+          ],
           [
             "begin",
             [
               "define",
-              "mRows",
+              "sqRecSnap",
               [
-                "as",
-                [
-                  "??",
-                  [
-                    ".",
-                    [
-                      "ts/await",
-                      [
-                        ".call",
-                        "Effect",
-                        "runPromise",
-                        [
-                          ".call",
-                          [
-                            ".",
-                            "ro",
-                            "session"
-                          ],
-                          "evalReadOnly",
-                          [
-                            "array/make",
-                            [
-                              "quote",
-                              "query"
-                            ],
-                            [
-                              "array/make",
-                              [
-                                "quote",
-                                "work/merge_item"
-                              ],
-                              [
-                                "quote",
-                                "?id"
-                              ],
-                              [
-                                "quote",
-                                "?_b"
-                              ],
-                              [
-                                "quote",
-                                "?_base"
-                              ],
-                              [
-                                "quote",
-                                "?_head"
-                              ],
-                              [
-                                "quote",
-                                "?_ep"
-                              ],
-                              [
-                                "quote",
-                                "?status"
-                              ]
-                            ]
-                          ]
-                        ]
-                      ]
-                    ],
-                    "value"
-                  ],
-                  [
-                    "array/make"
-                  ]
-                ],
-                "readonly Record<string, unknown>[]"
+                "querySqliteQueueSnapshot",
+                "sqRecStore"
               ]
             ],
             [
               "define",
-              "tRows",
-              [
-                "as",
-                [
-                  "??",
-                  [
-                    ".",
-                    [
-                      "ts/await",
-                      [
-                        ".call",
-                        "Effect",
-                        "runPromise",
-                        [
-                          ".call",
-                          [
-                            ".",
-                            "ro",
-                            "session"
-                          ],
-                          "evalReadOnly",
-                          [
-                            "array/make",
-                            [
-                              "quote",
-                              "query"
-                            ],
-                            [
-                              "array/make",
-                              [
-                                "quote",
-                                "work/task"
-                              ],
-                              [
-                                "quote",
-                                "?id"
-                              ],
-                              [
-                                "quote",
-                                "?_t"
-                              ],
-                              [
-                                "quote",
-                                "?_m"
-                              ],
-                              [
-                                "array/make",
-                                [
-                                  "quote",
-                                  "quote"
-                                ],
-                                [
-                                  "quote",
-                                  "merging"
-                                ]
-                              ],
-                              [
-                                "quote",
-                                "?_ts"
-                              ]
-                            ]
-                          ]
-                        ]
-                      ]
-                    ],
-                    "value"
-                  ],
-                  [
-                    "array/make"
-                  ]
-                ],
-                "readonly Record<string, unknown>[]"
-              ]
-            ],
-            [
-              ".call",
-              "ro",
-              "close"
-            ],
-            [
-              "define",
-              "hasStuckTesting",
+              "hasStuckSq",
               [
                 "and",
                 [
@@ -7098,7 +6957,11 @@
                 ],
                 [
                   ".call",
-                  "mRows",
+                  [
+                    ".",
+                    "sqRecSnap",
+                    "mergeItems"
+                  ],
                   "some",
                   [
                     "lambda",
@@ -7165,34 +7028,343 @@
               ]
             ],
             [
+              "define",
+              "hasMergingSq",
+              [
+                ".call",
+                [
+                  ".",
+                  "sqRecSnap",
+                  "tasks"
+                ],
+                "some",
+                [
+                  "lambda",
+                  [
+                    "t"
+                  ],
+                  [
+                    "=",
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      [
+                        "??",
+                        [
+                          ".",
+                          "t",
+                          "status"
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "merging"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
               "set!",
               "needsWork",
               [
                 "or",
-                "hasStuckTesting",
-                [
-                  "number/greaterThan",
-                  [
-                    ".",
-                    "tRows",
-                    "length"
-                  ],
-                  0
-                ]
+                "hasStuckSq",
+                "hasMergingSq"
               ]
             ]
           ],
-          "roErr",
           [
-            "block",
+            "begin",
             [
-              ".call",
+              "define",
               "ro",
-              "close"
+              [
+                "ts/await",
+                [
+                  "openSharedQueueSession",
+                  "repoRoot",
+                  "storePath",
+                  {
+                    "readOnly": true
+                  }
+                ]
+              ]
             ],
             [
-              "return",
-              "empty"
+              "try",
+              [
+                "begin",
+                [
+                  "define",
+                  "mRows",
+                  [
+                    "as",
+                    [
+                      "??",
+                      [
+                        ".",
+                        [
+                          "ts/await",
+                          [
+                            ".call",
+                            "Effect",
+                            "runPromise",
+                            [
+                              ".call",
+                              [
+                                ".",
+                                "ro",
+                                "session"
+                              ],
+                              "evalReadOnly",
+                              [
+                                "array/make",
+                                [
+                                  "quote",
+                                  "query"
+                                ],
+                                [
+                                  "array/make",
+                                  [
+                                    "quote",
+                                    "work/merge_item"
+                                  ],
+                                  [
+                                    "quote",
+                                    "?id"
+                                  ],
+                                  [
+                                    "quote",
+                                    "?_b"
+                                  ],
+                                  [
+                                    "quote",
+                                    "?_base"
+                                  ],
+                                  [
+                                    "quote",
+                                    "?_head"
+                                  ],
+                                  [
+                                    "quote",
+                                    "?_ep"
+                                  ],
+                                  [
+                                    "quote",
+                                    "?status"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ],
+                        "value"
+                      ],
+                      [
+                        "array/make"
+                      ]
+                    ],
+                    "readonly Record<string, unknown>[]"
+                  ]
+                ],
+                [
+                  "define",
+                  "tRows",
+                  [
+                    "as",
+                    [
+                      "??",
+                      [
+                        ".",
+                        [
+                          "ts/await",
+                          [
+                            ".call",
+                            "Effect",
+                            "runPromise",
+                            [
+                              ".call",
+                              [
+                                ".",
+                                "ro",
+                                "session"
+                              ],
+                              "evalReadOnly",
+                              [
+                                "array/make",
+                                [
+                                  "quote",
+                                  "query"
+                                ],
+                                [
+                                  "array/make",
+                                  [
+                                    "quote",
+                                    "work/task"
+                                  ],
+                                  [
+                                    "quote",
+                                    "?id"
+                                  ],
+                                  [
+                                    "quote",
+                                    "?_t"
+                                  ],
+                                  [
+                                    "quote",
+                                    "?_m"
+                                  ],
+                                  [
+                                    "array/make",
+                                    [
+                                      "quote",
+                                      "quote"
+                                    ],
+                                    [
+                                      "quote",
+                                      "merging"
+                                    ]
+                                  ],
+                                  [
+                                    "quote",
+                                    "?_ts"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ],
+                        "value"
+                      ],
+                      [
+                        "array/make"
+                      ]
+                    ],
+                    "readonly Record<string, unknown>[]"
+                  ]
+                ],
+                [
+                  ".call",
+                  "ro",
+                  "close"
+                ],
+                [
+                  "define",
+                  "hasStuckTesting",
+                  [
+                    "and",
+                    [
+                      "not",
+                      "activeRunner"
+                    ],
+                    [
+                      ".call",
+                      "mRows",
+                      "some",
+                      [
+                        "lambda",
+                        [
+                          "r"
+                        ],
+                        [
+                          "or",
+                          [
+                            "=",
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  "r",
+                                  "status"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "testing"
+                            ]
+                          ],
+                          [
+                            "=",
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  "r",
+                                  "status"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "bisected"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "set!",
+                  "needsWork",
+                  [
+                    "or",
+                    "hasStuckTesting",
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "tRows",
+                        "length"
+                      ],
+                      0
+                    ]
+                  ]
+                ]
+              ],
+              "roErr",
+              [
+                "block",
+                [
+                  ".call",
+                  "ro",
+                  "close"
+                ],
+                [
+                  "return",
+                  "empty"
+                ]
+              ]
             ]
           ]
         ],

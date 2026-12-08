@@ -120,7 +120,7 @@ describe("worker full Lion Procedure kernel, prompt, telemetry, and strict gatin
       strictProcedure: Schema.Boolean,
     },
     ({ isResearch, mag, mergedCleanly, slug, strictProcedure }) => {
-      const argv = strictProcedure ? [] : ["--no-strict-procedure"];
+      const argv = strictProcedure ? ["--strict-procedure"] : [];
       const parsed = parseWorkerArgs(argv);
       expect(DEFAULT_WORKER_PRINT_TIMEOUT).toBe("0s");
       expect(parsed.printTimeout).toBe("0s");
@@ -149,25 +149,32 @@ describe("worker full Lion Procedure kernel, prompt, telemetry, and strict gatin
           changedFiles: [`.${slug}rc`, `src/${slug}.ts`],
           mergedCleanly,
           missingDeliverables: ["blog-post"],
-        }
+        },
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        strictProcedure
       );
       expect(prompt).toContain(`Implement ${slug}`);
-      expect(prompt).toContain("bun run project:prime --fast");
       expect(prompt).toContain(`worker/${taskId}-e1`);
       if (mergedCleanly) {
-        expect(prompt).toContain("already been merged into this worktree");
-        expect(prompt).toContain("blog-post");
+        expect(prompt).toContain("already merged");
       } else {
-        expect(prompt).toContain("conflicted with latest base");
+        expect(prompt).toContain("conflicted with base");
       }
-      const expectsFull = isFeatureMagnitude(mag) || isResearch;
-      expect(prompt.includes("bun run history new-note")).toBe(expectsFull);
-      expect(prompt.includes("docs-model/blog/<slug>.json")).toBe(expectsFull);
-      expect(prompt.includes("policy/friction/<topic>.json")).toBe(expectsFull);
-      expect(prompt.includes("research-runner roadmap")).toBe(isResearch);
-      expect(prompt).toContain("FOLLOWUP:");
-      expect(prompt).toContain(DEFAULT_WORKER_VALIDATE_CMD);
+      const expectsFull =
+        strictProcedure && (isFeatureMagnitude(mag) || isResearch);
+      expect(prompt.includes("Strict Procedure deliverables")).toBe(
+        expectsFull
+      );
+      expect(prompt.includes("Fast code-and-tests workflow:")).toBe(
+        !strictProcedure
+      );
       expect(prompt).toContain("bun run typecheck");
+      if (!strictProcedure) {
+        expect(prompt).toContain(DEFAULT_WORKER_VALIDATE_CMD);
+      }
     }
   );
 

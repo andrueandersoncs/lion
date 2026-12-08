@@ -95,15 +95,15 @@
         ],
         [
           "quote",
-          "no-strict-procedure"
-        ],
-        [
-          "quote",
           "once"
         ],
         [
           "quote",
           "rex"
+        ],
+        [
+          "quote",
+          "slot-child"
         ],
         [
           "quote",
@@ -296,6 +296,10 @@
               [
                 "quote",
                 "verifier-model"
+              ],
+              [
+                "quote",
+                "repo"
               ]
             ]
           ]
@@ -610,15 +614,12 @@
               ]
             ],
             "strictProcedure": [
-              "not",
+              ".call",
+              "args",
+              "flag",
               [
-                ".call",
-                "args",
-                "flag",
-                [
-                  "quote",
-                  "no-strict-procedure"
-                ]
+                "quote",
+                "strict-procedure"
               ]
             ],
             "targetBranch": [
@@ -696,6 +697,24 @@
               [
                 "quote",
                 "prefix"
+              ]
+            ],
+            "slotChild": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "slot-child"
+              ]
+            ],
+            "repoRoot": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "repo"
               ]
             ]
           }
@@ -831,7 +850,7 @@
                           ],
                           "entryScript": [
                             "quote",
-                            "worker.ts"
+                            "packages/metrics/worker.ts"
                           ],
                           "label": [
                             "quote",

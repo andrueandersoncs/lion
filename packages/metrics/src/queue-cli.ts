@@ -21,6 +21,7 @@ import { assertSafeProjectDbWritePath, resolveSharedProjectDbPath } from "./proj
 import { REPOSITORY } from "./sources.ts";
 import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, DEFAULT_NORTH_STAR_GOAL_ID, enqueueMergeItem, enqueueWorkTask, expediteWorkTask, normalizeTaskOriginKind, queryClaimableWork, queryRows as querySimpleRows, recordWorkFriction, releaseWorkLease, renewWorkLease, unexpediteWorkTask, type WorkClaimableTask, type WorkLeaseReceipt, type WorkScopeLockInput } from "./work-queue.ts";
 import { clampWorkerConcurrency as clampOccRetries } from "./agent-runner.ts";
+import { bootstrapSqliteQueueFromFacts, hasSqliteOperationalQueueBootstrapped, querySqliteQueueSnapshot, registerOperationalQueueStorePath } from "./work-queue-sqlite.ts";
 
 export { clampWorkerConcurrency as clampOccRetries } from "./agent-runner.ts";
 export { acquireSharedWriteLock, isProcessAlive, releasePidLockFile } from "./mcp-repo.ts";
@@ -170,6 +171,7 @@ export const openSharedQueueSession = async (repoRoot: string = REPOSITORY, over
   try {
     const journal = new ObjectStoreJournalStore(sqlite, "project-db/");
     const session = await Effect.runPromise(openRepoBrain({ "fast": true, "includeDocs": false, "includeHistory": false, "includeImprovement": false, "includeMessageRules": false, "includePolicyFacts": false, "includeReach": false, "includeResearch": false, "mcpOptions": { "compactEvery": clampCompactEvery(readOnly, 20), "objectStoreJournal": journal, "replica": readOnly, "spillThreshold": clampSpillThreshold(readOnly, 5000), "store": journal }, readOnly, repoRoot, "skipRefreshIfInitialized": !(readOnly) }));
+    registerOperationalQueueStorePath(session, storePath);
     if (!(readOnly)) {
       {
         try {
@@ -198,6 +200,21 @@ export const openSharedQueueSession = async (repoRoot: string = REPOSITORY, over
       throw err;
     }
   }
+};
+
+/** Ensures lion_work_* SQLite operational queue tables are bootstrapped once from legacy lion_objects journal (<0.2ms no-op once bootstrapped). */
+export const ensureSqliteOperationalQueueBootstrapped = async (repoRoot: string = REPOSITORY, overrideStorePath: string | undefined = undefined): Promise<string> => {
+  const storePath = resolveSharedProjectDbPath(repoRoot, overrideStorePath);
+  if (hasSqliteOperationalQueueBootstrapped(storePath)) {
+    return storePath;
+  }
+  const handle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
+  try {
+    bootstrapSqliteQueueFromFacts(storePath, handle.session.database.facts);
+  } finally {
+    handle.close();
+  }
+  return storePath;
 };
 
 /** Executes a writable shared-SQLite queue action serialized across processes via a short-TTL PID-stamped .write.lock and bounded retry on transient writer-epoch fencing or CAS contention. */
@@ -369,6 +386,23 @@ export const queryWallClockExpiredLeaseTaskIds = async (session: LionRuntimeSess
 
 /** Returns a full live snapshot of tasks, claimable queue, leases, scope locks, and merge-queue items. */
 export const queryQueueStatus = async (session: LionRuntimeSession, storePath: string): Promise<QueueStatusSnapshot> => {
+  if ((storePath !== ":memory:") && hasSqliteOperationalQueueBootstrapped(storePath)) {
+    const wallNow = Date.now();
+    let effectiveNow: number = wallNow;
+    const clockRel = session.database.facts.get("work/clock");
+    if (clockRel !== undefined) {
+      for (const cr of clockRel.values()) {
+        {
+          const cv = Number((cr[1] ?? 0));
+          if ((cv > 0) && ((cv < 1_000_000_000_000) || (cv > wallNow))) {
+            effectiveNow = cv;
+          }
+        }
+      }
+    }
+    const sq = querySqliteQueueSnapshot(storePath, effectiveNow);
+    return { "claimable": sq.claimable, "expiredLeases": sq.expiredLeases, "liveLeases": sq.liveLeases, "mergeItems": sq.mergeItems, "scopeLocks": sq.scopeLocks, storePath, "tasks": sq.tasks };
+  }
   const tasks = await querySimpleRows(session, ["query", ["work/task", "?id", "?title", "?magnitude", "?status", "?created_at"]]);
   const claimable = await queryClaimableWork(session);
   const claimedTaskIds = new Set<string>((tasks.filter(((t) => t.status === "claimed"))).map(((t) => String(t.id))));

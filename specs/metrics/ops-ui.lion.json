@@ -440,7 +440,7 @@
             "quote",
             "lion"
           ],
-          "workerStrictProcedure": true,
+          "workerStrictProcedure": false,
           "workerTimeoutSec": [
             "quote",
             "0"

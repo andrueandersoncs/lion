@@ -8,6 +8,7 @@
  * - [prove] extractFailureDiagnostic falls back to trailing slice without ✗ lines and formatRegenFailedReason prefixes regen-failed: (proved: true, proof/valid?: true)
  * - [prove] isCapabilityAtlasTriggerPath matches spec, manifest, invariant, CLI, core/ui, catalog, and atlas paths while rejecting unrelated files (proved: true, proof/valid?: true)
  * - [prove] shouldRunBatchRegen triggers single-batch regen in Lion repos when spec counts or atlas inputs change, and stays false outside Lion repos or on unrelated single-batch diffs (proved: true, proof/valid?: true)
+ * - [prove] buildSelectiveBatchRegenCmd skips history write and docs rebuild for pure spec/code batches while preserving full regen on generated conflicts (proved: true, proof/valid?: true)
  */
 
 import { spawnSync } from "node:child_process";
@@ -241,5 +242,18 @@ export const isCapabilityAtlasTriggerPath = (path: string): boolean =>
 /** Returns true when default single-batch merge-queue regen should run in a Lion repository: whenever generated conflicts were resolved, batchSize > 1, or any merged diff path can change Capability Atlas spec/theorem/inventory counts. */
 export const shouldRunBatchRegen = (isLionRepo: boolean, needsGeneratedRegen: boolean, batchSize: number, changedPaths: readonly string[]): boolean =>
   isLionRepo && (needsGeneratedRegen || (batchSize > 1) || (changedPaths).some(((p) => isCapabilityAtlasTriggerPath(p))));
+
+/** Builds the minimal path-aware batch regen command so code-and-tests merges skip 3-minute history write and docs rebuilds whenever history/notes/ and docs-model/ were untouched. */
+export const buildSelectiveBatchRegenCmd = (needsGeneratedRegen: boolean, changedPaths: readonly string[]): string => {
+  const needExtract = needsGeneratedRegen || (changedPaths).some(((p) => (p).startsWith("specs/")));
+  const needDocs = needsGeneratedRegen || (changedPaths).some(((p) => (p).startsWith("docs-model/")));
+  const needAtlas = needsGeneratedRegen || (changedPaths).some(((p) => isCapabilityAtlasTriggerPath(p)));
+  const needHistory = needsGeneratedRegen || (changedPaths).some(((p) => (p).startsWith("history/notes/")));
+  const steps = [...((needExtract ? ["bun run extract --changed"] : [])), ...([...((needDocs ? ["bun run docs"] : [])), ...([...((needAtlas ? ["bun run --cwd packages/site-runtime artifacts"] : [])), ...((needHistory ? ["bun run history write"] : []))])])];
+  if ((steps).length === 0) {
+    return "";
+  }
+  return (steps).join(" && ");
+};
 
 export const resolveSemanticUnionConflictInRepo = resolveSemanticStageConflictInRepo;

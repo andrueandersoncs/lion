@@ -41,6 +41,17 @@
       "typeNames": [
         "WorkTaskProvenanceInput"
       ]
+    },
+    {
+      "from": "./work-queue-sqlite.ts",
+      "names": [
+        "mirrorSessionLeaseUpsert",
+        "mirrorSessionMergeDelete",
+        "mirrorSessionMergeEnqueue",
+        "mirrorSessionMergeSettle",
+        "mirrorSessionTaskStatus",
+        "mirrorSessionTaskUpsert"
+      ]
     }
   ],
   "interfaces": {
@@ -660,20 +671,50 @@
           "prov",
           [
             "validateTaskProvenance",
-            [".", "task", "id"],
-            [".", "task", "title"],
-            [".", "task", "provenance"]
+            [
+              ".",
+              "task",
+              "id"
+            ],
+            [
+              ".",
+              "task",
+              "title"
+            ],
+            [
+              ".",
+              "task",
+              "provenance"
+            ]
           ]
         ],
         [
           "define",
           "provDecl",
-          ["buildMissingRelationDeclForm", "session", ["quote", "work/task_provenance"]]
+          [
+            "buildMissingRelationDeclForm",
+            "session",
+            [
+              "quote",
+              "work/task_provenance"
+            ]
+          ]
         ],
         [
           "if",
-          ["!=", "provDecl", ["undefined"]],
-          [".call", "forms", "push", "provDecl"]
+          [
+            "!=",
+            "provDecl",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            ".call",
+            "forms",
+            "push",
+            "provDecl"
+          ]
         ],
         [
           ".call",
@@ -681,14 +722,63 @@
           "push",
           [
             "array/make",
-            ["quote", "work/task_provenance"],
-            ["qStr", [".", "prov", "taskId"]],
-            ["qStr", [".", "prov", "originKind"]],
-            ["qStr", [".", "prov", "originRef"]],
-            ["qStr", [".", "prov", "enqueuedBy"]],
-            ["qStr", [".", "prov", "rationale"]],
-            ["qStr", [".", "prov", "goalId"]],
-            [".", "prov", "recordedMs"]
+            [
+              "quote",
+              "work/task_provenance"
+            ],
+            [
+              "qStr",
+              [
+                ".",
+                "prov",
+                "taskId"
+              ]
+            ],
+            [
+              "qStr",
+              [
+                ".",
+                "prov",
+                "originKind"
+              ]
+            ],
+            [
+              "qStr",
+              [
+                ".",
+                "prov",
+                "originRef"
+              ]
+            ],
+            [
+              "qStr",
+              [
+                ".",
+                "prov",
+                "enqueuedBy"
+              ]
+            ],
+            [
+              "qStr",
+              [
+                ".",
+                "prov",
+                "rationale"
+              ]
+            ],
+            [
+              "qStr",
+              [
+                ".",
+                "prov",
+                "goalId"
+              ]
+            ],
+            [
+              ".",
+              "prov",
+              "recordedMs"
+            ]
           ]
         ],
         [
@@ -883,6 +973,58 @@
               ]
             ]
           ]
+        ],
+        [
+          "mirrorSessionTaskUpsert",
+          "session",
+          {
+            "blockedBy": [
+              "??",
+              [
+                ".",
+                "task",
+                "blockedBy"
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            "createdAtMs": [
+              "??",
+              [
+                ".",
+                "task",
+                "createdAtMs"
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Date"
+                ],
+                "now"
+              ]
+            ],
+            "id": [
+              ".",
+              "task",
+              "id"
+            ],
+            "magnitude": [
+              ".",
+              "task",
+              "magnitude"
+            ],
+            "status": [
+              "quote",
+              "open"
+            ],
+            "title": [
+              ".",
+              "task",
+              "title"
+            ]
+          }
         ],
         [
           "return",
@@ -2372,6 +2514,40 @@
           ]
         ],
         [
+          "mirrorSessionLeaseUpsert",
+          "session",
+          {
+            "agentId": [
+              ".",
+              "req",
+              "agentId"
+            ],
+            "epoch": "epoch",
+            "expiresAtMs": "expiresAtMs",
+            "nowMs": [
+              ".",
+              "req",
+              "nowMs"
+            ],
+            "scopeLocks": [
+              "??",
+              [
+                ".",
+                "req",
+                "scopeLocks"
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            "taskId": [
+              ".",
+              "req",
+              "taskId"
+            ]
+          }
+        ],
+        [
           "return",
           {
             "agentId": [
@@ -2705,6 +2881,33 @@
               ]
             ]
           ]
+        ],
+        [
+          "mirrorSessionLeaseUpsert",
+          "session",
+          {
+            "agentId": [
+              ".",
+              "req",
+              "agentId"
+            ],
+            "epoch": [
+              ".",
+              "req",
+              "epoch"
+            ],
+            "expiresAtMs": "expiresAtMs",
+            "nowMs": [
+              ".",
+              "req",
+              "nowMs"
+            ],
+            "taskId": [
+              ".",
+              "req",
+              "taskId"
+            ]
+          }
         ],
         [
           "return",
@@ -3215,6 +3418,16 @@
               ]
             ]
           ]
+        ],
+        [
+          "mirrorSessionTaskStatus",
+          "session",
+          [
+            ".",
+            "req",
+            "taskId"
+          ],
+          "nextStatus"
         ],
         [
           "return",
@@ -3877,6 +4090,15 @@
           ]
         ],
         [
+          "mirrorSessionTaskStatus",
+          "session",
+          "taskId",
+          [
+            "quote",
+            "done"
+          ]
+        ],
+        [
           "return",
           [
             "ts/call",
@@ -3907,17 +4129,123 @@
       "export": false,
       "async": true,
       "params": [
-        ["session", "LionRuntimeSession"],
-        ["originalCreatedAt", "number"]
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "originalCreatedAt",
+          "number"
+        ]
       ],
       "returns": "Promise<number>",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "openRows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["quote", "?_id"], ["quote", "?_t"], ["quote", "?_m"], ["qStr", ["quote", "open"]], ["quote", "?created"]]]]]],
-        ["let", "newestOpen", 0, "number"],
-        ["for-of", "orow", "openRows", ["set!", "newestOpen", [".call", ["global", "Math"], "max", "newestOpen", ["ts/call", ["global", "Number"], ["??", [".", "orow", "created"], 0]]]]],
-        ["return", ["computeRoundRobinRotatedTimestamp", "originalCreatedAt", "newestOpen", [".call", ["global", "Date"], "now"]]]
+        [
+          "define",
+          "openRows",
+          [
+            "ts/await",
+            [
+              "queryRows",
+              "session",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "query"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "work/task"
+                  ],
+                  [
+                    "quote",
+                    "?_id"
+                  ],
+                  [
+                    "quote",
+                    "?_t"
+                  ],
+                  [
+                    "quote",
+                    "?_m"
+                  ],
+                  [
+                    "qStr",
+                    [
+                      "quote",
+                      "open"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "?created"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "let",
+          "newestOpen",
+          0,
+          "number"
+        ],
+        [
+          "for-of",
+          "orow",
+          "openRows",
+          [
+            "set!",
+            "newestOpen",
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "max",
+              "newestOpen",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "orow",
+                    "created"
+                  ],
+                  0
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "computeRoundRobinRotatedTimestamp",
+            "originalCreatedAt",
+            "newestOpen",
+            [
+              ".call",
+              [
+                "global",
+                "Date"
+              ],
+              "now"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -3926,25 +4254,312 @@
       "export": false,
       "async": true,
       "params": [
-        ["session", "LionRuntimeSession"],
-        ["taskId", "string"],
-        ["originalCreatedAt", "number"],
-        ["defaultAgent", "string"],
-        ["defaultEpoch", "number"]
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "taskId",
+          "string"
+        ],
+        [
+          "originalCreatedAt",
+          "number"
+        ],
+        [
+          "defaultAgent",
+          "string"
+        ],
+        [
+          "defaultEpoch",
+          "number"
+        ]
       ],
       "returns": "Promise<{ readonly leaseAgent: string; readonly leaseEpoch: number; readonly retractForms: readonly unknown[]; readonly rotatedCreatedAt: number }>",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "rotatedCreatedAt", ["ts/await", ["computeNextOpenTailTimestamp", "session", "originalCreatedAt"]]],
-        ["define", "existingLeases", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/lease"], ["qStr", "taskId"], ["quote", "?agent"], ["quote", "?ep"], ["quote", "?_exp"]]]]]],
-        ["let", "leaseAgent", "defaultAgent", "string"],
-        ["let", "leaseEpoch", "defaultEpoch", "number"],
-        ["for-of", "lr", "existingLeases", ["begin", ["define", "lep", ["ts/call", ["global", "Number"], ["??", [".", "lr", "ep"], 0]]], ["if", ["number/greaterThanOrEqualTo", "lep", "leaseEpoch"], ["begin", ["set!", "leaseEpoch", "lep"], ["set!", "leaseAgent", ["ts/call", ["global", "String"], ["??", [".", "lr", "agent"], "leaseAgent"]]]]]]],
-        ["define", "locks", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/scope_lock"], ["qStr", "taskId"], ["quote", "?agent"], ["quote", "?prefix"], ["quote", "?mode"]]]]]],
-        ["define", "retractForms", ["array/make"], "unknown[]"],
-        ["for-of", "lock", "locks", [".call", "retractForms", "push", ["array/make", ["quote", "retract"], ["array/make", ["quote", "work/scope_lock"], ["qStr", "taskId"], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "lock", "agent"], ["quote", ""]]]], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "lock", "prefix"], ["quote", ""]]]], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "lock", "mode"], ["quote", ""]]]]]]]],
-        ["return", { "leaseAgent": "leaseAgent", "leaseEpoch": "leaseEpoch", "retractForms": "retractForms", "rotatedCreatedAt": "rotatedCreatedAt" }]
+        [
+          "define",
+          "rotatedCreatedAt",
+          [
+            "ts/await",
+            [
+              "computeNextOpenTailTimestamp",
+              "session",
+              "originalCreatedAt"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "existingLeases",
+          [
+            "ts/await",
+            [
+              "queryRows",
+              "session",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "query"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "work/lease"
+                  ],
+                  [
+                    "qStr",
+                    "taskId"
+                  ],
+                  [
+                    "quote",
+                    "?agent"
+                  ],
+                  [
+                    "quote",
+                    "?ep"
+                  ],
+                  [
+                    "quote",
+                    "?_exp"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "let",
+          "leaseAgent",
+          "defaultAgent",
+          "string"
+        ],
+        [
+          "let",
+          "leaseEpoch",
+          "defaultEpoch",
+          "number"
+        ],
+        [
+          "for-of",
+          "lr",
+          "existingLeases",
+          [
+            "begin",
+            [
+              "define",
+              "lep",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "lr",
+                    "ep"
+                  ],
+                  0
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThanOrEqualTo",
+                "lep",
+                "leaseEpoch"
+              ],
+              [
+                "begin",
+                [
+                  "set!",
+                  "leaseEpoch",
+                  "lep"
+                ],
+                [
+                  "set!",
+                  "leaseAgent",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "lr",
+                        "agent"
+                      ],
+                      "leaseAgent"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "locks",
+          [
+            "ts/await",
+            [
+              "queryRows",
+              "session",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "query"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "work/scope_lock"
+                  ],
+                  [
+                    "qStr",
+                    "taskId"
+                  ],
+                  [
+                    "quote",
+                    "?agent"
+                  ],
+                  [
+                    "quote",
+                    "?prefix"
+                  ],
+                  [
+                    "quote",
+                    "?mode"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "retractForms",
+          [
+            "array/make"
+          ],
+          "unknown[]"
+        ],
+        [
+          "for-of",
+          "lock",
+          "locks",
+          [
+            ".call",
+            "retractForms",
+            "push",
+            [
+              "array/make",
+              [
+                "quote",
+                "retract"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "work/scope_lock"
+                ],
+                [
+                  "qStr",
+                  "taskId"
+                ],
+                [
+                  "qStr",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "lock",
+                        "agent"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "qStr",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "lock",
+                        "prefix"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "qStr",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "lock",
+                        "mode"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "leaseAgent": "leaseAgent",
+            "leaseEpoch": "leaseEpoch",
+            "retractForms": "retractForms",
+            "rotatedCreatedAt": "rotatedCreatedAt"
+          }
+        ]
       ]
     },
     {
@@ -3953,22 +4568,467 @@
       "export": true,
       "async": true,
       "params": [
-        ["session", "LionRuntimeSession"],
-        ["req", "{ readonly agentId: string; readonly epoch: number; readonly reason: string; readonly taskId: string }"]
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "req",
+          "{ readonly agentId: string; readonly epoch: number; readonly reason: string; readonly taskId: string }"
+        ]
       ],
       "returns": "Promise<{ readonly revision: number; readonly rotatedCreatedAt: number }>",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "baseRev", [".", "session", "revision"]],
-        ["define", "taskId", [".", "req", "taskId"]],
-        ["define", "taskRows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["qStr", "taskId"], ["quote", "?title"], ["quote", "?mag"], ["quote", "?status"], ["quote", "?created"]]]]]],
-        ["define", "taskRow", ["index", "taskRows", 0]],
-        ["if", ["or", ["=", "taskRow", ["undefined"]], ["=", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "status"], ["quote", ""]]], ["quote", "done"]], ["=", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "status"], ["quote", ""]]], ["quote", "awaiting_qa"]]], ["return", { "revision": "baseRev", "rotatedCreatedAt": ["ts/call", ["global", "Number"], ["??", ["?.", "taskRow", "created"], 0]] }]],
-        ["define", "meta", ["ts/await", ["resolveTaskLeaseAndTail", "session", "taskId", ["ts/call", ["global", "Number"], ["??", [".", "taskRow", "created"], 0]], [".", "req", "agentId"], [".", "req", "epoch"]]]],
-        ["define", "facts", ["array/make", ["array/make", ["quote", "work/task"], ["qStr", "taskId"], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "title"], ["quote", ""]]]], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "mag"], ["quote", "S"]]]], ["qStr", ["quote", "open"]], [".", "meta", "rotatedCreatedAt"]], ["array/make", ["quote", "work/lease"], ["qStr", "taskId"], ["qStr", [".", "meta", "leaseAgent"]], [".", "meta", "leaseEpoch"], 0], ["array/make", ["quote", "work/friction_event"], ["qStr", ["template", ["quote", "fr-reopen-"], "taskId", ["quote", "-e"], [".", "req", "epoch"]]], ["qStr", [".", "req", "agentId"]], ["qStr", ["quote", "agent"]], ["qStr", ["quote", "task-retrying"]], ["qStr", [".", "req", "reason"]], [".", "req", "epoch"]]], "unknown[]"],
-        ["define", "res", ["ts/await", [".call", "Effect", "runPromise", [".call", "session", "commit", ["array/make", ["quote", "begin"], ["spread", [".", "meta", "retractForms"]], ["array/make", ["quote", "fact"], ["spread", "facts"]]], { "expectedRevision": "baseRev" }]]]],
-        ["return", { "revision": ["ts/call", ["global", "Number"], ["??", [".", "res", "revision"], [".", "session", "revision"]]], "rotatedCreatedAt": [".", "meta", "rotatedCreatedAt"] }]
+        [
+          "define",
+          "baseRev",
+          [
+            ".",
+            "session",
+            "revision"
+          ]
+        ],
+        [
+          "define",
+          "taskId",
+          [
+            ".",
+            "req",
+            "taskId"
+          ]
+        ],
+        [
+          "define",
+          "taskRows",
+          [
+            "ts/await",
+            [
+              "queryRows",
+              "session",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "query"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "work/task"
+                  ],
+                  [
+                    "qStr",
+                    "taskId"
+                  ],
+                  [
+                    "quote",
+                    "?title"
+                  ],
+                  [
+                    "quote",
+                    "?mag"
+                  ],
+                  [
+                    "quote",
+                    "?status"
+                  ],
+                  [
+                    "quote",
+                    "?created"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "taskRow",
+          [
+            "index",
+            "taskRows",
+            0
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              "taskRow",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "=",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "taskRow",
+                    "status"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ],
+              [
+                "quote",
+                "done"
+              ]
+            ],
+            [
+              "=",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "taskRow",
+                    "status"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ],
+              [
+                "quote",
+                "awaiting_qa"
+              ]
+            ]
+          ],
+          [
+            "return",
+            {
+              "revision": "baseRev",
+              "rotatedCreatedAt": [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "??",
+                  [
+                    "?.",
+                    "taskRow",
+                    "created"
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "meta",
+          [
+            "ts/await",
+            [
+              "resolveTaskLeaseAndTail",
+              "session",
+              "taskId",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "taskRow",
+                    "created"
+                  ],
+                  0
+                ]
+              ],
+              [
+                ".",
+                "req",
+                "agentId"
+              ],
+              [
+                ".",
+                "req",
+                "epoch"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "facts",
+          [
+            "array/make",
+            [
+              "array/make",
+              [
+                "quote",
+                "work/task"
+              ],
+              [
+                "qStr",
+                "taskId"
+              ],
+              [
+                "qStr",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      ".",
+                      "taskRow",
+                      "title"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "qStr",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      ".",
+                      "taskRow",
+                      "mag"
+                    ],
+                    [
+                      "quote",
+                      "S"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "qStr",
+                [
+                  "quote",
+                  "open"
+                ]
+              ],
+              [
+                ".",
+                "meta",
+                "rotatedCreatedAt"
+              ]
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "work/lease"
+              ],
+              [
+                "qStr",
+                "taskId"
+              ],
+              [
+                "qStr",
+                [
+                  ".",
+                  "meta",
+                  "leaseAgent"
+                ]
+              ],
+              [
+                ".",
+                "meta",
+                "leaseEpoch"
+              ],
+              0
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "work/friction_event"
+              ],
+              [
+                "qStr",
+                [
+                  "template",
+                  [
+                    "quote",
+                    "fr-reopen-"
+                  ],
+                  "taskId",
+                  [
+                    "quote",
+                    "-e"
+                  ],
+                  [
+                    ".",
+                    "req",
+                    "epoch"
+                  ]
+                ]
+              ],
+              [
+                "qStr",
+                [
+                  ".",
+                  "req",
+                  "agentId"
+                ]
+              ],
+              [
+                "qStr",
+                [
+                  "quote",
+                  "agent"
+                ]
+              ],
+              [
+                "qStr",
+                [
+                  "quote",
+                  "task-retrying"
+                ]
+              ],
+              [
+                "qStr",
+                [
+                  ".",
+                  "req",
+                  "reason"
+                ]
+              ],
+              [
+                ".",
+                "req",
+                "epoch"
+              ]
+            ]
+          ],
+          "unknown[]"
+        ],
+        [
+          "define",
+          "res",
+          [
+            "ts/await",
+            [
+              ".call",
+              "Effect",
+              "runPromise",
+              [
+                ".call",
+                "session",
+                "commit",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "begin"
+                  ],
+                  [
+                    "spread",
+                    [
+                      ".",
+                      "meta",
+                      "retractForms"
+                    ]
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "fact"
+                    ],
+                    [
+                      "spread",
+                      "facts"
+                    ]
+                  ]
+                ],
+                {
+                  "expectedRevision": "baseRev"
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "mirrorSessionTaskStatus",
+          "session",
+          [
+            ".",
+            "req",
+            "taskId"
+          ],
+          [
+            "quote",
+            "open"
+          ]
+        ],
+        [
+          "return",
+          {
+            "revision": [
+              "ts/call",
+              [
+                "global",
+                "Number"
+              ],
+              [
+                "??",
+                [
+                  ".",
+                  "res",
+                  "revision"
+                ],
+                [
+                  ".",
+                  "session",
+                  "revision"
+                ]
+              ]
+            ],
+            "rotatedCreatedAt": [
+              ".",
+              "meta",
+              "rotatedCreatedAt"
+            ]
+          }
+        ]
       ]
     },
     {
@@ -3977,8 +5037,14 @@
       "export": true,
       "async": true,
       "params": [
-        ["session", "LionRuntimeSession"],
-        ["req", "WorkMergeSettleRequest"]
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "req",
+          "WorkMergeSettleRequest"
+        ]
       ],
       "returns": "Promise<{ readonly revision: number; readonly taskId: string | undefined; readonly taskStatus: string | undefined }>",
       "runtimeOnly": true,
@@ -4641,12 +5707,255 @@
                     ],
                     [
                       "block",
-                      ["define", "meta", ["ts/await", ["resolveTaskLeaseAndTail", "session", "taskId", ["ts/call", ["global", "Number"], ["??", [".", "taskRow", "created"], 0]], ["??", [".", "req", "agentId"], ["quote", "merge-queue"]], [".", "req", "epoch"]]]],
-                      ["set!", "nextTaskStatus", ["quote", "open"]],
-                      [".call", "forms", "push", ["spread", [".", "meta", "retractForms"]]],
-                      [".call", "facts", "push", ["array/make", ["quote", "work/task"], ["qStr", "taskId"], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "title"], ["quote", ""]]]], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "mag"], ["quote", "S"]]]], ["qStr", ["quote", "open"]], [".", "meta", "rotatedCreatedAt"]]],
-                      [".call", "facts", "push", ["array/make", ["quote", "work/lease"], ["qStr", "taskId"], ["qStr", [".", "meta", "leaseAgent"]], [".", "meta", "leaseEpoch"], 0]],
-                      [".call", "facts", "push", ["array/make", ["quote", "work/friction_event"], ["qStr", ["template", ["quote", "fr-reopen-"], "taskId", ["quote", "-e"], [".", "meta", "leaseEpoch"]]], ["qStr", ["??", [".", "req", "agentId"], ["quote", "merge-queue"]]], ["qStr", ["quote", "agent"]], ["qStr", ["quote", "task-retrying"]], ["qStr", ["??", [".", "req", "reason"], ["quote", "merge-rejected"]]], [".", "meta", "leaseEpoch"]]]
+                      [
+                        "define",
+                        "meta",
+                        [
+                          "ts/await",
+                          [
+                            "resolveTaskLeaseAndTail",
+                            "session",
+                            "taskId",
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "Number"
+                              ],
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  "taskRow",
+                                  "created"
+                                ],
+                                0
+                              ]
+                            ],
+                            [
+                              "??",
+                              [
+                                ".",
+                                "req",
+                                "agentId"
+                              ],
+                              [
+                                "quote",
+                                "merge-queue"
+                              ]
+                            ],
+                            [
+                              ".",
+                              "req",
+                              "epoch"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "nextTaskStatus",
+                        [
+                          "quote",
+                          "open"
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "forms",
+                        "push",
+                        [
+                          "spread",
+                          [
+                            ".",
+                            "meta",
+                            "retractForms"
+                          ]
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "facts",
+                        "push",
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "work/task"
+                          ],
+                          [
+                            "qStr",
+                            "taskId"
+                          ],
+                          [
+                            "qStr",
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  "taskRow",
+                                  "title"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "qStr",
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  "taskRow",
+                                  "mag"
+                                ],
+                                [
+                                  "quote",
+                                  "S"
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "qStr",
+                            [
+                              "quote",
+                              "open"
+                            ]
+                          ],
+                          [
+                            ".",
+                            "meta",
+                            "rotatedCreatedAt"
+                          ]
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "facts",
+                        "push",
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "work/lease"
+                          ],
+                          [
+                            "qStr",
+                            "taskId"
+                          ],
+                          [
+                            "qStr",
+                            [
+                              ".",
+                              "meta",
+                              "leaseAgent"
+                            ]
+                          ],
+                          [
+                            ".",
+                            "meta",
+                            "leaseEpoch"
+                          ],
+                          0
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "facts",
+                        "push",
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "work/friction_event"
+                          ],
+                          [
+                            "qStr",
+                            [
+                              "template",
+                              [
+                                "quote",
+                                "fr-reopen-"
+                              ],
+                              "taskId",
+                              [
+                                "quote",
+                                "-e"
+                              ],
+                              [
+                                ".",
+                                "meta",
+                                "leaseEpoch"
+                              ]
+                            ]
+                          ],
+                          [
+                            "qStr",
+                            [
+                              "??",
+                              [
+                                ".",
+                                "req",
+                                "agentId"
+                              ],
+                              [
+                                "quote",
+                                "merge-queue"
+                              ]
+                            ]
+                          ],
+                          [
+                            "qStr",
+                            [
+                              "quote",
+                              "agent"
+                            ]
+                          ],
+                          [
+                            "qStr",
+                            [
+                              "quote",
+                              "task-retrying"
+                            ]
+                          ],
+                          [
+                            "qStr",
+                            [
+                              "??",
+                              [
+                                ".",
+                                "req",
+                                "reason"
+                              ],
+                              [
+                                "quote",
+                                "merge-rejected"
+                              ]
+                            ]
+                          ],
+                          [
+                            ".",
+                            "meta",
+                            "leaseEpoch"
+                          ]
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -4700,6 +6009,53 @@
               ]
             ]
           ]
+        ],
+        [
+          "mirrorSessionMergeSettle",
+          "session",
+          {
+            "baseSha": [
+              ".",
+              "req",
+              "baseSha"
+            ],
+            "branch": [
+              ".",
+              "req",
+              "branch"
+            ],
+            "epoch": [
+              ".",
+              "req",
+              "epoch"
+            ],
+            "headSha": [
+              ".",
+              "req",
+              "headSha"
+            ],
+            "id": [
+              ".",
+              "req",
+              "id"
+            ],
+            "outcome": [
+              ".",
+              "req",
+              "outcome"
+            ],
+            "reason": [
+              ".",
+              "req",
+              "reason"
+            ],
+            "requiresManualQa": [
+              ".",
+              "req",
+              "requiresManualQa"
+            ],
+            "taskId": "taskId"
+          }
         ],
         [
           "return",
@@ -5807,6 +7163,38 @@
           ]
         ],
         [
+          "mirrorSessionMergeEnqueue",
+          "session",
+          {
+            "baseSha": [
+              ".",
+              "item",
+              "baseSha"
+            ],
+            "branch": [
+              ".",
+              "item",
+              "branch"
+            ],
+            "epoch": [
+              ".",
+              "item",
+              "epoch"
+            ],
+            "headSha": [
+              ".",
+              "item",
+              "headSha"
+            ],
+            "id": [
+              ".",
+              "item",
+              "id"
+            ],
+            "status": "nextStatus"
+          }
+        ],
+        [
           "return",
           [
             "ts/call",
@@ -6633,6 +8021,11 @@
               ]
             ]
           ]
+        ],
+        [
+          "mirrorSessionMergeDelete",
+          "session",
+          "idOrBranch"
         ],
         [
           "if",
@@ -8395,6 +9788,15 @@
                 }
               ]
             ]
+          ]
+        ],
+        [
+          "mirrorSessionTaskStatus",
+          "session",
+          "taskId",
+          [
+            "quote",
+            "open"
           ]
         ],
         [

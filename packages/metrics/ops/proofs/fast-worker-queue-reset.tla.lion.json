@@ -1,0 +1,201 @@
+[
+  "begin",
+  [
+    "define",
+    "p_tla_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "status"], 0],
+            ["=", ["object/get", "s", "epoch"], 0],
+            ["=", ["object/get", "s", "isolated"], 1],
+            ["=", ["object/get", "s", "regenHistory"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "isolated"], 1],
+            ["=", ["object/get", "s", "regenHistory"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "epoch"], 0],
+            ["or", ["=", ["object/get", "s", "status"], 0], ["number/greaterThanOrEqualTo", ["object/get", "s", "epoch"], 1]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "status"], 0],
+              ["=", ["object/get", "s2", "status"], 1],
+              ["=", ["object/get", "s2", "epoch"], ["number/add", ["object/get", "s", "epoch"], 1]],
+              ["=", ["object/get", "s2", "isolated"], 1],
+              ["=", ["object/get", "s2", "regenHistory"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "status"], 1],
+              ["=", ["object/get", "s2", "status"], 2],
+              ["=", ["object/get", "s2", "epoch"], ["object/get", "s", "epoch"]],
+              ["=", ["object/get", "s2", "isolated"], 1],
+              ["=", ["object/get", "s2", "regenHistory"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "status"], 2],
+              ["=", ["object/get", "s2", "status"], 3],
+              ["=", ["object/get", "s2", "epoch"], ["object/get", "s", "epoch"]],
+              ["=", ["object/get", "s2", "isolated"], 1],
+              ["=", ["object/get", "s2", "regenHistory"], 0]
+            ]
+          ]
+        ],
+        "vars": {
+          "epoch": "value/integer?",
+          "isolated": "value/integer?",
+          "regenHistory": "value/integer?",
+          "status": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_regen_caught",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "status"], 2],
+            ["=", ["object/get", "s", "epoch"], 1],
+            ["=", ["object/get", "s", "regenHistory"], 0]
+          ]
+        ],
+        "property": ["lambda", ["s"], ["=", ["object/get", "s", "regenHistory"], 0]],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "status"], 2],
+            ["=", ["object/get", "s2", "status"], 3],
+            ["=", ["object/get", "s2", "epoch"], ["object/get", "s", "epoch"]],
+            ["=", ["object/get", "s2", "regenHistory"], 1]
+          ]
+        ],
+        "vars": {
+          "epoch": "value/integer?",
+          "regenHistory": "value/integer?",
+          "status": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "fast_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["and", ["=", "act", ["quote", "claim"]], ["=", ["object/get", "s", "stage"], 0]], { "epoch": 1, "stage": 1 }],
+        [["and", ["=", "act", ["quote", "hand-to-merge"]], ["=", ["object/get", "s", "stage"], 1]], { "epoch": 1, "stage": 2 }],
+        [["and", ["=", "act", ["quote", "land"]], ["=", ["object/get", "s", "stage"], 2]], { "epoch": 1, "stage": 3 }],
+        ["else", "s"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", ["quote", "claim"], ["quote", "hand-to-merge"], ["quote", "land"]],
+        "init": ["array/make", { "epoch": 0, "stage": 0 }],
+        "p": ["lambda", ["s"], ["=", ["object/get", "s", "stage"], 0]],
+        "q": ["lambda", ["s"], ["=", ["object/get", "s", "stage"], 3]],
+        "step": "fast_step",
+        "wf": ["array/make", ["quote", "claim"], ["quote", "hand-to-merge"], ["quote", "land"]]
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "actions": ["array/make", ["quote", "step"]],
+          "init": ["array/make", { "done": 0, "fenced": 1 }],
+          "step": [
+            "lambda",
+            ["a", "_act"],
+            ["cond", [["=", ["object/get", "a", "done"], 0], { "done": 1, "fenced": 1 }], ["else", "a"]]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", ["quote", "claim"], ["quote", "hand-to-merge"], ["quote", "land"]],
+          "init": ["array/make", { "epoch": 0, "stage": 0 }],
+          "step": "fast_step"
+        },
+        "map": [
+          "lambda",
+          ["c"],
+          {
+            "done": ["cond", [["=", ["object/get", "c", "stage"], 3], 1], ["else", 0]],
+            "fenced": 1
+          }
+        ],
+        "maxStates": 32
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "TLA+ safety invariant: isolated SQLite worker fast path keeps every task fenced (epoch >= 1 before merging/done) and skips history-write regen on code-only batches"],
+      "holds": ["=", ["object/get", "p_tla_safety", "proved"], true],
+      "kind": ["quote", "proof/invariant"],
+      "name": ["quote", "tla:fast_worker_queue_safety"],
+      "valid": ["proof/valid?", "p_tla_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC counterexample catches unselective merge regen triggering 3-minute history write on code-only batches"],
+      "holds": ["boolean/not", ["object/get", "p_buggy_regen_caught", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:buggy_unselective_history_regen_caught"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_regen_caught", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "TLA+ weak-fairness liveness: an open task in lion_work_tasks progresses through isolated claim, fast verification handoff, and batch merge landing"],
+      "holds": ["=", ["object/get", "p_liveness", "proved"], true],
+      "kind": ["quote", "proof/liveness"],
+      "name": ["quote", "tla:fast_worker_queue_liveness"],
+      "valid": ["proof/valid?", "p_liveness"]
+    },
+    {
+      "detail": ["quote", "TLA+ stuttering refinement: SQLite operational queue + isolated slot worker lifecycle refines fenced abstract task completion"],
+      "holds": ["=", ["object/get", "p_refines", "proved"], true],
+      "kind": ["quote", "proof/refines"],
+      "name": ["quote", "tla:fast_worker_queue_refines"],
+      "valid": ["proof/valid?", "p_refines"]
+    }
+  ]
+]

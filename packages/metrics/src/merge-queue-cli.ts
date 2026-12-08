@@ -39,6 +39,7 @@ import { classifyQaSurfaceFromPath, mergeQaSurfaces, type OpsQaSurface, taskRequ
 import { enqueueVelocityBottleneckTasksOnSession, resolvePostLandingParentTaskId, runPostLandingClosureOnSession, shouldRunPostLandingClosureForLanding } from "./post-landing-closure.ts";
 import { finalizeAndQueueSessionSlowestAspectOnSession } from "./session-bottleneck.ts";
 import { appendCoordAgentEvent } from "@lionlang/cli/runtime";
+import { hasSqliteOperationalQueueBootstrapped, querySqliteQueueSnapshot } from "./work-queue-sqlite.ts";
 
 export { clampWorkerConcurrency as clampMergeWindow } from "./agent-runner.ts";
 export { gitExec } from "./hot-reload.ts";
@@ -691,17 +692,25 @@ export const reconcileMergeQueueInRepo = async (repoRoot: string = REPOSITORY, s
   const effSlotDir = slotDir ?? resolveComputeSlotDir(((reachMapStatus(repoRoot)).shared)?.path, repoRoot);
   const activeRunner = (countActiveLabeledComputeSlots(effSlotDir, "merge-queue") > 0) || isExternalMergeQueueLockActive(repoRoot, storePath);
   let needsWork: boolean = false;
-  const ro = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
-  try {
-    const mRows = (((await Effect.runPromise(ro.session.evalReadOnly(["query", ["work/merge_item", "?id", "?_b", "?_base", "?_head", "?_ep", "?status"]])))).value ?? []) as readonly Record<string, unknown>[];
-    const tRows = (((await Effect.runPromise(ro.session.evalReadOnly(["query", ["work/task", "?id", "?_t", "?_m", ["quote", "merging"], "?_ts"]])))).value ?? []) as readonly Record<string, unknown>[];
-    ro.close();
-    const hasStuckTesting = !(activeRunner) && mRows.some(((r) => (String((r.status ?? "")) === "testing") || (String((r.status ?? "")) === "bisected")));
-    needsWork = hasStuckTesting || (tRows.length > 0);
-  } catch (roErr) {
-    {
+  const sqRecStore = resolveSharedProjectDbPath(repoRoot, storePath);
+  if (hasSqliteOperationalQueueBootstrapped(sqRecStore)) {
+    const sqRecSnap = querySqliteQueueSnapshot(sqRecStore);
+    const hasStuckSq = !(activeRunner) && sqRecSnap.mergeItems.some(((r) => (String((r.status ?? "")) === "testing") || (String((r.status ?? "")) === "bisected")));
+    const hasMergingSq = sqRecSnap.tasks.some(((t) => String((t.status ?? "")) === "merging"));
+    needsWork = hasStuckSq || hasMergingSq;
+  } else {
+    const ro = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
+    try {
+      const mRows = (((await Effect.runPromise(ro.session.evalReadOnly(["query", ["work/merge_item", "?id", "?_b", "?_base", "?_head", "?_ep", "?status"]])))).value ?? []) as readonly Record<string, unknown>[];
+      const tRows = (((await Effect.runPromise(ro.session.evalReadOnly(["query", ["work/task", "?id", "?_t", "?_m", ["quote", "merging"], "?_ts"]])))).value ?? []) as readonly Record<string, unknown>[];
       ro.close();
-      return empty;
+      const hasStuckTesting = !(activeRunner) && mRows.some(((r) => (String((r.status ?? "")) === "testing") || (String((r.status ?? "")) === "bisected")));
+      needsWork = hasStuckTesting || (tRows.length > 0);
+    } catch (roErr) {
+      {
+        ro.close();
+        return empty;
+      }
     }
   }
   if (!(needsWork)) {

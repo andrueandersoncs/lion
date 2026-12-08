@@ -17,7 +17,7 @@ import { gitExec } from "./hot-reload.ts";
 import { ensureWorktreeDepsInstalled, removeWorktreeCleanly } from "./worktree-lifecycle.ts";
 import { consumeMergedGeneratedPaths, mergeFrictionJson, resolveGitDir } from "./merge-driver.ts";
 import type { MergeBatchValidationResult, MergeQueueCandidate } from "./merge-queue.ts";
-import { classifyConflicts, extractFailureDiagnostic, formatRegenFailedReason, generatedPathsOf, resolveFrictionConflictsInRepo, shouldRunBatchRegen } from "./regen.ts";
+import { buildSelectiveBatchRegenCmd, classifyConflicts, extractFailureDiagnostic, formatRegenFailedReason, generatedPathsOf, resolveFrictionConflictsInRepo, shouldRunBatchRegen } from "./regen.ts";
 import { type AgentRunnerKind, DEFAULT_WORKER_MODEL, runAgentPromptAsync } from "./agent-runner.ts";
 import { shouldRunCasConflictResolve, shouldRunConflictResolve } from "./worker-procedure-kernel.ts";
 import { normalizeIterationGatePhase, recordIterationTimingSafe } from "./iteration-speed-telemetry.ts";
@@ -406,7 +406,8 @@ export const validateBatchInWorktree = async (resolveGeneratedFn: (wtDir: string
 }))).filter((function (l: string) {
   return l.length > 0;
 })) : ([] as string[]);
-  const effectiveRegenCmd = options.regenCmd !== undefined ? options.regenCmd : (shouldRunBatchRegen(isLionRepo, needsGeneratedRegen, batch.length, mergedChangedPaths) ? defaultRegenCmd : undefined);
+  const selRegenCmd = buildSelectiveBatchRegenCmd(needsGeneratedRegen, mergedChangedPaths);
+  const effectiveRegenCmd = options.regenCmd !== undefined ? options.regenCmd : (shouldRunBatchRegen(isLionRepo, needsGeneratedRegen, batch.length, mergedChangedPaths) && (selRegenCmd.length > 0) ? selRegenCmd : undefined);
   const effectiveValidateCmd = options.validateCmd !== undefined ? options.validateCmd : ((options.validateWorktree === undefined) && (options.noDefaultValidate !== true) && isLionRepo ? defaultValidateCmd : undefined);
   if (!(depsInstalled) && ((effectiveValidateCmd !== undefined) || (effectiveRegenCmd !== undefined)) && existsSync(join(wtDir, "bun.lock"))) {
     {

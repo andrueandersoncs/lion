@@ -110,7 +110,9 @@ describe("worker queue, generated-file merge-queue, and @lionlang/ui QA hardenin
       expect(
         parseWorkerArgs(["--task", `res-df-${slug}`]).unknownFlags
       ).toContain("task");
-      expect(DEFAULT_WORKER_VALIDATE_CMD).toBe(DEFAULT_MERGE_VALIDATE_CMD);
+      expect(DEFAULT_WORKER_VALIDATE_CMD).toBe(
+        "bun run extract --check && bun run typecheck"
+      );
       const stages = DEFAULT_MERGE_VALIDATE_CMD.split("&&").map((s) =>
         s.trim()
       );

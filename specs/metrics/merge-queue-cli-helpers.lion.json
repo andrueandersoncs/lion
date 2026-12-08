@@ -67,6 +67,7 @@
     {
       "from": "./regen.ts",
       "names": [
+        "buildSelectiveBatchRegenCmd",
         "classifyConflicts",
         "extractFailureDiagnostic",
         "formatRegenFailedReason",
@@ -235,14 +236,70 @@
       "returns": "boolean",
       "body": [
         "or",
-        ["string/includes", "cmd", ["quote", "||"]],
-        ["string/includes", "cmd", ["quote", "|"]],
-        ["string/includes", "cmd", ["quote", ";"]],
-        ["string/includes", "cmd", ["quote", "("]],
-        ["string/includes", "cmd", ["quote", ")"]],
-        ["string/includes", "cmd", ["quote", "\n"]],
-        ["string/includes", "cmd", ["quote", "\""]],
-        ["string/includes", "cmd", ["quote", "'"]]
+        [
+          "string/includes",
+          "cmd",
+          [
+            "quote",
+            "||"
+          ]
+        ],
+        [
+          "string/includes",
+          "cmd",
+          [
+            "quote",
+            "|"
+          ]
+        ],
+        [
+          "string/includes",
+          "cmd",
+          [
+            "quote",
+            ";"
+          ]
+        ],
+        [
+          "string/includes",
+          "cmd",
+          [
+            "quote",
+            "("
+          ]
+        ],
+        [
+          "string/includes",
+          "cmd",
+          [
+            "quote",
+            ")"
+          ]
+        ],
+        [
+          "string/includes",
+          "cmd",
+          [
+            "quote",
+            "\n"
+          ]
+        ],
+        [
+          "string/includes",
+          "cmd",
+          [
+            "quote",
+            "\""
+          ]
+        ],
+        [
+          "string/includes",
+          "cmd",
+          [
+            "quote",
+            "'"
+          ]
+        ]
       ]
     },
     {
@@ -258,11 +315,39 @@
       "returns": "readonly string[]",
       "body": [
         "begin",
-        ["define", "trimmed", ["string/trim", "cmd"]],
+        [
+          "define",
+          "trimmed",
+          [
+            "string/trim",
+            "cmd"
+          ]
+        ],
         [
           "cond",
-          [["=", ["string/length", "trimmed"], 0], ["array/make"]],
-          [["hasComplexShellSyntax", "trimmed"], ["array/make", "trimmed"]],
+          [
+            [
+              "=",
+              [
+                "string/length",
+                "trimmed"
+              ],
+              0
+            ],
+            [
+              "array/make"
+            ]
+          ],
+          [
+            [
+              "hasComplexShellSyntax",
+              "trimmed"
+            ],
+            [
+              "array/make",
+              "trimmed"
+            ]
+          ],
           [
             "else",
             [
@@ -274,16 +359,61 @@
                   "array/filter",
                   [
                     "array/map",
-                    ["string/split", "trimmed", ["quote", "&&"]],
-                    ["lambda", ["p"], ["string/trim", "p"]]
+                    [
+                      "string/split",
+                      "trimmed",
+                      [
+                        "quote",
+                        "&&"
+                      ]
+                    ],
+                    [
+                      "lambda",
+                      [
+                        "p"
+                      ],
+                      [
+                        "string/trim",
+                        "p"
+                      ]
+                    ]
                   ],
-                  ["lambda", ["p"], ["number/greaterThan", ["string/length", "p"], 0]]
+                  [
+                    "lambda",
+                    [
+                      "p"
+                    ],
+                    [
+                      "number/greaterThan",
+                      [
+                        "string/length",
+                        "p"
+                      ],
+                      0
+                    ]
+                  ]
                 ]
               ],
               [
                 "cond",
-                [["number/greaterThan", ["array/length", "parts"], 0], "parts"],
-                ["else", ["array/make", "trimmed"]]
+                [
+                  [
+                    "number/greaterThan",
+                    [
+                      "array/length",
+                      "parts"
+                    ],
+                    0
+                  ],
+                  "parts"
+                ],
+                [
+                  "else",
+                  [
+                    "array/make",
+                    "trimmed"
+                  ]
+                ]
               ]
             ]
           ]
@@ -303,23 +433,106 @@
       "returns": "string",
       "body": [
         "begin",
-        ["define", "trimmed", ["string/trim", "stepCmd"]],
+        [
+          "define",
+          "trimmed",
+          [
+            "string/trim",
+            "stepCmd"
+          ]
+        ],
         [
           "define",
           "raw",
           [
             "cond",
-            [["=", ["string/length", "trimmed"], 0], ["quote", "validate"]],
-            [["string/startsWith", "trimmed", ["quote", "bun run --cwd packages/"]], ["string/slice", "trimmed", 23]],
-            [["string/startsWith", "trimmed", ["quote", "bun run "]], ["string/slice", "trimmed", 8]],
-            [["string/startsWith", "trimmed", ["quote", "bunx "]], ["string/slice", "trimmed", 5]],
-            ["else", "trimmed"]
+            [
+              [
+                "=",
+                [
+                  "string/length",
+                  "trimmed"
+                ],
+                0
+              ],
+              [
+                "quote",
+                "validate"
+              ]
+            ],
+            [
+              [
+                "string/startsWith",
+                "trimmed",
+                [
+                  "quote",
+                  "bun run --cwd packages/"
+                ]
+              ],
+              [
+                "string/slice",
+                "trimmed",
+                23
+              ]
+            ],
+            [
+              [
+                "string/startsWith",
+                "trimmed",
+                [
+                  "quote",
+                  "bun run "
+                ]
+              ],
+              [
+                "string/slice",
+                "trimmed",
+                8
+              ]
+            ],
+            [
+              [
+                "string/startsWith",
+                "trimmed",
+                [
+                  "quote",
+                  "bunx "
+                ]
+              ],
+              [
+                "string/slice",
+                "trimmed",
+                5
+              ]
+            ],
+            [
+              "else",
+              "trimmed"
+            ]
           ]
         ],
         [
           "cond",
-          [["number/greaterThan", ["string/length", "raw"], 48], ["string/slice", "raw", 0, 48]],
-          ["else", "raw"]
+          [
+            [
+              "number/greaterThan",
+              [
+                "string/length",
+                "raw"
+              ],
+              48
+            ],
+            [
+              "string/slice",
+              "raw",
+              0,
+              48
+            ]
+          ],
+          [
+            "else",
+            "raw"
+          ]
         ]
       ]
     },
@@ -336,11 +549,81 @@
       "returns": "string",
       "body": [
         "begin",
-        ["define", "clamped", ["cond", [["number/lessThan", "elapsedMs", 0], 0], ["else", "elapsedMs"]]],
-        ["define", "tenths", ["number/round", ["number/divide", "clamped", 100]]],
-        ["define", "whole", ["number/floor", ["number/divide", "tenths", 10]]],
-        ["define", "rem", ["number/subtract", "tenths", ["number/multiply", "whole", 10]]],
-        ["string/concat", ["number/toString", "whole"], ["quote", "."], ["number/toString", "rem"], ["quote", "s"]]
+        [
+          "define",
+          "clamped",
+          [
+            "cond",
+            [
+              [
+                "number/lessThan",
+                "elapsedMs",
+                0
+              ],
+              0
+            ],
+            [
+              "else",
+              "elapsedMs"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "tenths",
+          [
+            "number/round",
+            [
+              "number/divide",
+              "clamped",
+              100
+            ]
+          ]
+        ],
+        [
+          "define",
+          "whole",
+          [
+            "number/floor",
+            [
+              "number/divide",
+              "tenths",
+              10
+            ]
+          ]
+        ],
+        [
+          "define",
+          "rem",
+          [
+            "number/subtract",
+            "tenths",
+            [
+              "number/multiply",
+              "whole",
+              10
+            ]
+          ]
+        ],
+        [
+          "string/concat",
+          [
+            "number/toString",
+            "whole"
+          ],
+          [
+            "quote",
+            "."
+          ],
+          [
+            "number/toString",
+            "rem"
+          ],
+          [
+            "quote",
+            "s"
+          ]
+        ]
       ]
     },
     {
@@ -376,30 +659,224 @@
       "returns": "string",
       "body": [
         "begin",
-        ["define", "pTrim", ["string/trim", "phase"]],
-        ["define", "dTrim", ["string/trim", "detail"]],
-        ["define", "cleanPhase", ["cond", [["=", ["string/length", "pTrim"], 0], ["quote", "phase"]], ["else", "pTrim"]]],
-        ["define", "cleanDetail", ["cond", [["=", ["string/length", "dTrim"], 0], ["quote", "step"]], ["else", "dTrim"]]],
-        ["define", "hasStep", ["and", ["number/greaterThan", "totalSteps", 0], ["number/greaterThanOrEqualTo", "stepIndex", 1]]],
-        ["define", "hasTime", ["and", ["number/greaterThanOrEqualTo", "elapsedMs", 0], ["or", ["=", "status", ["quote", "ok"]], ["=", "status", ["quote", "failed"]]]]],
+        [
+          "define",
+          "pTrim",
+          [
+            "string/trim",
+            "phase"
+          ]
+        ],
+        [
+          "define",
+          "dTrim",
+          [
+            "string/trim",
+            "detail"
+          ]
+        ],
+        [
+          "define",
+          "cleanPhase",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  "string/length",
+                  "pTrim"
+                ],
+                0
+              ],
+              [
+                "quote",
+                "phase"
+              ]
+            ],
+            [
+              "else",
+              "pTrim"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cleanDetail",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  "string/length",
+                  "dTrim"
+                ],
+                0
+              ],
+              [
+                "quote",
+                "step"
+              ]
+            ],
+            [
+              "else",
+              "dTrim"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "hasStep",
+          [
+            "and",
+            [
+              "number/greaterThan",
+              "totalSteps",
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "stepIndex",
+              1
+            ]
+          ]
+        ],
+        [
+          "define",
+          "hasTime",
+          [
+            "and",
+            [
+              "number/greaterThanOrEqualTo",
+              "elapsedMs",
+              0
+            ],
+            [
+              "or",
+              [
+                "=",
+                "status",
+                [
+                  "quote",
+                  "ok"
+                ]
+              ],
+              [
+                "=",
+                "status",
+                [
+                  "quote",
+                  "failed"
+                ]
+              ]
+            ]
+          ]
+        ],
         [
           "define",
           "statusTag",
           [
             "cond",
-            ["hasTime", ["string/concat", ["quote", "("], "status", ["quote", ", "], ["formatElapsedSecondsText", "elapsedMs"], ["quote", ")"]]],
-            ["else", ["string/concat", ["quote", "("], "status", ["quote", ")"]]]
+            [
+              "hasTime",
+              [
+                "string/concat",
+                [
+                  "quote",
+                  "("
+                ],
+                "status",
+                [
+                  "quote",
+                  ", "
+                ],
+                [
+                  "formatElapsedSecondsText",
+                  "elapsedMs"
+                ],
+                [
+                  "quote",
+                  ")"
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "string/concat",
+                [
+                  "quote",
+                  "("
+                ],
+                "status",
+                [
+                  "quote",
+                  ")"
+                ]
+              ]
+            ]
           ]
         ],
         [
           "cond",
           [
             "hasStep",
-            ["string/concat", ["quote", "[merge-queue] "], "cleanPhase", ["quote", " ["], ["number/toString", "stepIndex"], ["quote", "/"], ["number/toString", "totalSteps"], ["quote", "] "], "cleanDetail", ["quote", " "], "statusTag"]
+            [
+              "string/concat",
+              [
+                "quote",
+                "[merge-queue] "
+              ],
+              "cleanPhase",
+              [
+                "quote",
+                " ["
+              ],
+              [
+                "number/toString",
+                "stepIndex"
+              ],
+              [
+                "quote",
+                "/"
+              ],
+              [
+                "number/toString",
+                "totalSteps"
+              ],
+              [
+                "quote",
+                "] "
+              ],
+              "cleanDetail",
+              [
+                "quote",
+                " "
+              ],
+              "statusTag"
+            ]
           ],
           [
             "else",
-            ["string/concat", ["quote", "[merge-queue] "], "cleanPhase", ["quote", ": "], "cleanDetail", ["quote", " "], "statusTag"]
+            [
+              "string/concat",
+              [
+                "quote",
+                "[merge-queue] "
+              ],
+              "cleanPhase",
+              [
+                "quote",
+                ": "
+              ],
+              "cleanDetail",
+              [
+                "quote",
+                " "
+              ],
+              "statusTag"
+            ]
           ]
         ]
       ]
@@ -424,19 +901,66 @@
         "begin",
         [
           "if",
-          ["!=", [".", "options", "onProgress"], ["undefined"]],
+          [
+            "!=",
+            [
+              ".",
+              "options",
+              "onProgress"
+            ],
+            [
+              "undefined"
+            ]
+          ],
           [
             "block",
-            ["ts/call", [".", "options", "onProgress"], "line"],
-            ["return"]
+            [
+              "ts/call",
+              [
+                ".",
+                "options",
+                "onProgress"
+              ],
+              "line"
+            ],
+            [
+              "return"
+            ]
           ]
         ],
         [
           "if",
-          ["!=", [".", "options", "quiet"], true],
+          [
+            "!=",
+            [
+              ".",
+              "options",
+              "quiet"
+            ],
+            true
+          ],
           [
             "stmt",
-            [".call", [".", ["global", "process"], "stderr"], "write", ["template", "line", ["quote", "\n"]]]
+            [
+              ".call",
+              [
+                ".",
+                [
+                  "global",
+                  "process"
+                ],
+                "stderr"
+              ],
+              "write",
+              [
+                "template",
+                "line",
+                [
+                  "quote",
+                  "\n"
+                ]
+              ]
+            ]
           ]
         ]
       ]
@@ -464,34 +988,290 @@
           "Promise<{ readonly ok: boolean; readonly output: string }>",
           [
             "lambda",
-            ["resolvePromise"],
+            [
+              "resolvePromise"
+            ],
             [
               "begin",
-              ["define", "child", ["spawn", ["quote", "sh"], ["array/make", ["quote", "-c"], "cmd"], { "cwd": "cwd", "env": ["cleanGitEnv"], "stdio": ["array/make", ["quote", "ignore"], ["quote", "pipe"], ["quote", "pipe"]] }]],
-              ["define", "chunks", ["array/make"], "string[]"],
-              [".call", [".", "child", "stdout"], "setEncoding", ["quote", "utf8"]],
-              [".call", [".", "child", "stderr"], "setEncoding", ["quote", "utf8"]],
-              [".call", [".", "child", "stdout"], "on", ["quote", "data"], ["lambda", ["c"], [".call", "chunks", "push", ["ts/call", ["global", "String"], "c"]]]],
-              [".call", [".", "child", "stderr"], "on", ["quote", "data"], ["lambda", ["c"], [".call", "chunks", "push", ["ts/call", ["global", "String"], "c"]]]],
-              ["let", "done", false, "boolean"],
+              [
+                "define",
+                "child",
+                [
+                  "spawn",
+                  [
+                    "quote",
+                    "sh"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "-c"
+                    ],
+                    "cmd"
+                  ],
+                  {
+                    "cwd": "cwd",
+                    "env": [
+                      "cleanGitEnv"
+                    ],
+                    "stdio": [
+                      "array/make",
+                      [
+                        "quote",
+                        "ignore"
+                      ],
+                      [
+                        "quote",
+                        "pipe"
+                      ],
+                      [
+                        "quote",
+                        "pipe"
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "define",
+                "chunks",
+                [
+                  "array/make"
+                ],
+                "string[]"
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "child",
+                  "stdout"
+                ],
+                "setEncoding",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "child",
+                  "stderr"
+                ],
+                "setEncoding",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "child",
+                  "stdout"
+                ],
+                "on",
+                [
+                  "quote",
+                  "data"
+                ],
+                [
+                  "lambda",
+                  [
+                    "c"
+                  ],
+                  [
+                    ".call",
+                    "chunks",
+                    "push",
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      "c"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "child",
+                  "stderr"
+                ],
+                "on",
+                [
+                  "quote",
+                  "data"
+                ],
+                [
+                  "lambda",
+                  [
+                    "c"
+                  ],
+                  [
+                    ".call",
+                    "chunks",
+                    "push",
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      "c"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "let",
+                "done",
+                false,
+                "boolean"
+              ],
               [
                 "define",
                 "finish",
                 [
                   "lambda",
-                  ["ok", "extraErr"],
+                  [
+                    "ok",
+                    "extraErr"
+                  ],
                   [
                     "begin",
-                    ["if", "done", ["return"]],
-                    ["set!", "done", true],
-                    ["define", "joined", [".call", [".call", "chunks", "join", ["quote", ""]], "trim"]],
-                    ["ts/call", "resolvePromise", { "ok": "ok", "output": ["cond", [["=", "extraErr", ["undefined"]], "joined"], ["else", [".call", ["template", "joined", ["quote", "\n"], "extraErr"], "trim"]]] }]
+                    [
+                      "if",
+                      "done",
+                      [
+                        "return"
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "done",
+                      true
+                    ],
+                    [
+                      "define",
+                      "joined",
+                      [
+                        ".call",
+                        [
+                          ".call",
+                          "chunks",
+                          "join",
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ],
+                        "trim"
+                      ]
+                    ],
+                    [
+                      "ts/call",
+                      "resolvePromise",
+                      {
+                        "ok": "ok",
+                        "output": [
+                          "cond",
+                          [
+                            [
+                              "=",
+                              "extraErr",
+                              [
+                                "undefined"
+                              ]
+                            ],
+                            "joined"
+                          ],
+                          [
+                            "else",
+                            [
+                              ".call",
+                              [
+                                "template",
+                                "joined",
+                                [
+                                  "quote",
+                                  "\n"
+                                ],
+                                "extraErr"
+                              ],
+                              "trim"
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
                   ]
                 ],
                 "(ok: boolean, extraErr: string | undefined) => void"
               ],
-              [".call", "child", "on", ["quote", "error"], ["lambda", ["e"], ["ts/call", "finish", false, ["ts/call", ["global", "String"], "e"]]]],
-              [".call", "child", "on", ["quote", "close"], ["lambda", ["code"], ["ts/call", "finish", ["=", "code", 0], ["undefined"]]]]
+              [
+                ".call",
+                "child",
+                "on",
+                [
+                  "quote",
+                  "error"
+                ],
+                [
+                  "lambda",
+                  [
+                    "e"
+                  ],
+                  [
+                    "ts/call",
+                    "finish",
+                    false,
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      "e"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "child",
+                "on",
+                [
+                  "quote",
+                  "close"
+                ],
+                [
+                  "lambda",
+                  [
+                    "code"
+                  ],
+                  [
+                    "ts/call",
+                    "finish",
+                    [
+                      "=",
+                      "code",
+                      0
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
+              ]
             ]
           ]
         ]
@@ -524,8 +1304,23 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "steps", ["splitShellGateSteps", "cmd"]],
-        ["define", "total", [".", "steps", "length"]],
+        [
+          "define",
+          "steps",
+          [
+            "splitShellGateSteps",
+            "cmd"
+          ]
+        ],
+        [
+          "define",
+          "total",
+          [
+            ".",
+            "steps",
+            "length"
+          ]
+        ],
         [
           "for-range",
           "i",
@@ -533,27 +1328,197 @@
           "total",
           [
             "block",
-            ["define", "step", ["??", ["index", "steps", "i"], ["quote", ""]]],
-            ["define", "gate", ["labelGateCommand", "step"]],
-            ["define", "stepNum", ["number/add", "i", 1]],
-            ["emitMergeQueueProgress", "options", ["formatMergeQueueProgressLine", "phase", "gate", "stepNum", "total", ["quote", "running"], -1]],
-            ["define", "t0", [".call", ["global", "Date"], "now"]],
-            ["define", "res", ["ts/await", ["runShellInDirAsync", "cwd", "step"]]],
-            ["define", "elapsed", ["number/subtract", [".call", ["global", "Date"], "now"], "t0"]],
-            ["recordIterationTimingSafe", { "detail": "gate", "durationMs": "elapsed", "loopKind": ["quote", "merge_queue"], "ok": [".", "res", "ok"], "phase": ["normalizeIterationGatePhase", "phase", "gate"], "source": ["quote", "merge-queue"] }, { "storePath": [".", "options", "storePath"] }],
             [
-              "if",
-              ["not", [".", "res", "ok"]],
+              "define",
+              "step",
               [
-                "block",
-                ["emitMergeQueueProgress", "options", ["formatMergeQueueProgressLine", "phase", "gate", "stepNum", "total", ["quote", "failed"], "elapsed"]],
-                ["return", { "failedGate": "gate", "ok": false, "output": [".", "res", "output"] }]
+                "??",
+                [
+                  "index",
+                  "steps",
+                  "i"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
               ]
             ],
-            ["emitMergeQueueProgress", "options", ["formatMergeQueueProgressLine", "phase", "gate", "stepNum", "total", ["quote", "ok"], "elapsed"]]
+            [
+              "define",
+              "gate",
+              [
+                "labelGateCommand",
+                "step"
+              ]
+            ],
+            [
+              "define",
+              "stepNum",
+              [
+                "number/add",
+                "i",
+                1
+              ]
+            ],
+            [
+              "emitMergeQueueProgress",
+              "options",
+              [
+                "formatMergeQueueProgressLine",
+                "phase",
+                "gate",
+                "stepNum",
+                "total",
+                [
+                  "quote",
+                  "running"
+                ],
+                -1
+              ]
+            ],
+            [
+              "define",
+              "t0",
+              [
+                ".call",
+                [
+                  "global",
+                  "Date"
+                ],
+                "now"
+              ]
+            ],
+            [
+              "define",
+              "res",
+              [
+                "ts/await",
+                [
+                  "runShellInDirAsync",
+                  "cwd",
+                  "step"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "elapsed",
+              [
+                "number/subtract",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Date"
+                  ],
+                  "now"
+                ],
+                "t0"
+              ]
+            ],
+            [
+              "recordIterationTimingSafe",
+              {
+                "detail": "gate",
+                "durationMs": "elapsed",
+                "loopKind": [
+                  "quote",
+                  "merge_queue"
+                ],
+                "ok": [
+                  ".",
+                  "res",
+                  "ok"
+                ],
+                "phase": [
+                  "normalizeIterationGatePhase",
+                  "phase",
+                  "gate"
+                ],
+                "source": [
+                  "quote",
+                  "merge-queue"
+                ]
+              },
+              {
+                "storePath": [
+                  ".",
+                  "options",
+                  "storePath"
+                ]
+              }
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".",
+                  "res",
+                  "ok"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "emitMergeQueueProgress",
+                  "options",
+                  [
+                    "formatMergeQueueProgressLine",
+                    "phase",
+                    "gate",
+                    "stepNum",
+                    "total",
+                    [
+                      "quote",
+                      "failed"
+                    ],
+                    "elapsed"
+                  ]
+                ],
+                [
+                  "return",
+                  {
+                    "failedGate": "gate",
+                    "ok": false,
+                    "output": [
+                      ".",
+                      "res",
+                      "output"
+                    ]
+                  }
+                ]
+              ]
+            ],
+            [
+              "emitMergeQueueProgress",
+              "options",
+              [
+                "formatMergeQueueProgressLine",
+                "phase",
+                "gate",
+                "stepNum",
+                "total",
+                [
+                  "quote",
+                  "ok"
+                ],
+                "elapsed"
+              ]
+            ]
           ]
         ],
-        ["return", { "ok": true, "output": ["quote", ""] }]
+        [
+          "return",
+          {
+            "ok": true,
+            "output": [
+              "quote",
+              ""
+            ]
+          }
+        ]
       ]
     },
     {
@@ -2436,26 +3401,109 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "batchStartMs", [".call", ["global", "Date"], "now"]],
-        ["define", "branchList", [".call", [".call", "batch", "map", ["lambda", ["b"], [".", "b", "branch"]]], "join", ["quote", ", "]]],
+        [
+          "define",
+          "batchStartMs",
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
+        ],
+        [
+          "define",
+          "branchList",
+          [
+            ".call",
+            [
+              ".call",
+              "batch",
+              "map",
+              [
+                "lambda",
+                [
+                  "b"
+                ],
+                [
+                  ".",
+                  "b",
+                  "branch"
+                ]
+              ]
+            ],
+            "join",
+            [
+              "quote",
+              ", "
+            ]
+          ]
+        ],
         [
           "emitMergeQueueProgress",
           "options",
           [
             "formatMergeQueueProgressLine",
-            ["quote", "batch"],
+            [
+              "quote",
+              "batch"
+            ],
             [
               "template",
-              [".", "batch", "length"],
-              ["quote", " branch(es): "],
+              [
+                ".",
+                "batch",
+                "length"
+              ],
+              [
+                "quote",
+                " branch(es): "
+              ],
               "branchList",
-              ["quote", " @ "],
-              [".call", "baseSha", "slice", 0, 7],
-              ["if", ["number/greaterThan", "casTry", 0], ["template", ["quote", " [cas-retry "], "casTry", ["quote", "/3]"]], ["quote", ""]]
+              [
+                "quote",
+                " @ "
+              ],
+              [
+                ".call",
+                "baseSha",
+                "slice",
+                0,
+                7
+              ],
+              [
+                "if",
+                [
+                  "number/greaterThan",
+                  "casTry",
+                  0
+                ],
+                [
+                  "template",
+                  [
+                    "quote",
+                    " [cas-retry "
+                  ],
+                  "casTry",
+                  [
+                    "quote",
+                    "/3]"
+                  ]
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
             ],
             0,
             0,
-            ["quote", "running"],
+            [
+              "quote",
+              "running"
+            ],
             -1
           ]
         ],
@@ -3286,6 +4334,15 @@
         ],
         [
           "define",
+          "selRegenCmd",
+          [
+            "buildSelectiveBatchRegenCmd",
+            "needsGeneratedRegen",
+            "mergedChangedPaths"
+          ]
+        ],
+        [
+          "define",
           "effectiveRegenCmd",
           [
             "if",
@@ -3308,17 +4365,29 @@
             [
               "if",
               [
-                "shouldRunBatchRegen",
-                "isLionRepo",
-                "needsGeneratedRegen",
+                "and",
                 [
-                  ".",
-                  "batch",
-                  "length"
+                  "shouldRunBatchRegen",
+                  "isLionRepo",
+                  "needsGeneratedRegen",
+                  [
+                    ".",
+                    "batch",
+                    "length"
+                  ],
+                  "mergedChangedPaths"
                 ],
-                "mergedChangedPaths"
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "selRegenCmd",
+                    "length"
+                  ],
+                  0
+                ]
               ],
-              "defaultRegenCmd",
+              "selRegenCmd",
               [
                 "undefined"
               ]
@@ -3418,15 +4487,109 @@
           ],
           [
             "block",
-            ["emitMergeQueueProgress", "options", ["formatMergeQueueProgressLine", ["quote", "deps"], ["quote", "installing worktree dependencies"], 0, 0, ["quote", "running"], -1]],
-            ["define", "depsT0", [".call", ["global", "Date"], "now"]],
+            [
+              "emitMergeQueueProgress",
+              "options",
+              [
+                "formatMergeQueueProgressLine",
+                [
+                  "quote",
+                  "deps"
+                ],
+                [
+                  "quote",
+                  "installing worktree dependencies"
+                ],
+                0,
+                0,
+                [
+                  "quote",
+                  "running"
+                ],
+                -1
+              ]
+            ],
+            [
+              "define",
+              "depsT0",
+              [
+                ".call",
+                [
+                  "global",
+                  "Date"
+                ],
+                "now"
+              ]
+            ],
             [
               "ensureWorktreeDepsInstalled",
               "wtDir"
             ],
-            ["define", "depsElapsed", ["number/subtract", [".call", ["global", "Date"], "now"], "depsT0"]],
-            ["recordIterationTimingSafe", { "detail": "branchList", "durationMs": "depsElapsed", "loopKind": ["quote", "merge_queue"], "ok": true, "phase": ["quote", "deps"], "source": ["quote", "merge-queue"] }, { "storePath": [".", "options", "storePath"] }],
-            ["emitMergeQueueProgress", "options", ["formatMergeQueueProgressLine", ["quote", "deps"], ["quote", "worktree dependencies ready"], 0, 0, ["quote", "ok"], "depsElapsed"]],
+            [
+              "define",
+              "depsElapsed",
+              [
+                "number/subtract",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Date"
+                  ],
+                  "now"
+                ],
+                "depsT0"
+              ]
+            ],
+            [
+              "recordIterationTimingSafe",
+              {
+                "detail": "branchList",
+                "durationMs": "depsElapsed",
+                "loopKind": [
+                  "quote",
+                  "merge_queue"
+                ],
+                "ok": true,
+                "phase": [
+                  "quote",
+                  "deps"
+                ],
+                "source": [
+                  "quote",
+                  "merge-queue"
+                ]
+              },
+              {
+                "storePath": [
+                  ".",
+                  "options",
+                  "storePath"
+                ]
+              }
+            ],
+            [
+              "emitMergeQueueProgress",
+              "options",
+              [
+                "formatMergeQueueProgressLine",
+                [
+                  "quote",
+                  "deps"
+                ],
+                [
+                  "quote",
+                  "worktree dependencies ready"
+                ],
+                0,
+                0,
+                [
+                  "quote",
+                  "ok"
+                ],
+                "depsElapsed"
+              ]
+            ],
             [
               "set!",
               "depsInstalled",
@@ -4003,11 +5166,20 @@
                   "options",
                   [
                     "formatMergeQueueProgressLine",
-                    ["quote", "regen"],
-                    ["quote", "committed single-batch regen artifacts"],
+                    [
+                      "quote",
+                      "regen"
+                    ],
+                    [
+                      "quote",
+                      "committed single-batch regen artifacts"
+                    ],
                     0,
                     0,
-                    ["quote", "ok"],
+                    [
+                      "quote",
+                      "ok"
+                    ],
                     -1
                   ]
                 ]
@@ -4033,8 +5205,40 @@
           ],
           [
             "block",
-            ["emitMergeQueueProgress", "options", ["formatMergeQueueProgressLine", ["quote", "validate"], ["quote", "custom-worktree-validator"], 1, 1, ["quote", "running"], -1]],
-            ["define", "valT0", [".call", ["global", "Date"], "now"]],
+            [
+              "emitMergeQueueProgress",
+              "options",
+              [
+                "formatMergeQueueProgressLine",
+                [
+                  "quote",
+                  "validate"
+                ],
+                [
+                  "quote",
+                  "custom-worktree-validator"
+                ],
+                1,
+                1,
+                [
+                  "quote",
+                  "running"
+                ],
+                -1
+              ]
+            ],
+            [
+              "define",
+              "valT0",
+              [
+                ".call",
+                [
+                  "global",
+                  "Date"
+                ],
+                "now"
+              ]
+            ],
             [
               "define",
               "vRes",
@@ -4052,7 +5256,22 @@
                 ]
               ]
             ],
-            ["define", "valElapsed", ["number/subtract", [".call", ["global", "Date"], "now"], "valT0"]],
+            [
+              "define",
+              "valElapsed",
+              [
+                "number/subtract",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Date"
+                  ],
+                  "now"
+                ],
+                "valT0"
+              ]
+            ],
             [
               "if",
               [
@@ -4065,14 +5284,56 @@
               ],
               [
                 "block",
-                ["emitMergeQueueProgress", "options", ["formatMergeQueueProgressLine", ["quote", "validate"], ["quote", "custom-worktree-validator"], 1, 1, ["quote", "failed"], "valElapsed"]],
+                [
+                  "emitMergeQueueProgress",
+                  "options",
+                  [
+                    "formatMergeQueueProgressLine",
+                    [
+                      "quote",
+                      "validate"
+                    ],
+                    [
+                      "quote",
+                      "custom-worktree-validator"
+                    ],
+                    1,
+                    1,
+                    [
+                      "quote",
+                      "failed"
+                    ],
+                    "valElapsed"
+                  ]
+                ],
                 [
                   "return",
                   "vRes"
                 ]
               ]
             ],
-            ["emitMergeQueueProgress", "options", ["formatMergeQueueProgressLine", ["quote", "validate"], ["quote", "custom-worktree-validator"], 1, 1, ["quote", "ok"], "valElapsed"]]
+            [
+              "emitMergeQueueProgress",
+              "options",
+              [
+                "formatMergeQueueProgressLine",
+                [
+                  "quote",
+                  "validate"
+                ],
+                [
+                  "quote",
+                  "custom-worktree-validator"
+                ],
+                1,
+                1,
+                [
+                  "quote",
+                  "ok"
+                ],
+                "valElapsed"
+              ]
+            ]
           ],
           [
             "if",
@@ -4162,18 +5423,87 @@
             "mergedSha": "mergedSha"
           }
         ],
-        ["define", "batchElapsed", ["number/subtract", [".call", ["global", "Date"], "now"], "batchStartMs"]],
-        ["recordIterationTimingSafe", { "detail": "branchList", "durationMs": "batchElapsed", "loopKind": ["quote", "merge_queue"], "ok": true, "phase": ["quote", "total"], "source": ["quote", "merge-queue"] }, { "storePath": [".", "options", "storePath"] }],
+        [
+          "define",
+          "batchElapsed",
+          [
+            "number/subtract",
+            [
+              ".call",
+              [
+                "global",
+                "Date"
+              ],
+              "now"
+            ],
+            "batchStartMs"
+          ]
+        ],
+        [
+          "recordIterationTimingSafe",
+          {
+            "detail": "branchList",
+            "durationMs": "batchElapsed",
+            "loopKind": [
+              "quote",
+              "merge_queue"
+            ],
+            "ok": true,
+            "phase": [
+              "quote",
+              "total"
+            ],
+            "source": [
+              "quote",
+              "merge-queue"
+            ]
+          },
+          {
+            "storePath": [
+              ".",
+              "options",
+              "storePath"
+            ]
+          }
+        ],
         [
           "emitMergeQueueProgress",
           "options",
           [
             "formatMergeQueueProgressLine",
-            ["quote", "batch"],
-            ["template", ["quote", "validated "], [".", "batch", "length"], ["quote", " branch(es) -> "], [".call", "mergedSha", "slice", 0, 7]],
+            [
+              "quote",
+              "batch"
+            ],
+            [
+              "template",
+              [
+                "quote",
+                "validated "
+              ],
+              [
+                ".",
+                "batch",
+                "length"
+              ],
+              [
+                "quote",
+                " branch(es) -> "
+              ],
+              [
+                ".call",
+                "mergedSha",
+                "slice",
+                0,
+                7
+              ]
+            ],
             0,
             0,
-            ["quote", "ok"],
+            [
+              "quote",
+              "ok"
+            ],
             "batchElapsed"
           ]
         ],
@@ -4191,32 +5521,258 @@
       "name": "splitShellGateSteps splits simple && chains and preserves atomic quoted or piped commands",
       "goal": [
         "and",
-        ["=", ["array/length", ["splitShellGateSteps", ["quote", "   "]]], 0],
-        ["=", ["array/length", ["splitShellGateSteps", ["quote", "bun run extract --changed && bun run docs && bun run --cwd packages/site-runtime artifacts && bun run history write"]]], 4],
-        ["=", ["array/length", ["splitShellGateSteps", ["quote", "bun run extract --check && bun run typecheck && bun run policy && bun run check && bun run history check && bun run affected --run"]]], 6],
-        ["=", ["array/length", ["splitShellGateSteps", ["quote", "echo \"a && b\" | cat"]]], 1],
-        ["=", ["array/length", ["splitShellGateSteps", ["quote", "cmd1; cmd2 && cmd3"]]], 1]
+        [
+          "=",
+          [
+            "array/length",
+            [
+              "splitShellGateSteps",
+              [
+                "quote",
+                "   "
+              ]
+            ]
+          ],
+          0
+        ],
+        [
+          "=",
+          [
+            "array/length",
+            [
+              "splitShellGateSteps",
+              [
+                "quote",
+                "bun run extract --changed && bun run docs && bun run --cwd packages/site-runtime artifacts && bun run history write"
+              ]
+            ]
+          ],
+          4
+        ],
+        [
+          "=",
+          [
+            "array/length",
+            [
+              "splitShellGateSteps",
+              [
+                "quote",
+                "bun run extract --check && bun run typecheck && bun run policy && bun run check && bun run history check && bun run affected --run"
+              ]
+            ]
+          ],
+          6
+        ],
+        [
+          "=",
+          [
+            "array/length",
+            [
+              "splitShellGateSteps",
+              [
+                "quote",
+                "echo \"a && b\" | cat"
+              ]
+            ]
+          ],
+          1
+        ],
+        [
+          "=",
+          [
+            "array/length",
+            [
+              "splitShellGateSteps",
+              [
+                "quote",
+                "cmd1; cmd2 && cmd3"
+              ]
+            ]
+          ],
+          1
+        ]
       ]
     },
     {
       "name": "labelGateCommand produces concise readable gate names and fallback validate label",
       "goal": [
         "and",
-        ["=", ["labelGateCommand", ["quote", "bun run extract --check"]], ["quote", "extract --check"]],
-        ["=", ["labelGateCommand", ["quote", "bun run typecheck"]], ["quote", "typecheck"]],
-        ["=", ["labelGateCommand", ["quote", "bun run --cwd packages/site-runtime artifacts"]], ["quote", "site-runtime artifacts"]],
-        ["=", ["labelGateCommand", ["quote", "bunx vitest run a.test.ts"]], ["quote", "vitest run a.test.ts"]],
-        ["=", ["labelGateCommand", ["quote", "   "]], ["quote", "validate"]]
+        [
+          "=",
+          [
+            "labelGateCommand",
+            [
+              "quote",
+              "bun run extract --check"
+            ]
+          ],
+          [
+            "quote",
+            "extract --check"
+          ]
+        ],
+        [
+          "=",
+          [
+            "labelGateCommand",
+            [
+              "quote",
+              "bun run typecheck"
+            ]
+          ],
+          [
+            "quote",
+            "typecheck"
+          ]
+        ],
+        [
+          "=",
+          [
+            "labelGateCommand",
+            [
+              "quote",
+              "bun run --cwd packages/site-runtime artifacts"
+            ]
+          ],
+          [
+            "quote",
+            "site-runtime artifacts"
+          ]
+        ],
+        [
+          "=",
+          [
+            "labelGateCommand",
+            [
+              "quote",
+              "bunx vitest run a.test.ts"
+            ]
+          ],
+          [
+            "quote",
+            "vitest run a.test.ts"
+          ]
+        ],
+        [
+          "=",
+          [
+            "labelGateCommand",
+            [
+              "quote",
+              "   "
+            ]
+          ],
+          [
+            "quote",
+            "validate"
+          ]
+        ]
       ]
     },
     {
       "name": "formatMergeQueueProgressLine formats explicit phase/gate counters and tenths-of-a-second elapsed labels",
       "goal": [
         "and",
-        ["=", ["formatMergeQueueProgressLine", ["quote", "regen"], ["quote", "extract --changed"], 1, 4, ["quote", "running"], -1], ["quote", "[merge-queue] regen [1/4] extract --changed (running)"]],
-        ["=", ["formatMergeQueueProgressLine", ["quote", "validate"], ["quote", "typecheck"], 2, 6, ["quote", "ok"], 1250], ["quote", "[merge-queue] validate [2/6] typecheck (ok, 1.3s)"]],
-        ["=", ["formatMergeQueueProgressLine", ["quote", "validate"], ["quote", "policy"], 3, 6, ["quote", "failed"], 500], ["quote", "[merge-queue] validate [3/6] policy (failed, 0.5s)"]],
-        ["=", ["formatMergeQueueProgressLine", ["quote", "batch"], ["quote", "2 branch(es)"], 0, 0, ["quote", "running"], -1], ["quote", "[merge-queue] batch: 2 branch(es) (running)"]]
+        [
+          "=",
+          [
+            "formatMergeQueueProgressLine",
+            [
+              "quote",
+              "regen"
+            ],
+            [
+              "quote",
+              "extract --changed"
+            ],
+            1,
+            4,
+            [
+              "quote",
+              "running"
+            ],
+            -1
+          ],
+          [
+            "quote",
+            "[merge-queue] regen [1/4] extract --changed (running)"
+          ]
+        ],
+        [
+          "=",
+          [
+            "formatMergeQueueProgressLine",
+            [
+              "quote",
+              "validate"
+            ],
+            [
+              "quote",
+              "typecheck"
+            ],
+            2,
+            6,
+            [
+              "quote",
+              "ok"
+            ],
+            1250
+          ],
+          [
+            "quote",
+            "[merge-queue] validate [2/6] typecheck (ok, 1.3s)"
+          ]
+        ],
+        [
+          "=",
+          [
+            "formatMergeQueueProgressLine",
+            [
+              "quote",
+              "validate"
+            ],
+            [
+              "quote",
+              "policy"
+            ],
+            3,
+            6,
+            [
+              "quote",
+              "failed"
+            ],
+            500
+          ],
+          [
+            "quote",
+            "[merge-queue] validate [3/6] policy (failed, 0.5s)"
+          ]
+        ],
+        [
+          "=",
+          [
+            "formatMergeQueueProgressLine",
+            [
+              "quote",
+              "batch"
+            ],
+            [
+              "quote",
+              "2 branch(es)"
+            ],
+            0,
+            0,
+            [
+              "quote",
+              "running"
+            ],
+            -1
+          ],
+          [
+            "quote",
+            "[merge-queue] batch: 2 branch(es) (running)"
+          ]
+        ]
       ]
     }
   ],

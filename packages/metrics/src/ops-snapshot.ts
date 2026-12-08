@@ -29,6 +29,7 @@ import { resolveGitCommonDir } from "./git-env.ts";
 import { auditMemorySurface, readCoordSnapshot } from "@lionlang/cli/runtime";
 import { dedupeActiveWorkers, dedupeManagedProcesses, type OpsLiveWorkerItem, type OpsManagedProcess } from "./ops-active-workers.ts";
 import { type ExternalMergeQueueLockInfo, readExternalMergeQueueLock } from "./merge-queue-cli.ts";
+import { querySqliteQueueSnapshot } from "./work-queue-sqlite.ts";
 
 export type { ExternalMergeQueueLockInfo } from "./merge-queue-cli.ts";
 export { dedupeActiveWorkers, dedupeManagedProcesses, type OpsLiveWorkerItem, type OpsManagedProcess, shouldReplaceLiveWorkerEntry, shouldReplaceManagedProcess } from "./ops-active-workers.ts";
@@ -346,6 +347,9 @@ export const collectOpsSnapshot = async (options: {
             hbRows.push(hbr);
           }
         }
+      }
+      for (const sqHb of (querySqliteQueueSnapshot(resolvedStore, Date.now())).heartbeats) {
+        hbRows.push(sqHb);
       }
       if (handle.session.database.relations.has("work/board_post")) {
         {
