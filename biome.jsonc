@@ -391,6 +391,7 @@
       "!packages/metrics/src/dist-hash.ts",
       "!packages/metrics/src/doc-programs.ts",
       "!packages/metrics/src/docs-model-merge.ts",
+      "!packages/metrics/src/efficacy-tasks.ts",
       "!packages/metrics/src/eval-gates.ts",
       "!packages/metrics/src/evolution-search.ts",
       "!packages/metrics/src/extract-batch.ts",

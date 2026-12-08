@@ -1369,6 +1369,10 @@
       "target": "packages/metrics/src/docs-model-merge.ts"
     },
     {
+      "spec": "specs/metrics/efficacy-tasks.lion.json",
+      "target": "packages/metrics/src/efficacy-tasks.ts"
+    },
+    {
       "spec": "specs/metrics/eval-gates.lion.json",
       "target": "packages/metrics/src/eval-gates.ts"
     },
@@ -3280,6 +3284,7 @@
     "packages/metrics/src/dist-hash.ts",
     "packages/metrics/src/doc-programs.ts",
     "packages/metrics/src/docs-model-merge.ts",
+    "packages/metrics/src/efficacy-tasks.ts",
     "packages/metrics/src/eval-gates.ts",
     "packages/metrics/src/evolution-search.ts",
     "packages/metrics/src/extract-batch.ts",

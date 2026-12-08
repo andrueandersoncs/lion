@@ -531,7 +531,6 @@
         "packages/cli/src/mcp.ts": 2550,
         "packages/history/src/plan.ts": 2060,
         "packages/history/src/tests/worlds.ts": 1170,
-        "packages/metrics/src/efficacy.ts": 1960,
         "packages/metrics/src/extract-ts-core.ts": 2600,
         "packages/metrics/src/policy.ts": 2750,
         "packages/metrics/src/tests/affected.test.ts": 2750,

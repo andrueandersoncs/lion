@@ -420,6 +420,7 @@ packages/metrics/src/dist-freshness.ts merge=lion-generated
 packages/metrics/src/dist-hash.ts merge=lion-generated
 packages/metrics/src/doc-programs.ts merge=lion-generated
 packages/metrics/src/docs-model-merge.ts merge=lion-generated
+packages/metrics/src/efficacy-tasks.ts merge=lion-generated
 packages/metrics/src/eval-gates.ts merge=lion-generated
 packages/metrics/src/evolution-search.ts merge=lion-generated
 packages/metrics/src/extract-batch.ts merge=lion-generated
