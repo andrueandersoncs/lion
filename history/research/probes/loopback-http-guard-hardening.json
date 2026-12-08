@@ -45,18 +45,24 @@
       ["define", "s", ["repo/read", ["quote", "packages/cli/src/server.ts"]]],
       ["define", "b", ["repo/read", ["quote", "packages/rex/src/bridge.ts"]]],
       ["define", "u", ["repo/read", ["quote", "packages/cli/src/ui-commands.ts"]]],
+      ["define", "h", ["repo/read", ["quote", "packages/rex/src/host-http.ts"]]],
       [
         "cond",
         [
           [
             "and",
-            ["repo/includes-tokens?", "o", ["quote", ["sec-fetch-site", "timingSafeEqual", "headersTimeout", "requestTimeout", "classifyLoopbackHttpAdmission"]]],
-            ["repo/includes-tokens?", "s", ["quote", ["classifyLoopbackHttpAdmission", "headersTimeout", "requestTimeout"]]],
+            ["repo/includes-tokens?", "h", ["quote", ["applyLoopbackHttpTimeouts", "headersTimeout", "requestTimeout"]]],
+            ["repo/includes-tokens?", "o", ["quote", ["sec-fetch-site", "timingSafeEqual", "classifyLoopbackHttpAdmission"]]],
+            ["or", ["repo/includes-tokens?", "o", ["quote", ["headersTimeout", "requestTimeout"]]], ["string/includes", "o", ["quote", "applyLoopbackHttpTimeouts"]]],
+            ["repo/includes-tokens?", "s", ["quote", ["classifyLoopbackHttpAdmission"]]],
+            ["or", ["repo/includes-tokens?", "s", ["quote", ["headersTimeout", "requestTimeout"]]], ["string/includes", "s", ["quote", "applyLoopbackHttpTimeouts"]]],
             ["boolean/not", ["string/includes", "s", ["quote", "\"access-control-allow-origin\": \"*\""]]],
-            ["repo/includes-tokens?", "b", ["quote", ["classifyLoopbackHttpAdmission", "headersTimeout", "requestTimeout"]]],
+            ["repo/includes-tokens?", "b", ["quote", ["classifyLoopbackHttpAdmission"]]],
+            ["or", ["repo/includes-tokens?", "b", ["quote", ["headersTimeout", "requestTimeout"]]], ["string/includes", "b", ["quote", "applyLoopbackHttpTimeouts"]]],
             ["boolean/not", ["string/includes", "b", ["quote", "\"access-control-allow-origin\": \"*\""]]],
             ["boolean/not", ["string/includes", "b", ["quote", "searchParams.get(\"token\")"]]],
-            ["repo/includes-tokens?", "u", ["quote", ["classifyLoopbackHttpAdmission", "headersTimeout", "requestTimeout", "LOOPBACK_HTTP_MAX_BODY_BYTES"]]]
+            ["repo/includes-tokens?", "u", ["quote", ["classifyLoopbackHttpAdmission", "LOOPBACK_HTTP_MAX_BODY_BYTES"]]],
+            ["or", ["repo/includes-tokens?", "u", ["quote", ["headersTimeout", "requestTimeout"]]], ["string/includes", "u", ["quote", "applyLoopbackHttpTimeouts"]]]
           ],
           ["quote", "supported"]
         ],

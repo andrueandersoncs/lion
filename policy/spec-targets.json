@@ -1981,6 +1981,10 @@
       "target": "packages/metrics/src/reach.ts"
     },
     {
+      "spec": "specs/metrics/reactive-journal-kernel.lion.json",
+      "target": "packages/metrics/src/reactive-journal-kernel.ts"
+    },
+    {
       "spec": "specs/metrics/regen.lion.json",
       "target": "packages/metrics/src/regen.ts"
     },
@@ -3329,6 +3333,7 @@
     "packages/metrics/src/reach-map-ops.ts",
     "packages/metrics/src/reach-targeting.ts",
     "packages/metrics/src/reach.ts",
+    "packages/metrics/src/reactive-journal-kernel.ts",
     "packages/metrics/src/regen.ts",
     "packages/metrics/src/release-kernel.ts",
     "packages/metrics/src/release.ts",

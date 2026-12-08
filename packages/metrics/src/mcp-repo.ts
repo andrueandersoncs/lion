@@ -11,6 +11,8 @@ import { dirname, join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import type { DatabasePermissions } from "@lionlang/core/evaluation/sandbox";
 import { isObjectStoreFenceError, openObjectStoreJournal } from "@lionlang/core/logic/object-store";
+import { watchQuery } from "@lionlang/core/logic/watch";
+import { canRoleRefreshDerivedFacts, clampCompactEvery, clampSpillThreshold, normalizeTemporalTxCutoff } from "./reactive-journal-kernel.ts";
 import { Effect, Result } from "effect";
 import { exportOssieBundle, handleMcpRequest, type JsonRpcRequest, type JsonRpcResponse, type LionMcpOptions, LionRuntimeSession, OSSIE_EXPORT_FILES, type OssieBundle } from "@lionlang/cli/runtime";
 import { SqliteObjectStore } from "@lionlang/cli/storage";
@@ -27,6 +29,7 @@ import { type PromptMemoryGuardrailItem, selectPromptGuardrailsForTask } from ".
 export { detectSchemaArityMismatches, filterCompatibleFactAtoms, type SchemaArityMismatch, stripDeclaredAndIncompatibleForms } from "./wal-schema-evolution.ts";
 
 export interface RepoBrainOptions {
+  readonly compactEvery?: number;
   readonly fast?: boolean;
   readonly hashPaths?: readonly string[];
   readonly includeDocs?: boolean;
@@ -39,7 +42,9 @@ export interface RepoBrainOptions {
   readonly mcpOptions?: LionMcpOptions;
   readonly readOnly?: boolean;
   readonly repoRoot?: string;
+  readonly role?: ProjectDbRole;
   readonly skipRefreshIfInitialized?: boolean;
+  readonly spillThreshold?: number;
 }
 
 export interface PreflightFinding {
@@ -386,7 +391,11 @@ export const openRepoBrain = (options: RepoBrainOptions = {  }): Effect.Effect<L
     {
       const envOpToken = process.env.LION_MCP_OPERATOR_TOKEN;
       const baseMcpOpts = options.mcpOptions ?? {  };
-      const session = yield* LionRuntimeSession.create({ ...(baseMcpOpts), ...((baseMcpOpts.operatorToken === undefined) && (envOpToken !== undefined) && (envOpToken.length > 0) ? { "operatorToken": envOpToken } : {}) });
+      const rolePerms = (baseMcpOpts.permissions === undefined) && (options.role !== undefined) ? projectDbPermissionsForRole(options.role) : undefined;
+      const session = yield* LionRuntimeSession.create({ ...(baseMcpOpts), ...(rolePerms !== undefined ? { "permissions": rolePerms } : {}), ...(options.compactEvery !== undefined ? { "compactEvery": clampCompactEvery(false, options.compactEvery) } : {}), ...(options.spillThreshold !== undefined ? { "spillThreshold": clampSpillThreshold(false, options.spillThreshold) } : {}), ...((baseMcpOpts.operatorToken === undefined) && (envOpToken !== undefined) && (envOpToken.length > 0) ? { "operatorToken": envOpToken } : {}) });
+      if ((options.role !== undefined) && !(canRoleRefreshDerivedFacts(options.role))) {
+        return session;
+      }
       if (options.skipRefreshIfInitialized === true) {
         {
           const schemaForms = buildSchemaForms(repoRoot, options);
@@ -573,7 +582,7 @@ export const runProjectPrimeCli = async (args: ProjectPrimeCliOptions): Promise<
   heldWriteLock = yield* Effect.promise((() => acquireSharedWriteLock((writeLockPath as string))));
   sqliteStore = yield* SqliteObjectStore.open(storePath);
   const journal = yield* openObjectStoreJournal(sqliteStore, "project-db/");
-  return { "compactEvery": 20, "objectStoreJournal": journal, "store": journal };
+  return { "compactEvery": clampCompactEvery(false, 20), "objectStoreJournal": journal, "spillThreshold": clampSpillThreshold(false, 5000), "store": journal };
 }));
       const targetFiles = args.files.length > 0 ? args.files : detectDirtyRepoFiles(REPOSITORY);
       const session = yield* openRepoBrain({ "fast": args.fast, "hashPaths": targetFiles, mcpOptions, "repoRoot": REPOSITORY });
@@ -685,3 +694,36 @@ export const releasePidLockFile = (lockPath: string): void => {
     undefined;
   }
 };
+
+/** Projects a work/task entity declaratively via Lion native db/pull on a read-only Project DB or SWMR ReadReplica session. */
+export const queryWorkTaskPull = (session: LionRuntimeSession, taskId: string): Effect.Effect<{ readonly entity: Record<string, unknown> | null; readonly revision: number; readonly taskId: string }, unknown> =>
+  Effect.gen(function* () {
+  if (!(session.database.relations.has("work/task"))) {
+    return { "entity": null, "revision": session.revision, taskId };
+  }
+  const res = yield* (session.evalReadOnly(["db/pull", "work/task", q(taskId), ["quote", ["*"]]])).pipe(Effect.orElseSucceed((() => undefined)));
+  const raw = res?.value;
+  const entity = ((typeof raw) === "object") && (raw !== null) && !(Array.isArray(raw)) ? (raw as Record<string, unknown>) : null;
+  return { entity, "revision": session.revision, taskId };
+});
+
+/** Queries work/task rows added or modified strictly after txCutoff using Lion native db/since and db/tx-log. */
+export const queryWorkChangesSince = (session: LionRuntimeSession, txCutoff = 0): Effect.Effect<{ readonly cutoffTx: number; readonly latestTx: number; readonly revision: number; readonly tasks: readonly Record<string, unknown>[] }, unknown> =>
+  Effect.gen(function* () {
+  const cutoffTx = normalizeTemporalTxCutoff(txCutoff);
+  const txRes = yield* (session.evalReadOnly(["db/tx-log"])).pipe(Effect.orElseSucceed((() => undefined)));
+  const txLog = (txRes?.value ?? []) as readonly { readonly tx?: number }[];
+  const lastTxEntry = txLog[(txLog.length - 1)];
+  const latestTx = Number((lastTxEntry?.tx ?? 0));
+  if (!(session.database.relations.has("work/task"))) {
+    return { cutoffTx, latestTx, "revision": session.revision, "tasks": [] };
+  }
+  const sinceProgram = ["db/since", cutoffTx, ["lambda", [], ["query", ["work/task", "?id", "?title", "?magnitude", "?status", "?created_at"]]]];
+  const sinceRes = yield* (session.evalReadOnly(sinceProgram)).pipe(Effect.orElseSucceed((() => undefined)));
+  const tasks = (sinceRes?.value ?? []) as readonly Record<string, unknown>[];
+  return { cutoffTx, latestTx, "revision": session.revision, tasks };
+});
+
+/** Attaches Lion native reactive watchQuery over work/task on a Project DB or SWMR ReadReplica session so incremental WAL syncs push added/removed task deltas without polling. */
+export const watchProjectDbTasks = (session: LionRuntimeSession, onUpdate: (delta: { readonly added: readonly unknown[]; readonly answers: readonly unknown[]; readonly removed: readonly unknown[] }) => void): Effect.Effect<{ readonly answers: readonly unknown[]; readonly stop: () => void }, unknown> =>
+  Effect.map(watchQuery(session.database, (() => (Effect.map(session.evalReadOnly(["query", ["work/task", "?id", "?title", "?magnitude", "?status", "?created_at"]]), ((res) => (res.value ?? []) as readonly unknown[]))).pipe(Effect.orElseSucceed((() => [] as readonly unknown[])))), ((watched) => onUpdate({ "added": (watched.added as readonly unknown[]), "answers": (watched.answers as readonly unknown[]), "removed": (watched.removed as readonly unknown[]) }))), ((w) => ({ "answers": (Array.isArray(w.answers) ? (w.answers as readonly unknown[]) : ([] as readonly unknown[])), "stop": w.stop })));

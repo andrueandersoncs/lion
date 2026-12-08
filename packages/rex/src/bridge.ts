@@ -11,7 +11,7 @@ import type { AddressInfo } from "node:net";
 import type { Duplex } from "node:stream";
 import { createRexClient, defaultRexSocketPath, removeRexLuaConfig, type RexClient, setupRexLuaConfig, verifyRexLiveContracts } from "./client.ts";
 import { type RexCanvasEdgeFact, type RexCanvasTileFact, RexWorkspaceConductor } from "./conductor.ts";
-import { classifyLoopbackHttpAdmission, isAllowedCorsOrigin, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isSameLoopbackOrigin, LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, LOOPBACK_HTTP_MAX_CONNECTIONS, LOOPBACK_HTTP_REQUEST_TIMEOUT_MS, loopbackAdmissionStatusCode } from "./loopback-http-kernel.ts";
+import { classifyLoopbackHttpAdmission, isAllowedCorsOrigin, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isSameLoopbackOrigin, loopbackAdmissionStatusCode } from "./loopback-http-kernel.ts";
 import { renderLionRexLuaPlugin } from "./lua-kernel.ts";
 import { chooseRexAttachmentTier, isDataFrameWithinCeiling, REX_CONTROL_MAX_BYTES, REX_DATA_MAX_BYTES, REX_MIRROR_PER_PANE_BYTES, REX_MIRROR_TOTAL_BYTES, REX_SUPPORTED_MAX_API_REV, REX_SUPPORTED_MIN_API_REV } from "./protocol-kernel.ts";
 import { capVtChunk, chooseVtStreamMode, REX_VT_BUFFER_MAX_BYTES, stripUnsafeOsc52 } from "./vt-kernel.ts";
@@ -19,7 +19,7 @@ import { classifyPtyTransportState, extractWsAuthTokenFromSubprotocol, hasTermin
 import { computeWsAcceptKey, createWsFrameDecoder, encodeBridgePtyFrame, encodeWsFrame, openRexDataStream, type RexDataEndpoint, type RexDataStreamHandle, sanitizePtyDeltaChunk } from "./pty-stream-transport.ts";
 import { parseServerFlagList, type RexFederatedHostView, splitFederatedId } from "./federation-kernel.ts";
 import { createRexFederationRegistry, type RexHostSwitchResult } from "./federation-registry.ts";
-import { isLoopbackHost, listenHttpServer, readBodyBounded, timingSafeTokenEqual } from "./host-http.ts";
+import { applyLoopbackHttpTimeouts, isLoopbackHost, listenHttpServer, readBodyBounded, timingSafeTokenEqual } from "./host-http.ts";
 
 export interface RexBridgeOptions {
   readonly activeServer?: string;
@@ -668,10 +668,7 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
     }
   }
 }));
-  server.headersTimeout = LOOPBACK_HTTP_HEADERS_TIMEOUT_MS;
-  server.requestTimeout = LOOPBACK_HTTP_REQUEST_TIMEOUT_MS;
-  server.keepAliveTimeout = LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS;
-  server.maxConnections = LOOPBACK_HTTP_MAX_CONNECTIONS;
+  applyLoopbackHttpTimeouts(server);
   server.on("upgrade", ((req: IncomingMessage, socket: Duplex, head: Buffer) => {
   const url = new URL((req.url ?? "/"), `http://${host}`);
   const pathname = url.pathname;

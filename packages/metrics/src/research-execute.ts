@@ -18,7 +18,7 @@ import { ensureWorktreeDepsInstalled } from "./worktree-lifecycle.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { DEFAULT_RESEARCH_MAX_TURNS, DEFAULT_RESEARCH_REPAIR_MAX_TURNS, DEFAULT_RESEARCH_REVIEW_MAX_TURNS, inboxStatusFromTerminalPhase } from "./research-autonomy-kernel.ts";
-import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, readResearchLedgerSnapshot, recordResearchLedgerEntry } from "./research-ledger.ts";
+import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, readResearchLedgerSnapshot, recordResearchLedgerEntry, recordResearchLedgerEntrySqlite } from "./research-ledger.ts";
 import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { deriveShortPrefixFromSlug, estimateResearchRunCostCents, evaluateResearchQualityGates, evaluateResearchSelfReviewVerdict, extractArxivIdFromUrl, extractGitHubRepoFromUrl, extractVerdictExcerpt, isCleanHttpUrl, type ResearchQualityChecks, type ResearchQualityScorecard, selectResearchRunDecision, selectResearchSelfReviewDecision, shouldAutoPromoteAfterReview } from "./research-quality-kernel.ts";
 import { buildAdversarialReviewPrompt, parseResearchSelfReviewFile, type ResearchSelfReviewReport, resolveSharedResearchRunsDir, summarizeQueueForSelfReview } from "./research-self-review.ts";
@@ -775,7 +775,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   if (!(ledgerRecorded)) {
     try {
       {
-        recordResearchLedgerEntry(ledgerPath, { branchName, "channel": "autonomous-execute", costCents, dateCompact, "domain": meta.domain, "id": runId, "level": meta.level, "outcome": (ok ? "promote_to_deep_dive" : "discard_branch"), "promoted": ok, "tokens": totalTokens, "weekKey": isoWeekKeyFromDateCompact(dateCompact) }, 500);
+        await recordResearchLedgerEntrySqlite(ledgerPath, { branchName, "channel": "autonomous-execute", costCents, dateCompact, "domain": meta.domain, "id": runId, "level": meta.level, "outcome": (ok ? "promote_to_deep_dive" : "discard_branch"), "promoted": ok, "tokens": totalTokens, "weekKey": isoWeekKeyFromDateCompact(dateCompact) }, 500);
         ledgerRecorded = true;
       }
     } catch (ledErr) {

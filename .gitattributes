@@ -566,6 +566,7 @@ packages/metrics/src/reach-map-merge-kernel.ts merge=lion-generated
 packages/metrics/src/reach-map-ops.ts merge=lion-generated
 packages/metrics/src/reach-targeting.ts merge=lion-generated
 packages/metrics/src/reach.ts merge=lion-generated
+packages/metrics/src/reactive-journal-kernel.ts merge=lion-generated
 packages/metrics/src/regen.ts merge=lion-generated
 packages/metrics/src/release-kernel.ts merge=lion-generated
 packages/metrics/src/release.ts merge=lion-generated

@@ -5440,40 +5440,8 @@
           ]
         ],
         [
-          "set!",
-          [
-            ".",
-            "server",
-            "headersTimeout"
-          ],
-          "LOOPBACK_HTTP_HEADERS_TIMEOUT_MS"
-        ],
-        [
-          "set!",
-          [
-            ".",
-            "server",
-            "requestTimeout"
-          ],
-          "LOOPBACK_HTTP_REQUEST_TIMEOUT_MS"
-        ],
-        [
-          "set!",
-          [
-            ".",
-            "server",
-            "keepAliveTimeout"
-          ],
-          "LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS"
-        ],
-        [
-          "set!",
-          [
-            ".",
-            "server",
-            "maxConnections"
-          ],
-          "LOOPBACK_HTTP_MAX_CONNECTIONS"
+          "applyLoopbackHttpTimeouts",
+          "server"
         ],
         [
           ".call",
@@ -7830,11 +7798,7 @@
         "isCrossSiteFetchMetadata",
         "isExactLoopbackHostHeader",
         "isSameLoopbackOrigin",
-        "loopbackAdmissionStatusCode",
-        "LOOPBACK_HTTP_HEADERS_TIMEOUT_MS",
-        "LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS",
-        "LOOPBACK_HTTP_MAX_CONNECTIONS",
-        "LOOPBACK_HTTP_REQUEST_TIMEOUT_MS"
+        "loopbackAdmissionStatusCode"
       ]
     },
     {
@@ -7917,6 +7881,7 @@
     {
       "from": "./host-http.ts",
       "names": [
+        "applyLoopbackHttpTimeouts",
         "isLoopbackHost",
         "listenHttpServer",
         "readBodyBounded",

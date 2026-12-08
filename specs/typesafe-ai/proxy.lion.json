@@ -13,7 +13,7 @@
     }
   ],
   "interfaces": {
-    "TypesafeProxyOptions": "{\n  readonly fetchFn?: typeof fetch;\n  readonly maxBodyBytes?: number;\n  readonly upstreamOrigin?: string;\n}"
+    "TypesafeProxyOptions": "{\n  readonly fetchFn?: typeof fetch;\n  readonly maxBodyBytes?: number;\n  readonly readBody?: (req: IncomingMessage, maxBodyBytes: number) => Promise<string>;\n  readonly upstreamOrigin?: string;\n}"
   },
   "constants": [
     {
@@ -428,55 +428,134 @@
           [
             "block",
             [
-              "define",
-              "readRes",
-              [
-                "ts/await",
-                [
-                  "readBoundedProxyBody",
-                  "req",
-                  "maxBodyBytes"
-                ]
-              ]
-            ],
-            [
               "if",
               [
-                ".",
-                "readRes",
-                "exceeded"
+                "!=",
+                [
+                  ".",
+                  "options",
+                  "readBody"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "try",
+                [
+                  "block",
+                  [
+                    "set!",
+                    "bodyText",
+                    [
+                      "ts/await",
+                      [
+                        ".call",
+                        "options",
+                        "readBody",
+                        "req",
+                        "maxBodyBytes"
+                      ]
+                    ]
+                  ]
+                ],
+                "bodyErr",
+                [
+                  "block",
+                  [
+                    "writeProxyJsonError",
+                    "res",
+                    413,
+                    [
+                      "cond",
+                      [
+                        [
+                          "instanceof",
+                          "bodyErr",
+                          "Error"
+                        ],
+                        [
+                          ".",
+                          "bodyErr",
+                          "message"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "template",
+                          [
+                            "quote",
+                            "Request body exceeds "
+                          ],
+                          "maxBodyBytes",
+                          [
+                            "quote",
+                            " byte limit."
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "return"
+                  ]
+                ]
               ],
               [
                 "block",
                 [
-                  "writeProxyJsonError",
-                  "res",
-                  413,
+                  "define",
+                  "readRes",
                   [
-                    "template",
+                    "ts/await",
                     [
-                      "quote",
-                      "Request body exceeds "
-                    ],
-                    "maxBodyBytes",
-                    [
-                      "quote",
-                      " byte limit."
+                      "readBoundedProxyBody",
+                      "req",
+                      "maxBodyBytes"
                     ]
                   ]
                 ],
                 [
-                  "return"
+                  "if",
+                  [
+                    ".",
+                    "readRes",
+                    "exceeded"
+                  ],
+                  [
+                    "block",
+                    [
+                      "writeProxyJsonError",
+                      "res",
+                      413,
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "Request body exceeds "
+                        ],
+                        "maxBodyBytes",
+                        [
+                          "quote",
+                          " byte limit."
+                        ]
+                      ]
+                    ],
+                    [
+                      "return"
+                    ]
+                  ]
+                ],
+                [
+                  "set!",
+                  "bodyText",
+                  [
+                    ".",
+                    "readRes",
+                    "text"
+                  ]
                 ]
-              ]
-            ],
-            [
-              "set!",
-              "bodyText",
-              [
-                ".",
-                "readRes",
-                "text"
               ]
             ]
           ]

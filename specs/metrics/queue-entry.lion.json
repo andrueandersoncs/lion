@@ -143,6 +143,10 @@
               ],
               [
                 "quote",
+                "since-tx"
+              ],
+              [
+                "quote",
                 "source"
               ],
               [
@@ -164,6 +168,10 @@
               [
                 "quote",
                 "turn"
+              ],
+              [
+                "quote",
+                "tx"
               ]
             ]
           ]
@@ -548,6 +556,30 @@
               [
                 "quote",
                 "scope"
+              ]
+            ],
+            "sinceTx": [
+              "parseOptionalNum",
+              [
+                "??",
+                [
+                  ".call",
+                  "args",
+                  "option",
+                  [
+                    "quote",
+                    "since-tx"
+                  ]
+                ],
+                [
+                  ".call",
+                  "args",
+                  "option",
+                  [
+                    "quote",
+                    "tx"
+                  ]
+                ]
               ]
             ],
             "source": [

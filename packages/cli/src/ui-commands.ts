@@ -10,7 +10,7 @@ import http from "node:http";
 import { basename, extname, join as joinPath, resolve as resolveFsPath, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildRexCallbackProgram, createOsc7501Reporter, createOsc7577Reporter, openInRexBrowser, runRexCliAction, startRexBridge } from "@lionlang/rex";
-import { classifyLoopbackHttpAdmission, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isLoopbackHost, isSameLoopbackOrigin, LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, LOOPBACK_HTTP_MAX_BODY_BYTES, LOOPBACK_HTTP_MAX_CONNECTIONS, LOOPBACK_HTTP_REQUEST_TIMEOUT_MS, loopbackAdmissionStatusCode } from "./admission.ts";
+import { applyLoopbackHttpTimeouts, classifyLoopbackHttpAdmission, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isLoopbackHost, isSameLoopbackOrigin, listenHttpServer, LOOPBACK_HTTP_MAX_BODY_BYTES, loopbackAdmissionStatusCode, readBody } from "./admission.ts";
 import { compileToHtml, compileToReact } from "@lionlang/ui/compile";
 import { applySkillsToSpec, BUILTIN_SKILLS, calibrateSkills, type CalibrationExamples, type UiUxSkill } from "@lionlang/ui/skills";
 import { uiTreeToSpec, type UiUxSpec, type UiUxVerificationResult, verifyUiProgram, verifyUiUx } from "@lionlang/ui/verify";
@@ -96,7 +96,7 @@ const proxyTypesafeRequest = async (req: http.IncomingMessage, res: http.ServerR
       return;
     }
   }
-  await handleTypesafeProxyRequest(req, res, { "maxBodyBytes": LOOPBACK_HTTP_MAX_BODY_BYTES });
+  await handleTypesafeProxyRequest(req, res, { "maxBodyBytes": LOOPBACK_HTTP_MAX_BODY_BYTES, readBody });
   return;
 };
 
@@ -170,14 +170,8 @@ export const serveBuiltRepl = async (replDirUrl: URL, hostName: string, portNum:
     }
   }
 }));
-  server.headersTimeout = LOOPBACK_HTTP_HEADERS_TIMEOUT_MS;
-  server.requestTimeout = LOOPBACK_HTTP_REQUEST_TIMEOUT_MS;
-  server.keepAliveTimeout = LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS;
-  server.maxConnections = LOOPBACK_HTTP_MAX_CONNECTIONS;
-  await new Promise<void>(((ok, err) => {
-  server.once("error", err);
-  return server.listen(portNum, hostName, (() => ok()));
-}));
+  applyLoopbackHttpTimeouts(server);
+  await listenHttpServer(server, portNum, hostName);
   const addr = server.address();
   if ((addr !== null) && ((typeof addr) === "object")) {
     boundPort = addr.port;

@@ -6,11 +6,12 @@
  */
 
 import { randomBytes } from "node:crypto";
-import { existsSync, unlinkSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import type { UiNode } from "@lionlang/ui/types";
-import { isLoopbackHost, LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, LOOPBACK_HTTP_MAX_CONNECTIONS, LOOPBACK_HTTP_REQUEST_TIMEOUT_MS } from "@lionlang/cli/runtime";
+import { applyLoopbackHttpTimeouts, FairSemaphore, isLoopbackHost, listenHttpServer } from "@lionlang/cli/runtime";
+import { clampOpsAdmissionConcurrency, clampOpsAdmissionQueueDepth } from "./reactive-journal-kernel.ts";
 import { createOsc7501Reporter, type OscStreamWriter, shouldEnableRexSupervision } from "@lionlang/rex";
 import { applyOpsAutonomyAction, computeCodeFingerprint, evaluateOpsHotReloadTick, loadOrPreserveOpsToken, OPS_WATCHED_PATHS, restoreOpsBootAutonomy, savePersistedOpsAutonomy, syncOpsRoadmapIfChanged } from "./hot-reload.ts";
 import { gitExec, isExternalMergeQueueLockActive, reconcileMergeQueueInRepo } from "./merge-queue-cli.ts";
@@ -19,7 +20,7 @@ import { formatOpsCompactDbMessage, formatOpsSelfEvalToast, type OpsConductorSta
 import { buildOpsJazEvalArgs, clampOpsPort, computeAutoDrainRetryCooldownMs, computeAutoDrainSlots, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, normalizeOpsJazEvalSuite, shouldAdvanceWorkClock, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldPauseConductorSpawnsForHotReload, shouldRunConductorAutonomy, shouldSpawnOpsJazEval, shouldTriggerScheduledResearch, shouldTripAutoDrainCircuitBreaker } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsSnapshot } from "./ops-snapshot.ts";
 import { archiveWorkerRunReportFiles, broadcastOpsSseClients, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsResearchSpawnSpec, buildOpsWorkerCmdArgs, computeDirtyOpsSseTabs, computeOpsTabFingerprint, createDefaultOpsUiState, evaluateOpsRequestAdmission, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, persistOpsTokenFile, runOpsFormalVerificationAsync, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet } from "./ops-ui.ts";
-import { applyOpsUiLocalAction, applyOpsWorkerExitCircuitBreaker, autoIntegratePendingResearchBranches, buildOpsAutoLandSpawnArgs, handleOpsAlignmentAction, handleOpsHttpApiRoute, type ManagedProcRecord, prepareOpsRetryRun, reconcileOpsAutonomousMemoriesOnStore, runOpsBranchAction, runOpsQueueAndInboxActions, spawnOpsManagedProcess, stopManagedOpsProcess } from "./ops-server-helpers.ts";
+import { applyOpsUiLocalAction, applyOpsWorkerExitCircuitBreaker, autoIntegratePendingResearchBranches, buildOpsAutoLandSpawnArgs, handleOpsAlignmentAction, handleOpsHttpApiRoute, type ManagedProcRecord, prepareOpsRetryRun, reconcileOpsAutonomousMemoriesOnStore, runOpsBranchAction, runOpsQueueAndInboxActions, shutdownOpsServerResources, spawnOpsManagedProcess, stopManagedOpsProcess } from "./ops-server-helpers.ts";
 import { handleOpsAutonomyAction } from "./ops-autonomy-data.ts";
 import { resolveEffectiveAutoDrainFailures, shouldAutoDispatchInboxResearch } from "./ops-zero-click-autonomy.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
@@ -100,7 +101,6 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   let lastClockedExpiredSig: string = "";
   let lastClockAdvanceMs: number = 0;
   let lastBgTickAtMs: number = 0;
-  let logBroadcastTimer: ReturnType<typeof setTimeout> | undefined = undefined;
   const storePath = options.storePath;
   let conductorStatus: OpsConductorStatus = readOpsConductorStatus(repoRoot, storePath);
   const pollMs = options.pollIntervalMs ?? 2500;
@@ -421,17 +421,18 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const shellJsPath = existsSync(localShellJs) ? localShellJs : join(REPOSITORY, "packages/ui/dist/live-shell.js");
   const localUiCss = join(repoRoot, "packages/ui/src/styles.css");
   const uiCssPath = existsSync(localUiCss) ? localUiCss : join(REPOSITORY, "packages/ui/src/styles.css");
+  const admissionSemaphore = new FairSemaphore({ "maxConcurrent": clampOpsAdmissionConcurrency(16), "maxQueueDepth": clampOpsAdmissionQueueDepth(64) });
   const server = createServer((async (req: IncomingMessage, res: ServerResponse) => {
   try {
     {
       const rawUrl = req.url ?? "/";
       const pathOnly = (rawUrl.split("?"))[0] ?? "/";
       const reqMethod = req.method ?? "GET";
-      const adm = evaluateOpsRequestAdmission(req, boundPort, authToken, corsOrigins, rawUrl, pathOnly, reqMethod);
-      const corsHeaderOrigin = adm.corsHeaderOrigin;
-      if (adm.verdict !== "admit") {
+      const admission = evaluateOpsRequestAdmission(req, boundPort, authToken, corsOrigins, rawUrl, pathOnly, reqMethod);
+      const corsHeaderOrigin = admission.corsHeaderOrigin;
+      if (admission.verdict !== "admit") {
         {
-          sendOpsAdmissionRejection(res, adm.verdict, adm.isDocRoot, tokenFilePath);
+          sendOpsAdmissionRejection(res, admission.verdict, admission.isDocRoot, tokenFilePath);
           return;
         }
       }
@@ -444,12 +445,21 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       if ((reqMethod === "GET") && tryServeOpsStaticGet(res, pathOnly, repoRoot, shellJsPath, uiCssPath, corsHeaderOrigin, authToken)) {
         return;
       }
-      await handleOpsHttpApiRoute({ broadcastUi, buildCurrentSnapshot, "getRev": (() => rev), "getUiState": (() => uiState), handleAction, renderForTab, repoRoot, "setLatestSnap": ((s: OpsSnapshot) => {
+      const releaseAdmission = reqMethod === "POST" ? (await admissionSemaphore.acquire("ops")) : undefined;
+      try {
+        {
+          await handleOpsHttpApiRoute({ broadcastUi, buildCurrentSnapshot, "getRev": (() => rev), "getUiState": (() => uiState), handleAction, renderForTab, repoRoot, "setLatestSnap": ((s: OpsSnapshot) => {
   latestSnap = s;
 }), "setToast": ((m: string, t: "error" | "ok") => {
   toastSetAtMs = Date.now();
   uiState = { ...(uiState), "toast": { "message": m, "tone": t } };
 }), sseClients, storePath }, req, res, rawUrl, pathOnly, reqMethod, corsHeaderOrigin);
+        }
+      } finally {
+        {
+          (releaseAdmission)?.();
+        }
+      }
     }
   } catch (reqErr) {
     {
@@ -647,14 +657,8 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     }
   }
 }), pollMs) : undefined;
-  server.headersTimeout = LOOPBACK_HTTP_HEADERS_TIMEOUT_MS;
-  server.requestTimeout = LOOPBACK_HTTP_REQUEST_TIMEOUT_MS;
-  server.keepAliveTimeout = LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS;
-  server.maxConnections = LOOPBACK_HTTP_MAX_CONNECTIONS;
-  await new Promise(((resolve, reject) => {
-  server.once("error", reject);
-  return server.listen(requestedPort, host, (() => resolve(undefined)));
-}));
+  applyLoopbackHttpTimeouts(server);
+  await listenHttpServer(server, requestedPort, host);
   const addr = server.address();
   const actualPort = (addr !== null) && ((typeof addr) === "object") ? addr.port : requestedPort;
   boundPort = actualPort;
@@ -701,46 +705,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (!(passiveMirrorMode)) {
     releaseOpsConductorLease(repoRoot, storePath, process.pid);
   }
-  if (warmupTimer !== undefined) {
-    clearTimeout(warmupTimer);
-  }
-  if (logBroadcastTimer !== undefined) {
-    clearTimeout(logBroadcastTimer);
-  }
-  if (initialBgTimer !== undefined) {
-    clearTimeout(initialBgTimer);
-  }
-  if (pollTimer !== undefined) {
-    clearInterval(pollTimer);
-  }
-  for (const p of procs) {
-    if (p.child !== null) {
-      p.child.kill("SIGTERM");
-    }
-  }
-  for (const c of sseClients.keys()) {
-    try {
-      c.end();
-    } catch (endErr) {
-      undefined;
-    }
-  }
-  sseClients.clear();
-  osc7501.clearAll();
-  try {
-    replicaHandle.close();
-  } catch (repCloseErr) {
-    undefined;
-  }
-  try {
-    if (!(preserveTokenOnClose) && existsSync(tokenFilePath)) {
-      unlinkSync(tokenFilePath);
-    }
-  } catch (tokUnlinkErr) {
-    undefined;
-  }
-  server.closeAllConnections();
-  await new Promise<void>(((resolve: () => void) => server.close((() => resolve()))));
+  await shutdownOpsServerResources({ "clearOsc7501": (() => osc7501.clearAll()), "closeReplica": (() => replicaHandle.close()), pollTimer, preserveTokenOnClose, procs, server, sseClients, "timers": [warmupTimer, initialBgTimer], tokenFilePath });
   return;
 };
   closeServerRef = closeServerInternal;

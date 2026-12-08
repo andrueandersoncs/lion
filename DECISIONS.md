@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 701 questions have been decided, 440 records explain them, and of what the records assert, 2245 hold when Lion is run, 0 are broken, 876 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 702 questions have been decided, 441 records explain them, and of what the records assert, 2247 hold when Lion is run, 0 are broken, 877 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -707,6 +707,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`first-class-verified-ui-pagination`](#first-class-verified-ui-pagination) | `ui-pagination-primitive-and-kernel` | [First-class verified ui/pagination primitive, CSS gap-token enforcement, and Mission Control pagination overhaul](#ui-pagination-controls) |
 | 2026-12-07 | [`research-autonomy-pipeline-design`](#research-autonomy-pipeline-design) | `verified-autonomous-research-pipeline` | [Unblock and harden Mission Control autonomous research pipeline](#research-autonomy-pipeline) |
 | 2026-12-07 | [`remove-research-spend-caps-design`](#remove-research-spend-caps-design) | `subscription-uncapped-run-and-turn-bounds` | [Remove USD spend caps from Mission Control research and default @lionlang/agent runs](#remove-research-spend-caps) |
+| 2026-12-07 | [`reactive-journal-temporal-db-shared-server-design`](#reactive-journal-temporal-db-shared-server-design) | `reactive-journal-temporal-db-shared-server` | [Dogfood reactive journal, ReadReplica, temporal db/pull & db/since, role ACLs, DiskCachedObjectStore/SqliteObjectStore, and shared @lionlang/cli HTTP/admission server](#reactive-journal-temporal-db-shared-server) |
 
 <a id="program-representation"></a>
 
@@ -18176,3 +18177,34 @@ Recorded 2026-12-07 in `history/notes/remove-research-spend-caps.json`.
 - Stated, not checked by running Lion: decided `remove-research-spend-caps-design`: `subscription-uncapped-run-and-turn-bounds`. "Remove USD spend caps across Mission Control research, research/charter.json, and @lionlang/agent default worktree execution because agy runs on a Google Gemini subscription with no measurable dollar spend"
 - Holds when Lion is run: rule `subscription-no-usd-spend-caps-invariant` holds. "Mission Control, research/charter.json, research-execute, research-watchdog, ops-kernel, ops-zero-click-autonomy, and @lionlang/agent never block subscription runs on USD spend caps, bounding autonomous runs strictly by maxTurns, maxCalls, daily/weekly run-count caps, zero-overlap concurrency, and yield circuit breakers"
 - Holds when Lion is run: `research-spend-caps-removed` is `supported`. "Remove USD spend caps from Mission Control research and default @lionlang/agent runs"
+
+<a id="reactive-journal-temporal-db-shared-server-design"></a>
+
+## reactive-journal-temporal-db-shared-server-design
+
+Now: `reactive-journal-temporal-db-shared-server`.
+
+- 2026-12-07 `reactive-journal-temporal-db-shared-server-design`: `reactive-journal-temporal-db-shared-server` over `ad-hoc-polling-and-duplicate-http-servers`: "Introduce a formally verified pure-Lion reactive-journal-kernel, wire live role ACLs, ReadReplica syncReplica + watchQuery, db/pull, db/since, compactEvery, and spillThreshold across mcp-repo and queue-cli" (`reactive-journal-temporal-db-shared-server.json`)
+
+<a id="reactive-journal-temporal-db-shared-server"></a>
+
+### Dogfood reactive journal, ReadReplica, temporal db/pull & db/since, role ACLs, DiskCachedObjectStore/SqliteObjectStore, and shared @lionlang/cli HTTP/admission server
+
+Recorded 2026-12-07 in `history/notes/reactive-journal-temporal-db-shared-server.json`.
+
+**Context.** Research candidate df-reactive-journal-temporal-db-and-shared-server identified three dogfooding gaps: (1) Unified Project DB and queue-cli lacked live projectDbPermissionsForRole ACL enforcement, persistent ReadReplica + syncReplica() + watchQuery reactivity, db/pull / db/since temporal queries, and spillThreshold; (2) research-scout and research-ledger relied on ad-hoc .cache files instead of DiskCachedObjectStore and SqliteObjectStore; and (3) ops-server and serveBuiltRepl reimplemented HTTP timeouts/listen/admission/body-reading instead of reusing @lionlang/cli/runtime and ./admission.ts primitives.
+
+**Decision.** Introduce a formally verified pure-Lion reactive-journal-kernel, wire live role ACLs, ReadReplica syncReplica + watchQuery, db/pull, db/since, compactEvery, and spillThreshold across mcp-repo and queue-cli, migrate research-scout onto DiskCachedObjectStore and research-ledger onto SqliteObjectStore + JournaledDatabase, unify ops-server and ui-commands onto shared @lionlang/cli admission/readBody/timeout/listen primitives, add standalone Mission Control formal and TLA+ proof shards, update AGENTS.md and Mission Control, and publish a technical blog post.
+
+**Consequences.** Flips all 3 live capability probes for df-reactive-journal-temporal-db-and-shared-server to true while keeping POSIX mkdir compute-slots outside SQLite, preserving backward compatibility for legacy JSON ledger readers, keeping ops-server.ts under 750 lines, and touching 0 lines of @lionlang/core.
+
+**Alternatives considered.**
+
+- Leave polling queue watch, ad-hoc .cache JSON files, duplicate HTTP server loops, and unwired role ACLs in place. Leaves all 3 dogfooding capability probes failing, causes repeated full WAL replays on queue watch and mcp:repo startup, leaves projectDbPermissionsForRole dead in production, and duplicates timeout/body/admission logic across local servers.
+- Move POSIX mkdir compute-slots into SQLite. Violates caveat df-c-sqlite-writer-contention-and-migration; compute-slots stays outside SQLite while readers use ReadReplica + syncReplica() and CALM partitioning.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `reactive-journal-temporal-db-shared-server-design`: `reactive-journal-temporal-db-shared-server`. "Introduce a formally verified pure-Lion reactive-journal-kernel, wire live role ACLs, ReadReplica syncReplica + watchQuery, db/pull, db/since, compactEvery, and spillThreshold across mcp-repo and queue-cli"
+- Holds when Lion is run: rule `reactive-journal-temporal-db-shared-server-invariant` holds. "migrate research-scout onto DiskCachedObjectStore and research-ledger onto SqliteObjectStore + JournaledDatabase, unify ops-server and ui-commands onto shared @lionlang/cli admission/readBody/timeout/listen primitives"
+- Holds when Lion is run: `reactive-journal-temporal-db-shared-server-ready` is `supported`. "Flips all 3 live capability probes for df-reactive-journal-temporal-db-and-shared-server to true while keeping POSIX mkdir compute-slots outside SQLite"

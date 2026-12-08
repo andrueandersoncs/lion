@@ -6,7 +6,7 @@
  */
 
 import { type ChildProcess, spawn } from "node:child_process";
-import type { IncomingMessage, ServerResponse } from "node:http";
+import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import { Effect } from "effect";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
@@ -21,7 +21,7 @@ import { reconcileZombieResearchRuns } from "./research-watchdog.ts";
 import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, expediteWorkTask, normalizeTaskOriginKind, queryRows, releaseWorkLease, reopenWorkTaskForRetry, unexpediteWorkTask } from "./work-queue.ts";
 import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-execute.ts";
 import { addUserPrinciple, adoptUserPrinciple, approveTaskQa, dismissUserPrinciple, failTaskQa, readQaCommitFullDiff, recordIntentSignal, toggleUserPrinciple } from "./ops-alignment.ts";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, unlinkSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import type { UiNode } from "@lionlang/ui/types";
 import { serveQaMediaAsset, sliceOpsPaginatedCollection } from "./ops-autonomy-data.ts";
@@ -72,6 +72,18 @@ export interface OpsHttpApiRouteContext {
   readonly setToast: (message: string, tone: "error" | "ok") => void;
   readonly sseClients: Map<ServerResponse, OpsUiState["activeTab"]>;
   readonly storePath?: string | undefined;
+}
+
+export interface OpsShutdownContext {
+  readonly clearOsc7501: () => void;
+  readonly closeReplica: () => void;
+  readonly pollTimer: ReturnType<typeof setInterval> | undefined;
+  readonly preserveTokenOnClose: boolean;
+  readonly procs: readonly ManagedProcRecord[];
+  readonly server: Server;
+  readonly sseClients: Map<ServerResponse, OpsUiState["activeTab"]>;
+  readonly timers: readonly (ReturnType<typeof setTimeout> | undefined)[];
+  readonly tokenFilePath: string;
 }
 
 /** Per-repo timestamp throttle (5 min) so background temp-worktree hygiene never runs git worktree list on every 2.5s tick. */
@@ -846,4 +858,45 @@ export const reconcileOpsAutonomousMemoriesOnStore = async (repoRoot: string, st
     undefined;
   }
   return changed;
+};
+
+/** Clears Mission Control background timers, terminates supervised subprocesses, ends SSE streams, closes the read-only SQLite replica, unlinks the ephemeral auth token file when not preserved, and shuts down the loopback HTTP server. */
+export const shutdownOpsServerResources = async (ctx: OpsShutdownContext): Promise<void> => {
+  for (const timer of ctx.timers) {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
+  }
+  if (ctx.pollTimer !== undefined) {
+    clearInterval(ctx.pollTimer);
+  }
+  for (const p of ctx.procs) {
+    if (p.child !== null) {
+      p.child.kill("SIGTERM");
+    }
+  }
+  for (const c of ctx.sseClients.keys()) {
+    try {
+      c.end();
+    } catch (endErr) {
+      undefined;
+    }
+  }
+  ctx.sseClients.clear();
+  ctx.clearOsc7501();
+  try {
+    ctx.closeReplica();
+  } catch (repCloseErr) {
+    undefined;
+  }
+  try {
+    if (!(ctx.preserveTokenOnClose) && existsSync(ctx.tokenFilePath)) {
+      unlinkSync(ctx.tokenFilePath);
+    }
+  } catch (tokUnlinkErr) {
+    undefined;
+  }
+  ctx.server.closeAllConnections();
+  await new Promise<void>(((resolve: () => void) => ctx.server.close((() => resolve()))));
+  return;
 };

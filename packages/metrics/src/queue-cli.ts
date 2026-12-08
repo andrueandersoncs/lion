@@ -13,7 +13,8 @@ import { ObjectStoreJournalStore } from "@lionlang/core/logic/object-store";
 import { Effect } from "effect";
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { SqliteObjectStore } from "@lionlang/cli/storage";
-import { acquireSharedWriteLock, isTransientWalFenceError, openRepoBrain, releasePidLockFile } from "./mcp-repo.ts";
+import { acquireSharedWriteLock, isTransientWalFenceError, openRepoBrain, queryWorkChangesSince, queryWorkTaskPull, releasePidLockFile, watchProjectDbTasks } from "./mcp-repo.ts";
+import { clampCompactEvery, clampSpillThreshold } from "./reactive-journal-kernel.ts";
 import { computeSharedQueueBackoffMs, SHARED_QUEUE_RETRY_DEFAULT_ATTEMPTS } from "./merge-queue-lock-kernel.ts";
 import { isLeaseWallClockExpired } from "./ops-kernel.ts";
 import { assertSafeProjectDbWritePath, resolveSharedProjectDbPath } from "./project-db-collectors.ts";
@@ -69,6 +70,7 @@ export interface QueueCliOptions {
   readonly reason?: string | undefined;
   readonly repoRoot?: string | undefined;
   readonly scopes: readonly string[];
+  readonly sinceTx?: number | undefined;
   readonly source: "agent" | "human";
   readonly storePath?: string | undefined;
   readonly summary?: string | undefined;
@@ -83,7 +85,7 @@ export const MIN_LEASE_TTL_MS: number = 1000;
 
 export const MAX_LEASE_TTL_MS: number = 86_400_000;
 
-const QUEUE_CLI_USAGE: string = "Usage: bun run queue <command> [id] [options]\n\nCommands:\n  enqueue <id>         --title <text> [--mag XS|S|M|L|P-N] [--blocked-by a,b] [--expedite]\n  expedite <id>        [--reason <text>] Prioritize task in starvation-free expedite lane\n  unexpedite <id>      Return task to standard oldest-first FIFO lane\n  claim [id|--next]    --agent <id> [--scope write:path,read:path] [--ttl <ms>]\n  renew <id>           --agent <id> --epoch <n> [--ttl <ms>]\n  complete <id>        --agent <id> --epoch <n>\n  release <id>         --agent <id> --epoch <n>\n  clock                [--now <ms>]\n  compact              Compact shared SQLite WAL into a Prolly checkpoint and GC superseded WAL/manifests\n  status               Show tasks, claimable queue, leases, scope locks, merge items\n  watch                [--interval <ms>] [--iterations <n>] Live swarm dashboard\n  friction <id>        --agent <id> --category <cat> --summary <text> [--source agent|human] [--turn <n>]\n  enqueue-merge <id>   --branch <name> --base <sha> --head <sha> --epoch <n>\n\nGlobal options:\n  --store <path>       Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --json               Emit structured JSON output\n  --help               Show this help message\n";
+const QUEUE_CLI_USAGE: string = "Usage: bun run queue <command> [id] [options]\n\nCommands:\n  enqueue <id>         --title <text> [--mag XS|S|M|L|P-N] [--blocked-by a,b] [--expedite]\n  expedite <id>        [--reason <text>] Prioritize task in starvation-free expedite lane\n  unexpedite <id>      Return task to standard oldest-first FIFO lane\n  claim [id|--next]    --agent <id> [--scope write:path,read:path] [--ttl <ms>]\n  renew <id>           --agent <id> --epoch <n> [--ttl <ms>]\n  complete <id>        --agent <id> --epoch <n>\n  release <id>         --agent <id> --epoch <n>\n  clock                [--now <ms>]\n  compact              Compact shared SQLite WAL into a Prolly checkpoint and GC superseded WAL/manifests\n  status               Show tasks, claimable queue, leases, scope locks, merge items\n  pull <id>            Declaratively project a work/task entity via Lion db/pull on a ReadReplica\n  since [--tx <n>]     Query work/task changes since transaction cutoff via Lion db/since\n  watch                [--interval <ms>] [--iterations <n>] Reactive ReadReplica + syncReplica() + watchQuery dashboard\n  friction <id>        --agent <id> --category <cat> --summary <text> [--source agent|human] [--turn <n>]\n  enqueue-merge <id>   --branch <name> --base <sha> --head <sha> --epoch <n>\n\nGlobal options:\n  --store <path>       Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --json               Emit structured JSON output\n  --help               Show this help message\n";
 
 const SHARED_STORE_CHAINS: Map<string, Promise<unknown>> = new Map();
 
@@ -167,7 +169,7 @@ export const openSharedQueueSession = async (repoRoot: string = REPOSITORY, over
   const sqlite = await Effect.runPromise(SqliteObjectStore.open(storePath));
   try {
     const journal = new ObjectStoreJournalStore(sqlite, "project-db/");
-    const session = await Effect.runPromise(openRepoBrain({ "fast": true, "includeDocs": false, "includeHistory": false, "includeImprovement": false, "includeMessageRules": false, "includePolicyFacts": false, "includeReach": false, "includeResearch": false, "mcpOptions": { "compactEvery": (readOnly ? 0 : 20), "objectStoreJournal": journal, "replica": readOnly, "store": journal }, readOnly, repoRoot, "skipRefreshIfInitialized": !(readOnly) }));
+    const session = await Effect.runPromise(openRepoBrain({ "fast": true, "includeDocs": false, "includeHistory": false, "includeImprovement": false, "includeMessageRules": false, "includePolicyFacts": false, "includeReach": false, "includeResearch": false, "mcpOptions": { "compactEvery": clampCompactEvery(readOnly, 20), "objectStoreJournal": journal, "replica": readOnly, "spillThreshold": clampSpillThreshold(readOnly, 5000), "store": journal }, readOnly, repoRoot, "skipRefreshIfInitialized": !(readOnly) }));
     if (!(readOnly)) {
       {
         try {
@@ -487,6 +489,21 @@ const dispatchQueueCommand = async (handle: { readonly close: () => void; readon
       return snap;
     }
   }
+  if (cmd === "pull") {
+    {
+      const taskId = requireArg(args.targetId, "<taskId>");
+      const pulled = await Effect.runPromise(queryWorkTaskPull(handle.session, taskId));
+      emitOutput(args.json, pulled, `Pulled task ${taskId} (rev=${pulled.revision}, found=${pulled.entity !== null})`);
+      return pulled;
+    }
+  }
+  if (cmd === "since") {
+    {
+      const sinceOut = await Effect.runPromise(queryWorkChangesSince(handle.session, (args.sinceTx ?? 0)));
+      emitOutput(args.json, sinceOut, `Changes since tx ${sinceOut.cutoffTx} (latestTx=${sinceOut.latestTx}): ${sinceOut.tasks.length} task(s)`);
+      return sinceOut;
+    }
+  }
   throw new Error(`Unknown queue command: ${cmd}`);
 };
 
@@ -519,35 +536,44 @@ export const runQueueCli = async (args: QueueCliOptions): Promise<unknown> => {
       const maxTicks = (args.iterations !== undefined) && (args.iterations > 0) ? Math.floor(args.iterations) : 0;
       const frames: QueueStatusSnapshot[] = [];
       let tick: number = 0;
-      while (true) {
-        tick += 1;
-        const tickHandle = await openSharedQueueSession(repoRoot, args.storePath, { "readOnly": true });
-        let snap: QueueStatusSnapshot | undefined = undefined;
-        try {
-          {
-            snap = await queryQueueStatus(tickHandle.session, tickHandle.storePath);
-            tickHandle.close();
+      let reactiveDeltas: number = 0;
+      const watchHandle = await openSharedQueueSession(repoRoot, args.storePath, { "readOnly": true });
+      let stopWatcher = undefined as (() => void) | undefined;
+      try {
+        {
+          if (watchHandle.session.database.relations.has("work/task")) {
+            {
+              const watched = await Effect.runPromise(watchProjectDbTasks(watchHandle.session, ((delta) => {
+  if ((delta.added.length > 0) || (delta.removed.length > 0)) {
+    reactiveDeltas += 1;
+  }
+})));
+              stopWatcher = watched.stop;
+            }
           }
-        } catch (err) {
-          {
-            tickHandle.close();
-            throw err;
-          }
-        }
-        if (snap !== undefined) {
-          {
+          while (true) {
+            tick += 1;
+            if (tick > 1) {
+              await Effect.runPromise(watchHandle.session.syncReplica());
+            }
+            const snap = await queryQueueStatus(watchHandle.session, watchHandle.storePath);
             frames.push(snap);
             if (!(args.json)) {
               process.stdout.write(`${formatQueueWatchFrame(snap, tick)}\n`);
             }
+            if ((maxTicks > 0) && (tick >= maxTicks)) {
+              break;
+            }
+            await sleepWatchMs(intervalMs);
           }
         }
-        if ((maxTicks > 0) && (tick >= maxTicks)) {
-          break;
+      } finally {
+        {
+          (stopWatcher)?.();
+          watchHandle.close();
         }
-        await sleepWatchMs(intervalMs);
       }
-      const watchOut = { frames, "iterations": frames.length, "storePath": resolveSharedProjectDbPath(repoRoot, args.storePath) };
+      const watchOut = { frames, "iterations": frames.length, reactiveDeltas, "storePath": resolveSharedProjectDbPath(repoRoot, args.storePath) };
       if (args.json) {
         emitOutput(true, watchOut, "");
       }
@@ -555,7 +581,7 @@ export const runQueueCli = async (args: QueueCliOptions): Promise<unknown> => {
     }
   }
   const nowMs = args.nowMs ?? Date.now();
-  if (args.command === "status") {
+  if ((args.command === "status") || (args.command === "pull") || (args.command === "since")) {
     const roHandle = await openSharedQueueSession(repoRoot, args.storePath, { "readOnly": true });
     try {
       const out = await dispatchQueueCommand(roHandle, args, nowMs);

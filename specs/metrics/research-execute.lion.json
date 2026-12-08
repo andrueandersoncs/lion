@@ -108,7 +108,8 @@
         "defaultResearchLedgerPath",
         "isoWeekKeyFromDateCompact",
         "readResearchLedgerSnapshot",
-        "recordResearchLedgerEntry"
+        "recordResearchLedgerEntry",
+        "recordResearchLedgerEntrySqlite"
       ]
     },
     {
@@ -8575,47 +8576,50 @@
             [
               "block",
               [
-                "recordResearchLedgerEntry",
-                "ledgerPath",
-                {
-                  "branchName": "branchName",
-                  "channel": [
-                    "quote",
-                    "autonomous-execute"
-                  ],
-                  "costCents": "costCents",
-                  "dateCompact": "dateCompact",
-                  "domain": [
-                    ".",
-                    "meta",
-                    "domain"
-                  ],
-                  "id": "runId",
-                  "level": [
-                    ".",
-                    "meta",
-                    "level"
-                  ],
-                  "outcome": [
-                    "if",
-                    "ok",
-                    [
+                "ts/await",
+                [
+                  "recordResearchLedgerEntrySqlite",
+                  "ledgerPath",
+                  {
+                    "branchName": "branchName",
+                    "channel": [
                       "quote",
-                      "promote_to_deep_dive"
+                      "autonomous-execute"
                     ],
-                    [
-                      "quote",
-                      "discard_branch"
+                    "costCents": "costCents",
+                    "dateCompact": "dateCompact",
+                    "domain": [
+                      ".",
+                      "meta",
+                      "domain"
+                    ],
+                    "id": "runId",
+                    "level": [
+                      ".",
+                      "meta",
+                      "level"
+                    ],
+                    "outcome": [
+                      "if",
+                      "ok",
+                      [
+                        "quote",
+                        "promote_to_deep_dive"
+                      ],
+                      [
+                        "quote",
+                        "discard_branch"
+                      ]
+                    ],
+                    "promoted": "ok",
+                    "tokens": "totalTokens",
+                    "weekKey": [
+                      "isoWeekKeyFromDateCompact",
+                      "dateCompact"
                     ]
-                  ],
-                  "promoted": "ok",
-                  "tokens": "totalTokens",
-                  "weekKey": [
-                    "isoWeekKeyFromDateCompact",
-                    "dateCompact"
-                  ]
-                },
-                500
+                  },
+                  500
+                ]
               ],
               ["set!", "ledgerRecorded", true]
             ],

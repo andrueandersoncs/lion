@@ -7,7 +7,7 @@ This document gives the essential rules, Unified Project Database procedure, com
 ## Project Overview
 
 Lion is a TypeScript monorepo. Its two main packages are:
-- **@lionlang/core**: Core library built with Effect v4 for functional programming; 166 of its 176 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (708 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
+- **@lionlang/core**: Core library built with Effect v4 for functional programming; 166 of its 176 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (709 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
 - **@lionlang/repl**: `@lionlang/ui` web application on plain Vite with `<lion-semantic-graph>` and `<lion-rex-canvas>` Custom Elements inside opaque `ui/island` boundaries
 
 It also holds **@lionlang/metrics** (complexity, speed, tests, unified project DB, work/merge queues, and procedure evals; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)) and **@lionlang/history** (changes, releases, and decisions as a Lion model; see [Recording Changes and Decisions](guidelines/recording-changes.md#recording-changes-and-decisions)), plus **@lionlang/cli**, **@lionlang/rex** (Superlogical Rex OSC 7501/7577, Lua workflows, Datalog conductor, `RexShellAdapter`, and infinite-canvas bridge/Web Component), **@lionlang/site-runtime**, **@lionlang/typesafe-ai**, `packages/agent`, and `packages/examples`.
@@ -67,14 +67,14 @@ Run all commands from the repository root using Turbo (`NEVER` use `npx` or `npm
 ```bash
 bun install --frozen-lockfile && bun run prepare       # fresh worktree install + git hooks
 bun run project:prime [--files p1,p2] [--fast|--ephemeral] # prime shared SQLite WAL Project DB + work/preflight
-bun run queue <enqueue --origin-kind <k> --goal <g>|claim|complete|status|watch|compact> # CALM queue w/ mandatory provenance
+bun run queue <enqueue --origin-kind <k> --goal <g>|claim|complete|status|pull <id>|since [--tx <n>]|watch|compact> # CALM queue w/ ReadReplica + syncReplica() + watchQuery + db/pull + db/since
 bun run worker [--concurrency N --watch --no-strict-procedure --rex] # FIFO worktree pool (strict procedure & merge drain ON)
-bun run ops [--port 3040 --no-auto-drain --no-research --rex] # Mission Control 24/7 autonomy ON by default (goals, iteration-speed, video QA, pagination)
+bun run ops [--port 3040 --no-auto-drain --no-research --rex] # Mission Control 24/7 autonomy ON by default (FairSemaphore admission, goals, iteration-speed, video QA, pagination)
 bun run record-iteration [--status|--json|--finalize-session|--loop <k> --ms <n>] # sub-2ms velocity telemetry & post-session bottleneck drain
 bun run board <status|post|inbox|ack|resolve|eval|verify> # shared Lion messaging board (Datalog/SMT/typed-hole eval)
 bun run merge-queue [--branches b1,b2] [--single-batch --no-auto-push --dry-run] # atomic batch merge + post-landing closure & QA video
 lion [--incomplete] <file> && lion holes --live <file> # core Typed-Hole live incomplete evaluation & inspection
-bun run mcp:repo [--ephemeral|--serve]                 # live MCP server over shared SQLite Project DB (.mcp.json)
+bun run mcp:repo [--ephemeral|--replica|--role <admin|conductor|evaluator|worker>|--compact-every <n>|--spill-threshold <n>|--serve] # live MCP server w/ role ACLs & SWMR ReadReplica
 bun run test && bun run build && bun run check         # workspace tests, build, ultracite lint
 bun run fix && bun run docs && bun run regen           # format, rebuild docs-model/, full regen
 bun run merge-main && bun run merge-main --continue    # worktree-safe sync + ff-only merge
@@ -84,7 +84,7 @@ bun run extract --check && bun run extract --bootstrap # full drift check & 3-st
 bun run policy && bun run lion:gates && bun run variants && bun run oracle # repo invariants, lion fmt/check/verify gates, lints, numeric oracle
 bun run lion:fmt && bun run lion:check && bun run lion:verify # canonical Lion formatting ratchet, static lint, and formal/TLA+ verification
 bun run pairs && bun run stale                         # interop pairs & stale research check (with proof/sensitivity & why)
-bun run research-scout status && bun run research-runner run --url <url> # autonomous 12-gate research & frontier
+bun run research-scout status && bun run research-runner run --url <url> # autonomous 12-gate research (DiskCachedObjectStore SIEVE cache + SqliteObjectStore ledger)
 bun run capability [--agents --budget 25]              # capability corpus grading
 bun run proc-eval [--from-db|--agents --concurrency 3 --compare-baseline --compare-v2 --gepa-step --shared --rex]
 bun run jaz-eval [--provider agy|subq|fireworks|dry-run --stage-proposals --budget 10] # paired agent eval & curation

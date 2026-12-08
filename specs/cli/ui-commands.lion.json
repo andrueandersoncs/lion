@@ -433,7 +433,8 @@
             "req",
             "res",
             {
-              "maxBodyBytes": "LOOPBACK_HTTP_MAX_BODY_BYTES"
+              "maxBodyBytes": "LOOPBACK_HTTP_MAX_BODY_BYTES",
+              "readBody": "readBody"
             }
           ]
         ],
@@ -1073,80 +1074,16 @@
           ]
         ],
         [
-          "set!",
-          [
-            ".",
-            "server",
-            "headersTimeout"
-          ],
-          "LOOPBACK_HTTP_HEADERS_TIMEOUT_MS"
-        ],
-        [
-          "set!",
-          [
-            ".",
-            "server",
-            "requestTimeout"
-          ],
-          "LOOPBACK_HTTP_REQUEST_TIMEOUT_MS"
-        ],
-        [
-          "set!",
-          [
-            ".",
-            "server",
-            "keepAliveTimeout"
-          ],
-          "LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS"
-        ],
-        [
-          "set!",
-          [
-            ".",
-            "server",
-            "maxConnections"
-          ],
-          "LOOPBACK_HTTP_MAX_CONNECTIONS"
+          "applyLoopbackHttpTimeouts",
+          "server"
         ],
         [
           "ts/await",
           [
-            "new",
-            "Promise<void>",
-            [
-              "lambda",
-              [
-                "ok",
-                "err"
-              ],
-              [
-                "begin",
-                [
-                  ".call",
-                  "server",
-                  "once",
-                  [
-                    "quote",
-                    "error"
-                  ],
-                  "err"
-                ],
-                [
-                  ".call",
-                  "server",
-                  "listen",
-                  "portNum",
-                  "hostName",
-                  [
-                    "lambda",
-                    [],
-                    [
-                      "ok"
-                    ]
-                  ]
-                ]
-              ]
-            ]
+            "listenHttpServer",
+            "server",
+            "portNum",
+            "hostName"
           ]
         ],
         [
@@ -1603,17 +1540,16 @@
     {
       "from": "./admission.ts",
       "names": [
-        "LOOPBACK_HTTP_HEADERS_TIMEOUT_MS",
-        "LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS",
         "LOOPBACK_HTTP_MAX_BODY_BYTES",
-        "LOOPBACK_HTTP_MAX_CONNECTIONS",
-        "LOOPBACK_HTTP_REQUEST_TIMEOUT_MS",
+        "applyLoopbackHttpTimeouts",
         "classifyLoopbackHttpAdmission",
         "isCrossSiteFetchMetadata",
         "isExactLoopbackHostHeader",
         "isLoopbackHost",
         "isSameLoopbackOrigin",
-        "loopbackAdmissionStatusCode"
+        "listenHttpServer",
+        "loopbackAdmissionStatusCode",
+        "readBody"
       ]
     },
     {

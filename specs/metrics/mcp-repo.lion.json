@@ -2700,6 +2700,54 @@
                 ],
                 [
                   "define",
+                  "rolePerms",
+                  [
+                    "cond",
+                    [
+                      [
+                        "and",
+                        [
+                          "=",
+                          [
+                            ".",
+                            "baseMcpOpts",
+                            "permissions"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "options",
+                            "role"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
+                      [
+                        "projectDbPermissionsForRole",
+                        [
+                          ".",
+                          "options",
+                          "role"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
                   "session",
                   [
                     "yield*",
@@ -2712,6 +2760,66 @@
                         [
                           "...",
                           "baseMcpOpts"
+                        ],
+                        [
+                          "when",
+                          [
+                            "!=",
+                            "rolePerms",
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          "permissions",
+                          "rolePerms"
+                        ],
+                        [
+                          "when",
+                          [
+                            "!=",
+                            [
+                              ".",
+                              "options",
+                              "compactEvery"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          "compactEvery",
+                          [
+                            "clampCompactEvery",
+                            false,
+                            [
+                              ".",
+                              "options",
+                              "compactEvery"
+                            ]
+                          ]
+                        ],
+                        [
+                          "when",
+                          [
+                            "!=",
+                            [
+                              ".",
+                              "options",
+                              "spillThreshold"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          "spillThreshold",
+                          [
+                            "clampSpillThreshold",
+                            false,
+                            [
+                              ".",
+                              "options",
+                              "spillThreshold"
+                            ]
+                          ]
                         ],
                         [
                           "when",
@@ -2750,6 +2858,38 @@
                         ]
                       ]
                     ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "!=",
+                      [
+                        ".",
+                        "options",
+                        "role"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        "canRoleRefreshDerivedFacts",
+                        [
+                          ".",
+                          "options",
+                          "role"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    "session"
                   ]
                 ],
                 [
@@ -4738,8 +4878,17 @@
                             [
                               "return",
                               {
-                                "compactEvery": 20,
+                                "compactEvery": [
+                                  "clampCompactEvery",
+                                  false,
+                                  20
+                                ],
                                 "objectStoreJournal": "journal",
+                                "spillThreshold": [
+                                  "clampSpillThreshold",
+                                  false,
+                                  5000
+                                ],
                                 "store": "journal"
                               }
                             ]
@@ -5804,6 +5953,224 @@
           "undefined"
         ]
       ]
+    },
+    {
+      "name": "queryWorkTaskPull",
+      "doc": "Projects a work/task entity declaratively via Lion native db/pull on a read-only Project DB or SWMR ReadReplica session.",
+      "export": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["taskId", "string"]
+      ],
+      "returns": "Effect.Effect<{ readonly entity: Record<string, unknown> | null; readonly revision: number; readonly taskId: string }, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          ["not", [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/task"]]],
+          ["return", { "entity": null, "revision": [".", "session", "revision"], "taskId": "taskId" }]
+        ],
+        [
+          "define",
+          "res",
+          [
+            "yield*",
+            [
+              ".call",
+              [
+                ".call",
+                "session",
+                "evalReadOnly",
+                [
+                  "array/make",
+                  ["quote", "db/pull"],
+                  ["quote", "work/task"],
+                  ["q", "taskId"],
+                  ["array/make", ["quote", "quote"], ["array/make", ["quote", "*"]]]
+                ]
+              ],
+              "pipe",
+              [".call", "Effect", "orElseSucceed", ["lambda", [], ["undefined"]]]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "raw",
+          ["?.", "res", "value"]
+        ],
+        [
+          "define",
+          "entity",
+          [
+            "cond",
+            [
+              [
+                "and",
+                ["=", ["typeof", "raw"], ["quote", "object"]],
+                ["!=", "raw", null],
+                ["not", [".call", ["global", "Array"], "isArray", "raw"]]
+              ],
+              ["as", "raw", "Record<string, unknown>"]
+            ],
+            ["else", null]
+          ]
+        ],
+        ["return", { "entity": "entity", "revision": [".", "session", "revision"], "taskId": "taskId" }]
+      ]
+    },
+    {
+      "name": "queryWorkChangesSince",
+      "doc": "Queries work/task rows added or modified strictly after txCutoff using Lion native db/since and db/tx-log.",
+      "export": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["txCutoff", "number", 0]
+      ],
+      "returns": "Effect.Effect<{ readonly cutoffTx: number; readonly latestTx: number; readonly revision: number; readonly tasks: readonly Record<string, unknown>[] }, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        ["define", "cutoffTx", ["normalizeTemporalTxCutoff", "txCutoff"]],
+        [
+          "define",
+          "txRes",
+          [
+            "yield*",
+            [
+              ".call",
+              [".call", "session", "evalReadOnly", ["array/make", ["quote", "db/tx-log"]]],
+              "pipe",
+              [".call", "Effect", "orElseSucceed", ["lambda", [], ["undefined"]]]
+            ]
+          ]
+        ],
+        ["define", "txLog", ["as", ["??", ["?.", "txRes", "value"], ["array/make"]], "readonly { readonly tx?: number }[]"]],
+        ["define", "lastTxEntry", ["index", "txLog", ["number/subtract", [".", "txLog", "length"], 1]]],
+        ["define", "latestTx", ["ts/call", ["global", "Number"], ["??", ["?.", "lastTxEntry", "tx"], 0]]],
+        [
+          "if",
+          ["not", [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/task"]]],
+          ["return", { "cutoffTx": "cutoffTx", "latestTx": "latestTx", "revision": [".", "session", "revision"], "tasks": ["array/make"] }]
+        ],
+        [
+          "define",
+          "sinceProgram",
+          [
+            "array/make",
+            ["quote", "db/since"],
+            "cutoffTx",
+            [
+              "array/make",
+              ["quote", "lambda"],
+              ["array/make"],
+              [
+                "array/make",
+                ["quote", "query"],
+                [
+                  "array/make",
+                  ["quote", "work/task"],
+                  ["quote", "?id"],
+                  ["quote", "?title"],
+                  ["quote", "?magnitude"],
+                  ["quote", "?status"],
+                  ["quote", "?created_at"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "sinceRes",
+          [
+            "yield*",
+            [
+              ".call",
+              [".call", "session", "evalReadOnly", "sinceProgram"],
+              "pipe",
+              [".call", "Effect", "orElseSucceed", ["lambda", [], ["undefined"]]]
+            ]
+          ]
+        ],
+        ["define", "tasks", ["as", ["??", ["?.", "sinceRes", "value"], ["array/make"]], "readonly Record<string, unknown>[]"]],
+        ["return", { "cutoffTx": "cutoffTx", "latestTx": "latestTx", "revision": [".", "session", "revision"], "tasks": "tasks" }]
+      ]
+    },
+    {
+      "name": "watchProjectDbTasks",
+      "doc": "Attaches Lion native reactive watchQuery over work/task on a Project DB or SWMR ReadReplica session so incremental WAL syncs push added/removed task deltas without polling.",
+      "export": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["onUpdate", "(delta: { readonly added: readonly unknown[]; readonly answers: readonly unknown[]; readonly removed: readonly unknown[] }) => void"]
+      ],
+      "returns": "Effect.Effect<{ readonly answers: readonly unknown[]; readonly stop: () => void }, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        ".call",
+        "Effect",
+        "map",
+        [
+          "watchQuery",
+          [".", "session", "database"],
+          [
+            "lambda",
+            [],
+            [
+              ".call",
+              [
+                ".call",
+                "Effect",
+                "map",
+                [
+                  ".call",
+                  "session",
+                  "evalReadOnly",
+                  [
+                    "array/make",
+                    ["quote", "query"],
+                    [
+                      "array/make",
+                      ["quote", "work/task"],
+                      ["quote", "?id"],
+                      ["quote", "?title"],
+                      ["quote", "?magnitude"],
+                      ["quote", "?status"],
+                      ["quote", "?created_at"]
+                    ]
+                  ]
+                ],
+                ["lambda", ["res"], ["as", ["??", [".", "res", "value"], ["array/make"]], "readonly unknown[]"]]
+              ],
+              "pipe",
+              [".call", "Effect", "orElseSucceed", ["lambda", [], ["as", ["array/make"], "readonly unknown[]"]]]
+            ]
+          ],
+          [
+            "lambda",
+            ["watched"],
+            [
+              "ts/call",
+              "onUpdate",
+              {
+                "added": ["as", [".", "watched", "added"], "readonly unknown[]"],
+                "answers": ["as", [".", "watched", "answers"], "readonly unknown[]"],
+                "removed": ["as", [".", "watched", "removed"], "readonly unknown[]"]
+              }
+            ]
+          ]
+        ],
+        [
+          "lambda",
+          ["w"],
+          {
+            "answers": ["cond", [[".call", ["global", "Array"], "isArray", [".", "w", "answers"]], ["as", [".", "w", "answers"], "readonly unknown[]"]], ["else", ["as", ["array/make"], "readonly unknown[]"]]],
+            "stop": [".", "w", "stop"]
+          }
+        ]
+      ]
     }
   ],
   "module": "metrics-mcp-repo",
@@ -5851,6 +6218,21 @@
       "names": [
         "isObjectStoreFenceError",
         "openObjectStoreJournal"
+      ]
+    },
+    {
+      "from": "@lionlang/core/logic/watch",
+      "names": [
+        "watchQuery"
+      ]
+    },
+    {
+      "from": "./reactive-journal-kernel.ts",
+      "names": [
+        "canRoleRefreshDerivedFacts",
+        "clampCompactEvery",
+        "clampSpillThreshold",
+        "normalizeTemporalTxCutoff"
       ]
     },
     {
@@ -5979,7 +6361,7 @@
     }
   ],
   "interfaces": {
-    "RepoBrainOptions": "{\n  readonly fast?: boolean;\n  readonly hashPaths?: readonly string[];\n  readonly includeDocs?: boolean;\n  readonly includeHistory?: boolean;\n  readonly includeImprovement?: boolean;\n  readonly includeMessageRules?: boolean;\n  readonly includePolicyFacts?: boolean;\n  readonly includeReach?: boolean;\n  readonly includeResearch?: boolean;\n  readonly mcpOptions?: LionMcpOptions;\n  readonly readOnly?: boolean;\n  readonly repoRoot?: string;\n  readonly skipRefreshIfInitialized?: boolean;\n}",
+    "RepoBrainOptions": "{\n  readonly compactEvery?: number;\n  readonly fast?: boolean;\n  readonly hashPaths?: readonly string[];\n  readonly includeDocs?: boolean;\n  readonly includeHistory?: boolean;\n  readonly includeImprovement?: boolean;\n  readonly includeMessageRules?: boolean;\n  readonly includePolicyFacts?: boolean;\n  readonly includeReach?: boolean;\n  readonly includeResearch?: boolean;\n  readonly mcpOptions?: LionMcpOptions;\n  readonly readOnly?: boolean;\n  readonly repoRoot?: string;\n  readonly role?: ProjectDbRole;\n  readonly skipRefreshIfInitialized?: boolean;\n  readonly spillThreshold?: number;\n}",
     "PreflightFinding": "{\n  readonly detail: string;\n  readonly kind: string;\n  readonly path: string;\n  readonly ref: string;\n}",
     "StaleObservation": "{\n  readonly agentId: string;\n  readonly currentHash: string;\n  readonly observedHash: string;\n  readonly path: string;\n}",
     "ProjectPrimeCliOptions": "{\n  readonly ephemeral?: boolean | undefined;\n  readonly fast: boolean;\n  readonly files: readonly string[];\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly storePath?: string | undefined;\n  readonly unknownFlags: readonly string[];\n}"
