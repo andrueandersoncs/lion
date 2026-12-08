@@ -1,6 +1,6 @@
 // Generated from specs/metrics/policy-outer-host-boundary.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Modular policy extension enforcing: 1. Per-package thin host-boundary ratchets across all 10 workspace packages (classifying every non-test `.ts`/`.tsx` file into generated-from-lion-spec, pure-extractable, host-io, ts-ast-tooling, ui-jsx, stage0-seed, or generated-external, and ratcheting pure-extractable and host-boundary counts). 2. Acyclic staged bootstrap stratification: Stage-0 compiler seed files (`extract-ts-core.ts`, `extract-ts-barrel.ts`) must never be spec-generated and must never import `lion-compiler.ts`, `extract-ts.ts`, or outer spec targets; runtime imports across bootstrap layers must form a DAG (0 cycles). 3. Single spec-target manifest synchronization (`policy/spec-targets.json`, `.gitattributes`, and `biome.jsonc` stay in sync with `specs/**\/*.lion.json`).
+ * Modular policy extension enforcing: 1. Per-package thin host-boundary ratchets across all 10 workspace packages (classifying every non-test `.ts`/`.tsx` file into generated-from-lion-spec, pure-extractable, host-io, ts-ast-tooling, ui-jsx, stage0-seed, or generated-external, and ratcheting pure-extractable and host-boundary counts). 2. Acyclic staged bootstrap stratification: Stage-0 compiler seed files (`extract-ts-core.ts`, `extract-ts-barrel.ts`, `extract-ts-stmts.ts`) must never be spec-generated and must never import `lion-compiler.ts`, `extract-ts.ts`, or outer spec targets; runtime imports across bootstrap layers must form a DAG (0 cycles). 3. Single spec-target manifest synchronization (`policy/spec-targets.json`, `.gitattributes`, and `biome.jsonc` stay in sync with `specs/**\/*.lion.json`).
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
@@ -44,7 +44,7 @@ export type HostBoundaryRole = | "generated-external"
   | "ts-ast-tooling"
   | "ui-jsx";
 
-export const STAGE0_SEED_FILES: ReadonlySet<string> = new Set(["packages/metrics/src/extract-ts-core.ts", "packages/metrics/src/extract-ts-barrel.ts"]);
+export const STAGE0_SEED_FILES: ReadonlySet<string> = new Set(["packages/metrics/src/extract-ts-core.ts", "packages/metrics/src/extract-ts-barrel.ts", "packages/metrics/src/extract-ts-stmts.ts"]);
 
 const HOST_IMPORT_PREFIXES = ["node:", "bun:", "bun", "effect", "@effect/", "react", "@tanstack/", "vite", "vitest", "@playwright/", "playwright", "ai", "@ai-sdk/", "hono", "zod", "typescript", "@xyflow/", "lucide-react", "elkjs", "tailwindcss", "cloudflare:"] as const;
 
