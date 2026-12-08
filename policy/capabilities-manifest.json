@@ -122,12 +122,20 @@
       "title": "Autonomous isolated-worktree worker pool with strict procedure enforcement"
     },
     {
-      "anchor": "runConsolidatorCli",
-      "id": "cap-cli-consolidator",
+      "anchor": "drainConsolidationOpportunitiesOnSession",
+      "id": "cap-ops-continuous-consolidation-engine",
+      "kind": "file-marker",
+      "layer": "mission_control_ui",
+      "target": "packages/metrics/src/consolidator.ts",
+      "title": "Whole-repo Power-Density Continuous Consolidation Engine wired directly into Mission Control"
+    },
+    {
+      "anchor": "auditCommandSurface",
+      "id": "cap-ops-command-surface-parsimony",
       "kind": "file-marker",
       "layer": "cli_mcp",
-      "target": "packages/metrics/consolidator.ts",
-      "title": "Whole-repo Power-Density Consolidator CLI (bun run consolidate)"
+      "target": "packages/metrics/src/command-surface.ts",
+      "title": "Verified Command Surface Parsimony auditor and shrink-only explicit-need manifest enforcement"
     },
     {
       "anchor": "ops-alignment-card",
@@ -245,7 +253,7 @@
     "mission_control_ui",
     "docs_verification"
   ],
-  "minCapabilityFloor": 28,
+  "minCapabilityFloor": 29,
   "operators": [
     "dead_surface_removal",
     "schema_unification",

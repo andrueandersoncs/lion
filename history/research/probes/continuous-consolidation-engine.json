@@ -41,21 +41,18 @@
       "begin",
       ["define", "kfiles", ["repo/files", "specs/metrics/consolidator-kernel.lion.json"]],
       ["define", "mfiles", ["repo/files", "specs/metrics/consolidator.lion.json"]],
-      ["define", "efiles", ["repo/files", "specs/metrics/consolidator-entry.lion.json"]],
       [
         "cond",
         [
           [
             "and",
             ["number/greaterThan", ["array/length", "kfiles"], 0],
-            ["number/greaterThan", ["array/length", "mfiles"], 0],
-            ["number/greaterThan", ["array/length", "efiles"], 0]
+            ["number/greaterThan", ["array/length", "mfiles"], 0]
           ],
           [
             "begin",
             ["define", "ksrc", ["repo/read", "specs/metrics/consolidator-kernel.lion.json"]],
             ["define", "msrc", ["repo/read", "specs/metrics/consolidator.lion.json"]],
-            ["define", "pkg", ["repo/read", "package.json"]],
             [
               "cond",
               [
@@ -68,8 +65,7 @@
                   ["string/includes", "ksrc", ["quote", "classifyConsolidationOutcome"]],
                   ["string/includes", "msrc", ["quote", "measureWholeRepoComplexity"]],
                   ["string/includes", "msrc", ["quote", "mineConsolidationOpportunities"]],
-                  ["string/includes", "msrc", ["quote", "drainConsolidationOpportunitiesOnSession"]],
-                  ["string/includes", "pkg", ["quote", "\"consolidate\""]]
+                  ["string/includes", "msrc", ["quote", "drainConsolidationOpportunitiesOnSession"]]
                 ],
                 ["quote", "supported"]
               ],
@@ -190,7 +186,7 @@
         [
           [
             "and",
-            ["string/includes", "agents", ["quote", "bun run consolidate"]],
+            ["string/includes", "agents", ["quote", "Continuous Consolidation Engine"]],
             ["string/includes", "agents", ["quote", "Power Density"]],
             ["number/greaterThan", ["array/length", "blog_src"], 0],
             ["number/greaterThan", ["array/length", "blog_html"], 0]

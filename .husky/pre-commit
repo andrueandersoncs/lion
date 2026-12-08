@@ -23,7 +23,7 @@ _pc_record_exit() {
   _pc_ok=1
   if [ "$_pc_rc" -ne 0 ]; then _pc_ok=0; fi
   if [ -f packages/metrics/record-iteration.ts ]; then
-    bun run --cwd packages/metrics record-iteration.ts --loop pre_commit --total-ms "$_pc_total_ms" --ok "$_pc_ok" --source pre-commit --phases "$_PC_PHASES" >/dev/null 2>&1 || true
+    bun run packages/metrics/record-iteration.ts --loop pre_commit --total-ms "$_pc_total_ms" --ok "$_pc_ok" --source pre-commit --phases "$_PC_PHASES" >/dev/null 2>&1 || true
   fi
 }
 trap '_pc_record_exit' EXIT

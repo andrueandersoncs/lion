@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Zero-tool Quarantined Reader boundary for Lion nonstop research
  * (OWASP LLM01:2025 Prompt Injection + LLM06:2025 Excessive Agency +

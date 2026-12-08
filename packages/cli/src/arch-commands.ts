@@ -298,6 +298,9 @@ export const loadGitBaseText = (repoRoot: string, gitRef: string, relPath: strin
 /** Builds the `lion anchor` CLI command for symlink-safe code-snippet anchor verification and two-sided Reflexion checking. */
 export const buildAnchorCommand = (): Command.Command<"anchor", { readonly action: string; readonly denyDir: string; readonly evidence: Option.Option<string>; readonly model: Option.Option<string>; readonly reflexion: boolean; readonly root: string; readonly strictSecrets: boolean }, {}, CliError.UserError, never> => {
   return (Command.make("anchor", { "action": (Argument.String("action")).pipe(Argument.withDefault("check")), "denyDir": (Flag.String("deny-dir")).pipe(Flag.withDefault(".lion")), "evidence": (Flag.String("evidence")).pipe(Flag.optional), "model": (Flag.String("model")).pipe(Flag.optional), "reflexion": (Flag.Boolean("reflexion")).pipe(Flag.withDefault(true)), "root": (Flag.String("root")).pipe(Flag.withDefault(".")), "strictSecrets": (Flag.Boolean("strict-secrets")).pipe(Flag.withDefault(true)) }, ((args) => Effect.suspend((() => {
+  if (args.action !== "check") {
+    return Effect.fail(new CliError.UserError({ "cause": new Error(`Unsupported anchor action "${args.action}" (expected "check")`) }));
+  }
   const summary = runAnchorCheckCli({ "denyDir": args.denyDir, "evidencePath": Option.getOrUndefined(args.evidence), "modelPath": Option.getOrUndefined(args.model), "reflexion": args.reflexion, "repoRoot": args.root, "strictSecrets": args.strictSecrets });
   return (Console.log(JSON.stringify(summary, null, 2))).pipe(Effect.flatMap((() => summary.ok ? Effect.void : Effect.fail(new CliError.UserError({ "cause": new Error(`${summary.problems.length} anchor/reflexion problem(s)`) })))));
 }))))).pipe(Command.withDescription("Verify verbatim code-snippet anchors symlink-safely and optionally run two-sided Reflexion checks"));

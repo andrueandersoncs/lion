@@ -22,7 +22,7 @@
       "name": "MIN_CAPABILITY_MANIFEST_FLOOR",
       "export": true,
       "type": "number",
-      "value": 28
+      "value": 29
     },
     {
       "name": "FORBIDDEN_OPS_DEAD_UI_MARKERS",
@@ -49,7 +49,8 @@
         { "file": ["quote", "policy/capabilities-manifest.json"], "label": ["quote", "capability-manifest"], "needle": ["quote", "minCapabilityFloor"] },
         { "file": ["quote", "packages/metrics/src/consolidator-kernel.ts"], "label": ["quote", "verified-kernel"], "needle": ["quote", "classifyConsolidationOutcome"] },
         { "file": ["quote", "packages/metrics/src/consolidator.ts"], "label": ["quote", "live-scanner-and-drainer"], "needle": ["quote", "drainConsolidationOpportunitiesOnSession"] },
-        { "file": ["quote", "packages/metrics/consolidator.ts"], "label": ["quote", "cli-entrypoint"], "needle": ["quote", "runConsolidatorCli"] },
+        { "file": ["quote", "packages/metrics/src/command-surface.ts"], "label": ["quote", "command-surface-parsimony"], "needle": ["quote", "auditCommandSurface"] },
+        { "file": ["quote", "policy/command-surface-manifest.json"], "label": ["quote", "command-surface-manifest"], "needle": ["quote", "maxRootPackageScripts"] },
         { "file": ["quote", "packages/metrics/src/ops-zero-click-autonomy.ts"], "label": ["quote", "conductor-auto-drain"], "needle": ["quote", "drainConsolidationOpportunitiesOnSession"] },
         { "file": ["quote", "packages/metrics/src/work-provenance.ts"], "label": ["quote", "power-density-goal"], "needle": ["quote", "power-density-100"] },
         { "file": ["quote", "packages/metrics/ops/app.lion.json"], "label": ["quote", "ops-consolidation-ui"], "needle": ["quote", "ops-consolidation-card"] },

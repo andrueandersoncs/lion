@@ -103,7 +103,8 @@
         ".call",
         [".call", "Argument", "String", ["quote", "event"]],
         "pipe",
-        [".call", "Argument", "withDescription", ["quote", "Lifecycle hook event (SessionStart, PreInvocation, PreToolUse, PostToolUse, Stop, SubagentStop)"]]
+        [".call", "Argument", "withDescription", ["quote", "Lifecycle hook event (SessionStart, PreInvocation, PreToolUse, PostToolUse, Stop, SubagentStop)"]],
+        [".", "Argument", "optional"]
       ]
     },
     {
@@ -169,94 +170,6 @@
         "pipe",
         [".call", "Flag", "withDescription", ["quote", "Optional execution deadline override in milliseconds"]],
         [".", "Flag", "optional"]
-      ]
-    },
-    {
-      "name": "hookCommand",
-      "export": true,
-      "afterFunctions": true,
-      "runtimeOnly": true,
-      "value": [
-        ".call",
-        [
-          ".call",
-          "Command",
-          "make",
-          ["quote", "hook"],
-          {
-            "cwd": "hookCwdFlag",
-            "deadlineMs": "hookDeadlineFlag",
-            "event": "hookEventArg",
-            "host": "hookHostFlag",
-            "payload": "hookPayloadFlag",
-            "sessionId": "hookSessionFlag"
-          },
-          [
-            "lambda",
-            ["args"],
-            [
-              ".call",
-              [
-                "effect/gen",
-                ["define", "rawEvent", [".", "args", "event"]],
-                ["if", ["not", ["isValidHookEvent", "rawEvent"]], ["return", ["yield*", [".call", "Effect", "fail", ["new", "Error", ["template", ["quote", "Unsupported hook event: "], "rawEvent"]]]]]],
-                ["define", "rawHost", ["string/toLowerCase", ["string/trim", [".", "args", "host"]]]],
-                ["if", ["not", ["isValidHookHost", "rawHost"]], ["return", ["yield*", [".call", "Effect", "fail", ["new", "Error", ["template", ["quote", "Unsupported hook host: "], [".", "args", "host"]]]]]]],
-                ["define", "inlinePayload", [".call", "Option", "getOrUndefined", [".", "args", "payload"]]],
-                ["define", "rawPayloadText", ["cond", [["not", ["value/undefined?", "inlinePayload"]], "inlinePayload"], ["else", ["yield*", [".call", "Effect", "tryPromise", { "catch": "toUserError", "try": ["lambda", [], ["readOptionalStdinText"]] }]]]]],
-                ["define", "payload", ["parseHookPayloadSafe", "rawPayloadText"]],
-                ["define", "cwd", ["??", [".call", "Option", "getOrUndefined", [".", "args", "cwd"]], ["??", [".", "payload", "cwd"], [".call", ["global", "process"], "cwd"]]]],
-                ["define", "sessionId", [".call", "Option", "getOrUndefined", [".", "args", "sessionId"]]],
-                ["define", "deadlineMs", [".call", "Option", "getOrUndefined", [".", "args", "deadlineMs"]]],
-                [
-                  "define",
-                  "result",
-                  [
-                    "yield*",
-                    [
-                      ".call",
-                      "Effect",
-                      "tryPromise",
-                      {
-                        "catch": "toUserError",
-                        "try": [
-                          "lambda",
-                          [],
-                          [
-                            "runContributors",
-                            [
-                              "object/spread",
-                              ["prop", "cwd", "cwd"],
-                              ["prop", "event", ["as", "rawEvent", "HookEvent"]],
-                              ["prop", "host", ["as", "rawHost", "HookHost"]],
-                              ["prop", "payload", "payload"],
-                              ["when", ["not", ["value/undefined?", "sessionId"]], "sessionId", "sessionId"],
-                              ["when", ["not", ["value/undefined?", "deadlineMs"]], "deadlineMs", "deadlineMs"]
-                            ]
-                          ]
-                        ]
-                      }
-                    ]
-                  ]
-                ],
-                [
-                  "if",
-                  ["=", [".", "result", "exitCode"], 2],
-                  [
-                    "begin",
-                    ["set-prop!", ["global", "process"], "exitCode", 2],
-                    ["yield*", [".call", "Console", "error", [".call", [".", "result", "refusalReasons"], "join", ["quote", "; "]]]]
-                  ]
-                ],
-                ["return", ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", [".", "result", "hostOutput"]]]]]
-              ],
-              "pipe",
-              [".call", "Effect", "mapError", "toUserError"]
-            ]
-          ]
-        ],
-        "pipe",
-        [".call", "Command", "withDescription", ["quote", "Run composable multi-host Lion agent hooks (SessionStart, PreInvocation, PreToolUse, PostToolUse, Stop, SubagentStop) with per-contributor isolation, deduplication, Antigravity spooling, and fail-closed SubagentStop exit-2 refusal"]]
       ]
     },
     {
@@ -472,16 +385,94 @@
       ]
     },
     {
-      "name": "hooksCommand",
+      "name": "hookCommand",
       "export": true,
       "afterFunctions": true,
       "runtimeOnly": true,
       "value": [
         ".call",
-        [".call", "Command", "make", ["quote", "hooks"]],
+        [
+          ".call",
+          "Command",
+          "make",
+          ["quote", "hook"],
+          {
+            "cwd": "hookCwdFlag",
+            "deadlineMs": "hookDeadlineFlag",
+            "event": "hookEventArg",
+            "host": "hookHostFlag",
+            "payload": "hookPayloadFlag",
+            "sessionId": "hookSessionFlag"
+          },
+          [
+            "lambda",
+            ["args"],
+            [
+              ".call",
+              [
+                "effect/gen",
+                ["define", "rawEventOpt", [".call", "Option", "getOrUndefined", [".", "args", "event"]]],
+                ["if", ["value/undefined?", "rawEventOpt"], ["return", ["yield*", [".call", "Effect", "fail", ["new", "Error", ["quote", "Specify a hook event (SessionStart, PreInvocation, PreToolUse, PostToolUse, Stop, SubagentStop) or subcommand (install, check, uninstall)"]]]]]],
+                ["define", "rawEvent", "rawEventOpt"],
+                ["if", ["not", ["isValidHookEvent", "rawEvent"]], ["return", ["yield*", [".call", "Effect", "fail", ["new", "Error", ["template", ["quote", "Unsupported hook event: "], "rawEvent"]]]]]],
+                ["define", "rawHost", ["string/toLowerCase", ["string/trim", [".", "args", "host"]]]],
+                ["if", ["not", ["isValidHookHost", "rawHost"]], ["return", ["yield*", [".call", "Effect", "fail", ["new", "Error", ["template", ["quote", "Unsupported hook host: "], [".", "args", "host"]]]]]]],
+                ["define", "inlinePayload", [".call", "Option", "getOrUndefined", [".", "args", "payload"]]],
+                ["define", "rawPayloadText", ["cond", [["not", ["value/undefined?", "inlinePayload"]], "inlinePayload"], ["else", ["yield*", [".call", "Effect", "tryPromise", { "catch": "toUserError", "try": ["lambda", [], ["readOptionalStdinText"]] }]]]]],
+                ["define", "payload", ["parseHookPayloadSafe", "rawPayloadText"]],
+                ["define", "cwd", ["??", [".call", "Option", "getOrUndefined", [".", "args", "cwd"]], ["??", [".", "payload", "cwd"], [".call", ["global", "process"], "cwd"]]]],
+                ["define", "sessionId", [".call", "Option", "getOrUndefined", [".", "args", "sessionId"]]],
+                ["define", "deadlineMs", [".call", "Option", "getOrUndefined", [".", "args", "deadlineMs"]]],
+                [
+                  "define",
+                  "result",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "tryPromise",
+                      {
+                        "catch": "toUserError",
+                        "try": [
+                          "lambda",
+                          [],
+                          [
+                            "runContributors",
+                            [
+                              "object/spread",
+                              ["prop", "cwd", "cwd"],
+                              ["prop", "event", ["as", "rawEvent", "HookEvent"]],
+                              ["prop", "host", ["as", "rawHost", "HookHost"]],
+                              ["prop", "payload", "payload"],
+                              ["when", ["not", ["value/undefined?", "sessionId"]], "sessionId", "sessionId"],
+                              ["when", ["not", ["value/undefined?", "deadlineMs"]], "deadlineMs", "deadlineMs"]
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  ["=", [".", "result", "exitCode"], 2],
+                  [
+                    "begin",
+                    ["set-prop!", ["global", "process"], "exitCode", 2],
+                    ["yield*", [".call", "Console", "error", [".call", [".", "result", "refusalReasons"], "join", ["quote", "; "]]]]
+                  ]
+                ],
+                ["return", ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", [".", "result", "hostOutput"]]]]]
+              ],
+              "pipe",
+              [".call", "Effect", "mapError", "toUserError"]
+            ]
+          ]
+        ],
         "pipe",
         [".call", "Command", "withSubcommands", ["array/make", "hooksInstallSubcommand", "hooksCheckSubcommand", "hooksUninstallSubcommand"]],
-        [".call", "Command", "withDescription", ["quote", "Manage ownership-safe Lion agent hooks across Claude Code, Codex, and Antigravity (install, check, uninstall)"]]
+        [".call", "Command", "withDescription", ["quote", "Run or manage composable multi-host Lion agent hooks (hook <event> | hook install|check|uninstall)"]]
       ]
     }
   ]

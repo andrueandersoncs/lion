@@ -342,6 +342,7 @@
 - Mission Control UI is consolidated to single-owner-per-concept with zero dead toggles, zero verbatim cross-tab table copies, zero ghost action columns, fixed tab fingerprints, and live Power Density visibility. (`consolidate-mission-control-single-home` is `supported`)
 - Formally verified Consolidator kernel, live whole-repo scanner/opportunity miner, and bun run consolidate CLI compute Power Density, Complexity Vector, 6x5 frontier, and strict keep-or-revert verdicts. (`consolidate-verified-kernel-and-cli` is `supported`)
 - Mission Control's active Conductor automatically mines and drains bounded zero-click consolidation tasks traced to power-density-100 and zero-dead-surface goals. (`consolidate-zero-click-conductor` is `supported`)
+- Mission Control and bun run policy enforce command-surface-parsimony with zero unjustified scripts and zero CLI/hook/flag defects. (`command-surface-parsimony` is `supported`)
 
 ### Documentation
 
@@ -530,6 +531,7 @@
 - Eliminate Mission Control's 2.5-second research failing loop structurally by unifying scheduler and executor allowance evaluation with a self-recovering half-open yield circuit breaker, generalizing fast-crash backoff across all managed autonomous loops, and fixing swallowed stdout diagnostics in research audit logs. (`mission-control-research-loop-resilience-design`: `unified-research-allowance-half-open-breaker-universal-backoff-and-non-swallowing-diagnostics` over `manual-ledger-reset-workaround`, `manual-reset-chore-button`, `timer-only-throttle`)
 - Dogfood signed Ed25519 ProofEnvelope attestations and lion check-certificate across release, policy, and quality using ephemeral or env-supplied keys, opt-in Draft 2020-12 lionProgramJsonSchema constrained decoding in @lionlang/agent and research-runner, and typed lion ingest and OSSIE round-trip verification in repository collectors. (`df-proof-envelopes-constrained-schema-and-ingest-design`: `proof-envelopes-constrained-schema-and-ingest` over `leave-envelope-schema-ingest-undogfooded`, `committed-keys-and-forced-constrained-decoding`)
 - Add Lion's Continuous Zero-Loss Consolidation Engine (bun run consolidate) measuring whole-repo Power Density with a hard zero-loss capability floor, 6x5 MAP-Elites consolidation frontier, zero-click Conductor auto-draining, formal/TLA+ proofs, modular policy invariants, and a flagship single-home consolidation of Mission Control. (`continuous-consolidation-engine-design`: `continuous-zero-loss-consolidation-engine` over `one-off-manual-cleanups`, `unconstrained-loc-minimization`)
+- Define the problems, enumerate them, fix them, prove they are fixed, and prove they will not come back with Mission Control parsimony metrics comparing actual package.json scripts and CLI commands to explicit need. (`command-surface-parsimony-design`: `command-surface-parsimony` over `ad-hoc-script-pruning`)
 
 ### Rules
 
@@ -734,6 +736,7 @@
 - The yield circuit breaker self-recovers via a formally verified half-open cooldown (resolveEffectiveResearchAllowance and computeYieldBreakerRemainingMs over ledger timestamps) while failing closed before cooldown expiry, on unknown timestamps, or under clock skew. (rule `research-yield-breaker-half-open-cooldown-invariant`)
 - Dogfood signed Ed25519 ProofEnvelope attestations and lion check-certificate across release, policy, and quality using ephemeral or env-supplied keys, opt-in Draft 2020-12 lionProgramJsonSchema constrained decoding in @lionlang/agent and research-runner, and typed lion ingest and OSSIE round-trip verification in repository collectors. (rule `df-proof-envelopes-constrained-schema-and-ingest-invariant`)
 - Add Lion's Continuous Zero-Loss Consolidation Engine (bun run consolidate) measuring whole-repo Power Density with a hard zero-loss capability floor, 6x5 MAP-Elites consolidation frontier, zero-click Conductor auto-draining, formal/TLA+ proofs, modular policy invariants, and a flagship single-home consolidation of Mission Control. (rule `continuous-consolidation-engine-invariant`)
+- Every package.json script and top-level CLI subcommand must be justified by explicit need with zero unjustified bloat and zero live command/flag/hook defects. (rule `command-surface-parsimony-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

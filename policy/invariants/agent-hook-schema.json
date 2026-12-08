@@ -15,7 +15,7 @@
     [
       "policy_hint",
       "agent-hook-schema-problem",
-      "run `bun packages/cli/dist/bin.mjs hooks install --host antigravity && bun packages/cli/dist/bin.mjs hooks install --host claude` to repair {subject} ({detail})"
+      "run `bun packages/cli/dist/bin.mjs hook install --host antigravity && bun packages/cli/dist/bin.mjs hook install --host claude` to repair {subject} ({detail})"
     ]
   ],
   [

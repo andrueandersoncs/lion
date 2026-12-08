@@ -5,14 +5,14 @@
   },
   "metadata": {
     "description": "Official marketplace catalog for Lion skills (lion-arch, lion-reasoning, lion-research) and CLI tooling.",
-    "version": "0.25.0"
+    "version": "0.27.0"
   },
   "plugins": [
     {
       "name": "lion",
       "source": "./",
       "description": "Living architecture modeling (lion-arch), verifiable deep research (lion-research), and working-memory reasoning (lion-reasoning) powered by Lion.",
-      "version": "0.25.0",
+      "version": "0.27.0",
       "skills": [
         "./skills/lion-arch",
         "./skills/lion-reasoning",

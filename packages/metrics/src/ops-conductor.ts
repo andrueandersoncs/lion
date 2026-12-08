@@ -426,10 +426,10 @@ const runJsonSubprocess = async (repoRoot: string, args: readonly string[], time
 export const runOpsSelfEvalCycle = async (repoRoot: string, storePath: string | undefined = undefined, toleranceBps: number = DEFAULT_SELF_EVAL_TOLERANCE_BPS): Promise<OpsSelfEvalEntry> => {
   const headRes = gitExec(repoRoot, ["rev-parse", "HEAD"]);
   const headSha = headRes.ok ? headRes.stdout : "unknown";
-  const qJson = await runJsonSubprocess(repoRoot, ["run", "quality", "--json"], 180_000);
+  const qJson = await runJsonSubprocess(repoRoot, ["run", "packages/metrics/quality.ts", "--json"], 180_000);
   const rawHealth = qJson !== undefined ? Number((qJson["unifiedHealth"] ?? 0)) : 0;
   const healthPct = Number.isFinite(rawHealth) ? (rawHealth <= 1 ? (rawHealth * 100) : rawHealth) : 0;
-  const peArgs = ["run", "proc-eval", "--from-db", "--json"];
+  const peArgs = ["run", "packages/metrics/proc-eval.ts", "--from-db", "--json"];
   if (storePath !== undefined) {
     peArgs.push("--store", storePath);
   }
@@ -638,9 +638,9 @@ export const formatOpsCompactDbMessage = (res: { readonly afterBytes: number; re
 /** Chooses whether scheduled research should run research-scout harvest (when inbox is empty and uncovered frontier niches remain under charter budget caps) or research-runner execute. */
 export const decideOpsScheduledResearchSpawn = (queuedInbox: number, uncoveredNiches: number, runningResearch: number, spentTodayCents: number, dailyCapCents: number, spentWeekCents: number, weeklyCapCents: number, researchRunner: string, researchModel: string, harvestAgeMs = -1, pendingInboxLeadId: string | undefined = undefined): { readonly args: readonly string[]; readonly kind: "research" | "scout" } => {
   if (shouldAutoHarvestResearchInbox(queuedInbox, uncoveredNiches, runningResearch, spentTodayCents, dailyCapCents, spentWeekCents, weeklyCapCents) && isResearchHarvestStale(harvestAgeMs, DEFAULT_HARVEST_FRESHNESS_MS)) {
-    return { "args": ["run", "research-scout", "harvest", "--limit", "5"], "kind": "scout" };
+    return { "args": ["run", "packages/metrics/research-scout.ts", "harvest", "--limit", "5"], "kind": "scout" };
   }
-  const execArgs = ["run", "research-runner", "execute", "--runner", researchRunner, "--model", researchModel];
+  const execArgs = ["run", "packages/metrics/research-runner.ts", "execute", "--runner", researchRunner, "--model", researchModel];
   if ((pendingInboxLeadId !== undefined) && (pendingInboxLeadId.length > 0)) {
     execArgs.push("--lead-id", pendingInboxLeadId);
   }

@@ -32881,6 +32881,78 @@
           ]
         ],
         [
+          "define",
+          "cons_sp",
+          [
+            "cond",
+            [["=", "cons", null], null],
+            ["else", ["object/get", "cons", ["quote", "surfaceParsimony"], null]]
+          ]
+        ],
+        [
+          "define",
+          "cons_sp_pct",
+          [
+            "cond",
+            [["=", "cons_sp", null], 100],
+            ["else", ["object/get", "cons_sp", ["quote", "parsimonyPct"], 100]]
+          ]
+        ],
+        [
+          "define",
+          "cons_sp_ra",
+          [
+            "cond",
+            [["=", "cons_sp", null], 0],
+            ["else", ["object/get", "cons_sp", ["quote", "rootScriptsActual"], 0]]
+          ]
+        ],
+        [
+          "define",
+          "cons_sp_rn",
+          [
+            "cond",
+            [["=", "cons_sp", null], 0],
+            ["else", ["object/get", "cons_sp", ["quote", "rootScriptsExplicitlyNeeded"], 0]]
+          ]
+        ],
+        [
+          "define",
+          "cons_sp_ca",
+          [
+            "cond",
+            [["=", "cons_sp", null], 0],
+            ["else", ["object/get", "cons_sp", ["quote", "cliCommandsActual"], 0]]
+          ]
+        ],
+        [
+          "define",
+          "cons_sp_cn",
+          [
+            "cond",
+            [["=", "cons_sp", null], 0],
+            ["else", ["object/get", "cons_sp", ["quote", "cliCommandsExplicitlyNeeded"], 0]]
+          ]
+        ],
+        [
+          "define",
+          "cons_sp_unj",
+          [
+            "cond",
+            [["=", "cons_sp", null], 0],
+            ["else", ["object/get", "cons_sp", ["quote", "unjustifiedTotalCount"], 0]]
+          ]
+        ],
+        [
+          "define",
+          "cons_sp_def",
+          [
+            "cond",
+            [["=", "cons_sp", null], 0],
+            ["else", ["object/get", "cons_sp", ["quote", "defectCount"], 0]]
+          ]
+        ],
+        [
           "ui/stack",
           {
             "gap": [
@@ -33156,6 +33228,39 @@
                         "number/toString",
                         "cons_ft"
                       ]
+                    ]
+                  }
+                ],
+                [
+                  "ui/metric",
+                  {
+                    "caption": [
+                      "string/concat",
+                      ["quote", "Root "],
+                      ["number/toString", "cons_sp_ra"],
+                      ["quote", "/"],
+                      ["number/toString", "cons_sp_rn"],
+                      ["quote", " · CLI "],
+                      ["number/toString", "cons_sp_ca"],
+                      ["quote", "/"],
+                      ["number/toString", "cons_sp_cn"],
+                      ["quote", " · "],
+                      ["number/toString", "cons_sp_unj"],
+                      ["quote", " excess · "],
+                      ["number/toString", "cons_sp_def"],
+                      ["quote", " defects"]
+                    ],
+                    "id": ["quote", "ops-cons-kpi-parsimony"],
+                    "label": ["quote", "Surface Parsimony"],
+                    "tone": [
+                      "cond",
+                      [["and", ["=", "cons_sp_pct", 100], ["=", "cons_sp_unj", 0], ["=", "cons_sp_def", 0]], ["quote", "ok"]],
+                      ["else", ["quote", "error"]]
+                    ],
+                    "value": [
+                      "string/concat",
+                      ["number/toString", "cons_sp_pct"],
+                      ["quote", "%"]
                     ]
                   }
                 ]

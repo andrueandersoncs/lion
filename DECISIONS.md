@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 713 questions have been decided, 446 records explain them, and of what the records assert, 2276 hold when Lion is run, 0 are broken, 888 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 714 questions have been decided, 447 records explain them, and of what the records assert, 2278 hold when Lion is run, 0 are broken, 889 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -719,6 +719,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`mission-control-research-loop-resilience-design`](#mission-control-research-loop-resilience-design) | `unified-research-allowance-half-open-breaker-universal-backoff-and-non-swallowing-diagnostics` | [Unified Mission Control research allowance parity, self-recovering yield breaker, universal fast-crash backoff, and non-swallowing audit diagnostics](#mission-control-research-loop-resilience) |
 | 2026-12-07 | [`df-proof-envelopes-constrained-schema-and-ingest-design`](#df-proof-envelopes-constrained-schema-and-ingest-design) | `proof-envelopes-constrained-schema-and-ingest` | [Dogfood Ed25519 ProofEnvelope, lion check-certificate, lionProgramJsonSchema constrained decoding, and typed lion ingest/ossie](#df-proof-envelopes-constrained-schema-and-ingest) |
 | 2026-12-08 | [`continuous-consolidation-engine-design`](#continuous-consolidation-engine-design) | `continuous-zero-loss-consolidation-engine` | [Continuous Zero-Loss Consolidation Engine and Mission Control Redundancy Collapse](#continuous-consolidation-engine) |
+| 2026-12-08 | [`command-surface-parsimony-design`](#command-surface-parsimony-design) | `command-surface-parsimony` | [Command Surface Parsimony, Audit Remediation, and Mission Control Governance](#command-surface-parsimony) |
 
 <a id="program-representation"></a>
 
@@ -18447,3 +18448,33 @@ Recorded 2026-12-08 in `history/notes/continuous-consolidation-engine.json`.
 - Holds when Lion is run: `consolidate-zero-click-conductor` is `supported`. "Mission Control's active Conductor automatically mines and drains bounded zero-click consolidation tasks traced to power-density-100 and zero-dead-surface goals."
 - Holds when Lion is run: `consolidate-mission-control-single-home` is `supported`. "Mission Control UI is consolidated to single-owner-per-concept with zero dead toggles, zero verbatim cross-tab table copies, zero ghost action columns, fixed tab fingerprints, and live Power Density visibility."
 - Holds when Lion is run: `consolidate-docs-and-blog` is `supported`. "AGENTS.md Goal #15, Mission Control guidelines, and a live website blog post document continuous zero-loss consolidation and Power Density hill-climbing."
+
+<a id="command-surface-parsimony-design"></a>
+
+## command-surface-parsimony-design
+
+Now: `command-surface-parsimony`.
+
+- 2026-12-08 `command-surface-parsimony-design`: `command-surface-parsimony` over `ad-hoc-script-pruning`: "Define the problems, enumerate them, fix them, prove they are fixed, and prove they will not come back with Mission Control parsimony metrics comparing actual package.json scripts and CLI commands to explicit need." (`command-surface-parsimony.json`)
+
+<a id="command-surface-parsimony"></a>
+
+### Command Surface Parsimony, Audit Remediation, and Mission Control Governance
+
+Recorded 2026-12-08 in `history/notes/command-surface-parsimony.json`.
+
+**Context.** Define the problems, enumerate them, fix them, prove they are fixed, and prove they will not come back with Mission Control parsimony metrics comparing actual package.json scripts and CLI commands to explicit need. A comprehensive audit of all 136 package.json scripts, 50 @lionlang/cli command nodes, 43 packages/metrics entrypoints, IDE/git hooks, and docs across git history and agent traces uncovered 7 structural problem classes (36 concrete instances), including 38 1:1 metrics script mirrors, 35 unjustified/internal root package.json scripts (even an unused bun run consolidate CLI wrapper policy-locked inside capabilities-manifest.json), flat Strata/trace/hooks/certificate CLI sprawl, 4 scrambled positional-arg commands caused by alphabetical spec key sorting, broken &&-chained IDE formatter hooks, dead flags, mismatched research-scout channels, and CLI-doc drift.
+
+**Decision.** Every package.json script and top-level CLI subcommand must be justified by explicit need with zero unjustified bloat and zero live command/flag/hook defects. We will define and enumerate all 7 problem classes in policy/command-surface-manifest.json and formal Lion proofs, consolidate package.json and @lionlang/cli down to their minimal explicit-need surface with zero capability loss, fix every enumerated defect structurally, and wire live Command Surface Parsimony metrics/goals into Mission Control, the Continuous Consolidator, bun run policy, and TLA+ proofs so the entire failure class can never recur.
+
+**Consequences.** Mission Control and bun run policy enforce command-surface-parsimony with zero unjustified scripts and zero CLI/hook/flag defects. Reduces root package.json from 51 to 16 explicitly needed scripts (-69%), packages/metrics/package.json from 41 to 3 (-93%), packages/repl/package.json from 9 to 6 (-33%, removing duplicate @biomejs/biome), and @lionlang/cli from 35 to 24 top-level subcommands (-31%) with zero capability loss; eliminates 4 unused metrics entrypoints (including 233 handwritten host LOC from scaling.ts); fixes all live CLI positional-arg, hook, scout channel, metrics flag, agent bin, probe runner, version-pin, and CLI-doc defects; and wires live command_surface_parsimony_pct and unjustified_package_scripts goals into Mission Control, Continuous Consolidation, modular policy, and formal/TLA+ proofs.
+
+**Alternatives considered.**
+
+- Delete individual bloated scripts and patch bugs one file at a time without a Mission Control parsimony metric or policy gate. Autonomous workers and agent sessions would immediately re-introduce unused package.json wrappers (like bun run consolidate), 1:1 metrics mirrors, scrambled spec positional args, and dead flags on future tasks.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `command-surface-parsimony-design`: `command-surface-parsimony`. "Define the problems, enumerate them, fix them, prove they are fixed, and prove they will not come back with Mission Control parsimony metrics comparing actual package.json scripts and CLI commands to explicit need."
+- Holds when Lion is run: rule `command-surface-parsimony-invariant` holds. "Every package.json script and top-level CLI subcommand must be justified by explicit need with zero unjustified bloat and zero live command/flag/hook defects."
+- Holds when Lion is run: `command-surface-parsimony` is `supported`. "Mission Control and bun run policy enforce command-surface-parsimony with zero unjustified scripts and zero CLI/hook/flag defects."

@@ -215,9 +215,14 @@ describe("Grounded Lion Proof of Comprehensiveness & Combinatorial Pair Exhausti
       readFileSync(CHAIN_PROOF_PATH, "utf8")
     ) as unknown[];
 
-    // Level 0: All top-level project root entries (excluding dotfiles and node_modules)
+    // Level 0: All top-level project root entries (excluding dotfiles, node_modules, and gitignored out/)
     const liveRoots = readdirSync(REPO_ROOT, { withFileTypes: true })
-      .filter((e) => !e.name.startsWith(".") && e.name !== "node_modules")
+      .filter(
+        (e) =>
+          !e.name.startsWith(".") &&
+          e.name !== "node_modules" &&
+          e.name !== "out"
+      )
       .map((e) => e.name)
       .sort();
     expect(extractFactColumn(chainProgram, "project_root_entry")).toEqual(

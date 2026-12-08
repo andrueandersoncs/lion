@@ -94,7 +94,7 @@ export const collectAgentHookSchemaAtoms = (repoRoot: string): readonly unknown[
 
 const formatAgentHookSchemaHint = (violation: PolicyViolationHintInput): string | undefined => {
   if (violation.kind === "agent-hook-schema-problem") {
-    return `run \`bun packages/cli/dist/bin.mjs hooks install --host antigravity && bun packages/cli/dist/bin.mjs hooks install --host claude\` to repair ${violation.subject} (${violation.detail})`;
+    return `run \`bun packages/cli/dist/bin.mjs hook install --host antigravity && bun packages/cli/dist/bin.mjs hook install --host claude\` to repair ${violation.subject} (${violation.detail})`;
   }
   return undefined;
 };

@@ -458,17 +458,17 @@
             [
               "string/includes",
               "ci",
-              "bun run oracle"
+              "bun run packages/metrics/oracle.ts"
             ],
             [
               "string/includes",
               "ci",
-              "bun run capability"
+              "bun run packages/metrics/capability.ts"
             ],
             [
               "string/includes",
               "ci",
-              "bun run variants"
+              "bun run packages/metrics/variants.ts"
             ]
           ],
           [

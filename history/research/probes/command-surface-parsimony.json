@@ -1,0 +1,42 @@
+[
+  {
+    "area": "cli",
+    "case": "command-surface-parsimony",
+    "program": [
+      "begin",
+      ["define", "manifest", ["repo/json", "policy/command-surface-manifest.json"]],
+      ["define", "rootPkg", ["repo/json", "package.json"]],
+      ["define", "metricsPkg", ["repo/json", "packages/metrics/package.json"]],
+      ["define", "replPkg", ["repo/json", "packages/repl/package.json"]],
+      ["define", "rootCount", ["array/length", ["object/keys", ["object/get", "rootPkg", "scripts"]]]],
+      ["define", "metricsCount", ["array/length", ["object/keys", ["object/get", "metricsPkg", "scripts"]]]],
+      ["define", "replCount", ["array/length", ["object/keys", ["object/get", "replPkg", "scripts"]]]],
+      ["define", "astSrc", ["repo/read", "packages/cli/src/ast-commands.ts"]],
+      ["define", "scoutSrc", ["repo/read", "packages/metrics/src/research-scout.ts"]],
+      ["define", "provSrc", ["repo/read", "packages/metrics/src/work-provenance.ts"]],
+      ["define", "polSrc", ["repo/read", "policy/invariants/command-surface-parsimony.json"]],
+      ["define", "formalSrc", ["repo/read", "packages/metrics/ops/proofs/command-surface-parsimony.formal.lion.json"]],
+      ["define", "tlaSrc", ["repo/read", "packages/metrics/ops/proofs/command-surface-parsimony.tla.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["value/equals?", ["object/get", "manifest", "version"], 1],
+            ["number/lessThan", "rootCount", 17],
+            ["value/equals?", "metricsCount", 3],
+            ["value/equals?", "replCount", 6],
+            ["string/includes", "astSrc", "Command.make(\"ast\""],
+            ["string/includes", "scoutSrc", "\"s2\""],
+            ["string/includes", "provSrc", "command-surface-parsimony-100"],
+            ["string/includes", "polSrc", "command_surface_problem"],
+            ["string/includes", "formalSrc", "parsimony:define_then_enumerate_problems"],
+            ["string/includes", "tlaSrc", "tla:parsimony_refines"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

@@ -995,6 +995,7 @@
               ]
             ],
             "scopeDomain": "scopeDomainFlag",
+            "operatorToken": "operatorTokenFlag",
             "authToken": [
               ".call",
               [
@@ -2412,6 +2413,8 @@
                 ],
                 ["define", "serveScopeVal", [".call", "Option", "getOrUndefined", [".", "args", "scopeDomain"]]],
                 ["if", ["and", ["not", ["value/undefined?", "serveScopeVal"]], ["number/greaterThan", [".", "serveScopeVal", "length"], 0]], ["set-prop!", "serverOpts", "scopeDomain", "serveScopeVal"]],
+                ["define", "serveOpTokenVal", ["??", [".call", "Option", "getOrUndefined", [".", "args", "operatorToken"]], [".", [".", ["global", "process"], "env"], "LION_MCP_OPERATOR_TOKEN"]]],
+                ["if", ["and", ["not", ["value/undefined?", "serveOpTokenVal"]], ["number/greaterThan", [".", "serveOpTokenVal", "length"], 0]], ["set-prop!", "serverOpts", "operatorToken", "serveOpTokenVal"]],
                 [
                   "define",
                   "running",
@@ -2602,6 +2605,7 @@
             "readOnly": "serveReadOnlyFlag",
             "replica": "replicaFlag",
             "scopeDomain": "scopeDomainFlag",
+            "operatorToken": "operatorTokenFlag",
             "store": "storeFlag"
           },
           [
@@ -4569,7 +4573,7 @@
     },
     {
       "name": "traceIngestCommand",
-      "export": false,
+      "export": true,
       "afterFunctions": true,
       "runtimeOnly": true,
       "value": [
@@ -4711,19 +4715,6 @@
         ],
         "pipe",
         [".call", "Command", "withDescription", ["quote", "Ingest an execution trace (ATIF-v1.6, OpenTelemetry GenAI, Lion snapshot, or CLI JSONL) with secret redaction, SHA-256 hashes, spill handles, and pre-distillation screening"]]
-      ]
-    },
-    {
-      "name": "traceCommand",
-      "export": true,
-      "afterFunctions": true,
-      "runtimeOnly": true,
-      "value": [
-        ".call",
-        [".call", "Command", "make", ["quote", "trace"]],
-        "pipe",
-        [".call", "Command", "withSubcommands", ["array/make", "traceIngestCommand"]],
-        [".call", "Command", "withDescription", ["quote", "Ingest, redact, and screen multi-format agent execution traces into canonical Lion memory facts"]]
       ]
     },
     {

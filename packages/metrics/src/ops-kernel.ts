@@ -428,7 +428,7 @@ export const shouldSpawnOpsJazEval = (inFlightCount: number, isValidSuite: boole
 
 /** Pure kernel builder for Mission Control `bun run jaz-eval --provider agy --stage-proposals` CLI arguments with optional isolated SQLite store path. */
 export const buildOpsJazEvalArgs = (suite: "meta-optimize" | "trace-memory", model: string, storePath = ""): readonly string[] => {
-  const baseArgs = ["run", "jaz-eval", "--suite", suite, "--provider", "agy", "--model", model, "--rounds", "1", "--stage-proposals"];
+  const baseArgs = ["run", "packages/metrics/jaz-eval.ts", "--suite", suite, "--provider", "agy", "--model", model, "--rounds", "1", "--stage-proposals"];
   const trimmedStore = (storePath).trim();
   if ((trimmedStore).length > 0) {
     return [...(baseArgs), "--store", trimmedStore];

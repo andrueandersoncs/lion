@@ -165,7 +165,7 @@
   "constants": [
     {
       "name": "viewCommand",
-      "export": true,
+      "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
       "value": [
@@ -674,7 +674,7 @@
     },
     {
       "name": "editCommand",
-      "export": true,
+      "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
       "value": [
@@ -1049,7 +1049,7 @@
     },
     {
       "name": "doneCommand",
-      "export": true,
+      "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
       "value": [
@@ -1193,7 +1193,7 @@
     },
     {
       "name": "abortCommand",
-      "export": true,
+      "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
       "value": [
@@ -1337,7 +1337,7 @@
     },
     {
       "name": "renameCommand",
-      "export": true,
+      "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
       "value": [
@@ -1350,35 +1350,48 @@
             "quote",
             "rename"
           ],
-          {
-            "file": [
-              ".call",
-              "Argument",
-              "String",
+          [
+            "object/spread",
+            [
+              "kv",
+              "file",
               [
-                "quote",
-                "file"
+                ".call",
+                "Argument",
+                "String",
+                [
+                  "quote",
+                  "file"
+                ]
               ]
             ],
-            "newName": [
-              ".call",
-              "Argument",
-              "String",
+            [
+              "kv",
+              "oldName",
               [
-                "quote",
-                "new"
+                ".call",
+                "Argument",
+                "String",
+                [
+                  "quote",
+                  "old"
+                ]
               ]
             ],
-            "oldName": [
-              ".call",
-              "Argument",
-              "String",
+            [
+              "kv",
+              "newName",
               [
-                "quote",
-                "old"
+                ".call",
+                "Argument",
+                "String",
+                [
+                  "quote",
+                  "new"
+                ]
               ]
             ]
-          },
+          ],
           [
             "lambda",
             [
@@ -1567,7 +1580,7 @@
     },
     {
       "name": "moveCommand",
-      "export": true,
+      "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
       "value": [
@@ -1580,35 +1593,48 @@
             "quote",
             "move"
           ],
-          {
-            "dst": [
-              ".call",
-              "Argument",
-              "String",
+          [
+            "object/spread",
+            [
+              "kv",
+              "src",
               [
-                "quote",
-                "dst"
+                ".call",
+                "Argument",
+                "String",
+                [
+                  "quote",
+                  "src"
+                ]
               ]
             ],
-            "name": [
-              ".call",
-              "Argument",
-              "String",
+            [
+              "kv",
+              "name",
               [
-                "quote",
-                "name"
+                ".call",
+                "Argument",
+                "String",
+                [
+                  "quote",
+                  "name"
+                ]
               ]
             ],
-            "src": [
-              ".call",
-              "Argument",
-              "String",
+            [
+              "kv",
+              "dst",
               [
-                "quote",
-                "src"
+                ".call",
+                "Argument",
+                "String",
+                [
+                  "quote",
+                  "dst"
+                ]
               ]
             ]
-          },
+          ],
           [
             "lambda",
             [
@@ -1954,7 +1980,7 @@
     },
     {
       "name": "findCommand",
-      "export": true,
+      "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
       "value": [
@@ -1967,54 +1993,67 @@
             "quote",
             "find"
           ],
-          {
-            "files": [
-              ".call",
+          [
+            "object/spread",
+            [
+              "kv",
+              "query",
               [
                 ".call",
                 "Argument",
                 "String",
                 [
                   "quote",
-                  "file"
+                  "query"
                 ]
-              ],
-              "pipe",
-              [
-                ".call",
-                "Argument",
-                "atLeast",
-                0
               ]
             ],
-            "kind": [
-              ".call",
+            [
+              "kv",
+              "files",
               [
                 ".call",
-                "Flag",
-                "String",
                 [
-                  "quote",
-                  "kind"
+                  ".call",
+                  "Argument",
+                  "String",
+                  [
+                    "quote",
+                    "file"
+                  ]
+                ],
+                "pipe",
+                [
+                  ".call",
+                  "Argument",
+                  "atLeast",
+                  0
                 ]
-              ],
-              "pipe",
-              [
-                ".",
-                "Flag",
-                "optional"
               ]
             ],
-            "query": [
-              ".call",
-              "Argument",
-              "String",
+            [
+              "kv",
+              "kind",
               [
-                "quote",
-                "query"
+                ".call",
+                [
+                  ".call",
+                  "Flag",
+                  "String",
+                  [
+                    "quote",
+                    "kind"
+                  ]
+                ],
+                "pipe",
+                [
+                  ".",
+                  "Flag",
+                  "optional"
+                ]
               ]
             ]
-          },
+          ],
           [
             "lambda",
             [
@@ -2087,7 +2126,7 @@
     },
     {
       "name": "refsCommand",
-      "export": true,
+      "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
       "value": [
@@ -2100,36 +2139,45 @@
             "quote",
             "refs"
           ],
-          {
-            "files": [
-              ".call",
+          [
+            "object/spread",
+            [
+              "kv",
+              "name",
               [
                 ".call",
                 "Argument",
                 "String",
                 [
                   "quote",
-                  "file"
+                  "name"
                 ]
-              ],
-              "pipe",
-              [
-                ".call",
-                "Argument",
-                "atLeast",
-                0
               ]
             ],
-            "name": [
-              ".call",
-              "Argument",
-              "String",
+            [
+              "kv",
+              "files",
               [
-                "quote",
-                "name"
+                ".call",
+                [
+                  ".call",
+                  "Argument",
+                  "String",
+                  [
+                    "quote",
+                    "file"
+                  ]
+                ],
+                "pipe",
+                [
+                  ".call",
+                  "Argument",
+                  "atLeast",
+                  0
+                ]
               ]
             ]
-          },
+          ],
           [
             "lambda",
             [
@@ -2192,7 +2240,7 @@
     },
     {
       "name": "mergeFileCommand",
-      "export": true,
+      "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
       "value": [
@@ -2594,8 +2642,8 @@
       ]
     },
     {
-      "name": "verifyCommand",
-      "export": true,
+      "name": "verifyBaseCommand",
+      "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
       "value": [
@@ -2665,11 +2713,20 @@
             ],
             "file": [
               ".call",
-              "Argument",
-              "String",
               [
-                "quote",
-                "file"
+                ".call",
+                "Argument",
+                "String",
+                [
+                  "quote",
+                  "file"
+                ]
+              ],
+              "pipe",
+              [
+                ".",
+                "Argument",
+                "optional"
               ]
             ],
             "requireProven": [
@@ -2712,6 +2769,52 @@
                 "effect/gen",
                 [
                   "define",
+                  "filePath",
+                  [
+                    ".call",
+                    "Option",
+                    "getOrUndefined",
+                    [
+                      ".",
+                      "args",
+                      "file"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "value/undefined?",
+                    "filePath"
+                  ],
+                  [
+                    "return",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        [
+                          "new",
+                          "CliError.UserError",
+                          {
+                            "cause": [
+                              "new",
+                              "Error",
+                              [
+                                "quote",
+                                "Pass a Lion JSON program path (`lion verify <file>`) or use `lion verify cert <certificate>`."
+                              ]
+                            ]
+                          }
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
                   "osc7501",
                   [
                     "createOsc7501Reporter",
@@ -2734,11 +2837,7 @@
                         "quote",
                         "Verifying "
                       ],
-                      [
-                        ".",
-                        "args",
-                        "file"
-                      ]
+                      "filePath"
                     ],
                     "state": [
                       "quote",
@@ -2753,11 +2852,7 @@
                     "yield*",
                     [
                       "verifyProgramFile",
-                      [
-                        ".",
-                        "args",
-                        "file"
-                      ],
+                      "filePath",
                       {
                         "cacheDir": [
                           ".call",
@@ -2807,11 +2902,7 @@
                             "quote",
                             "Verified "
                           ],
-                          [
-                            ".",
-                            "args",
-                            "file"
-                          ]
+                          "filePath"
                         ]
                       ],
                       [
@@ -2822,11 +2913,7 @@
                             "quote",
                             "Verification failed: "
                           ],
-                          [
-                            ".",
-                            "args",
-                            "file"
-                          ]
+                          "filePath"
                         ]
                       ]
                     ],
@@ -2934,8 +3021,8 @@
       ]
     },
     {
-      "name": "checkCertificateCommand",
-      "export": true,
+      "name": "verifyCertCommand",
+      "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
       "value": [
@@ -2946,7 +3033,7 @@
           "make",
           [
             "quote",
-            "check-certificate"
+            "cert"
           ],
           {
             "artifact": [
@@ -3090,6 +3177,26 @@
           [
             "quote",
             "Independently replay and verify a standalone Lion release proof certificate"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "verifyCommand",
+      "export": true,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        "verifyBaseCommand",
+        "pipe",
+        [
+          ".call",
+          "Command",
+          "withSubcommands",
+          [
+            "array/make",
+            "verifyCertCommand"
           ]
         ]
       ]
@@ -3259,6 +3366,39 @@
             [
               "effect/gen",
               [
+                "if",
+                [
+                  "not",
+                  [
+                    "=",
+                    [".", "args", "action"],
+                    ["quote", "install"]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "fail",
+                      [
+                        "new",
+                        "CliError.UserError",
+                        {
+                          "cause": [
+                            "new",
+                            "Error",
+                            ["template", ["quote", "Unsupported skill action \""], [".", "args", "action"], ["quote", "\" (expected \"install\")"]]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
                 "define",
                 "installed",
                 [
@@ -3317,6 +3457,43 @@
           [
             "quote",
             "Install Lion's agent skills (lion-research, lion-reasoning, lion-arch) into coding-agent skill folders"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "astCommand",
+      "export": true,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        [".call", "Command", "make", ["quote", "ast"]],
+        "pipe",
+        [
+          ".call",
+          "Command",
+          "withSubcommands",
+          [
+            "array/make",
+            "viewCommand",
+            "editCommand",
+            "doneCommand",
+            "abortCommand",
+            "renameCommand",
+            "moveCommand",
+            "findCommand",
+            "refsCommand",
+            "mergeFileCommand"
+          ]
+        ],
+        [
+          ".call",
+          "Command",
+          "withDescription",
+          [
+            "quote",
+            "Structural JSON-AST inspection, refactoring, semantic search, and 3-way merge tools (view, edit, done, abort, rename, move, find, refs, merge-file)"
           ]
         ]
       ]

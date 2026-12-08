@@ -41,7 +41,7 @@
       "name": "KNOWN_OPS_FLAGS",
       "export": true,
       "type": "readonly string[]",
-      "value": ["array/make", ["quote", "autonomy"], ["quote", "help"], ["quote", "json"], ["quote", "no-auto-drain"], ["quote", "no-auto-land"], ["quote", "no-auto-push"], ["quote", "no-hot-reload"], ["quote", "no-research"], ["quote", "no-roadmap"], ["quote", "once-snapshot"], ["quote", "rex"], ["quote", "with-roadmap"]]
+      "value": ["array/make", ["quote", "help"], ["quote", "json"], ["quote", "no-auto-drain"], ["quote", "no-auto-land"], ["quote", "no-auto-push"], ["quote", "no-hot-reload"], ["quote", "no-research"], ["quote", "no-roadmap"], ["quote", "once-snapshot"], ["quote", "rex"]]
     },
     {
       "name": "OPS_CLI_USAGE",
@@ -69,7 +69,7 @@
         ["define", "noAutoPush", [".call", "args", "flag", ["quote", "no-auto-push"]]],
         ["define", "noResearch", [".call", "args", "flag", ["quote", "no-research"]]],
         ["define", "noRoadmap", [".call", "args", "flag", ["quote", "no-roadmap"]]],
-        ["define", "autonomy", ["or", [".call", "args", "flag", ["quote", "autonomy"]], ["and", ["not", "noAutoDrain"], ["not", "noAutoLand"]]]],
+        ["define", "autonomy", ["and", ["not", "noAutoDrain"], ["not", "noAutoLand"]]],
         ["define", "rawPort", [".call", "args", "option", ["quote", "port"]]],
         ["define", "parsedPort", ["if", ["!=", "rawPort", ["undefined"]], ["ts/call", ["global", "Number"], "rawPort"], 3040]],
         ["define", "rawAutoWorkers", [".call", "args", "option", ["quote", "auto-workers"]]],
@@ -83,7 +83,7 @@
             "autonomy": "autonomy",
             "help": [".call", "args", "flag", ["quote", "help"]],
             "host": ["??", [".call", "args", "option", ["quote", "host"]], ["quote", "127.0.0.1"]],
-            "includeRoadmap": ["and", ["not", "noRoadmap"], ["or", [".call", "args", "flag", ["quote", "with-roadmap"]], ["not", [".call", "args", "flag", ["quote", "once-snapshot"]]]]],
+            "includeRoadmap": ["and", ["not", "noRoadmap"], ["not", [".call", "args", "flag", ["quote", "once-snapshot"]]]],
             "json": [".call", "args", "flag", ["quote", "json"]],
             "noAutoDrain": "noAutoDrain",
             "noAutoLand": "noAutoLand",
