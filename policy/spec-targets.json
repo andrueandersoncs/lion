@@ -237,6 +237,10 @@
       "target": "packages/cli/src/db-diff-ops.ts"
     },
     {
+      "spec": "specs/cli/disk-cached-object-store.lion.json",
+      "target": "packages/cli/src/disk-cached-object-store.ts"
+    },
+    {
       "spec": "specs/cli/duckbox.lion.json",
       "target": "packages/cli/src/duckbox.ts"
     },
@@ -281,8 +285,20 @@
       "target": "packages/cli/src/mcp-protocol.ts"
     },
     {
+      "spec": "specs/cli/mcp-query-ops.lion.json",
+      "target": "packages/cli/src/mcp-query-ops.ts"
+    },
+    {
       "spec": "specs/cli/mcp-scope-kernel.lion.json",
       "target": "packages/cli/src/mcp-scope-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/mcp-session-ops.lion.json",
+      "target": "packages/cli/src/mcp-session-ops.ts"
+    },
+    {
+      "spec": "specs/cli/mcp-sync-ops.lion.json",
+      "target": "packages/cli/src/mcp-sync-ops.ts"
     },
     {
       "spec": "specs/cli/mcp-ui-resources.lion.json",
@@ -1081,6 +1097,10 @@
       "target": "packages/history/src/plan-constraints.ts"
     },
     {
+      "spec": "specs/history/plan-friction.lion.json",
+      "target": "packages/history/src/plan-friction.ts"
+    },
+    {
       "spec": "specs/history/plan-kernel.lion.json",
       "target": "packages/history/src/plan-kernel.ts"
     },
@@ -1357,6 +1377,14 @@
       "target": "packages/metrics/src/corpus-run.ts"
     },
     {
+      "spec": "specs/metrics/datalog-legacy-migrate.lion.json",
+      "target": "packages/metrics/src/datalog-legacy-migrate.ts"
+    },
+    {
+      "spec": "specs/metrics/datalog-rpc.lion.json",
+      "target": "packages/metrics/src/datalog-rpc.ts"
+    },
+    {
       "spec": "specs/metrics/dist-freshness.lion.json",
       "target": "packages/metrics/src/dist-freshness.ts"
     },
@@ -1371,6 +1399,18 @@
     {
       "spec": "specs/metrics/docs-model-merge.lion.json",
       "target": "packages/metrics/src/docs-model-merge.ts"
+    },
+    {
+      "spec": "specs/metrics/efficacy-tasks-a.lion.json",
+      "target": "packages/metrics/src/efficacy-tasks-a.ts"
+    },
+    {
+      "spec": "specs/metrics/efficacy-tasks-b.lion.json",
+      "target": "packages/metrics/src/efficacy-tasks-b.ts"
+    },
+    {
+      "spec": "specs/metrics/efficacy-tasks.lion.json",
+      "target": "packages/metrics/src/efficacy-tasks.ts"
     },
     {
       "spec": "specs/metrics/eval-gates.lion.json",
@@ -1605,6 +1645,10 @@
       "target": "packages/metrics/src/ops-conductor.ts"
     },
     {
+      "spec": "specs/metrics/ops-detached-procs.lion.json",
+      "target": "packages/metrics/src/ops-detached-procs.ts"
+    },
+    {
       "spec": "specs/metrics/ops-kernel.lion.json",
       "target": "packages/metrics/src/ops-kernel.ts"
     },
@@ -1663,6 +1707,14 @@
     {
       "spec": "specs/metrics/policy-ast-helpers.lion.json",
       "target": "packages/metrics/src/policy-ast-helpers.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-atoms.lion.json",
+      "target": "packages/metrics/src/policy-atoms.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-collectors.lion.json",
+      "target": "packages/metrics/src/policy-collectors.ts"
     },
     {
       "spec": "specs/metrics/policy-extensions-loader.lion.json",
@@ -2377,10 +2429,6 @@
       "target": "packages/metrics/src/work-queue-kernel.ts"
     },
     {
-      "spec": "specs/metrics/work-queue-sqlite.lion.json",
-      "target": "packages/metrics/src/work-queue-sqlite.ts"
-    },
-    {
       "spec": "specs/metrics/work-queue.lion.json",
       "target": "packages/metrics/src/work-queue.ts"
     },
@@ -2813,6 +2861,14 @@
       "target": "packages/ui/src/circuit-scene.ts"
     },
     {
+      "spec": "specs/ui/circuit-subdiagrams.lion.json",
+      "target": "packages/ui/src/circuit-subdiagrams.ts"
+    },
+    {
+      "spec": "specs/ui/compile-css.lion.json",
+      "target": "packages/ui/src/compile-css.ts"
+    },
+    {
       "spec": "specs/ui/craft-rules.lion.json",
       "target": "packages/ui/src/craft-rules.ts"
     },
@@ -2937,8 +2993,16 @@
       "target": "packages/ui/src/verify-color-kernel.ts"
     },
     {
+      "spec": "specs/ui/verify-formal.lion.json",
+      "target": "packages/ui/src/verify-formal.ts"
+    },
+    {
       "spec": "specs/ui/verify-kernel.lion.json",
       "target": "packages/ui/src/verify-kernel.ts"
+    },
+    {
+      "spec": "specs/ui/verify-stylesheet.lion.json",
+      "target": "packages/ui/src/verify-stylesheet.ts"
     },
     {
       "spec": "specs/ui/verify.lion.json",
@@ -3017,6 +3081,7 @@
     "packages/cli/src/csv-sniffer-kernel.ts",
     "packages/cli/src/csv-sniffer.ts",
     "packages/cli/src/db-diff-ops.ts",
+    "packages/cli/src/disk-cached-object-store.ts",
     "packages/cli/src/duckbox.ts",
     "packages/cli/src/execution-limits-kernel.ts",
     "packages/cli/src/hook-bin.ts",
@@ -3028,7 +3093,10 @@
     "packages/cli/src/ingest.ts",
     "packages/cli/src/mcp-memory-tools.ts",
     "packages/cli/src/mcp-protocol.ts",
+    "packages/cli/src/mcp-query-ops.ts",
     "packages/cli/src/mcp-scope-kernel.ts",
+    "packages/cli/src/mcp-session-ops.ts",
+    "packages/cli/src/mcp-sync-ops.ts",
     "packages/cli/src/mcp-ui-resources.ts",
     "packages/cli/src/memory-commands.ts",
     "packages/cli/src/memory-vector-index.ts",
@@ -3228,6 +3296,7 @@
     "packages/history/src/model.ts",
     "packages/history/src/pages.ts",
     "packages/history/src/plan-constraints.ts",
+    "packages/history/src/plan-friction.ts",
     "packages/history/src/plan-kernel.ts",
     "packages/history/src/plan-scaffold-io.ts",
     "packages/history/src/plan.ts",
@@ -3297,10 +3366,15 @@
     "packages/metrics/src/consolidator.ts",
     "packages/metrics/src/corpus-agents.ts",
     "packages/metrics/src/corpus-run.ts",
+    "packages/metrics/src/datalog-legacy-migrate.ts",
+    "packages/metrics/src/datalog-rpc.ts",
     "packages/metrics/src/dist-freshness.ts",
     "packages/metrics/src/dist-hash.ts",
     "packages/metrics/src/doc-programs.ts",
     "packages/metrics/src/docs-model-merge.ts",
+    "packages/metrics/src/efficacy-tasks-a.ts",
+    "packages/metrics/src/efficacy-tasks-b.ts",
+    "packages/metrics/src/efficacy-tasks.ts",
     "packages/metrics/src/eval-gates.ts",
     "packages/metrics/src/evolution-search.ts",
     "packages/metrics/src/extract-batch.ts",
@@ -3359,6 +3433,7 @@
     "packages/metrics/src/ops-autonomy-kernel.ts",
     "packages/metrics/src/ops-board.ts",
     "packages/metrics/src/ops-conductor.ts",
+    "packages/metrics/src/ops-detached-procs.ts",
     "packages/metrics/src/ops-kernel.ts",
     "packages/metrics/src/ops-proof-cache.ts",
     "packages/metrics/src/ops-proof-merge.ts",
@@ -3374,6 +3449,8 @@
     "packages/metrics/src/pairs.ts",
     "packages/metrics/src/plan-verifier.ts",
     "packages/metrics/src/policy-ast-helpers.ts",
+    "packages/metrics/src/policy-atoms.ts",
+    "packages/metrics/src/policy-collectors.ts",
     "packages/metrics/src/policy-extensions-loader.ts",
     "packages/metrics/src/policy-extensions.ts",
     "packages/metrics/src/policy-types.ts",
@@ -3552,7 +3629,6 @@
     "packages/metrics/src/work-provenance.ts",
     "packages/metrics/src/work-queue-hitl.ts",
     "packages/metrics/src/work-queue-kernel.ts",
-    "packages/metrics/src/work-queue-sqlite.ts",
     "packages/metrics/src/work-queue.ts",
     "packages/metrics/src/worker-cli-helpers.ts",
     "packages/metrics/src/worker-cli.ts",
@@ -3661,6 +3737,8 @@
     "packages/ui/src/circuit-element.ts",
     "packages/ui/src/circuit-layout-kernel.ts",
     "packages/ui/src/circuit-scene.ts",
+    "packages/ui/src/circuit-subdiagrams.ts",
+    "packages/ui/src/compile-css.ts",
     "packages/ui/src/craft-rules.ts",
     "packages/ui/src/dom.ts",
     "packages/ui/src/duckbox-kernel.ts",
@@ -3692,7 +3770,9 @@
     "packages/ui/src/vdom-verify.ts",
     "packages/ui/src/vdom.ts",
     "packages/ui/src/verify-color-kernel.ts",
+    "packages/ui/src/verify-formal.ts",
     "packages/ui/src/verify-kernel.ts",
+    "packages/ui/src/verify-stylesheet.ts",
     "packages/ui/src/verify.ts",
     "packages/ui/src/viewport-controller.ts",
     "packages/ui/src/viewport-kernel.ts",
