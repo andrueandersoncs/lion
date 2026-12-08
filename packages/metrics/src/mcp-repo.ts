@@ -13,6 +13,7 @@ import type { DatabasePermissions } from "@lionlang/core/evaluation/sandbox";
 import { isObjectStoreFenceError, openObjectStoreJournal } from "@lionlang/core/logic/object-store";
 import { watchQuery } from "@lionlang/core/logic/watch";
 import { shouldCollectQueryStats } from "./profiler-autofix-kernel.ts";
+import { exportAndVerifyProjectOssie } from "./typed-ingest-collectors.ts";
 import { formatQueryStatsDiagnostics, type QueryStatsDiagnostic, runQueryWithOptionalStats } from "./query-stats-diagnostics.ts";
 import { canRoleRefreshDerivedFacts, clampCompactEvery, clampSpillThreshold, normalizeTemporalTxCutoff } from "./reactive-journal-kernel.ts";
 import { Effect, Result } from "effect";
@@ -69,6 +70,7 @@ export interface ProjectPrimeCliOptions {
   readonly files: readonly string[];
   readonly help: boolean;
   readonly json: boolean;
+  readonly ossieDir?: string | undefined;
   readonly slowThresholdMs?: number | undefined;
   readonly stats?: boolean | undefined;
   readonly storePath?: string | undefined;
@@ -625,6 +627,9 @@ export const runProjectPrimeCli = async (args: ProjectPrimeCliOptions): Promise<
         }
       }
       process.stdout.write(formatProjectPrimeHuman(summary));
+      if (args.ossieDir !== undefined) {
+        exportAndVerifyProjectOssie(session, args.ossieDir);
+      }
       if (queryStats !== undefined) {
         process.stdout.write(`\n${formatQueryStatsDiagnostics(queryStats, false)}`);
       }

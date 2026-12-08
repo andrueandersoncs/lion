@@ -77,6 +77,10 @@
               ],
               [
                 "quote",
+                "ossie-dir"
+              ],
+              [
+                "quote",
                 "store"
               ],
               [
@@ -215,6 +219,15 @@
               [
                 "quote",
                 "json"
+              ]
+            ],
+            "ossieDir": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "ossie-dir"
               ]
             ],
             "slowThresholdMs": [

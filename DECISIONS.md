@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 711 questions have been decided, 444 records explain them, and of what the records assert, 2267 hold when Lion is run, 0 are broken, 886 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 712 questions have been decided, 445 records explain them, and of what the records assert, 2269 hold when Lion is run, 0 are broken, 887 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -717,6 +717,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`research-runner-idle-empty-frontier-exit-zero-design`](#research-runner-idle-empty-frontier-exit-zero-design) | `research-runner-idle-empty-frontier-exit-zero` | [Mission Control queue layout, optimistic launch UX, stacked toasts, Proofs warming, FIFO sync, and idle empty-frontier research exit](#ops-queue-layout-launch-ux-and-idle-research-exit) |
 | 2026-12-07 | [`df-profiler-query-stats-and-autofix-dogfooding-design`](#df-profiler-query-stats-and-autofix-dogfooding-design) | `profiler-query-stats-autofix` | [Dogfood profileEvaluation, query stats slow-query diagnostics, and verified RFC 6902 suggestFixes autofix](#df-profiler-query-stats-and-autofix-dogfooding) |
 | 2026-12-07 | [`mission-control-research-loop-resilience-design`](#mission-control-research-loop-resilience-design) | `unified-research-allowance-half-open-breaker-universal-backoff-and-non-swallowing-diagnostics` | [Unified Mission Control research allowance parity, self-recovering yield breaker, universal fast-crash backoff, and non-swallowing audit diagnostics](#mission-control-research-loop-resilience) |
+| 2026-12-07 | [`df-proof-envelopes-constrained-schema-and-ingest-design`](#df-proof-envelopes-constrained-schema-and-ingest-design) | `proof-envelopes-constrained-schema-and-ingest` | [Dogfood Ed25519 ProofEnvelope, lion check-certificate, lionProgramJsonSchema constrained decoding, and typed lion ingest/ossie](#df-proof-envelopes-constrained-schema-and-ingest) |
 
 <a id="program-representation"></a>
 
@@ -18378,3 +18379,34 @@ Recorded 2026-12-07 in `history/notes/mission-control-research-loop-resilience.j
 - Holds when Lion is run: `managed-loop-universal-fast-crash-backoff` is `supported`. "Fast-crash exponential backoff and self-recovering circuit breaking generalize across all autonomous managed loop kinds (worker, research, scout, merge-queue) via applyOpsManagedExitCircuitBreaker with read-only status visibility in Mission Control and zero manual chore buttons."
 - Holds when Lion is run: rule `audit-diagnostics-non-swallowing-stdout-invariant` holds. "Process failure audit logs use verified formatProcessDiagnosticOutput instead of stderr ?? stdout so empty stderr strings never swallow stdout diagnostics from check-report.mjs, policy, ultracite, replay, or explorer builders."
 - Holds when Lion is run: `audit-diagnostics-non-swallowing-stdout` is `supported`. "Process failure audit logs use verified formatProcessDiagnosticOutput instead of stderr ?? stdout so empty stderr strings never swallow stdout diagnostics from check-report.mjs, policy, ultracite, replay, or explorer builders."
+
+<a id="df-proof-envelopes-constrained-schema-and-ingest-design"></a>
+
+## df-proof-envelopes-constrained-schema-and-ingest-design
+
+Now: `proof-envelopes-constrained-schema-and-ingest`.
+
+- 2026-12-07 `df-proof-envelopes-constrained-schema-and-ingest-design`: `proof-envelopes-constrained-schema-and-ingest` over `leave-envelope-schema-ingest-undogfooded`, `committed-keys-and-forced-constrained-decoding`: "Dogfood signed Ed25519 ProofEnvelope attestations and lion check-certificate across release, policy, and quality using ephemeral or env-supplied keys, opt-in Draft 2020-12 lionProgramJsonSchema constrained decoding in @lionlang/agent and research-runner, and typed lion ingest and OSSIE round-trip verification in repository collectors." (`df-proof-envelopes-constrained-schema-and-ingest.json`)
+
+<a id="df-proof-envelopes-constrained-schema-and-ingest"></a>
+
+### Dogfood Ed25519 ProofEnvelope, lion check-certificate, lionProgramJsonSchema constrained decoding, and typed lion ingest/ossie
+
+Recorded 2026-12-07 in `history/notes/df-proof-envelopes-constrained-schema-and-ingest.json`.
+
+**Context.** The dogfooding comprehensiveness audit found Ed25519 ProofEnvelope had zero callers in release/policy/quality, lionProgramJsonSchema had zero callers in agent/research, and lion check-certificate, lion ingest, and lion ossie had zero repository workflow callers, subject to caveat df-c-envelope-key-management-and-constrained-schema-cost requiring ephemeral/env signing keys and opt-in provider-safe constrained decoding.
+
+**Decision.** Dogfood signed Ed25519 ProofEnvelope attestations and lion check-certificate across release, policy, and quality using ephemeral or env-supplied keys, opt-in Draft 2020-12 lionProgramJsonSchema constrained decoding in @lionlang/agent and research-runner, and typed lion ingest and OSSIE round-trip verification in repository collectors.
+
+**Consequences.** Flips live dogfooding capability probes cap-df-proof-envelope-release-policy and cap-df-constrained-schema-and-ingest with zero @lionlang/core changes, backed by 8 kernel theorems, 12 Mission Control formal/TLA+ obligations, and property-based tests.
+
+**Alternatives considered.**
+
+- Leave Ed25519 ProofEnvelope, lion check-certificate, lionProgramJsonSchema, and lion ingest/ossie unused outside narrow demos. Leaves cryptographic attestation, Draft 2020-12 constrained decoding, and typed ingestion undogfooded across release, policy, quality, agent, research, and repository collectors.
+- Commit static signing keys in the repository or force constrained decoding globally on every model provider. Violates caveat df-c-envelope-key-management-and-constrained-schema-cost by risking leaked private keys and breaking providers without clean tools+schema support.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `df-proof-envelopes-constrained-schema-and-ingest-design`: `proof-envelopes-constrained-schema-and-ingest`. "Dogfood signed Ed25519 ProofEnvelope attestations and lion check-certificate across release, policy, and quality using ephemeral or env-supplied keys, opt-in Draft 2020-12 lionProgramJsonSchema constrained decoding in @lionlang/agent and research-runner, and typed lion ingest and OSSIE round-trip verification in repository collectors."
+- Holds when Lion is run: rule `df-proof-envelopes-constrained-schema-and-ingest-invariant` holds. "Dogfood signed Ed25519 ProofEnvelope attestations and lion check-certificate across release, policy, and quality using ephemeral or env-supplied keys, opt-in Draft 2020-12 lionProgramJsonSchema constrained decoding in @lionlang/agent and research-runner, and typed lion ingest and OSSIE round-trip verification in repository collectors."
+- Holds when Lion is run: `df-proof-envelopes-constrained-schema-and-ingest-ready` is `supported`. "Dogfood signed Ed25519 ProofEnvelope attestations and lion check-certificate across release, policy, and quality using ephemeral or env-supplied keys, opt-in Draft 2020-12 lionProgramJsonSchema constrained decoding in @lionlang/agent and research-runner, and typed lion ingest and OSSIE round-trip verification in repository collectors."

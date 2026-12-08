@@ -11,7 +11,7 @@ import { Effect } from "effect";
 import { load } from "./src/lion.ts";
 import { collectOuterHostBoundaryAtoms } from "./src/policy/outer-host-boundary.ts";
 import { collectToolingFileSizeMeasurements } from "./src/policy/tooling-file-size-ceiling.ts";
-import { collectRepoFacts, evaluateRepoPolicy, formatPolicyHint, loadPolicyProgram } from "./src/policy.ts";
+import { collectRepoFacts, createPolicyProofEnvelope, evaluateRepoPolicy, formatPolicyHint, loadPolicyProgram } from "./src/policy.ts";
 import { assertKnownFlags, readArguments, table } from "./src/report.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
 import { retireFloorEntryWithDecision, writeOrAppendRatchetSnapshots } from "./src/ratchet-retire-cli.ts";
@@ -90,8 +90,8 @@ const printCeilingBudget = (rows: readonly CeilingBudgetRow[]): void => {
 
 const main = Effect.gen(function* () {
   const policyT0 = Date.now();
-  const args = readArguments(process.argv.slice(2), ["retire-floor", "reason", "topic"]);
-  assertKnownFlags("policy", args, ["budget", "json", "ratchet-snapshot", "retire-floor", "reason", "topic"]);
+  const args = readArguments(process.argv.slice(2), ["attest", "retire-floor", "reason", "topic"]);
+  assertKnownFlags("policy", args, ["attest", "budget", "json", "ratchet-snapshot", "retire-floor", "reason", "topic"]);
   const retireFloorId = args.option("retire-floor");
   if (retireFloorId !== undefined) {
     const reason = args.option("reason") ?? "";
@@ -161,6 +161,13 @@ const main = Effect.gen(function* () {
           printCeilingBudget(budgetRows);
         }
       }
+    }
+  }
+  const attestDir = args.option("attest");
+  if (attestDir !== undefined) {
+    const att = yield* createPolicyProofEnvelope(report, { "writeDir": attestDir });
+    if (!(att.bundle.ok)) {
+      process.exitCode = 1;
     }
   }
   recordIterationTimingSafe({ "detail": "bun run policy", "durationMs": (Date.now() - policyT0), "loopKind": "inner_loop", "ok": report.ok, "phase": "policy", "source": "policy-cli" });
