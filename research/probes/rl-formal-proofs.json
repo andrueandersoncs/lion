@@ -2,10 +2,73 @@
   "begin",
   [
     "relation",
-    "sys_o_inst",
-    ["op", "ctor", "impl"],
-    { "key": ["op", "ctor"] }
+    "sample_val",
+    ["val"],
+    { "key": ["val"] }
   ],
+  ["relation", "val_fits", ["schema", "val"]],
+  ["relation", "schema_pair", ["op", "s1", "f1", "s2", "f2"]],
+  ["relation", "schemas_overlap", ["s1", "s2"]],
+  [
+    "rule",
+    ["schemas_overlap", "?s1", "?s2"],
+    ["val_fits", "?s1", "?v"],
+    ["val_fits", "?s2", "?v"]
+  ],
+
+  ["relation", "dispatch_order_12", ["op", "val", "impl"]],
+  [
+    "rule",
+    ["dispatch_order_12", "?op", "?v", "?f1"],
+    ["schema_pair", "?op", "?s1", "?f1", "?_s2", "?_f2"],
+    ["val_fits", "?s1", "?v"]
+  ],
+  [
+    "rule",
+    ["dispatch_order_12", "?op", "?v", "?f2"],
+    ["schema_pair", "?op", "?s1", "?_f1", "?s2", "?f2"],
+    ["not", ["val_fits", "?s1", "?v"]],
+    ["val_fits", "?s2", "?v"]
+  ],
+
+  ["relation", "dispatch_order_21", ["op", "val", "impl"]],
+  [
+    "rule",
+    ["dispatch_order_21", "?op", "?v", "?f2"],
+    ["schema_pair", "?op", "?_s1", "?_f1", "?s2", "?f2"],
+    ["val_fits", "?s2", "?v"]
+  ],
+  [
+    "rule",
+    ["dispatch_order_21", "?op", "?v", "?f1"],
+    ["schema_pair", "?op", "?s1", "?f1", "?s2", "?_f2"],
+    ["not", ["val_fits", "?s2", "?v"]],
+    ["val_fits", "?s1", "?v"]
+  ],
+
+  ["relation", "disjoint_extend_discrepancy", ["op", "val"]],
+  [
+    "rule",
+    ["disjoint_extend_discrepancy", "?op", "?v"],
+    ["schema_pair", "?op", "?s1", "?_f1", "?s2", "?_f2"],
+    ["not", ["schemas_overlap", "?s1", "?s2"]],
+    ["dispatch_order_12", "?op", "?v", "?i1"],
+    ["dispatch_order_21", "?op", "?v", "?i2"],
+    ["not", ["=", "?i1", "?i2"]]
+  ],
+
+  ["relation", "overlapping_extend_discrepancy", ["op", "val"]],
+  [
+    "rule",
+    ["overlapping_extend_discrepancy", "?op", "?v"],
+    ["schema_pair", "?op", "?s1", "?_f1", "?s2", "?_f2"],
+    ["schemas_overlap", "?s1", "?s2"],
+    ["dispatch_order_12", "?op", "?v", "?i1"],
+    ["dispatch_order_21", "?op", "?v", "?i2"],
+    ["not", ["=", "?i1", "?i2"]]
+  ],
+
+  ["relation", "sys_o_inst", ["op", "ctor", "impl"]],
   ["relation", "sys_o_ambiguous", ["op", "ctor"]],
   [
     "rule",
@@ -15,13 +78,13 @@
     ["not", ["=", "?i1", "?i2"]]
   ],
 
-  ["relation", "return_type_candidate", ["op", "ret_type", "impl"]],
+  ["relation", "return_type_candidate", ["op", "arg_type", "ret_type", "impl"]],
   ["relation", "return_type_ambiguous", ["op"]],
   [
     "rule",
     ["return_type_ambiguous", "?op"],
-    ["return_type_candidate", "?op", "?t1", "?i1"],
-    ["return_type_candidate", "?op", "?t2", "?i2"],
+    ["return_type_candidate", "?op", "?arg", "?t1", "?i1"],
+    ["return_type_candidate", "?op", "?arg", "?t2", "?i2"],
     ["not", ["=", "?t1", "?t2"]]
   ],
 
@@ -35,18 +98,62 @@
     ["not", ["=", "?i1", "?i2"]]
   ],
 
-  ["relation", "global_mut_event", ["order_id", "op", "ctor", "winner"]],
+  ["relation", "global_reg_step", ["schedule", "step", "op", "ctor", "impl"]],
+  ["relation", "global_reg_overwritten", ["schedule", "step", "op", "ctor"]],
+  [
+    "rule",
+    ["global_reg_overwritten", "?sched", "?t1", "?op", "?ctor"],
+    ["global_reg_step", "?sched", "?t1", "?op", "?ctor", "?_i1"],
+    ["global_reg_step", "?sched", "?t2", "?op", "?ctor", "?_i2"],
+    ["number/greaterThan", "?t2", "?t1"]
+  ],
+  ["relation", "global_reg_winner", ["schedule", "op", "ctor", "impl"]],
+  [
+    "rule",
+    ["global_reg_winner", "?sched", "?op", "?ctor", "?impl"],
+    ["global_reg_step", "?sched", "?t", "?op", "?ctor", "?impl"],
+    ["not", ["global_reg_overwritten", "?sched", "?t", "?op", "?ctor"]]
+  ],
   ["relation", "global_order_conflict", ["op", "ctor"]],
   [
     "rule",
     ["global_order_conflict", "?op", "?ctor"],
-    ["global_mut_event", "?o1", "?op", "?ctor", "?w1"],
-    ["global_mut_event", "?o2", "?op", "?ctor", "?w2"],
+    ["global_reg_winner", "?s1", "?op", "?ctor", "?w1"],
+    ["global_reg_winner", "?s2", "?op", "?ctor", "?w2"],
     ["not", ["=", "?w1", "?w2"]]
   ],
 
   [
     "fact",
+    ["sample_val", "int_1"],
+    ["sample_val", "list_1"],
+    ["sample_val", "pair_1"],
+    ["sample_val", "triple_1"],
+    ["sample_val", "point_1"],
+    ["sample_val", "cpoint_1"],
+    ["sample_val", "open_x_only"],
+    ["sample_val", "open_y_only"],
+    ["sample_val", "open_xy"],
+
+    ["val_fits", "Int", "int_1"],
+    ["val_fits", "List", "list_1"],
+    ["val_fits", "Pair", "pair_1"],
+    ["val_fits", "Triple", "triple_1"],
+    ["val_fits", "Point", "point_1"],
+    ["val_fits", "OpenPoint", "point_1"],
+    ["val_fits", "CPoint", "cpoint_1"],
+    ["val_fits", "OpenPoint", "cpoint_1"],
+    ["val_fits", "OpenX", "open_x_only"],
+    ["val_fits", "OpenY", "open_y_only"],
+    ["val_fits", "OpenX", "open_xy"],
+    ["val_fits", "OpenY", "open_xy"],
+
+    ["schema_pair", "eq", "Int", "primEqInt", "List", "listEq"],
+    ["schema_pair", "first", "Pair", "pairFirst", "Triple", "tripleFirst"],
+    ["schema_pair", "xcoord_closed", "Point", "pointX", "CPoint", "cpointX"],
+    ["schema_pair", "xcoord_open", "OpenPoint", "openPointX", "CPoint", "cpointX"],
+    ["schema_pair", "fmt_open_xy", "OpenX", "fmtX", "OpenY", "fmtY"],
+
     ["sys_o_inst", "eq", "Int", "primEqInt"],
     ["sys_o_inst", "eq", "List", "listEq"],
     ["sys_o_inst", "xcoord", "Point", "pointX"],
@@ -54,22 +161,34 @@
     ["sys_o_inst", "first", "Pair", "pairFirst"],
     ["sys_o_inst", "first", "Triple", "tripleFirst"],
 
-    ["return_type_candidate", "read", "Int", "readInt"],
-    ["return_type_candidate", "read", "Bool", "readBool"],
-    ["return_type_candidate", "fromInteger", "Int", "fromIntToInt"],
-    ["return_type_candidate", "fromInteger", "Float", "fromIntToFloat"],
+    ["return_type_candidate", "read", "String", "Int", "readInt"],
+    ["return_type_candidate", "read", "String", "Bool", "readBool"],
+    ["return_type_candidate", "fromInteger", "Integer", "Int", "fromIntToInt"],
+    ["return_type_candidate", "fromInteger", "Integer", "Float", "fromIntToFloat"],
 
     ["lexical_scope_inst", "scope_A", "show", "Point", "showPointA"],
     ["lexical_scope_inst", "scope_B", "show", "Point", "showPointB"],
 
-    ["global_mut_event", "order_AB", "show", "Point", "showPointB"],
-    ["global_mut_event", "order_BA", "show", "Point", "showPointA"]
+    ["global_reg_step", "load_AB", 1, "show", "Point", "showPointA"],
+    ["global_reg_step", "load_AB", 2, "show", "Point", "showPointB"],
+    ["global_reg_step", "load_BA", 1, "show", "Point", "showPointB"],
+    ["global_reg_step", "load_BA", 2, "show", "Point", "showPointA"]
   ],
 
   [
     "define",
     "p_system_o_zero_ambiguity",
     ["proof/prove", ["not", ["sys_o_ambiguous", "?op", "?ctor"]]]
+  ],
+  [
+    "define",
+    "p_disjoint_extend_commutes",
+    ["proof/prove", ["not", ["disjoint_extend_discrepancy", "?op", "?v"]]]
+  ],
+  [
+    "define",
+    "p_overlapping_extend_order_breaks",
+    ["proof/prove", ["overlapping_extend_discrepancy", "fmt_open_xy", "open_xy"]]
   ],
   [
     "define",
@@ -96,10 +215,30 @@
         "quote",
         [
           "and",
-          [">=", "parent_size", 2],
-          [">=", "child_size", 1],
-          ["<=", "child_size", ["-", "parent_size", 1]],
-          [">=", "child_size", "parent_size"]
+          [">=", "head_size", 1],
+          [">=", "tail_size", 1],
+          ["=", "parent_size", ["+", 1, ["+", "head_size", "tail_size"]]],
+          [
+            "or",
+            [">=", "head_size", "parent_size"],
+            [">=", "tail_size", "parent_size"]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_nonparametric_growth_smt",
+    [
+      "proof/smt",
+      [
+        "quote",
+        [
+          "and",
+          [">=", "y_size", 1],
+          ["=", "wrapped_size", ["+", 1, "y_size"]],
+          [">=", "wrapped_size", "y_size"]
         ]
       ]
     ]
@@ -112,16 +251,18 @@
       "proof/invariant",
       {
         "vars": {
-          "inst_count": "value/integer?",
-          "overlap_count": "value/integer?"
+          "distinct_ctors": "value/integer?",
+          "scope_depth": "value/integer?",
+          "total_insts": "value/integer?"
         },
         "init": [
           "lambda",
           ["s"],
           [
             "and",
-            ["=", ["object/get", "s", "inst_count"], 0],
-            ["=", ["object/get", "s", "overlap_count"], 0]
+            ["=", ["object/get", "s", "total_insts"], 0],
+            ["=", ["object/get", "s", "distinct_ctors"], 0],
+            ["=", ["object/get", "s", "scope_depth"], 0]
           ]
         ],
         "next": [
@@ -131,14 +272,22 @@
             "or",
             [
               "and",
-              ["=", ["object/get", "s2", "inst_count"], ["number/add", ["object/get", "s1", "inst_count"], 1]],
-              ["=", ["object/get", "s2", "overlap_count"], ["object/get", "s1", "overlap_count"]]
+              ["=", ["object/get", "s2", "total_insts"], ["number/add", ["object/get", "s1", "total_insts"], 1]],
+              ["=", ["object/get", "s2", "distinct_ctors"], ["number/add", ["object/get", "s1", "distinct_ctors"], 1]],
+              ["=", ["object/get", "s2", "scope_depth"], ["number/add", ["object/get", "s1", "scope_depth"], 1]]
             ],
             [
               "and",
-              ["number/greaterThan", ["object/get", "s1", "inst_count"], 0],
-              ["=", ["object/get", "s2", "inst_count"], ["number/subtract", ["object/get", "s1", "inst_count"], 1]],
-              ["=", ["object/get", "s2", "overlap_count"], ["object/get", "s1", "overlap_count"]]
+              ["number/greaterThan", ["object/get", "s1", "scope_depth"], 0],
+              ["=", ["object/get", "s2", "total_insts"], ["number/subtract", ["object/get", "s1", "total_insts"], 1]],
+              ["=", ["object/get", "s2", "distinct_ctors"], ["number/subtract", ["object/get", "s1", "distinct_ctors"], 1]],
+              ["=", ["object/get", "s2", "scope_depth"], ["number/subtract", ["object/get", "s1", "scope_depth"], 1]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "total_insts"], ["object/get", "s1", "total_insts"]],
+              ["=", ["object/get", "s2", "distinct_ctors"], ["object/get", "s1", "distinct_ctors"]],
+              ["=", ["object/get", "s2", "scope_depth"], ["object/get", "s1", "scope_depth"]]
             ]
           ]
         ],
@@ -147,8 +296,9 @@
           ["s"],
           [
             "and",
-            ["number/greaterThanOrEqualTo", ["object/get", "s", "inst_count"], 0],
-            ["=", ["object/get", "s", "overlap_count"], 0]
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "total_insts"], 0],
+            ["=", ["object/get", "s", "total_insts"], ["object/get", "s", "distinct_ctors"]],
+            ["=", ["object/get", "s", "total_insts"], ["object/get", "s", "scope_depth"]]
           ]
         ]
       }
@@ -162,31 +312,39 @@
       "proof/bmc",
       {
         "vars": {
-          "inst_count": "value/integer?",
-          "overlap_count": "value/integer?"
+          "distinct_ctors": "value/integer?",
+          "total_insts": "value/integer?"
         },
         "init": [
           "lambda",
           ["s"],
           [
             "and",
-            ["=", ["object/get", "s", "inst_count"], 1],
-            ["=", ["object/get", "s", "overlap_count"], 0]
+            ["=", ["object/get", "s", "total_insts"], 1],
+            ["=", ["object/get", "s", "distinct_ctors"], 1]
           ]
         ],
         "next": [
           "lambda",
           ["s1", "s2"],
           [
-            "and",
-            ["=", ["object/get", "s2", "inst_count"], ["number/add", ["object/get", "s1", "inst_count"], 1]],
-            ["=", ["object/get", "s2", "overlap_count"], ["number/add", ["object/get", "s1", "overlap_count"], 1]]
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "total_insts"], ["number/add", ["object/get", "s1", "total_insts"], 1]],
+              ["=", ["object/get", "s2", "distinct_ctors"], ["number/add", ["object/get", "s1", "distinct_ctors"], 1]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "total_insts"], ["number/add", ["object/get", "s1", "total_insts"], 1]],
+              ["=", ["object/get", "s2", "distinct_ctors"], ["object/get", "s1", "distinct_ctors"]]
+            ]
           ]
         ],
         "property": [
           "lambda",
           ["s"],
-          ["=", ["object/get", "s", "overlap_count"], 0]
+          ["=", ["object/get", "s", "total_insts"], ["object/get", "s", "distinct_ctors"]]
         ],
         "depth": 2
       }
@@ -198,12 +356,12 @@
     "b_dispatch_elision_speedup",
     [
       "proof/bounds",
-      "?k",
+      ["number/add", 1, "?extra_ctors"],
       [
         "and",
-        ["schema/fits?", "?k", "value/integer?"],
-        ["number/greaterThanOrEqualTo", "?k", 2],
-        ["number/lessThanOrEqualTo", "?k", 16]
+        ["schema/fits?", "?extra_ctors", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?extra_ctors", 1],
+        ["number/lessThanOrEqualTo", "?extra_ctors", 15]
       ]
     ]
   ],
@@ -226,7 +384,21 @@
     "b_dictionary_bundle_reduction",
     [
       "proof/bounds",
-      "?m",
+      ["number/add", 1, "?extra_ops"],
+      [
+        "and",
+        ["schema/fits?", "?extra_ops", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?extra_ops", 2],
+        ["number/lessThanOrEqualTo", "?extra_ops", 7]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "b_bundle_saved_args_per_10_sites",
+    [
+      "proof/bounds",
+      ["number/multiply", 10, ["number/subtract", "?m", 1]],
       [
         "and",
         ["schema/fits?", "?m", "value/integer?"],
@@ -242,6 +414,8 @@
     [
       "array/make",
       ["proof/valid?", "p_system_o_zero_ambiguity"],
+      ["proof/valid?", "p_disjoint_extend_commutes"],
+      ["proof/valid?", "p_overlapping_extend_order_breaks"],
       ["proof/valid?", "p_return_type_ambiguity_exists"],
       ["proof/valid?", "p_lexical_order_independent"],
       ["proof/valid?", "p_global_mutation_order_dependent"],
@@ -249,7 +423,8 @@
       ["proof/valid?", "p_disjoint_inst_invariant"],
       ["proof/valid?", "b_dispatch_elision_speedup", { "atLeast": 2, "atMost": 16 }],
       ["proof/valid?", "b_elided_tag_checks_per_1000", { "atLeast": 1000, "atMost": 15000 }],
-      ["proof/valid?", "b_dictionary_bundle_reduction", { "atLeast": 3, "atMost": 8 }]
+      ["proof/valid?", "b_dictionary_bundle_reduction", { "atLeast": 3, "atMost": 8 }],
+      ["proof/valid?", "b_bundle_saved_args_per_10_sites", { "atLeast": 20, "atMost": 70 }]
     ]
   ],
   [
@@ -264,8 +439,11 @@
   {
     "bmc_unguarded_overlap_caught": ["=", ["object/get", "p_unguarded_overlap_bmc", ["quote", "proved"]], false],
     "bmc_unguarded_overlap_depth": ["object/get", "p_unguarded_overlap_bmc", ["quote", "depth"]],
+    "bundle_saved_args_per_10_sites_max": ["object/get", "b_bundle_saved_args_per_10_sites", ["quote", "max"]],
+    "bundle_saved_args_per_10_sites_min": ["object/get", "b_bundle_saved_args_per_10_sites", ["quote", "min"]],
     "dictionary_bundle_reduction_max": ["object/get", "b_dictionary_bundle_reduction", ["quote", "max"]],
     "dictionary_bundle_reduction_min": ["object/get", "b_dictionary_bundle_reduction", ["quote", "min"]],
+    "disjoint_extend_order_discrepancies": ["array/length", ["query", ["disjoint_extend_discrepancy", "?op", "?v"]]],
     "dispatch_elision_speedup_max": ["object/get", "b_dispatch_elision_speedup", ["quote", "max"]],
     "dispatch_elision_speedup_min": ["object/get", "b_dispatch_elision_speedup", ["quote", "min"]],
     "elided_tag_checks_per_1000_max": ["object/get", "b_elided_tag_checks_per_1000", ["quote", "max"]],
@@ -273,7 +451,9 @@
     "global_mutation_order_conflicts": ["array/length", ["query", ["global_order_conflict", "?op", "?ctor"]]],
     "kernel_valid_proofs_count": "kernel_valid_proofs_count",
     "lexical_order_conflicts": ["array/length", ["query", ["lexical_order_conflict", "?s", "?op", "?ctor"]]],
+    "overlapping_schema_order_discrepancies": ["array/length", ["query", ["overlapping_extend_discrepancy", "?op", "?v"]]],
     "return_type_ambiguous_ops": ["array/length", ["find", "?op", ["return_type_ambiguous", "?op"]]],
+    "smt_nonparametric_growth_sat": ["=", ["object/get", "p_nonparametric_growth_smt", ["quote", "satisfiable"]], true],
     "smt_structural_decrease_proved": ["=", ["object/get", "p_structural_decrease_smt", ["quote", "proved"]], true],
     "system_o_ambiguous_pairs": ["array/length", ["query", ["sys_o_ambiguous", "?op", "?ctor"]]],
     "total_formal_proofs_checked": ["array/length", "valid_checks"]

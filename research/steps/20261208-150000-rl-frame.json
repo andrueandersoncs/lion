@@ -199,7 +199,7 @@
     [
       "mitigation",
       "rl-c-undecidable-predicate-overlap",
-      "Decide disjointness statically for shaped schemas (schema/inductive, literals, primitives, records) via schema/includes? and report explicit undecided warnings for opaque lambda predicates without default-to-yes"
+      "Check disjointness via intersection-in-empty (schema/allOf(A, B) <= schema/anyOf()) rather than bilateral non-inclusion, fix packages/core/src/logic/symbolic.ts shapeFor schema/allOf+schema/open asymmetry as a Stage-1 pre-gate before certifying open-record disjointness, and report explicit undecided warnings for opaque lambda predicates without default-to-yes"
     ],
     [
       "mitigation",

@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Live Lion HEAD audit probe for the `research-lead` run (Odersky, Wadler & Wehr 1995, System O).
-// Measures concrete Lion dispatch, schema, stdlib, analysis, elision, and spec surfaces at HEAD.
+// Measures concrete Lion dispatch, schema, stdlib, analysis, elision, and spec surfaces at HEAD,
+// and executes live Lion CLI tests for open records, schema/includes? disjointness edge cases,
+// and lexical extend + schema/open dictionary passing.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -71,6 +73,22 @@ const runInlineLion = (repoRoot, program) => {
   }).trim();
 };
 
+const countNonTestCallers = (repoRoot, symbol) => {
+  const srcFiles = collectFiles(join(repoRoot, "packages"), ".ts").filter(
+    (file) => !(file.endsWith(".test.ts") || file.includes("/tests/"))
+  );
+  let callers = 0;
+  const callRe = new RegExp(`\\b${symbol}\\s*\\(`);
+  for (const file of srcFiles) {
+    const text = readFileSync(file, "utf8");
+    const defRe = new RegExp(`export\\s+const\\s+${symbol}\\b`);
+    if (callRe.test(text) && !defRe.test(text)) {
+      callers += 1;
+    }
+  }
+  return callers;
+};
+
 const main = () => {
   const repoRoot = process.cwd();
   const header = probeHeader(repoRoot, {
@@ -109,9 +127,17 @@ const main = () => {
     repoRoot,
     "packages/core/src/evaluation/special-forms/match.ts"
   );
+  const lambdaSrc = readText(
+    repoRoot,
+    "packages/core/src/evaluation/special-forms/lambda.ts"
+  );
   const elisionSrc = readText(
     repoRoot,
     "packages/core/src/evaluation/contract-elision-kernel.ts"
+  );
+  const analyzeSrc = readText(
+    repoRoot,
+    "packages/core/src/analysis/analyze.ts"
   );
   const checksSrc = readText(repoRoot, "packages/core/src/analysis/checks.ts");
   const aggregatesSrc = readText(
@@ -135,6 +161,18 @@ const main = () => {
     aggregatesSrc.includes("isLatticeMerge") &&
     aggregatesSrc.includes("CustomMerge") &&
     calmSrc.includes("uncertifiedCustomMerges");
+  const matchSuspendsOnLogicValue =
+    matchSrc.includes("made instanceof LogicValue") &&
+    matchSrc.includes("resolveLogic");
+  const analyzeChecksMatchSubsumption =
+    analyzeSrc.includes("matchUnreachableMsg") &&
+    analyzeSrc.includes("included(");
+  const lambdaChecksShouldElideSite =
+    lambdaSrc.includes("shouldElideSite") && lambdaSrc.includes("provenSites");
+  const markProvenSiteProductionCallers = countNonTestCallers(
+    repoRoot,
+    "markProvenSite"
+  );
 
   // 3. Monorepo packages & closed match/cond AST footprint across specs/*.lion.json
   const packagesDir = join(repoRoot, "packages");
@@ -163,7 +201,8 @@ const main = () => {
     }
   }
 
-  // 4. Live CLI execution proving what Lion already covers vs lacks
+  // 4. Live CLI execution proving what Lion already covers, live lexical extend &
+  //    schema/open dictionary passing, and a real schema/includes? allOf+open soundness bug.
   const openRecordProgram = [
     "begin",
     [
@@ -177,6 +216,9 @@ const main = () => {
       "CPoint",
       { color: "value/string?", x: "value/number?", y: "value/number?" },
     ],
+    ["schema", "OpenX", ["schema/open", { x: "value/number?" }]],
+    ["schema", "OpenY", ["schema/open", { y: "value/number?" }]],
+    ["schema", "Empty", ["schema/anyOf"]],
     [
       "define",
       "distSq",
@@ -232,14 +274,173 @@ const main = () => {
         ["lambda", ["e"], ["object/get", "e", "message"]],
       ],
     ],
+    ["define", "opaquePred", ["lambda", ["x"], ["number/greaterThan", "x", 0]]],
+    [
+      "define",
+      "opaqueIncludesError",
+      [
+        "func/catch",
+        ["lambda", [], ["schema/includes?", "opaquePred", "value/number?"]],
+        ["lambda", ["e"], ["object/get", "e", "message"]],
+      ],
+    ],
+    [
+      "define",
+      "extendDispatch",
+      [
+        "lambda",
+        ["predSchema", "impl", "fallback"],
+        [
+          "lambda",
+          ["x"],
+          [
+            "cond",
+            [
+              ["schema/fits?", "x", "predSchema"],
+              ["impl", "x"],
+            ],
+            ["else", ["fallback", "x"]],
+          ],
+        ],
+      ],
+    ],
+    [
+      "define",
+      "baseShow",
+      [
+        "lambda",
+        ["x"],
+        [
+          "func/raise",
+          ["string/concat", "no instance for ", ["object/json-stringify", "x"]],
+        ],
+      ],
+    ],
+    [
+      "define",
+      "showNumStr",
+      [
+        "extendDispatch",
+        "value/string?",
+        ["lambda", ["s"], "s"],
+        [
+          "extendDispatch",
+          "value/number?",
+          ["lambda", ["n"], ["number/toString", "n"]],
+          "baseShow",
+        ],
+      ],
+    ],
+    [
+      "define",
+      "showStrNum",
+      [
+        "extendDispatch",
+        "value/number?",
+        ["lambda", ["n"], ["number/toString", "n"]],
+        ["extendDispatch", "value/string?", ["lambda", ["s"], "s"], "baseShow"],
+      ],
+    ],
+    [
+      "define",
+      "showOpenXY",
+      [
+        "extendDispatch",
+        "OpenX",
+        ["lambda", ["_"], "fromOpenX"],
+        ["extendDispatch", "OpenY", ["lambda", ["_"], "fromOpenY"], "baseShow"],
+      ],
+    ],
+    [
+      "define",
+      "showOpenYX",
+      [
+        "extendDispatch",
+        "OpenY",
+        ["lambda", ["_"], "fromOpenY"],
+        ["extendDispatch", "OpenX", ["lambda", ["_"], "fromOpenX"], "baseShow"],
+      ],
+    ],
+    [
+      "define",
+      "AddOnlyDict",
+      [
+        "schema/open",
+        {
+          plus: [
+            "schema/fn",
+            ["array/make", "value/number?", "value/number?"],
+            "value/number?",
+          ],
+        },
+      ],
+    ],
+    [
+      "define",
+      "numDict",
+      {
+        minus: ["lambda", ["a", "b"], ["number/subtract", "a", "b"]],
+        neg: ["lambda", ["a"], ["number/subtract", 0, "a"]],
+        plus: ["lambda", ["a", "b"], ["number/add", "a", "b"]],
+      },
+    ],
+    [
+      "define",
+      "sumTwice",
+      [
+        "lambda",
+        [
+          ["dict", "AddOnlyDict"],
+          ["x", "value/number?"],
+        ],
+        [["object/get", "dict", "plus"], "x", "x"],
+      ],
+    ],
     {
+      cpointAllOfOpenPointInEmpty: [
+        "schema/includes?",
+        ["schema/allOf", "CPoint", "OpenPoint"],
+        "Empty",
+      ],
       cpointDistSq: ["distSq", { color: "red", x: 3, y: 4 }],
       cpointSubOpenPoint: ["schema/includes?", "CPoint", "OpenPoint"],
+      disjointExtendOrderAgree: [
+        "and",
+        ["=", ["showNumStr", 42], ["showStrNum", 42]],
+        ["=", ["showNumStr", "hi"], ["showStrNum", "hi"]],
+      ],
+      fitsAllOfOpenXY: [
+        "schema/fits?",
+        { x: 1, y: 2 },
+        ["schema/allOf", "OpenX", "OpenY"],
+      ],
       natElimTwo: [
         "toInt",
         { pred: { pred: { tag: "Z" }, tag: "S" }, tag: "S" },
       ],
+      opaqueIncludesFailsClosed: [
+        "string/includes",
+        "opaqueIncludesError",
+        "is a predicate",
+      ],
+      openPointAllOfCPointInEmpty: [
+        "schema/includes?",
+        ["schema/allOf", "OpenPoint", "CPoint"],
+        "Empty",
+      ],
       openPointSubCPoint: ["schema/includes?", "OpenPoint", "CPoint"],
+      openRecordDictSumTwice: ["sumTwice", "numDict", 21],
+      openXSubOpenY: ["schema/includes?", "OpenX", "OpenY"],
+      openXYAllOfInEmpty: [
+        "schema/includes?",
+        ["schema/allOf", "OpenX", "OpenY"],
+        "Empty",
+      ],
+      openXYExtendOrderDisagree: [
+        "not",
+        ["=", ["showOpenXY", { x: 1, y: 2 }], ["showOpenYX", { x: 1, y: 2 }]],
+      ],
+      openYSubOpenX: ["schema/includes?", "OpenY", "OpenX"],
       pointDistSq: ["distSq", { x: 3, y: 4 }],
       scalarsetEqSelf: ["value/equals?", "u0", "u0"],
       scalarsetOrderBlocked: "scalarsetOrderBlocked",
@@ -259,6 +460,10 @@ const main = () => {
     "stdlib_split_add_concat_ops: 4 (number/add, quantity/add, string/concat, array/concat)",
     `stdlib_modules_exporting_toString: ${toStringModules.length} (${toStringModules.join(", ")})`,
     `match_closed_pattern_list_only: ${matchSrc.includes("for (const [schema, fn] of patterns)")}`,
+    `match_suspends_on_logic_value: ${matchSuspendsOnLogicValue}`,
+    `analyze_checks_closed_match_subsumption: ${analyzeChecksMatchSubsumption}`,
+    `lambda_checks_should_elide_site_for_return: ${lambdaChecksShouldElideSite}`,
+    `mark_proven_site_production_callers: ${markProvenSiteProductionCallers}`,
     `open_world_dispatch_in_core_stdlib: ${hasOverloadPrimitiveInStdlib}`,
     `reusable_dictionary_bundle_in_core_stdlib: ${hasDictionaryBundlePrimitive}`,
     `static_overload_disjointness_lint_in_checks: ${hasOverloadDisjointnessLint}`,
@@ -270,7 +475,7 @@ const main = () => {
     `specs_cond_occurrences: ${condCountInSpecs}`,
     `specs_schema_open_occurrences: ${schemaOpenCountInSpecs}`,
     "",
-    "== Live Lion CLI Verification of Polymorphic Open Records, Inductive Elim, and Scalarset Barrier",
+    "== Live Lion CLI Verification of Open Records, Disjointness Soundness Edge Case, and Extend",
     liveOutput,
   ];
 
