@@ -146,7 +146,12 @@
     {
       "from": "./ops-kernel.ts",
       "names": [
+        "formatOpsProofsBadge",
+        "isOpsProofsWarming",
         "shouldBroadcastTabUpdate"
+      ],
+      "typeNames": [
+        "OpsToastItem"
       ]
     },
     {
@@ -162,7 +167,7 @@
     "OpsAutonomyState": "{\n  readonly autoDrainCircuitTripped?: boolean | undefined;\n  readonly autoDrainFastFailures?: number | undefined;\n  readonly autoDrainLastCrash?: string | undefined;\n  readonly autoDrainWorkers: boolean;\n  readonly autoLandBranches: boolean;\n  readonly autoPushMain: boolean;\n  readonly autoUpgradeOnCodeChange: boolean;\n  readonly lastAutoDrainAtMs: number;\n  readonly lastAutoLandAtMs: number;\n  readonly lastMergeSweepAtMs: number;\n  readonly lastSelfEvalAtMs?: number | undefined;\n  readonly lastSelfEvalHeadSha?: string | undefined;\n  readonly lastTriggeredAtMs: number;\n  readonly mergeSweepIntervalMin: number;\n  readonly researchIntervalMin: number;\n  readonly selfEvalIntervalMin?: number | undefined;\n}",
     "OpsDraftState": "{\n  readonly boardAuthor: string;\n  readonly boardBody: string;\n  readonly boardChannel: string;\n  readonly boardChannelFilter: string;\n  readonly boardClaimTopic: string;\n  readonly boardEvalIncomplete?: boolean | undefined;\n  readonly boardEvalQuery: string;\n  readonly boardKind: string;\n  readonly boardMentions: string;\n  readonly boardPath: string;\n  readonly boardProofProgram: string;\n  readonly boardReplyTo: string;\n  readonly boardRequireProof: boolean;\n  readonly boardTaskId: string;\n  readonly boardDraftBody?: string | undefined;\n  readonly boardDraftTaskId?: string | undefined;\n  readonly goalDirection?: string | undefined;\n  readonly goalFeedbackAction?: string | undefined;\n  readonly goalFeedbackGoalId?: string | undefined;\n  readonly goalFeedbackNote?: string | undefined;\n  readonly goalFeedbackTarget?: string | undefined;\n  readonly goalId?: string | undefined;\n  readonly goalMetricName?: string | undefined;\n  readonly goalTargetValue?: string | undefined;\n  readonly goalTitle?: string | undefined;\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxRelatedUrls: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly mergeSweepScheduleMin: string;\n  readonly principleStatement?: string | undefined;\n  readonly principleTitle?: string | undefined;\n  readonly qaMismatchKind?: string | undefined;\n  readonly qaNote?: string | undefined;\n  readonly queueFilter?: string | undefined;\n  readonly queueGoalFilter?: string | undefined;\n  readonly queueOriginFilter?: string | undefined;\n  readonly researchModel: string;\n  readonly researchRunner: \"agy\" | \"lion\";\n  readonly researchScheduleMin: string;\n  readonly roadmapRunFilter: string;\n  readonly selectedQaTaskId?: string | undefined;\n  readonly signalNote?: string | undefined;\n  readonly taskBlockedBy: string;\n  readonly taskGoalId?: string | undefined;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskOriginKind?: string | undefined;\n  readonly taskOriginRef?: string | undefined;\n  readonly taskRationale?: string | undefined;\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerEffort: string;\n  readonly workerModel: string;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"lion\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTimeoutSec: string;\n  readonly workerVerifyGate: boolean;\n  readonly workerWatch: boolean;\n}",
     "OpsProofCheckResult": "{\n  readonly detail: string;\n  readonly holds: boolean;\n  readonly kind: string;\n  readonly name: string;\n  readonly valid: boolean;\n}",
-    "OpsUiState": "{\n  readonly activeTab: \"board\" | \"merge\" | \"overview\" | \"proofs\" | \"queue\" | \"researchers\" | \"workers\";\n  readonly boardEvalResult?: OpsBoardEvalResult | undefined;\n  readonly autonomy: OpsAutonomyState;\n  readonly drafts: OpsDraftState;\n  readonly pageSizes?: Readonly<Record<string, number>> | undefined;\n  readonly pages?: Readonly<Record<string, number>> | undefined;\n  readonly roadmapLoading: boolean;\n  readonly selectedLiveWorkerId: string | undefined;\n  readonly selectedProcessId: string | undefined;\n  readonly selectedResearchRunId: string | undefined;\n  readonly selectedRunId: string | undefined;\n  readonly toast: { readonly message: string; readonly tone: \"error\" | \"ok\" | \"warn\" } | undefined;\n}"
+    "OpsUiState": "{\n  readonly activeTab: \"board\" | \"merge\" | \"overview\" | \"proofs\" | \"queue\" | \"researchers\" | \"workers\";\n  readonly boardEvalResult?: OpsBoardEvalResult | undefined;\n  readonly autonomy: OpsAutonomyState;\n  readonly drafts: OpsDraftState;\n  readonly pageSizes?: Readonly<Record<string, number>> | undefined;\n  readonly pages?: Readonly<Record<string, number>> | undefined;\n  readonly roadmapLoading: boolean;\n  readonly selectedLiveWorkerId: string | undefined;\n  readonly selectedProcessId: string | undefined;\n  readonly selectedResearchRunId: string | undefined;\n  readonly selectedRunId: string | undefined;\n  readonly toast: { readonly message: string; readonly tone: \"error\" | \"ok\" | \"warn\" } | undefined;\n  readonly toasts?: readonly OpsToastItem[] | undefined;\n}"
   },
   "constants": [
     {
@@ -208,7 +213,7 @@
       "type": "string",
       "value": [
         "quote",
-        "\nbody { margin: 0; background: var(--lion-bg, #faf8f4); color: var(--lion-fg, #1c1917); font-family: system-ui, -apple-system, sans-serif; }\n.ops-shell { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }\n.ops-shell .lion-ui-card-subtitle { max-width: none; }\n.ops-topbar { flex-wrap: wrap; justify-content: space-between; }\n.ops-nav-tabs { flex-wrap: wrap; }\n.ops-toast-bar { position: sticky; top: 8px; z-index: 60; display: flex; align-items: center; gap: 10px; background: var(--lion-ui-surface, #fdfcf9); border: 1px solid var(--lion-ui-border-strong, rgba(28, 25, 23, 0.16)); border-radius: 10px; box-shadow: 0 4px 16px rgba(28, 25, 23, 0.14); padding: 6px 10px 6px 6px; }\n.ops-toast-bar > :first-child { flex: 1 1 auto; border: 0; box-shadow: none; background: transparent; padding: 6px 8px; }\n.ops-toast-wrap { position: sticky; top: 8px; z-index: 60; }\n.lion-ui-badge { white-space: nowrap; overflow-x: hidden; text-overflow: ellipsis; }\n.ops-proofs-table td:first-child, [data-ui-key=\"ops-proofs-table\"] td:first-child, [data-ui-key=\"ops-ov-live-workers-table\"] td:first-child, [data-ui-key=\"ops-active-workers-table\"] td:first-child, [data-ui-key=\"ops-active-workers-table\"] td:nth-child(4), [data-ui-key=\"ops-friction-table\"] td:first-child, [data-ui-key=\"ops-friction-table\"] td:nth-child(2), [data-ui-key=\"ops-inbox-table\"] td:nth-child(2), [data-ui-key=\"ops-inbox-table\"] td:nth-child(3) { white-space: nowrap; overflow-x: hidden; text-overflow: ellipsis; }\n[data-ui-key=\"ops-proc-log-code\"], [data-ui-key=\"ops-live-worker-log-code\"], [data-ui-key=\"ops-qa-diff-code\"], [data-ui-key=\"ops-qa-files-code\"] { max-height: 420px; overflow-y: auto; }\n.ops-btn-link, [data-ui-key=\"ops-rr-src-link\"] { display: inline-flex; align-items: center; padding: 0.42rem 0.85rem; border: 1px solid var(--lion-ui-border-strong, rgba(28, 25, 23, 0.2)); border-radius: 999px; text-decoration: none; font-size: 0.82rem; font-weight: 550; color: var(--lion-ui-fg, #1c1917); background: var(--lion-ui-surface, #fdfcf9); }\n.ops-btn-link:hover, [data-ui-key=\"ops-rr-src-link\"]:hover { border-color: var(--lion-ui-accent, #b45309); color: var(--lion-ui-accent, #b45309); }\n.ops-report-body { max-height: 72vh; overflow-y: auto; padding: 16px 20px; border: 1px solid var(--lion-ui-border, rgba(28, 25, 23, 0.1)); border-radius: 8px; background: var(--lion-ui-surface-inset, #f3efe8); }\n.ops-report-body > * { flex-shrink: 0; }\n.ops-report-bullet { padding-left: 14px; }\n@media (min-width: 600px) and (max-width: 860px) { .ops-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }\n"
+        "\nbody { margin: 0; background: var(--lion-bg, #faf8f4); color: var(--lion-fg, #1c1917); font-family: system-ui, -apple-system, sans-serif; }\n.ops-shell { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }\n.ops-shell .lion-ui-card-subtitle { max-width: none; }\n.ops-topbar { flex-wrap: wrap; justify-content: space-between; }\n.ops-nav-tabs { flex-wrap: wrap; }\n.ops-toast-stack { position: sticky; top: 8px; z-index: 60; display: flex; flex-direction: column; gap: 8px; }\n.ops-toast-bar { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; background: var(--lion-ui-surface, #fdfcf9); border: 1px solid var(--lion-ui-border-strong, rgba(28, 25, 23, 0.16)); border-radius: 10px; box-shadow: 0 4px 16px rgba(28, 25, 23, 0.14); padding: 6px 10px 6px 6px; }\n.ops-toast-bar > :first-child { flex: 1 1 auto; border: 0; box-shadow: none; background: transparent; padding: 6px 8px; }\n.ops-toast-wrap { position: sticky; top: 8px; z-index: 60; }\n.lion-ui-select-root.is-open { z-index: 140; }\n.lion-ui-select-menu { z-index: 150; }\n.lion-ui-card:has(.lion-ui-select-root.is-open), .lion-ui-grid:has(.lion-ui-select-root.is-open), .lion-ui-field:has(.lion-ui-select-root.is-open) { position: relative; z-index: 130; overflow: visible; }\n[data-ui-key=\"ops-task-dag\"] { max-height: 320px; overflow: auto; }\n.lion-ui-badge { white-space: nowrap; overflow-x: hidden; text-overflow: ellipsis; }\n.ops-proofs-table td:first-child, [data-ui-key=\"ops-proofs-table\"] td:first-child, [data-ui-key=\"ops-ov-live-workers-table\"] td:first-child, [data-ui-key=\"ops-active-workers-table\"] td:first-child, [data-ui-key=\"ops-active-workers-table\"] td:nth-child(4), [data-ui-key=\"ops-friction-table\"] td:first-child, [data-ui-key=\"ops-friction-table\"] td:nth-child(2), [data-ui-key=\"ops-inbox-table\"] td:nth-child(2), [data-ui-key=\"ops-inbox-table\"] td:nth-child(3) { white-space: nowrap; overflow-x: hidden; text-overflow: ellipsis; }\n[data-ui-key=\"ops-proc-log-code\"], [data-ui-key=\"ops-live-worker-log-code\"], [data-ui-key=\"ops-qa-diff-code\"], [data-ui-key=\"ops-qa-files-code\"] { max-height: 420px; overflow-y: auto; }\n.ops-btn-link, [data-ui-key=\"ops-rr-src-link\"] { display: inline-flex; align-items: center; padding: 0.42rem 0.85rem; border: 1px solid var(--lion-ui-border-strong, rgba(28, 25, 23, 0.2)); border-radius: 999px; text-decoration: none; font-size: 0.82rem; font-weight: 550; color: var(--lion-ui-fg, #1c1917); background: var(--lion-ui-surface, #fdfcf9); }\n.ops-btn-link:hover, [data-ui-key=\"ops-rr-src-link\"]:hover { border-color: var(--lion-ui-accent, #b45309); color: var(--lion-ui-accent, #b45309); }\n.ops-report-body { max-height: 72vh; overflow-y: auto; padding: 16px 20px; border: 1px solid var(--lion-ui-border, rgba(28, 25, 23, 0.1)); border-radius: 8px; background: var(--lion-ui-surface-inset, #f3efe8); }\n.ops-report-body > * { flex-shrink: 0; }\n.ops-report-bullet { padding-left: 14px; }\n@media (min-width: 600px) and (max-width: 860px) { .ops-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }\n"
       ]
     }
   ],
@@ -517,6 +522,10 @@
             "quote",
             ""
           ],
+          "taskGoalId": [
+            "quote",
+            "aligned-autonomy-100"
+          ],
           "taskId": [
             "quote",
             ""
@@ -524,6 +533,18 @@
           "taskMagnitude": [
             "quote",
             "M"
+          ],
+          "taskOriginKind": [
+            "quote",
+            "human"
+          ],
+          "taskOriginRef": [
+            "quote",
+            ""
+          ],
+          "taskRationale": [
+            "quote",
+            ""
           ],
           "taskTitle": [
             "quote",
@@ -619,6 +640,9 @@
         ],
         "toast": [
           "undefined"
+        ],
+        "toasts": [
+          "array/make"
         ],
         "boardEvalResult": [
           "undefined"
@@ -7150,6 +7174,38 @@
         ],
         [
           "define",
+          "proofPassCount",
+          [
+            ".",
+            [
+              ".call",
+              "proofChecks",
+              "filter",
+              [
+                "lambda",
+                [
+                  "p"
+                ],
+                [
+                  "and",
+                  [
+                    ".",
+                    "p",
+                    "holds"
+                  ],
+                  [
+                    ".",
+                    "p",
+                    "valid"
+                  ]
+                ]
+              ]
+            ],
+            "length"
+          ]
+        ],
+        [
+          "define",
           "header",
           {
             "activeTab": "tab",
@@ -7380,38 +7436,28 @@
               ],
               "length"
             ],
-            "proofPass": [
-              ".",
-              [
-                ".call",
-                "proofChecks",
-                "filter",
-                [
-                  "lambda",
-                  [
-                    "p"
-                  ],
-                  [
-                    "and",
-                    [
-                      ".",
-                      "p",
-                      "holds"
-                    ],
-                    [
-                      ".",
-                      "p",
-                      "valid"
-                    ]
-                  ]
-                ]
-              ],
-              "length"
-            ],
+            "proofPass": "proofPassCount",
             "proofTotal": [
               ".",
               "proofChecks",
               "length"
+            ],
+            "proofsBadge": [
+              "formatOpsProofsBadge",
+              "proofPassCount",
+              [
+                ".",
+                "proofChecks",
+                "length"
+              ]
+            ],
+            "proofsWarming": [
+              "isOpsProofsWarming",
+              [
+                ".",
+                "proofChecks",
+                "length"
+              ]
             ],
             "runningProcs": [
               ".",
@@ -7457,6 +7503,11 @@
               ".",
               "state",
               "toast"
+            ],
+            "toasts": [
+              ".",
+              "state",
+              "toasts"
             ],
             "totalTasks": [
               ".",
@@ -7877,6 +7928,33 @@
                   ".",
                   "state",
                   "drafts"
+                ],
+                "expediteMaxStreak": [
+                  "??",
+                  [
+                    ".",
+                    "snap",
+                    "expediteMaxStreak"
+                  ],
+                  3
+                ],
+                "expediteStreak": [
+                  "??",
+                  [
+                    ".",
+                    "snap",
+                    "expediteStreak"
+                  ],
+                  0
+                ],
+                "expediteYielding": [
+                  "=",
+                  [
+                    ".",
+                    "snap",
+                    "expediteYielding"
+                  ],
+                  true
                 ],
                 "header": "header",
                 "mergeItems": [

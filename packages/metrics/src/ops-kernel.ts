@@ -3,6 +3,8 @@
  * Formally verified loopback security, port clamping, action allowlisting, task/frontier semantic tones, and inbox URL validation kernel for Lion Mission Control (bun run ops).
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] formatOpsProofsBadge displays Warming… when totalCount <= 0 and passing/total once verified (proved: true, proof/valid?: true)
+ * - [prove] pushOpsToast caps stack size to 4, deduplicates identical message+tone, and dismissOpsToast removes target or all (proved: true, proof/valid?: true)
  * - [prove] clampOpsPort always yields a port inside [1024, 65535] (proved: true, proof/valid?: true)
  * - [prove] isAllowedOpsAction accepts known control actions and rejects arbitrary strings (proved: true, proof/valid?: true)
  * - [prove] taskStatusTone prioritizes done > expired claimed lease > blocked > active/open (open never shows error) (proved: true, proof/valid?: true)
@@ -67,7 +69,11 @@ export type OpsQaSurface = "ui" | "cli" | "user-facing" | "internal";
 
 export type OpsTaskLane = "urgent" | "roadmap" | "followup";
 
+export type OpsToastItem = { readonly createdAtMs: number; readonly id: string; readonly message: string; readonly tone: "error" | "ok" | "warn" };
+
 export type OpsWorkerBranchStatus = "active-lease" | "queued-merge" | "orphan";
+
+export const MAX_OPS_TOAST_STACK: number = 4;
 
 export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "capture-qa-video", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "goal-feedback", "hill-climb-goal", "optimize-iteration-bottleneck", "expedite-task", "unexpedite-task", "reset-auto-drain-breaker", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "set-page", "set-page-size", "upsert-goal", "run-research-cycle", "run-research-digest", "run-scout-harvest", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor", "compact-db", "approve-qa", "fail-qa", "record-intent-signal", "add-user-principle", "toggle-user-principle", "adopt-user-principle", "dismiss-user-principle", "select-qa-item", "run-jaz-eval", "demote-guardrail"];
 
@@ -601,3 +607,35 @@ const DEFAULT_MERGE_ITEM_DIAGNOSTIC_REASON_TABLE: Readonly<Record<string, string
 /** Deterministic default diagnostic reason for non-rejected merge-queue items in Mission Control, clearly labeling bisected items as deferred pending sibling conflict resolution. */
 export const defaultMergeItemDiagnosticReason = (status: string): string =>
   DEFAULT_MERGE_ITEM_DIAGNOSTIC_REASON_TABLE[status] ?? "";
+
+/** Returns true iff startup formal proof verification has not yet populated any proof check results (totalCount <= 0). */
+export const isOpsProofsWarming = (totalCount: number): boolean =>
+  totalCount <= 0;
+
+/** Formats the Mission Control Proofs tab badge: returns Warming… during startup verification (totalCount <= 0) instead of a misleading 0/0, otherwise passingCount/totalCount. */
+export const formatOpsProofsBadge = (passingCount: number, totalCount: number): string =>
+  isOpsProofsWarming(totalCount) ? "Warming…" : `${String(passingCount)}${"/"}${String(totalCount)}`;
+
+/** Prepends a toast onto the Mission Control notification stack, deduplicating identical (message, tone) entries and capping stack height to [1, maxCount] (default 4) so notifications stack without overlapping or unbounded growth. */
+export const pushOpsToast = (existing: readonly OpsToastItem[], next: OpsToastItem, maxCount: number = 4): readonly OpsToastItem[] => {
+  const cap = maxCount < 1 ? 1 : Math.floor(maxCount);
+  const nextMsg = (next).message;
+  const nextTone = (next).tone;
+  const deduped = (existing).filter(((item) => !((((item).message === nextMsg) && ((item).tone === nextTone)))));
+  const merged = [next, ...(deduped)];
+  if ((merged).length > cap) {
+    return (merged).slice(0, cap);
+  }
+  return merged;
+};
+
+/** Dismisses a single toast by id from the Mission Control toast stack, or clears all toasts when toastId is absent or empty. */
+export const dismissOpsToast = (existing: readonly OpsToastItem[], toastId: string = ""): readonly OpsToastItem[] =>
+  (toastId).length === 0 ? [] : (existing).filter(((item) => (item).id !== toastId));
+
+/** Removes toasts whose createdAtMs timestamp has exceeded ttlMs while preserving fresh and untimed notifications. */
+export const pruneExpiredOpsToasts = (existing: readonly OpsToastItem[], nowMs: number, ttlMs: number = 10000): readonly OpsToastItem[] =>
+  (existing).filter(((item) => {
+  const ts = Object.hasOwn(item, "createdAtMs") ? (item).createdAtMs : 0;
+  return (ts <= 0) || ((nowMs - ts) < ttlMs);
+}));

@@ -17,7 +17,7 @@ import { applyOpsAutonomyAction, computeCodeFingerprint, evaluateOpsHotReloadTic
 import { gitExec, isExternalMergeQueueLockActive, reconcileMergeQueueInRepo } from "./merge-queue-cli.ts";
 import { dispatchOpsBoardAction } from "./ops-board.ts";
 import { formatOpsCompactDbMessage, formatOpsSelfEvalToast, type OpsConductorStatus, type OpsSelfEvalEntry, readOpsConductorStatus, releaseOpsConductorLease, runOpsScheduledCompaction, runOpsSelfEvalCycle, shouldLaunchOpsAutoCompaction, shouldLaunchOpsScheduledSelfEval, tryAcquireOrRenewOpsConductor } from "./ops-conductor.ts";
-import { buildOpsJazEvalArgs, clampOpsPort, computeAutoDrainRetryCooldownMs, computeAutoDrainSlots, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, normalizeOpsJazEvalSuite, shouldAdvanceWorkClock, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldPauseConductorSpawnsForHotReload, shouldRunConductorAutonomy, shouldSpawnOpsJazEval, shouldTriggerScheduledResearch, shouldTripAutoDrainCircuitBreaker } from "./ops-kernel.ts";
+import { buildOpsJazEvalArgs, clampOpsPort, computeAutoDrainRetryCooldownMs, computeAutoDrainSlots, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, MAX_OPS_TOAST_STACK, normalizeOpsJazEvalSuite, pruneExpiredOpsToasts, pushOpsToast, shouldAdvanceWorkClock, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldPauseConductorSpawnsForHotReload, shouldRunConductorAutonomy, shouldSpawnOpsJazEval, shouldTriggerScheduledResearch, shouldTripAutoDrainCircuitBreaker } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsSnapshot } from "./ops-snapshot.ts";
 import { archiveWorkerRunReportFiles, broadcastOpsSseClients, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsResearchSpawnSpec, buildOpsWorkerCmdArgs, computeDirtyOpsSseTabs, computeOpsTabFingerprint, createDefaultOpsUiState, evaluateOpsRequestAdmission, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, persistOpsTokenFile, runOpsFormalVerificationAsync, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet } from "./ops-ui.ts";
 import { applyOpsUiLocalAction, applyOpsWorkerExitCircuitBreaker, autoIntegratePendingResearchBranches, buildOpsAutoLandSpawnArgs, handleOpsAlignmentAction, handleOpsHttpApiRoute, type ManagedProcRecord, prepareOpsRetryRun, reconcileOpsAutonomousMemoriesOnStore, runOpsBranchAction, runOpsQueueAndInboxActions, shutdownOpsServerResources, spawnOpsManagedProcess, stopManagedOpsProcess } from "./ops-server-helpers.ts";
@@ -146,6 +146,15 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   let cachedRoadmapMtime: number = -1;
   let roadmapInitStarted: boolean = false;
   let toastSetAtMs: number = 0;
+  let toastSeq: number = 0;
+  const pushToast = (msg: string, tone: "error" | "ok" | "warn") => {
+  const nowMs = Date.now();
+  toastSetAtMs = nowMs;
+  toastSeq += 1;
+  const nextToasts = pushOpsToast((uiState.toasts ?? []), { "createdAtMs": nowMs, "id": `t-${toastSeq}`, "message": msg, tone }, MAX_OPS_TOAST_STACK);
+  const head = nextToasts[0];
+  uiState = { ...(uiState), "toast": head !== undefined ? { "message": head.message, "tone": head.tone } : undefined, "toasts": nextToasts };
+};
   const syncRoadmapIfChanged = async () => {
   const res = await syncOpsRoadmapIfChanged(repoRoot, cachedRoadmapMtime, roadmapInitStarted, uiState.roadmapLoading);
   roadmapInitStarted = res.initStarted;
@@ -175,7 +184,10 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
 };
   const spawnManaged = (kind: ManagedProcRecord["kind"], args: readonly string[]) => spawnOpsManagedProcess({ "broadcastUi": (() => broadcastUi()), buildCurrentSnapshot, "getLatestSnap": (() => latestSnap), "onProcessExit": ((rec: ManagedProcRecord, elapsedMs: number) => {
   const cb = applyOpsWorkerExitCircuitBreaker(uiState.autonomy, rec, elapsedMs);
-  uiState = { ...(uiState), "autonomy": cb.autonomy, "toast": cb.toast ?? uiState.toast };
+  uiState = { ...(uiState), "autonomy": cb.autonomy };
+  if (cb.toast !== undefined) {
+    pushToast(cb.toast.message, cb.toast.tone);
+  }
 }), "nextProcId": ((k: ManagedProcRecord["kind"]) => {
   procSeq += 1;
   return `${k}-${procSeq}`;
@@ -188,7 +200,13 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (!(closed)) {
     {
       const nextAuto = { ...(uiState.autonomy), "lastSelfEvalAtMs": Date.now(), "lastSelfEvalHeadSha": ev.headSha };
-      uiState = withToast ? { ...(uiState), "autonomy": nextAuto, "toast": formatOpsSelfEvalToast(ev) } : { ...(uiState), "autonomy": nextAuto };
+      uiState = { ...(uiState), "autonomy": nextAuto };
+      if (withToast) {
+        {
+          const seToast = formatOpsSelfEvalToast(ev);
+          pushToast(seToast.message, seToast.tone);
+        }
+      }
       latestSnap = await buildCurrentSnapshot();
       broadcastUi();
     }
@@ -298,10 +316,12 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       ((loadResearchRoadmapAsync(repoRoot)).then((async (rm: { readonly items: readonly RoadmapCandidateItem[] }) => {
   cachedRoadmap = rm.items;
   latestSnap = await buildCurrentSnapshot();
-  uiState = { ...(uiState), "roadmapLoading": false, "toast": { "message": `Loaded ${rm.items.length} open to_build research candidates`, "tone": "ok" } };
+  uiState = { ...(uiState), "roadmapLoading": false };
+  pushToast(`Loaded ${rm.items.length} open to_build research candidates`, "ok");
   return broadcastUi();
 }))).catch(((rmErr: unknown) => {
-  uiState = { ...(uiState), "roadmapLoading": false, "toast": { "message": `Roadmap refresh failed: ${rmErr instanceof Error ? rmErr.message : String(rmErr)}`, "tone": "error" } };
+  uiState = { ...(uiState), "roadmapLoading": false };
+  pushToast(`Roadmap refresh failed: ${rmErr instanceof Error ? rmErr.message : String(rmErr)}`, "error");
   return broadcastUi();
 }));
       return "Loading adoption roadmap from research/model.json in background...";
@@ -450,10 +470,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
         {
           await handleOpsHttpApiRoute({ broadcastUi, buildCurrentSnapshot, "getRev": (() => rev), "getUiState": (() => uiState), handleAction, renderForTab, repoRoot, "setLatestSnap": ((s: OpsSnapshot) => {
   latestSnap = s;
-}), "setToast": ((m: string, t: "error" | "ok") => {
-  toastSetAtMs = Date.now();
-  uiState = { ...(uiState), "toast": { "message": m, "tone": t } };
-}), sseClients, storePath }, req, res, rawUrl, pathOnly, reqMethod, corsHeaderOrigin);
+}), "setToast": ((m: string, t: "error" | "ok") => pushToast(m, t)), sseClients, storePath }, req, res, rawUrl, pathOnly, reqMethod, corsHeaderOrigin);
         }
       } finally {
         {
@@ -535,7 +552,23 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
 };
   const runBackgroundTick = async () => {
   let uiDirty: boolean = false;
-  if ((uiState.toast !== undefined) && (toastSetAtMs > 0) && ((Date.now() - toastSetAtMs) >= 10_000)) {
+  const toastNowMs = Date.now();
+  const curToasts = uiState.toasts ?? [];
+  if (curToasts.length > 0) {
+    {
+      const freshToasts = pruneExpiredOpsToasts(curToasts, toastNowMs, 10_000);
+      if (freshToasts.length !== curToasts.length) {
+        {
+          const headToast = freshToasts[0];
+          if (freshToasts.length === 0) {
+            toastSetAtMs = 0;
+          }
+          uiState = { ...(uiState), "toast": headToast !== undefined ? { "message": headToast.message, "tone": headToast.tone } : undefined, "toasts": freshToasts };
+          uiDirty = true;
+        }
+      }
+    }
+  } else if ((uiState.toast !== undefined) && (toastSetAtMs > 0) && ((toastNowMs - toastSetAtMs) >= 10_000)) {
     {
       toastSetAtMs = 0;
       uiState = { ...(uiState), "toast": undefined };
@@ -587,7 +620,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   const pauseSpawnsForHotReload = shouldPauseConductorSpawnsForHotReload(hrCheck.codeChanged, uiState.autonomy.autoUpgradeOnCodeChange, (options.exitOnHotReload === true));
   if (pauseSpawnsForHotReload) {
-    uiState = { ...(uiState), "toast": { "message": `Code upgrade ready — draining ${runningProcs} active run(s) before seamless reload`, "tone": "warn" } };
+    pushToast(`Code upgrade ready — draining ${runningProcs} active run(s) before seamless reload`, "warn");
     uiDirty = true;
   }
   if (isActiveConductor && !(pauseSpawnsForHotReload)) {

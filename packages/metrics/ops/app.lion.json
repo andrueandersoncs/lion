@@ -4712,103 +4712,6 @@
             "begin",
             [
               "define",
-              "dag_nodes",
-              [
-                "array/map",
-                "tasks",
-                [
-                  "lambda",
-                  [
-                    "t"
-                  ],
-                  [
-                    "begin",
-                    [
-                      "define",
-                      "tid",
-                      [
-                        "object/get",
-                        "t",
-                        [
-                          "quote",
-                          "id"
-                        ]
-                      ]
-                    ],
-                    [
-                      "define",
-                      "info",
-                      [
-                        "task_badge_info",
-                        "tid",
-                        [
-                          "object/get",
-                          "t",
-                          [
-                            "quote",
-                            "status"
-                          ]
-                        ]
-                      ]
-                    ],
-                    {
-                      "fullLabel": [
-                        "string/concat",
-                        "tid",
-                        [
-                          "quote",
-                          " — "
-                        ],
-                        [
-                          "short_text",
-                          [
-                            "object/get",
-                            "t",
-                            [
-                              "quote",
-                              "title"
-                            ]
-                          ],
-                          80
-                        ]
-                      ],
-                      "id": "tid",
-                      "label": [
-                        "short_text",
-                        "tid",
-                        28
-                      ],
-                      "metric": [
-                        "object/get",
-                        "t",
-                        [
-                          "quote",
-                          "magnitude"
-                        ]
-                      ],
-                      "subtitle": [
-                        "object/get",
-                        "info",
-                        [
-                          "quote",
-                          "label"
-                        ]
-                      ],
-                      "tone": [
-                        "object/get",
-                        "info",
-                        [
-                          "quote",
-                          "tone"
-                        ]
-                      ]
-                    }
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
               "dag_edges",
               [
                 "array/flat-map",
@@ -4872,39 +4775,342 @@
               [
                 "else",
                 [
-                  "ui/graph",
-                  {
-                    "edges": "dag_edges",
-                    "height": 260,
-                    "id": [
-                      "quote",
-                      "ops-task-dag"
-                    ],
-                    "layout": [
-                      "quote",
-                      "layered"
-                    ],
-                    "nodes": "dag_nodes",
-                    "title": [
-                      "string/concat",
+                  "begin",
+                  [
+                    "define",
+                    "total_edges",
+                    [
+                      "array/length",
+                      "dag_edges"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "capped_edges",
+                    [
+                      "cond",
                       [
-                        "quote",
-                        "Dependency Graph ("
-                      ],
-                      [
-                        "number/toString",
                         [
-                          "array/length",
-                          "dag_edges"
+                          "number/greaterThan",
+                          "total_edges",
+                          24
+                        ],
+                        [
+                          "array/slice",
+                          "dag_edges",
+                          0,
+                          24
                         ]
                       ],
                       [
-                        "quote",
-                        " blocker edges)"
+                        "else",
+                        "dag_edges"
                       ]
-                    ],
-                    "width": 960
-                  }
+                    ]
+                  ],
+                  [
+                    "define",
+                    "dag_ref_ids",
+                    [
+                      "array/flat-map",
+                      "capped_edges",
+                      [
+                        "lambda",
+                        [
+                          "e"
+                        ],
+                        [
+                          "array/make",
+                          [
+                            "object/get",
+                            "e",
+                            [
+                              "quote",
+                              "from"
+                            ]
+                          ],
+                          [
+                            "object/get",
+                            "e",
+                            [
+                              "quote",
+                              "to"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "dag_tasks_matched",
+                    [
+                      "array/filter",
+                      "tasks",
+                      [
+                        "lambda",
+                        [
+                          "t"
+                        ],
+                        [
+                          "array/includes?",
+                          "dag_ref_ids",
+                          [
+                            "object/get",
+                            "t",
+                            [
+                              "quote",
+                              "id"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "dag_tasks",
+                    [
+                      "cond",
+                      [
+                        [
+                          "number/greaterThan",
+                          [
+                            "array/length",
+                            "dag_tasks_matched"
+                          ],
+                          24
+                        ],
+                        [
+                          "array/slice",
+                          "dag_tasks_matched",
+                          0,
+                          24
+                        ]
+                      ],
+                      [
+                        "else",
+                        "dag_tasks_matched"
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "dag_nodes",
+                    [
+                      "array/map",
+                      "dag_tasks",
+                      [
+                        "lambda",
+                        [
+                          "t"
+                        ],
+                        [
+                          "begin",
+                          [
+                            "define",
+                            "tid",
+                            [
+                              "object/get",
+                              "t",
+                              [
+                                "quote",
+                                "id"
+                              ]
+                            ]
+                          ],
+                          [
+                            "define",
+                            "info",
+                            [
+                              "task_badge_info",
+                              "tid",
+                              [
+                                "object/get",
+                                "t",
+                                [
+                                  "quote",
+                                  "status"
+                                ]
+                              ]
+                            ]
+                          ],
+                          {
+                            "fullLabel": [
+                              "string/concat",
+                              "tid",
+                              [
+                                "quote",
+                                " — "
+                              ],
+                              [
+                                "short_text",
+                                [
+                                  "object/get",
+                                  "t",
+                                  [
+                                    "quote",
+                                    "title"
+                                  ]
+                                ],
+                                80
+                              ]
+                            ],
+                            "id": "tid",
+                            "label": [
+                              "short_text",
+                              "tid",
+                              28
+                            ],
+                            "metric": [
+                              "object/get",
+                              "t",
+                              [
+                                "quote",
+                                "magnitude"
+                              ]
+                            ],
+                            "subtitle": [
+                              "object/get",
+                              "info",
+                              [
+                                "quote",
+                                "label"
+                              ]
+                            ],
+                            "tone": [
+                              "object/get",
+                              "info",
+                              [
+                                "quote",
+                                "tone"
+                              ]
+                            ]
+                          }
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "dag_is_capped",
+                    [
+                      "number/greaterThan",
+                      "total_edges",
+                      24
+                    ]
+                  ],
+                  [
+                    "define",
+                    "dag_title",
+                    [
+                      "cond",
+                      [
+                        "dag_is_capped",
+                        [
+                          "string/concat",
+                          [
+                            "quote",
+                            "Dependency Graph (showing "
+                          ],
+                          [
+                            "number/toString",
+                            [
+                              "array/length",
+                              "capped_edges"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            "/"
+                          ],
+                          [
+                            "number/toString",
+                            "total_edges"
+                          ],
+                          [
+                            "quote",
+                            " blocker edges)"
+                          ]
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "string/concat",
+                          [
+                            "quote",
+                            "Dependency Graph ("
+                          ],
+                          [
+                            "number/toString",
+                            "total_edges"
+                          ],
+                          [
+                            "quote",
+                            " blocker edges)"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "ui/accordion",
+                    {
+                      "badge": [
+                        "string/concat",
+                        [
+                          "number/toString",
+                          "total_edges"
+                        ],
+                        [
+                          "quote",
+                          " edges"
+                        ]
+                      ],
+                      "id": [
+                        "quote",
+                        "ops-task-dag-accordion"
+                      ],
+                      "open": false,
+                      "subtitle": [
+                        "cond",
+                        [
+                          "dag_is_capped",
+                          [
+                            "quote",
+                            "Collapsed by default above Enqueue Task — capped to top 24 blocker edges."
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "quote",
+                            "Collapsed by default above Enqueue Task — expand to inspect blocker dependencies."
+                          ]
+                        ]
+                      ],
+                      "title": "dag_title"
+                    },
+                    [
+                      "ui/graph",
+                      {
+                        "edges": "capped_edges",
+                        "height": 260,
+                        "id": [
+                          "quote",
+                          "ops-task-dag"
+                        ],
+                        "layout": [
+                          "quote",
+                          "layered"
+                        ],
+                        "nodes": "dag_nodes",
+                        "title": "dag_title",
+                        "width": 960
+                      }
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -15798,6 +16004,95 @@
         ],
         [
           "define",
+          "expedited_claimable_cnt",
+          [
+            "array/length",
+            [
+              "array/filter",
+              "tasks",
+              [
+                "lambda",
+                [
+                  "t"
+                ],
+                [
+                  "and",
+                  [
+                    "=",
+                    [
+                      "object/get",
+                      "t",
+                      [
+                        "quote",
+                        "isClaimable"
+                      ],
+                      false
+                    ],
+                    true
+                  ],
+                  [
+                    "=",
+                    [
+                      "object/get",
+                      "t",
+                      [
+                        "quote",
+                        "expedited"
+                      ],
+                      false
+                    ],
+                    true
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "expedite_streak",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "expediteStreak"
+            ],
+            0
+          ]
+        ],
+        [
+          "define",
+          "expedite_max",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "expediteMaxStreak"
+            ],
+            3
+          ]
+        ],
+        [
+          "define",
+          "expedite_yielding",
+          [
+            "=",
+            [
+              "object/get",
+              "snap",
+              [
+                "quote",
+                "expediteYielding"
+              ],
+              false
+            ],
+            true
+          ]
+        ],
+        [
+          "define",
           "locks",
           [
             "object/get",
@@ -16596,63 +16891,82 @@
                   ]
                 ],
                 [
-                  "quote",
-                  " claimable · FIFO + bounded expedite ("
-                ],
-                [
-                  "number/toString",
-                  [
-                    "object/get",
-                    "snap",
-                    [
-                      "quote",
-                      "expediteStreak"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "quote",
-                  "/"
-                ],
-                [
-                  "number/toString",
-                  [
-                    "object/get",
-                    "snap",
-                    [
-                      "quote",
-                      "expediteMaxStreak"
-                    ],
-                    3
-                  ]
-                ],
-                [
                   "cond",
                   [
                     [
-                      "=",
+                      "or",
                       [
-                        "object/get",
-                        "snap",
-                        [
-                          "quote",
-                          "expediteYielding"
-                        ],
-                        false
+                        "number/greaterThan",
+                        "expedited_claimable_cnt",
+                        0
                       ],
-                      true
+                      [
+                        "number/greaterThan",
+                        "expedite_streak",
+                        0
+                      ]
                     ],
                     [
-                      "quote",
-                      " · yielding next slot to oldest FIFO) · provenance & goal traced"
+                      "string/concat",
+                      [
+                        "quote",
+                        " claimable · "
+                      ],
+                      [
+                        "number/toString",
+                        "expedited_claimable_cnt"
+                      ],
+                      [
+                        "quote",
+                        " expedited · FIFO + bounded expedite ("
+                      ],
+                      [
+                        "number/toString",
+                        "expedite_streak"
+                      ],
+                      [
+                        "quote",
+                        "/"
+                      ],
+                      [
+                        "number/toString",
+                        "expedite_max"
+                      ],
+                      [
+                        "cond",
+                        [
+                          "expedite_yielding",
+                          [
+                            "quote",
+                            " · yielding next slot to oldest FIFO) · provenance & goal traced"
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "quote",
+                            ") · provenance & goal traced"
+                          ]
+                        ]
+                      ]
                     ]
                   ],
                   [
                     "else",
                     [
-                      "quote",
-                      ") · provenance & goal traced"
+                      "string/concat",
+                      [
+                        "quote",
+                        " claimable · strictly oldest-first FIFO (0 expedited · streak 0/"
+                      ],
+                      [
+                        "number/toString",
+                        "expedite_max"
+                      ],
+                      [
+                        "quote",
+                        ") · provenance & goal traced"
+                      ]
                     ]
                   ]
                 ]
@@ -32905,28 +33219,48 @@
                 "ops-proofs-card"
               ],
               "subtitle": [
-                "string/concat",
+                "cond",
                 [
-                  "number/toString",
                   [
-                    "array/length",
-                    "passing"
+                    "=",
+                    [
+                      "array/length",
+                      "proofs"
+                    ],
+                    0
+                  ],
+                  [
+                    "quote",
+                    "Warming up — verifying formal specifications and TLA+ models in background…"
                   ]
                 ],
                 [
-                  "quote",
-                  " / "
-                ],
-                [
-                  "number/toString",
+                  "else",
                   [
-                    "array/length",
-                    "proofs"
+                    "string/concat",
+                    [
+                      "number/toString",
+                      [
+                        "array/length",
+                        "passing"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      " / "
+                    ],
+                    [
+                      "number/toString",
+                      [
+                        "array/length",
+                        "proofs"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      " verified automatically on startup and spec change"
+                    ]
                   ]
-                ],
-                [
-                  "quote",
-                  " verified automatically on startup and spec change"
                 ]
               ],
               "title": [
@@ -32946,20 +33280,24 @@
                   0
                 ],
                 [
-                  "ui/text",
+                  "ui/alert",
                   {
                     "id": [
                       "quote",
-                      "ops-no-proofs"
+                      "ops-proofs-warming"
+                    ],
+                    "title": [
+                      "quote",
+                      "Proofs Warming"
                     ],
                     "tone": [
                       "quote",
-                      "muted"
+                      "warn"
                     ]
                   },
                   [
                     "quote",
-                    "Verifying formal specifications and TLA+ models..."
+                    "Verifying formal specifications and TLA+ models in the background — live counts will appear automatically once startup verification finishes."
                   ]
                 ]
               ],
@@ -33612,6 +33950,111 @@
         ],
         [
           "define",
+          "raw_toasts",
+          [
+            "object/get",
+            "state",
+            [
+              "quote",
+              "toasts"
+            ],
+            null
+          ]
+        ],
+        [
+          "define",
+          "active_toasts",
+          [
+            "cond",
+            [
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "=",
+                    "raw_toasts",
+                    null
+                  ]
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    "array/length",
+                    "raw_toasts"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    [
+                      "array/length",
+                      "raw_toasts"
+                    ],
+                    4
+                  ],
+                  [
+                    "array/slice",
+                    "raw_toasts",
+                    0,
+                    4
+                  ]
+                ],
+                [
+                  "else",
+                  "raw_toasts"
+                ]
+              ]
+            ],
+            [
+              [
+                "not",
+                [
+                  "=",
+                  "toast",
+                  null
+                ]
+              ],
+              [
+                "array/make",
+                {
+                  "id": [
+                    "quote",
+                    "latest"
+                  ],
+                  "message": [
+                    "object/get",
+                    "toast",
+                    [
+                      "quote",
+                      "message"
+                    ]
+                  ],
+                  "tone": [
+                    "object/get",
+                    "toast",
+                    [
+                      "quote",
+                      "tone"
+                    ]
+                  ]
+                }
+              ]
+            ],
+            [
+              "else",
+              [
+                "array/make"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "body",
           [
             "cond",
@@ -33938,84 +34381,282 @@
             "cond",
             [
               [
-                "not",
+                "number/greaterThan",
                 [
-                  "=",
-                  "toast",
-                  null
-                ]
+                  "array/length",
+                  "active_toasts"
+                ],
+                0
               ],
               [
-                "ui/row",
+                "ui/stack",
                 {
-                  "align": [
-                    "quote",
-                    "center"
-                  ],
                   "className": [
                     "quote",
-                    "ops-toast-bar"
+                    "ops-toast-stack"
                   ],
                   "gap": [
                     "quote",
-                    "sm"
+                    "xs"
                   ],
                   "id": [
                     "quote",
-                    "ops-toast-bar"
+                    "ops-toast-stack"
                   ]
                 },
                 [
-                  "ui/alert",
-                  {
-                    "id": [
-                      "quote",
-                      "ops-toast"
-                    ],
-                    "title": [
-                      "quote",
-                      "Action Status"
-                    ],
-                    "tone": [
-                      "object/get",
-                      "toast",
-                      [
-                        "quote",
-                        "tone"
-                      ]
-                    ]
-                  },
+                  "array/map",
                   [
-                    "object/get",
-                    "toast",
+                    "array/range",
+                    0,
                     [
-                      "quote",
-                      "message"
+                      "array/length",
+                      "active_toasts"
+                    ]
+                  ],
+                  [
+                    "lambda",
+                    [
+                      "ti"
+                    ],
+                    [
+                      "begin",
+                      [
+                        "define",
+                        "titem",
+                        [
+                          "array/at",
+                          "active_toasts",
+                          "ti"
+                        ]
+                      ],
+                      [
+                        "define",
+                        "tid",
+                        [
+                          "object/get",
+                          "titem",
+                          [
+                            "quote",
+                            "id"
+                          ],
+                          [
+                            "string/concat",
+                            [
+                              "quote",
+                              "t-"
+                            ],
+                            [
+                              "number/toString",
+                              "ti"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "ui/row",
+                        {
+                          "align": [
+                            "quote",
+                            "center"
+                          ],
+                          "className": [
+                            "quote",
+                            "ops-toast-bar"
+                          ],
+                          "gap": [
+                            "quote",
+                            "sm"
+                          ],
+                          "id": [
+                            "cond",
+                            [
+                              [
+                                "=",
+                                "ti",
+                                0
+                              ],
+                              [
+                                "quote",
+                                "ops-toast-bar"
+                              ]
+                            ],
+                            [
+                              "else",
+                              [
+                                "string/concat",
+                                [
+                                  "quote",
+                                  "ops-toast-bar-"
+                                ],
+                                "tid"
+                              ]
+                            ]
+                          ]
+                        },
+                        [
+                          "ui/alert",
+                          {
+                            "id": [
+                              "cond",
+                              [
+                                [
+                                  "=",
+                                  "ti",
+                                  0
+                                ],
+                                [
+                                  "quote",
+                                  "ops-toast"
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  "string/concat",
+                                  [
+                                    "quote",
+                                    "ops-toast-"
+                                  ],
+                                  "tid"
+                                ]
+                              ]
+                            ],
+                            "title": [
+                              "quote",
+                              "Action Status"
+                            ],
+                            "tone": [
+                              "object/get",
+                              "titem",
+                              [
+                                "quote",
+                                "tone"
+                              ],
+                              [
+                                "quote",
+                                "ok"
+                              ]
+                            ]
+                          },
+                          [
+                            "object/get",
+                            "titem",
+                            [
+                              "quote",
+                              "message"
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ]
+                        ],
+                        [
+                          "ui/button",
+                          {
+                            "action": {
+                              "toastId": "tid",
+                              "type": [
+                                "quote",
+                                "clear-toast"
+                              ]
+                            },
+                            "id": [
+                              "cond",
+                              [
+                                [
+                                  "=",
+                                  "ti",
+                                  0
+                                ],
+                                [
+                                  "quote",
+                                  "ops-toast-dismiss"
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  "string/concat",
+                                  [
+                                    "quote",
+                                    "ops-toast-dismiss-"
+                                  ],
+                                  "tid"
+                                ]
+                              ]
+                            ],
+                            "label": [
+                              "quote",
+                              "Dismiss"
+                            ],
+                            "variant": [
+                              "quote",
+                              "ghost"
+                            ]
+                          }
+                        ]
+                      ]
                     ]
                   ]
                 ],
                 [
-                  "ui/button",
-                  {
-                    "action": {
-                      "type": [
-                        "quote",
-                        "clear-toast"
+                  "cond",
+                  [
+                    [
+                      "number/greaterThan",
+                      [
+                        "array/length",
+                        "active_toasts"
+                      ],
+                      1
+                    ],
+                    [
+                      "ui/row",
+                      {
+                        "gap": [
+                          "quote",
+                          "xs"
+                        ],
+                        "id": [
+                          "quote",
+                          "ops-toast-clear-all-row"
+                        ],
+                        "justify": [
+                          "quote",
+                          "end"
+                        ]
+                      },
+                      [
+                        "ui/button",
+                        {
+                          "action": {
+                            "type": [
+                              "quote",
+                              "clear-toast"
+                            ]
+                          },
+                          "id": [
+                            "quote",
+                            "ops-toast-dismiss-all"
+                          ],
+                          "label": [
+                            "quote",
+                            "Dismiss All"
+                          ],
+                          "variant": [
+                            "quote",
+                            "ghost"
+                          ]
+                        }
                       ]
-                    },
-                    "id": [
-                      "quote",
-                      "ops-toast-dismiss"
-                    ],
-                    "label": [
-                      "quote",
-                      "Dismiss"
-                    ],
-                    "variant": [
-                      "quote",
-                      "ghost"
                     ]
-                  }
+                  ],
+                  [
+                    "else",
+                    null
+                  ]
                 ]
               ]
             ],
@@ -34378,20 +35019,40 @@
                 },
                 {
                   "badge": [
-                    "string/concat",
+                    "cond",
                     [
-                      "number/toString",
-                      "passing_proofs"
-                    ],
-                    [
-                      "quote",
-                      "/"
-                    ],
-                    [
-                      "number/toString",
                       [
-                        "array/length",
-                        "proofs"
+                        "=",
+                        [
+                          "array/length",
+                          "proofs"
+                        ],
+                        0
+                      ],
+                      [
+                        "quote",
+                        "Warming…"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "string/concat",
+                        [
+                          "number/toString",
+                          "passing_proofs"
+                        ],
+                        [
+                          "quote",
+                          "/"
+                        ],
+                        [
+                          "number/toString",
+                          [
+                            "array/length",
+                            "proofs"
+                          ]
+                        ]
                       ]
                     ]
                   ],

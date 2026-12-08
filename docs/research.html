@@ -494,6 +494,18 @@
   position: relative;
 }
 
+.lion-ui-select-root.is-open {
+  z-index: 140;
+}
+
+.lion-ui-card:has(.lion-ui-select-root.is-open),
+.lion-ui-grid:has(.lion-ui-select-root.is-open),
+.lion-ui-field:has(.lion-ui-select-root.is-open) {
+  position: relative;
+  z-index: 130;
+  overflow: visible;
+}
+
 .lion-ui-select-trigger {
   display: flex;
   gap: 0.5rem;
@@ -545,7 +557,7 @@
   top: calc(100% + 0.35rem);
   right: 0;
   left: 0;
-  z-index: 40;
+  z-index: 150;
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
@@ -786,7 +798,8 @@
   }
 }
 
-.lion-ui-button[aria-busy="true"] {
+.lion-ui-button[aria-busy="true"],
+.lion-ui-button[data-lion-launching="true"] {
   cursor: progress;
   opacity: 0.65;
 }

@@ -16,8 +16,29 @@
     }
   ],
   "interfaces": {
-    "LiveUiPayload": "{\n  readonly activeTab?: string | undefined;\n  readonly error?: string | undefined;\n  readonly rev?: number | undefined;\n  readonly tree?: UiNode | undefined;\n}"
+    "LiveUiPayload": "{\n  readonly activeTab?: string | undefined;\n  readonly error?: string | undefined;\n  readonly rev?: number | undefined;\n  readonly tree?: UiNode | undefined;\n}",
+    "BusyButtonHandle": "{\n  readonly btn: HTMLButtonElement;\n  readonly origDisabled: boolean;\n  readonly origLabel: string;\n}"
   },
+  "constants": [
+    {
+      "name": "LAUNCH_ACTION_TYPES",
+      "export": false,
+      "type": "readonly string[]",
+      "value": ["array/make", ["quote", "start-worker"], ["quote", "retry-run"], ["quote", "run-research-cycle"], ["quote", "run-inbox-research"], ["quote", "run-research-digest"], ["quote", "run-scout-harvest"], ["quote", "run-merge-queue"], ["quote", "run-jaz-eval"]]
+    },
+    {
+      "name": "QUEUE_ACTION_TYPES",
+      "export": false,
+      "type": "readonly string[]",
+      "value": ["array/make", ["quote", "enqueue-task"], ["quote", "promote-candidate"], ["quote", "promote-run"], ["quote", "enqueue-research-merge"], ["quote", "queue-branch"], ["quote", "queue-scout-lead"]]
+    },
+    {
+      "name": "NON_DEDUP_ACTION_TYPES",
+      "export": false,
+      "type": "readonly string[]",
+      "value": ["array/make", ["quote", ""], ["quote", "update-draft"], ["quote", "set-tab"], ["quote", "set-page"], ["quote", "set-page-size"], ["quote", "clear-toast"]]
+    }
+  ],
   "statements": [
     ["autoBootLiveShell"]
   ],
@@ -148,6 +169,103 @@
           "else",
           ["string/concat", ["quote", "Disconnected from local server ("], "reason", ["quote", ") — start `bun run ops` to reconnect (auto-reconnecting…)."]]
         ]
+      ]
+    },
+    {
+      "name": "isDeduplicatedActionType",
+      "doc": "Returns true iff a live-shell action type should suppress duplicate concurrent in-flight requests until the active POST settles.",
+      "export": true,
+      "params": [["actType", "string"]],
+      "returns": "boolean",
+      "body": [
+        "not",
+        ["array/includes?", "NON_DEDUP_ACTION_TYPES", "actType"]
+      ]
+    },
+    {
+      "name": "formatOptimisticActionLabel",
+      "doc": "Returns an immediate optimistic button label while a clicked action is in flight (Launching… for Run/Start actions, Queueing… for Enqueue/Promote actions, Verifying… for verify-models, Compacting… for compact-db, else Working…).",
+      "export": true,
+      "params": [
+        ["actType", "string"],
+        ["originalLabel", "string"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["array/includes?", "LAUNCH_ACTION_TYPES", "actType"], ["quote", "Launching…"]],
+        [["array/includes?", "QUEUE_ACTION_TYPES", "actType"], ["quote", "Queueing…"]],
+        [["=", "actType", ["quote", "verify-models"]], ["quote", "Verifying…"]],
+        [["=", "actType", ["quote", "compact-db"]], ["quote", "Compacting…"]],
+        [
+          [
+            "or",
+            ["string/startsWith", "originalLabel", ["quote", "Run "]],
+            ["string/startsWith", "originalLabel", ["quote", "Start "]],
+            ["string/startsWith", "originalLabel", ["quote", "Launch "]]
+          ],
+          ["quote", "Launching…"]
+        ],
+        ["else", ["quote", "Working…"]]
+      ]
+    },
+    {
+      "name": "actionFlightKey",
+      "doc": "Computes a deterministic in-flight deduplication key for a mutating live-shell action, or empty string for non-deduplicated navigation/draft actions.",
+      "export": true,
+      "params": [["action", "unknown"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["or", ["!=", ["typeof", "action"], ["quote", "object"]], ["=", "action", ["null"]]], ["return", ["quote", ""]]],
+        ["define", "rec", ["as", "action", "Record<string, unknown>"]],
+        ["define", "actType", ["ts/call", ["global", "String"], ["??", ["index", "rec", ["quote", "type"]], ["quote", ""]]]],
+        ["if", ["not", ["isDeduplicatedActionType", "actType"]], ["return", ["quote", ""]]],
+        ["define", "target", ["ts/call", ["global", "String"], ["??", ["??", ["??", ["??", ["index", "rec", ["quote", "taskId"]], ["index", "rec", ["quote", "runId"]]], ["??", ["index", "rec", ["quote", "branchName"]], ["index", "rec", ["quote", "branch"]]]], ["??", ["index", "rec", ["quote", "leadId"]], ["index", "rec", ["quote", "id"]]]], ["quote", ""]]]],
+        ["return", ["template", "actType", ["quote", ":"], "target"]]
+      ]
+    },
+    {
+      "name": "beginBusyButton",
+      "export": false,
+      "params": [
+        ["el", "Element | null"],
+        ["actType", "string"]
+      ],
+      "returns": "BusyButtonHandle | null",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["or", ["=", "el", ["null"]], ["!=", [".", "el", "tagName"], ["quote", "BUTTON"]]], ["return", ["null"]]],
+        ["define", "btn", ["as", "el", "HTMLButtonElement"]],
+        ["define", "origDisabled", ["=", [".", "btn", "disabled"], true]],
+        ["define", "origLabel", ["??", [".", "btn", "textContent"], ["quote", ""]]],
+        ["set!", [".", "btn", "disabled"], true],
+        [".call", "btn", "setAttribute", ["quote", "aria-busy"], ["quote", "true"]],
+        [".call", "btn", "setAttribute", ["quote", "data-lion-launching"], ["quote", "true"]],
+        ["set!", [".", "btn", "textContent"], ["formatOptimisticActionLabel", "actType", "origLabel"]],
+        ["return", { "btn": "btn", "origDisabled": "origDisabled", "origLabel": "origLabel" }]
+      ]
+    },
+    {
+      "name": "endBusyButton",
+      "export": false,
+      "params": [["handle", "BusyButtonHandle | null"]],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", "handle", ["null"]], ["return"]],
+        ["define", "btn", [".", "handle", "btn"]],
+        ["define", "wasLaunching", ["=", [".call", "btn", "getAttribute", ["quote", "data-lion-launching"]], ["quote", "true"]]],
+        [".call", "btn", "removeAttribute", ["quote", "aria-busy"]],
+        [".call", "btn", "removeAttribute", ["quote", "data-lion-launching"]],
+        ["if", "wasLaunching", [
+          "block",
+          ["set!", [".", "btn", "disabled"], [".", "handle", "origDisabled"]],
+          ["set!", [".", "btn", "textContent"], [".", "handle", "origLabel"]]
+        ]]
       ]
     },
     {
@@ -466,6 +584,26 @@
         ["let", "draftFlushInFlight", ["null"], "Promise<void> | null"],
         ["let", "scrollTargetKey", ["null"], "string | null"],
         ["let", "pendingActions", 0, "number"],
+        ["define", "inFlightActionKeys", ["new", "Set<string>"]],
+        ["let", "lastClickedBtn", ["null"], "Element | null"],
+        [
+          "define",
+          "onRootClickCapture",
+          [
+            "lambda",
+            [["ev", "Event"]],
+            [
+              "begin",
+              ["define", "tgt", [".", "ev", "target"]],
+              ["if", ["and", ["!=", "tgt", ["null"]], ["=", ["typeof", [".", ["as", "tgt", "Element"], "closest"]], ["quote", "function"]]], [
+                "set!",
+                "lastClickedBtn",
+                [".call", ["as", "tgt", "Element"], "closest", ["quote", "button"]]
+              ]]
+            ]
+          ]
+        ],
+        [".call", "root", "addEventListener", ["quote", "click"], "onRootClickCapture", true],
         [
           "define",
           "scrollWindowTop",
@@ -526,12 +664,15 @@
             [
               "begin",
               ["if", "closed", ["return"]],
-              ["define", "busyBtn", ["if", ["and", "applyResponse", ["!=", [".", "root", "ownerDocument"], ["null"]]], [".", [".", "root", "ownerDocument"], "activeElement"], ["null"]]],
-              ["if", "applyResponse", [
-                "block",
-                ["ts/call", "setActionBusy", 1],
-                ["if", ["and", ["!=", "busyBtn", ["null"]], ["=", [".", "busyBtn", "tagName"], ["quote", "BUTTON"]]], [".call", "busyBtn", "setAttribute", ["quote", "aria-busy"], ["quote", "true"]]]
-              ]],
+              ["define", "flightKey", ["if", "applyResponse", ["actionFlightKey", "action"], ["quote", ""]]],
+              ["if", ["and", ["number/greaterThan", [".", "flightKey", "length"], 0], [".call", "inFlightActionKeys", "has", "flightKey"]], ["return"]],
+              ["if", ["number/greaterThan", [".", "flightKey", "length"], 0], [".call", "inFlightActionKeys", "add", "flightKey"]],
+              ["define", "actType", ["if", ["and", ["=", ["typeof", "action"], ["quote", "object"]], ["!=", "action", ["null"]]], ["ts/call", ["global", "String"], ["??", ["index", ["as", "action", "Record<string, unknown>"], ["quote", "type"]], ["quote", ""]]], ["quote", ""]]],
+              ["define", "activeEl", ["if", ["!=", [".", "root", "ownerDocument"], ["null"]], [".", [".", "root", "ownerDocument"], "activeElement"], ["null"]]],
+              ["define", "busyEl", ["if", "applyResponse", ["or", "lastClickedBtn", "activeEl"], ["null"]]],
+              ["if", "applyResponse", ["set!", "lastClickedBtn", ["null"]]],
+              ["define", "busyHandle", ["if", "applyResponse", ["beginBusyButton", "busyEl", "actType"], ["null"]]],
+              ["if", "applyResponse", ["ts/call", "setActionBusy", 1]],
               [
                 "try",
                 [
@@ -630,9 +771,10 @@
                   [".call", ["global", "console"], "error", ["quote", "Lion live-shell action failed:"], "err"]
                 ]
               ],
+              ["if", ["number/greaterThan", [".", "flightKey", "length"], 0], [".call", "inFlightActionKeys", "delete", "flightKey"]],
               ["if", "applyResponse", [
                 "block",
-                ["if", ["and", ["!=", "busyBtn", ["null"]], ["=", [".", "busyBtn", "tagName"], ["quote", "BUTTON"]]], [".call", "busyBtn", "removeAttribute", ["quote", "aria-busy"]]],
+                ["endBusyButton", "busyHandle"],
                 ["ts/call", "setActionBusy", -1]
               ]]
             ]
@@ -1030,6 +1172,8 @@
             [
               "begin",
               ["set!", "closed", true],
+              [".call", "root", "removeEventListener", ["quote", "click"], "onRootClickCapture", true],
+              [".call", "inFlightActionKeys", "clear"],
               ["if", ["and", "tabHashEnabled", ["!=", ["typeof", ["global", "window"]], ["quote", "undefined"]], ["=", ["typeof", [".", ["global", "window"], "removeEventListener"]], ["quote", "function"]]], [".call", ["global", "window"], "removeEventListener", ["quote", "hashchange"], "onHashChange"]],
               ["if", ["!=", "sseBootTimer", ["null"]], ["block", ["ts/call", ["global", "clearTimeout"], "sseBootTimer"], ["set!", "sseBootTimer", ["null"]]]],
               ["if", ["!=", "draftTimer", ["null"]], ["block", ["ts/call", ["global", "clearTimeout"], "draftTimer"], ["set!", "draftTimer", ["null"]]]],
@@ -1156,6 +1300,25 @@
         ["=", ["string/includes", ["formatLiveDisconnectBanner", ["quote", "offline"], ["quote", "live stream offline"]], ["quote", "bun run ops"]], true],
         ["=", ["liveBannerStatusAttr", ["quote", "auth-required"]], ["quote", "auth-required"]],
         ["=", ["liveBannerStatusAttr", ["quote", "offline"]], ["quote", "disconnected"]]
+      ]
+    },
+    {
+      "name": "isDeduplicatedActionType and formatOptimisticActionLabel guard mutating launch actions while leaving navigation and drafts non-deduplicated",
+      "goal": [
+        "and",
+        ["=", ["isDeduplicatedActionType", ["quote", "start-worker"]], true],
+        ["=", ["isDeduplicatedActionType", ["quote", "run-research-cycle"]], true],
+        ["=", ["isDeduplicatedActionType", ["quote", "enqueue-task"]], true],
+        ["=", ["isDeduplicatedActionType", ["quote", "update-draft"]], false],
+        ["=", ["isDeduplicatedActionType", ["quote", "set-tab"]], false],
+        ["=", ["isDeduplicatedActionType", ["quote", "clear-toast"]], false],
+        ["=", ["formatOptimisticActionLabel", ["quote", "start-worker"], ["quote", "Start Worker"]], ["quote", "Launching…"]],
+        ["=", ["formatOptimisticActionLabel", ["quote", "run-research-cycle"], ["quote", "Run Research"]], ["quote", "Launching…"]],
+        ["=", ["formatOptimisticActionLabel", ["quote", "enqueue-task"], ["quote", "Enqueue Task"]], ["quote", "Queueing…"]],
+        ["=", ["formatOptimisticActionLabel", ["quote", "verify-models"], ["quote", "Verify"]], ["quote", "Verifying…"]],
+        ["=", ["formatOptimisticActionLabel", ["quote", "compact-db"], ["quote", "Compact DB"]], ["quote", "Compacting…"]],
+        ["=", ["formatOptimisticActionLabel", ["quote", "custom-op"], ["quote", "Run Custom"]], ["quote", "Launching…"]],
+        ["=", ["formatOptimisticActionLabel", ["quote", "custom-op"], ["quote", "Save"]], ["quote", "Working…"]]
       ]
     },
     {

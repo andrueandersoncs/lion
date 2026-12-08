@@ -1,0 +1,196 @@
+[
+  {
+    "area": "metrics",
+    "case": "ops-dag-collapsed-capped",
+    "program": [
+      "begin",
+      ["define", "app", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
+      ["define", "ui", ["repo/read", ["quote", "specs/metrics/ops-ui.lion.json"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "app", ["quote", ["ops-task-dag-accordion", "ui/accordion", "capped_edges"]]],
+            ["repo/includes-tokens?", "ui", ["quote", ["ops-task-dag", "max-height: 320px", "overflow: auto"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-select-elevation-and-enqueue-reset",
+    "program": [
+      "begin",
+      ["define", "css", ["repo/read", ["quote", "packages/ui/src/styles.css"]]],
+      ["define", "ui", ["repo/read", ["quote", "specs/metrics/ops-ui.lion.json"]]],
+      ["define", "helpers", ["repo/read", ["quote", "specs/metrics/ops-server-helpers.lion.json"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "css", ["quote", [".lion-ui-select-root.is-open", "z-index: 150"]]],
+            ["string/includes", "ui", ["quote", ".lion-ui-select-root.is-open"]],
+            ["repo/includes-tokens?", "helpers", ["quote", ["taskMagnitude", "taskOriginKind", "taskOriginRef", "taskGoalId", "taskRationale"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "live-shell-optimistic-launch-disable",
+    "program": [
+      "begin",
+      ["define", "shell", ["repo/read", ["quote", "specs/ui/live-shell.lion.json"]]],
+      [
+        "cond",
+        [
+          [
+            "repo/includes-tokens?",
+            "shell",
+            ["quote", ["actionFlightKey", "formatOptimisticActionLabel", "inFlightActionKeys", "data-lion-launching"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-toast-stack-non-overlapping",
+    "program": [
+      "begin",
+      ["define", "kernel", ["repo/read", ["quote", "specs/metrics/ops-kernel.lion.json"]]],
+      ["define", "app", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
+      ["define", "ui", ["repo/read", ["quote", "specs/metrics/ops-ui.lion.json"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "kernel", ["quote", ["pushOpsToast", "dismissOpsToast", "pruneExpiredOpsToasts"]]],
+            ["string/includes", "app", ["quote", "ops-toast-stack"]],
+            ["string/includes", "ui", ["quote", ".ops-toast-stack"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-proofs-warming-state",
+    "program": [
+      "begin",
+      ["define", "kernel", ["repo/read", ["quote", "specs/metrics/ops-kernel.lion.json"]]],
+      ["define", "app", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "kernel", ["quote", ["formatOpsProofsBadge", "isOpsProofsWarming"]]],
+            ["repo/includes-tokens?", "app", ["quote", ["Warming", "ops-proofs-warming"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-queue-fifo-subtitle-and-sse-sync",
+    "program": [
+      "begin",
+      ["define", "app", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
+      ["define", "ui", ["repo/read", ["quote", "specs/metrics/ops-ui.lion.json"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "app", ["quote", ["expedited_claimable_cnt", "expediteYielding"]]],
+            ["repo/includes-tokens?", "ui", ["quote", ["expediteStreak", "expediteMaxStreak", "expediteYielding"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "research-runner-idle-empty-frontier-exit-zero",
+    "program": [
+      "begin",
+      ["define", "rk", ["repo/read", ["quote", "specs/metrics/research-runner-kernel.lion.json"]]],
+      ["define", "rr", ["repo/read", ["quote", "specs/metrics/research-runner.lion.json"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "rk", ["quote", "classifyEmptyResearchTick"]],
+            ["repo/includes-tokens?", "rr", ["quote", ["classifyEmptyResearchTick", "idle_exit_ok"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-ux-formal-proofs-tla-and-tests",
+    "program": [
+      "begin",
+      ["define", "proofFiles", ["repo/files", ["quote", "packages/metrics/ops/proofs"]]],
+      ["define", "testFiles", ["repo/files", ["quote", "packages/metrics/src/tests"]]],
+      ["define", "blogFiles", ["repo/files", ["quote", "docs-model/blog"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "proofFiles", ["quote", "packages/metrics/ops/proofs/ops-queue-ux-and-idle-research.formal.lion.json"]],
+            ["array/includes?", "proofFiles", ["quote", "packages/metrics/ops/proofs/ops-queue-ux-and-idle-research.tla.lion.json"]],
+            ["array/includes?", "testFiles", ["quote", "packages/metrics/src/tests/ops-queue-ux-and-idle-research.test.ts"]],
+            ["array/includes?", "blogFiles", ["quote", "docs-model/blog/ops-queue-layout-launch-ux-and-idle-research-exit.json"]]
+          ],
+          [
+            "begin",
+            ["define", "formal", ["repo/read", ["quote", "packages/metrics/ops/proofs/ops-queue-ux-and-idle-research.formal.lion.json"]]],
+            ["define", "tla", ["repo/read", ["quote", "packages/metrics/ops/proofs/ops-queue-ux-and-idle-research.tla.lion.json"]]],
+            ["define", "test", ["repo/read", ["quote", "packages/metrics/src/tests/ops-queue-ux-and-idle-research.test.ts"]]],
+            ["define", "blog", ["repo/read", ["quote", "docs-model/blog/ops-queue-layout-launch-ux-and-idle-research-exit.json"]]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["repo/includes-tokens?", "formal", ["quote", ["proof/prove", "proof/smt", "proof/valid?"]]],
+                  ["repo/includes-tokens?", "tla", ["quote", ["proof/invariant", "proof/bmc", "proof/liveness", "proof/refines"]]],
+                  ["repo/includes-tokens?", "test", ["quote", ["it.prop", "classifyEmptyResearchTick", "pushOpsToast"]]],
+                  ["string/includes", "blog", ["quote", "ops-queue-layout-launch-ux-and-idle-research-exit"]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

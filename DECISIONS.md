@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 702 questions have been decided, 441 records explain them, and of what the records assert, 2247 hold when Lion is run, 0 are broken, 877 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 709 questions have been decided, 442 records explain them, and of what the records assert, 2256 hold when Lion is run, 0 are broken, 884 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -708,6 +708,13 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`research-autonomy-pipeline-design`](#research-autonomy-pipeline-design) | `verified-autonomous-research-pipeline` | [Unblock and harden Mission Control autonomous research pipeline](#research-autonomy-pipeline) |
 | 2026-12-07 | [`remove-research-spend-caps-design`](#remove-research-spend-caps-design) | `subscription-uncapped-run-and-turn-bounds` | [Remove USD spend caps from Mission Control research and default @lionlang/agent runs](#remove-research-spend-caps) |
 | 2026-12-07 | [`reactive-journal-temporal-db-shared-server-design`](#reactive-journal-temporal-db-shared-server-design) | `reactive-journal-temporal-db-shared-server` | [Dogfood reactive journal, ReadReplica, temporal db/pull & db/since, role ACLs, DiskCachedObjectStore/SqliteObjectStore, and shared @lionlang/cli HTTP/admission server](#reactive-journal-temporal-db-shared-server) |
+| 2026-12-07 | [`live-shell-optimistic-launch-disable-design`](#live-shell-optimistic-launch-disable-design) | `live-shell-optimistic-launch-disable` | [Mission Control queue layout, optimistic launch UX, stacked toasts, Proofs warming, FIFO sync, and idle empty-frontier research exit](#ops-queue-layout-launch-ux-and-idle-research-exit) |
+| 2026-12-07 | [`ops-dag-collapsed-capped-design`](#ops-dag-collapsed-capped-design) | `ops-dag-collapsed-capped` | [Mission Control queue layout, optimistic launch UX, stacked toasts, Proofs warming, FIFO sync, and idle empty-frontier research exit](#ops-queue-layout-launch-ux-and-idle-research-exit) |
+| 2026-12-07 | [`ops-proofs-warming-state-design`](#ops-proofs-warming-state-design) | `ops-proofs-warming-state` | [Mission Control queue layout, optimistic launch UX, stacked toasts, Proofs warming, FIFO sync, and idle empty-frontier research exit](#ops-queue-layout-launch-ux-and-idle-research-exit) |
+| 2026-12-07 | [`ops-queue-fifo-subtitle-and-sse-sync-design`](#ops-queue-fifo-subtitle-and-sse-sync-design) | `ops-queue-fifo-subtitle-and-sse-sync` | [Mission Control queue layout, optimistic launch UX, stacked toasts, Proofs warming, FIFO sync, and idle empty-frontier research exit](#ops-queue-layout-launch-ux-and-idle-research-exit) |
+| 2026-12-07 | [`ops-select-elevation-and-enqueue-reset-design`](#ops-select-elevation-and-enqueue-reset-design) | `ops-select-elevation-and-enqueue-reset` | [Mission Control queue layout, optimistic launch UX, stacked toasts, Proofs warming, FIFO sync, and idle empty-frontier research exit](#ops-queue-layout-launch-ux-and-idle-research-exit) |
+| 2026-12-07 | [`ops-toast-stack-non-overlapping-design`](#ops-toast-stack-non-overlapping-design) | `ops-toast-stack-non-overlapping` | [Mission Control queue layout, optimistic launch UX, stacked toasts, Proofs warming, FIFO sync, and idle empty-frontier research exit](#ops-queue-layout-launch-ux-and-idle-research-exit) |
+| 2026-12-07 | [`research-runner-idle-empty-frontier-exit-zero-design`](#research-runner-idle-empty-frontier-exit-zero-design) | `research-runner-idle-empty-frontier-exit-zero` | [Mission Control queue layout, optimistic launch UX, stacked toasts, Proofs warming, FIFO sync, and idle empty-frontier research exit](#ops-queue-layout-launch-ux-and-idle-research-exit) |
 
 <a id="program-representation"></a>
 
@@ -18208,3 +18215,94 @@ Recorded 2026-12-07 in `history/notes/reactive-journal-temporal-db-shared-server
 - Stated, not checked by running Lion: decided `reactive-journal-temporal-db-shared-server-design`: `reactive-journal-temporal-db-shared-server`. "Introduce a formally verified pure-Lion reactive-journal-kernel, wire live role ACLs, ReadReplica syncReplica + watchQuery, db/pull, db/since, compactEvery, and spillThreshold across mcp-repo and queue-cli"
 - Holds when Lion is run: rule `reactive-journal-temporal-db-shared-server-invariant` holds. "migrate research-scout onto DiskCachedObjectStore and research-ledger onto SqliteObjectStore + JournaledDatabase, unify ops-server and ui-commands onto shared @lionlang/cli admission/readBody/timeout/listen primitives"
 - Holds when Lion is run: `reactive-journal-temporal-db-shared-server-ready` is `supported`. "Flips all 3 live capability probes for df-reactive-journal-temporal-db-and-shared-server to true while keeping POSIX mkdir compute-slots outside SQLite"
+
+<a id="live-shell-optimistic-launch-disable-design"></a>
+
+## live-shell-optimistic-launch-disable-design
+
+Now: `live-shell-optimistic-launch-disable`.
+
+- 2026-12-07 `live-shell-optimistic-launch-disable-design`: `live-shell-optimistic-launch-disable` over `aria-busy-only-without-disable-or-dedup`: "disable clicked Run and action buttons immediately in live-shell with optimistic launching labels and duplicate-flight suppression" (`ops-queue-layout-launch-ux-and-idle-research-exit.json`)
+
+<a id="ops-queue-layout-launch-ux-and-idle-research-exit"></a>
+
+### Mission Control queue layout, optimistic launch UX, stacked toasts, Proofs warming, FIFO sync, and idle empty-frontier research exit
+
+Recorded 2026-12-07 in `history/notes/ops-queue-layout-launch-ux-and-idle-research-exit.json`.
+
+**Context.** Live operator use of Mission Control (#queue, header/toasts, Proofs, and scheduled research ticks) surfaced 7 UX and lifecycle papercuts: (1) an always-open unbounded Dependency Graph pushed Enqueue Task down the page; (2) open select menus (z-index: 40) overlapped with sticky bars (z-index: 60/100) and enqueue-task only reset 3 of 8 draft fields; (3) clicking Run/action buttons set aria-busy without disabling or showing optimistic launching labels or deduplicating in-flight clicks; (4) single-slot toast state overwrote concurrent notices; (5) empty startup proofChecks displayed an alarming 0/0 badge; (6) #queue FIFO subtitles omitted live expedited task counts and SSE queue fingerprints omitted expedite streak/yield fields; and (7) research-runner execute threw a non-zero error on healthy empty-frontier ticks when charter allowance was allow.
+
+**Decision.** We will collapse and cap the #queue Dependency Graph inside a closed-by-default ui/accordion above Enqueue Task, elevate open select dropdowns above sticky bars and reset all 8 Enqueue Task draft fields on successful enqueue-task, disable clicked Run and action buttons immediately in live-shell with optimistic launching labels and duplicate-flight suppression, stack up to 4 non-overlapping toasts in Mission Control with individual dismiss and TTL pruning, display an honest Proofs Warming state instead of 0/0 in Mission Control while background formal verification initializes, keep #queue FIFO subtitle and SSE tab fingerprints synchronized with live expedite count, streak, and yield state, exit 0 cleanly on empty-frontier research-runner execute ticks when charter allowance is allow while remaining fail-closed on charter allowance blocks, and verify all 7 Mission Control UX and idle research-runner invariants with modular Lion formal proofs, TLA+ models, property-based tests, and a published blog post.
+
+**Consequences.** Operators immediately see Enqueue Task without scrolling past large DAGs, open Magnitude/Origin dropdowns cleanly above sticky layers with full 8-field form resets, get instant disabled optimistic launch feedback without duplicate requests, read up to 4 stacked non-overlapping toasts, see honest Proofs Warming during startup, observe synchronized #queue FIFO/expedite subtitles over SSE, and run scheduled research ticks cleanly (exit 0) when the frontier is empty while preserving fail-closed charter blocks.
+
+**Alternatives considered.**
+
+- Leave Mission Control #queue layout, select dropdown stacking, single overwriting toast, 0/0 startup proof badge, unsynchronized FIFO subtitle, unguarded Run clicks, and error-throwing empty-frontier research ticks unchanged. Forces operators to scroll past an unbounded dependency graph before Enqueue Task, clips the Magnitude dropdown behind sticky bars and leaks stale draft fields after submit, allows duplicate Run launches with no optimistic feedback, drops concurrent notifications, falsely alarms with 0/0 proofs during startup, leaves #queue subtitles/SSE out of sync with expedite state, and flags healthy idle research ticks as failures.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-dag-collapsed-capped-design`: `ops-dag-collapsed-capped`. "collapse and cap the #queue Dependency Graph inside a closed-by-default ui/accordion above Enqueue Task"
+- Holds when Lion is run: `ops-select-elevation-and-enqueue-reset` is `supported`. "elevate open select dropdowns above sticky bars and reset all 8 Enqueue Task draft fields on successful enqueue-task"
+- Holds when Lion is run: `live-shell-optimistic-launch-disable` is `supported`. "disable clicked Run and action buttons immediately in live-shell with optimistic launching labels and duplicate-flight suppression"
+- Holds when Lion is run: `ops-toast-stack-non-overlapping` is `supported`. "stack up to 4 non-overlapping toasts in Mission Control with individual dismiss and TTL pruning"
+- Holds when Lion is run: `ops-proofs-warming-state` is `supported`. "display an honest Proofs Warming state instead of 0/0 in Mission Control while background formal verification initializes"
+- Holds when Lion is run: `ops-queue-fifo-subtitle-and-sse-sync` is `supported`. "keep #queue FIFO subtitle and SSE tab fingerprints synchronized with live expedite count, streak, and yield state"
+- Holds when Lion is run: `research-runner-idle-empty-frontier-exit-zero` is `supported`. "exit 0 cleanly on empty-frontier research-runner execute ticks when charter allowance is allow while remaining fail-closed on charter allowance blocks"
+- Holds when Lion is run: `ops-ux-formal-proofs-tla-and-tests` is `supported`. "verify all 7 Mission Control UX and idle research-runner invariants with modular Lion formal proofs, TLA+ models, property-based tests, and a published blog post"
+- Stated, not checked by running Lion: decided `ops-select-elevation-and-enqueue-reset-design`: `ops-select-elevation-and-enqueue-reset`. "elevate open select dropdowns above sticky bars and reset all 8 Enqueue Task draft fields on successful enqueue-task"
+- Stated, not checked by running Lion: decided `live-shell-optimistic-launch-disable-design`: `live-shell-optimistic-launch-disable`. "disable clicked Run and action buttons immediately in live-shell with optimistic launching labels and duplicate-flight suppression"
+- Stated, not checked by running Lion: decided `ops-toast-stack-non-overlapping-design`: `ops-toast-stack-non-overlapping`. "stack up to 4 non-overlapping toasts in Mission Control with individual dismiss and TTL pruning"
+- Stated, not checked by running Lion: decided `ops-proofs-warming-state-design`: `ops-proofs-warming-state`. "display an honest Proofs Warming state instead of 0/0 in Mission Control while background formal verification initializes"
+- Stated, not checked by running Lion: decided `ops-queue-fifo-subtitle-and-sse-sync-design`: `ops-queue-fifo-subtitle-and-sse-sync`. "keep #queue FIFO subtitle and SSE tab fingerprints synchronized with live expedite count, streak, and yield state"
+- Stated, not checked by running Lion: decided `research-runner-idle-empty-frontier-exit-zero-design`: `research-runner-idle-empty-frontier-exit-zero`. "exit 0 cleanly on empty-frontier research-runner execute ticks when charter allowance is allow while remaining fail-closed on charter allowance blocks"
+- Holds when Lion is run: rule `ops-queue-layout-launch-ux-and-idle-research-exit-invariant` holds. "verify all 7 Mission Control UX and idle research-runner invariants with modular Lion formal proofs, TLA+ models, property-based tests, and a published blog post"
+- Holds when Lion is run: `ops-dag-collapsed-capped` is `supported`. "collapse and cap the #queue Dependency Graph inside a closed-by-default ui/accordion above Enqueue Task"
+
+<a id="ops-dag-collapsed-capped-design"></a>
+
+## ops-dag-collapsed-capped-design
+
+Now: `ops-dag-collapsed-capped`.
+
+- 2026-12-07 `ops-dag-collapsed-capped-design`: `ops-dag-collapsed-capped` over `always-open-unbounded-dag`: "collapse and cap the #queue Dependency Graph inside a closed-by-default ui/accordion above Enqueue Task" (`ops-queue-layout-launch-ux-and-idle-research-exit.json`)
+
+<a id="ops-proofs-warming-state-design"></a>
+
+## ops-proofs-warming-state-design
+
+Now: `ops-proofs-warming-state`.
+
+- 2026-12-07 `ops-proofs-warming-state-design`: `ops-proofs-warming-state` over `zero-of-zero-startup-badge`: "display an honest Proofs Warming state instead of 0/0 in Mission Control while background formal verification initializes" (`ops-queue-layout-launch-ux-and-idle-research-exit.json`)
+
+<a id="ops-queue-fifo-subtitle-and-sse-sync-design"></a>
+
+## ops-queue-fifo-subtitle-and-sse-sync-design
+
+Now: `ops-queue-fifo-subtitle-and-sse-sync`.
+
+- 2026-12-07 `ops-queue-fifo-subtitle-and-sse-sync-design`: `ops-queue-fifo-subtitle-and-sse-sync` over `stale-fifo-subtitle-and-incomplete-fingerprint`: "keep #queue FIFO subtitle and SSE tab fingerprints synchronized with live expedite count, streak, and yield state" (`ops-queue-layout-launch-ux-and-idle-research-exit.json`)
+
+<a id="ops-select-elevation-and-enqueue-reset-design"></a>
+
+## ops-select-elevation-and-enqueue-reset-design
+
+Now: `ops-select-elevation-and-enqueue-reset`.
+
+- 2026-12-07 `ops-select-elevation-and-enqueue-reset-design`: `ops-select-elevation-and-enqueue-reset` over `z40-select-and-partial-3-field-reset`: "elevate open select dropdowns above sticky bars and reset all 8 Enqueue Task draft fields on successful enqueue-task" (`ops-queue-layout-launch-ux-and-idle-research-exit.json`)
+
+<a id="ops-toast-stack-non-overlapping-design"></a>
+
+## ops-toast-stack-non-overlapping-design
+
+Now: `ops-toast-stack-non-overlapping`.
+
+- 2026-12-07 `ops-toast-stack-non-overlapping-design`: `ops-toast-stack-non-overlapping` over `single-overwriting-toast`: "stack up to 4 non-overlapping toasts in Mission Control with individual dismiss and TTL pruning" (`ops-queue-layout-launch-ux-and-idle-research-exit.json`)
+
+<a id="research-runner-idle-empty-frontier-exit-zero-design"></a>
+
+## research-runner-idle-empty-frontier-exit-zero-design
+
+Now: `research-runner-idle-empty-frontier-exit-zero`.
+
+- 2026-12-07 `research-runner-idle-empty-frontier-exit-zero-design`: `research-runner-idle-empty-frontier-exit-zero` over `throw-on-empty-frontier`: "exit 0 cleanly on empty-frontier research-runner execute ticks when charter allowance is allow while remaining fail-closed on charter allowance blocks" (`ops-queue-layout-launch-ux-and-idle-research-exit.json`)
