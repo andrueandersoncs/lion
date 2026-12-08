@@ -607,17 +607,6 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     uiDirty = true;
   }
   if (isActiveConductor && !(pauseSpawnsForHotReload)) {
-    if (((tickNowMs - lastReconcileAtMs) >= 30_000) && !(procs.some(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "merge-queue"))))) {
-      lastReconcileAtMs = tickNowMs;
-      try {
-        await reconcileMergeQueueInRepo(repoRoot, storePath, "main");
-      } catch (recErr) {
-        undefined;
-      }
-    }
-    if (await reconcileOpsAutonomousMemoriesOnStore(repoRoot, storePath, latestSnap)) {
-      uiDirty = true;
-    }
     if (maybeTriggerScheduledResearch()) {
       uiDirty = true;
     }
@@ -629,12 +618,27 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     }
     if (!(researchIntegrateInFlight)) {
       researchIntegrateInFlight = true;
-      (((autoIntegratePendingResearchBranches(repoRoot, storePath, latestSnap, uiState.autonomy.autoLandBranches)).then((async (changed: boolean) => {
-  if (changed && !(closed)) {
+      ((((async () => {
+  let bgChanged: boolean = false;
+  if (((tickNowMs - lastReconcileAtMs) >= 30_000) && !(procs.some(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "merge-queue"))))) {
+    lastReconcileAtMs = tickNowMs;
+    try {
+      await reconcileMergeQueueInRepo(repoRoot, storePath, "main");
+    } catch (recErr) {
+      undefined;
+    }
+  }
+  if (await reconcileOpsAutonomousMemoriesOnStore(repoRoot, storePath, latestSnap)) {
+    bgChanged = true;
+  }
+  if (await autoIntegratePendingResearchBranches(repoRoot, storePath, latestSnap, uiState.autonomy.autoLandBranches)) {
+    bgChanged = true;
+  }
+  if (bgChanged && !(closed)) {
     latestSnap = await buildCurrentSnapshot();
     broadcastUi(undefined, true);
   }
-}))).catch((() => undefined))).finally((() => {
+}))()).catch((() => undefined))).finally((() => {
   researchIntegrateInFlight = false;
 }));
     }
