@@ -6,17 +6,29 @@
   "imports": [
     {
       "from": "node:fs",
-      "names": ["existsSync", "readFileSync"]
+      "names": [
+        "existsSync",
+        "readFileSync"
+      ]
     },
     {
       "from": "node:path",
-      "names": ["join"]
+      "names": [
+        "join"
+      ]
     },
     {
       "from": "./types.ts",
       "typeNames": [
         "PolicyExtensionSpec",
         "PolicyViolationHintInput"
+      ]
+    },
+    {
+      "from": "../ops-app-loader.ts",
+      "fromSpec": "specs/metrics/ops-app-loader.lion.json",
+      "names": [
+        "readOpsAppSourceBundle"
       ]
     }
   ],
@@ -31,43 +43,119 @@
       "value": {
         "collectAtoms": [
           "lambda",
-          [["repoRoot", "string"]],
+          [
+            [
+              "repoRoot",
+              "string"
+            ]
+          ],
           [
             ".call",
-            ["collectAutonomousMemoryStorageFindings", "repoRoot"],
+            [
+              "collectAutonomousMemoryStorageFindings",
+              "repoRoot"
+            ],
             "map",
             [
               "lambda",
-              ["rec"],
+              [
+                "rec"
+              ],
               [
                 "array/make",
-                ["quote", "autonomous_memory_storage_violation"],
-                ["array/make", ["quote", "quote"], [".", "rec", "subject"]],
-                ["array/make", ["quote", "quote"], [".", "rec", "detail"]]
+                [
+                  "quote",
+                  "autonomous_memory_storage_violation"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "quote"
+                  ],
+                  [
+                    ".",
+                    "rec",
+                    "subject"
+                  ]
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "quote"
+                  ],
+                  [
+                    ".",
+                    "rec",
+                    "detail"
+                  ]
+                ]
               ]
             ]
           ]
         ],
         "formatHint": [
           "lambda",
-          [["violation", "PolicyViolationHintInput"]],
+          [
+            [
+              "violation",
+              "PolicyViolationHintInput"
+            ]
+          ],
           [
             "cond",
             [
-              ["=", [".", "violation", "kind"], ["quote", "autonomous-memory-storage-violation"]],
+              [
+                "=",
+                [
+                  ".",
+                  "violation",
+                  "kind"
+                ],
+                [
+                  "quote",
+                  "autonomous-memory-storage-violation"
+                ]
+              ],
               [
                 "template",
-                ["quote", "restore automatic host memory storage and background reconciliation in "],
-                [".", "violation", "subject"],
-                ["quote", " ("],
-                [".", "violation", "detail"],
-                ["quote", "); see policy/friction/autonomous-memory-storage.json"]
+                [
+                  "quote",
+                  "restore automatic host memory storage and background reconciliation in "
+                ],
+                [
+                  ".",
+                  "violation",
+                  "subject"
+                ],
+                [
+                  "quote",
+                  " ("
+                ],
+                [
+                  ".",
+                  "violation",
+                  "detail"
+                ],
+                [
+                  "quote",
+                  "); see policy/friction/autonomous-memory-storage.json"
+                ]
               ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ],
-        "name": ["quote", "autonomous-memory-storage"]
+        "name": [
+          "quote",
+          "autonomous-memory-storage"
+        ]
       }
     }
   ],
@@ -77,95 +165,352 @@
       "export": true,
       "doc": "Verifies worker-memory-loop.ts never parks host-attested worker/contrastive/eval memories in pending allowAutoApply=false proposals, ops-server.ts runs reconcileOpsAutonomousMemoriesOnStore on the active Conductor tick, and ops/app.lion.json surfaces Autonomous Trace Memory.",
       "params": [
-        ["repoRoot", "string"]
+        [
+          "repoRoot",
+          "string"
+        ]
       ],
       "returns": "readonly AutonomousMemoryStorageFinding[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "findings", ["as", ["array/make"], "AutonomousMemoryStorageFinding[]"]],
-        ["define", "loopRel", ["quote", "packages/metrics/src/worker-memory-loop.ts"]],
-        ["define", "loopAbs", ["join", "repoRoot", "loopRel"]],
+        [
+          "define",
+          "findings",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "AutonomousMemoryStorageFinding[]"
+          ]
+        ],
+        [
+          "define",
+          "loopRel",
+          [
+            "quote",
+            "packages/metrics/src/worker-memory-loop.ts"
+          ]
+        ],
+        [
+          "define",
+          "loopAbs",
+          [
+            "join",
+            "repoRoot",
+            "loopRel"
+          ]
+        ],
         [
           "if",
-          ["existsSync", "loopAbs"],
+          [
+            "existsSync",
+            "loopAbs"
+          ],
           [
             "block",
-            ["define", "loopText", ["readFileSync", "loopAbs", ["quote", "utf8"]]],
+            [
+              "define",
+              "loopText",
+              [
+                "readFileSync",
+                "loopAbs",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ]
+            ],
             [
               "for-of",
               "tok",
               [
                 "array/make",
-                ["quote", "shouldAutoStoreWorkerProcedure"],
-                ["quote", "shouldAutoStoreContrastiveProcedure"],
-                ["quote", "classifyPendingMemoryProposalAction"],
-                ["quote", "shouldAutoDemoteNoisyGuardrail"],
-                ["quote", "reconcileAutonomousTraceMemoriesOnSession"]
+                [
+                  "quote",
+                  "shouldAutoStoreWorkerProcedure"
+                ],
+                [
+                  "quote",
+                  "shouldAutoStoreContrastiveProcedure"
+                ],
+                [
+                  "quote",
+                  "classifyPendingMemoryProposalAction"
+                ],
+                [
+                  "quote",
+                  "shouldAutoDemoteNoisyGuardrail"
+                ],
+                [
+                  "quote",
+                  "reconcileAutonomousTraceMemoriesOnSession"
+                ]
               ],
               [
                 "if",
-                ["not", [".call", "loopText", "includes", "tok"]],
-                [".call", "findings", "push", { "detail": ["template", ["quote", "worker-memory-loop.ts missing autonomous memory primitive: "], "tok"], "subject": "loopRel" }]
+                [
+                  "not",
+                  [
+                    ".call",
+                    "loopText",
+                    "includes",
+                    "tok"
+                  ]
+                ],
+                [
+                  ".call",
+                  "findings",
+                  "push",
+                  {
+                    "detail": [
+                      "template",
+                      [
+                        "quote",
+                        "worker-memory-loop.ts missing autonomous memory primitive: "
+                      ],
+                      "tok"
+                    ],
+                    "subject": "loopRel"
+                  }
+                ]
               ]
             ],
-            ["define", "distillIdx", [".call", "loopText", "indexOf", ["quote", "export const buildAutoDistilledWorkerMemoryProgram"]]],
-            ["define", "curateIdx", [".call", "loopText", "indexOf", ["quote", "export const curateOpsProposalOnSession"]]],
+            [
+              "define",
+              "distillIdx",
+              [
+                ".call",
+                "loopText",
+                "indexOf",
+                [
+                  "quote",
+                  "export const buildAutoDistilledWorkerMemoryProgram"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "curateIdx",
+              [
+                ".call",
+                "loopText",
+                "indexOf",
+                [
+                  "quote",
+                  "export const curateOpsProposalOnSession"
+                ]
+              ]
+            ],
             [
               "if",
-              ["and", ["number/greaterThanOrEqualTo", "distillIdx", 0], ["number/greaterThan", "curateIdx", "distillIdx"]],
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "distillIdx",
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  "curateIdx",
+                  "distillIdx"
+                ]
+              ],
               [
                 "block",
-                ["define", "distillSlice", [".call", "loopText", "slice", "distillIdx", "curateIdx"]],
+                [
+                  "define",
+                  "distillSlice",
+                  [
+                    ".call",
+                    "loopText",
+                    "slice",
+                    "distillIdx",
+                    "curateIdx"
+                  ]
+                ],
                 [
                   "if",
-                  [".call", "distillSlice", "includes", ["quote", "\"pending\", false"]],
-                  [".call", "findings", "push", { "detail": ["quote", "buildAutoDistilledWorkerMemoryProgram / buildMetaOptimizeProposalProgram must not stage pending allowAutoApply=false human-approval proposals for host-attested memories"], "subject": "loopRel" }]
+                  [
+                    ".call",
+                    "distillSlice",
+                    "includes",
+                    [
+                      "quote",
+                      "\"pending\", false"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "findings",
+                    "push",
+                    {
+                      "detail": [
+                        "quote",
+                        "buildAutoDistilledWorkerMemoryProgram / buildMetaOptimizeProposalProgram must not stage pending allowAutoApply=false human-approval proposals for host-attested memories"
+                      ],
+                      "subject": "loopRel"
+                    }
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["define", "srvRel", ["quote", "packages/metrics/src/ops-server.ts"]],
-        ["define", "srvAbs", ["join", "repoRoot", "srvRel"]],
+        [
+          "define",
+          "srvRel",
+          [
+            "quote",
+            "packages/metrics/src/ops-server.ts"
+          ]
+        ],
+        [
+          "define",
+          "srvAbs",
+          [
+            "join",
+            "repoRoot",
+            "srvRel"
+          ]
+        ],
         [
           "if",
-          ["existsSync", "srvAbs"],
+          [
+            "existsSync",
+            "srvAbs"
+          ],
           [
             "block",
-            ["define", "srvText", ["readFileSync", "srvAbs", ["quote", "utf8"]]],
+            [
+              "define",
+              "srvText",
+              [
+                "readFileSync",
+                "srvAbs",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ]
+            ],
             [
               "if",
-              ["not", [".call", "srvText", "includes", ["quote", "reconcileOpsAutonomousMemoriesOnStore"]]],
-              [".call", "findings", "push", { "detail": ["quote", "ops-server.ts must call reconcileOpsAutonomousMemoriesOnStore in runBackgroundTick"], "subject": "srvRel" }]
+              [
+                "not",
+                [
+                  ".call",
+                  "srvText",
+                  "includes",
+                  [
+                    "quote",
+                    "reconcileOpsAutonomousMemoriesOnStore"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "findings",
+                "push",
+                {
+                  "detail": [
+                    "quote",
+                    "ops-server.ts must call reconcileOpsAutonomousMemoriesOnStore in runBackgroundTick"
+                  ],
+                  "subject": "srvRel"
+                }
+              ]
             ]
           ]
         ],
-        ["define", "appRel", ["quote", "packages/metrics/ops/app.lion.json"]],
-        ["define", "appAbs", ["join", "repoRoot", "appRel"]],
+        [
+          "define",
+          "appRel",
+          [
+            "quote",
+            "packages/metrics/ops/app.lion.json"
+          ]
+        ],
+        [
+          "define",
+          "appAbs",
+          [
+            "join",
+            "repoRoot",
+            "appRel"
+          ]
+        ],
         [
           "if",
-          ["existsSync", "appAbs"],
+          [
+            "existsSync",
+            "appAbs"
+          ],
           [
             "block",
-            ["define", "appText", ["readFileSync", "appAbs", ["quote", "utf8"]]],
+            [
+              "define",
+              "appText",
+              [
+                ".",
+                [
+                  "readOpsAppSourceBundle",
+                  "repoRoot"
+                ],
+                "combinedText"
+              ]
+            ],
             [
               "for-of",
               "tok",
               [
                 "array/make",
-                ["quote", "Autonomous Trace Memory"],
-                ["quote", "Automatic storage active"]
+                [
+                  "quote",
+                  "Autonomous Trace Memory"
+                ],
+                [
+                  "quote",
+                  "Automatic storage active"
+                ]
               ],
               [
                 "if",
-                ["not", [".call", "appText", "includes", "tok"]],
-                [".call", "findings", "push", { "detail": ["template", ["quote", "ops/app.lion.json missing autonomous trace memory UI token: "], "tok"], "subject": "appRel" }]
+                [
+                  "not",
+                  [
+                    ".call",
+                    "appText",
+                    "includes",
+                    "tok"
+                  ]
+                ],
+                [
+                  ".call",
+                  "findings",
+                  "push",
+                  {
+                    "detail": [
+                      "template",
+                      [
+                        "quote",
+                        "ops/app.lion.json missing autonomous trace memory UI token: "
+                      ],
+                      "tok"
+                    ],
+                    "subject": "appRel"
+                  }
+                ]
               ]
             ]
           ]
         ],
-        ["return", "findings"]
+        [
+          "return",
+          "findings"
+        ]
       ]
     }
   ],

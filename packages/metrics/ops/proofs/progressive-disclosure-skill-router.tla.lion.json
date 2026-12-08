@@ -1,0 +1,247 @@
+[
+  "begin",
+  [
+    "define",
+    "p_router_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "activeSkills"], 0],
+            ["=", ["object/get", "s", "maxSkillLines"], 500],
+            ["=", ["object/get", "s", "unverifiedLoaded"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "activeSkills"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "activeSkills"], 3],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "maxSkillLines"], 500],
+            ["=", ["object/get", "s", "unverifiedLoaded"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s", "activeSkills"], 3],
+              ["=", ["object/get", "s2", "activeSkills"], ["number/add", ["object/get", "s", "activeSkills"], 1]],
+              ["=", ["object/get", "s2", "maxSkillLines"], ["object/get", "s", "maxSkillLines"]],
+              ["=", ["object/get", "s2", "unverifiedLoaded"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "activeSkills"], 0],
+              ["=", ["object/get", "s2", "maxSkillLines"], ["object/get", "s", "maxSkillLines"]],
+              ["=", ["object/get", "s2", "unverifiedLoaded"], 0]
+            ]
+          ]
+        ],
+        "vars": {
+          "activeSkills": "value/integer?",
+          "maxSkillLines": "value/integer?",
+          "unverifiedLoaded": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_eager_load_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 4,
+        "init": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "activeSkills"], 0]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/lessThanOrEqualTo", ["object/get", "s", "activeSkills"], 3]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          ["=", ["object/get", "s2", "activeSkills"], ["number/add", ["object/get", "s", "activeSkills"], 2]]
+        ],
+        "vars": {
+          "activeSkills": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_line_overflow_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 2,
+        "init": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "skillLines"], 480]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/lessThanOrEqualTo", ["object/get", "s", "skillLines"], 500]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          ["=", ["object/get", "s2", "skillLines"], ["number/add", ["object/get", "s", "skillLines"], 187]]
+        ],
+        "vars": {
+          "skillLines": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "router_stage_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [
+          ["and", ["=", "act", ["quote", "receive_request"]], ["=", ["object/get", "s", "stage"], 0]],
+          { "stage": 1 }
+        ],
+        [
+          ["and", ["=", "act", ["quote", "route_or_clarify"]], ["=", ["object/get", "s", "stage"], 1]],
+          { "stage": 2 }
+        ],
+        [
+          ["and", ["=", "act", ["quote", "execute_bounded"]], ["=", ["object/get", "s", "stage"], 2]],
+          { "stage": 3 }
+        ],
+        [
+          ["=", "act", ["quote", "stutter"]],
+          "s"
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_router_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", ["quote", "stutter"], ["quote", "receive_request"], ["quote", "route_or_clarify"], ["quote", "execute_bounded"]],
+        "fair": ["array/make", ["quote", "receive_request"], ["quote", "route_or_clarify"], ["quote", "execute_bounded"]],
+        "init": ["array/make", { "stage": 0 }],
+        "maxStates": 32,
+        "property": {
+          "from": ["lambda", ["s"], ["=", ["object/get", "s", "stage"], 0]],
+          "kind": ["quote", "leadsTo"],
+          "to": ["lambda", ["s"], ["=", ["object/get", "s", "stage"], 3]]
+        },
+        "step": "router_stage_step"
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_router_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": [
+            "lambda",
+            ["a"],
+            [
+              "and",
+              ["=", ["object/get", "a", "done"], 0],
+              ["=", ["object/get", "a", "bounded"], 1]
+            ]
+          ],
+          "step": [
+            "lambda",
+            ["a", "a2"],
+            [
+              "and",
+              ["=", ["object/get", "a", "bounded"], 1],
+              ["=", ["object/get", "a2", "bounded"], 1],
+              [
+                "or",
+                ["=", ["object/get", "a2", "done"], ["object/get", "a", "done"]],
+                ["and", ["=", ["object/get", "a", "done"], 0], ["=", ["object/get", "a2", "done"], 1]]
+              ]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", ["quote", "stutter"], ["quote", "receive_request"], ["quote", "route_or_clarify"], ["quote", "execute_bounded"]],
+          "init": ["array/make", { "stage": 0 }],
+          "step": "router_stage_step"
+        },
+        "map": [
+          "lambda",
+          ["c"],
+          {
+            "bounded": 1,
+            "done": ["cond", [["=", ["object/get", "c", "stage"], 3], 1], ["else", 0]]
+          }
+        ],
+        "maxStates": 32
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "TLA+ safety invariant: progressive-disclosure skill router maintains activeSkills in [0, 3], maxSkillLines <= 500, and unverifiedLoaded = 0."],
+      "holds": ["object/get", "p_router_safety", "proved"],
+      "kind": ["quote", "proof/invariant"],
+      "name": ["quote", "tla:skill_router_safety"],
+      "valid": ["proof/valid?", "p_router_safety"]
+    },
+    {
+      "detail": ["quote", "Injected-bug negative BMC catches an eager skill loader exceeding the max-3 active skill ceiling."],
+      "holds": ["boolean/not", ["object/get", "p_buggy_eager_load_bmc", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:buggy_eager_load_caught"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_eager_load_bmc", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "Injected-bug negative BMC catches an unsplit SKILL.md overflowing the 500-line progressive-disclosure budget."],
+      "holds": ["boolean/not", ["object/get", "p_buggy_line_overflow_bmc", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:buggy_line_overflow_caught"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_line_overflow_bmc", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "TLA+ weak-fairness liveness: every incoming request progresses through deterministic routing/clarification to bounded execution."],
+      "holds": ["object/get", "p_router_liveness", "holds"],
+      "kind": ["quote", "proof/liveness"],
+      "name": ["quote", "tla:skill_router_liveness"],
+      "valid": ["proof/valid?", "p_router_liveness"]
+    },
+    {
+      "detail": ["quote", "TLA+ refinement: concrete 3-stage progressive-disclosure router refines abstract bounded-context completion."],
+      "holds": ["object/get", "p_router_refines", "refines"],
+      "kind": ["quote", "proof/refines"],
+      "name": ["quote", "tla:skill_router_refines"],
+      "valid": ["proof/valid?", "p_router_refines"]
+    }
+  ]
+]

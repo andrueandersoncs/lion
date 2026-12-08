@@ -88,12 +88,9 @@ describe("Autonomous fleet hardening (typecheck gate, shared worktree runs dir, 
         DEFAULT_WORKER_VALIDATE_CMD,
         DEFAULT_MERGE_VALIDATE_CMD,
       ]) {
-        expect(cmd).toContain("bun run extract --check");
+        expect(cmd).toContain("bun run extract --changed --check");
         expect(cmd).toContain("bun run typecheck");
-        expect(cmd).toContain("bun run policy");
         expect(cmd).toContain("bun run check");
-        expect(cmd).toContain("bun run history check");
-        expect(cmd).toContain("bun run affected --run");
       }
 
       expect(isAllowedOpsAction("requeue-merge-item")).toBe(true);

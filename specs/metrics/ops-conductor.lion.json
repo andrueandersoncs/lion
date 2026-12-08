@@ -2396,7 +2396,7 @@
                       "begin",
                       [
                         "define",
-                        "existing",
+                        "allTasks",
                         [
                           "ts/await",
                           [
@@ -2419,12 +2419,8 @@
                                   "work/task"
                                 ],
                                 [
-                                  "array/make",
-                                  [
-                                    "quote",
-                                    "quote"
-                                  ],
-                                  "taskId"
+                                  "quote",
+                                  "?id"
                                 ],
                                 [
                                   "quote",
@@ -2436,11 +2432,115 @@
                                 ],
                                 [
                                   "quote",
-                                  "?_s"
+                                  "?st"
                                 ],
                                 [
                                   "quote",
                                   "?_ts"
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "existing",
+                        [
+                          ".call",
+                          "allTasks",
+                          "filter",
+                          [
+                            "lambda",
+                            [
+                              [
+                                "r",
+                                "Record<string, unknown>"
+                              ]
+                            ],
+                            [
+                              "begin",
+                              [
+                                "define",
+                                "rid",
+                                [
+                                  "ts/call",
+                                  [
+                                    "global",
+                                    "String"
+                                  ],
+                                  [
+                                    "??",
+                                    [
+                                      "index",
+                                      "r",
+                                      [
+                                        "quote",
+                                        "id"
+                                      ]
+                                    ],
+                                    [
+                                      "quote",
+                                      ""
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              [
+                                "define",
+                                "rst",
+                                [
+                                  "ts/call",
+                                  [
+                                    "global",
+                                    "String"
+                                  ],
+                                  [
+                                    "??",
+                                    [
+                                      "index",
+                                      "r",
+                                      [
+                                        "quote",
+                                        "st"
+                                      ]
+                                    ],
+                                    [
+                                      "quote",
+                                      ""
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              [
+                                "return",
+                                [
+                                  "or",
+                                  [
+                                    "=",
+                                    "rid",
+                                    "taskId"
+                                  ],
+                                  [
+                                    "and",
+                                    [
+                                      ".call",
+                                      "rid",
+                                      "startsWith",
+                                      [
+                                        "quote",
+                                        "fix-eval-regression-"
+                                      ]
+                                    ],
+                                    [
+                                      "!=",
+                                      "rst",
+                                      [
+                                        "quote",
+                                        "done"
+                                      ]
+                                    ]
+                                  ]
                                 ]
                               ]
                             ]
@@ -3605,6 +3705,63 @@
                   ".",
                   "alignRes",
                   "alignmentRegressed"
+                ]
+              ],
+              "regressionSummary": [
+                "if",
+                [
+                  "and",
+                  [
+                    "not",
+                    [
+                      ".",
+                      "entry",
+                      "regressionDetected"
+                    ]
+                  ],
+                  [
+                    ".",
+                    "alignRes",
+                    "alignmentRegressed"
+                  ]
+                ],
+                [
+                  "template",
+                  [
+                    "quote",
+                    "Intent Alignment / First-Pass QA regression (alignment="
+                  ],
+                  [
+                    "??",
+                    [
+                      ".",
+                      "alignRes",
+                      "alignmentScorePct"
+                    ],
+                    -1
+                  ],
+                  [
+                    "quote",
+                    "%, firstPassQa="
+                  ],
+                  [
+                    "??",
+                    [
+                      ".",
+                      "alignRes",
+                      "firstPassQaPct"
+                    ],
+                    -1
+                  ],
+                  [
+                    "quote",
+                    "%)"
+                  ]
+                ],
+                [
+                  ".",
+                  "entry",
+                  "regressionSummary"
                 ]
               ],
               "tightestCeilingSubject": [
@@ -6931,49 +7088,54 @@
                           "define",
                           "ex",
                           [
-                            "ts/await",
+                            ".call",
+                            "tasks",
+                            "filter",
                             [
-                              "queryRows",
+                              "lambda",
                               [
-                                ".",
-                                "h",
-                                "session"
+                                [
+                                  "t",
+                                  "{ readonly id: string; readonly status: string }"
+                                ]
                               ],
                               [
-                                "array/make",
+                                "or",
                                 [
-                                  "quote",
-                                  "query"
+                                  "=",
+                                  [
+                                    ".",
+                                    "t",
+                                    "id"
+                                  ],
+                                  "tid"
                                 ],
                                 [
-                                  "array/make",
+                                  "and",
                                   [
-                                    "quote",
-                                    "work/task"
-                                  ],
-                                  [
-                                    "array/make",
+                                    ".call",
+                                    [
+                                      ".",
+                                      "t",
+                                      "id"
+                                    ],
+                                    "startsWith",
                                     [
                                       "quote",
-                                      "quote"
+                                      "fix-alignment-regression-"
+                                    ]
+                                  ],
+                                  [
+                                    "!=",
+                                    [
+                                      ".",
+                                      "t",
+                                      "status"
                                     ],
-                                    "tid"
-                                  ],
-                                  [
-                                    "quote",
-                                    "?_t"
-                                  ],
-                                  [
-                                    "quote",
-                                    "?_m"
-                                  ],
-                                  [
-                                    "quote",
-                                    "?_s"
-                                  ],
-                                  [
-                                    "quote",
-                                    "?_ts"
+                                    [
+                                      "quote",
+                                      "done"
+                                    ]
                                   ]
                                 ]
                               ]

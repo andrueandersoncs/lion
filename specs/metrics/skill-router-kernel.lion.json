@@ -1,0 +1,323 @@
+{
+  "module": "metrics-skill-router-kernel",
+  "target": "packages/metrics/src/skill-router-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified pure kernel for max-3-skill progressive-disclosure routing budgets, Agent Skills Specification length/line bounds, and fail-closed skill audit gating.",
+  "constants": [
+    {
+      "name": "MAX_ACTIVE_SKILLS",
+      "export": true,
+      "type": "number",
+      "value": 3
+    },
+    {
+      "name": "MAX_SKILL_MD_LINES",
+      "export": true,
+      "type": "number",
+      "value": 500
+    },
+    {
+      "name": "MAX_SKILL_NAME_LEN",
+      "export": true,
+      "type": "number",
+      "value": 64
+    },
+    {
+      "name": "MAX_SKILL_DESC_LEN",
+      "export": true,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "name": "MAX_SKILL_COMPAT_LEN",
+      "export": true,
+      "type": "number",
+      "value": 500
+    }
+  ],
+  "functions": [
+    {
+      "name": "clampSelectedSkillCount",
+      "doc": "Clamps any requested active skill count into the progressive-disclosure ceiling [0, MAX_ACTIVE_SKILLS] (0..3).",
+      "export": true,
+      "params": [["requested", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "requested", 0], 0],
+        [
+          ["number/greaterThanOrEqualTo", "requested", "MAX_ACTIVE_SKILLS"],
+          "MAX_ACTIVE_SKILLS"
+        ],
+        ["else", "requested"]
+      ]
+    },
+    {
+      "name": "isWithinSkillLineBudget",
+      "doc": "True iff a SKILL.md line count is non-empty and within the Agent Skills <= 500-line progressive-disclosure ceiling.",
+      "export": true,
+      "params": [["lineCount", "number"]],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "lineCount", 1],
+        ["number/lessThanOrEqualTo", "lineCount", "MAX_SKILL_MD_LINES"]
+      ]
+    },
+    {
+      "name": "isSkillNameLengthValid",
+      "doc": "True iff a skill name length satisfies the Agent Skills 1..64 character bound.",
+      "export": true,
+      "params": [["len", "number"]],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "len", 1],
+        ["number/lessThanOrEqualTo", "len", "MAX_SKILL_NAME_LEN"]
+      ]
+    },
+    {
+      "name": "isSkillDescriptionLengthValid",
+      "doc": "True iff a skill description length satisfies the Agent Skills 1..1024 character bound.",
+      "export": true,
+      "params": [["len", "number"]],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "len", 1],
+        ["number/lessThanOrEqualTo", "len", "MAX_SKILL_DESC_LEN"]
+      ]
+    },
+    {
+      "name": "isSkillCompatibilityLengthValid",
+      "doc": "True iff an optional compatibility field length satisfies the Agent Skills 0..500 character bound.",
+      "export": true,
+      "params": [["len", "number"]],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "len", 0],
+        ["number/lessThanOrEqualTo", "len", "MAX_SKILL_COMPAT_LEN"]
+      ]
+    },
+    {
+      "name": "estimatedProgressiveTokens",
+      "doc": "Computes total progressive-disclosure prompt tokens: startup metadata for every catalog skill plus full SKILL.md body tokens for clamped active skills (<= 3).",
+      "export": true,
+      "params": [
+        ["catalogCount", "number"],
+        ["activeCount", "number"],
+        ["metaTokensPerSkill", "number"],
+        ["bodyTokensPerSkill", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "number/add",
+        ["number/multiply", "catalogCount", "metaTokensPerSkill"],
+        [
+          "number/multiply",
+          ["clampSelectedSkillCount", "activeCount"],
+          "bodyTokensPerSkill"
+        ]
+      ]
+    },
+    {
+      "name": "isSkillAuditPassing",
+      "doc": "Fail-closed mechanical skill policy gate: passes iff frontmatter is valid, SKILL.md fits <= 500 lines, and both supply-chain and manifest drift counts are zero.",
+      "export": true,
+      "params": [
+        ["frontmatterValid", "boolean"],
+        ["lineCount", "number"],
+        ["supplyChainViolations", "number"],
+        ["manifestDriftCount", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "frontmatterValid",
+        ["isWithinSkillLineBudget", "lineCount"],
+        ["=", "supplyChainViolations", 0],
+        ["=", "manifestDriftCount", 0]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "clampSelectedSkillCount is always bounded in [0, 3]",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampSelectedSkillCount", "?n"], 0],
+              [
+                "number/greaterThan",
+                ["clampSelectedSkillCount", "?n"],
+                "MAX_ACTIVE_SKILLS"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampSelectedSkillCount is idempotent across all integers",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "!=",
+              ["clampSelectedSkillCount", ["clampSelectedSkillCount", "?n"]],
+              ["clampSelectedSkillCount", "?n"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isWithinSkillLineBudget enforces exact 1..500 ceiling",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?lines"],
+          [
+            "and",
+            ["schema/fits?", "?lines", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                ["number/greaterThan", "?lines", "MAX_SKILL_MD_LINES"],
+                ["isWithinSkillLineBudget", "?lines"]
+              ],
+              [
+                "and",
+                ["number/lessThanOrEqualTo", "?lines", 0],
+                ["isWithinSkillLineBudget", "?lines"]
+              ],
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?lines", 1],
+                ["number/lessThanOrEqualTo", "?lines", "MAX_SKILL_MD_LINES"],
+                ["not", ["isWithinSkillLineBudget", "?lines"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "Agent Skills field length validators enforce exact spec bounds",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n", "?d", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["schema/fits?", "?d", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                ["or", ["number/lessThan", "?n", 1], ["number/greaterThan", "?n", 64]],
+                ["isSkillNameLengthValid", "?n"]
+              ],
+              [
+                "and",
+                ["or", ["number/lessThan", "?d", 1], ["number/greaterThan", "?d", 1024]],
+                ["isSkillDescriptionLengthValid", "?d"]
+              ],
+              [
+                "and",
+                ["or", ["number/lessThan", "?c", 0], ["number/greaterThan", "?c", 500]],
+                ["isSkillCompatibilityLengthValid", "?c"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "progressive disclosure bounds 14-skill catalog tokens to [3737, 8411] vs 32725 eager",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?k"],
+          [
+            "and",
+            ["schema/fits?", "?k", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?k", 1],
+            ["number/lessThanOrEqualTo", "?k", 3],
+            [
+              "or",
+              [
+                "number/lessThan",
+                ["estimatedProgressiveTokens", 14, "?k", 100, 2337],
+                3737
+              ],
+              [
+                "number/greaterThan",
+                ["estimatedProgressiveTokens", 14, "?k", 100, 2337],
+                8411
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                ["estimatedProgressiveTokens", 14, "?k", 100, 2337],
+                32725
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isSkillAuditPassing is strictly fail-closed on any frontmatter, budget, supply-chain, or manifest violation",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?fm", "?lines", "?sc", "?md"],
+          [
+            "and",
+            ["schema/fits?", "?fm", "value/boolean?"],
+            ["schema/fits?", "?lines", "value/integer?"],
+            ["schema/fits?", "?sc", "value/integer?"],
+            ["schema/fits?", "?md", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?sc", 0],
+            ["number/greaterThanOrEqualTo", "?md", 0],
+            [
+              "or",
+              ["not", "?fm"],
+              ["number/lessThanOrEqualTo", "?lines", 0],
+              ["number/greaterThan", "?lines", 500],
+              ["number/greaterThan", "?sc", 0],
+              ["number/greaterThan", "?md", 0]
+            ],
+            ["isSkillAuditPassing", "?fm", "?lines", "?sc", "?md"]
+          ]
+        ]
+      ]
+    }
+  ]
+}

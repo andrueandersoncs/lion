@@ -993,6 +993,13 @@
         "PolicyExtensionSpec",
         "PolicyViolationHintInput"
       ]
+    },
+    {
+      "from": "../ops-app-loader.ts",
+      "fromSpec": "specs/metrics/ops-app-loader.lion.json",
+      "names": [
+        "loadOpsAppProgram"
+      ]
     }
   ],
   "constants": [
@@ -1165,20 +1172,8 @@
                   [
                     "as",
                     [
-                      ".call",
-                      [
-                        "global",
-                        "JSON"
-                      ],
-                      "parse",
-                      [
-                        "readFileSync",
-                        "appPath",
-                        [
-                          "quote",
-                          "utf8"
-                        ]
-                      ]
+                      "loadOpsAppProgram",
+                      "root"
                     ],
                     "unknown"
                   ]

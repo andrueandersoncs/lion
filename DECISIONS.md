@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 717 questions have been decided, 450 records explain them, and of what the records assert, 2289 hold when Lion is run, 0 are broken, 892 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 730 questions have been decided, 461 records explain them, and of what the records assert, 2337 hold when Lion is run, 0 are broken, 911 are stated but not checked by running Lion, and 64 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -723,6 +723,19 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-08 | [`no-backwards-compatibility`](#no-backwards-compatibility) | `zero-backwards-compatibility-policy` | [Codify zero-backwards-compatibility rule in AGENTS.md, CLAUDE.md, and guidelines/designing-features.md](#no-backwards-compatibility) |
 | 2026-12-08 | [`unify-smt-disequality-and-proof-spine-design`](#unify-smt-disequality-and-proof-spine-design) | `lazy-disequality-dpll-t-and-cdcl-first-spine` | [Unify TLA+ and proof obligations onto CDCL DPLL(T) with lazy certified disequality splitting](#unify-smt-disequality-and-proof-spine) |
 | 2026-12-08 | [`command-surface-parsimony-design`](#command-surface-parsimony-design) | `command-surface-parsimony` | [Command Surface Parsimony, Audit Remediation, and Mission Control Governance](#command-surface-parsimony) |
+| 2026-12-08 | [`progressive-disclosure-skill-router-and-validator-design`](#progressive-disclosure-skill-router-and-validator-design) | `progressive-disclosure-skill-router-and-mechanical-policy-validator` | [Progressive-disclosure skill router, opencode.json manifest, and mechanical Lion skill policy validator](#progressive-disclosure-skill-router-and-validator) |
+| 2026-12-08 | [`structural-lion-editing-merge-and-skills-cli-architecture`](#structural-lion-editing-merge-and-skills-cli-architecture) | `workspace-confined-structural-lion-ast-tools-and-lion-merge-file-driver` | [Dogfood Lion's 12 structural AST editing, merge-file, doc, and skill CLI subcommands across @lionlang/agent, .gitattributes, and worker workflows](#structural-lion-editing-merge-and-skills-cli) |
+| 2026-12-08 | [`session-velocity-optimizations-design`](#session-velocity-optimizations-design) | `session-velocity-optimizations-ready` | [Five-pillar session velocity optimizations: scoped probe dist cache, zero-echo AST patching, 38ms standalone hooks, parallel browser oracle, and sharded Mission Control](#session-velocity-optimizations) |
+| 2026-12-08 | [`always-commit-and-merge-to-main`](#always-commit-and-merge-to-main) | `always-commit-and-merge-to-main` | [Codify always-commit-and-merge-to-main rule in AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md](#always-commit-and-merge-to-main) |
+| 2026-12-08 | [`agy-turn-parser-json-first`](#agy-turn-parser-json-first) | `json-first-agy-turn-parser` | [Fix live worker worktree pruning and JSON-first Agy turn parser](#fix-worker-worktree-pruning-and-json-fence-parser) |
+| 2026-12-08 | [`temp-worktree-pruning-live-pid-dirty-guard`](#temp-worktree-pruning-live-pid-dirty-guard) | `live-pid-and-dirty-worktree-pruning-guard` | [Fix live worker worktree pruning and JSON-first Agy turn parser](#fix-worker-worktree-pruning-and-json-fence-parser) |
+| 2026-12-08 | [`infinite-agent-retry-loop-design`](#infinite-agent-retry-loop-design) | `universal-infinite-wip-resuming-round-robin-retry-loop` | [Eliminate terminal failed and quarantined states with universal WIP-resuming continuous retry loops across Research, Workers, and Merge Queue](#infinite-agent-retry-loop) |
+| 2026-12-08 | [`async-verification-no-git-hooks-design`](#async-verification-no-git-hooks-design) | `zero-git-hooks-with-mission-control-async-verification` | [Remove git hooks and move full-repo checks into Mission Control Asynchronous Continuous Verification](#async-verification-no-git-hooks) |
+| 2026-12-08 | [`retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi-decision`](#retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi-decision) | `retire-retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi` | [Policy floor decision for policy-rule:living-arch-and-hook-hygiene:precommit-hook-unsafe-git-add](#retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi) |
+| 2026-12-08 | [`remove-research-deep-dive-caps-design`](#remove-research-deep-dive-caps-design) | `uncapped-autonomous-research-scheduling` | [Remove daily and weekly deep-dive caps from autonomous research and Mission Control](#remove-research-deep-dive-caps) |
+| 2026-12-08 | [`fast-code-and-tests-worker-reset`](#fast-code-and-tests-worker-reset) | `fast-code-and-tests-isolated-slot-workers` | [First-principles fast worker queue reset (Option A)](#first-principles-fast-worker-queue) |
+| 2026-12-08 | [`sqlite-operational-work-queue`](#sqlite-operational-work-queue) | `native-sqlite-operational-work-queue` | [First-principles fast worker queue reset (Option A)](#first-principles-fast-worker-queue) |
+| 2026-12-08 | [`ops-snapshot-sqlite-no-ghost-masking`](#ops-snapshot-sqlite-no-ghost-masking) | `sqlite-exclusive-live-heartbeats-and-lease-precedence` | [Prevent legacy lion_objects ghost heartbeats and expired leases from masking live SQLite workers](#ops-snapshot-sqlite-no-ghost-masking) |
 
 <a id="program-representation"></a>
 
@@ -1199,9 +1212,9 @@ Recorded 2026-03-20 in `history/notes/quality-gates.json`.
 - Stated, not checked by running Lion: rule `check-test-build-before-commit` holds. "`AGENTS.md` tells agents to run `bun run check`, the tests, and the build before committing"
 - Stated, not checked by running Lion: decided `lint-format-tool`: `ultracite`. "the repository adopted Ultracite, a preset of Biome lint and format rules, as `bun run check` and `bun run fix`"
 - Holds when Lion is run: `ultracite` exists. "the repository adopted Ultracite, a preset of Biome lint and format rules, as `bun run check` and `bun run fix`"
-- Holds when Lion is run: `husky-pre-commit` exists. "a Husky pre-commit hook that runs the tests and then formats the staged files and stages them again"
-- Holds when Lion is run: `pre-commit-hook` is `runs-tests`. "a Husky pre-commit hook that runs the tests and then formats the staged files and stages them again"
-- Holds when Lion is run: `pre-commit-hook-staged-files` is `formatted`. "a Husky pre-commit hook that runs the tests and then formats the staged files and stages them again"
+- Replaced by a later word: `husky-pre-commit` exists. "a Husky pre-commit hook that runs the tests and then formats the staged files and stages them again"
+- Replaced by a later word: `pre-commit-hook` is `runs-tests`. "a Husky pre-commit hook that runs the tests and then formats the staged files and stages them again"
+- Replaced by a later word: `pre-commit-hook-staged-files` is `formatted`. "a Husky pre-commit hook that runs the tests and then formats the staged files and stages them again"
 - Stated, not checked by running Lion: decided `test-command`: `bun-run-test`. "the hook moved from `bun test` to `bun run test`"
 - Holds when Lion is run: `bun-run-typecheck` exists. "`bun run typecheck` was added"
 
@@ -5652,7 +5665,7 @@ Recorded 2026-11-21 in `history/notes/hook-runs-picked-tests.json`.
 
 - Replaced by a later word: decided `commit-hook-tests`: `picked-on-agent-branches`. "On a branch whose name starts with `claude/`, the branch of an agent's worktree, the commit hook builds the workspace and runs `bun run affected --run`"
 - Holds when Lion is run: rule `quality-gates` holds. "Every other commit, a commit where there is no reach map, and a commit made with `LION_FULL_TESTS=1` runs every test with `bun run test`, as before."
-- Holds when Lion is run: `pre-commit-hook-agent-branch` is `picked-tests`. "the commit hook builds the workspace and runs `bun run affected --run`: the test files and checks the change since HEAD can reach"
+- Replaced by a later word: `pre-commit-hook-agent-branch` is `picked-tests`. "the commit hook builds the workspace and runs `bun run affected --run`: the test files and checks the change since HEAD can reach"
 
 <a id="loop-meta-score"></a>
 
@@ -7243,7 +7256,7 @@ Recorded 2026-12-01 in `history/notes/extract-arity-history-perf-and-behavioral-
 - Holds when Lion is run: rule `probes-avoid-brittle-verbatim-ts-snippets` holds. "Upgrade brittle verbatim multi-line TypeScript snippet probes in `history/research/probes.json` to whitespace- and rename-resilient `string/matches?` or structural checks, and document this probe-authoring guideline in `docs-model/repo/guidelines.json` (regenerating `guidelines/recording-changes.md`)."
 - Holds when Lion is run: `extract-spec-call-arity-guard` is `checked`. "Extend `validateSpecExpressions` in `packages/metrics/src/extract-ts.ts` to resolve declared `[minArgs, maxArgs]` arities across local and `fromSpec`-imported spec functions (accounting for optional `?` params, default values, rest `...` params, and shadowed local/lambda bindings) and reject out-of-range positional calls before TypeScript emission."
 - Holds when Lion is run: `history-pages-linear-indexing` is `indexed`. "Optimize `history/outputs.json` strictly behavior-preservingly by implementing `keyed` with `object/fromEntries`, `grouped` with $O(N \log N)$ index-preserving `array/sort` plus divide-and-conquer partitioning, and pre-indexed `TOPIC_RANK`, `RECORDS_HOME_IN`, `RECORDS_IN_TOPIC`, `CHOICES_BY_TOPIC`, `RELEASE_DATA`, and `RELEASE_DATE` tables; and update `.husky/pre-commit` to recognize `<git-common-dir>/lion-reach-map.json` and call `bunx turbo test --concurrency=1`."
-- Holds when Lion is run: `pre-commit-shared-reach-and-serial-turbo` is `configured`. "Optimize `history/outputs.json` strictly behavior-preservingly by implementing `keyed` with `object/fromEntries`, `grouped` with $O(N \log N)$ index-preserving `array/sort` plus divide-and-conquer partitioning, and pre-indexed `TOPIC_RANK`, `RECORDS_HOME_IN`, `RECORDS_IN_TOPIC`, `CHOICES_BY_TOPIC`, `RELEASE_DATA`, and `RELEASE_DATE` tables; and update `.husky/pre-commit` to recognize `<git-common-dir>/lion-reach-map.json` and call `bunx turbo test --concurrency=1`."
+- Replaced by a later word: `pre-commit-shared-reach-and-serial-turbo` is `configured`. "Optimize `history/outputs.json` strictly behavior-preservingly by implementing `keyed` with `object/fromEntries`, `grouped` with $O(N \log N)$ index-preserving `array/sort` plus divide-and-conquer partitioning, and pre-indexed `TOPIC_RANK`, `RECORDS_HOME_IN`, `RECORDS_IN_TOPIC`, `CHOICES_BY_TOPIC`, `RELEASE_DATA`, and `RELEASE_DATE` tables; and update `.husky/pre-commit` to recognize `<git-common-dir>/lion-reach-map.json` and call `bunx turbo test --concurrency=1`."
 
 <a id="linear-history-outputs-and-shared-pre-commit-hook"></a>
 
@@ -7293,7 +7306,7 @@ Recorded 2026-12-01 in `history/notes/probes-split-group-by-vitest-cache-and-rea
 - Holds when Lion is run: `array-group-by-stdlib` is `grouped`. "Add `array/group-by` (`["array/group-by", list, fn]`) to `@lionlang/core` in `specs/mod-array.lion.json`, integrate it with the interop grid (`packages/metrics/src/grid-cases.ts`), document it with a runnable example in `docs-model/pages/reference/standard-library.json`, and use it in `history/outputs.json`."
 - Holds when Lion is run: `array/group-by` exists. "Add `array/group-by` (`["array/group-by", list, fn]`) to `@lionlang/core` in `specs/mod-array.lion.json`, integrate it with the interop grid (`packages/metrics/src/grid-cases.ts`), document it with a runnable example in `docs-model/pages/reference/standard-library.json`, and use it in `history/outputs.json`."
 - Holds when Lion is run: `vitest-fs-cache-and-load-aware-workers` is `configured`. "Create a shared `vitest.shared.ts` enabling `fsModuleCache: true` and load-aware `maxWorkers` across all 8 workspace `vitest.config.ts` files. Update `.husky/pre-commit` to support seeding `<git-common-dir>/lion-reach-map.json` via `bun run affected --map` (`LION_SEED_REACH_MAP=1`) while guiding contributors when no reach map is seeded yet, raise the V8-traced test timeout in `packages/metrics/src/reach.ts` (`testTimeout: 600_000`) and fail map creation when any non-vitest test command fails, and update `.github/workflows/ci.yml` to run `bunx turbo test --concurrency=1`."
-- Holds when Lion is run: `pre-commit-auto-seeds-shared-reach-map` is `auto-seeded`. "Create a shared `vitest.shared.ts` enabling `fsModuleCache: true` and load-aware `maxWorkers` across all 8 workspace `vitest.config.ts` files. Update `.husky/pre-commit` to support seeding `<git-common-dir>/lion-reach-map.json` via `bun run affected --map` (`LION_SEED_REACH_MAP=1`) while guiding contributors when no reach map is seeded yet, raise the V8-traced test timeout in `packages/metrics/src/reach.ts` (`testTimeout: 600_000`) and fail map creation when any non-vitest test command fails, and update `.github/workflows/ci.yml` to run `bunx turbo test --concurrency=1`."
+- Replaced by a later word: `pre-commit-auto-seeds-shared-reach-map` is `auto-seeded`. "Create a shared `vitest.shared.ts` enabling `fsModuleCache: true` and load-aware `maxWorkers` across all 8 workspace `vitest.config.ts` files. Update `.husky/pre-commit` to support seeding `<git-common-dir>/lion-reach-map.json` via `bun run affected --map` (`LION_SEED_REACH_MAP=1`) while guiding contributors when no reach map is seeded yet, raise the V8-traced test timeout in `packages/metrics/src/reach.ts` (`testTimeout: 600_000`) and fail map creation when any non-vitest test command fails, and update `.github/workflows/ci.yml` to run `bunx turbo test --concurrency=1`."
 - Stated, not checked by running Lion: decided `per-area-research-probes-directory`: `split-probes-into-per-area-files-with-fallback`. "Split `history/research/probes.json` into per-area files under `history/research/probes/<area>.json` and update `packages/history/src/probes.ts`, `packages/history/src/plan.ts`, `packages/metrics/src/at-risk.ts`, `packages/metrics/src/variants.ts`, and `packages/metrics/loop.ts` to read `probes/*.json` with backward-compatible fallback to `probes.json`."
 - Stated, not checked by running Lion: decided `array-group-by-stdlib-primitive`: `add-linear-array-group-by-to-core-stdlib`. "Add `array/group-by` (`["array/group-by", list, fn]`) to `@lionlang/core` in `specs/mod-array.lion.json`, integrate it with the interop grid (`packages/metrics/src/grid-cases.ts`), document it with a runnable example in `docs-model/pages/reference/standard-library.json`, and use it in `history/outputs.json`."
 - Stated, not checked by running Lion: decided `vitest-fs-cache-load-aware-workers-and-lazy-reach-seed`: `shared-vitest-cache-and-lazy-pre-commit-reach-seeding`. "Create a shared `vitest.shared.ts` enabling `fsModuleCache: true` and load-aware `maxWorkers` across all 8 workspace `vitest.config.ts` files. Update `.husky/pre-commit` to support seeding `<git-common-dir>/lion-reach-map.json` via `bun run affected --map` (`LION_SEED_REACH_MAP=1`) while guiding contributors when no reach map is seeded yet, raise the V8-traced test timeout in `packages/metrics/src/reach.ts` (`testTimeout: 600_000`) and fail map creation when any non-vitest test command fails, and update `.github/workflows/ci.yml` to run `bunx turbo test --concurrency=1`."
@@ -8546,14 +8559,14 @@ Recorded 2026-12-02 in `history/notes/load-aware-concurrency-tree-cache-precommi
 
 - Stated, not checked by running Lion: decided `load-aware-affected-concurrency`: `drop-affected-concurrency-to-one-when-host-load-reaches-cpu-count`. "Export pure `selectAffectedConcurrency(cpuCount, load1m, envValue?)` in `packages/metrics/src/affected-cli.ts` and wire it into `defaultAffectedConcurrency()` so concurrency drops to `1` whenever host 1-minute load reaches or exceeds CPU core count unless explicitly overridden via `LION_AFFECTED_CONCURRENCY`, verified with property tests in `packages/metrics/src/tests/affected.test.ts`."
 - Holds when Lion is run: `staged-tree-check-cache` is `cached`. "Export pure `passedChecksForTree(runs, tree)` and `readPassedChecksForTree(tree, file?)` in `packages/metrics/src/telemetry.ts`, wire clean-worktree `git write-tree` cache reuse with `--no-cache` opt-out into `packages/metrics/src/affected-cli.ts` and `packages/metrics/affected.ts`, and verify cache semantics with property tests in `packages/metrics/src/tests/telemetry.test.ts`."
-- Holds when Lion is run: `early-precommit-docs-guard` is `guarded`. "Export pure `findRuntimeFilesMissingDocs(stagedFiles)` in `packages/metrics/src/affected-cli.ts` matching `.husky/commit-msg` and add an early `docs-model/` pre-commit warning (and fail-fast guard when `LION_COMMIT_TYPE=feat` or `LION_REQUIRE_DOCS=1`) in `.husky/pre-commit` before `turbo build` and `bun run affected --run`, verified with property tests in `packages/metrics/src/tests/affected.test.ts`."
+- Replaced by a later word: `early-precommit-docs-guard` is `guarded`. "Export pure `findRuntimeFilesMissingDocs(stagedFiles)` in `packages/metrics/src/affected-cli.ts` matching `.husky/commit-msg` and add an early `docs-model/` pre-commit warning (and fail-fast guard when `LION_COMMIT_TYPE=feat` or `LION_REQUIRE_DOCS=1`) in `.husky/pre-commit` before `turbo build` and `bun run affected --run`, verified with property tests in `packages/metrics/src/tests/affected.test.ts`."
 - Holds when Lion is run: `probe-fingerprint-utf8-equivalence` is `utf8-safe`. "Compare UTF-8 encoded byte equality (`Buffer.from(a1, "utf8").equals(Buffer.from(a2, "utf8"))`) in `packages/history/src/tests/model.test.ts` so `probeFingerprint` property checks match on-disk UTF-8 semantics even for lone UTF-16 surrogates."
 - Stated, not checked by running Lion: decided `staged-tree-telemetry-check-cache`: `reuse-latest-passing-telemetry-checks-for-identical-clean-git-tree`. "Export pure `passedChecksForTree(runs, tree)` and `readPassedChecksForTree(tree, file?)` in `packages/metrics/src/telemetry.ts`, wire clean-worktree `git write-tree` cache reuse with `--no-cache` opt-out into `packages/metrics/src/affected-cli.ts` and `packages/metrics/affected.ts`, and verify cache semantics with property tests in `packages/metrics/src/tests/telemetry.test.ts`."
 - Stated, not checked by running Lion: decided `early-precommit-docs-model-guard`: `warn-early-before-tests-and-fail-fast-when-feat-env-set`. "Export pure `findRuntimeFilesMissingDocs(stagedFiles)` in `packages/metrics/src/affected-cli.ts` matching `.husky/commit-msg` and add an early `docs-model/` pre-commit warning (and fail-fast guard when `LION_COMMIT_TYPE=feat` or `LION_REQUIRE_DOCS=1`) in `.husky/pre-commit` before `turbo build` and `bun run affected --run`, verified with property tests in `packages/metrics/src/tests/affected.test.ts`."
 - Stated, not checked by running Lion: decided `utf8-byte-equivalence-in-probe-fingerprint-test`: `compare-utf8-buffers-for-written-probe-files`. "Compare UTF-8 encoded byte equality (`Buffer.from(a1, "utf8").equals(Buffer.from(a2, "utf8"))`) in `packages/history/src/tests/model.test.ts` so `probeFingerprint` property checks match on-disk UTF-8 semantics even for lone UTF-16 surrogates."
 - Holds when Lion is run: rule `affected-concurrency-drops-to-one-under-saturation` holds. "Export pure `selectAffectedConcurrency(cpuCount, load1m, envValue?)` in `packages/metrics/src/affected-cli.ts` and wire it into `defaultAffectedConcurrency()` so concurrency drops to `1` whenever host 1-minute load reaches or exceeds CPU core count unless explicitly overridden via `LION_AFFECTED_CONCURRENCY`, verified with property tests in `packages/metrics/src/tests/affected.test.ts`."
 - Holds when Lion is run: rule `affected-reuses-passing-checks-for-clean-staged-tree` holds. "Export pure `passedChecksForTree(runs, tree)` and `readPassedChecksForTree(tree, file?)` in `packages/metrics/src/telemetry.ts`, wire clean-worktree `git write-tree` cache reuse with `--no-cache` opt-out into `packages/metrics/src/affected-cli.ts` and `packages/metrics/affected.ts`, and verify cache semantics with property tests in `packages/metrics/src/tests/telemetry.test.ts`."
-- Holds when Lion is run: rule `precommit-checks-docs-model-before-affected-tests` holds. "Export pure `findRuntimeFilesMissingDocs(stagedFiles)` in `packages/metrics/src/affected-cli.ts` matching `.husky/commit-msg` and add an early `docs-model/` pre-commit warning (and fail-fast guard when `LION_COMMIT_TYPE=feat` or `LION_REQUIRE_DOCS=1`) in `.husky/pre-commit` before `turbo build` and `bun run affected --run`, verified with property tests in `packages/metrics/src/tests/affected.test.ts`."
+- Replaced by a later word: rule `precommit-checks-docs-model-before-affected-tests` holds. "Export pure `findRuntimeFilesMissingDocs(stagedFiles)` in `packages/metrics/src/affected-cli.ts` matching `.husky/commit-msg` and add an early `docs-model/` pre-commit warning (and fail-fast guard when `LION_COMMIT_TYPE=feat` or `LION_REQUIRE_DOCS=1`) in `.husky/pre-commit` before `turbo build` and `bun run affected --run`, verified with property tests in `packages/metrics/src/tests/affected.test.ts`."
 - Holds when Lion is run: rule `probe-fingerprint-test-checks-utf8-byte-equality` holds. "Compare UTF-8 encoded byte equality (`Buffer.from(a1, "utf8").equals(Buffer.from(a2, "utf8"))`) in `packages/history/src/tests/model.test.ts` so `probeFingerprint` property checks match on-disk UTF-8 semantics even for lone UTF-16 surrogates."
 - Holds when Lion is run: `load-aware-affected-concurrency` is `load-aware`. "Export pure `selectAffectedConcurrency(cpuCount, load1m, envValue?)` in `packages/metrics/src/affected-cli.ts` and wire it into `defaultAffectedConcurrency()` so concurrency drops to `1` whenever host 1-minute load reaches or exceeds CPU core count unless explicitly overridden via `LION_AFFECTED_CONCURRENCY`, verified with property tests in `packages/metrics/src/tests/affected.test.ts`."
 
@@ -9210,7 +9223,7 @@ Recorded 2026-12-02 in `history/notes/git-env-guard-precommit-docs-cache-and-mut
 
 - Stated, not checked by running Lion: decided `git-env-guard-precommit-docs-cache-and-mutate-suggest`: `external-cwd-git-env-sanitization-docs-tree-handoff-and-mutate-suggest-sub-100`. "Resolve all three cleanly. First, export REPO_GIT_ENV_KEYS, cleanGitEnv(), and gitEnvForCwd(cwd, repoRoot, env) in packages/metrics/src/merge-driver.ts and wire gitEnvForCwd into resolveGitDir, installMergeDriver, resolveFrictionConflictInRepo, and inspectWorktreeGitState so external temp repos and secondary worktrees automatically strip outer GIT_DIR/GIT_INDEX_FILE/GIT_WORK_TREE variables. Second, export preVerifiedChecksForTree(tree, env) in packages/metrics/src/affected-cli.ts and have .husky/pre-commit export LION_DOCS_CHECKED_TREE=$(git write-tree) immediately after docs --check passes so affected --run skips the duplicate packages/site-runtime: bun run build-docs.ts --check on the exact same tree (unless --no-cache is set). Third, export suggestMutationCandidates() in packages/metrics/src/mutation.ts and wire --suggest into packages/metrics/mutate.ts (bun run mutate --reanchor --suggest), use it to re-anchor at least 12 manual stale mutations (verified caught), and ratchet mutation_stale_ceiling in policy/repo-invariants.json from 111 down below 100 (<= 99). Record the promoted friction lessons in policy/friction/git-env-and-precommit-docs-cache.json."
 - Holds when Lion is run: rule `git-helpers-sanitize-external-cwd-env` holds. "First, export REPO_GIT_ENV_KEYS, cleanGitEnv(), and gitEnvForCwd(cwd, repoRoot, env) in packages/metrics/src/merge-driver.ts and wire gitEnvForCwd into resolveGitDir, installMergeDriver, resolveFrictionConflictInRepo, and inspectWorktreeGitState so external temp repos and secondary worktrees automatically strip outer GIT_DIR/GIT_INDEX_FILE/GIT_WORK_TREE variables."
-- Holds when Lion is run: rule `precommit-deduplicates-docs-check-via-tree-handoff` holds. "Second, export preVerifiedChecksForTree(tree, env) in packages/metrics/src/affected-cli.ts and have .husky/pre-commit export LION_DOCS_CHECKED_TREE=$(git write-tree) immediately after docs --check passes so affected --run skips the duplicate packages/site-runtime: bun run build-docs.ts --check on the exact same tree (unless --no-cache is set)."
+- Replaced by a later word: rule `precommit-deduplicates-docs-check-via-tree-handoff` holds. "Second, export preVerifiedChecksForTree(tree, env) in packages/metrics/src/affected-cli.ts and have .husky/pre-commit export LION_DOCS_CHECKED_TREE=$(git write-tree) immediately after docs --check passes so affected --run skips the duplicate packages/site-runtime: bun run build-docs.ts --check on the exact same tree (unless --no-cache is set)."
 - Holds when Lion is run: `mutate-reanchor-suggest-flag` exists. "Third, export suggestMutationCandidates() in packages/metrics/src/mutation.ts and wire --suggest into packages/metrics/mutate.ts (bun run mutate --reanchor --suggest), use it to re-anchor at least 12 manual stale mutations (verified caught), and ratchet mutation_stale_ceiling in policy/repo-invariants.json from 111 down below 100 (<= 99)."
 - Holds when Lion is run: rule `mutate-suggest-and-sub-100-stale-ceiling` holds. "Third, export suggestMutationCandidates() in packages/metrics/src/mutation.ts and wire --suggest into packages/metrics/mutate.ts (bun run mutate --reanchor --suggest), use it to re-anchor at least 12 manual stale mutations (verified caught), and ratchet mutation_stale_ceiling in policy/repo-invariants.json from 111 down below 100 (<= 99)."
 
@@ -9738,7 +9751,7 @@ Recorded 2026-12-02 in `history/notes/precommit-failfast-lint-lockfile-install-a
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `precommit-runs-ultracite-before-affected-tests`: `fail-fast-ultracite-before-typecheck-and-affected`. "Move staged-file bunx ultracite fix and git add in .husky/pre-commit to run before typecheck, policy, docs --check, and affected --run so lint errors fail fast and tests run against the exact formatted tree."
-- Holds when Lion is run: rule `precommit-runs-ultracite-before-affected` holds. "Move staged-file bunx ultracite fix and git add in .husky/pre-commit to run before typecheck, policy, docs --check, and affected --run so lint errors fail fast and tests run against the exact formatted tree."
+- Replaced by a later word: rule `precommit-runs-ultracite-before-affected` holds. "Move staged-file bunx ultracite fix and git add in .husky/pre-commit to run before typecheck, policy, docs --check, and affected --run so lint errors fail fast and tests run against the exact formatted tree."
 - Holds when Lion is run: rule `merge-main-syncs-frozen-lockfile-on-manifest-change` holds. "Add needsInstall to PreCommitMergeRegenPlan in packages/metrics/src/merge-main.ts for bun.lock and package.json changes and run bun install --frozen-lockfile in packages/metrics/merge-main.ts before build/docs/history/commit."
 - Holds when Lion is run: rule `mutation-test-excludes-js-reserved-keywords` holds. "Filter JS/TS reserved keywords out of ident in packages/metrics/src/tests/mutation.test.ts using Arbitrary.filter."
 - Holds when Lion is run: rule `metrics-git-tests-reuse-shared-clean-git-env` holds. "Reuse shared cleanGitEnv from packages/metrics/src/merge-driver.ts in packages/metrics/src/tests/regen.test.ts and packages/metrics/src/tests/merge-main.test.ts, removing duplicated GIT_* stripping helpers."
@@ -9802,10 +9815,10 @@ Recorded 2026-12-02 in `history/notes/precommit-worktree-manifest-dups-and-weigh
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `precommit-worktree-manifest-dups-and-weights-timeout`: `worktree-safe-precommit-manifest-dup-policy-and-load-scaled-weights`. "Update `.husky/pre-commit` to stage formatted files via a bounded `stage_with_retry` helper invoking `GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add --` so transient `core.bare=true` flips or index locks do not abort a passing commit. Extend `packages/metrics/src/policy.ts` and `policy/repo-invariants.json` with `manifest_duplicate_key` and `manifest-duplicate-key` using `findDuplicateJsonKeys` across root `package.json` and every `packages/*/package.json`, with property-based tests in `packages/metrics/src/tests/policy.test.ts`. Update `packages/core/src/logic/tests/weights.test.ts` to compute `OPTIONS.timeout` through `computeSharedVitestConfig` from `vitest.shared.ts` (keeping 100s on idle hosts and scaling up to `MAX_LOAD_SCALE` under saturation or tracing). Promote all three lessons in `policy/friction/precommit-worktree-manifest-dups-and-weights-timeout.json`."
-- Holds when Lion is run: rule `precommit-worktree-safe-staging` holds. "Update `.husky/pre-commit` to stage formatted files via a bounded `stage_with_retry` helper invoking `GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add --` so transient `core.bare=true` flips or index locks do not abort a passing commit."
+- Replaced by a later word: rule `precommit-worktree-safe-staging` holds. "Update `.husky/pre-commit` to stage formatted files via a bounded `stage_with_retry` helper invoking `GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add --` so transient `core.bare=true` flips or index locks do not abort a passing commit."
 - Holds when Lion is run: rule `policy-enforces-workspace-manifest-unique-keys` holds. "Extend `packages/metrics/src/policy.ts` and `policy/repo-invariants.json` with `manifest_duplicate_key` and `manifest-duplicate-key` using `findDuplicateJsonKeys` across root `package.json` and every `packages/*/package.json`, with property-based tests in `packages/metrics/src/tests/policy.test.ts`."
 - Holds when Lion is run: rule `weights-test-load-scaled-timeout` holds. "Update `packages/core/src/logic/tests/weights.test.ts` to compute `OPTIONS.timeout` through `computeSharedVitestConfig` from `vitest.shared.ts` (keeping 100s on idle hosts and scaling up to `MAX_LOAD_SCALE` under saturation or tracing)."
-- Holds when Lion is run: `precommit-stages-with-worktree-and-retry` is `resilient`. "Update `.husky/pre-commit` to stage formatted files via a bounded `stage_with_retry` helper invoking `GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add --` so transient `core.bare=true` flips or index locks do not abort a passing commit."
+- Replaced by a later word: `precommit-stages-with-worktree-and-retry` is `resilient`. "Update `.husky/pre-commit` to stage formatted files via a bounded `stage_with_retry` helper invoking `GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add --` so transient `core.bare=true` flips or index locks do not abort a passing commit."
 - Holds when Lion is run: `policy-enforces-workspace-manifest-unique-keys` is `enforced`. "Extend `packages/metrics/src/policy.ts` and `policy/repo-invariants.json` with `manifest_duplicate_key` and `manifest-duplicate-key` using `findDuplicateJsonKeys` across root `package.json` and every `packages/*/package.json`, with property-based tests in `packages/metrics/src/tests/policy.test.ts`."
 - Holds when Lion is run: `weights-test-uses-load-scaled-timeout` is `scaled`. "Update `packages/core/src/logic/tests/weights.test.ts` to compute `OPTIONS.timeout` through `computeSharedVitestConfig` from `vitest.shared.ts` (keeping 100s on idle hosts and scaling up to `MAX_LOAD_SCALE` under saturation or tracing)."
 
@@ -10094,11 +10107,11 @@ Recorded 2026-12-02 in `history/notes/merge-checklist-token-probe-turbo-scoping-
 
 - Stated, not checked by running Lion: decided `merge-checklist-token-probe-turbo-scoping-and-core-timeouts`: `conflict-checklist-token-probe-turbo-inputs-scoping-and-scaled-core-timeouts`. "Export pure `formatConflictRecoveryChecklist` in `packages/metrics/src/merge-main.ts` and print it from `packages/metrics/merge-main.ts` whenever handwritten conflicts halt a merge, verified by a property test in `packages/metrics/src/tests/merge-main.test.ts`. Upgrade `pre-commit-hook-staged-files` in `history/research/probes/build.json` to use `repo/includes-tokens?` for `ultracite`, `fix`, `git`, and `add`. Update `classifyTurboJsonChange` in `packages/metrics/src/affected.ts` to scope `tasks.build` edits whose diff touches only test-file exclusion globs in `inputs` (keeping `$TURBO_DEFAULT$`) to `packages/metrics`, verified by property tests in `packages/metrics/src/tests/affected.test.ts`. Export `scaledTestTimeoutMs` backed by `computeSharedVitestConfig` from `packages/core/src/logic/tests/programs.ts` and adopt it across `invariants.test.ts`, `strata-mechanisms.test.ts`, `maintained.test.ts`, `incremental.test.ts`, and `keys.test.ts`. Promote all four lessons in `policy/friction/merge-checklist-token-probe-turbo-scoping-and-core-timeouts.json`."
 - Holds when Lion is run: rule `merge-main-conflict-recovery-checklist` holds. "Export pure `formatConflictRecoveryChecklist` in `packages/metrics/src/merge-main.ts` and print it from `packages/metrics/merge-main.ts` whenever handwritten conflicts halt a merge, verified by a property test in `packages/metrics/src/tests/merge-main.test.ts`."
-- Holds when Lion is run: rule `precommit-probe-token-resilient` holds. "Upgrade `pre-commit-hook-staged-files` in `history/research/probes/build.json` to use `repo/includes-tokens?` for `ultracite`, `fix`, `git`, and `add`."
+- Replaced by a later word: rule `precommit-probe-token-resilient` holds. "Upgrade `pre-commit-hook-staged-files` in `history/research/probes/build.json` to use `repo/includes-tokens?` for `ultracite`, `fix`, `git`, and `add`."
 - Holds when Lion is run: rule `affected-turbo-build-test-exclusion-scoping` holds. "Update `classifyTurboJsonChange` in `packages/metrics/src/affected.ts` to scope `tasks.build` edits whose diff touches only test-file exclusion globs in `inputs` (keeping `$TURBO_DEFAULT$`) to `packages/metrics`, verified by property tests in `packages/metrics/src/tests/affected.test.ts`."
 - Holds when Lion is run: rule `core-heavy-logic-tests-load-scaled-timeouts` holds. "Export `scaledTestTimeoutMs` backed by `computeSharedVitestConfig` from `packages/core/src/logic/tests/programs.ts` and adopt it across `invariants.test.ts`, `strata-mechanisms.test.ts`, `maintained.test.ts`, `incremental.test.ts`, and `keys.test.ts`."
 - Holds when Lion is run: `merge-main-prints-conflict-recovery-checklist` is `guided`. "Export pure `formatConflictRecoveryChecklist` in `packages/metrics/src/merge-main.ts` and print it from `packages/metrics/merge-main.ts` whenever handwritten conflicts halt a merge, verified by a property test in `packages/metrics/src/tests/merge-main.test.ts`."
-- Holds when Lion is run: `precommit-probe-uses-token-matching` is `tokenized`. "Upgrade `pre-commit-hook-staged-files` in `history/research/probes/build.json` to use `repo/includes-tokens?` for `ultracite`, `fix`, `git`, and `add`."
+- Replaced by a later word: `precommit-probe-uses-token-matching` is `tokenized`. "Upgrade `pre-commit-hook-staged-files` in `history/research/probes/build.json` to use `repo/includes-tokens?` for `ultracite`, `fix`, `git`, and `add`."
 - Holds when Lion is run: `affected-scopes-turbo-test-exclusion-edits` is `scoped`. "Update `classifyTurboJsonChange` in `packages/metrics/src/affected.ts` to scope `tasks.build` edits whose diff touches only test-file exclusion globs in `inputs` (keeping `$TURBO_DEFAULT$`) to `packages/metrics`, verified by property tests in `packages/metrics/src/tests/affected.test.ts`."
 - Holds when Lion is run: `core-heavy-logic-tests-use-load-scaled-timeouts` is `scaled`. "Export `scaledTestTimeoutMs` backed by `computeSharedVitestConfig` from `packages/core/src/logic/tests/programs.ts` and adopt it across `invariants.test.ts`, `strata-mechanisms.test.ts`, `maintained.test.ts`, `incremental.test.ts`, and `keys.test.ts`."
 
@@ -10131,14 +10144,14 @@ Recorded 2026-12-02 in `history/notes/monorepo-cycle-dist-freshness-and-precommi
 
 - Stated, not checked by running Lion: decided `monorepo-wide-runtime-import-cycle-discovery`: `dynamic-workspace-runtime-import-cycle-scan`. "replace hardcoded `TOOLING_SRC_DIRS` in `packages/metrics/src/policy.ts` with dynamic `collectWorkspaceRuntimeImports` scanning every non-core workspace package under `packages/*` (both top-level `*.ts(x)` CLI entrypoints and `src/**/*.ts(x)`, skipping tests, `.d.ts`, and `.gen.ts`, resolving `.ts`, `.tsx`, `.js`, extensionless, and `/index.ts(x)` plus side-effect relative imports)"
 - Holds when Lion is run: `stale-dist-failfast-guard` is `supported`. "add a pure leaf `packages/history/src/dist-freshness.ts` (`evaluateDistFreshness`, `checkBuiltDistFreshness`) wired into `packages/history/history.ts`"
-- Holds when Lion is run: `precommit-staged-at-risk-probe-gate` is `supported`. "wire `bun run history at-risk --staged || exit 1` into `.husky/pre-commit` right after `bun run policy`"
+- Replaced by a later word: `precommit-staged-at-risk-probe-gate` is `supported`. "wire `bun run history at-risk --staged || exit 1` into `.husky/pre-commit` right after `bun run policy`"
 - Holds when Lion is run: `single-source-repo-path-ops` is `supported`. "export `globBaseDir` from `packages/history/src/repo.ts` and reuse canonical `REPO_PATH_OPS` and `globBaseDir` in both `packages/history/src/cache.ts` and `packages/history/src/plan.ts`"
 - Stated, not checked by running Lion: decided `stale-dist-failfast-and-early-precommit-build`: `freshness-guard-in-history-plus-early-precommit-build`. "add a pure leaf `packages/history/src/dist-freshness.ts` (`evaluateDistFreshness`, `checkBuiltDistFreshness`) wired into `packages/history/history.ts` (`write`, `check`, `plan`, `at-risk`) so stale or missing `packages/core/dist` / `packages/cli/dist` fails fast in under 5ms with `Run: bun run build`, and trigger early `bunx turbo build` in `.husky/pre-commit` whenever `packages/(core|cli)/src/` or `specs/` are staged"
 - Stated, not checked by running Lion: decided `precommit-staged-at-risk-probe-gate`: `staged-at-risk-preflight-in-precommit-after-ultracite`. "add `--staged` mode and `parseAtRiskArgs` to `packages/history/src/plan.ts` + `packages/history/history.ts`, and wire `bun run history at-risk --staged || exit 1` into `.husky/pre-commit` right after `bun run policy`"
 - Stated, not checked by running Lion: decided `single-source-repo-path-ops-and-glob-base-dir`: `shared-repo-path-ops-and-glob-base-dir-in-repo-ts`. "export `globBaseDir` from `packages/history/src/repo.ts` and reuse canonical `REPO_PATH_OPS` and `globBaseDir` in both `packages/history/src/cache.ts` and `packages/history/src/plan.ts`"
 - Holds when Lion is run: rule `policy-scans-all-workspace-packages-for-runtime-cycles` holds. "replace hardcoded `TOOLING_SRC_DIRS` in `packages/metrics/src/policy.ts` with dynamic `collectWorkspaceRuntimeImports` scanning every non-core workspace package under `packages/*`"
 - Holds when Lion is run: rule `history-and-precommit-guard-stale-built-dist` holds. "add a pure leaf `packages/history/src/dist-freshness.ts` (`evaluateDistFreshness`, `checkBuiltDistFreshness`) wired into `packages/history/history.ts` (`write`, `check`, `plan`, `at-risk`) so stale or missing `packages/core/dist` / `packages/cli/dist` fails fast in under 5ms with `Run: bun run build`, and trigger early `bunx turbo build` in `.husky/pre-commit` whenever `packages/(core|cli)/src/` or `specs/` are staged"
-- Holds when Lion is run: rule `precommit-runs-staged-at-risk-probe-preflight` holds. "add `--staged` mode and `parseAtRiskArgs` to `packages/history/src/plan.ts` + `packages/history/history.ts`, and wire `bun run history at-risk --staged || exit 1` into `.husky/pre-commit` right after `bun run policy`"
+- Replaced by a later word: rule `precommit-runs-staged-at-risk-probe-preflight` holds. "add `--staged` mode and `parseAtRiskArgs` to `packages/history/src/plan.ts` + `packages/history/history.ts`, and wire `bun run history at-risk --staged || exit 1` into `.husky/pre-commit` right after `bun run policy`"
 - Holds when Lion is run: rule `history-cache-and-plan-share-repo-path-ops` holds. "export `globBaseDir` from `packages/history/src/repo.ts` and reuse canonical `REPO_PATH_OPS` and `globBaseDir` in both `packages/history/src/cache.ts` and `packages/history/src/plan.ts`"
 - Holds when Lion is run: `monorepo-runtime-import-cycle-coverage` is `supported`. "dynamic `collectWorkspaceRuntimeImports` scanning every non-core workspace package under `packages/*`"
 
@@ -13550,7 +13563,7 @@ Recorded 2026-12-04 in `history/notes/agent-friction-root-classes-v2.json`.
 - Stated, not checked by running Lion: decided `agent-friction-root-classes-v2-design`: `four-pillar-root-friction-elimination`. "eliminate four whole repository friction classes permanently via live content-digested Project DB schema evolution, single-source generated-artifacts manifest synchronization enforced by a modular policy invariant, commit-state-aware git hooks via a verified Lion changeset spec, and content-addressed Turbo-cache-safe dist/ freshness verification"
 - Holds when Lion is run: `project-db-live-schema-evolution` is `supported`. "refreshRepoBrain detects schema digest changes and undeclared atom relations on persisted SQLite WAL Project DBs and idempotently re-applies buildSchemaForms while preserving live work/* and session_* commits"
 - Holds when Lion is run: `generated-artifacts-single-source-sync` is `supported`. "policy/generated-artifacts.json is the single source of truth that drives specs/metrics/generated-paths.lion.json, syncGeneratedArtifactsManifest (.gitattributes, biome.jsonc, .husky/pre-commit), bun run regen, and the standalone modular policy/invariants/generated-artifacts-sync.json invariant"
-- Holds when Lion is run: `git-hooks-amend-aware-changeset` is `supported`. "specs/metrics/git-hook-changeset.lion.json plus .husky/prepare-commit-msg and .husky/commit-msg evaluate the full effective commit changeset against HEAD^ on git commit --amend and ignore merge commits so feat-requires-docs checks neither falsely reject valid amends nor miss amended runtime edits"
+- Replaced by a later word: `git-hooks-amend-aware-changeset` is `supported`. "specs/metrics/git-hook-changeset.lion.json plus .husky/prepare-commit-msg and .husky/commit-msg evaluate the full effective commit changeset against HEAD^ on git commit --amend and ignore merge commits so feat-requires-docs checks neither falsely reject valid amends nor miss amended runtime edits"
 - Holds when Lion is run: `dist-freshness-content-hash-turbo-safe` is `supported`. "dist-freshness computes SHA-256 content hashes over non-test src/ and package.json into dist/.lion-src-hash across all dist-built packages so Turbo cache hits and git rebases with preserved archive mtimes never falsely fail Built dist/ is stale while real byte edits are caught even when mtimes are forged"
 - Holds when Lion is run: rule `agent-friction-root-classes-v2-invariant` holds. "eliminate four whole repository friction classes permanently via live content-digested Project DB schema evolution, single-source generated-artifacts manifest synchronization enforced by a modular policy invariant, commit-state-aware git hooks via a verified Lion changeset spec, and content-addressed Turbo-cache-safe dist/ freshness verification"
 
@@ -18579,3 +18592,404 @@ Recorded 2026-12-08 in `history/notes/command-surface-parsimony.json`.
 - Stated, not checked by running Lion: decided `command-surface-parsimony-design`: `command-surface-parsimony`. "Define the problems, enumerate them, fix them, prove they are fixed, and prove they will not come back with Mission Control parsimony metrics comparing actual package.json scripts and CLI commands to explicit need."
 - Holds when Lion is run: rule `command-surface-parsimony-invariant` holds. "Every package.json script and top-level CLI subcommand must be justified by explicit need with zero unjustified bloat and zero live command/flag/hook defects."
 - Holds when Lion is run: `command-surface-parsimony` is `supported`. "Mission Control and bun run policy enforce command-surface-parsimony with zero unjustified scripts and zero CLI/hook/flag defects."
+
+<a id="progressive-disclosure-skill-router-and-validator-design"></a>
+
+## progressive-disclosure-skill-router-and-validator-design
+
+Now: `progressive-disclosure-skill-router-and-mechanical-policy-validator`.
+
+- 2026-12-08 `progressive-disclosure-skill-router-and-validator-design`: `progressive-disclosure-skill-router-and-mechanical-policy-validator` over `eager-full-skill-loading`, `unenforced-prose-skill-guidelines`: "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs" (`progressive-disclosure-skill-router-and-validator.json`)
+
+<a id="progressive-disclosure-skill-router-and-validator"></a>
+
+### Progressive-disclosure skill router, opencode.json manifest, and mechanical Lion skill policy validator
+
+Recorded 2026-12-08 in `history/notes/progressive-disclosure-skill-router-and-validator.json`.
+
+**Context.** The ibelick-skills architectural audit surfaced three concrete gaps in Lion's Agent Skills governance: no max-3-skill progressive-disclosure root router, missing opencode.json alongside drifted .claude-plugin manifests (0.25.0 vs @lionlang/core 0.27.0), and zero mechanical policy invariants enforcing Agent Skills frontmatter, supply-chain hygiene, or <=500-line SKILL.md budgets (violated by skills/lion-research/SKILL.md at 667 lines).
+
+**Decision.** We will add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs, adding 0 LOC to @lionlang/core.
+
+**Consequences.** Ships progressive-disclosure skill routing (max 3 active skills, deterministic ambiguity fallback, recall/latency benchmark), opencode.json plus version-synced Claude plugin manifests, <=500-line SKILL.md budgets, and mechanical Agent Skills frontmatter and supply-chain validation in bun run policy with 0 @lionlang/core LOC, flipping both ibelick-skills live capability probes to true.
+
+**Alternatives considered.**
+
+- Eagerly load all SKILL.md bodies into every agent prompt without a root router or policy gate. Eager loading scales linearly with catalog size (32,725 tokens for 14 skills vs 3,737-8,411 tokens under max-3 progressive disclosure, a 3.89x-8.76x context tax) and lets frontmatter, line budgets (lion-research at 667 lines), and manifest versions (0.25.0 vs 0.27.0) silently drift.
+- Add ad-hoc prose checklists in README without a compiled Lion kernel or modular policy invariant. Unenforced prose rules regress immediately; a verified Lion kernel plus modular policy/invariants/skill-progressive-disclosure.json enforces Agent Skills frontmatter, <=500-line SKILL.md budgets, supply-chain safety, and cross-harness manifest parity on every commit.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `progressive-disclosure-skill-router-and-validator-design`: `progressive-disclosure-skill-router-and-mechanical-policy-validator`. "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs"
+- Holds when Lion is run: rule `progressive-disclosure-skill-router-and-validator-invariant` holds. "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs"
+- Holds when Lion is run: `skill-router-verified-kernel` is `supported`. "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs"
+- Holds when Lion is run: `skill-root-router-and-manifests` is `supported`. "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs"
+- Holds when Lion is run: `skill-policy-validator-invariant` is `supported`. "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs"
+- Holds when Lion is run: `skill-router-cli-and-ops-proofs` is `supported`. "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs"
+
+<a id="structural-lion-editing-merge-and-skills-cli-architecture"></a>
+
+## structural-lion-editing-merge-and-skills-cli-architecture
+
+Now: `workspace-confined-structural-lion-ast-tools-and-lion-merge-file-driver`.
+
+- 2026-12-08 `structural-lion-editing-merge-and-skills-cli-architecture`: `workspace-confined-structural-lion-ast-tools-and-lion-merge-file-driver` over `cli-subprocess-shell-out-from-agent`, `replace-merge-generated-with-lion-merge-file`: "Implement formally verified workspace-confined structural Lion AST tools in @lionlang/agent (lion-view, lion-edit, lion-rename, lion-refs, lion-find, lion-holes, lion-move, lion-doc), wire lion merge-file into .gitattributes and installMergeDriver alongside lion-generated, surface structural AST/doc/skill commands in worker prompts and AGENTS.md, and back everything with Mission Control formal/TLA+ proofs, a modular policy invariant, property tests, and a live blog post." (`structural-lion-editing-merge-and-skills-cli.json`)
+
+<a id="structural-lion-editing-merge-and-skills-cli"></a>
+
+### Dogfood Lion's 12 structural AST editing, merge-file, doc, and skill CLI subcommands across @lionlang/agent, .gitattributes, and worker workflows
+
+Recorded 2026-12-08 in `history/notes/structural-lion-editing-merge-and-skills-cli.json`.
+
+**Context.** The dogfooding comprehensiveness research run (research/runs/dogfooding/report.md) identified that Lion ships 12 structural AST, refactoring, semantic merge-file, doc, and skill CLI subcommands (view, holes, edit, done, abort, rename, move, find, refs, merge-file, doc, skill), yet @lionlang/agent exposed zero structural Lion edit tools, .gitattributes never routed through lion merge-file, and worker prompts did not direct agents to lion doc/edit.
+
+**Decision.** Implement formally verified workspace-confined structural Lion AST tools in @lionlang/agent (lion-view, lion-edit, lion-rename, lion-refs, lion-find, lion-holes, lion-move, lion-doc), wire lion merge-file into .gitattributes and installMergeDriver alongside lion-generated, surface structural AST/doc/skill commands in worker prompts and AGENTS.md, and back everything with Mission Control formal/TLA+ proofs, a modular policy invariant, property tests, and a live blog post.
+
+**Consequences.** Flips both dogfooding capability probes (cap-df-agent-structural-lion-edit-tools and cap-df-gitattributes-lion-merge-file), gives @lionlang/agent native workspace-confined structural Lion AST inspection/editing/refactoring/docs tools, installs a working lion merge-file git merge driver alongside lion-generated, and locks in the wiring via modular policy, Mission Control formal/TLA+ proofs, property tests, AGENTS.md, and a live blog post.
+
+**Alternatives considered.**
+
+- Shell out from @lionlang/agent to the lion CLI subprocess for every AST edit. Breaks WorkspaceAdapter confinement and in-memory test workspaces, adds subprocess spawn latency on every read/edit, and bypasses declarative harness.json path/mutation checks.
+- Route generated TypeScript and manifest artifacts through lion merge-file instead of merge-generated.ts. Violates caveat df-c-structural-edit-overhead-and-merge-compat and breaks sentinel-based post-merge regeneration for generated TypeScript, docs, and manifest files.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `structural-lion-editing-merge-and-skills-cli-architecture`: `workspace-confined-structural-lion-ast-tools-and-lion-merge-file-driver`. "Implement formally verified workspace-confined structural Lion AST tools in @lionlang/agent (lion-view, lion-edit, lion-rename, lion-refs, lion-find, lion-holes, lion-move, lion-doc), wire lion merge-file into .gitattributes and installMergeDriver alongside lion-generated, surface structural AST/doc/skill commands in worker prompts and AGENTS.md, and back everything with Mission Control formal/TLA+ proofs, a modular policy invariant, property tests, and a live blog post."
+- Holds when Lion is run: rule `agent-structural-lion-ast-tools-invariant` holds. "workspace-confined structural Lion AST tools in @lionlang/agent (lion-view, lion-edit, lion-rename, lion-refs, lion-find, lion-holes, lion-move, lion-doc)"
+- Holds when Lion is run: rule `gitattributes-lion-merge-file-and-worker-prompts-invariant` holds. "wire lion merge-file into .gitattributes and installMergeDriver alongside lion-generated, surface structural AST/doc/skill commands in worker prompts and AGENTS.md"
+- Holds when Lion is run: rule `structural-editing-proofs-policy-and-blog-invariant` holds. "back everything with Mission Control formal/TLA+ proofs, a modular policy invariant, property tests, and a live blog post"
+- Holds when Lion is run: `agent-structural-lion-ast-tools-wired` is `supported`. "workspace-confined structural Lion AST tools in @lionlang/agent"
+- Holds when Lion is run: `gitattributes-lion-merge-file-and-worker-prompts-wired` is `supported`. "wire lion merge-file into .gitattributes and installMergeDriver alongside lion-generated"
+- Holds when Lion is run: `structural-editing-proofs-policy-and-blog-wired` is `supported`. "Mission Control formal/TLA+ proofs, a modular policy invariant, property tests, and a live blog post"
+
+<a id="session-velocity-optimizations-design"></a>
+
+## session-velocity-optimizations-design
+
+Now: `session-velocity-optimizations-ready`.
+
+- 2026-12-08 `session-velocity-optimizations-design`: `session-velocity-optimizations-ready` over `keep-global-dist-hash-and-monolithic-ops-app`, `add-new-top-level-cli-commands-for-patching`: "Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding." (`session-velocity-optimizations.json`)
+
+<a id="session-velocity-optimizations"></a>
+
+### Five-pillar session velocity optimizations: scoped probe dist cache, zero-echo AST patching, 38ms standalone hooks, parallel browser oracle, and sharded Mission Control
+
+Recorded 2026-12-08 in `history/notes/session-velocity-optimizations.json`.
+
+**Context.** A 29.5-minute interactive session trace and record-iteration telemetry revealed five class-level velocity bottlenecks: 84.5% of output tokens echoing JSON blocks into edit_file, global packages/*/dist cache-busting on all 1,736 history probes, 230ms Effect CLI cold-boot on every hook including read_file, unbounded stale reach-map retraces + serial 95s Playwright sweeps, and a 36,322-line monolithic Mission Control app.lion.json.
+
+**Decision.** Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding.
+
+**Consequences.** Non-core package edits hit 94-99.8% of the history probe cache (e.g. @lionlang/agent invalidates 82/1,736 probes instead of 1,736/1,736); agents inspect and mutate large Lion specs and UI modules via lion ast view --outline, lion ast edit --patch/--remove-ui-id/--ops, MCP lion_patch, and @lionlang/agent lion-patch with zero JSON echo; lifecycle hooks execute in ~38ms via standalone 62 KB dist/hook.mjs (6.1x faster than 230ms bin.mjs) and no longer fire PostToolUse on read_file/Read; stale affected --map --changed retraces cap at 40 tests and browser-overflow.test.ts runs 4x faster (95.2s -> 23.7s); Mission Control's UI is cleanly sharded across 6 per-tab files with a bounded mtime cache; and 13 new kernel, formal/SMT, and TLA+ proofs verify all invariants live in Mission Control.
+
+**Alternatives considered.**
+
+- Keep global packages/*/dist hashing in history probe cache, keep 36k-line monolithic ops/app.lion.json, and keep invoking 1.32 MB bin.mjs on every hook including read_file. Leaves every non-core edit busting all 1,736 history probes (221s), keeps 84.5% of agent output tokens burned echoing JSON Target blocks in edit_file, keeps 230ms cold-boot hook latency on every read, and keeps 95s serial browser-overflow runs.
+- Add separate new top-level CLI subcommands and package.json scripts for structural patching and hook acceleration. Bloats Lion's command surface unnecessarily; extending existing `lion ast view --outline` and `lion ast edit --patch/--remove-ui-id/--ops`, exposing MCP `lion_patch` and @lionlang/agent `lion-patch`, and switching hook-install to prefer dist/hook.mjs delivers zero-echo patching and 6.1x faster hooks with 0 new top-level commands.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `session-velocity-optimizations-design`: `session-velocity-optimizations-ready`. "Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding."
+- Holds when Lion is run: rule `session-velocity-optimizations-invariant` holds. "Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding."
+- Holds when Lion is run: `history-probe-scoped-dist-cache-ready` is `supported`. "Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding."
+- Holds when Lion is run: `zero-echo-structural-ast-patch-ready` is `supported`. "Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding."
+- Holds when Lion is run: `standalone-fast-hook-and-trimmed-posttool-ready` is `supported`. "Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding."
+- Holds when Lion is run: `bounded-stale-affected-and-parallel-browser-oracle-ready` is `supported`. "Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding."
+- Holds when Lion is run: `sharded-mission-control-tabs-ready` is `supported`. "Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding."
+
+<a id="always-commit-and-merge-to-main"></a>
+
+## always-commit-and-merge-to-main
+
+Now: `always-commit-and-merge-to-main`.
+
+- 2026-12-08 `always-commit-and-merge-to-main`: `always-commit-and-merge-to-main` over `leave-uncommitted-work-on-branch`, `defer-merge-until-asked`: "NEVER leave uncommitted work on a branch — always commit and merge into main when work is completed" (`always-commit-and-merge-to-main.json`)
+
+<a id="always-commit-and-merge-to-main"></a>
+
+### Codify always-commit-and-merge-to-main rule in AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md
+
+Recorded 2026-12-08 in `history/notes/always-commit-and-merge-to-main.json`.
+
+**Context.** In multi-agent worktree development, stopping after edits or local commits without merging onto main strands completed work on side branches and forces extra human follow-up prompts to finish landing.
+
+**Decision.** NEVER leave uncommitted work on a branch — always commit and merge into main when work is completed. Codify Goal #17 and commit-workflow guidance in docs-model/repo/agents.json (generating AGENTS.md and CLAUDE.md under 200 lines) and update Land & Reflect in docs-model/repo/guidelines.json (generating guidelines/operating-procedure.md).
+
+**Consequences.** AGENTS.md Goal #17, CLAUDE.md, and guidelines/operating-procedure.md forbid leaving uncommitted work on a branch and require committing cleanly and merging into main whenever work is completed.
+
+**Alternatives considered.**
+
+- Leave completed changes uncommitted in a worktree or stranded on an unmerged topic branch until explicitly asked to commit and merge. Uncommitted worktree edits and unmerged branches rot quickly as parallel agents advance main, cause avoidable merge conflicts, and leave verified changes invisible to Mission Control and subsequent sessions.
+- Hand-edit AGENTS.md without updating docs-model/repo/agents.json and docs-model/repo/guidelines.json. AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md are generated from docs-model/repo/ by bun run docs; hand edits are overwritten on regeneration and violate docs parity.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `always-commit-and-merge-to-main`: `always-commit-and-merge-to-main`. "NEVER leave uncommitted work on a branch — always commit and merge into main when work is completed"
+- Holds when Lion is run: rule `always-commit-and-merge-to-main-guideline` holds. "AGENTS.md Goal #17, CLAUDE.md, and guidelines/operating-procedure.md forbid leaving uncommitted work on a branch and require committing cleanly and merging into main whenever work is completed"
+- Holds when Lion is run: `always-commit-and-merge-to-main-rule` is `enforced`. "Codify always-commit-and-merge-to-main rule in AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md"
+
+<a id="agy-turn-parser-json-first"></a>
+
+## agy-turn-parser-json-first
+
+Now: `json-first-agy-turn-parser`.
+
+- 2026-12-08 `agy-turn-parser-json-first`: `json-first-agy-turn-parser` over `regex-fence-before-json-parse`: "We will parse raw JSON and outer brace slices before markdown fence extraction in parseAgyStructuredTurn" (`fix-worker-worktree-pruning-and-json-fence-parser.json`)
+
+<a id="fix-worker-worktree-pruning-and-json-fence-parser"></a>
+
+### Fix live worker worktree pruning and JSON-first Agy turn parser
+
+Recorded 2026-12-08 in `history/notes/fix-worker-worktree-pruning-and-json-fence-parser.json`.
+
+**Context.** Live Mission Control worker inspection showed 10/10 recent failures caused by two structural classes: (1) pruneStaleTempWorktrees deleting active 0-ahead lion-worker-wt-* worktrees after 15 minutes whenever lease renewal lagged during long queues or affected test runs (ignoring dirty edits and live OS worker PIDs), and (2) parseAgyStructuredTurn running unanchored AGY_JSON_FENCE_RE before JSON.parse, corrupting valid write-file/edit-file JSON payloads containing markdown code fences.
+
+**Decision.** We will parse raw JSON and outer brace slices before markdown fence extraction in parseAgyStructuredTurn. We will require live worktree owner-PID checks, clean working trees, claimed-task protection, and self-repair worktree recreation in temp worktree pruning. parseAgyStructuredTurn parses direct JSON and outer brace payloads before fence extraction so embedded markdown fences never drop toolCalls. canPruneTempWorktree and pruneStaleTempWorktrees never prune worktrees with live owner PIDs, dirty working trees, or claimed/merging tasks, and worker self-repair ensures wtDir exists.
+
+**Consequences.** Eliminates mid-flight worker worktree destruction (33/61 failed runs) and embedded-markdown toolCalls corruption (7/61 failed runs), enforced permanently by formal/TLA+ proofs, property tests, and policy/invariants/worker-worktree-and-parser-safety.json.
+
+**Alternatives considered.**
+
+- Only increase DEFAULT_TEMP_WORKTREE_MIN_AGE_MS and add a second regex retry in models.ts. Still prunes active dirty worker worktrees past the higher age threshold whenever lease renewal lags, and still corrupts valid JSON write-file payloads containing markdown fences.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `agy-turn-parser-json-first`: `json-first-agy-turn-parser`. "We will parse raw JSON and outer brace slices before markdown fence extraction in parseAgyStructuredTurn"
+- Stated, not checked by running Lion: decided `temp-worktree-pruning-live-pid-dirty-guard`: `live-pid-and-dirty-worktree-pruning-guard`. "We will require live worktree owner-PID checks, clean working trees, claimed-task protection, and self-repair worktree recreation in temp worktree pruning"
+- Holds when Lion is run: rule `agy-turn-parser-json-first-invariant` holds. "parseAgyStructuredTurn parses direct JSON and outer brace payloads before fence extraction so embedded markdown fences never drop toolCalls"
+- Holds when Lion is run: rule `worker-worktree-pruning-safety-invariant` holds. "canPruneTempWorktree and pruneStaleTempWorktrees never prune worktrees with live owner PIDs, dirty working trees, or claimed/merging tasks, and worker self-repair ensures wtDir exists"
+- Holds when Lion is run: `agy-turn-parser-json-first` is `supported`. "parseAgyStructuredTurn parses direct JSON and outer brace payloads before fence extraction so embedded markdown fences never drop toolCalls"
+- Holds when Lion is run: `temp-worktree-live-pid-and-dirty-guard` is `supported`. "canPruneTempWorktree and pruneStaleTempWorktrees never prune worktrees with live owner PIDs, dirty working trees, or claimed/merging tasks, and worker self-repair ensures wtDir exists"
+- Holds when Lion is run: `worker-owner-pid-and-self-repair-worktree-guard` is `supported`. "canPruneTempWorktree and pruneStaleTempWorktrees never prune worktrees with live owner PIDs, dirty working trees, or claimed/merging tasks, and worker self-repair ensures wtDir exists"
+- Holds when Lion is run: `worker-worktree-and-parser-formal-tla-and-policy` is `supported`. "canPruneTempWorktree and pruneStaleTempWorktrees never prune worktrees with live owner PIDs, dirty working trees, or claimed/merging tasks, and worker self-repair ensures wtDir exists"
+
+<a id="temp-worktree-pruning-live-pid-dirty-guard"></a>
+
+## temp-worktree-pruning-live-pid-dirty-guard
+
+Now: `live-pid-and-dirty-worktree-pruning-guard`.
+
+- 2026-12-08 `temp-worktree-pruning-live-pid-dirty-guard`: `live-pid-and-dirty-worktree-pruning-guard` over `age-and-lease-only-temp-worktree-pruning`: "We will require live worktree owner-PID checks, clean working trees, claimed-task protection, and self-repair worktree recreation in temp worktree pruning" (`fix-worker-worktree-pruning-and-json-fence-parser.json`)
+
+<a id="infinite-agent-retry-loop-design"></a>
+
+## infinite-agent-retry-loop-design
+
+Now: `universal-infinite-wip-resuming-round-robin-retry-loop`.
+
+- 2026-12-08 `infinite-agent-retry-loop-design`: `universal-infinite-wip-resuming-round-robin-retry-loop` over `raise-finite-caps-or-manual-reset`, `head-of-line-starving-retry`, `dual-status-backwards-compat-shims`: "Eliminate terminal failed and quarantined states across all three autonomous agent loops (Research, Workers, and Merge Queue) by unifying them onto a verified infinite-retry kernel with continuous progress-aware in-run repair, WIP branch resumption, and starvation-free round-robin rotation." (`infinite-agent-retry-loop.json`)
+
+<a id="infinite-agent-retry-loop"></a>
+
+### Eliminate terminal failed and quarantined states with universal WIP-resuming continuous retry loops across Research, Workers, and Merge Queue
+
+Recorded 2026-12-08 in `history/notes/infinite-agent-retry-loop.json`.
+
+**Context.** In live Mission Control QA, autonomous research leads reaching 11/12 (alysson-on-x), 9/12 (freehand), and 6/12 (fatedb) permanently stopped as 'failed' after a single repair pass, crashed runs were marked 'failed' by the watchdog, retries wiped prior WIP branches via git worktree add -B from baseSha, and worker/merge-queue tasks permanently terminated as 'quarantined' after 3 attempts.
+
+**Decision.** Eliminate terminal failed and quarantined states across all three autonomous agent loops (Research, Workers, and Merge Queue) by unifying them onto a verified infinite-retry kernel with continuous progress-aware in-run repair, WIP branch resumption, and starvation-free round-robin rotation. A single verified kernel (specs/metrics/infinite-retry-kernel.lion.json) governs progress-aware in-run repair continuation, zero terminal failure/quarantine status emission, bounded retry backoff, and starvation-free round-robin timestamp rotation across Research, Workers, and Merge Queue. The autonomous research pipeline resumes directly on top of saved WIP branches, loops repairs and self-review revisions continuously while gate scores improve, and rotates stalled or signal/watchdog-interrupted runs to retrying (never failed) in strict oldest-attempt round-robin order. Workers and the speculative merge queue never quarantine tasks or stop reconciling branches after arbitrary attempt caps: workers loop progress-aware self-repair, checkpoint WIP, and reopen tasks via reopenWorkTaskForContinuousRetry rotated to the tail of FIFO while merge-queue reconciliation keeps retrying until merged.
+
+**Consequences.** Mission Control UI, Lion formal/TLA+ proof shards, and a standalone modular policy invariant enforce zero terminal failed/quarantined sinks across all three autonomous loops with property-based test coverage. Autonomous research leads, worker tasks, and merge-queue branches never die in terminal failed or quarantined states; partial progress is preserved on WIP branches and resumed across rounds while round-robin rotation prevents stubborn items from starving the queue, with zero @lionlang/core LOC overhead.
+
+**Alternatives considered.**
+
+- Manually reset failed research/inbox.json entries and quarantined work/task rows or raise finite retry caps (e.g. from 1 to 3). Still retains terminal failed/quarantined dead-end sinks, discards WIP checkpoints on restart, and forces human operators to manually babysit stuck leads and tasks.
+- Strict head-of-line infinite retry without queue rotation. A single paywalled URL or persistent build failure would monopolize the active slot forever and starve all healthy leads/tasks queued behind it.
+- Keep failed/quarantined statuses as backwards-compatible aliases alongside retrying. Violates AGENTS.md Goal #16 (never allow backwards compatibility) and splits lifecycle semantics across two parallel status models.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `infinite-agent-retry-loop-design`: `universal-infinite-wip-resuming-round-robin-retry-loop`. "Eliminate terminal failed and quarantined states across all three autonomous agent loops (Research, Workers, and Merge Queue) by unifying them onto a verified infinite-retry kernel with continuous progress-aware in-run repair, WIP branch resumption, and starvation-free round-robin rotation."
+- Holds when Lion is run: rule `infinite-retry-verified-kernel-invariant` holds. "A single verified kernel (specs/metrics/infinite-retry-kernel.lion.json) governs progress-aware in-run repair continuation, zero terminal failure/quarantine status emission, bounded retry backoff, and starvation-free round-robin timestamp rotation across Research, Workers, and Merge Queue."
+- Holds when Lion is run: `infinite-retry-verified-kernel` is `supported`. "A single verified kernel (specs/metrics/infinite-retry-kernel.lion.json) governs progress-aware in-run repair continuation, zero terminal failure/quarantine status emission, bounded retry backoff, and starvation-free round-robin timestamp rotation across Research, Workers, and Merge Queue."
+- Holds when Lion is run: rule `research-infinite-wip-resuming-retry-invariant` holds. "The autonomous research pipeline resumes directly on top of saved WIP branches, loops repairs and self-review revisions continuously while gate scores improve, and rotates stalled or signal/watchdog-interrupted runs to retrying (never failed) in strict oldest-attempt round-robin order."
+- Holds when Lion is run: `research-infinite-wip-resuming-retry` is `supported`. "The autonomous research pipeline resumes directly on top of saved WIP branches, loops repairs and self-review revisions continuously while gate scores improve, and rotates stalled or signal/watchdog-interrupted runs to retrying (never failed) in strict oldest-attempt round-robin order."
+- Holds when Lion is run: rule `worker-and-merge-zero-quarantine-retry-invariant` holds. "Workers and the speculative merge queue never quarantine tasks or stop reconciling branches after arbitrary attempt caps: workers loop progress-aware self-repair, checkpoint WIP, and reopen tasks via reopenWorkTaskForContinuousRetry rotated to the tail of FIFO while merge-queue reconciliation keeps retrying until merged."
+- Holds when Lion is run: `worker-and-merge-zero-quarantine-retry` is `supported`. "Workers and the speculative merge queue never quarantine tasks or stop reconciling branches after arbitrary attempt caps: workers loop progress-aware self-repair, checkpoint WIP, and reopen tasks via reopenWorkTaskForContinuousRetry rotated to the tail of FIFO while merge-queue reconciliation keeps retrying until merged."
+- Holds when Lion is run: rule `infinite-retry-proofs-ui-and-policy-invariant` holds. "Mission Control UI, Lion formal/TLA+ proof shards, and a standalone modular policy invariant enforce zero terminal failed/quarantined sinks across all three autonomous loops with property-based test coverage."
+- Holds when Lion is run: `infinite-retry-proofs-ui-and-policy` is `supported`. "Mission Control UI, Lion formal/TLA+ proof shards, and a standalone modular policy invariant enforce zero terminal failed/quarantined sinks across all three autonomous loops with property-based test coverage."
+
+<a id="async-verification-no-git-hooks-design"></a>
+
+## async-verification-no-git-hooks-design
+
+Now: `zero-git-hooks-with-mission-control-async-verification`.
+
+- 2026-12-08 `async-verification-no-git-hooks-design`: `zero-git-hooks-with-mission-control-async-verification` over `optimize-synchronous-pre-commit-hooks`, `remove-hooks-without-async-main-verification`, `keep-legacy-husky-shims`: "Remove all Husky git hooks (.husky/, husky devDependency, git-hook-check, git-hook-changeset) and shift full-repo verification into Mission Control's Asynchronous Continuous Verification Conductor running periodically against main in an isolated detached worktree with automatic fix-task remediation." (`async-verification-no-git-hooks.json`)
+
+<a id="async-verification-no-git-hooks"></a>
+
+### Remove git hooks and move full-repo checks into Mission Control Asynchronous Continuous Verification
+
+Recorded 2026-12-08 in `history/notes/async-verification-no-git-hooks.json`.
+
+**Context.** A single task session took ~45 minutes because Husky's synchronous .husky/pre-commit hook and monolithic DEFAULT_MERGE_VALIDATE_CMD ran 7-10 minutes of repo-wide verification on every commit attempt and worker task.
+
+**Decision.** Remove all Husky git hooks (.husky/, husky devDependency, git-hook-check, git-hook-changeset) and shift full-repo verification into Mission Control's Asynchronous Continuous Verification Conductor running periodically against main in an isolated detached worktree with automatic fix-task remediation. All Husky git hooks (.husky/, husky package, git-hook-check, git-hook-changeset) are deleted outright, core.hooksPath is cleared in prepare/merge-driver, and worker/merge-queue defaults run only fast targeted checks (extract --changed --check, typecheck, check). Mission Control's active Conductor periodically runs the full 7-check verification suite (extract, typecheck, lint, policy, history, docs, tests) against main in an isolated detached worktree and automatically enqueues deduplicated fix-main-<check> tasks into work/task for any failing check. Asynchronous Verification ships verified kernel theorems, formal and TLA+ proof shards with recursive define-then-enumerate comprehensiveness, modular policy/invariants/async-verification.json, the main-async-verify-100 Mission Control goal, a read-only Overview status card with zero chore buttons, and property-based tests.
+
+**Consequences.** Individual coding sessions and autonomous workers commit in <1s and run only the targeted checks needed for their edits, while Mission Control continuously verifies all 7 whole-repo checks against main in an isolated detached worktree and automatically dispatches deduplicated fix tasks whenever any check fails. All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification. Tradeoff: cross-package regressions can land on main briefly before the next async verification sweep detects and enqueues remediation; zero @lionlang/core LOC overhead.
+
+**Alternatives considered.**
+
+- Keep Husky pre-commit hooks and try to incrementally cache or optimize commit-time whole-repo runs. Every single session and autonomous worker still pays commit-time whole-repo verification overhead, blocking 7-10 minutes per commit attempt and turning individual feature tasks into 45-minute marathons.
+- Remove git hooks without adding automated background verification on main. Silent cross-package regressions, policy drift, or doc mismatches could accumulate on main undetected without an autonomous remediation loop.
+- Keep legacy .husky/ shims or backwards-compatible git-hook-check scripts alongside Mission Control async verification. Violates AGENTS.md Goal #16 (never allow backwards compatibility) and leaves dead hook infrastructure that `bun run prepare` can re-arm.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `async-verification-no-git-hooks-design`: `zero-git-hooks-with-mission-control-async-verification`. "Remove all Husky git hooks (.husky/, husky devDependency, git-hook-check, git-hook-changeset) and shift full-repo verification into Mission Control's Asynchronous Continuous Verification Conductor running periodically against main in an isolated detached worktree with automatic fix-task remediation."
+- Stated, not checked by running Lion: rule `precommit-checks-docs-model-before-affected-tests` is withdrawn. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+- Stated, not checked by running Lion: rule `precommit-runs-staged-at-risk-probe-preflight` is withdrawn. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+- Stated, not checked by running Lion: rule `precommit-runs-ultracite-before-affected` is withdrawn. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+- Stated, not checked by running Lion: rule `precommit-worktree-safe-staging` is withdrawn. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+- Holds when Lion is run: rule `quality-gates` holds. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+- Holds when Lion is run: rule `tiered-verified-gates` holds. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+- Holds when Lion is run: rule `agent-friction-root-classes-v2-invariant` holds. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+- Holds when Lion is run: rule `history-pages-and-pre-commit-fast-paths` holds. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+- Holds when Lion is run: rule `vitest-cached-and-reach-map-auto-seeded` holds. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+- Holds when Lion is run: `git-hooks-amend-aware-changeset` is `removed`. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+- Holds when Lion is run: rule `zero-git-hooks-and-targeted-gates` holds. "All Husky git hooks (.husky/, husky package, git-hook-check, git-hook-changeset) are deleted outright, core.hooksPath is cleared in prepare/merge-driver, and worker/merge-queue defaults run only fast targeted checks (extract --changed --check, typecheck, check)."
+- Holds when Lion is run: `pre-commit-hook-picked-tests` is `removed`. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+- Holds when Lion is run: `commit-msg-docs-gate` is `removed`. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+- Holds when Lion is run: `pre-commit-hook` is `removed`. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+- Holds when Lion is run: `pre-commit-hook-staged-files` is `removed`. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+- Holds when Lion is run: `pre-commit-hook-agent-branch` is `removed`. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+- Holds when Lion is run: `pre-commit-shared-reach-and-serial-turbo` is `removed`. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+- Holds when Lion is run: `pre-commit-auto-seeds-shared-reach-map` is `removed`. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+- Holds when Lion is run: `precommit-docs-check-deduplicated` is `removed`. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+- Holds when Lion is run: `early-precommit-docs-guard` is `removed`. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+- Holds when Lion is run: `precommit-staged-at-risk-probe-gate` is `removed`. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+- Holds when Lion is run: `async-verify-zero-git-hooks` is `supported`. "All Husky git hooks (.husky/, husky package, git-hook-check, git-hook-changeset) are deleted outright, core.hooksPath is cleared in prepare/merge-driver, and worker/merge-queue defaults run only fast targeted checks (extract --changed --check, typecheck, check)."
+- Holds when Lion is run: `precommit-ultracite-before-affected` is `removed`. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+- Stated, not checked by running Lion: rule `precommit-probe-token-resilient` is withdrawn. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+- Holds when Lion is run: `precommit-probe-uses-token-matching` is `removed`. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+- Holds when Lion is run: `precommit-stages-with-worktree-and-retry` is `removed`. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+- Holds when Lion is run: rule `mission-control-async-verification-engine` holds. "Mission Control's active Conductor periodically runs the full 7-check verification suite (extract, typecheck, lint, policy, history, docs, tests) against main in an isolated detached worktree and automatically enqueues deduplicated fix-main-<check> tasks into work/task for any failing check."
+- Holds when Lion is run: `async-verify-mc-engine` is `supported`. "Mission Control's active Conductor periodically runs the full 7-check verification suite (extract, typecheck, lint, policy, history, docs, tests) against main in an isolated detached worktree and automatically enqueues deduplicated fix-main-<check> tasks into work/task for any failing check."
+- Holds when Lion is run: rule `async-verification-proofs-policy-and-ui` holds. "Asynchronous Verification ships verified kernel theorems, formal and TLA+ proof shards with recursive define-then-enumerate comprehensiveness, modular policy/invariants/async-verification.json, the main-async-verify-100 Mission Control goal, a read-only Overview status card with zero chore buttons, and property-based tests."
+- Holds when Lion is run: `async-verify-proofs-ui-policy` is `supported`. "Asynchronous Verification ships verified kernel theorems, formal and TLA+ proof shards with recursive define-then-enumerate comprehensiveness, modular policy/invariants/async-verification.json, the main-async-verify-100 Mission Control goal, a read-only Overview status card with zero chore buttons, and property-based tests."
+- Holds when Lion is run: `husky-pre-commit` is removed. "All Husky git hooks (.husky/, husky package, git-hook-check, git-hook-changeset) are deleted outright"
+- Stated, not checked by running Lion: rule `precommit-deduplicates-docs-check-via-tree-handoff` is withdrawn. "All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification."
+
+<a id="retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi-decision"></a>
+
+## retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi-decision
+
+Now: `retire-retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi`.
+
+- 2026-12-08 `retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi-decision`: `retire-retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi` over `keep-policy-rule:living-arch-and-hook-hygiene:precommit-hook-unsafe-git-add`: "We explicitly retire or adjust policy-rule:living-arch-and-hook-hygiene:precommit-hook-unsafe-git-add because: Permanently removed all .husky git hooks in favor of Mission Control Asynchronous Continuous Verification (async-verification-no-git-hooks)" (`retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi.json`)
+
+<a id="retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi"></a>
+
+### Policy floor decision for policy-rule:living-arch-and-hook-hygiene:precommit-hook-unsafe-git-add
+
+Recorded 2026-12-08 in `history/notes/retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi.json`.
+
+**Context.** Explicit retirement/override decision for policy invariant floor entry policy-rule:living-arch-and-hook-hygiene:precommit-hook-unsafe-git-add.
+
+**Decision.** We explicitly retire or adjust policy-rule:living-arch-and-hook-hygiene:precommit-hook-unsafe-git-add because: Permanently removed all .husky git hooks in favor of Mission Control Asynchronous Continuous Verification (async-verification-no-git-hooks)
+
+**Consequences.** Records an explicit, SHA-256 audited invariant-floor override for policy-rule:living-arch-and-hook-hygiene:precommit-hook-unsafe-git-add in policy/invariant-floor.json.
+
+**Alternatives considered.**
+
+- Keep invariant floor entry policy-rule:living-arch-and-hook-hygiene:precommit-hook-unsafe-git-add unchanged. Permanently removed all .husky git hooks in favor of Mission Control Asynchronous Continuous Verification (async-verification-no-git-hooks)
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi-decision`: `retire-retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi`. "We explicitly retire or adjust policy-rule:living-arch-and-hook-hygiene:precommit-hook-unsafe-git-add because: Permanently removed all .husky git hooks in favor of Mission Control Asynchronous Continuous Verification (async-verification-no-git-hooks)"
+
+<a id="remove-research-deep-dive-caps-design"></a>
+
+## remove-research-deep-dive-caps-design
+
+Now: `uncapped-autonomous-research-scheduling`.
+
+- 2026-12-08 `remove-research-deep-dive-caps-design`: `uncapped-autonomous-research-scheduling` over `higher-arbitrary-daily-weekly-caps`, `keep-human-review-queue-clamp`: "Delete daily and weekly deep-dive caps outright with zero backwards compatibility" (`remove-research-deep-dive-caps.json`)
+
+<a id="remove-research-deep-dive-caps"></a>
+
+### Remove daily and weekly deep-dive caps from autonomous research and Mission Control
+
+Recorded 2026-12-08 in `history/notes/remove-research-deep-dive-caps.json`.
+
+**Context.** Mission Control displayed Daily Deep Dives (2/2) and Weekly Deep Dives (2/10) progress bars backed by dailyDeepDiveCap/weeklyDeepDiveCap in research/charter.json and a hardcoded <= 3 clampDailyDeepDiveCap gate originally introduced to avoid overwhelming human review queues. Because autonomous research now runs on subscription agy with zero-HITL 12-gate auto-landing and self-recovering circuit breakers, arbitrary daily/weekly run caps only stalled autonomous research unnecessarily.
+
+**Decision.** Delete daily and weekly deep-dive caps outright with zero backwards compatibility: strip dailyDeepDiveCap and weeklyDeepDiveCap from research/charter.json, ResearchCharterSchedule, OpsResearchBudget, OpsScheduledResearchPlan, and ops-ui headers; delete clampDailyDeepDiveCap from specs/metrics/research-runner-kernel.lion.json and replace with uncapped resolvePlannedResearchSlots; simplify selectScheduledResearchAction in specs/metrics/research-autonomy-kernel.lion.json to drop daily cap parameters and throttling; replace Mission Control's Daily/Weekly Deep Dives progress bars and header /cap denominator in app.lion.json and tabs/researchers.lion.json with uncapped throughput metrics; update formal/TLA+ proofs in research-autonomy-pipeline.{formal,tla}.lion.json; expand policy-research-autonomy-pipeline to forbid reintroduced daily/weekly deep-dive caps; and update property tests, guidelines, and blog.
+
+**Consequences.** Autonomous research runs continuously on schedule whenever fresh or harvested frontier leads exist, bounded only by zero-overlap concurrency, per-run turn bounds, 12-gate quality checks, and self-recovering yield/crash circuit breakers, with modular policy enforcement blocking reintroduction of daily or weekly deep-dive caps.
+
+**Alternatives considered.**
+
+- Raise dailyDeepDiveCap and weeklyDeepDiveCap in research/charter.json to larger arbitrary integers while keeping clampDailyDeepDiveCap. Preserves a superseded human-review-queue bottleneck gate after research moved to zero-HITL 12-gate auto-landing, leaves a dead hardcoded <= 3 ceiling and unused weekly cap bar in Mission Control, and violates AGENTS.md Goal #16 (no backwards compatibility).
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `remove-research-deep-dive-caps-design`: `uncapped-autonomous-research-scheduling`. "Delete daily and weekly deep-dive caps outright with zero backwards compatibility"
+- Holds when Lion is run: rule `no-daily-weekly-deep-dive-caps-invariant` holds. "Autonomous research runs continuously on schedule whenever fresh or harvested frontier leads exist, bounded only by zero-overlap concurrency, per-run turn bounds, 12-gate quality checks, and self-recovering yield/crash circuit breakers"
+- Holds when Lion is run: `research-deep-dive-caps-removed` is `supported`. "Remove daily and weekly deep-dive caps from autonomous research and Mission Control"
+
+<a id="fast-code-and-tests-worker-reset"></a>
+
+## fast-code-and-tests-worker-reset
+
+Now: `fast-code-and-tests-isolated-slot-workers`.
+
+- 2026-12-08 `fast-code-and-tests-worker-reset`: `fast-code-and-tests-isolated-slot-workers` over `synchronous-per-task-ceremony-in-shared-process`: "We will default autonomous workers to a fast code-and-tests workflow and isolate multi-slot pools into 1 OS child process per worker slot with path-aware merge regen" (`first-principles-fast-worker-queue.json`)
+
+<a id="first-principles-fast-worker-queue"></a>
+
+### First-principles fast worker queue reset (Option A)
+
+Recorded 2026-12-08 in `history/notes/first-principles-fast-worker-queue.json`.
+
+**Context.** Empirical telemetry from lion-project.sqlite showed autonomous worker tasks averaging 37.2 minutes (max 84.5 min), merge cycles averaging 5.5 minutes (3.1 minutes in regen_history_write alone), and 16-slot waves stalling for 5+ minutes at 108% CPU replaying the 117MB lion_objects journal behind .write.lock before spawning turn 1.
+
+**Decision.** We will store high-churn operational work-queue state in native SQLite WAL tables (lion_work_tasks, lion_work_leases, lion_work_merge_items, lion_work_meta) instead of replaying lion_objects behind .write.lock. We will default autonomous workers to a fast code-and-tests workflow and isolate multi-slot pools into 1 OS child process per worker slot with path-aware merge regen.
+
+**Consequences.** Operational task claims, lease renewals, and merge handoffs run in <1ms via lion_work_* SQLite tables. Workers default to the fast code-and-tests prompt and validation gate while keeping --strict-procedure as explicit opt-in. Multi-slot worker pools spawn isolated OS child processes per slot and merge-queue skips untouched history/docs regen, cutting startup latency from 5+ minutes to milliseconds and eliminating shared-process crashes.
+
+**Alternatives considered.**
+
+- Keep strict-procedure deliverables on every worker task and only add another caching layer around the 117MB lion_objects journal. Leaves every routine task at 25-40 minutes touching global hot files (AGENTS.md, docs/, CHANGELOG.md), preserves single-process event-loop contention across 16 workers, and still pays 3+ minutes per merge in regen_history_write.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `sqlite-operational-work-queue`: `native-sqlite-operational-work-queue`. "We will store high-churn operational work-queue state in native SQLite WAL tables (lion_work_tasks, lion_work_leases, lion_work_merge_items, lion_work_meta) instead of replaying lion_objects behind .write.lock"
+- Stated, not checked by running Lion: decided `fast-code-and-tests-worker-reset`: `fast-code-and-tests-isolated-slot-workers`. "We will default autonomous workers to a fast code-and-tests workflow and isolate multi-slot pools into 1 OS child process per worker slot with path-aware merge regen"
+- Holds when Lion is run: rule `sqlite-operational-queue-invariant` holds. "Operational task claims, lease renewals, and merge handoffs run in <1ms via lion_work_* SQLite tables"
+- Holds when Lion is run: rule `fast-code-and-tests-worker-invariant` holds. "Workers default to the fast code-and-tests prompt and validation gate while keeping --strict-procedure as explicit opt-in"
+- Holds when Lion is run: rule `slot-isolation-and-selective-regen-invariant` holds. "Multi-slot worker pools spawn isolated OS child processes per slot and merge-queue skips untouched history/docs regen"
+
+<a id="sqlite-operational-work-queue"></a>
+
+## sqlite-operational-work-queue
+
+Now: `native-sqlite-operational-work-queue`.
+
+- 2026-12-08 `sqlite-operational-work-queue`: `native-sqlite-operational-work-queue` over `journal-replay-per-claim-and-heartbeat`: "We will store high-churn operational work-queue state in native SQLite WAL tables (lion_work_tasks, lion_work_leases, lion_work_merge_items, lion_work_meta) instead of replaying lion_objects behind .write.lock" (`first-principles-fast-worker-queue.json`)
+
+<a id="ops-snapshot-sqlite-no-ghost-masking"></a>
+
+## ops-snapshot-sqlite-no-ghost-masking
+
+Now: `sqlite-exclusive-live-heartbeats-and-lease-precedence`.
+
+- 2026-12-08 `ops-snapshot-sqlite-no-ghost-masking`: `sqlite-exclusive-live-heartbeats-and-lease-precedence` over `merging-dead-journal-heartbeats-with-sqlite-leases`: "Prevent legacy lion_objects ghost heartbeats and expired leases from masking live SQLite operational workers in Mission Control" (`ops-snapshot-sqlite-no-ghost-masking.json`)
+
+<a id="ops-snapshot-sqlite-no-ghost-masking"></a>
+
+### Prevent legacy lion_objects ghost heartbeats and expired leases from masking live SQLite workers
+
+Recorded 2026-12-08 in `history/notes/ops-snapshot-sqlite-no-ghost-masking.json`.
+
+**Context.** Live Mission Control testing showed that mixing historical dead lion_objects work/worker_heartbeat rows and legacy expired work/lease rows into bootstrapped SQLite snapshots masked alive SQLite workers and caused extra worker waves.
+
+**Decision.** Prevent legacy lion_objects ghost heartbeats and expired leases from masking live SQLite operational workers in Mission Control.
+
+**Consequences.** Mission Control reports the exact count of live SQLite OS workers without letting historical dead journal rows trigger duplicate worker wave spawns.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-snapshot-sqlite-no-ghost-masking`: `sqlite-exclusive-live-heartbeats-and-lease-precedence`. "Prevent legacy lion_objects ghost heartbeats and expired leases from masking live SQLite operational workers in Mission Control"
+- Holds when Lion is run: rule `ops-snapshot-sqlite-no-ghost-masking-invariant` holds. "Mission Control reports the exact count of live SQLite OS workers without letting historical dead journal rows trigger duplicate worker wave spawns"

@@ -38,15 +38,16 @@
       "from": "./merge-queue-cli.ts",
       "names": [
         "gitExec",
+        "isExternalMergeQueueLockActive",
         "resolveGitSha"
       ]
     },
     {
       "from": "./merge-queue-recovery.ts",
       "names": [
+        "normalizeBranchSlug",
         "pruneMergedResearchBranches",
-        "pruneStaleTempWorktrees",
-        "resolveMergeLockDir"
+        "pruneStaleTempWorktrees"
       ]
     },
     {
@@ -167,7 +168,6 @@
     {
       "from": "node:path",
       "names": [
-        "join",
         "resolve",
         "sep"
       ]
@@ -6439,18 +6439,45 @@
               ]
             ],
             [
-              "define",
-              "mqLockPath",
+              "for-of",
+              "tk",
               [
-                "join",
+                "??",
                 [
-                  "resolveMergeLockDir",
-                  "repoRoot",
-                  "storePath"
+                  ".",
+                  "snap",
+                  "tasks"
                 ],
                 [
-                  "quote",
-                  "lion-merge-queue.lock"
+                  "array/make"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  [
+                    ".",
+                    "tk",
+                    "status"
+                  ],
+                  [
+                    "quote",
+                    "claimed"
+                  ]
+                ],
+                [
+                  ".call",
+                  "activeWtBr",
+                  "add",
+                  [
+                    "normalizeBranchSlug",
+                    [
+                      ".",
+                      "tk",
+                      "id"
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -6466,8 +6493,9 @@
                 ],
                 "activeWtBr",
                 [
-                  "existsSync",
-                  "mqLockPath"
+                  "isExternalMergeQueueLockActive",
+                  "repoRoot",
+                  "storePath"
                 ]
               ]
             ],

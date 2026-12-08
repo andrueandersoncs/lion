@@ -57,6 +57,17 @@
         "SubagentInvokeRequest",
         "ToolCatalogEntry"
       ]
+    },
+    {
+      "from": "../../cli/src/ast-patch-kernel.ts",
+      "fromSpec": "specs/cli/ast-patch-kernel.lion.json",
+      "names": [
+        "applyStructuralPatch",
+        "buildCompactAstOutline"
+      ],
+      "typeNames": [
+        "StructuralPatchRequest"
+      ]
     }
   ],
   "interfaces": {
@@ -123,6 +134,11 @@
             "parametersJson": "{\"path\":\"string\",\"edits\":\"{oldString:string,newString:string}[]\"}"
           },
           {
+            "description": "Zero-echo structural JSON/Lion AST outline and patcher: set outline=true for compact symbol/UI-node RFC 6902 outline, or pass patchJson (removeUiIds, replaceUi, setUiProps, specSetFunctions, specRemoveFunctions, specSetConstants, specRemoveConstants, specAddTheorems, specAddImports, ops) to edit specs/*.lion.json, app.lion.json, or JSON without echoing old code.",
+            "name": "lion-patch",
+            "parametersJson": "{\"path\":\"string\",\"outline\":\"boolean|null\",\"maxItems\":\"int|null\",\"patchJson\":\"string|null\",\"dryRun\":\"boolean|null\"}"
+          },
+          {
             "description": "Find files matching a glob pattern inside the confined workspace root.",
             "name": "glob-files",
             "parametersJson": "{\"pattern\":\"string\",\"path\":\"string|null\",\"maxResults\":\"int|null\"}"
@@ -141,6 +157,46 @@
             "description": "Statically analyze, lint, and suggest RFC 6902 patches for a Lion JSON program.",
             "name": "lion-check",
             "parametersJson": "{\"programJson\":\"string\",\"applyFixes\":\"boolean|null\"}"
+          },
+          {
+            "description": "Inspect a workspace Lion JSON program at progressive disclosure levels (0=outline map with hashes/deps/holes, 1=interfaces, 2=source) or dependency slice.",
+            "name": "lion-view",
+            "parametersJson": "{\"path\":\"string\",\"level\":\"0|1|2|null\",\"select\":\"string|null\",\"proofs\":\"boolean|null\"}"
+          },
+          {
+            "description": "Atomically analyze, lint, and replace, add, or remove a top-level Lion definition in a workspace Lion JSON file (fail-closed: original file stays untouched on hard errors).",
+            "name": "lion-edit",
+            "parametersJson": "{\"path\":\"string\",\"formJson\":\"string|null\",\"name\":\"string|null\",\"remove\":\"string|null\",\"proofs\":\"boolean|null\",\"pending\":\"boolean|null\"}"
+          },
+          {
+            "description": "Semantically rename a symbol in a workspace Lion JSON program respecting quotes and lexical lambda shadowing, validated with analyze before writing.",
+            "name": "lion-rename",
+            "parametersJson": "{\"path\":\"string\",\"oldName\":\"string\",\"newName\":\"string\"}"
+          },
+          {
+            "description": "Find all semantic definitions and references to a symbol across workspace Lion JSON files with hash-stamped AST locations.",
+            "name": "lion-refs",
+            "parametersJson": "{\"name\":\"string\",\"path\":\"string|null\",\"paths\":\"string[]|null\",\"pattern\":\"string|null\"}"
+          },
+          {
+            "description": "Semantically search top-level Lion definitions across workspace JSON files by substring or glob query and optional kind filter.",
+            "name": "lion-find",
+            "parametersJson": "{\"query\":\"string\",\"kind\":\"string|null\",\"path\":\"string|null\",\"paths\":\"string[]|null\",\"pattern\":\"string|null\"}"
+          },
+          {
+            "description": "List all unfilled typed, pending-change, and merge-conflict func/hole expressions in a workspace Lion JSON file with optional live incomplete evaluation.",
+            "name": "lion-holes",
+            "parametersJson": "{\"path\":\"string\",\"live\":\"boolean|null\"}"
+          },
+          {
+            "description": "Atomically move a named top-level Lion definition from srcPath to dstPath after static analysis verification.",
+            "name": "lion-move",
+            "parametersJson": "{\"srcPath\":\"string\",\"dstPath\":\"string\",\"name\":\"string\"}"
+          },
+          {
+            "description": "Look up offline Lion documentation and measured stdlib Big-O Cost annotations (plus docs/llms-full.txt sections).",
+            "name": "lion-doc",
+            "parametersJson": "{\"topic\":\"string|null\"}"
           },
           {
             "description": "Evaluate a pure read-only Lion JSON program over the journal inside safeStdlib.",
@@ -4304,6 +4360,557 @@
                 ".",
                 "mod",
                 "status"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "executeLionPatchWorkspaceTool",
+      "export": true,
+      "doc": "Executes the zero-echo `lion-patch` workspace tool (compact AST outline or atomic structural patch) against any WorkspaceAdapter.",
+      "params": [
+        [
+          "workspace",
+          "{ readonly readFile: (p: string) => Effect.Effect<string, Error>; readonly writeFile?: ((p: string, c: string) => Effect.Effect<void, Error>) | undefined }"
+        ],
+        [
+          "args",
+          "Readonly<Record<string, unknown>>"
+        ],
+        [
+          "capAndSpillOutput",
+          "(tool: string, value: unknown) => unknown"
+        ]
+      ],
+      "returns": "Effect.Effect<unknown, Error>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "targetPath",
+          [
+            "ts/call",
+            [
+              "global",
+              "String"
+            ],
+            [
+              "??",
+              [
+                ".",
+                "args",
+                "path"
+              ],
+              [
+                "quote",
+                ""
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "flatMap",
+            [
+              ".call",
+              "workspace",
+              "readFile",
+              "targetPath"
+            ],
+            [
+              "lambda",
+              [
+                [
+                  "rawContent",
+                  "string"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "let-decl",
+                  "doc",
+                  "unknown"
+                ],
+                [
+                  "try",
+                  [
+                    "block",
+                    [
+                      "set!",
+                      "doc",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "JSON"
+                        ],
+                        "parse",
+                        "rawContent"
+                      ]
+                    ]
+                  ],
+                  "parseErr",
+                  [
+                    "block",
+                    [
+                      "return",
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        [
+                          "new",
+                          "Error",
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "lion-patch invalid JSON in "
+                            ],
+                            "targetPath",
+                            [
+                              "quote",
+                              ": "
+                            ],
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              "parseErr"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "args",
+                      "outline"
+                    ],
+                    true
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "limit",
+                      [
+                        "cond",
+                        [
+                          [
+                            "=",
+                            [
+                              "typeof",
+                              [
+                                ".",
+                                "args",
+                                "maxItems"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "number"
+                            ]
+                          ],
+                          [
+                            ".",
+                            "args",
+                            "maxItems"
+                          ]
+                        ],
+                        [
+                          "else",
+                          250
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "out",
+                      [
+                        "buildCompactAstOutline",
+                        "doc",
+                        "limit"
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        ".call",
+                        "Effect",
+                        "succeed",
+                        [
+                          "capAndSpillOutput",
+                          [
+                            "quote",
+                            "lion-patch"
+                          ],
+                          [
+                            ".",
+                            "out",
+                            "text"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "rawPatch",
+                  [
+                    ".",
+                    "args",
+                    "patchJson"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          "typeof",
+                          "rawPatch"
+                        ],
+                        [
+                          "quote",
+                          "string"
+                        ]
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        ".",
+                        [
+                          ".call",
+                          "rawPatch",
+                          "trim"
+                        ],
+                        "length"
+                      ],
+                      0
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "return",
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        [
+                          "new",
+                          "Error",
+                          [
+                            "quote",
+                            "lion-patch requires either outline=true or a non-empty patchJson string."
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "let-decl",
+                  "req",
+                  "StructuralPatchRequest"
+                ],
+                [
+                  "try",
+                  [
+                    "block",
+                    [
+                      "set!",
+                      "req",
+                      [
+                        "as",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "JSON"
+                          ],
+                          "parse",
+                          "rawPatch"
+                        ],
+                        "StructuralPatchRequest"
+                      ]
+                    ]
+                  ],
+                  "reqErr",
+                  [
+                    "block",
+                    [
+                      "return",
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        [
+                          "new",
+                          "Error",
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "lion-patch invalid patchJson: "
+                            ],
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              "reqErr"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "res",
+                  [
+                    "applyStructuralPatch",
+                    "doc",
+                    "req"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      ".",
+                      "res",
+                      "ok"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "return",
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        [
+                          "new",
+                          "Error",
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "lion-patch rejected: "
+                            ],
+                            [
+                              ".call",
+                              [
+                                ".",
+                                "res",
+                                "errors"
+                              ],
+                              "join",
+                              [
+                                "quote",
+                                "; "
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "dryRun",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "args",
+                      "dryRun"
+                    ],
+                    true
+                  ]
+                ],
+                [
+                  "if",
+                  "dryRun",
+                  [
+                    "block",
+                    [
+                      "return",
+                      [
+                        ".call",
+                        "Effect",
+                        "succeed",
+                        [
+                          "capAndSpillOutput",
+                          [
+                            "quote",
+                            "lion-patch"
+                          ],
+                          [
+                            ".call",
+                            [
+                              "global",
+                              "JSON"
+                            ],
+                            "stringify",
+                            {
+                              "appliedOps": [
+                                ".",
+                                "res",
+                                "appliedOps"
+                              ],
+                              "dryRun": true,
+                              "ok": true,
+                              "path": "targetPath",
+                              "summary": [
+                                ".",
+                                "res",
+                                "summary"
+                              ]
+                            }
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "workspace",
+                      "writeFile"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "return",
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        [
+                          "new",
+                          "Error",
+                          [
+                            "quote",
+                            "lion-patch requires workspace.writeFile support."
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "formatted",
+                  [
+                    "template",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "JSON"
+                      ],
+                      "stringify",
+                      [
+                        ".",
+                        "res",
+                        "next"
+                      ],
+                      null,
+                      2
+                    ],
+                    [
+                      "quote",
+                      "\n"
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    ".call",
+                    "Effect",
+                    "map",
+                    [
+                      ".call",
+                      "workspace",
+                      "writeFile",
+                      "targetPath",
+                      "formatted"
+                    ],
+                    [
+                      "lambda",
+                      [],
+                      [
+                        "capAndSpillOutput",
+                        [
+                          "quote",
+                          "lion-patch"
+                        ],
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "JSON"
+                          ],
+                          "stringify",
+                          {
+                            "appliedOps": [
+                              ".",
+                              "res",
+                              "appliedOps"
+                            ],
+                            "dryRun": false,
+                            "ok": true,
+                            "path": "targetPath",
+                            "summary": [
+                              ".",
+                              "res",
+                              "summary"
+                            ]
+                          }
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
               ]
             ]
           ]

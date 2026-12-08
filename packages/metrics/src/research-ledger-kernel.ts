@@ -4,7 +4,7 @@
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] summarizeSpendForDay and summarizeSpendForWeek partition spend strictly by dateCompact and weekKey (proved: true, proof/valid?: true)
- * - [prove] extractRecentPromotions slices exact trailing binary promotion window (proved: true, proof/valid?: true)
+ * - [prove] extractRecentPromotions slices exact trailing binary promotion window and ignores wip_checkpoint rotations (proved: true, proof/valid?: true)
  * - [prove] appendLedgerEntryBounded deduplicates same (id, dateCompact) and enforces maxEntries ceiling (proved: true, proof/valid?: true)
  * - [prove] extractLastLedgerTimestampMs prefers trailing recordedAtMs, falls back to positive fileMtimeMs, and returns 0 when empty (proved: true, proof/valid?: true)
  */
@@ -64,15 +64,16 @@ export const summarizeTokensForWeek = (entries: readonly LedgerEntry[], targetWe
   return acc;
 }), 0);
 
-/** Returns the last windowSize promotion outcomes as 1 (promoted) or 0 (discarded/rejected) for yield circuit-breaking. */
+/** Returns the last windowSize settled promotion outcomes as 1 (promoted) or 0 (discarded/rejected) for yield circuit-breaking, excluding live wip_checkpoint retry rotations. */
 export const extractRecentPromotions = (entries: readonly LedgerEntry[], windowSize: number): readonly number[] => {
   if (windowSize <= 0) {
     return [];
   }
-  const n = (entries).length;
+  const settled = (entries).filter(((e) => (e).outcome !== "wip_checkpoint"));
+  const n = (settled).length;
   const w = Math.floor(windowSize);
   const start = n > w ? (n - w) : 0;
-  return ((entries).slice(start, n)).map(((e) => (e).promoted ? 1 : 0));
+  return ((settled).slice(start, n)).map(((e) => (e).promoted ? 1 : 0));
 };
 
 /** Appends nextEntry (replacing any prior entry with identical id and dateCompact) and retains at most maxEntries most recent records. */

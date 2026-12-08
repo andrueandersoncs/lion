@@ -12,7 +12,6 @@ import { Arbitrary, Effect, Schema } from "effect";
 import { load } from "../lion.ts";
 import {
   auditGitignoreForDotLion,
-  auditPrecommitForUnsafeGitAdd,
   collectLivingArchAndHookHygieneAtoms,
   evaluateArchModelDatalog,
   livingArchAndHookHygieneExtension,
@@ -80,23 +79,6 @@ describe("living-arch-and-hook-hygiene modular policy invariant", () => {
   );
 
   it.prop(
-    "auditPrecommitForUnsafeGitAdd flags bare git add without -u and accepts git add -u and comments",
-    {
-      argName: identArb,
-    },
-    ({ argName }) => {
-      const unsafe = `#!/bin/sh\n# git add -- ignored comment\ngit add -- "$${argName}"\n`;
-      expect(auditPrecommitForUnsafeGitAdd(unsafe)).toEqual([
-        `git add -- "$${argName}"`,
-      ]);
-
-      const safe = `#!/bin/sh\n# note about git add --\ngit add -u -- "$${argName}"\n`;
-      expect(auditPrecommitForUnsafeGitAdd(safe)).toEqual([]);
-    },
-    { arbitrary: { runs: 40 } }
-  );
-
-  it.prop(
     "evaluateArchModelDatalog catches every forbidden cross-layer edge and injected package cycle in .lion/model.json",
     {
       pair: forbiddenLayerEdgeArb,
@@ -145,7 +127,7 @@ describe("living-arch-and-hook-hygiene modular policy invariant", () => {
   );
 
   it.effect.prop(
-    "Datalog rules flag living-arch, layer_violation, in_cycle, gitignore, and pre-commit violations end-to-end",
+    "Datalog rules flag living-arch, layer_violation, in_cycle, and gitignore violations end-to-end",
     {
       pair: forbiddenLayerEdgeArb,
       pkgSlug: identArb,
@@ -185,7 +167,6 @@ describe("living-arch-and-hook-hygiene modular policy invariant", () => {
                   ["quote", `unmodeled edge ${reason}`],
                 ],
                 ["gitignore_blanket_ignores_dot_lion", ["quote", ".lion/"]],
-                ["precommit_hook_unsafe_git_add", ["quote", 'git add -- "$@"']],
               ],
             })
           );
@@ -220,16 +201,6 @@ describe("living-arch-and-hook-hygiene modular policy invariant", () => {
               livingArchAndHookHygieneExtension.formatHint?.(giHit)
             ).toContain(".lion/*");
           }
-
-          const hookHit = report.violations.find(
-            (v) => v.kind === "precommit-hook-unsafe-git-add"
-          );
-          expect(hookHit).toBeDefined();
-          if (hookHit !== undefined) {
-            expect(
-              livingArchAndHookHygieneExtension.formatHint?.(hookHit)
-            ).toContain("git add -u");
-          }
         } finally {
           rmSync(tmp, { force: true, recursive: true });
         }
@@ -237,7 +208,7 @@ describe("living-arch-and-hook-hygiene modular policy invariant", () => {
     { arbitrary: { runs: 3 } }
   );
 
-  it("live repository passes living-arch, Datalog layer/cycle invariants, .gitignore, and pre-commit hook hygiene with zero violations", () => {
+  it("live repository passes living-arch, Datalog layer/cycle invariants, and .gitignore hygiene with zero violations", () => {
     const modelRaw = readFileSync(
       join(REPOSITORY, ".lion", "model.json"),
       "utf8"

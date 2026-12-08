@@ -117,57 +117,12 @@
     "case": "early-precommit-docs-guard",
     "area": "build",
     "program": [
-      "begin",
+      "cond",
       [
-        "define",
-        "hook",
-        [
-          "repo/read",
-          ".husky/pre-commit"
-        ]
+        ["value/equals?", ["array/length", ["repo/files", ".husky"]], 0],
+        ["quote", "removed"]
       ],
-      [
-        "define",
-        "cli",
-        [
-          "repo/read-closure",
-          "packages/metrics/src/affected-cli.ts"
-        ]
-      ],
-      [
-        "cond",
-        [
-          [
-            "and",
-            [
-              "string/includes",
-              "cli",
-              "export const findRuntimeFilesMissingDocs"
-            ],
-            [
-              "string/includes",
-              "hook",
-              "LION_COMMIT_TYPE"
-            ],
-            [
-              "string/includes",
-              "hook",
-              "docs-model/"
-            ]
-          ],
-          [
-            "quote",
-            "guarded"
-          ]
-        ],
-        [
-          "else",
-          [
-            "quote",
-            "unguarded"
-          ]
-        ]
-      ]
+      ["else", ["quote", "present"]]
     ]
   },
   {

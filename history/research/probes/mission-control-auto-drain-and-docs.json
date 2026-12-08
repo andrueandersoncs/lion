@@ -4,21 +4,92 @@
     "case": "ops-auto-drain-kernel-and-proofs",
     "program": [
       "begin",
-      ["define", "kern", ["repo/read", ["quote", "packages/metrics/src/ops-kernel.ts"]]],
-      ["define", "formal", ["repo/read", ["quote", "packages/metrics/ops/formal-spec.lion.json"]]],
-      ["define", "tla", ["repo/read", ["quote", "packages/metrics/ops/tla-model.lion.json"]]],
+      [
+        "define",
+        "kern",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/ops-kernel.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "formal",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/ops/formal-spec.lion.json"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "tla",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/ops/tla-model.lion.json"
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["repo/includes-tokens?", "kern", ["quote", ["shouldAutoDrainWorkers", "computeAutoDrainSlots", "set-auto-drain"]]],
-            ["repo/includes-tokens?", "formal", ["quote", ["auto_drain_workers_guard", "auto_drain_slot_bounds"]]],
-            ["repo/includes-tokens?", "tla", ["quote", ["auto_drain_workers_safety", "auto_drain_overlap_storm_caught", "auto_drain_workers_liveness"]]]
+            [
+              "repo/includes-tokens?",
+              "kern",
+              [
+                "quote",
+                [
+                  "shouldAutoDrainWorkers",
+                  "computeAutoDrainSlots",
+                  "set-auto-drain"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "formal",
+              [
+                "quote",
+                [
+                  "auto_drain_workers_guard",
+                  "auto_drain_slot_bounds"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "tla",
+              [
+                "quote",
+                [
+                  "auto_drain_workers_safety",
+                  "auto_drain_overlap_storm_caught",
+                  "auto_drain_workers_liveness"
+                ]
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -27,23 +98,161 @@
     "case": "ops-auto-drain-server-and-ui",
     "program": [
       "begin",
-      ["define", "srv", ["repo/read", ["quote", "packages/metrics/src/ops-server.ts"]]],
-      ["define", "ui", ["repo/read", ["quote", "packages/metrics/src/ops-ui.ts"]]],
-      ["define", "entry", ["repo/read", ["quote", "packages/metrics/ops.ts"]]],
-      ["define", "app", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
+      [
+        "define",
+        "srv",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/ops-server.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "ui",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/ops-ui.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "entry",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/ops.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "app",
+        [
+          "string/concat",
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/app.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/board.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/overview.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/proofs.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/queue.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/researchers.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/workers.lion.json"
+            ]
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["repo/includes-tokens?", "srv", ["quote", ["maybeAutoDrainWorkers", "shouldAutoDrainWorkers", "computeAutoDrainSlots", "set-auto-drain"]]],
-            ["repo/includes-tokens?", "ui", ["quote", ["autoDrainWorkers", "lastAutoDrainAtMs", "buildOpsAutoDrainCmdArgs"]]],
-            ["repo/includes-tokens?", "entry", ["quote", ["no-auto-drain", "autoDrainWorkers"]]],
-            ["repo/includes-tokens?", "app", ["quote", ["ops-w-auto-drain", "set-auto-drain", "autoDrainWorkers"]]]
+            [
+              "repo/includes-tokens?",
+              "srv",
+              [
+                "quote",
+                [
+                  "maybeAutoDrainWorkers",
+                  "shouldAutoDrainWorkers",
+                  "computeAutoDrainSlots",
+                  "set-auto-drain"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "ui",
+              [
+                "quote",
+                [
+                  "autoDrainWorkers",
+                  "lastAutoDrainAtMs",
+                  "buildOpsAutoDrainCmdArgs"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "entry",
+              [
+                "quote",
+                [
+                  "no-auto-drain",
+                  "autoDrainWorkers"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "app",
+              [
+                "quote",
+                [
+                  "ops-w-auto-drain",
+                  "set-auto-drain",
+                  "autoDrainWorkers"
+                ]
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -52,23 +261,116 @@
     "case": "ops-mission-control-docs-and-blog",
     "program": [
       "begin",
-      ["define", "howto", ["repo/files", ["quote", "docs-model/pages/how-to"]]],
-      ["define", "guides", ["repo/files", ["quote", "guidelines"]]],
-      ["define", "blogs", ["repo/files", ["quote", "docs/blog"]]],
+      [
+        "define",
+        "howto",
+        [
+          "repo/files",
+          [
+            "quote",
+            "docs-model/pages/how-to"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "guides",
+        [
+          "repo/files",
+          [
+            "quote",
+            "guidelines"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "blogs",
+        [
+          "repo/files",
+          [
+            "quote",
+            "docs/blog"
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["array/includes?", "howto", ["quote", "docs-model/pages/how-to/mission-control.json"]],
-            ["array/includes?", "guides", ["quote", "guidelines/mission-control.md"]],
-            ["array/includes?", "blogs", ["quote", "docs/blog/mission-control-auto-drain-workers.html"]],
-            ["repo/includes-tokens?", ["repo/read", ["quote", "docs/docs.html"]], ["quote", ["mission-control", "Operate Lion Mission Control"]]],
-            ["repo/includes-tokens?", ["repo/read", ["quote", "guidelines/mission-control.md"]], ["quote", ["autoDrainWorkers", "bun run ops", "Auto-drain"]]]
+            [
+              "array/includes?",
+              "howto",
+              [
+                "quote",
+                "docs-model/pages/how-to/mission-control.json"
+              ]
+            ],
+            [
+              "array/includes?",
+              "guides",
+              [
+                "quote",
+                "guidelines/mission-control.md"
+              ]
+            ],
+            [
+              "array/includes?",
+              "blogs",
+              [
+                "quote",
+                "docs/blog/mission-control-auto-drain-workers.html"
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              [
+                "repo/read",
+                [
+                  "quote",
+                  "docs/docs.html"
+                ]
+              ],
+              [
+                "quote",
+                [
+                  "mission-control",
+                  "Operate Lion Mission Control"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              [
+                "repo/read",
+                [
+                  "quote",
+                  "guidelines/mission-control.md"
+                ]
+              ],
+              [
+                "quote",
+                [
+                  "autoDrainWorkers",
+                  "bun run ops",
+                  "Auto-drain"
+                ]
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

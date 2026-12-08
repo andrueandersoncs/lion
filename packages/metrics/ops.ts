@@ -79,7 +79,7 @@ export const runOpsCli = async (opts: OpsCliOptions): Promise<void> => {
   }
   if (!(opts.noHotReload) && (process.env["LION_OPS_CHILD"] !== "1")) {
     {
-      const code = await runSupervisedHotReloadLoop({ "argv": process.argv.slice(2), "childEnvKey": "LION_OPS_CHILD", "entryScript": "ops.ts", "label": "ops", "repoRoot": REPOSITORY });
+      const code = await runSupervisedHotReloadLoop({ "argv": process.argv.slice(2), "childEnvKey": "LION_OPS_CHILD", "entryScript": "packages/metrics/ops.ts", "label": "ops", "repoRoot": REPOSITORY });
       process.exit(code);
     }
   }

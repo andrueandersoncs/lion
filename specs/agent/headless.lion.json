@@ -57,7 +57,7 @@
       "type": "RegExp",
       "value": [
         "regex",
-        "(?:^|[_:/-])(shell|bash|exec|write|edit|delete|commit|merge|push|git|command|subagent|post)(?:$|[_:/-])",
+        "(?:^|[_:/-])(shell|bash|exec|write|edit|rename|move|delete|commit|merge|push|git|command|subagent|post)(?:$|[_:/-])",
         "i"
       ]
     },
@@ -101,7 +101,39 @@
         ],
         [
           "quote",
+          "lion-doc"
+        ],
+        [
+          "quote",
+          "lion-edit"
+        ],
+        [
+          "quote",
           "lion-eval"
+        ],
+        [
+          "quote",
+          "lion-find"
+        ],
+        [
+          "quote",
+          "lion-holes"
+        ],
+        [
+          "quote",
+          "lion-move"
+        ],
+        [
+          "quote",
+          "lion-refs"
+        ],
+        [
+          "quote",
+          "lion-rename"
+        ],
+        [
+          "quote",
+          "lion-view"
         ],
         [
           "quote",
@@ -162,6 +194,10 @@
         [
           "quote",
           "write-file"
+        ],
+        [
+          "quote",
+          "lion-patch"
         ]
       ]
     },

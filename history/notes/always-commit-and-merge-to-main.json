@@ -1,0 +1,54 @@
+{
+  "alternatives": [
+    {
+      "option": "Leave completed changes uncommitted in a worktree or stranded on an unmerged topic branch until explicitly asked to commit and merge",
+      "rejected": "Uncommitted worktree edits and unmerged branches rot quickly as parallel agents advance main, cause avoidable merge conflicts, and leave verified changes invisible to Mission Control and subsequent sessions."
+    },
+    {
+      "option": "Hand-edit AGENTS.md without updating docs-model/repo/agents.json and docs-model/repo/guidelines.json",
+      "rejected": "AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md are generated from docs-model/repo/ by bun run docs; hand edits are overwritten on regeneration and violate docs parity."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "NEVER leave uncommitted work on a branch — always commit and merge into main when work is completed",
+      "says": {
+        "area": "process",
+        "because": "Leaving completed edits uncommitted or stranded on an unmerged topic branch causes drift and merge conflicts against fast-moving parallel agent work on main; committing cleanly and merging into main via bun run merge-main or the speculative merge queue guarantees every completed task lands durably with a clean working tree.",
+        "chose": "always-commit-and-merge-to-main",
+        "decision": "always-commit-and-merge-to-main",
+        "over": [
+          "leave-uncommitted-work-on-branch",
+          "defer-merge-until-asked"
+        ]
+      }
+    },
+    {
+      "quote": "AGENTS.md Goal #17, CLAUDE.md, and guidelines/operating-procedure.md forbid leaving uncommitted work on a branch and require committing cleanly and merging into main whenever work is completed",
+      "says": {
+        "area": "process",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "always-commit-and-merge-to-main-rule",
+            "is": "enforced"
+          }
+        ],
+        "rule": "always-commit-and-merge-to-main-guideline",
+        "statement": "AGENTS.md (Goal #17 and Commit Guidelines), CLAUDE.md, and guidelines/operating-procedure.md (generated from docs-model/repo/agents.json and docs-model/repo/guidelines.json) explicitly require agents to never leave uncommitted work on a branch and always commit and merge into main via bun run merge-main or the merge queue when work is completed."
+      }
+    },
+    {
+      "quote": "Codify always-commit-and-merge-to-main rule in AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md",
+      "says": {
+        "area": "process",
+        "behavior": "always-commit-and-merge-to-main-rule",
+        "is": "enforced"
+      }
+    }
+  ],
+  "consequences": "AGENTS.md Goal #17, CLAUDE.md, and guidelines/operating-procedure.md forbid leaving uncommitted work on a branch and require committing cleanly and merging into main whenever work is completed.",
+  "context": "In multi-agent worktree development, stopping after edits or local commits without merging onto main strands completed work on side branches and forces extra human follow-up prompts to finish landing.",
+  "decision": "NEVER leave uncommitted work on a branch — always commit and merge into main when work is completed. Codify Goal #17 and commit-workflow guidance in docs-model/repo/agents.json (generating AGENTS.md and CLAUDE.md under 200 lines) and update Land & Reflect in docs-model/repo/guidelines.json (generating guidelines/operating-procedure.md).",
+  "title": "Codify always-commit-and-merge-to-main rule in AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md"
+}

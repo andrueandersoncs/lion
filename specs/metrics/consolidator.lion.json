@@ -55,6 +55,11 @@
     {
       "from": "./work-queue.ts",
       "names": ["enqueueWorkTask", "queryRows"]
+    },
+    {
+      "from": "./ops-app-loader.ts",
+      "fromSpec": "specs/metrics/ops-app-loader.lion.json",
+      "names": ["readOpsAppSourceBundle"]
     }
   ],
   "interfaces": {
@@ -354,7 +359,7 @@
           ]
         ],
         ["define", "appPath", ["join", "root", ["quote", "packages/metrics/ops/app.lion.json"]]],
-        ["define", "appSrc", ["cond", [["existsSync", "appPath"], ["readFileSync", "appPath", ["quote", "utf8"]]], ["else", ["quote", ""]]]],
+        ["define", "appSrc", ["cond", [["existsSync", "appPath"], [".", ["readOpsAppSourceBundle", "root"], "combinedText"]], ["else", ["quote", ""]]]],
         ["define", "opsUiPath", ["join", "root", ["quote", "packages/metrics/src/ops-ui.ts"]]],
         ["define", "opsUiSrc", ["cond", [["existsSync", "opsUiPath"], ["readFileSync", "opsUiPath", ["quote", "utf8"]]], ["else", ["quote", ""]]]],
         ["if", ["or", [".call", "appSrc", "includes", ["quote", "workerWatch"]], [".call", "appSrc", "includes", ["quote", "workerOnce"]]], ["pushOpp", ["quote", "ops-dead-worker-toggles"], ["quote", "mission_control_ui"], ["quote", "dead_surface_removal"], ["quote", "Remove dead workerWatch/workerOnce toggles ignored by auto-drain"], ["quote", "app.lion.json renders workerWatch/workerOnce toggles never read by buildOpsAutoDrainCmdArgs"], 80, 0, 2, true]],
@@ -479,7 +484,7 @@
           ["existsSync", "appPath"],
           [
             "begin",
-            ["define", "appBuf", ["readFileSync", "appPath"]],
+            ["define", "appBuf", [".call", ["global", "Buffer"], "from", [".", ["readOpsAppSourceBundle", "root"], "combinedText"], ["quote", "utf8"]]],
             ["define", "appTxt", [".call", "appBuf", "toString", ["quote", "utf8"]]],
             ["set!", "opsAppBytes", [".", "appBuf", "length"]],
             ["set!", "rawBytes", ["number/add", "rawBytes", "opsAppBytes"]],

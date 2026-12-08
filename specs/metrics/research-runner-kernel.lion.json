@@ -2,7 +2,7 @@
   "module": "metrics-research-runner-kernel",
   "target": "packages/metrics/src/research-runner-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Verified safety and scheduling kernel for branch-isolated nonstop research execution enforcing research/auto/* branch isolation, 12-gate verified auto-landing governance, daily caps, and budget/yield pause gates with self-recovering half-open cooldown.",
+  "description": "Verified safety and scheduling kernel for branch-isolated nonstop research execution enforcing research/auto/* branch isolation, 12-gate verified auto-landing governance, uncapped slot resolution, and yield pause gates with self-recovering half-open cooldown.",
   "constants": [
     {
       "name": "DEFAULT_YIELD_BREAKER_COOLDOWN_MS",
@@ -17,151 +17,389 @@
       "name": "assertBranchIsolatedSafety",
       "doc": "Fail-closed branch-isolation invariant: returns true iff targetBranch is strictly under research/auto/ without traversal or protected branch names (never executing directly on main/master regardless of allowAutoMergeToMain).",
       "params": [
-        ["targetBranch", "string"],
-        ["allowAutoMergeToMain", "boolean"]
+        [
+          "targetBranch",
+          "string"
+        ],
+        [
+          "allowAutoMergeToMain",
+          "boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["or", ["=", "allowAutoMergeToMain", true], ["=", "allowAutoMergeToMain", false]],
-        ["!=", "targetBranch", ["quote", "main"]],
-        ["!=", "targetBranch", ["quote", "master"]],
-        ["string/startsWith", "targetBranch", ["quote", "research/auto/"]],
-        ["not", ["string/includes", "targetBranch", ["quote", ".."]]],
-        ["not", ["string/includes", "targetBranch", ["quote", " "]]],
-        ["number/greaterThan", ["string/length", "targetBranch"], 14]
+        [
+          "or",
+          [
+            "=",
+            "allowAutoMergeToMain",
+            true
+          ],
+          [
+            "=",
+            "allowAutoMergeToMain",
+            false
+          ]
+        ],
+        [
+          "!=",
+          "targetBranch",
+          [
+            "quote",
+            "main"
+          ]
+        ],
+        [
+          "!=",
+          "targetBranch",
+          [
+            "quote",
+            "master"
+          ]
+        ],
+        [
+          "string/startsWith",
+          "targetBranch",
+          [
+            "quote",
+            "research/auto/"
+          ]
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "targetBranch",
+            [
+              "quote",
+              ".."
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "targetBranch",
+            [
+              "quote",
+              " "
+            ]
+          ]
+        ],
+        [
+          "number/greaterThan",
+          [
+            "string/length",
+            "targetBranch"
+          ],
+          14
+        ]
       ]
     },
     {
       "name": "canAutoLandResearchBranch",
       "doc": "Fail-closed 12-gate research auto-landing guard: permits automatic enqueue/landing onto main iff charter allowAutoMergeToMain is true, all 12 quality gates passed, and targetBranch satisfies strict research/auto/* isolation.",
       "params": [
-        ["allowAutoMergeToMain", "boolean"],
-        ["passedAllGates", "boolean"],
-        ["targetBranch", "string"]
+        [
+          "allowAutoMergeToMain",
+          "boolean"
+        ],
+        [
+          "passedAllGates",
+          "boolean"
+        ],
+        [
+          "targetBranch",
+          "string"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["=", "allowAutoMergeToMain", true],
-        ["=", "passedAllGates", true],
-        ["assertBranchIsolatedSafety", "targetBranch", "allowAutoMergeToMain"]
+        [
+          "=",
+          "allowAutoMergeToMain",
+          true
+        ],
+        [
+          "=",
+          "passedAllGates",
+          true
+        ],
+        [
+          "assertBranchIsolatedSafety",
+          "targetBranch",
+          "allowAutoMergeToMain"
+        ]
       ]
     },
     {
       "name": "isResearchBranchCoveredByTarget",
       "doc": "Fail-closed coverage guard: a research/auto/<date>-<slug> branch is already covered on targetBranch iff branch isolation holds, report.md exists on targetBranch, report.md did NOT already exist at merge-base (preventing silent drops of follow-up runs on the same slug), and every newly added research/ file on the branch exists on targetBranch.",
       "params": [
-        ["isSafeResearchBranch", "boolean"],
-        ["reportOnTarget", "boolean"],
-        ["reportAtMergeBase", "boolean"],
-        ["allAddedResearchFilesOnTarget", "boolean"]
+        [
+          "isSafeResearchBranch",
+          "boolean"
+        ],
+        [
+          "reportOnTarget",
+          "boolean"
+        ],
+        [
+          "reportAtMergeBase",
+          "boolean"
+        ],
+        [
+          "allAddedResearchFilesOnTarget",
+          "boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["=", "isSafeResearchBranch", true],
-        ["=", "reportOnTarget", true],
-        ["=", "reportAtMergeBase", false],
-        ["=", "allAddedResearchFilesOnTarget", true]
+        [
+          "=",
+          "isSafeResearchBranch",
+          true
+        ],
+        [
+          "=",
+          "reportOnTarget",
+          true
+        ],
+        [
+          "=",
+          "reportAtMergeBase",
+          false
+        ],
+        [
+          "=",
+          "allAddedResearchFilesOnTarget",
+          true
+        ]
       ]
     },
     {
       "name": "shouldPruneMergedResearchBranch",
       "doc": "Fail-closed research branch cleanup guard: deletes a local research/auto/* branch iff strict branch isolation holds, no active worktree checks it out, and it is verified merged into targetBranch (ancestor) or strictly covered on targetBranch.",
       "params": [
-        ["isSafeResearchBranch", "boolean"],
-        ["hasActiveWorktree", "boolean"],
-        ["isMergedIntoTarget", "boolean"],
-        ["isCoveredOnTarget", "boolean"]
+        [
+          "isSafeResearchBranch",
+          "boolean"
+        ],
+        [
+          "hasActiveWorktree",
+          "boolean"
+        ],
+        [
+          "isMergedIntoTarget",
+          "boolean"
+        ],
+        [
+          "isCoveredOnTarget",
+          "boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["=", "isSafeResearchBranch", true],
-        ["=", "hasActiveWorktree", false],
-        ["or", ["=", "isMergedIntoTarget", true], ["=", "isCoveredOnTarget", true]]
+        [
+          "=",
+          "isSafeResearchBranch",
+          true
+        ],
+        [
+          "=",
+          "hasActiveWorktree",
+          false
+        ],
+        [
+          "or",
+          [
+            "=",
+            "isMergedIntoTarget",
+            true
+          ],
+          [
+            "=",
+            "isCoveredOnTarget",
+            true
+          ]
+        ]
       ]
     },
     {
       "name": "selectResearchLandingPhase",
-      "doc": "Deterministically classifies the terminal lifecycle phase of an autonomous research run: failing runs always yield failed, verified merged runs yield merged, queued runs awaiting merge-queue drain yield queued, and explicit opt-out runs yield staged.",
+      "doc": "Deterministically classifies the post-wave lifecycle phase of an autonomous research run: unfinished runs always checkpoint to retrying (never failed), verified merged runs yield merged, queued runs awaiting merge-queue drain yield queued, and explicit opt-out runs yield staged.",
       "params": [
-        ["ok", "boolean"],
-        ["merged", "boolean"],
-        ["mergeQueued", "boolean"]
+        [
+          "ok",
+          "boolean"
+        ],
+        [
+          "merged",
+          "boolean"
+        ],
+        [
+          "mergeQueued",
+          "boolean"
+        ]
       ],
-      "returns": "\"failed\" | \"merged\" | \"queued\" | \"staged\"",
+      "returns": "\"merged\" | \"queued\" | \"retrying\" | \"staged\"",
       "body": [
         "cond",
-        [["not", "ok"], ["quote", "failed"]],
-        ["merged", ["quote", "merged"]],
-        ["mergeQueued", ["quote", "queued"]],
-        ["else", ["quote", "staged"]]
+        [
+          [
+            "not",
+            "ok"
+          ],
+          [
+            "quote",
+            "retrying"
+          ]
+        ],
+        [
+          "merged",
+          [
+            "quote",
+            "merged"
+          ]
+        ],
+        [
+          "mergeQueued",
+          [
+            "quote",
+            "queued"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "staged"
+          ]
+        ]
       ]
     },
     {
       "name": "formatAutoBranchName",
       "doc": "Formats a strictly isolated research/auto/<YYYYMMDD>-<slug> branch name, returning empty string when dateCompact or slug is empty or unsafe.",
       "params": [
-        ["dateCompact", "string"],
-        ["slug", "string"]
+        [
+          "dateCompact",
+          "string"
+        ],
+        [
+          "slug",
+          "string"
+        ]
       ],
       "returns": "string",
       "body": [
         "begin",
-        ["define", "cleanDate", ["string/trim", "dateCompact"]],
-        ["define", "cleanSlug", ["string/toLowerCase", ["string/trim", "slug"]]],
+        [
+          "define",
+          "cleanDate",
+          [
+            "string/trim",
+            "dateCompact"
+          ]
+        ],
+        [
+          "define",
+          "cleanSlug",
+          [
+            "string/toLowerCase",
+            [
+              "string/trim",
+              "slug"
+            ]
+          ]
+        ],
         [
           "cond",
           [
             [
               "or",
-              ["!=", ["string/length", "cleanDate"], 8],
-              ["=", ["string/length", "cleanSlug"], 0],
-              ["string/includes", "cleanSlug", ["quote", ".."]],
-              ["string/includes", "cleanSlug", ["quote", " "]],
-              ["string/includes", "cleanSlug", ["quote", "/"]],
-              ["=", "cleanSlug", ["quote", "main"]],
-              ["=", "cleanSlug", ["quote", "master"]]
+              [
+                "!=",
+                [
+                  "string/length",
+                  "cleanDate"
+                ],
+                8
+              ],
+              [
+                "=",
+                [
+                  "string/length",
+                  "cleanSlug"
+                ],
+                0
+              ],
+              [
+                "string/includes",
+                "cleanSlug",
+                [
+                  "quote",
+                  ".."
+                ]
+              ],
+              [
+                "string/includes",
+                "cleanSlug",
+                [
+                  "quote",
+                  " "
+                ]
+              ],
+              [
+                "string/includes",
+                "cleanSlug",
+                [
+                  "quote",
+                  "/"
+                ]
+              ],
+              [
+                "=",
+                "cleanSlug",
+                [
+                  "quote",
+                  "main"
+                ]
+              ],
+              [
+                "=",
+                "cleanSlug",
+                [
+                  "quote",
+                  "master"
+                ]
+              ]
             ],
-            ["quote", ""]
+            [
+              "quote",
+              ""
+            ]
           ],
           [
             "else",
-            ["string/concat", ["quote", "research/auto/"], "cleanDate", ["quote", "-"], "cleanSlug"]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "clampDailyDeepDiveCap",
-      "doc": "Enforces the human review-queue bottleneck gate (1-3 deep dives/day, or 0 when budget is exhausted or requested/charter cap is non-positive).",
-      "params": [
-        ["requested", "number"],
-        ["charterCap", "number"],
-        ["budgetAllowed", "boolean"]
-      ],
-      "returns": "number",
-      "body": [
-        "cond",
-        [
-          [
-            "or",
-            ["not", "budgetAllowed"],
-            ["number/lessThanOrEqualTo", "requested", 0],
-            ["number/lessThanOrEqualTo", "charterCap", 0]
-          ],
-          0
-        ],
-        [
-          "else",
-          [
-            "begin",
-            ["define", "r", ["number/floor", "requested"]],
-            ["define", "c", ["number/floor", "charterCap"]],
-            ["define", "m1", ["cond", [["number/lessThan", "r", "c"], "r"], ["else", "c"]]],
-            ["cond", [["number/greaterThan", "m1", 3], 3], ["else", "m1"]]
+            [
+              "string/concat",
+              [
+                "quote",
+                "research/auto/"
+              ],
+              "cleanDate",
+              [
+                "quote",
+                "-"
+              ],
+              "cleanSlug"
+            ]
           ]
         ]
       ]
@@ -170,15 +408,42 @@
       "name": "evaluateRunnerCycleAllowance",
       "doc": "Deterministically checks optional positive USD spend caps (<= 0 means uncapped/subscription mode) and consecutive low-yield circuit-breaker conditions before scheduling deep dives.",
       "params": [
-        ["runCostCents", "number"],
-        ["perRunMaxCents", "number"],
-        ["spentTodayCents", "number"],
-        ["dailyMaxCents", "number"],
-        ["spentWeekCents", "number"],
-        ["weeklyMaxCents", "number"],
-        ["recentPromotions", "readonly number[]"],
-        ["circuitWindow", "number"],
-        ["minPromotions", "number"]
+        [
+          "runCostCents",
+          "number"
+        ],
+        [
+          "perRunMaxCents",
+          "number"
+        ],
+        [
+          "spentTodayCents",
+          "number"
+        ],
+        [
+          "dailyMaxCents",
+          "number"
+        ],
+        [
+          "spentWeekCents",
+          "number"
+        ],
+        [
+          "weeklyMaxCents",
+          "number"
+        ],
+        [
+          "recentPromotions",
+          "readonly number[]"
+        ],
+        [
+          "circuitWindow",
+          "number"
+        ],
+        [
+          "minPromotions",
+          "number"
+        ]
       ],
       "returns": "string",
       "body": [
@@ -186,7 +451,10 @@
         [
           "define",
           "recentLen",
-          ["array/length", "recentPromotions"]
+          [
+            "array/length",
+            "recentPromotions"
+          ]
         ],
         [
           "define",
@@ -194,32 +462,157 @@
           [
             "cond",
             [
-              ["and", ["number/greaterThan", "circuitWindow", 0], ["number/greaterThanOrEqualTo", "recentLen", "circuitWindow"]],
-              ["array/slice", "recentPromotions", ["number/subtract", "recentLen", "circuitWindow"], "recentLen"]
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  "circuitWindow",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "recentLen",
+                  "circuitWindow"
+                ]
+              ],
+              [
+                "array/slice",
+                "recentPromotions",
+                [
+                  "number/subtract",
+                  "recentLen",
+                  "circuitWindow"
+                ],
+                "recentLen"
+              ]
             ],
-            ["else", ["array/make"]]
+            [
+              "else",
+              [
+                "array/make"
+              ]
+            ]
           ]
         ],
         [
           "define",
           "recentSum",
-          ["array/reduce", "tailSlice", 0, ["lambda", ["acc", "v"], ["number/add", "acc", "v"]]]
+          [
+            "array/reduce",
+            "tailSlice",
+            0,
+            [
+              "lambda",
+              [
+                "acc",
+                "v"
+              ],
+              [
+                "number/add",
+                "acc",
+                "v"
+              ]
+            ]
+          ]
         ],
         [
           "cond",
-          [["and", ["number/greaterThan", "perRunMaxCents", 0], ["number/greaterThan", "runCostCents", "perRunMaxCents"]], ["quote", "pause_per_run_cap"]],
-          [["and", ["number/greaterThan", "dailyMaxCents", 0], ["number/greaterThan", ["number/add", "spentTodayCents", "runCostCents"], "dailyMaxCents"]], ["quote", "pause_daily_cap"]],
-          [["and", ["number/greaterThan", "weeklyMaxCents", 0], ["number/greaterThan", ["number/add", "spentWeekCents", "runCostCents"], "weeklyMaxCents"]], ["quote", "pause_weekly_cap"]],
           [
             [
               "and",
-              ["number/greaterThan", "circuitWindow", 0],
-              ["number/greaterThanOrEqualTo", "recentLen", "circuitWindow"],
-              ["number/lessThan", "recentSum", "minPromotions"]
+              [
+                "number/greaterThan",
+                "perRunMaxCents",
+                0
+              ],
+              [
+                "number/greaterThan",
+                "runCostCents",
+                "perRunMaxCents"
+              ]
             ],
-            ["quote", "pause_yield_circuit_breaker"]
+            [
+              "quote",
+              "pause_per_run_cap"
+            ]
           ],
-          ["else", ["quote", "allow"]]
+          [
+            [
+              "and",
+              [
+                "number/greaterThan",
+                "dailyMaxCents",
+                0
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "number/add",
+                  "spentTodayCents",
+                  "runCostCents"
+                ],
+                "dailyMaxCents"
+              ]
+            ],
+            [
+              "quote",
+              "pause_daily_cap"
+            ]
+          ],
+          [
+            [
+              "and",
+              [
+                "number/greaterThan",
+                "weeklyMaxCents",
+                0
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "number/add",
+                  "spentWeekCents",
+                  "runCostCents"
+                ],
+                "weeklyMaxCents"
+              ]
+            ],
+            [
+              "quote",
+              "pause_weekly_cap"
+            ]
+          ],
+          [
+            [
+              "and",
+              [
+                "number/greaterThan",
+                "circuitWindow",
+                0
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "recentLen",
+                "circuitWindow"
+              ],
+              [
+                "number/lessThan",
+                "recentSum",
+                "minPromotions"
+              ]
+            ],
+            [
+              "quote",
+              "pause_yield_circuit_breaker"
+            ]
+          ],
+          [
+            "else",
+            [
+              "quote",
+              "allow"
+            ]
+          ]
         ]
       ]
     },
@@ -227,78 +620,301 @@
       "name": "classifyEmptyResearchTick",
       "doc": "Classifies a scheduled research-runner execute tick with respect to charter allowance and planned run count: executes when plannedCount > 0, exits 0 cleanly (idle_exit_ok) when plannedCount <= 0 and allowance === \"allow\", and fails closed (charter_blocked) when allowance !== \"allow\".",
       "params": [
-        ["allowance", "string"],
-        ["plannedCount", "number"]
+        [
+          "allowance",
+          "string"
+        ],
+        [
+          "plannedCount",
+          "number"
+        ]
       ],
       "returns": "\"execute\" | \"idle_exit_ok\" | \"charter_blocked\"",
       "body": [
         "cond",
-        [["number/greaterThan", "plannedCount", 0], ["quote", "execute"]],
-        [["=", "allowance", ["quote", "allow"]], ["quote", "idle_exit_ok"]],
-        ["else", ["quote", "charter_blocked"]]
+        [
+          [
+            "number/greaterThan",
+            "plannedCount",
+            0
+          ],
+          [
+            "quote",
+            "execute"
+          ]
+        ],
+        [
+          [
+            "=",
+            "allowance",
+            [
+              "quote",
+              "allow"
+            ]
+          ],
+          [
+            "quote",
+            "idle_exit_ok"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "charter_blocked"
+          ]
+        ]
       ]
     },
     {
       "name": "computeCharterYieldCooldownMs",
       "doc": "Resolves charter circuitBreakerCooldownMin into cooldown milliseconds: negative (< 0, representing omitted) defaults to DEFAULT_YIELD_BREAKER_COOLDOWN_MS (60m), 0 disables automatic half-open cooldown, and positive minutes convert to floor(cooldownMin) * 60000.",
       "params": [
-        ["cooldownMin", "number"]
+        [
+          "cooldownMin",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "cond",
-        [["number/lessThan", "cooldownMin", 0], "DEFAULT_YIELD_BREAKER_COOLDOWN_MS"],
-        [["=", "cooldownMin", 0], 0],
-        ["else", ["number/multiply", ["number/floor", "cooldownMin"], 60000]]
+        [
+          [
+            "number/lessThan",
+            "cooldownMin",
+            0
+          ],
+          "DEFAULT_YIELD_BREAKER_COOLDOWN_MS"
+        ],
+        [
+          [
+            "=",
+            "cooldownMin",
+            0
+          ],
+          0
+        ],
+        [
+          "else",
+          [
+            "number/multiply",
+            [
+              "number/floor",
+              "cooldownMin"
+            ],
+            60000
+          ]
+        ]
       ]
     },
     {
       "name": "resolveEffectiveResearchAllowance",
       "doc": "Applies self-recovering half-open cooldown to pause_yield_circuit_breaker while preserving all other allowances unchanged: fails closed on unknown timestamps (lastEntryAtMs <= 0), clock skew (nowMs < lastEntryAtMs), disabled cooldown (cooldownMs <= 0), or unexpired cooldown, and transitions half-open to allow once elapsed >= cooldownMs.",
       "params": [
-        ["rawAllowance", "string"],
-        ["lastEntryAtMs", "number"],
-        ["nowMs", "number"],
-        ["cooldownMs", "number"]
+        [
+          "rawAllowance",
+          "string"
+        ],
+        [
+          "lastEntryAtMs",
+          "number"
+        ],
+        [
+          "nowMs",
+          "number"
+        ],
+        [
+          "cooldownMs",
+          "number"
+        ]
       ],
       "returns": "string",
       "body": [
         "cond",
-        [["!=", "rawAllowance", ["quote", "pause_yield_circuit_breaker"]], "rawAllowance"],
+        [
+          [
+            "!=",
+            "rawAllowance",
+            [
+              "quote",
+              "pause_yield_circuit_breaker"
+            ]
+          ],
+          "rawAllowance"
+        ],
         [
           [
             "and",
-            ["number/greaterThan", "lastEntryAtMs", 0],
-            ["number/greaterThan", "cooldownMs", 0],
-            ["number/greaterThanOrEqualTo", "nowMs", "lastEntryAtMs"],
-            ["number/greaterThanOrEqualTo", ["number/subtract", "nowMs", "lastEntryAtMs"], "cooldownMs"]
+            [
+              "number/greaterThan",
+              "lastEntryAtMs",
+              0
+            ],
+            [
+              "number/greaterThan",
+              "cooldownMs",
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "nowMs",
+              "lastEntryAtMs"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "number/subtract",
+                "nowMs",
+                "lastEntryAtMs"
+              ],
+              "cooldownMs"
+            ]
           ],
-          ["quote", "allow"]
+          [
+            "quote",
+            "allow"
+          ]
         ],
-        ["else", ["quote", "pause_yield_circuit_breaker"]]
+        [
+          "else",
+          [
+            "quote",
+            "pause_yield_circuit_breaker"
+          ]
+        ]
       ]
     },
     {
       "name": "computeYieldBreakerRemainingMs",
       "doc": "Computes remaining cooldown milliseconds for an active pause_yield_circuit_breaker (0 when not blocked, cooldown disabled, or cooldown elapsed; bounded in [0, cooldownMs] while cooling down).",
       "params": [
-        ["rawAllowance", "string"],
-        ["lastEntryAtMs", "number"],
-        ["nowMs", "number"],
-        ["cooldownMs", "number"]
+        [
+          "rawAllowance",
+          "string"
+        ],
+        [
+          "lastEntryAtMs",
+          "number"
+        ],
+        [
+          "nowMs",
+          "number"
+        ],
+        [
+          "cooldownMs",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "cond",
-        [["!=", "rawAllowance", ["quote", "pause_yield_circuit_breaker"]], 0],
-        [["number/lessThanOrEqualTo", "cooldownMs", 0], 0],
-        [["or", ["number/lessThanOrEqualTo", "lastEntryAtMs", 0], ["number/lessThan", "nowMs", "lastEntryAtMs"]], "cooldownMs"],
+        [
+          [
+            "!=",
+            "rawAllowance",
+            [
+              "quote",
+              "pause_yield_circuit_breaker"
+            ]
+          ],
+          0
+        ],
+        [
+          [
+            "number/lessThanOrEqualTo",
+            "cooldownMs",
+            0
+          ],
+          0
+        ],
+        [
+          [
+            "or",
+            [
+              "number/lessThanOrEqualTo",
+              "lastEntryAtMs",
+              0
+            ],
+            [
+              "number/lessThan",
+              "nowMs",
+              "lastEntryAtMs"
+            ]
+          ],
+          "cooldownMs"
+        ],
         [
           "else",
           [
             "begin",
-            ["define", "rem", ["number/subtract", "cooldownMs", ["number/subtract", "nowMs", "lastEntryAtMs"]]],
-            ["cond", [["number/greaterThan", "rem", 0], "rem"], ["else", 0]]
+            [
+              "define",
+              "rem",
+              [
+                "number/subtract",
+                "cooldownMs",
+                [
+                  "number/subtract",
+                  "nowMs",
+                  "lastEntryAtMs"
+                ]
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "number/greaterThan",
+                  "rem",
+                  0
+                ],
+                "rem"
+              ],
+              [
+                "else",
+                0
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "resolvePlannedResearchSlots",
+      "doc": "Resolves requested batch slots for a research planning cycle with zero daily/weekly cap clamping: returns 0 when allowance denies execution or requested <= 0, otherwise floor(requested).",
+      "params": [
+        [
+          "requested",
+          "number"
+        ],
+        [
+          "budgetAllowed",
+          "boolean"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            [
+              "not",
+              "budgetAllowed"
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "requested",
+              0
+            ]
+          ],
+          0
+        ],
+        [
+          "else",
+          [
+            "number/floor",
+            "requested"
           ]
         ]
       ]
@@ -309,115 +925,795 @@
       "name": "classifyEmptyResearchTick exits 0 cleanly on allowed empty frontier while keeping charter allowance denials fail-closed",
       "goal": [
         "and",
-        ["=", ["classifyEmptyResearchTick", ["quote", "allow"], 2], ["quote", "execute"]],
-        ["=", ["classifyEmptyResearchTick", ["quote", "allow"], 0], ["quote", "idle_exit_ok"]],
-        ["=", ["classifyEmptyResearchTick", ["quote", "pause_daily_cap"], 0], ["quote", "charter_blocked"]],
-        ["=", ["classifyEmptyResearchTick", ["quote", "pause_weekly_cap"], 0], ["quote", "charter_blocked"]],
-        ["=", ["classifyEmptyResearchTick", ["quote", "pause_per_run_cap"], 0], ["quote", "charter_blocked"]],
-        ["=", ["classifyEmptyResearchTick", ["quote", "pause_yield_circuit_breaker"], 0], ["quote", "charter_blocked"]]
+        [
+          "=",
+          [
+            "classifyEmptyResearchTick",
+            [
+              "quote",
+              "allow"
+            ],
+            2
+          ],
+          [
+            "quote",
+            "execute"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyEmptyResearchTick",
+            [
+              "quote",
+              "allow"
+            ],
+            0
+          ],
+          [
+            "quote",
+            "idle_exit_ok"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyEmptyResearchTick",
+            [
+              "quote",
+              "pause_daily_cap"
+            ],
+            0
+          ],
+          [
+            "quote",
+            "charter_blocked"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyEmptyResearchTick",
+            [
+              "quote",
+              "pause_weekly_cap"
+            ],
+            0
+          ],
+          [
+            "quote",
+            "charter_blocked"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyEmptyResearchTick",
+            [
+              "quote",
+              "pause_per_run_cap"
+            ],
+            0
+          ],
+          [
+            "quote",
+            "charter_blocked"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyEmptyResearchTick",
+            [
+              "quote",
+              "pause_yield_circuit_breaker"
+            ],
+            0
+          ],
+          [
+            "quote",
+            "charter_blocked"
+          ]
+        ]
       ]
     },
     {
       "name": "assertBranchIsolatedSafety enforces research/auto/* isolation and canAutoLandResearchBranch requires 12/12 gates",
       "goal": [
         "and",
-        ["=", ["assertBranchIsolatedSafety", ["quote", "research/auto/20261204-hazel"], false], true],
-        ["=", ["assertBranchIsolatedSafety", ["quote", "research/auto/20261204-hazel"], true], true],
-        ["=", ["assertBranchIsolatedSafety", ["quote", "main"], false], false],
-        ["=", ["assertBranchIsolatedSafety", ["quote", "main"], true], false],
-        ["=", ["assertBranchIsolatedSafety", ["quote", "master"], true], false],
-        ["=", ["assertBranchIsolatedSafety", ["quote", "research/auto/../main"], true], false],
-        ["=", ["assertBranchIsolatedSafety", ["quote", "feature/foo"], true], false],
-        ["=", ["canAutoLandResearchBranch", true, true, ["quote", "research/auto/20261204-hazel"]], true],
-        ["=", ["canAutoLandResearchBranch", true, false, ["quote", "research/auto/20261204-hazel"]], false],
-        ["=", ["canAutoLandResearchBranch", false, true, ["quote", "research/auto/20261204-hazel"]], false],
-        ["=", ["canAutoLandResearchBranch", true, true, ["quote", "main"]], false]
+        [
+          "=",
+          [
+            "assertBranchIsolatedSafety",
+            [
+              "quote",
+              "research/auto/20261204-hazel"
+            ],
+            false
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "assertBranchIsolatedSafety",
+            [
+              "quote",
+              "research/auto/20261204-hazel"
+            ],
+            true
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "assertBranchIsolatedSafety",
+            [
+              "quote",
+              "main"
+            ],
+            false
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "assertBranchIsolatedSafety",
+            [
+              "quote",
+              "main"
+            ],
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "assertBranchIsolatedSafety",
+            [
+              "quote",
+              "master"
+            ],
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "assertBranchIsolatedSafety",
+            [
+              "quote",
+              "research/auto/../main"
+            ],
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "assertBranchIsolatedSafety",
+            [
+              "quote",
+              "feature/foo"
+            ],
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "canAutoLandResearchBranch",
+            true,
+            true,
+            [
+              "quote",
+              "research/auto/20261204-hazel"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "canAutoLandResearchBranch",
+            true,
+            false,
+            [
+              "quote",
+              "research/auto/20261204-hazel"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "canAutoLandResearchBranch",
+            false,
+            true,
+            [
+              "quote",
+              "research/auto/20261204-hazel"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "canAutoLandResearchBranch",
+            true,
+            true,
+            [
+              "quote",
+              "main"
+            ]
+          ],
+          false
+        ]
       ]
     },
     {
       "name": "formatAutoBranchName yields a safety-verified branch for valid date+slug and rejects invalid inputs",
       "goal": [
         "and",
-        ["=", ["assertBranchIsolatedSafety", ["formatAutoBranchName", ["quote", "20261204"], ["quote", "seed-salsa"]], false], true],
-        ["=", ["formatAutoBranchName", ["quote", "20261204"], ["quote", "main"]], ["quote", ""]],
-        ["=", ["formatAutoBranchName", ["quote", "20261204"], ["quote", "../escape"]], ["quote", ""]],
-        ["=", ["formatAutoBranchName", ["quote", "bad"], ["quote", "salsa"]], ["quote", ""]]
-      ]
-    },
-    {
-      "name": "clampDailyDeepDiveCap caps daily deep dives to [0, 3] and halts on budget denial",
-      "goal": [
-        "and",
-        ["=", ["clampDailyDeepDiveCap", 10, 5, true], 3],
-        ["=", ["clampDailyDeepDiveCap", 2, 3, true], 2],
-        ["=", ["clampDailyDeepDiveCap", 2, 3, false], 0],
-        ["=", ["clampDailyDeepDiveCap", 0, 2, true], 0]
+        [
+          "=",
+          [
+            "assertBranchIsolatedSafety",
+            [
+              "formatAutoBranchName",
+              [
+                "quote",
+                "20261204"
+              ],
+              [
+                "quote",
+                "seed-salsa"
+              ]
+            ],
+            false
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "formatAutoBranchName",
+            [
+              "quote",
+              "20261204"
+            ],
+            [
+              "quote",
+              "main"
+            ]
+          ],
+          [
+            "quote",
+            ""
+          ]
+        ],
+        [
+          "=",
+          [
+            "formatAutoBranchName",
+            [
+              "quote",
+              "20261204"
+            ],
+            [
+              "quote",
+              "../escape"
+            ]
+          ],
+          [
+            "quote",
+            ""
+          ]
+        ],
+        [
+          "=",
+          [
+            "formatAutoBranchName",
+            [
+              "quote",
+              "bad"
+            ],
+            [
+              "quote",
+              "salsa"
+            ]
+          ],
+          [
+            "quote",
+            ""
+          ]
+        ]
       ]
     },
     {
       "name": "evaluateRunnerCycleAllowance treats non-positive spend caps as uncapped while enforcing explicit positive caps and yield circuit breaker",
       "goal": [
         "and",
-        ["=", ["evaluateRunnerCycleAllowance", 400, 0, 99999, 0, 99999, 0, ["array/make", 1, 0, 1], 3, 1], ["quote", "allow"]],
-        ["=", ["evaluateRunnerCycleAllowance", 400, 0, 99999, 0, 99999, 0, ["array/make", 0, 0, 0], 3, 1], ["quote", "pause_yield_circuit_breaker"]],
-        ["=", ["evaluateRunnerCycleAllowance", 400, 400, 400, 1200, 2000, 10000, ["array/make", 1, 0, 1], 3, 1], ["quote", "allow"]],
-        ["=", ["evaluateRunnerCycleAllowance", 500, 400, 0, 1200, 0, 10000, ["array/make"], 3, 1], ["quote", "pause_per_run_cap"]],
-        ["=", ["evaluateRunnerCycleAllowance", 400, 400, 900, 1200, 900, 10000, ["array/make"], 3, 1], ["quote", "pause_daily_cap"]],
-        ["=", ["evaluateRunnerCycleAllowance", 400, 400, 0, 1200, 9700, 10000, ["array/make"], 3, 1], ["quote", "pause_weekly_cap"]],
-        ["=", ["evaluateRunnerCycleAllowance", 400, 400, 0, 1200, 0, 10000, ["array/make", 0, 0, 0], 3, 1], ["quote", "pause_yield_circuit_breaker"]]
+        [
+          "=",
+          [
+            "evaluateRunnerCycleAllowance",
+            400,
+            0,
+            99999,
+            0,
+            99999,
+            0,
+            [
+              "array/make",
+              1,
+              0,
+              1
+            ],
+            3,
+            1
+          ],
+          [
+            "quote",
+            "allow"
+          ]
+        ],
+        [
+          "=",
+          [
+            "evaluateRunnerCycleAllowance",
+            400,
+            0,
+            99999,
+            0,
+            99999,
+            0,
+            [
+              "array/make",
+              0,
+              0,
+              0
+            ],
+            3,
+            1
+          ],
+          [
+            "quote",
+            "pause_yield_circuit_breaker"
+          ]
+        ],
+        [
+          "=",
+          [
+            "evaluateRunnerCycleAllowance",
+            400,
+            400,
+            400,
+            1200,
+            2000,
+            10000,
+            [
+              "array/make",
+              1,
+              0,
+              1
+            ],
+            3,
+            1
+          ],
+          [
+            "quote",
+            "allow"
+          ]
+        ],
+        [
+          "=",
+          [
+            "evaluateRunnerCycleAllowance",
+            500,
+            400,
+            0,
+            1200,
+            0,
+            10000,
+            [
+              "array/make"
+            ],
+            3,
+            1
+          ],
+          [
+            "quote",
+            "pause_per_run_cap"
+          ]
+        ],
+        [
+          "=",
+          [
+            "evaluateRunnerCycleAllowance",
+            400,
+            400,
+            900,
+            1200,
+            900,
+            10000,
+            [
+              "array/make"
+            ],
+            3,
+            1
+          ],
+          [
+            "quote",
+            "pause_daily_cap"
+          ]
+        ],
+        [
+          "=",
+          [
+            "evaluateRunnerCycleAllowance",
+            400,
+            400,
+            0,
+            1200,
+            9700,
+            10000,
+            [
+              "array/make"
+            ],
+            3,
+            1
+          ],
+          [
+            "quote",
+            "pause_weekly_cap"
+          ]
+        ],
+        [
+          "=",
+          [
+            "evaluateRunnerCycleAllowance",
+            400,
+            400,
+            0,
+            1200,
+            0,
+            10000,
+            [
+              "array/make",
+              0,
+              0,
+              0
+            ],
+            3,
+            1
+          ],
+          [
+            "quote",
+            "pause_yield_circuit_breaker"
+          ]
+        ]
       ]
     },
     {
       "name": "isResearchBranchCoveredByTarget never marks follow-up runs with report at merge-base or unlanded files as covered",
       "goal": [
         "and",
-        ["=", ["isResearchBranchCoveredByTarget", true, true, false, true], true],
-        ["=", ["isResearchBranchCoveredByTarget", true, true, true, true], false],
-        ["=", ["isResearchBranchCoveredByTarget", true, true, false, false], false],
-        ["=", ["isResearchBranchCoveredByTarget", true, false, false, true], false],
-        ["=", ["isResearchBranchCoveredByTarget", false, true, false, true], false]
+        [
+          "=",
+          [
+            "isResearchBranchCoveredByTarget",
+            true,
+            true,
+            false,
+            true
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isResearchBranchCoveredByTarget",
+            true,
+            true,
+            true,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isResearchBranchCoveredByTarget",
+            true,
+            true,
+            false,
+            false
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isResearchBranchCoveredByTarget",
+            true,
+            false,
+            false,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isResearchBranchCoveredByTarget",
+            false,
+            true,
+            false,
+            true
+          ],
+          false
+        ]
       ]
     },
     {
       "name": "shouldPruneMergedResearchBranch fails closed on unsafe branches, active worktrees, and unmerged research runs",
       "goal": [
         "and",
-        ["=", ["shouldPruneMergedResearchBranch", false, false, true, true], false],
-        ["=", ["shouldPruneMergedResearchBranch", true, true, true, true], false],
-        ["=", ["shouldPruneMergedResearchBranch", true, false, false, false], false],
-        ["=", ["shouldPruneMergedResearchBranch", true, false, true, false], true],
-        ["=", ["shouldPruneMergedResearchBranch", true, false, false, true], true]
-      ]
-    },
-    {
-      "name": "selectResearchLandingPhase never reports merged or queued for failing runs and distinguishes merged, queued, and opt-out staged",
-      "goal": [
-        "and",
-        ["=", ["selectResearchLandingPhase", false, true, true], ["quote", "failed"]],
-        ["=", ["selectResearchLandingPhase", false, false, false], ["quote", "failed"]],
-        ["=", ["selectResearchLandingPhase", true, true, true], ["quote", "merged"]],
-        ["=", ["selectResearchLandingPhase", true, true, false], ["quote", "merged"]],
-        ["=", ["selectResearchLandingPhase", true, false, true], ["quote", "queued"]],
-        ["=", ["selectResearchLandingPhase", true, false, false], ["quote", "staged"]]
+        [
+          "=",
+          [
+            "shouldPruneMergedResearchBranch",
+            false,
+            false,
+            true,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldPruneMergedResearchBranch",
+            true,
+            true,
+            true,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldPruneMergedResearchBranch",
+            true,
+            false,
+            false,
+            false
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldPruneMergedResearchBranch",
+            true,
+            false,
+            true,
+            false
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "shouldPruneMergedResearchBranch",
+            true,
+            false,
+            false,
+            true
+          ],
+          true
+        ]
       ]
     },
     {
       "name": "resolveEffectiveResearchAllowance fails closed before cooldown/unknown-ts/clock-skew and self-recovers half-open once elapsed >= cooldownMs",
       "goal": [
         "and",
-        ["=", ["computeCharterYieldCooldownMs", -1], 3600000],
-        ["=", ["computeCharterYieldCooldownMs", 0], 0],
-        ["=", ["computeCharterYieldCooldownMs", 30], 1800000],
-        ["=", ["resolveEffectiveResearchAllowance", ["quote", "allow"], 0, 1000, 3600000], ["quote", "allow"]],
-        ["=", ["resolveEffectiveResearchAllowance", ["quote", "pause_daily_cap"], 1000, 99999999, 3600000], ["quote", "pause_daily_cap"]],
-        ["=", ["resolveEffectiveResearchAllowance", ["quote", "pause_yield_circuit_breaker"], 0, 99999999, 3600000], ["quote", "pause_yield_circuit_breaker"]],
-        ["=", ["resolveEffectiveResearchAllowance", ["quote", "pause_yield_circuit_breaker"], 5000, 4000, 3600000], ["quote", "pause_yield_circuit_breaker"]],
-        ["=", ["resolveEffectiveResearchAllowance", ["quote", "pause_yield_circuit_breaker"], 1000, 3600999, 3600000], ["quote", "pause_yield_circuit_breaker"]],
-        ["=", ["resolveEffectiveResearchAllowance", ["quote", "pause_yield_circuit_breaker"], 1000, 3601000, 3600000], ["quote", "allow"]],
-        ["=", ["resolveEffectiveResearchAllowance", ["quote", "pause_yield_circuit_breaker"], 1000, 99999999, 0], ["quote", "pause_yield_circuit_breaker"]],
-        ["=", ["computeYieldBreakerRemainingMs", ["quote", "pause_yield_circuit_breaker"], 1000, 1601000, 3600000], 2000000],
-        ["=", ["computeYieldBreakerRemainingMs", ["quote", "pause_yield_circuit_breaker"], 1000, 3601000, 3600000], 0],
-        ["=", ["computeYieldBreakerRemainingMs", ["quote", "allow"], 1000, 1000, 3600000], 0]
+        [
+          "=",
+          [
+            "computeCharterYieldCooldownMs",
+            -1
+          ],
+          3600000
+        ],
+        [
+          "=",
+          [
+            "computeCharterYieldCooldownMs",
+            0
+          ],
+          0
+        ],
+        [
+          "=",
+          [
+            "computeCharterYieldCooldownMs",
+            30
+          ],
+          1800000
+        ],
+        [
+          "=",
+          [
+            "resolveEffectiveResearchAllowance",
+            [
+              "quote",
+              "allow"
+            ],
+            0,
+            1000,
+            3600000
+          ],
+          [
+            "quote",
+            "allow"
+          ]
+        ],
+        [
+          "=",
+          [
+            "resolveEffectiveResearchAllowance",
+            [
+              "quote",
+              "pause_daily_cap"
+            ],
+            1000,
+            99999999,
+            3600000
+          ],
+          [
+            "quote",
+            "pause_daily_cap"
+          ]
+        ],
+        [
+          "=",
+          [
+            "resolveEffectiveResearchAllowance",
+            [
+              "quote",
+              "pause_yield_circuit_breaker"
+            ],
+            0,
+            99999999,
+            3600000
+          ],
+          [
+            "quote",
+            "pause_yield_circuit_breaker"
+          ]
+        ],
+        [
+          "=",
+          [
+            "resolveEffectiveResearchAllowance",
+            [
+              "quote",
+              "pause_yield_circuit_breaker"
+            ],
+            5000,
+            4000,
+            3600000
+          ],
+          [
+            "quote",
+            "pause_yield_circuit_breaker"
+          ]
+        ],
+        [
+          "=",
+          [
+            "resolveEffectiveResearchAllowance",
+            [
+              "quote",
+              "pause_yield_circuit_breaker"
+            ],
+            1000,
+            3600999,
+            3600000
+          ],
+          [
+            "quote",
+            "pause_yield_circuit_breaker"
+          ]
+        ],
+        [
+          "=",
+          [
+            "resolveEffectiveResearchAllowance",
+            [
+              "quote",
+              "pause_yield_circuit_breaker"
+            ],
+            1000,
+            3601000,
+            3600000
+          ],
+          [
+            "quote",
+            "allow"
+          ]
+        ],
+        [
+          "=",
+          [
+            "resolveEffectiveResearchAllowance",
+            [
+              "quote",
+              "pause_yield_circuit_breaker"
+            ],
+            1000,
+            99999999,
+            0
+          ],
+          [
+            "quote",
+            "pause_yield_circuit_breaker"
+          ]
+        ],
+        [
+          "=",
+          [
+            "computeYieldBreakerRemainingMs",
+            [
+              "quote",
+              "pause_yield_circuit_breaker"
+            ],
+            1000,
+            1601000,
+            3600000
+          ],
+          2000000
+        ],
+        [
+          "=",
+          [
+            "computeYieldBreakerRemainingMs",
+            [
+              "quote",
+              "pause_yield_circuit_breaker"
+            ],
+            1000,
+            3601000,
+            3600000
+          ],
+          0
+        ],
+        [
+          "=",
+          [
+            "computeYieldBreakerRemainingMs",
+            [
+              "quote",
+              "allow"
+            ],
+            1000,
+            1000,
+            3600000
+          ],
+          0
+        ]
       ]
     },
     {
@@ -427,40 +1723,320 @@
         [
           "exists",
           [
-            ["?last", "value/integer?"],
-            ["?now", "value/integer?"],
-            ["?cd", "value/integer?"]
+            [
+              "?last",
+              "value/integer?"
+            ],
+            [
+              "?now",
+              "value/integer?"
+            ],
+            [
+              "?cd",
+              "value/integer?"
+            ]
           ],
           [
             "or",
             [
               "and",
-              ["number/greaterThan", "?last", 0],
-              ["number/greaterThan", "?cd", 0],
-              ["number/greaterThanOrEqualTo", "?now", "?last"],
-              ["number/lessThan", ["number/subtract", "?now", "?last"], "?cd"],
+              [
+                "number/greaterThan",
+                "?last",
+                0
+              ],
+              [
+                "number/greaterThan",
+                "?cd",
+                0
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?now",
+                "?last"
+              ],
+              [
+                "number/lessThan",
+                [
+                  "number/subtract",
+                  "?now",
+                  "?last"
+                ],
+                "?cd"
+              ],
               [
                 "or",
-                ["!=", ["resolveEffectiveResearchAllowance", ["quote", "pause_yield_circuit_breaker"], "?last", "?now", "?cd"], ["quote", "pause_yield_circuit_breaker"]],
-                ["number/lessThanOrEqualTo", ["computeYieldBreakerRemainingMs", ["quote", "pause_yield_circuit_breaker"], "?last", "?now", "?cd"], 0]
+                [
+                  "!=",
+                  [
+                    "resolveEffectiveResearchAllowance",
+                    [
+                      "quote",
+                      "pause_yield_circuit_breaker"
+                    ],
+                    "?last",
+                    "?now",
+                    "?cd"
+                  ],
+                  [
+                    "quote",
+                    "pause_yield_circuit_breaker"
+                  ]
+                ],
+                [
+                  "number/lessThanOrEqualTo",
+                  [
+                    "computeYieldBreakerRemainingMs",
+                    [
+                      "quote",
+                      "pause_yield_circuit_breaker"
+                    ],
+                    "?last",
+                    "?now",
+                    "?cd"
+                  ],
+                  0
+                ]
               ]
             ],
             [
               "and",
-              ["number/greaterThan", "?last", 0],
-              ["number/greaterThan", "?cd", 0],
-              ["number/greaterThanOrEqualTo", ["number/subtract", "?now", "?last"], "?cd"],
+              [
+                "number/greaterThan",
+                "?last",
+                0
+              ],
+              [
+                "number/greaterThan",
+                "?cd",
+                0
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  "number/subtract",
+                  "?now",
+                  "?last"
+                ],
+                "?cd"
+              ],
               [
                 "or",
-                ["!=", ["resolveEffectiveResearchAllowance", ["quote", "pause_yield_circuit_breaker"], "?last", "?now", "?cd"], ["quote", "allow"]],
-                ["!=", ["computeYieldBreakerRemainingMs", ["quote", "pause_yield_circuit_breaker"], "?last", "?now", "?cd"], 0]
+                [
+                  "!=",
+                  [
+                    "resolveEffectiveResearchAllowance",
+                    [
+                      "quote",
+                      "pause_yield_circuit_breaker"
+                    ],
+                    "?last",
+                    "?now",
+                    "?cd"
+                  ],
+                  [
+                    "quote",
+                    "allow"
+                  ]
+                ],
+                [
+                  "!=",
+                  [
+                    "computeYieldBreakerRemainingMs",
+                    [
+                      "quote",
+                      "pause_yield_circuit_breaker"
+                    ],
+                    "?last",
+                    "?now",
+                    "?cd"
+                  ],
+                  0
+                ]
               ]
             ],
             [
               "and",
-              ["or", ["number/lessThanOrEqualTo", "?last", 0], ["number/lessThan", "?now", "?last"], ["number/lessThanOrEqualTo", "?cd", 0]],
-              ["!=", ["resolveEffectiveResearchAllowance", ["quote", "pause_yield_circuit_breaker"], "?last", "?now", "?cd"], ["quote", "pause_yield_circuit_breaker"]]
+              [
+                "or",
+                [
+                  "number/lessThanOrEqualTo",
+                  "?last",
+                  0
+                ],
+                [
+                  "number/lessThan",
+                  "?now",
+                  "?last"
+                ],
+                [
+                  "number/lessThanOrEqualTo",
+                  "?cd",
+                  0
+                ]
+              ],
+              [
+                "!=",
+                [
+                  "resolveEffectiveResearchAllowance",
+                  [
+                    "quote",
+                    "pause_yield_circuit_breaker"
+                  ],
+                  "?last",
+                  "?now",
+                  "?cd"
+                ],
+                [
+                  "quote",
+                  "pause_yield_circuit_breaker"
+                ]
+              ]
             ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "resolvePlannedResearchSlots honors any positive requested slot count without arbitrary cap clamping and halts on allowance denial",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "resolvePlannedResearchSlots",
+            10,
+            true
+          ],
+          10
+        ],
+        [
+          "=",
+          [
+            "resolvePlannedResearchSlots",
+            100,
+            true
+          ],
+          100
+        ],
+        [
+          "=",
+          [
+            "resolvePlannedResearchSlots",
+            2,
+            true
+          ],
+          2
+        ],
+        [
+          "=",
+          [
+            "resolvePlannedResearchSlots",
+            2,
+            false
+          ],
+          0
+        ],
+        [
+          "=",
+          [
+            "resolvePlannedResearchSlots",
+            0,
+            true
+          ],
+          0
+        ],
+        [
+          "=",
+          [
+            "resolvePlannedResearchSlots",
+            -3,
+            true
+          ],
+          0
+        ]
+      ]
+    },
+    {
+      "name": "selectResearchLandingPhase never reports merged, queued, or failed for incomplete runs and distinguishes retrying, merged, queued, and opt-out staged",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "selectResearchLandingPhase",
+            false,
+            true,
+            true
+          ],
+          [
+            "quote",
+            "retrying"
+          ]
+        ],
+        [
+          "=",
+          [
+            "selectResearchLandingPhase",
+            false,
+            false,
+            false
+          ],
+          [
+            "quote",
+            "retrying"
+          ]
+        ],
+        [
+          "=",
+          [
+            "selectResearchLandingPhase",
+            true,
+            true,
+            true
+          ],
+          [
+            "quote",
+            "merged"
+          ]
+        ],
+        [
+          "=",
+          [
+            "selectResearchLandingPhase",
+            true,
+            true,
+            false
+          ],
+          [
+            "quote",
+            "merged"
+          ]
+        ],
+        [
+          "=",
+          [
+            "selectResearchLandingPhase",
+            true,
+            false,
+            true
+          ],
+          [
+            "quote",
+            "queued"
+          ]
+        ],
+        [
+          "=",
+          [
+            "selectResearchLandingPhase",
+            true,
+            false,
+            false
+          ],
+          [
+            "quote",
+            "staged"
           ]
         ]
       ]

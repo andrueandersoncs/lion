@@ -107,11 +107,9 @@ describe("CAS-race bounded conflict resolution and safe orphan worker-branch pru
           hasConflict &&
           attempt >= 0 &&
           maxRes > 0 &&
-          maxRes <= 2 &&
           attempt < maxRes &&
           casTry >= 1 &&
           maxCas >= 1 &&
-          maxCas <= 3 &&
           casTry <= maxCas
       );
 
@@ -130,7 +128,7 @@ describe("CAS-race bounded conflict resolution and safe orphan worker-branch pru
       }
 
       const defaultParsed = parseMergeQueueArgs([]);
-      expect(defaultParsed.maxConflictResolves).toBe(2);
+      expect(defaultParsed.maxConflictResolves).toBe(3);
     },
     { arbitrary: { runs: 60 } }
   );

@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import { type Change, packageFolder, pick, type Reached, type ReachMap } from "./affected.ts";
 import { medianNumber, sumSeconds } from "./affected-check-scope.ts";
-import { type AffectedCliOptions, type AffectedContext, type PickedCommandResult, selectRefreshTargets } from "./affected-planning.ts";
+import { type AffectedCliOptions, type AffectedContext, type PickedCommandResult, selectBoundedRefreshTargets, STALE_REACH_MAP_RETRACE_CAP } from "./affected-planning.ts";
 import { copyWorkingTree, removeCheckout } from "./checkout.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import { load } from "./lion.ts";
@@ -218,8 +218,13 @@ export const refreshMapChanged = async (options: AffectedCliOptions, deps: Affec
       pickedTests = picked.tests.refresh ?? [];
     }
   }
-  const refresh = selectRefreshTargets(present, mappedSet, changed, pickedTests);
-  console.log(`Incremental reach map refresh since ${baseRef.slice(0, 7)}: ${changed.length} changed files, ${refresh.targets.length} test files to re-trace (${refresh.untracedCount} new).`);
+  const branchChanged = deps.changedSince("HEAD");
+  const refresh = selectBoundedRefreshTargets(present, mappedSet, changed, pickedTests, branchChanged, options.resume);
+  if (refresh.staleCapped) {
+    console.log(`Reach map baseline ${baseRef.slice(0, 7)} is stale (${refresh.fullTargetCount} targets > cap ${STALE_REACH_MAP_RETRACE_CAP}); bounding --map --changed to ${refresh.targets.length} untraced/working-tree test file(s) (pass --resume or --map for full repo re-trace).`);
+  } else {
+    console.log(`Incremental reach map refresh since ${baseRef.slice(0, 7)}: ${changed.length} changed files, ${refresh.targets.length} test files to re-trace (${refresh.untracedCount} new).`);
+  }
   const merged = mapReachChanged(REPOSITORY, raw, refresh.targets);
   if (Object.hasOwn(merged, "refused")) {
     {

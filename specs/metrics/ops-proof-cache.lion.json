@@ -87,7 +87,7 @@
       "export": true,
       "type": "number",
       "runtimeOnly": true,
-      "value": 64
+      "value": 512
     },
     {
       "name": "CACHED_CORE_HASHES",

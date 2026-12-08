@@ -49,14 +49,13 @@ import {
   enqueueMergeItem,
   enqueueWorkTask,
   markWorkTaskMerging,
-  reopenOrQuarantineWorkTask,
+  reopenWorkTaskForContinuousRetry,
   settleMergeItemAndTaskAtomic,
 } from "../work-queue.ts";
 import { runWorkerPool } from "../worker-cli.ts";
 import {
   collectMissingProcedureDeliverablesForKind,
   inferTaskKind,
-  shouldQuarantineTask,
 } from "../worker-procedure-kernel.ts";
 
 const SLUG_RE = /^[a-z]{3,8}$/;
@@ -145,8 +144,6 @@ describe("autonomous worker, WAL, and merge-queue resilience", () => {
         true
       );
       expect(refactorMissing).toEqual([]);
-      expect(shouldQuarantineTask(3, 3)).toBe(true);
-      expect(shouldQuarantineTask(2, 3)).toBe(false);
 
       // 3. Research promotion scope inference
       expect(
@@ -498,7 +495,7 @@ describe("autonomous worker, WAL, and merge-queue resilience", () => {
             checkDb.close();
           }
 
-          // Verify oldest-first FIFO claim + quarantine after maxAttempts=2 via generic runWorkerPool
+          // Verify oldest-first FIFO claim + continuous retry tail rotation (never quarantined) via generic runWorkerPool
           const s2 = await openSharedQueueSession(devWt, storePath);
           try {
             await enqueueWorkTask(s2.session, {
@@ -511,31 +508,45 @@ describe("autonomous worker, WAL, and merge-queue resilience", () => {
               createdAtMs: 2000,
               id: `fail-${seed}`,
               magnitude: "S",
-              title: `[target-${seed}] Older task always fails until quarantined`,
+              title: `[target-${seed}] Older task rotates to tail on stall without quarantining`,
             });
           } finally {
             s2.close();
           }
 
-          for (let attempt = 1; attempt <= 2; attempt += 1) {
-            const rep = await runWorkerPool({
-              clockNowMs: 3000 + attempt * 10,
-              concurrency: 1,
-              drainMergeQueue: false,
-              executeTask: () =>
-                Promise.resolve({
-                  error: `boom-${attempt}`,
-                  ok: false,
-                  turns: 1,
-                }),
-              maxAttempts: 2,
-              once: true,
-              repoRoot: devWt,
-              storePath,
-              targetBranch: "main",
-            });
-            expect(rep.outcomes.map((o) => o.taskId)).toEqual([`fail-${seed}`]);
-          }
+          const rep1 = await runWorkerPool({
+            clockNowMs: 3010,
+            concurrency: 1,
+            drainMergeQueue: false,
+            executeTask: () =>
+              Promise.resolve({
+                error: "boom-1",
+                ok: false,
+                turns: 1,
+              }),
+            once: true,
+            repoRoot: devWt,
+            storePath,
+            targetBranch: "main",
+          });
+          expect(rep1.outcomes.map((o) => o.taskId)).toEqual([`fail-${seed}`]);
+
+          const rep2 = await runWorkerPool({
+            clockNowMs: 3020,
+            concurrency: 1,
+            drainMergeQueue: false,
+            executeTask: () =>
+              Promise.resolve({
+                error: "boom-2",
+                ok: false,
+                turns: 1,
+              }),
+            once: true,
+            repoRoot: devWt,
+            storePath,
+            targetBranch: "main",
+          });
+          expect(rep2.outcomes.map((o) => o.taskId)).toEqual([`other-${seed}`]);
 
           const checkQ = await openSharedQueueSession(devWt, storePath, {
             readOnly: true,
@@ -544,17 +555,16 @@ describe("autonomous worker, WAL, and merge-queue resilience", () => {
             const snapQ = await queryQueueStatus(checkQ.session, storePath);
             const failTask = snapQ.tasks.find((t) => t.id === `fail-${seed}`);
             const otherTask = snapQ.tasks.find((t) => t.id === `other-${seed}`);
-            expect(failTask?.status).toBe("quarantined");
+            expect(failTask?.status).toBe("open");
             expect(otherTask?.status).toBe("open");
-            // Explicitly exercise reopenOrQuarantineWorkTask helper idempotency
             expect(
               snapQ.claimable.some((c) => c.taskId === `fail-${seed}`)
-            ).toBe(false);
+            ).toBe(true);
           } finally {
             checkQ.close();
           }
           // Keep import used
-          expect(typeof reopenOrQuarantineWorkTask).toBe("function");
+          expect(typeof reopenWorkTaskForContinuousRetry).toBe("function");
         } finally {
           rmSync(tmp, { force: true, recursive: true });
         }
@@ -600,24 +610,12 @@ describe("autonomous worker, WAL, and merge-queue resilience", () => {
       activeRunner: Schema.Boolean,
       alreadyOnTarget: Schema.Boolean,
       branchExists: Schema.Boolean,
-      epoch: Schema.Int.check(Schema.isBetween({ maximum: 8, minimum: 1 })),
-      maxAttempts: Schema.Int.check(
-        Schema.isBetween({ maximum: 5, minimum: 1 })
-      ),
       rawWorkers: Schema.Int.check(
         Schema.isBetween({ maximum: 24, minimum: -4 })
       ),
       slug: slugArb,
     },
-    ({
-      activeRunner,
-      alreadyOnTarget,
-      branchExists,
-      epoch,
-      maxAttempts,
-      rawWorkers,
-      slug,
-    }) => {
+    ({ activeRunner, alreadyOnTarget, branchExists, rawWorkers, slug }) => {
       const stuckAct = classifyStuckMergeItem(
         "testing",
         activeRunner,
@@ -642,15 +640,11 @@ describe("autonomous worker, WAL, and merge-queue resilience", () => {
         )
       ).toBe("keep");
 
-      expect(
-        classifyOrphanMergingTask("merging", false, true, epoch, maxAttempts)
-      ).toBe("complete");
-      expect(
-        classifyOrphanMergingTask("merging", true, false, epoch, maxAttempts)
-      ).toBe("keep");
-      expect(
-        classifyOrphanMergingTask("merging", false, false, epoch, maxAttempts)
-      ).toBe(epoch >= maxAttempts ? "quarantine" : "reopen");
+      expect(classifyOrphanMergingTask("merging", false, true)).toBe(
+        "complete"
+      );
+      expect(classifyOrphanMergingTask("merging", true, false)).toBe("keep");
+      expect(classifyOrphanMergingTask("merging", false, false)).toBe("reopen");
 
       const clamped = clampAutoWorkerCount(rawWorkers);
       expect(clamped).toBeGreaterThanOrEqual(0);
@@ -795,7 +789,7 @@ describe("autonomous worker, WAL, and merge-queue resilience", () => {
               id: `mq-t-orphan-${seed}-e1`,
               status: "rejected",
             });
-            // Exercise settleMergeItemAndTaskAtomic directly (rejected at maxAttempts=1 -> quarantined atomically)
+            // Exercise settleMergeItemAndTaskAtomic directly (rejected reopens to tail of FIFO atomically — never quarantines)
             const atomicRes = await settleMergeItemAndTaskAtomic(h.session, {
               agentId: "merge-queue",
               baseSha,
@@ -803,12 +797,10 @@ describe("autonomous worker, WAL, and merge-queue resilience", () => {
               epoch: 1,
               headSha: liveSha,
               id: `mq-t-atomic-${seed}-e1`,
-              maxAttempts: 1,
               outcome: "rejected",
               reason: "conflict",
             });
-            expect(atomicRes.quarantined).toBe(true);
-            expect(atomicRes.taskStatus).toBe("quarantined");
+            expect(atomicRes.taskStatus).toBe("open");
           } finally {
             h.close();
           }
@@ -831,8 +823,7 @@ describe("autonomous worker, WAL, and merge-queue resilience", () => {
             repoDir,
             storePath,
             "main",
-            slotDir,
-            3
+            slotDir
           );
           expect(whileActive.requeuedItems).toEqual([]);
           expect(whileActive.settledMergedItems).toEqual([]);
@@ -853,8 +844,7 @@ describe("autonomous worker, WAL, and merge-queue resilience", () => {
             repoDir,
             storePath,
             "main",
-            slotDir,
-            3
+            slotDir
           );
           expect(whileExternalLock.requeuedItems).toEqual([]);
           expect(whileExternalLock.settledMergedItems).toEqual([]);
@@ -884,8 +874,7 @@ describe("autonomous worker, WAL, and merge-queue resilience", () => {
             repoDir,
             storePath,
             "main",
-            slotDir,
-            3
+            slotDir
           );
           expect(afterCrash.settledMergedItems).toEqual([
             `mq-t-landed-${seed}-e1`,
@@ -905,7 +894,7 @@ describe("autonomous worker, WAL, and merge-queue resilience", () => {
             expect(byId.get(`t-live-${seed}`)).toBe("merging");
             expect(byId.get(`t-missing-${seed}`)).toBe("open");
             expect(byId.get(`t-orphan-${seed}`)).toBe("open");
-            expect(byId.get(`t-atomic-${seed}`)).toBe("quarantined");
+            expect(byId.get(`t-atomic-${seed}`)).toBe("open");
             const mById = new Map(snap.mergeItems.map((m) => [m.id, m.status]));
             expect(mById.get(`mq-t-landed-${seed}-e1`)).toBe("merged");
             expect(mById.get(`mq-t-live-${seed}-e1`)).toBe("queued");

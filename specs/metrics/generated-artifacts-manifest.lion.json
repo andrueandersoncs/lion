@@ -2,7 +2,7 @@
   "module": "metrics-generated-artifacts-manifest",
   "target": "packages/metrics/src/generated-artifacts-manifest.ts",
   "tier": "compiled-module",
-  "description": "Single-source-of-truth synchronizer and auditor deriving .gitattributes, biome.jsonc, and .husky/pre-commit generated-artifact blocks directly from policy/generated-artifacts.json.",
+  "description": "Single-source-of-truth synchronizer and auditor deriving .gitattributes and biome.jsonc generated-artifact blocks directly from policy/generated-artifacts.json.",
   "imports": [
     {
       "from": "node:fs",
@@ -73,34 +73,6 @@
       ]
     },
     {
-      "name": "PRECOMMIT_DOCS_BEGIN",
-      "export": true,
-      "runtimeOnly": true,
-      "value": [
-        "quote",
-        "# BEGIN LION-DOCS-CHECK-TRIGGER (managed by `bun run regen` from policy/generated-artifacts.json)"
-      ]
-    },
-    {
-      "name": "PRECOMMIT_DOCS_END",
-      "export": true,
-      "runtimeOnly": true,
-      "value": [
-        "quote",
-        "# END LION-DOCS-CHECK-TRIGGER"
-      ]
-    },
-    {
-      "name": "REGEX_ESCAPE_RE",
-      "export": false,
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "[.+*?^${}()|[\\]\\\\]",
-        "g"
-      ]
-    },
-    {
       "name": "TRAILING_SLASH_RE",
       "export": false,
       "runtimeOnly": true,
@@ -122,31 +94,6 @@
     }
   ],
   "functions": [
-    {
-      "name": "escapeEreLiteral",
-      "export": false,
-      "params": [
-        [
-          "value",
-          "string"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        "return",
-        [
-          ".call",
-          "value",
-          "replace",
-          "REGEX_ESCAPE_RE",
-          [
-            "quote",
-            "\\$&"
-          ]
-        ]
-      ]
-    },
     {
       "name": "renderGitattributesGeneratedBlock",
       "export": true,
@@ -752,286 +699,6 @@
       ]
     },
     {
-      "name": "buildPreCommitDocsRegex",
-      "export": true,
-      "doc": "Builds the exact POSIX ERE regex for .husky/pre-commit matching every docs-owned output and prefix in policy/generated-artifacts.json while excluding history and artifact outputs.",
-      "params": [
-        [
-          "manifest",
-          "GeneratedArtifactsManifest"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "docsFiles",
-          [
-            ".call",
-            [
-              "array/make",
-              [
-                "spread",
-                [
-                  "??",
-                  [
-                    ".",
-                    "manifest",
-                    "docsFiles"
-                  ],
-                  [
-                    "array/make"
-                  ]
-                ]
-              ]
-            ],
-            "sort"
-          ]
-        ],
-        [
-          "define",
-          "docsPrefixes",
-          [
-            ".call",
-            [
-              "array/make",
-              [
-                "spread",
-                [
-                  "??",
-                  [
-                    ".",
-                    "manifest",
-                    "docsPrefixes"
-                  ],
-                  [
-                    "array/make"
-                  ]
-                ]
-              ]
-            ],
-            "sort"
-          ]
-        ],
-        [
-          "define",
-          "parts",
-          [
-            "array/make",
-            [
-              "quote",
-              "docs-model/"
-            ],
-            [
-              "spread",
-              [
-                ".call",
-                "docsFiles",
-                "map",
-                [
-                  "lambda",
-                  [
-                    "f"
-                  ],
-                  [
-                    "template",
-                    [
-                      "escapeEreLiteral",
-                      "f"
-                    ],
-                    [
-                      "quote",
-                      "$"
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "spread",
-              [
-                ".call",
-                "docsPrefixes",
-                "map",
-                [
-                  "lambda",
-                  [
-                    "p"
-                  ],
-                  [
-                    "escapeEreLiteral",
-                    "p"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "quote",
-              "packages/(core|cli|site-runtime)/"
-            ],
-            [
-              "quote",
-              "specs/"
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "template",
-            [
-              "quote",
-              "^("
-            ],
-            [
-              ".call",
-              "parts",
-              "join",
-              [
-                "quote",
-                "|"
-              ]
-            ],
-            [
-              "quote",
-              ")"
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "syncPreCommitDocsTrigger",
-      "export": true,
-      "doc": "Updates the managed LION-DOCS-CHECK-TRIGGER block in .husky/pre-commit from policy/generated-artifacts.json.",
-      "params": [
-        [
-          "currentText",
-          "string"
-        ],
-        [
-          "manifest",
-          "GeneratedArtifactsManifest"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "regex",
-          [
-            "buildPreCommitDocsRegex",
-            "manifest"
-          ]
-        ],
-        [
-          "define",
-          "block",
-          [
-            ".call",
-            [
-              "array/make",
-              "PRECOMMIT_DOCS_BEGIN",
-              [
-                "template",
-                [
-                  "quote",
-                  "if printf '%s\\n' \"$STAGED_FILES\" | grep -qE '"
-                ],
-                "regex",
-                [
-                  "quote",
-                  "'; then"
-                ]
-              ],
-              [
-                "quote",
-                "  DOCS_TREE=$(git write-tree 2>/dev/null || true)"
-              ],
-              "PRECOMMIT_DOCS_END"
-            ],
-            "join",
-            [
-              "quote",
-              "\n"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "startIdx",
-          [
-            ".call",
-            "currentText",
-            "indexOf",
-            "PRECOMMIT_DOCS_BEGIN"
-          ]
-        ],
-        [
-          "define",
-          "endIdx",
-          [
-            ".call",
-            "currentText",
-            "indexOf",
-            "PRECOMMIT_DOCS_END"
-          ]
-        ],
-        [
-          "if",
-          [
-            "and",
-            [
-              "number/greaterThanOrEqualTo",
-              "startIdx",
-              0
-            ],
-            [
-              "number/greaterThan",
-              "endIdx",
-              "startIdx"
-            ]
-          ],
-          [
-            "return",
-            [
-              "template",
-              [
-                ".call",
-                "currentText",
-                "slice",
-                0,
-                "startIdx"
-              ],
-              "block",
-              [
-                ".call",
-                "currentText",
-                "slice",
-                [
-                  "number/add",
-                  "endIdx",
-                  [
-                    ".",
-                    "PRECOMMIT_DOCS_END",
-                    "length"
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          "currentText"
-        ]
-      ]
-    },
-    {
       "name": "syncManagedText",
       "export": false,
       "params": [
@@ -1129,7 +796,7 @@
     {
       "name": "syncGeneratedArtifactsManifest",
       "export": true,
-      "doc": "Checks or synchronizes .gitattributes, biome.jsonc, and .husky/pre-commit directly from policy/generated-artifacts.json.",
+      "doc": "Checks or synchronizes .gitattributes and biome.jsonc directly from policy/generated-artifacts.json.",
       "params": [
         [
           "repoRoot",
@@ -1264,50 +931,6 @@
                 [
                   "readFileSync",
                   "biomePath",
-                  [
-                    "quote",
-                    "utf8"
-                  ]
-                ],
-                "manifest"
-              ],
-              "checkOnly",
-              "drift"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "precommitPath",
-          [
-            "join",
-            "repoRoot",
-            [
-              "quote",
-              ".husky/pre-commit"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "existsSync",
-            "precommitPath"
-          ],
-          [
-            "stmt",
-            [
-              "syncManagedText",
-              "precommitPath",
-              [
-                "quote",
-                ".husky/pre-commit"
-              ],
-              [
-                "syncPreCommitDocsTrigger",
-                [
-                  "readFileSync",
-                  "precommitPath",
                   [
                     "quote",
                     "utf8"

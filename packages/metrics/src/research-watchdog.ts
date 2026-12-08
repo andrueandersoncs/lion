@@ -6,10 +6,11 @@
  */
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { gitExec } from "./hot-reload.ts";
 import type { OpsInboxItem, OpsResearchBudget } from "./ops-snapshot-readers.ts";
-import { classifyResearchRunLiveness, DEFAULT_HARVEST_FRESHNESS_MS, DEFAULT_ORPHAN_RESEARCH_WT_MIN_AGE_MS, DEFAULT_RESEARCH_STALE_TIMEOUT_MS, isInboxLeadPendingResearch, isResearchAllowanceAllowed, isTerminalResearchPhase, selectScheduledResearchAction, shouldPruneOrphanResearchWorktree, shouldRefreshResearchHarvest } from "./research-autonomy-kernel.ts";
+import { classifyResearchRunLiveness, DEFAULT_HARVEST_FRESHNESS_MS, DEFAULT_ORPHAN_RESEARCH_WT_MIN_AGE_MS, DEFAULT_RESEARCH_STALE_TIMEOUT_MS, isInactiveResearchPhase, isResearchAllowanceAllowed, selectScheduledResearchAction, shouldPruneOrphanResearchWorktree, shouldRefreshResearchHarvest } from "./research-autonomy-kernel.ts";
+import { pickNextEligibleInboxLead, sortEligibleInboxLeads } from "./research-execute-helpers.ts";
 import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, loadResearchLedger, readResearchLedgerSnapshot, recordResearchLedgerEntry } from "./research-ledger.ts";
 import { computeCharterYieldCooldownMs, evaluateRunnerCycleAllowance, resolveEffectiveResearchAllowance } from "./research-runner-kernel.ts";
 import { estimateResearchRunCostCents } from "./research-quality-kernel.ts";
@@ -35,7 +36,6 @@ export interface OpsScheduledResearchPlan {
   readonly allowance?: string | undefined;
   readonly args: readonly string[];
   readonly blockedReason?: string | undefined;
-  readonly dailyDeepDiveCap: number;
   readonly dailyDeepDivesToday: number;
   readonly eligibleLeadCount: number;
   readonly harvestAgeMs: number;
@@ -72,22 +72,21 @@ export const readResearchHarvestAgeMs = (repoRoot: string, nowMs: number = Date.
   }
 };
 
-/** Plans the next zero-click autonomous research spawn (none | scout | research) using harvest freshness, disjoint pending inbox leads (forwarding --lead-id), harvested + frontier eligible leads, and daily deep-dive count caps (zero USD spend caps). */
+/** Plans the next zero-click autonomous research spawn (none | scout | research) using harvest freshness, disjoint pending inbox leads (forwarding --lead-id), and harvested + frontier eligible leads with zero USD spend or daily/weekly deep-dive caps. */
 export const planOpsScheduledResearchAction = (options: OpsResearchScheduleInput): OpsScheduledResearchPlan => {
   const nowMs = options.nowMs ?? Date.now();
   const freshnessMs = options.harvestFreshnessMs ?? DEFAULT_HARVEST_FRESHNESS_MS;
-  const pendingInbox = options.inboxItems.filter(((i: OpsInboxItem) => isInboxLeadPendingResearch((i.status ?? ""), ((i.branchName !== undefined) && (i.branchName.length > 0)), ((i.runId !== undefined) && (i.runId.length > 0)))));
+  const pendingInbox = (sortEligibleInboxLeads(((options.inboxItems as unknown) as readonly Record<string, unknown>[])) as unknown) as readonly OpsInboxItem[];
   const pendingCount = pendingInbox.length;
+  const readyPending = (pickNextEligibleInboxLead(((options.inboxItems as unknown) as readonly Record<string, unknown>[]), nowMs) as unknown) as OpsInboxItem | undefined;
   const harvestInfo = readResearchHarvestAgeMs(options.repoRoot, nowMs);
   const harvestAgeMs = options.harvestAgeMsOverride ?? harvestInfo.harvestAgeMs;
-  let dailyDeepDiveCap: number = 2;
   const dateCompact = options.budget.dateCompact.length > 0 ? options.budget.dateCompact : todayCompactUtc();
   let dailyDeepDivesToday: number = 0;
   let allowance: string = options.budget.allowance ?? "allow";
   try {
     {
       const charter = loadResearchCharter(options.repoRoot);
-      dailyDeepDiveCap = charter.schedule.dailyDeepDiveCap;
       const ledgerSnap = readResearchLedgerSnapshot(defaultResearchLedgerPath(options.repoRoot), dateCompact, charter.budget.circuitBreakerWindow);
       for (const e of ledgerSnap.entries) {
         if (e.dateCompact === dateCompact) {
@@ -125,15 +124,18 @@ export const planOpsScheduledResearchAction = (options: OpsResearchScheduleInput
   }
   const needsHarvest = shouldRefreshResearchHarvest(pendingCount, options.uncoveredNiches, options.runningResearch, harvestAgeMs, freshnessMs);
   if (!(isResearchAllowanceAllowed(allowance))) {
-    return { allowance, "args": [], "blockedReason": allowance, dailyDeepDiveCap, dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "none", "leadId": undefined, needsHarvest, "pendingInboxCount": pendingCount };
+    return { allowance, "args": [], "blockedReason": allowance, dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "none", "leadId": undefined, needsHarvest, "pendingInboxCount": pendingCount };
   }
-  const actionKind = selectScheduledResearchAction(pendingCount, options.uncoveredNiches, options.runningResearch, harvestAgeMs, freshnessMs, eligibleLeadCount, dailyDeepDivesToday, dailyDeepDiveCap);
+  const actionKind = selectScheduledResearchAction(pendingCount, options.uncoveredNiches, options.runningResearch, harvestAgeMs, freshnessMs, eligibleLeadCount);
   if (actionKind === "scout") {
-    return { allowance, "args": ["run", "packages/metrics/research-scout.ts", "harvest", "--limit", "5"], dailyDeepDiveCap, dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "scout", "leadId": undefined, needsHarvest, "pendingInboxCount": pendingCount };
+    return { allowance, "args": ["run", "packages/metrics/research-scout.ts", "harvest", "--limit", "5"], dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "scout", "leadId": undefined, needsHarvest, "pendingInboxCount": pendingCount };
   }
   if (actionKind === "execute") {
     {
-      const firstPending = pendingInbox[0];
+      if ((pendingCount > 0) && (readyPending === undefined)) {
+        return { allowance, "args": [], "blockedReason": "retry_backoff", dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "none", "leadId": undefined, needsHarvest, "pendingInboxCount": pendingCount };
+      }
+      const firstPending = readyPending;
       const execArgs = ["run", "packages/metrics/research-runner.ts", "execute", "--runner", "lion", "--model", options.researchModel, "--print-timeout", "0s"];
       if (firstPending !== undefined) {
         execArgs.push("--lead-id", firstPending.id);
@@ -141,10 +143,10 @@ export const planOpsScheduledResearchAction = (options: OpsResearchScheduleInput
       if ((options.storePath !== undefined) && (options.storePath.length > 0)) {
         execArgs.push("--store", options.storePath);
       }
-      return { allowance, "args": execArgs, dailyDeepDiveCap, dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "research", "leadId": (firstPending !== undefined ? firstPending.id : undefined), needsHarvest, "pendingInboxCount": pendingCount };
+      return { allowance, "args": execArgs, dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "research", "leadId": (firstPending !== undefined ? firstPending.id : undefined), needsHarvest, "pendingInboxCount": pendingCount };
     }
   }
-  return { allowance, "args": [], dailyDeepDiveCap, dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "none", "leadId": undefined, needsHarvest, "pendingInboxCount": pendingCount };
+  return { allowance, "args": [], dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "none", "leadId": undefined, needsHarvest, "pendingInboxCount": pendingCount };
 };
 
 /** Default OS PID liveness probe using process.kill(pid, 0) (treats EPERM as alive and ESRCH as dead). */
@@ -165,8 +167,8 @@ const defaultIsPidAlive = (pid: number): boolean => {
   }
 };
 
-/** Marks a matching running inbox entry as failed when its owning research run is recovered as a zombie. */
-const markZombieInboxFailed = (repoRoot: string, leadId: string, branchName: string, url: string): void => {
+/** Transitions a matching running inbox entry back to retrying (never failed) when its owning research run is recovered as a zombie. */
+const markZombieInboxRetrying = (repoRoot: string, leadId: string, branchName: string, url: string, nowIso: string): void => {
   const inboxPath = join(repoRoot, "research/inbox.json");
   if (!(existsSync(inboxPath))) {
     return;
@@ -181,7 +183,9 @@ const markZombieInboxFailed = (repoRoot: string, leadId: string, branchName: str
   const same = ((leadId.length > 0) && (String((it["id"] ?? "")) === leadId)) || ((branchName.length > 0) && (String((it["branchName"] ?? "")) === branchName)) || ((url.length > 0) && (String((it["url"] ?? "")) === url));
   if (same && (st === "running")) {
     touched = true;
-    return { ...(it), "status": "failed" };
+    const prevR = Number((it["retryCount"] ?? 0));
+    const nextR = Number.isFinite(prevR) && (prevR > 0) ? (Math.floor(prevR) + 1) : 1;
+    return { ...(it), "lastAttemptAt": nowIso, "lastError": "recovered-zombie-run", "retryCount": nextR, "status": "retrying" };
   }
   return it;
 }));
@@ -194,7 +198,7 @@ const markZombieInboxFailed = (repoRoot: string, leadId: string, branchName: str
   }
 };
 
-/** Fail-closed watchdog that detects crashed or stale non-terminal research runs, checkpoints WIP edits, removes orphaned .cache/research-worktrees checkouts, records spend idempotently in ledger.json, marks reports failed, and unlocks stuck running inbox leads. */
+/** Fail-closed watchdog that detects crashed or stale active research runs, checkpoints WIP edits, removes orphaned .cache/research-worktrees checkouts, records spend idempotently in ledger.json, parks reports as retrying (never failed), and unlocks stuck running inbox leads back to retrying. */
 export const reconcileZombieResearchRuns = (repoRoot: string, storePath: string | undefined = undefined, nowMs: number = Date.now(), isPidAliveFn: ((pid: number) => boolean) | undefined = undefined): ResearchWatchdogReport => {
   const checkAlive = isPidAliveFn ?? defaultIsPidAlive;
   const sharedDir = resolveSharedResearchRunsDir(repoRoot, storePath);
@@ -234,7 +238,7 @@ export const reconcileZombieResearchRuns = (repoRoot: string, storePath: string 
               seenRunIds.add(runId);
               const phase = String((raw["phase"] ?? ""));
               const completedAt = String((raw["completedAt"] ?? ""));
-              const isTerm = isTerminalResearchPhase(phase) || ((completedAt.length > 0) && (raw["ok"] === true));
+              const isTerm = isInactiveResearchPhase(phase) || ((completedAt.length > 0) && (raw["ok"] === true));
               const ownerPid = Number((raw["pid"] ?? 0));
               const pidAlive = (ownerPid > 0) && checkAlive(ownerPid);
               const updStr = String((raw["updatedAt"] ?? (raw["startedAt"] ?? "")));
@@ -286,7 +290,7 @@ export const reconcileZombieResearchRuns = (repoRoot: string, storePath: string 
               if (!(alreadyRecorded)) {
                 try {
                   {
-                    recordResearchLedgerEntry(ledgerPath, { branchName, "channel": "watchdog-recovered", "costCents": estCents, dateCompact, domain, "id": runId, level, "outcome": "discard_branch", "promoted": false, tokens, "weekKey": isoWeekKeyFromDateCompact(dateCompact) }, 500);
+                    recordResearchLedgerEntry(ledgerPath, { branchName, "channel": "watchdog-recovered", "costCents": estCents, dateCompact, domain, "id": runId, level, "outcome": "wip_checkpoint", "promoted": false, tokens, "weekKey": isoWeekKeyFromDateCompact(dateCompact) }, 500);
                     recordedIds.add(runId);
                     recordedLedgerCents += estCents;
                   }
@@ -295,10 +299,10 @@ export const reconcileZombieResearchRuns = (repoRoot: string, storePath: string 
                 }
               }
               const errNote = `recovered-zombie-run (owner dead/stale in phase ${phase.length > 0 ? phase : "unknown"})`;
-              const updated = { ...(raw), "completedAt": nowIso, "costCents": estCents, "error": errNote, "ledgerRecorded": true, "ok": false, "phase": "failed", "updatedAt": nowIso, "verdictSummary": `Recovered zombie research run from phase ${phase.length > 0 ? phase : "unknown"}`, wipSaved };
+              const updated = { ...(raw), "completedAt": nowIso, "costCents": estCents, "error": errNote, "ledgerRecorded": true, "ok": false, "phase": "retrying", "updatedAt": nowIso, "verdictSummary": `Recovered zombie research run from phase ${phase.length > 0 ? phase : "unknown"} — checkpointed WIP for automatic retry`, wipSaved };
               mkdirSync(dir, { "recursive": true });
               writeFileSync(fullPath, `${JSON.stringify(updated, null, 2)}\n`, "utf8");
-              markZombieInboxFailed(repoRoot, leadId, branchName, url);
+              markZombieInboxRetrying(repoRoot, leadId, branchName, url, nowIso);
               recoveredRuns.push(runId);
             }
           } catch (_parseErr) {
@@ -329,6 +333,55 @@ export const reconcileZombieResearchRuns = (repoRoot: string, storePath: string 
     } catch (_wtErr) {
       undefined;
     }
+  }
+  try {
+    {
+      const wtList = gitExec(repoRoot, ["worktree", "list", "--porcelain"]);
+      if (wtList.ok) {
+        for (const rawLn of wtList.stdout.split("\n")) {
+          {
+            const ln = rawLn.trim();
+            if (!(ln.startsWith("worktree "))) {
+              continue;
+            }
+            const fWtPath = ln.slice(9);
+            if (!(fWtPath.includes("/.cache/research-worktrees/"))) {
+              continue;
+            }
+            const fEntry = basename(fWtPath);
+            const fManaged = (fEntry.length >= 10) && !(fEntry.includes("..")) && !(fEntry.includes("/")) && !(fEntry.includes(" "));
+            const fAlive = aliveRunIds.has(fEntry);
+            const fExists = existsSync(fWtPath);
+            const fAgeMs = fExists ? Math.max(0, (nowMs - (statSync(fWtPath)).mtimeMs)) : DEFAULT_ORPHAN_RESEARCH_WT_MIN_AGE_MS;
+            if (shouldPruneOrphanResearchWorktree(fManaged, fAlive, fAgeMs, DEFAULT_ORPHAN_RESEARCH_WT_MIN_AGE_MS)) {
+              {
+                if (fExists) {
+                  {
+                    const fSt = gitExec(fWtPath, ["status", "--porcelain", "-uall"]);
+                    if (fSt.ok && ((fSt.stdout.trim()).length > 0)) {
+                      {
+                        gitExec(fWtPath, ["add", "-A"]);
+                        gitExec(fWtPath, ["commit", "--no-verify", "-m", `wip(research): watchdog checkpoint for ${fEntry}`]);
+                      }
+                    }
+                  }
+                }
+                gitExec(repoRoot, ["worktree", "remove", "--force", fWtPath]);
+                if (existsSync(fWtPath)) {
+                  rmSync(fWtPath, { "force": true, "recursive": true });
+                }
+                gitExec(repoRoot, ["worktree", "prune"]);
+                if (!(prunedWorktrees.includes(fEntry))) {
+                  prunedWorktrees.push(fEntry);
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  } catch (_fWtErr) {
+    undefined;
   }
   return { prunedWorktrees, recordedLedgerCents, recoveredRuns };
 };

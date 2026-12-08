@@ -14,7 +14,7 @@ import { Effect } from "effect";
 import { gitExec } from "./hot-reload.ts";
 import { readIterationSpeedSummary } from "./iteration-speed-telemetry.ts";
 import { resolveGitSha } from "./merge-queue-cli-helpers.ts";
-import { normalizeBranchSlug } from "./merge-queue-recovery.ts";
+import { extractBranchEpoch, normalizeBranchSlug } from "./merge-queue-recovery.ts";
 import type { OpsPendingQaItem } from "./ops-alignment.ts";
 import type { OpsQaMediaSummary } from "./ops-autonomy-data.ts";
 import { classifyRejectedMergeItem, computeAutoDrainRetryCooldownMs, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, shouldTripAutoDrainCircuitBreaker } from "./ops-kernel.ts";
@@ -223,25 +223,62 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
   try {
     {
       const details = snap.branches?.workerBranchDetails ?? ([] as readonly OpsWorkerBranchDetail[]);
+      const doneTaskSlugs = new Set<string>();
+      for (const tk of snap.tasks ?? []) {
+        if (tk.status === "done") {
+          doneTaskSlugs.add(normalizeBranchSlug(tk.id));
+        }
+      }
+      const activeMergeSlugs = new Set<string>();
+      for (const mi of snap.mergeItems ?? []) {
+        if ((mi.status === "queued") || (mi.status === "testing") || (mi.status === "bisected")) {
+          activeMergeSlugs.add(normalizeBranchSlug(mi.branch));
+        }
+      }
+      const maxEpochBySlug = new Map<string, number>();
+      for (const bdAll of details) {
+        {
+          if (!(bdAll.branch.startsWith("worker/"))) {
+            continue;
+          }
+          const slAll = normalizeBranchSlug(bdAll.branch);
+          const epAll = extractBranchEpoch(bdAll.branch);
+          const prevEp = maxEpochBySlug.get(slAll) ?? 0;
+          if (epAll > prevEp) {
+            maxEpochBySlug.set(slAll, epAll);
+          }
+        }
+      }
       const toQueue = [] as { readonly baseSha: string; readonly branch: string; readonly headSha: string; readonly id: string }[];
+      const queuedSlugs = new Set<string>();
       for (const bd of details) {
         {
           if (!(bd.branch.startsWith("worker/")) || (bd.status !== "orphan")) {
             continue;
           }
-          if (bd.ahead === 0) {
+          const slug = normalizeBranchSlug(bd.branch);
+          const ep = extractBranchEpoch(bd.branch);
+          const maxEp = maxEpochBySlug.get(slug) ?? ep;
+          const isSuperseded = (ep > 0) && (maxEp > ep);
+          const isDone = doneTaskSlugs.has(slug);
+          if ((bd.ahead === 0) || isSuperseded || isDone) {
             {
               const delRes = gitExec(repoRoot, ["branch", "-D", bd.branch]);
               if (delRes.ok) {
                 prunedBranches.push(bd.branch);
               }
             }
-          } else {
+          } else if (!(activeMergeSlugs.has(slug)) && !(queuedSlugs.has(slug))) {
             {
               const baseSha = resolveGitSha(repoRoot, "main");
               const headSha = resolveGitSha(repoRoot, bd.branch);
-              if ((headSha.length > 0) && (headSha !== baseSha)) {
-                toQueue.push({ baseSha, "branch": bd.branch, headSha, "id": `mq-auto-${bd.branch.slice(7)}` });
+              const subjRes = gitExec(repoRoot, ["log", "-1", "--format=%s", bd.branch]);
+              const isPartialWip = subjRes.ok && (subjRes.stdout.trim()).startsWith("wip(worker):");
+              if (!(isPartialWip) && (headSha.length > 0) && (headSha !== baseSha)) {
+                {
+                  queuedSlugs.add(slug);
+                  toQueue.push({ baseSha, "branch": bd.branch, headSha, "id": `mq-auto-${bd.branch.slice(7)}` });
+                }
               }
             }
           }
