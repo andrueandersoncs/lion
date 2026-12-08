@@ -3008,92 +3008,16 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        [
-          "define",
-          "inboxPath",
-          [
-            "join",
-            "repoRoot",
-            [
-              "quote",
-              "research/inbox.json"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "not",
-            [
-              "existsSync",
-              "inboxPath"
-            ]
-          ],
-          [
-            "return"
-          ]
-        ],
+        ["define", "inboxPath", ["join", "repoRoot", ["quote", "research/inbox.json"]]],
+        ["if", ["not", ["existsSync", "inboxPath"]], ["return"]],
         [
           "try",
           [
             "block",
-            [
-              "define",
-              "parsed",
-              [
-                "as",
-                [
-                  ".call",
-                  [
-                    "global",
-                    "JSON"
-                  ],
-                  "parse",
-                  [
-                    "readFileSync",
-                    "inboxPath",
-                    [
-                      "quote",
-                      "utf8"
-                    ]
-                  ]
-                ],
-                "{ readonly description?: string; readonly items?: readonly Record<string, unknown>[]; readonly version?: number }"
-              ]
-            ],
-            [
-              "define",
-              "items",
-              [
-                "??",
-                [
-                  ".",
-                  "parsed",
-                  "items"
-                ],
-                [
-                  "array/make"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "nowIso",
-              [
-                ".call",
-                [
-                  "new",
-                  "Date"
-                ],
-                "toISOString"
-              ]
-            ],
-            [
-              "let",
-              "matched",
-              false,
-              "boolean"
-            ],
+            ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "inboxPath", ["quote", "utf8"]]], "{ readonly description?: string; readonly items?: readonly Record<string, unknown>[]; readonly version?: number }"]],
+            ["define", "items", ["??", [".", "parsed", "items"], ["array/make"]]],
+            ["define", "nowIso", [".call", ["new", "Date"], "toISOString"]],
+            ["let", "matched", false, "boolean"],
             [
               "define",
               "nextItems",
@@ -3103,182 +3027,16 @@
                 "map",
                 [
                   "lambda",
-                  [
-                    [
-                      "it",
-                      "Record<string, unknown>"
-                    ]
-                  ],
+                  [["it", "Record<string, unknown>"]],
                   [
                     "begin",
-                    [
-                      "define",
-                      "same",
-                      [
-                        "or",
-                        [
-                          "=",
-                          [
-                            "ts/call",
-                            [
-                              "global",
-                              "String"
-                            ],
-                            [
-                              "??",
-                              [
-                                "index",
-                                "it",
-                                [
-                                  "quote",
-                                  "id"
-                                ]
-                              ],
-                              [
-                                "quote",
-                                ""
-                              ]
-                            ]
-                          ],
-                          "leadId"
-                        ],
-                        [
-                          "=",
-                          [
-                            "ts/call",
-                            [
-                              "global",
-                              "String"
-                            ],
-                            [
-                              "??",
-                              [
-                                "index",
-                                "it",
-                                [
-                                  "quote",
-                                  "url"
-                                ]
-                              ],
-                              [
-                                "quote",
-                                ""
-                              ]
-                            ]
-                          ],
-                          "url"
-                        ]
-                      ]
-                    ],
-                    [
-                      "if",
-                      [
-                        "not",
-                        "same"
-                      ],
-                      [
-                        "return",
-                        "it"
-                      ]
-                    ],
-                    [
-                      "set!",
-                      "matched",
-                      true
-                    ],
-                    [
-                      "define",
-                      "prevRetries",
-                      [
-                        "ts/call",
-                        [
-                          "global",
-                          "Number"
-                        ],
-                        [
-                          "??",
-                          [
-                            "index",
-                            "it",
-                            [
-                              "quote",
-                              "retryCount"
-                            ]
-                          ],
-                          0
-                        ]
-                      ]
-                    ],
-                    [
-                      "define",
-                      "safePrev",
-                      [
-                        "if",
-                        [
-                          "and",
-                          [
-                            ".call",
-                            [
-                              "global",
-                              "Number"
-                            ],
-                            "isFinite",
-                            "prevRetries"
-                          ],
-                          [
-                            "number/greaterThan",
-                            "prevRetries",
-                            0
-                          ]
-                        ],
-                        [
-                          ".call",
-                          [
-                            "global",
-                            "Math"
-                          ],
-                          "floor",
-                          "prevRetries"
-                        ],
-                        0
-                      ]
-                    ],
-                    [
-                      "define",
-                      "nextRetries",
-                      [
-                        "if",
-                        [
-                          "=",
-                          "status",
-                          [
-                            "quote",
-                            "retrying"
-                          ]
-                        ],
-                        [
-                          "number/add",
-                          "safePrev",
-                          1
-                        ],
-                        "safePrev"
-                      ]
-                    ],
-                    [
-                      "define",
-                      "cleanErr",
-                      [
-                        ".call",
-                        [
-                          ".call",
-                          "lastError",
-                          "trim"
-                        ],
-                        "slice",
-                        0,
-                        240
-                      ]
-                    ],
+                    ["define", "same", ["or", ["=", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "id"]], ["quote", ""]]], "leadId"], ["=", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "url"]], ["quote", ""]]], "url"]]],
+                    ["if", ["not", "same"], ["return", "it"]],
+                    ["set!", "matched", true],
+                    ["define", "prevRetries", ["ts/call", ["global", "Number"], ["??", ["index", "it", ["quote", "retryCount"]], 0]]],
+                    ["define", "safePrev", ["if", ["and", [".call", ["global", "Number"], "isFinite", "prevRetries"], ["number/greaterThan", "prevRetries", 0]], [".call", ["global", "Math"], "floor", "prevRetries"], 0]],
+                    ["define", "nextRetries", ["if", ["=", "status", ["quote", "retrying"]], ["number/add", "safePrev", 1], "safePrev"]],
+                    ["define", "cleanErr", [".call", [".call", "lastError", "trim"], "slice", 0, 240]],
                     [
                       "define",
                       "baseUpdate",
@@ -3287,170 +3045,38 @@
                         "it",
                         {
                           "branchName": "branchName",
-                          "domain": [
-                            ".",
-                            "meta",
-                            "domain"
-                          ],
+                          "domain": [".", "meta", "domain"],
                           "lastAttemptAt": "nowIso",
-                          "level": [
-                            ".",
-                            "meta",
-                            "level"
-                          ],
+                          "level": [".", "meta", "level"],
                           "qualityScore": "qualityScore",
                           "retryCount": "nextRetries",
-                          "runId": [
-                            ".",
-                            "meta",
-                            "slug"
-                          ],
+                          "runId": [".", "meta", "slug"],
                           "status": "status",
-                          "title": [
-                            ".",
-                            "meta",
-                            "title"
-                          ]
+                          "title": [".", "meta", "title"]
                         }
                       ]
                     ],
                     [
                       "if",
-                      [
-                        "and",
-                        [
-                          "=",
-                          "status",
-                          [
-                            "quote",
-                            "retrying"
-                          ]
-                        ],
-                        [
-                          "number/greaterThan",
-                          [
-                            ".",
-                            "cleanErr",
-                            "length"
-                          ],
-                          0
-                        ]
-                      ],
-                      [
-                        "return",
-                        [
-                          "object/spread",
-                          "baseUpdate",
-                          {
-                            "lastError": "cleanErr"
-                          }
-                        ]
-                      ]
+                      ["and", ["=", "status", ["quote", "retrying"]], ["number/greaterThan", [".", "cleanErr", "length"], 0]],
+                      ["return", ["object/spread", "baseUpdate", { "lastError": "cleanErr" }]]
                     ],
                     [
                       "if",
-                      [
-                        "and",
-                        [
-                          "!=",
-                          "status",
-                          [
-                            "quote",
-                            "retrying"
-                          ]
-                        ],
-                        [
-                          "!=",
-                          "status",
-                          [
-                            "quote",
-                            "running"
-                          ]
-                        ]
-                      ],
-                      [
-                        "return",
-                        [
-                          "object/spread",
-                          "baseUpdate",
-                          {
-                            "lastError": [
-                              "undefined"
-                            ]
-                          }
-                        ]
-                      ]
+                      ["and", ["!=", "status", ["quote", "retrying"]], ["!=", "status", ["quote", "running"]]],
+                      ["return", ["object/spread", "baseUpdate", { "lastError": ["undefined"] }]]
                     ],
-                    [
-                      "return",
-                      "baseUpdate"
-                    ]
+                    ["return", "baseUpdate"]
                   ]
                 ]
               ]
             ],
-            [
-              "if",
-              "matched",
-              [
-                "writeFileSync",
-                "inboxPath",
-                [
-                  "template",
-                  [
-                    ".call",
-                    [
-                      "global",
-                      "JSON"
-                    ],
-                    "stringify",
-                    {
-                      "description": [
-                        "??",
-                        [
-                          ".",
-                          "parsed",
-                          "description"
-                        ],
-                        [
-                          "quote",
-                          "Manual human drop-box for ad-hoc links, X threads, papers, repos, or UX ideas. Entries are harvested at top human priority by `bun run research-scout`."
-                        ]
-                      ],
-                      "items": "nextItems",
-                      "version": [
-                        "??",
-                        [
-                          ".",
-                          "parsed",
-                          "version"
-                        ],
-                        1
-                      ]
-                    },
-                    null,
-                    2
-                  ],
-                  [
-                    "quote",
-                    "\n"
-                  ]
-                ],
-                [
-                  "quote",
-                  "utf8"
-                ]
-              ]
-            ]
+            ["if", "matched", ["writeFileSync", "inboxPath", ["template", [".call", ["global", "JSON"], "stringify", { "description": ["??", [".", "parsed", "description"], ["quote", "Manual human drop-box for ad-hoc links, X threads, papers, repos, or UX ideas. Entries are harvested at top human priority by `bun run research-scout`."]], "items": "nextItems", "version": ["??", [".", "parsed", "version"], 1] }, null, 2], ["quote", "\n"]], ["quote", "utf8"]]]
           ],
           "inboxErr",
-          [
-            "undefined"
-          ]
+          ["undefined"]
         ],
-        [
-          "return"
-        ]
+        ["return"]
       ]
     },
     {
@@ -3458,425 +3084,67 @@
       "export": true,
       "doc": "Detects and safely removes any stale foreign .cache/research-worktrees/<runId> worktree holding branchName across linked git worktrees (checkpointing dirty WIP first and sparing any run whose owner PID is still alive), preventing git worktree add -B crashes.",
       "params": [
-        [
-          "repoRoot",
-          "string"
-        ],
-        [
-          "branchName",
-          "string"
-        ],
-        [
-          "targetWtDir",
-          "string"
-        ]
+        ["repoRoot", "string"],
+        ["branchName", "string"],
+        ["targetWtDir", "string"]
       ],
       "returns": "boolean",
       "runtimeOnly": true,
       "body": [
         "begin",
-        [
-          "define",
-          "wantRef",
-          [
-            "template",
-            [
-              "quote",
-              "branch refs/heads/"
-            ],
-            "branchName"
-          ]
-        ],
-        [
-          "define",
-          "wtListRes",
-          [
-            "gitExec",
-            "repoRoot",
-            [
-              "array/make",
-              [
-                "quote",
-                "worktree"
-              ],
-              [
-                "quote",
-                "list"
-              ],
-              [
-                "quote",
-                "--porcelain"
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "not",
-            [
-              ".",
-              "wtListRes",
-              "ok"
-            ]
-          ],
-          [
-            "return",
-            false
-          ]
-        ],
-        [
-          "let",
-          "curWt",
-          "",
-          "string"
-        ],
-        [
-          "let",
-          "removedAny",
-          false,
-          "boolean"
-        ],
-        [
-          "define",
-          "commonRes",
-          [
-            "gitExec",
-            "repoRoot",
-            [
-              "array/make",
-              [
-                "quote",
-                "rev-parse"
-              ],
-              [
-                "quote",
-                "--git-common-dir"
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "runsDir",
-          [
-            "if",
-            [
-              ".",
-              "commonRes",
-              "ok"
-            ],
-            [
-              "join",
-              [
-                ".call",
-                [
-                  ".",
-                  "commonRes",
-                  "stdout"
-                ],
-                "trim"
-              ],
-              [
-                "quote",
-                "lion-research-runs"
-              ]
-            ],
-            [
-              "join",
-              "repoRoot",
-              [
-                "quote",
-                ".cache/research-runs"
-              ]
-            ]
-          ]
-        ],
+        ["define", "wantRef", ["template", ["quote", "branch refs/heads/"], "branchName"]],
+        ["define", "wtListRes", ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "list"], ["quote", "--porcelain"]]]],
+        ["if", ["not", [".", "wtListRes", "ok"]], ["return", false]],
+        ["let", "curWt", "", "string"],
+        ["let", "removedAny", false, "boolean"],
+        ["define", "commonRes", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-parse"], ["quote", "--git-common-dir"]]]],
+        ["define", "runsDir", ["if", [".", "commonRes", "ok"], ["join", [".call", [".", "commonRes", "stdout"], "trim"], ["quote", "lion-research-runs"]], ["join", "repoRoot", ["quote", ".cache/research-runs"]]]],
         [
           "for-of",
           "rawLn",
-          [
-            ".call",
-            [
-              ".",
-              "wtListRes",
-              "stdout"
-            ],
-            "split",
-            [
-              "quote",
-              "\n"
-            ]
-          ],
+          [".call", [".", "wtListRes", "stdout"], "split", ["quote", "\n"]],
           [
             "block",
-            [
-              "define",
-              "ln",
-              [
-                ".call",
-                "rawLn",
-                "trim"
-              ]
-            ],
+            ["define", "ln", [".call", "rawLn", "trim"]],
             [
               "if",
-              [
-                ".call",
-                "ln",
-                "startsWith",
-                [
-                  "quote",
-                  "worktree "
-                ]
-              ],
-              [
-                "set!",
-                "curWt",
-                [
-                  ".call",
-                  "ln",
-                  "slice",
-                  9
-                ]
-              ],
+              [".call", "ln", "startsWith", ["quote", "worktree "]],
+              ["set!", "curWt", [".call", "ln", "slice", 9]],
               [
                 "if",
-                [
-                  "and",
-                  [
-                    "=",
-                    "ln",
-                    "wantRef"
-                  ],
-                  [
-                    "number/greaterThan",
-                    [
-                      ".",
-                      "curWt",
-                      "length"
-                    ],
-                    0
-                  ],
-                  [
-                    "!=",
-                    "curWt",
-                    "targetWtDir"
-                  ],
-                  [
-                    ".call",
-                    "curWt",
-                    "includes",
-                    [
-                      "quote",
-                      "/.cache/research-worktrees/"
-                    ]
-                  ]
-                ],
+                ["and", ["=", "ln", "wantRef"], ["number/greaterThan", [".", "curWt", "length"], 0], ["!=", "curWt", "targetWtDir"], [".call", "curWt", "includes", ["quote", "/.cache/research-worktrees/"]]],
                 [
                   "block",
-                  [
-                    "define",
-                    "runKey",
-                    [
-                      "basename",
-                      "curWt"
-                    ]
-                  ],
-                  [
-                    "let",
-                    "ownerAlive",
-                    false,
-                    "boolean"
-                  ],
+                  ["define", "runKey", ["basename", "curWt"]],
+                  ["let", "ownerAlive", false, "boolean"],
                   [
                     "try",
                     [
                       "block",
-                      [
-                        "define",
-                        "recPath",
-                        [
-                          "join",
-                          "runsDir",
-                          [
-                            "template",
-                            "runKey",
-                            [
-                              "quote",
-                              ".json"
-                            ]
-                          ]
-                        ]
-                      ],
+                      ["define", "recPath", ["join", "runsDir", ["template", "runKey", ["quote", ".json"]]]],
                       [
                         "if",
-                        [
-                          "existsSync",
-                          "recPath"
-                        ],
+                        ["existsSync", "recPath"],
                         [
                           "block",
-                          [
-                            "define",
-                            "recObj",
-                            [
-                              "as",
-                              [
-                                ".call",
-                                [
-                                  "global",
-                                  "JSON"
-                                ],
-                                "parse",
-                                [
-                                  "readFileSync",
-                                  "recPath",
-                                  [
-                                    "quote",
-                                    "utf8"
-                                  ]
-                                ]
-                              ],
-                              "Record<string, unknown>"
-                            ]
-                          ],
-                          [
-                            "define",
-                            "recPid",
-                            [
-                              "ts/call",
-                              [
-                                "global",
-                                "Number"
-                              ],
-                              [
-                                "??",
-                                [
-                                  "index",
-                                  "recObj",
-                                  [
-                                    "quote",
-                                    "pid"
-                                  ]
-                                ],
-                                0
-                              ]
-                            ]
-                          ],
-                          [
-                            "define",
-                            "recPhase",
-                            [
-                              "ts/call",
-                              [
-                                "global",
-                                "String"
-                              ],
-                              [
-                                "??",
-                                [
-                                  "index",
-                                  "recObj",
-                                  [
-                                    "quote",
-                                    "phase"
-                                  ]
-                                ],
-                                [
-                                  "quote",
-                                  ""
-                                ]
-                              ]
-                            ]
-                          ],
+                          ["define", "recObj", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "recPath", ["quote", "utf8"]]], "Record<string, unknown>"]],
+                          ["define", "recPid", ["ts/call", ["global", "Number"], ["??", ["index", "recObj", ["quote", "pid"]], 0]]],
+                          ["define", "recPhase", ["ts/call", ["global", "String"], ["??", ["index", "recObj", ["quote", "phase"]], ["quote", ""]]]],
                           [
                             "if",
-                            [
-                              "and",
-                              [
-                                ".call",
-                                [
-                                  "global",
-                                  "Number"
-                                ],
-                                "isInteger",
-                                "recPid"
-                              ],
-                              [
-                                "number/greaterThan",
-                                "recPid",
-                                0
-                              ],
-                              [
-                                "!=",
-                                "recPhase",
-                                [
-                                  "quote",
-                                  "retrying"
-                                ]
-                              ],
-                              [
-                                "!=",
-                                "recPhase",
-                                [
-                                  "quote",
-                                  "landed"
-                                ]
-                              ],
-                              [
-                                "!=",
-                                "recPhase",
-                                [
-                                  "quote",
-                                  "merged"
-                                ]
-                              ]
-                            ],
+                            ["and", [".call", ["global", "Number"], "isInteger", "recPid"], ["number/greaterThan", "recPid", 0], ["!=", "recPhase", ["quote", "retrying"]], ["!=", "recPhase", ["quote", "landed"]], ["!=", "recPhase", ["quote", "merged"]]],
                             [
                               "try",
                               [
                                 "block",
-                                [
-                                  ".call",
-                                  [
-                                    "global",
-                                    "process"
-                                  ],
-                                  "kill",
-                                  "recPid",
-                                  0
-                                ],
-                                [
-                                  "set!",
-                                  "ownerAlive",
-                                  true
-                                ]
+                                [".call", ["global", "process"], "kill", "recPid", 0],
+                                ["set!", "ownerAlive", true]
                               ],
                               "_kErr",
                               [
                                 "if",
-                                [
-                                  "=",
-                                  [
-                                    "?.",
-                                    [
-                                      "as",
-                                      "_kErr",
-                                      "{ readonly code?: string }"
-                                    ],
-                                    "code"
-                                  ],
-                                  [
-                                    "quote",
-                                    "EPERM"
-                                  ]
-                                ],
-                                [
-                                  "set!",
-                                  "ownerAlive",
-                                  true
-                                ]
+                                ["=", ["?.", ["as", "_kErr", "{ readonly code?: string }"], "code"], ["quote", "EPERM"]],
+                                ["set!", "ownerAlive", true]
                               ]
                             ]
                           ]
@@ -3884,194 +3152,41 @@
                       ]
                     ],
                     "_recErr",
-                    [
-                      "undefined"
-                    ]
+                    ["undefined"]
                   ],
+                  ["if", "ownerAlive", ["continue"]],
                   [
                     "if",
-                    "ownerAlive",
-                    [
-                      "continue"
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "existsSync",
-                      "curWt"
-                    ],
+                    ["existsSync", "curWt"],
                     [
                       "block",
-                      [
-                        "define",
-                        "stRes",
-                        [
-                          "gitExec",
-                          "curWt",
-                          [
-                            "array/make",
-                            [
-                              "quote",
-                              "status"
-                            ],
-                            [
-                              "quote",
-                              "--porcelain"
-                            ],
-                            [
-                              "quote",
-                              "-uall"
-                            ]
-                          ]
-                        ]
-                      ],
+                      ["define", "stRes", ["gitExec", "curWt", ["array/make", ["quote", "status"], ["quote", "--porcelain"], ["quote", "-uall"]]]],
                       [
                         "if",
-                        [
-                          "and",
-                          [
-                            ".",
-                            "stRes",
-                            "ok"
-                          ],
-                          [
-                            "number/greaterThan",
-                            [
-                              ".",
-                              [
-                                ".call",
-                                [
-                                  ".",
-                                  "stRes",
-                                  "stdout"
-                                ],
-                                "trim"
-                              ],
-                              "length"
-                            ],
-                            0
-                          ]
-                        ],
+                        ["and", [".", "stRes", "ok"], ["number/greaterThan", [".", [".call", [".", "stRes", "stdout"], "trim"], "length"], 0]],
                         [
                           "block",
-                          [
-                            "gitExec",
-                            "curWt",
-                            [
-                              "array/make",
-                              [
-                                "quote",
-                                "add"
-                              ],
-                              [
-                                "quote",
-                                "-A"
-                              ]
-                            ]
-                          ],
-                          [
-                            "gitExec",
-                            "curWt",
-                            [
-                              "array/make",
-                              [
-                                "quote",
-                                "commit"
-                              ],
-                              [
-                                "quote",
-                                "--no-verify"
-                              ],
-                              [
-                                "quote",
-                                "-m"
-                              ],
-                              [
-                                "template",
-                                [
-                                  "quote",
-                                  "wip(research): auto-recovered foreign worktree checkpoint for "
-                                ],
-                                "runKey"
-                              ]
-                            ]
-                          ]
+                          ["gitExec", "curWt", ["array/make", ["quote", "add"], ["quote", "-A"]]],
+                          ["gitExec", "curWt", ["array/make", ["quote", "commit"], ["quote", "--no-verify"], ["quote", "-m"], ["template", ["quote", "wip(research): auto-recovered foreign worktree checkpoint for "], "runKey"]]]
                         ]
                       ]
                     ]
                   ],
-                  [
-                    "gitExec",
-                    "repoRoot",
-                    [
-                      "array/make",
-                      [
-                        "quote",
-                        "worktree"
-                      ],
-                      [
-                        "quote",
-                        "remove"
-                      ],
-                      [
-                        "quote",
-                        "--force"
-                      ],
-                      "curWt"
-                    ]
-                  ],
+                  ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "remove"], ["quote", "--force"], "curWt"]],
                   [
                     "try",
-                    [
-                      "if",
-                      [
-                        "existsSync",
-                        "curWt"
-                      ],
-                      [
-                        "rmSync",
-                        "curWt",
-                        {
-                          "force": true,
-                          "recursive": true
-                        }
-                      ]
-                    ],
+                    ["if", ["existsSync", "curWt"], ["rmSync", "curWt", { "force": true, "recursive": true }]],
                     "_rmErr",
-                    [
-                      "undefined"
-                    ]
+                    ["undefined"]
                   ],
-                  [
-                    "gitExec",
-                    "repoRoot",
-                    [
-                      "array/make",
-                      [
-                        "quote",
-                        "worktree"
-                      ],
-                      [
-                        "quote",
-                        "prune"
-                      ]
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "removedAny",
-                    true
-                  ]
+                  ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "prune"]]],
+                  ["set!", "removedAny", true]
                 ]
               ]
             ]
           ]
         ],
-        [
-          "return",
-          "removedAny"
-        ]
+        ["return", "removedAny"]
       ]
     },
     {
@@ -4079,208 +3194,52 @@
       "export": true,
       "doc": "Prepares an isolated research worktree, resuming an existing WIP branch with commits ahead of baseSha (merging latest baseSha cleanly when possible while keeping WIP intact on conflict) instead of resetting prior work with git worktree add -B.",
       "params": [
-        [
-          "repoRoot",
-          "string"
-        ],
-        [
-          "wtDir",
-          "string"
-        ],
-        [
-          "baseSha",
-          "string"
-        ],
-        [
-          "defaultBranchName",
-          "string"
-        ],
-        [
-          "slug",
-          "string"
-        ],
-        [
-          "existingBranchName",
-          "string = \"\""
-        ]
+        ["repoRoot", "string"],
+        ["wtDir", "string"],
+        ["baseSha", "string"],
+        ["defaultBranchName", "string"],
+        ["slug", "string"],
+        ["existingBranchName", "string = \"\""]
       ],
       "returns": "ResearchWorktreePreparation",
       "runtimeOnly": true,
       "body": [
         "begin",
-        [
-          "gitExec",
-          "repoRoot",
-          [
-            "array/make",
-            [
-              "quote",
-              "worktree"
-            ],
-            [
-              "quote",
-              "prune"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "candidates",
-          [
-            "as",
-            [
-              "array/make"
-            ],
-            "string[]"
-          ]
-        ],
-        [
-          "define",
-          "seen",
-          [
-            "new",
-            "Set<string>"
-          ]
-        ],
+        ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "prune"]]],
+        ["define", "candidates", ["as", ["array/make"], "string[]"]],
+        ["define", "seen", ["new", "Set<string>"]],
         [
           "define",
           "pushCand",
           [
             "lambda",
-            [
-              [
-                "b",
-                "string"
-              ]
-            ],
+            [["b", "string"]],
             [
               "begin",
-              [
-                "define",
-                "tr",
-                [
-                  ".call",
-                  "b",
-                  "trim"
-                ]
-              ],
+              ["define", "tr", [".call", "b", "trim"]],
               [
                 "if",
-                [
-                  "and",
-                  [
-                    "number/greaterThan",
-                    [
-                      ".",
-                      "tr",
-                      "length"
-                    ],
-                    0
-                  ],
-                  [
-                    ".call",
-                    "tr",
-                    "startsWith",
-                    [
-                      "quote",
-                      "research/auto/"
-                    ]
-                  ],
-                  [
-                    "not",
-                    [
-                      ".call",
-                      "seen",
-                      "has",
-                      "tr"
-                    ]
-                  ]
-                ],
+                ["and", ["number/greaterThan", [".", "tr", "length"], 0], [".call", "tr", "startsWith", ["quote", "research/auto/"]], ["not", [".call", "seen", "has", "tr"]]],
                 [
                   "block",
-                  [
-                    ".call",
-                    "seen",
-                    "add",
-                    "tr"
-                  ],
-                  [
-                    ".call",
-                    "candidates",
-                    "push",
-                    "tr"
-                  ]
+                  [".call", "seen", "add", "tr"],
+                  [".call", "candidates", "push", "tr"]
                 ]
               ]
             ]
           ]
         ],
-        [
-          "pushCand",
-          "existingBranchName"
-        ],
-        [
-          "pushCand",
-          "defaultBranchName"
-        ],
-        [
-          "define",
-          "refsRes",
-          [
-            "gitExec",
-            "repoRoot",
-            [
-              "array/make",
-              [
-                "quote",
-                "for-each-ref"
-              ],
-              [
-                "quote",
-                "--sort=-committerdate"
-              ],
-              [
-                "quote",
-                "--format=%(refname:short)"
-              ],
-              [
-                "template",
-                [
-                  "quote",
-                  "refs/heads/research/auto/*-"
-                ],
-                "slug"
-              ]
-            ]
-          ]
-        ],
+        ["pushCand", "existingBranchName"],
+        ["pushCand", "defaultBranchName"],
+        ["define", "refsRes", ["gitExec", "repoRoot", ["array/make", ["quote", "for-each-ref"], ["quote", "--sort=-committerdate"], ["quote", "--format=%(refname:short)"], ["template", ["quote", "refs/heads/research/auto/*-"], "slug"]]]],
         [
           "if",
-          [
-            ".",
-            "refsRes",
-            "ok"
-          ],
+          [".", "refsRes", "ok"],
           [
             "for-of",
             "line",
-            [
-              ".call",
-              [
-                ".",
-                "refsRes",
-                "stdout"
-              ],
-              "split",
-              [
-                "quote",
-                "\n"
-              ]
-            ],
-            [
-              "pushCand",
-              "line"
-            ]
+            [".call", [".", "refsRes", "stdout"], "split", ["quote", "\n"]],
+            ["pushCand", "line"]
           ]
         ],
         [
@@ -4289,302 +3248,29 @@
           "candidates",
           [
             "block",
-            [
-              "define",
-              "verRes",
-              [
-                "gitExec",
-                "repoRoot",
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "rev-parse"
-                  ],
-                  [
-                    "quote",
-                    "--verify"
-                  ],
-                  [
-                    "quote",
-                    "--quiet"
-                  ],
-                  [
-                    "template",
-                    [
-                      "quote",
-                      "refs/heads/"
-                    ],
-                    "cand"
-                  ]
-                ]
-              ]
-            ],
+            ["define", "verRes", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-parse"], ["quote", "--verify"], ["quote", "--quiet"], ["template", ["quote", "refs/heads/"], "cand"]]]],
+            ["if", ["not", [".", "verRes", "ok"]], ["continue"]],
+            ["releaseOrphanResearchBranchWorktree", "repoRoot", "cand", "wtDir"],
+            ["define", "aheadRes", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-list"], ["quote", "--count"], ["template", "baseSha", ["quote", "..refs/heads/"], "cand"]]]],
+            ["define", "aheadCount", ["if", [".", "aheadRes", "ok"], ["ts/call", ["global", "Number"], [".call", [".", "aheadRes", "stdout"], "trim"]], 0]],
+            ["if", ["or", ["not", [".call", ["global", "Number"], "isFinite", "aheadCount"]], ["number/lessThanOrEqualTo", "aheadCount", 0]], ["continue"]],
+            ["define", "resumeRes", ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "add"], "wtDir", "cand"]]],
             [
               "if",
-              [
-                "not",
-                [
-                  ".",
-                  "verRes",
-                  "ok"
-                ]
-              ],
-              [
-                "continue"
-              ]
-            ],
-            [
-              "releaseOrphanResearchBranchWorktree",
-              "repoRoot",
-              "cand",
-              "wtDir"
-            ],
-            [
-              "define",
-              "aheadRes",
-              [
-                "gitExec",
-                "repoRoot",
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "rev-list"
-                  ],
-                  [
-                    "quote",
-                    "--count"
-                  ],
-                  [
-                    "template",
-                    "baseSha",
-                    [
-                      "quote",
-                      "..refs/heads/"
-                    ],
-                    "cand"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "aheadCount",
-              [
-                "if",
-                [
-                  ".",
-                  "aheadRes",
-                  "ok"
-                ],
-                [
-                  "ts/call",
-                  [
-                    "global",
-                    "Number"
-                  ],
-                  [
-                    ".call",
-                    [
-                      ".",
-                      "aheadRes",
-                      "stdout"
-                    ],
-                    "trim"
-                  ]
-                ],
-                0
-              ]
-            ],
-            [
-              "if",
-              [
-                "or",
-                [
-                  "not",
-                  [
-                    ".call",
-                    [
-                      "global",
-                      "Number"
-                    ],
-                    "isFinite",
-                    "aheadCount"
-                  ]
-                ],
-                [
-                  "number/lessThanOrEqualTo",
-                  "aheadCount",
-                  0
-                ]
-              ],
-              [
-                "continue"
-              ]
-            ],
-            [
-              "define",
-              "resumeRes",
-              [
-                "gitExec",
-                "repoRoot",
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "worktree"
-                  ],
-                  [
-                    "quote",
-                    "add"
-                  ],
-                  "wtDir",
-                  "cand"
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                ".",
-                "resumeRes",
-                "ok"
-              ],
+              [".", "resumeRes", "ok"],
               [
                 "block",
-                [
-                  "define",
-                  "mergeRes",
-                  [
-                    "gitExec",
-                    "wtDir",
-                    [
-                      "array/make",
-                      [
-                        "quote",
-                        "merge"
-                      ],
-                      [
-                        "quote",
-                        "--no-edit"
-                      ],
-                      "baseSha"
-                    ]
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "not",
-                    [
-                      ".",
-                      "mergeRes",
-                      "ok"
-                    ]
-                  ],
-                  [
-                    "gitExec",
-                    "wtDir",
-                    [
-                      "array/make",
-                      [
-                        "quote",
-                        "merge"
-                      ],
-                      [
-                        "quote",
-                        "--abort"
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "return",
-                  {
-                    "branchName": "cand",
-                    "mergedBaseCleanly": [
-                      ".",
-                      "mergeRes",
-                      "ok"
-                    ],
-                    "resumed": true
-                  }
-                ]
+                ["define", "mergeRes", ["gitExec", "wtDir", ["array/make", ["quote", "merge"], ["quote", "--no-edit"], "baseSha"]]],
+                ["if", ["not", [".", "mergeRes", "ok"]], ["gitExec", "wtDir", ["array/make", ["quote", "merge"], ["quote", "--abort"]]]],
+                ["return", { "branchName": "cand", "mergedBaseCleanly": [".", "mergeRes", "ok"], "resumed": true }]
               ]
             ]
           ]
         ],
-        [
-          "releaseOrphanResearchBranchWorktree",
-          "repoRoot",
-          "defaultBranchName",
-          "wtDir"
-        ],
-        [
-          "define",
-          "addRes",
-          [
-            "gitExec",
-            "repoRoot",
-            [
-              "array/make",
-              [
-                "quote",
-                "worktree"
-              ],
-              [
-                "quote",
-                "add"
-              ],
-              [
-                "quote",
-                "-B"
-              ],
-              "defaultBranchName",
-              "wtDir",
-              "baseSha"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "not",
-            [
-              ".",
-              "addRes",
-              "ok"
-            ]
-          ],
-          [
-            "throw",
-            [
-              "new",
-              "Error",
-              [
-                "template",
-                [
-                  "quote",
-                  "git worktree add failed: "
-                ],
-                [
-                  ".",
-                  "addRes",
-                  "stderr"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          {
-            "branchName": "defaultBranchName",
-            "mergedBaseCleanly": true,
-            "resumed": false
-          }
-        ]
+        ["releaseOrphanResearchBranchWorktree", "repoRoot", "defaultBranchName", "wtDir"],
+        ["define", "addRes", ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "add"], ["quote", "-B"], "defaultBranchName", "wtDir", "baseSha"]]],
+        ["if", ["not", [".", "addRes", "ok"]], ["throw", ["new", "Error", ["template", ["quote", "git worktree add failed: "], [".", "addRes", "stderr"]]]]],
+        ["return", { "branchName": "defaultBranchName", "mergedBaseCleanly": true, "resumed": false }]
       ]
     },
     {
@@ -4592,266 +3278,36 @@
       "export": true,
       "doc": "Filters research inbox leads to pending or retrying items and sorts them in starvation-free round-robin order using comparePendingInboxLeads (unattempted leads first, then oldest-attempted retrying leads).",
       "params": [
-        [
-          "items",
-          "readonly Record<string, unknown>[]"
-        ]
+        ["items", "readonly Record<string, unknown>[]"]
       ],
       "returns": "readonly Record<string, unknown>[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        [
-          "define",
-          "eligible",
-          [
-            "as",
-            [
-              "array/make"
-            ],
-            "{ readonly idx: number; readonly item: Record<string, unknown>; readonly lastAttemptMs: number }[]"
-          ]
-        ],
-        [
-          "let",
-          "idx",
-          0,
-          "number"
-        ],
+        ["define", "eligible", ["as", ["array/make"], "{ readonly idx: number; readonly item: Record<string, unknown>; readonly lastAttemptMs: number }[]"]],
+        ["let", "idx", 0, "number"],
         [
           "for-of",
           "it",
           "items",
           [
             "block",
-            [
-              "define",
-              "st",
-              [
-                "ts/call",
-                [
-                  "global",
-                  "String"
-                ],
-                [
-                  "??",
-                  [
-                    "index",
-                    "it",
-                    [
-                      "quote",
-                      "status"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    ""
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "hasBranch",
-              [
-                "number/greaterThan",
-                [
-                  ".",
-                  [
-                    "ts/call",
-                    [
-                      "global",
-                      "String"
-                    ],
-                    [
-                      "??",
-                      [
-                        "index",
-                        "it",
-                        [
-                          "quote",
-                          "branchName"
-                        ]
-                      ],
-                      [
-                        "quote",
-                        ""
-                      ]
-                    ]
-                  ],
-                  "length"
-                ],
-                0
-              ]
-            ],
-            [
-              "define",
-              "hasRun",
-              [
-                "number/greaterThan",
-                [
-                  ".",
-                  [
-                    "ts/call",
-                    [
-                      "global",
-                      "String"
-                    ],
-                    [
-                      "??",
-                      [
-                        "index",
-                        "it",
-                        [
-                          "quote",
-                          "runId"
-                        ]
-                      ],
-                      [
-                        "quote",
-                        ""
-                      ]
-                    ]
-                  ],
-                  "length"
-                ],
-                0
-              ]
-            ],
+            ["define", "st", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "status"]], ["quote", ""]]]],
+            ["define", "hasBranch", ["number/greaterThan", [".", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "branchName"]], ["quote", ""]]], "length"], 0]],
+            ["define", "hasRun", ["number/greaterThan", [".", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "runId"]], ["quote", ""]]], "length"], 0]],
             [
               "if",
-              [
-                "isInboxLeadPendingResearch",
-                "st",
-                "hasBranch",
-                "hasRun"
-              ],
+              ["isInboxLeadPendingResearch", "st", "hasBranch", "hasRun"],
               [
                 "block",
-                [
-                  "define",
-                  "lastRaw",
-                  [
-                    "ts/call",
-                    [
-                      "global",
-                      "String"
-                    ],
-                    [
-                      "??",
-                      [
-                        "index",
-                        "it",
-                        [
-                          "quote",
-                          "lastAttemptAt"
-                        ]
-                      ],
-                      [
-                        "quote",
-                        ""
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "parsedMs",
-                  [
-                    "if",
-                    [
-                      "number/greaterThan",
-                      [
-                        ".",
-                        "lastRaw",
-                        "length"
-                      ],
-                      0
-                    ],
-                    [
-                      ".call",
-                      [
-                        "global",
-                        "Date"
-                      ],
-                      "parse",
-                      "lastRaw"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "define",
-                  "normSt",
-                  [
-                    ".call",
-                    [
-                      ".call",
-                      "st",
-                      "trim"
-                    ],
-                    "toLowerCase"
-                  ]
-                ],
-                [
-                  "define",
-                  "attemptMs",
-                  [
-                    "if",
-                    [
-                      "and",
-                      [
-                        ".call",
-                        [
-                          "global",
-                          "Number"
-                        ],
-                        "isFinite",
-                        "parsedMs"
-                      ],
-                      [
-                        "number/greaterThan",
-                        "parsedMs",
-                        0
-                      ]
-                    ],
-                    "parsedMs",
-                    [
-                      "if",
-                      [
-                        "=",
-                        "normSt",
-                        [
-                          "quote",
-                          "retrying"
-                        ]
-                      ],
-                      1,
-                      0
-                    ]
-                  ]
-                ],
-                [
-                  ".call",
-                  "eligible",
-                  "push",
-                  {
-                    "idx": "idx",
-                    "item": "it",
-                    "lastAttemptMs": "attemptMs"
-                  }
-                ]
+                ["define", "lastRaw", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "lastAttemptAt"]], ["quote", ""]]]],
+                ["define", "parsedMs", ["if", ["number/greaterThan", [".", "lastRaw", "length"], 0], [".call", ["global", "Date"], "parse", "lastRaw"], 0]],
+                ["define", "normSt", [".call", [".call", "st", "trim"], "toLowerCase"]],
+                ["define", "attemptMs", ["if", ["and", [".call", ["global", "Number"], "isFinite", "parsedMs"], ["number/greaterThan", "parsedMs", 0]], "parsedMs", ["if", ["=", "normSt", ["quote", "retrying"]], 1, 0]]],
+                [".call", "eligible", "push", { "idx": "idx", "item": "it", "lastAttemptMs": "attemptMs" }]
               ]
             ],
-            [
-              "set!",
-              "idx",
-              [
-                "number/add",
-                "idx",
-                1
-              ]
-            ]
+            ["set!", "idx", ["number/add", "idx", 1]]
           ]
         ],
         [
@@ -4860,63 +3316,11 @@
           "sort",
           [
             "lambda",
-            [
-              [
-                "a",
-                "{ readonly idx: number; readonly lastAttemptMs: number }"
-              ],
-              [
-                "b",
-                "{ readonly idx: number; readonly lastAttemptMs: number }"
-              ]
-            ],
-            [
-              "comparePendingInboxLeads",
-              [
-                ".",
-                "a",
-                "lastAttemptMs"
-              ],
-              [
-                ".",
-                "a",
-                "idx"
-              ],
-              [
-                ".",
-                "b",
-                "lastAttemptMs"
-              ],
-              [
-                ".",
-                "b",
-                "idx"
-              ]
-            ]
+            [["a", "{ readonly idx: number; readonly lastAttemptMs: number }"], ["b", "{ readonly idx: number; readonly lastAttemptMs: number }"]],
+            ["comparePendingInboxLeads", [".", "a", "lastAttemptMs"], [".", "a", "idx"], [".", "b", "lastAttemptMs"], [".", "b", "idx"]]
           ]
         ],
-        [
-          "return",
-          [
-            ".call",
-            "eligible",
-            "map",
-            [
-              "lambda",
-              [
-                [
-                  "entry",
-                  "{ readonly item: Record<string, unknown> }"
-                ]
-              ],
-              [
-                ".",
-                "entry",
-                "item"
-              ]
-            ]
-          ]
-        ]
+        ["return", [".call", "eligible", "map", ["lambda", [["entry", "{ readonly item: Record<string, unknown> }"]], [".", "entry", "item"]]]]
       ]
     },
     {
@@ -4924,234 +3328,30 @@
       "export": true,
       "doc": "Selects the next starvation-free round-robin eligible inbox lead ready to run at nowMs, respecting bounded exponential retry backoff on retrying leads when no uncooled lead is ready.",
       "params": [
-        [
-          "items",
-          "readonly Record<string, unknown>[]"
-        ],
-        [
-          "nowMs",
-          "number = Date.now()"
-        ]
+        ["items", "readonly Record<string, unknown>[]"],
+        ["nowMs", "number = Date.now()"]
       ],
       "returns": "Record<string, unknown> | undefined",
       "runtimeOnly": true,
       "body": [
         "begin",
-        [
-          "define",
-          "sorted",
-          [
-            "sortEligibleInboxLeads",
-            "items"
-          ]
-        ],
+        ["define", "sorted", ["sortEligibleInboxLeads", "items"]],
         [
           "for-of",
           "it",
           "sorted",
           [
             "block",
-            [
-              "define",
-              "st",
-              [
-                ".call",
-                [
-                  ".call",
-                  [
-                    "ts/call",
-                    [
-                      "global",
-                      "String"
-                    ],
-                    [
-                      "??",
-                      [
-                        "index",
-                        "it",
-                        [
-                          "quote",
-                          "status"
-                        ]
-                      ],
-                      [
-                        "quote",
-                        ""
-                      ]
-                    ]
-                  ],
-                  "trim"
-                ],
-                "toLowerCase"
-              ]
-            ],
-            [
-              "if",
-              [
-                "!=",
-                "st",
-                [
-                  "quote",
-                  "retrying"
-                ]
-              ],
-              [
-                "return",
-                "it"
-              ]
-            ],
-            [
-              "define",
-              "lastRaw",
-              [
-                "ts/call",
-                [
-                  "global",
-                  "String"
-                ],
-                [
-                  "??",
-                  [
-                    "index",
-                    "it",
-                    [
-                      "quote",
-                      "lastAttemptAt"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    ""
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "parsedMs",
-              [
-                "if",
-                [
-                  "number/greaterThan",
-                  [
-                    ".",
-                    "lastRaw",
-                    "length"
-                  ],
-                  0
-                ],
-                [
-                  ".call",
-                  [
-                    "global",
-                    "Date"
-                  ],
-                  "parse",
-                  "lastRaw"
-                ],
-                0
-              ]
-            ],
-            [
-              "define",
-              "retries",
-              [
-                "ts/call",
-                [
-                  "global",
-                  "Number"
-                ],
-                [
-                  "??",
-                  [
-                    "index",
-                    "it",
-                    [
-                      "quote",
-                      "retryCount"
-                    ]
-                  ],
-                  0
-                ]
-              ]
-            ],
-            [
-              "define",
-              "cooldownMs",
-              [
-                "if",
-                [
-                  "and",
-                  [
-                    ".call",
-                    [
-                      "global",
-                      "Number"
-                    ],
-                    "isFinite",
-                    "parsedMs"
-                  ],
-                  [
-                    "number/greaterThan",
-                    "parsedMs",
-                    0
-                  ],
-                  [
-                    ".call",
-                    [
-                      "global",
-                      "Number"
-                    ],
-                    "isFinite",
-                    "retries"
-                  ],
-                  [
-                    "number/greaterThan",
-                    "retries",
-                    0
-                  ]
-                ],
-                [
-                  "computeRetryBackoffMs",
-                  "retries",
-                  "DEFAULT_RETRY_BASE_COOLDOWN_MS",
-                  "DEFAULT_RETRY_MAX_COOLDOWN_MS"
-                ],
-                0
-              ]
-            ],
-            [
-              "if",
-              [
-                "or",
-                [
-                  "number/lessThanOrEqualTo",
-                  "cooldownMs",
-                  0
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  [
-                    "number/subtract",
-                    "nowMs",
-                    "parsedMs"
-                  ],
-                  "cooldownMs"
-                ]
-              ],
-              [
-                "return",
-                "it"
-              ]
-            ]
+            ["define", "st", [".call", [".call", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "status"]], ["quote", ""]]], "trim"], "toLowerCase"]],
+            ["if", ["!=", "st", ["quote", "retrying"]], ["return", "it"]],
+            ["define", "lastRaw", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "lastAttemptAt"]], ["quote", ""]]]],
+            ["define", "parsedMs", ["if", ["number/greaterThan", [".", "lastRaw", "length"], 0], [".call", ["global", "Date"], "parse", "lastRaw"], 0]],
+            ["define", "retries", ["ts/call", ["global", "Number"], ["??", ["index", "it", ["quote", "retryCount"]], 0]]],
+            ["define", "cooldownMs", ["if", ["and", [".call", ["global", "Number"], "isFinite", "parsedMs"], ["number/greaterThan", "parsedMs", 0], [".call", ["global", "Number"], "isFinite", "retries"], ["number/greaterThan", "retries", 0]], ["computeRetryBackoffMs", "retries", "DEFAULT_RETRY_BASE_COOLDOWN_MS", "DEFAULT_RETRY_MAX_COOLDOWN_MS"], 0]],
+            ["if", ["or", ["number/lessThanOrEqualTo", "cooldownMs", 0], ["number/greaterThanOrEqualTo", ["number/subtract", "nowMs", "parsedMs"], "cooldownMs"]], ["return", "it"]]
           ]
         ],
-        [
-          "return",
-          [
-            "undefined"
-          ]
-        ]
+        ["return", ["undefined"]]
       ]
     },
     {
