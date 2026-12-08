@@ -3055,9 +3055,74 @@
                 ],
                 [
                   "define",
+                  "autoWipSubj",
+                  [
+                    "if",
+                    [
+                      "and",
+                      [
+                        ".call",
+                        "id",
+                        "startsWith",
+                        [
+                          "quote",
+                          "mq-auto-"
+                        ]
+                      ],
+                      [
+                        ".",
+                        "bState",
+                        "exists"
+                      ]
+                    ],
+                    [
+                      ".call",
+                      [
+                        ".",
+                        [
+                          "gitExec",
+                          "repoRoot",
+                          [
+                            "array/make",
+                            [
+                              "quote",
+                              "log"
+                            ],
+                            [
+                              "quote",
+                              "-1"
+                            ],
+                            [
+                              "quote",
+                              "--format=%s"
+                            ],
+                            "br"
+                          ]
+                        ],
+                        "stdout"
+                      ],
+                      "trim"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ],
+                [
+                  "define",
                   "isSupersededActive",
                   [
                     "or",
+                    [
+                      ".call",
+                      "autoWipSubj",
+                      "startsWith",
+                      [
+                        "quote",
+                        "wip(worker):"
+                      ]
+                    ],
                     [
                       "and",
                       [

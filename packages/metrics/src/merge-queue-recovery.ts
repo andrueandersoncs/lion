@@ -360,7 +360,8 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
           const activeTid = extractTaskIdFromMergeItem(id, br);
           const brEp = extractBranchEpoch(br);
           const maxActiveEp = maxActiveEpochBySlug.get(slug) ?? 0;
-          const isSupersededActive = ((activeTid !== undefined) && (supersededRegressionTaskIds.has(activeTid) || ((activeTid.startsWith("fix-alignment-regression-") || activeTid.startsWith("fix-eval-regression-")) && (taskStatusById.get(activeTid) === "done")))) || (id.startsWith("mq-auto-") && mergedSlugs.has(slug)) || ((brEp > 0) && (maxActiveEp > brEp));
+          const autoWipSubj = id.startsWith("mq-auto-") && bState.exists ? ((gitExec(repoRoot, ["log", "-1", "--format=%s", br])).stdout).trim() : "";
+          const isSupersededActive = autoWipSubj.startsWith("wip(worker):") || ((activeTid !== undefined) && (supersededRegressionTaskIds.has(activeTid) || ((activeTid.startsWith("fix-alignment-regression-") || activeTid.startsWith("fix-eval-regression-")) && (taskStatusById.get(activeTid) === "done")))) || (id.startsWith("mq-auto-") && mergedSlugs.has(slug)) || ((brEp > 0) && (maxActiveEp > brEp));
           if (isSupersededActive) {
             {
               itemsToDismiss.push(id);
