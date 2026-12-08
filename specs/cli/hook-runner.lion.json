@@ -12,6 +12,7 @@
         "mkdirSync",
         "readFileSync",
         "rmSync",
+        "statSync",
         "writeFileSync"
       ]
     },
@@ -49,6 +50,7 @@
         "listUnreadCoordFeedMessages",
         "normalizeRepoRelativePath",
         "readCoordSnapshot",
+        "recordCoordPostToolWriteActivity",
         "releaseCoordSessionLocks",
         "resolveFastCoordRepoContext",
         "updateCoordSessionBriefHash",
@@ -4525,20 +4527,178 @@
             "begin",
             [
               "define",
-              "parsed",
+              "st",
               [
-                "as",
+                "statSync",
+                "advicePath"
+              ]
+            ],
+            [
+              "let",
+              "rawParsed",
+              [
+                "undefined"
+              ],
+              "unknown"
+            ],
+            [
+              "if",
+              [
+                "and",
                 [
-                  "object/json-parse",
+                  "number/greaterThanOrEqualTo",
                   [
-                    "readFileSync",
-                    "advicePath",
+                    ".",
+                    "st",
+                    "size"
+                  ],
+                  4096
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    "ADVICE_SNAPSHOT_CACHE",
+                    "path"
+                  ],
+                  "advicePath"
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    "ADVICE_SNAPSHOT_CACHE",
+                    "mtimeMs"
+                  ],
+                  [
+                    ".",
+                    "st",
+                    "mtimeMs"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    "ADVICE_SNAPSHOT_CACHE",
+                    "size"
+                  ],
+                  [
+                    ".",
+                    "st",
+                    "size"
+                  ]
+                ],
+                [
+                  "!=",
+                  [
+                    ".",
+                    "ADVICE_SNAPSHOT_CACHE",
+                    "parsed"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "set!",
+                "rawParsed",
+                [
+                  ".",
+                  "ADVICE_SNAPSHOT_CACHE",
+                  "parsed"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "set!",
+                  "rawParsed",
+                  [
+                    ".call",
                     [
-                      "quote",
-                      "utf8"
+                      "global",
+                      "JSON"
+                    ],
+                    "parse",
+                    [
+                      "readFileSync",
+                      "advicePath",
+                      [
+                        "quote",
+                        "utf8"
+                      ]
                     ]
                   ]
                 ],
+                [
+                  "if",
+                  [
+                    "number/greaterThanOrEqualTo",
+                    [
+                      ".",
+                      "st",
+                      "size"
+                    ],
+                    4096
+                  ],
+                  [
+                    "begin",
+                    [
+                      "set!",
+                      [
+                        ".",
+                        "ADVICE_SNAPSHOT_CACHE",
+                        "path"
+                      ],
+                      "advicePath"
+                    ],
+                    [
+                      "set!",
+                      [
+                        ".",
+                        "ADVICE_SNAPSHOT_CACHE",
+                        "mtimeMs"
+                      ],
+                      [
+                        ".",
+                        "st",
+                        "mtimeMs"
+                      ]
+                    ],
+                    [
+                      "set!",
+                      [
+                        ".",
+                        "ADVICE_SNAPSHOT_CACHE",
+                        "size"
+                      ],
+                      [
+                        ".",
+                        "st",
+                        "size"
+                      ]
+                    ],
+                    [
+                      "set!",
+                      [
+                        ".",
+                        "ADVICE_SNAPSHOT_CACHE",
+                        "parsed"
+                      ],
+                      "rawParsed"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "parsed",
+              [
+                "as",
+                "rawParsed",
                 "{ readonly version?: number; readonly head?: string; readonly importsOf?: Readonly<Record<string, readonly string[]>>; readonly arrows?: readonly { readonly from: string; readonly to: string; readonly scope: string; readonly directionality?: number; readonly files?: number }[]; readonly restatements?: readonly { readonly adviceClass: string; readonly bits?: number; readonly canonicalHome: string; readonly family: string; readonly files: readonly string[]; readonly members: readonly string[]; readonly message: string }[]; readonly items?: readonly { readonly adviceClass?: string; readonly family?: string; readonly files?: readonly string[]; readonly message?: string }[] }"
               ]
             ],
@@ -4576,6 +4736,31 @@
             ],
             [
               "define",
+              "hasFromImport",
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "incomingText",
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  ".call",
+                  "incomingText",
+                  "includes",
+                  [
+                    "quote",
+                    "from "
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
               "arrows",
               [
                 ".",
@@ -4587,6 +4772,7 @@
               "if",
               [
                 "and",
+                "hasFromImport",
                 [
                   ".call",
                   [
@@ -4595,15 +4781,6 @@
                   ],
                   "isArray",
                   "arrows"
-                ],
-                [
-                  "number/greaterThan",
-                  [
-                    ".",
-                    "incomingText",
-                    "length"
-                  ],
-                  0
                 ]
               ],
               [
@@ -4688,47 +4865,35 @@
                   [
                     "if",
                     [
-                      "and",
+                      "or",
                       [
                         ".call",
                         "incomingText",
                         "includes",
-                        [
-                          "quote",
-                          "from "
-                        ]
+                        "fromSpec"
                       ],
                       [
-                        "or",
+                        "and",
+                        [
+                          "number/greaterThanOrEqualTo",
+                          [
+                            ".",
+                            "stem",
+                            "length"
+                          ],
+                          3
+                        ],
                         [
                           ".call",
                           "incomingText",
                           "includes",
-                          "fromSpec"
-                        ],
-                        [
-                          "and",
                           [
-                            "number/greaterThanOrEqualTo",
+                            "template",
                             [
-                              ".",
-                              "stem",
-                              "length"
+                              "quote",
+                              "/"
                             ],
-                            3
-                          ],
-                          [
-                            ".call",
-                            "incomingText",
-                            "includes",
-                            [
-                              "template",
-                              [
-                                "quote",
-                                "/"
-                              ],
-                              "stem"
-                            ]
+                            "stem"
                           ]
                         ]
                       ]
@@ -5014,6 +5179,7 @@
               "if",
               [
                 "and",
+                "hasFromImport",
                 [
                   "!=",
                   "importsOf",
@@ -5031,15 +5197,6 @@
                   [
                     ".",
                     "targetFile",
-                    "length"
-                  ],
-                  0
-                ],
-                [
-                  "number/greaterThan",
-                  [
-                    ".",
-                    "incomingText",
                     "length"
                   ],
                   0
@@ -5209,15 +5366,6 @@
                           ".call",
                           "incomingText",
                           "includes",
-                          [
-                            "quote",
-                            "from "
-                          ]
-                        ],
-                        [
-                          ".call",
-                          "incomingText",
-                          "includes",
                           "srcStem"
                         ]
                       ],
@@ -5361,17 +5509,14 @@
                   [
                     "or",
                     [
-                      "not",
+                      "!=",
                       [
-                        "=",
-                        [
-                          "typeof",
-                          "msg"
-                        ],
-                        [
-                          "quote",
-                          "string"
-                        ]
+                        "typeof",
+                        "msg"
+                      ],
+                      [
+                        "quote",
+                        "string"
                       ]
                     ],
                     [
@@ -7262,41 +7407,28 @@
               [
                 "try",
                 [
-                  "begin",
-                  [
-                    "stmt",
-                    [
-                      "upsertCoordSession",
-                      "storePath",
-                      {
-                        "agentId": "agentId",
-                        "branch": "branch",
-                        "host": "host",
-                        "status": [
-                          "quote",
-                          "active"
-                        ],
-                        "worktree": "worktree"
-                      }
-                    ]
-                  ],
-                  [
-                    "stmt",
-                    [
-                      "checkAndAcquireCoordLock",
-                      "storePath",
-                      {
-                        "acquireOnFree": true,
-                        "agentId": "agentId",
-                        "branch": "branch",
-                        "mode": [
-                          "quote",
-                          "write"
-                        ],
-                        "path": "relPath"
-                      }
-                    ]
-                  ]
+                  "recordCoordPostToolWriteActivity",
+                  "storePath",
+                  {
+                    "agentId": "agentId",
+                    "branch": "branch",
+                    "host": "host",
+                    "status": [
+                      "quote",
+                      "active"
+                    ],
+                    "worktree": "worktree"
+                  },
+                  {
+                    "acquireOnFree": true,
+                    "agentId": "agentId",
+                    "branch": "branch",
+                    "mode": [
+                      "quote",
+                      "write"
+                    ],
+                    "path": "relPath"
+                  }
                 ],
                 "err",
                 [
@@ -8078,6 +8210,23 @@
           "run": "runSubagentStopGateContributor"
         }
       ]
+    },
+    {
+      "name": "ADVICE_SNAPSHOT_CACHE",
+      "export": false,
+      "type": "{ mtimeMs: number; parsed: unknown; path: string; size: number }",
+      "runtimeOnly": true,
+      "value": {
+        "mtimeMs": -1,
+        "parsed": [
+          "undefined"
+        ],
+        "path": [
+          "quote",
+          ""
+        ],
+        "size": -1
+      }
     }
   ]
 }

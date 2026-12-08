@@ -52,92 +52,312 @@
     {
       "name": "clampCoordTtlMs",
       "doc": "Clamps a session or lock TTL in milliseconds into [60000, 3600000] (1m..60m).",
-      "params": [["ttlMs", "number"]],
+      "params": [
+        [
+          "ttlMs",
+          "number"
+        ]
+      ],
       "returns": "number",
       "body": [
         "cond",
-        [["number/lessThan", "ttlMs", 60000], 60000],
-        [["number/greaterThan", "ttlMs", 3600000], 3600000],
-        ["else", "ttlMs"]
+        [
+          [
+            "number/lessThan",
+            "ttlMs",
+            60000
+          ],
+          60000
+        ],
+        [
+          [
+            "number/greaterThan",
+            "ttlMs",
+            3600000
+          ],
+          3600000
+        ],
+        [
+          "else",
+          "ttlMs"
+        ]
       ]
     },
     {
       "name": "isCoordSessionLive",
       "doc": "Returns true iff a peer session is not offline and its sliding expiry exceeds nowMs.",
       "params": [
-        ["status", "CoordSessionStatus"],
-        ["expiresAtMs", "number"],
-        ["nowMs", "number"]
+        [
+          "status",
+          "CoordSessionStatus"
+        ],
+        [
+          "expiresAtMs",
+          "number"
+        ],
+        [
+          "nowMs",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["!=", "status", ["quote", "offline"]],
-        ["number/greaterThan", "expiresAtMs", "nowMs"]
+        [
+          "!=",
+          "status",
+          [
+            "quote",
+            "offline"
+          ]
+        ],
+        [
+          "number/greaterThan",
+          "expiresAtMs",
+          "nowMs"
+        ]
       ]
     },
     {
       "name": "isCoordLockActive",
       "doc": "Returns true iff a lock's sliding expiry strictly exceeds nowMs.",
       "params": [
-        ["expiresAtMs", "number"],
-        ["nowMs", "number"]
+        [
+          "expiresAtMs",
+          "number"
+        ],
+        [
+          "nowMs",
+          "number"
+        ]
       ],
       "returns": "boolean",
-      "body": ["number/greaterThan", "expiresAtMs", "nowMs"]
+      "body": [
+        "number/greaterThan",
+        "expiresAtMs",
+        "nowMs"
+      ]
     },
     {
       "name": "parseCoordEnforceMode",
       "doc": "Parses LION_COORD_LOCK_MODE into deny, ask, or advisory (defaulting fail-closed to deny).",
-      "params": [["raw", "string"]],
+      "params": [
+        [
+          "raw",
+          "string"
+        ]
+      ],
       "returns": "CoordEnforceMode",
       "body": [
         "begin",
-        ["define", "norm", ["string/toLowerCase", ["string/trim", "raw"]]],
+        [
+          "define",
+          "norm",
+          [
+            "string/toLowerCase",
+            [
+              "string/trim",
+              "raw"
+            ]
+          ]
+        ],
         [
           "cond",
-          [["=", "norm", ["quote", "ask"]], ["quote", "ask"]],
-          [["=", "norm", ["quote", "advisory"]], ["quote", "advisory"]],
-          ["else", ["quote", "deny"]]
+          [
+            [
+              "=",
+              "norm",
+              [
+                "quote",
+                "ask"
+              ]
+            ],
+            [
+              "quote",
+              "ask"
+            ]
+          ],
+          [
+            [
+              "=",
+              "norm",
+              [
+                "quote",
+                "advisory"
+              ]
+            ],
+            [
+              "quote",
+              "advisory"
+            ]
+          ],
+          [
+            "else",
+            [
+              "quote",
+              "deny"
+            ]
+          ]
         ]
       ]
     },
     {
       "name": "isCoordWriteToolName",
       "doc": "Returns true iff a host tool name performs file mutation (Antigravity edit_file/write_file/replace_file_content or Claude/Codex Write/Edit/MultiEdit/NotebookEdit).",
-      "params": [["toolName", "string"]],
+      "params": [
+        [
+          "toolName",
+          "string"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "norm", ["string/toLowerCase", ["string/trim", "toolName"]]],
+        [
+          "define",
+          "norm",
+          [
+            "string/toLowerCase",
+            [
+              "string/trim",
+              "toolName"
+            ]
+          ]
+        ],
         [
           "or",
-          ["=", "norm", ["quote", "write_file"]],
-          ["=", "norm", ["quote", "edit_file"]],
-          ["=", "norm", ["quote", "replace_file_content"]],
-          ["=", "norm", ["quote", "multi_replace_file_content"]],
-          ["=", "norm", ["quote", "write"]],
-          ["=", "norm", ["quote", "edit"]],
-          ["=", "norm", ["quote", "multiedit"]],
-          ["=", "norm", ["quote", "multi-edit"]],
-          ["=", "norm", ["quote", "notebookedit"]]
+          [
+            "=",
+            "norm",
+            [
+              "quote",
+              "write_file"
+            ]
+          ],
+          [
+            "=",
+            "norm",
+            [
+              "quote",
+              "edit_file"
+            ]
+          ],
+          [
+            "=",
+            "norm",
+            [
+              "quote",
+              "replace_file_content"
+            ]
+          ],
+          [
+            "=",
+            "norm",
+            [
+              "quote",
+              "multi_replace_file_content"
+            ]
+          ],
+          [
+            "=",
+            "norm",
+            [
+              "quote",
+              "write"
+            ]
+          ],
+          [
+            "=",
+            "norm",
+            [
+              "quote",
+              "edit"
+            ]
+          ],
+          [
+            "=",
+            "norm",
+            [
+              "quote",
+              "multiedit"
+            ]
+          ],
+          [
+            "=",
+            "norm",
+            [
+              "quote",
+              "multi-edit"
+            ]
+          ],
+          [
+            "=",
+            "norm",
+            [
+              "quote",
+              "notebookedit"
+            ]
+          ]
         ]
       ]
     },
     {
       "name": "isCoordReadToolName",
       "doc": "Returns true iff a host tool name is a read-only file inspection tool.",
-      "params": [["toolName", "string"]],
+      "params": [
+        [
+          "toolName",
+          "string"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "norm", ["string/toLowerCase", ["string/trim", "toolName"]]],
+        [
+          "define",
+          "norm",
+          [
+            "string/toLowerCase",
+            [
+              "string/trim",
+              "toolName"
+            ]
+          ]
+        ],
         [
           "or",
-          ["=", "norm", ["quote", "read"]],
-          ["=", "norm", ["quote", "read_file"]],
-          ["=", "norm", ["quote", "view_file"]],
-          ["=", "norm", ["quote", "readfile"]]
+          [
+            "=",
+            "norm",
+            [
+              "quote",
+              "read"
+            ]
+          ],
+          [
+            "=",
+            "norm",
+            [
+              "quote",
+              "read_file"
+            ]
+          ],
+          [
+            "=",
+            "norm",
+            [
+              "quote",
+              "view_file"
+            ]
+          ],
+          [
+            "=",
+            "norm",
+            [
+              "quote",
+              "readfile"
+            ]
+          ]
         ]
       ]
     },
@@ -145,79 +365,343 @@
       "name": "decideCoordPreToolUse",
       "doc": "Decides PreToolUse admission: blocks/asks strictly when a write tool hits an active peer write-lock conflict; never blocks read-only tools or conflict-free edits.",
       "params": [
-        ["isWriteTool", "boolean"],
-        ["hasActivePeerConflict", "boolean"],
-        ["enforceMode", "CoordEnforceMode"]
+        [
+          "isWriteTool",
+          "boolean"
+        ],
+        [
+          "hasActivePeerConflict",
+          "boolean"
+        ],
+        [
+          "enforceMode",
+          "CoordEnforceMode"
+        ]
       ],
       "returns": "CoordPreToolDecision",
       "body": [
         "cond",
-        [["or", ["not", "isWriteTool"], ["not", "hasActivePeerConflict"]], ["quote", "allow"]],
-        [["=", "enforceMode", ["quote", "deny"]], ["quote", "deny"]],
-        [["=", "enforceMode", ["quote", "ask"]], ["quote", "ask"]],
-        ["else", ["quote", "allow"]]
+        [
+          [
+            "or",
+            [
+              "not",
+              "isWriteTool"
+            ],
+            [
+              "not",
+              "hasActivePeerConflict"
+            ]
+          ],
+          [
+            "quote",
+            "allow"
+          ]
+        ],
+        [
+          [
+            "=",
+            "enforceMode",
+            [
+              "quote",
+              "deny"
+            ]
+          ],
+          [
+            "quote",
+            "deny"
+          ]
+        ],
+        [
+          [
+            "=",
+            "enforceMode",
+            [
+              "quote",
+              "ask"
+            ]
+          ],
+          [
+            "quote",
+            "ask"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "allow"
+          ]
+        ]
       ]
     },
     {
       "name": "shouldEmitCoordBriefing",
       "doc": "Suppresses duplicate peer briefings when the digest hash matches lastBriefHash unless forceEmit is true (SessionStart), and never emits empty briefings.",
       "params": [
-        ["hasContent", "boolean"],
-        ["briefHash", "string"],
-        ["lastBriefHash", "string"],
-        ["forceEmit", "boolean"]
+        [
+          "hasContent",
+          "boolean"
+        ],
+        [
+          "briefHash",
+          "string"
+        ],
+        [
+          "lastBriefHash",
+          "string"
+        ],
+        [
+          "forceEmit",
+          "boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
         "hasContent",
-        ["or", "forceEmit", ["!=", "briefHash", "lastBriefHash"]]
+        [
+          "or",
+          "forceEmit",
+          [
+            "!=",
+            "briefHash",
+            "lastBriefHash"
+          ]
+        ]
       ]
     },
     {
       "name": "coordPathsOverlap",
       "doc": "Returns true iff two non-empty repo-relative paths are equal or one is a directory prefix of the other.",
       "params": [
-        ["pathA", "string"],
-        ["pathB", "string"]
+        [
+          "pathA",
+          "string"
+        ],
+        [
+          "pathB",
+          "string"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "cond",
-        [["or", ["=", ["string/length", "pathA"], 0], ["=", ["string/length", "pathB"], 0]], false],
-        [["=", "pathA", "pathB"], true],
-        [["and", ["string/endsWith", "pathA", ["quote", "/"]], ["string/startsWith", "pathB", "pathA"]], true],
-        [["and", ["string/endsWith", "pathB", ["quote", "/"]], ["string/startsWith", "pathA", "pathB"]], true],
-        [["string/startsWith", "pathB", ["string/concat", "pathA", ["quote", "/"]]], true],
-        [["string/startsWith", "pathA", ["string/concat", "pathB", ["quote", "/"]]], true],
-        ["else", false]
+        [
+          [
+            "or",
+            [
+              "=",
+              [
+                "string/length",
+                "pathA"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "string/length",
+                "pathB"
+              ],
+              0
+            ]
+          ],
+          false
+        ],
+        [
+          [
+            "=",
+            "pathA",
+            "pathB"
+          ],
+          true
+        ],
+        [
+          [
+            "and",
+            [
+              "string/endsWith",
+              "pathA",
+              [
+                "quote",
+                "/"
+              ]
+            ],
+            [
+              "string/startsWith",
+              "pathB",
+              "pathA"
+            ]
+          ],
+          true
+        ],
+        [
+          [
+            "and",
+            [
+              "string/endsWith",
+              "pathB",
+              [
+                "quote",
+                "/"
+              ]
+            ],
+            [
+              "string/startsWith",
+              "pathA",
+              "pathB"
+            ]
+          ],
+          true
+        ],
+        [
+          [
+            "string/startsWith",
+            "pathB",
+            [
+              "string/concat",
+              "pathA",
+              [
+                "quote",
+                "/"
+              ]
+            ]
+          ],
+          true
+        ],
+        [
+          [
+            "string/startsWith",
+            "pathA",
+            [
+              "string/concat",
+              "pathB",
+              [
+                "quote",
+                "/"
+              ]
+            ]
+          ],
+          true
+        ],
+        [
+          "else",
+          false
+        ]
       ]
     },
     {
       "name": "counterpartSpecOrTargetPath",
       "doc": "Maps canonical Lion spec paths (`specs/<pkg>/<rest>.lion.json`) to generated TS paths (`packages/<pkg>/src/<rest>.ts`) and vice versa so spec/target edits collide across peers.",
-      "params": [["relPath", "string"]],
+      "params": [
+        [
+          "relPath",
+          "string"
+        ]
+      ],
       "returns": "string",
       "body": [
         "cond",
         [
-          ["and", ["string/startsWith", "relPath", ["quote", "specs/"]], ["string/endsWith", "relPath", ["quote", ".lion.json"]]],
+          [
+            "and",
+            [
+              "string/startsWith",
+              "relPath",
+              [
+                "quote",
+                "specs/"
+              ]
+            ],
+            [
+              "string/endsWith",
+              "relPath",
+              [
+                "quote",
+                ".lion.json"
+              ]
+            ]
+          ],
           [
             "begin",
-            ["define", "inner", ["string/slice", "relPath", 6, ["number/subtract", ["string/length", "relPath"], 10]]],
-            ["define", "slashIdx", ["string/indexOf", "inner", ["quote", "/"]]],
+            [
+              "define",
+              "inner",
+              [
+                "string/slice",
+                "relPath",
+                6,
+                [
+                  "number/subtract",
+                  [
+                    "string/length",
+                    "relPath"
+                  ],
+                  10
+                ]
+              ]
+            ],
+            [
+              "define",
+              "slashIdx",
+              [
+                "string/indexOf",
+                "inner",
+                [
+                  "quote",
+                  "/"
+                ]
+              ]
+            ],
             [
               "cond",
-              [["number/lessThanOrEqualTo", "slashIdx", 0], ["quote", ""]],
+              [
+                [
+                  "number/lessThanOrEqualTo",
+                  "slashIdx",
+                  0
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ],
               [
                 "else",
                 [
                   "string/concat",
-                  ["quote", "packages/"],
-                  ["string/slice", "inner", 0, "slashIdx"],
-                  ["quote", "/src/"],
-                  ["string/slice", "inner", ["number/add", "slashIdx", 1], ["string/length", "inner"]],
-                  ["quote", ".ts"]
+                  [
+                    "quote",
+                    "packages/"
+                  ],
+                  [
+                    "string/slice",
+                    "inner",
+                    0,
+                    "slashIdx"
+                  ],
+                  [
+                    "quote",
+                    "/src/"
+                  ],
+                  [
+                    "string/slice",
+                    "inner",
+                    [
+                      "number/add",
+                      "slashIdx",
+                      1
+                    ],
+                    [
+                      "string/length",
+                      "inner"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ".ts"
+                  ]
                 ]
               ]
             ]
@@ -226,60 +710,229 @@
         [
           [
             "and",
-            ["string/startsWith", "relPath", ["quote", "packages/"]],
-            ["string/endsWith", "relPath", ["quote", ".ts"]],
-            ["not", ["string/endsWith", "relPath", ["quote", ".test.ts"]]]
+            [
+              "string/startsWith",
+              "relPath",
+              [
+                "quote",
+                "packages/"
+              ]
+            ],
+            [
+              "string/endsWith",
+              "relPath",
+              [
+                "quote",
+                ".ts"
+              ]
+            ],
+            [
+              "not",
+              [
+                "string/endsWith",
+                "relPath",
+                [
+                  "quote",
+                  ".test.ts"
+                ]
+              ]
+            ]
           ],
           [
             "begin",
-            ["define", "afterPkgs", ["string/slice", "relPath", 9, ["number/subtract", ["string/length", "relPath"], 3]]],
-            ["define", "srcIdx", ["string/indexOf", "afterPkgs", ["quote", "/src/"]]],
+            [
+              "define",
+              "afterPkgs",
+              [
+                "string/slice",
+                "relPath",
+                9,
+                [
+                  "number/subtract",
+                  [
+                    "string/length",
+                    "relPath"
+                  ],
+                  3
+                ]
+              ]
+            ],
+            [
+              "define",
+              "srcIdx",
+              [
+                "string/indexOf",
+                "afterPkgs",
+                [
+                  "quote",
+                  "/src/"
+                ]
+              ]
+            ],
             [
               "cond",
-              [["number/lessThanOrEqualTo", "srcIdx", 0], ["quote", ""]],
+              [
+                [
+                  "number/lessThanOrEqualTo",
+                  "srcIdx",
+                  0
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ],
               [
                 "else",
                 [
                   "string/concat",
-                  ["quote", "specs/"],
-                  ["string/slice", "afterPkgs", 0, "srcIdx"],
-                  ["quote", "/"],
-                  ["string/slice", "afterPkgs", ["number/add", "srcIdx", 5], ["string/length", "afterPkgs"]],
-                  ["quote", ".lion.json"]
+                  [
+                    "quote",
+                    "specs/"
+                  ],
+                  [
+                    "string/slice",
+                    "afterPkgs",
+                    0,
+                    "srcIdx"
+                  ],
+                  [
+                    "quote",
+                    "/"
+                  ],
+                  [
+                    "string/slice",
+                    "afterPkgs",
+                    [
+                      "number/add",
+                      "srcIdx",
+                      5
+                    ],
+                    [
+                      "string/length",
+                      "afterPkgs"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ".lion.json"
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["else", ["quote", ""]]
+        [
+          "else",
+          [
+            "quote",
+            ""
+          ]
+        ]
       ]
     },
     {
       "name": "coordLocksConflict",
       "doc": "Returns true iff two distinct agents hold overlapping locks (including spec/target counterparts) where lock B is still active and at least one lock is write.",
       "params": [
-        ["agentA", "string"],
-        ["pathA", "string"],
-        ["modeA", "CoordLockMode"],
-        ["agentB", "string"],
-        ["pathB", "string"],
-        ["modeB", "CoordLockMode"],
-        ["lockBExpiresMs", "number"],
-        ["nowMs", "number"]
+        [
+          "agentA",
+          "string"
+        ],
+        [
+          "pathA",
+          "string"
+        ],
+        [
+          "modeA",
+          "CoordLockMode"
+        ],
+        [
+          "agentB",
+          "string"
+        ],
+        [
+          "pathB",
+          "string"
+        ],
+        [
+          "modeB",
+          "CoordLockMode"
+        ],
+        [
+          "lockBExpiresMs",
+          "number"
+        ],
+        [
+          "nowMs",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "pairA", ["counterpartSpecOrTargetPath", "pathA"]],
+        [
+          "define",
+          "pairA",
+          [
+            "counterpartSpecOrTargetPath",
+            "pathA"
+          ]
+        ],
         [
           "and",
-          ["!=", "agentA", "agentB"],
-          ["isCoordLockActive", "lockBExpiresMs", "nowMs"],
-          ["or", ["=", "modeA", ["quote", "write"]], ["=", "modeB", ["quote", "write"]]],
+          [
+            "!=",
+            "agentA",
+            "agentB"
+          ],
+          [
+            "isCoordLockActive",
+            "lockBExpiresMs",
+            "nowMs"
+          ],
           [
             "or",
-            ["coordPathsOverlap", "pathA", "pathB"],
-            ["and", ["number/greaterThan", ["string/length", "pairA"], 0], ["coordPathsOverlap", "pairA", "pathB"]]
+            [
+              "=",
+              "modeA",
+              [
+                "quote",
+                "write"
+              ]
+            ],
+            [
+              "=",
+              "modeB",
+              [
+                "quote",
+                "write"
+              ]
+            ]
+          ],
+          [
+            "or",
+            [
+              "coordPathsOverlap",
+              "pathA",
+              "pathB"
+            ],
+            [
+              "and",
+              [
+                "number/greaterThan",
+                [
+                  "string/length",
+                  "pairA"
+                ],
+                0
+              ],
+              [
+                "coordPathsOverlap",
+                "pairA",
+                "pathB"
+              ]
+            ]
           ]
         ]
       ]
@@ -287,15 +940,211 @@
     {
       "name": "summarizeIntentText",
       "doc": "Normalizes a raw user prompt or task title into a compact single-line coordination summary capped at COORD_INTENT_MAX_CHARS.",
-      "params": [["raw", "string"]],
+      "params": [
+        [
+          "raw",
+          "string"
+        ]
+      ],
       "returns": "string",
       "body": [
         "begin",
-        ["define", "flat", ["string/trim", ["string/replaceAll", ["string/replaceAll", ["string/replaceAll", "raw", ["quote", "\r"], ["quote", " "]], ["quote", "\n"], ["quote", " "]], ["quote", "\t"], ["quote", " "]]]],
+        [
+          "define",
+          "flat",
+          [
+            "string/trim",
+            [
+              "string/replaceAll",
+              [
+                "string/replaceAll",
+                [
+                  "string/replaceAll",
+                  "raw",
+                  [
+                    "quote",
+                    "\r"
+                  ],
+                  [
+                    "quote",
+                    " "
+                  ]
+                ],
+                [
+                  "quote",
+                  "\n"
+                ],
+                [
+                  "quote",
+                  " "
+                ]
+              ],
+              [
+                "quote",
+                "\t"
+              ],
+              [
+                "quote",
+                " "
+              ]
+            ]
+          ]
+        ],
         [
           "cond",
-          [["number/lessThanOrEqualTo", ["string/length", "flat"], 140], "flat"],
-          ["else", ["string/concat", ["string/slice", "flat", 0, 139], ["quote", "…"]]]
+          [
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "string/length",
+                "flat"
+              ],
+              140
+            ],
+            "flat"
+          ],
+          [
+            "else",
+            [
+              "string/concat",
+              [
+                "string/slice",
+                "flat",
+                0,
+                139
+              ],
+              [
+                "quote",
+                "…"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "classifyInteractiveEventPhase",
+      "export": true,
+      "doc": "Classifies an interactive session lion_agent_events row into its elapsed-interval phase: PreToolUse gaps occurred before tool execution (model/turn latency -> turn), while PostToolUse and other tool-bearing rows attribute to the tool head.",
+      "params": [
+        [
+          "eventKind",
+          "string"
+        ],
+        [
+          "pathOrTool",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "define",
+          "eKind",
+          [
+            "string/trim",
+            "eventKind"
+          ]
+        ],
+        [
+          "cond",
+          [
+            [
+              "=",
+              "eKind",
+              [
+                "quote",
+                "PreToolUse"
+              ]
+            ],
+            [
+              "quote",
+              "turn"
+            ]
+          ],
+          [
+            "else",
+            [
+              "begin",
+              [
+                "define",
+                "pTool",
+                [
+                  "string/trim",
+                  "pathOrTool"
+                ]
+              ],
+              [
+                "define",
+                "colonIdx",
+                [
+                  "string/indexOf",
+                  "pTool",
+                  [
+                    "quote",
+                    ":"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "toolHead",
+                [
+                  "cond",
+                  [
+                    [
+                      "number/greaterThanOrEqualTo",
+                      "colonIdx",
+                      0
+                    ],
+                    [
+                      "string/slice",
+                      "pTool",
+                      0,
+                      "colonIdx"
+                    ]
+                  ],
+                  [
+                    "else",
+                    "pTool"
+                  ]
+                ]
+              ],
+              [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    [
+                      "string/length",
+                      "toolHead"
+                    ],
+                    0
+                  ],
+                  "toolHead"
+                ],
+                [
+                  [
+                    "number/greaterThan",
+                    [
+                      "string/length",
+                      "eKind"
+                    ],
+                    0
+                  ],
+                  "eKind"
+                ],
+                [
+                  "else",
+                  [
+                    "quote",
+                    "turn"
+                  ]
+                ]
+              ]
+            ]
+          ]
         ]
       ]
     }
@@ -307,16 +1156,44 @@
         "not",
         [
           "exists",
-          ["?ttl"],
+          [
+            "?ttl"
+          ],
           [
             "and",
-            ["schema/fits?", "?ttl", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?ttl", -1000],
-            ["number/lessThanOrEqualTo", "?ttl", 5000000],
+            [
+              "schema/fits?",
+              "?ttl",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?ttl",
+              -1000
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "?ttl",
+              5000000
+            ],
             [
               "or",
-              ["number/lessThan", ["clampCoordTtlMs", "?ttl"], 60000],
-              ["number/greaterThan", ["clampCoordTtlMs", "?ttl"], 3600000]
+              [
+                "number/lessThan",
+                [
+                  "clampCoordTtlMs",
+                  "?ttl"
+                ],
+                60000
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "clampCoordTtlMs",
+                  "?ttl"
+                ],
+                3600000
+              ]
             ]
           ]
         ]
@@ -328,18 +1205,78 @@
         "not",
         [
           "exists",
-          ["?st", "?exp", "?now"],
+          [
+            "?st",
+            "?exp",
+            "?now"
+          ],
           [
             "and",
-            ["in", "?st", ["quote", ["active", "idle", "blocked", "offline"]]],
-            ["schema/fits?", "?exp", "value/integer?"],
-            ["schema/fits?", "?now", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?exp", 0],
-            ["number/lessThanOrEqualTo", "?exp", 20],
-            ["number/greaterThanOrEqualTo", "?now", 0],
-            ["number/lessThanOrEqualTo", "?now", 20],
-            ["or", ["=", "?st", ["quote", "offline"]], ["number/lessThanOrEqualTo", "?exp", "?now"]],
-            ["isCoordSessionLive", "?st", "?exp", "?now"]
+            [
+              "in",
+              "?st",
+              [
+                "quote",
+                [
+                  "active",
+                  "idle",
+                  "blocked",
+                  "offline"
+                ]
+              ]
+            ],
+            [
+              "schema/fits?",
+              "?exp",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?now",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?exp",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "?exp",
+              20
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?now",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "?now",
+              20
+            ],
+            [
+              "or",
+              [
+                "=",
+                "?st",
+                [
+                  "quote",
+                  "offline"
+                ]
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "?exp",
+                "?now"
+              ]
+            ],
+            [
+              "isCoordSessionLive",
+              "?st",
+              "?exp",
+              "?now"
+            ]
           ]
         ]
       ]
@@ -350,14 +1287,59 @@
         "not",
         [
           "exists",
-          ["?isWrite", "?hasConflict", "?mode"],
+          [
+            "?isWrite",
+            "?hasConflict",
+            "?mode"
+          ],
           [
             "and",
-            ["schema/fits?", "?isWrite", "value/boolean?"],
-            ["schema/fits?", "?hasConflict", "value/boolean?"],
-            ["in", "?mode", ["quote", ["deny", "ask", "advisory"]]],
-            ["or", ["not", "?isWrite"], ["not", "?hasConflict"]],
-            ["!=", ["decideCoordPreToolUse", "?isWrite", "?hasConflict", "?mode"], ["quote", "allow"]]
+            [
+              "schema/fits?",
+              "?isWrite",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?hasConflict",
+              "value/boolean?"
+            ],
+            [
+              "in",
+              "?mode",
+              [
+                "quote",
+                [
+                  "deny",
+                  "ask",
+                  "advisory"
+                ]
+              ]
+            ],
+            [
+              "or",
+              [
+                "not",
+                "?isWrite"
+              ],
+              [
+                "not",
+                "?hasConflict"
+              ]
+            ],
+            [
+              "!=",
+              [
+                "decideCoordPreToolUse",
+                "?isWrite",
+                "?hasConflict",
+                "?mode"
+              ],
+              [
+                "quote",
+                "allow"
+              ]
+            ]
           ]
         ]
       ]
@@ -366,9 +1348,54 @@
       "name": "write tools with an active peer conflict are denied in deny mode, asked in ask mode, and allowed in advisory mode",
       "goal": [
         "and",
-        ["=", ["decideCoordPreToolUse", true, true, ["quote", "deny"]], ["quote", "deny"]],
-        ["=", ["decideCoordPreToolUse", true, true, ["quote", "ask"]], ["quote", "ask"]],
-        ["=", ["decideCoordPreToolUse", true, true, ["quote", "advisory"]], ["quote", "allow"]]
+        [
+          "=",
+          [
+            "decideCoordPreToolUse",
+            true,
+            true,
+            [
+              "quote",
+              "deny"
+            ]
+          ],
+          [
+            "quote",
+            "deny"
+          ]
+        ],
+        [
+          "=",
+          [
+            "decideCoordPreToolUse",
+            true,
+            true,
+            [
+              "quote",
+              "ask"
+            ]
+          ],
+          [
+            "quote",
+            "ask"
+          ]
+        ],
+        [
+          "=",
+          [
+            "decideCoordPreToolUse",
+            true,
+            true,
+            [
+              "quote",
+              "advisory"
+            ]
+          ],
+          [
+            "quote",
+            "allow"
+          ]
+        ]
       ]
     },
     {
@@ -377,12 +1404,57 @@
         "not",
         [
           "exists",
-          ["?m1", "?m2"],
+          [
+            "?m1",
+            "?m2"
+          ],
           [
             "and",
-            ["in", "?m1", ["quote", ["read", "write"]]],
-            ["in", "?m2", ["quote", ["read", "write"]]],
-            ["coordLocksConflict", ["quote", "agent-a"], ["quote", "specs/cli/hook-runner.lion.json"], "?m1", ["quote", "agent-a"], ["quote", "specs/cli/hook-runner.lion.json"], "?m2", 1000, 500]
+            [
+              "in",
+              "?m1",
+              [
+                "quote",
+                [
+                  "read",
+                  "write"
+                ]
+              ]
+            ],
+            [
+              "in",
+              "?m2",
+              [
+                "quote",
+                [
+                  "read",
+                  "write"
+                ]
+              ]
+            ],
+            [
+              "coordLocksConflict",
+              [
+                "quote",
+                "agent-a"
+              ],
+              [
+                "quote",
+                "specs/cli/hook-runner.lion.json"
+              ],
+              "?m1",
+              [
+                "quote",
+                "agent-a"
+              ],
+              [
+                "quote",
+                "specs/cli/hook-runner.lion.json"
+              ],
+              "?m2",
+              1000,
+              500
+            ]
           ]
         ]
       ]
@@ -391,10 +1463,128 @@
       "name": "read-read locks and expired peer locks never conflict while distinct write locks on spec and generated target always conflict",
       "goal": [
         "and",
-        ["not", ["coordLocksConflict", ["quote", "agent-a"], ["quote", "specs/cli/hook-runner.lion.json"], ["quote", "read"], ["quote", "agent-b"], ["quote", "specs/cli/hook-runner.lion.json"], ["quote", "read"], 1000, 500]],
-        ["not", ["coordLocksConflict", ["quote", "agent-a"], ["quote", "specs/cli/hook-runner.lion.json"], ["quote", "write"], ["quote", "agent-b"], ["quote", "specs/cli/hook-runner.lion.json"], ["quote", "write"], 500, 500]],
-        ["coordLocksConflict", ["quote", "agent-a"], ["quote", "specs/cli/hook-runner.lion.json"], ["quote", "write"], ["quote", "agent-b"], ["quote", "packages/cli/src/hook-runner.ts"], ["quote", "write"], 1000, 500],
-        ["coordLocksConflict", ["quote", "agent-a"], ["quote", "packages/cli/src/hook-runner.ts"], ["quote", "write"], ["quote", "agent-b"], ["quote", "specs/cli/hook-runner.lion.json"], ["quote", "write"], 1000, 500]
+        [
+          "not",
+          [
+            "coordLocksConflict",
+            [
+              "quote",
+              "agent-a"
+            ],
+            [
+              "quote",
+              "specs/cli/hook-runner.lion.json"
+            ],
+            [
+              "quote",
+              "read"
+            ],
+            [
+              "quote",
+              "agent-b"
+            ],
+            [
+              "quote",
+              "specs/cli/hook-runner.lion.json"
+            ],
+            [
+              "quote",
+              "read"
+            ],
+            1000,
+            500
+          ]
+        ],
+        [
+          "not",
+          [
+            "coordLocksConflict",
+            [
+              "quote",
+              "agent-a"
+            ],
+            [
+              "quote",
+              "specs/cli/hook-runner.lion.json"
+            ],
+            [
+              "quote",
+              "write"
+            ],
+            [
+              "quote",
+              "agent-b"
+            ],
+            [
+              "quote",
+              "specs/cli/hook-runner.lion.json"
+            ],
+            [
+              "quote",
+              "write"
+            ],
+            500,
+            500
+          ]
+        ],
+        [
+          "coordLocksConflict",
+          [
+            "quote",
+            "agent-a"
+          ],
+          [
+            "quote",
+            "specs/cli/hook-runner.lion.json"
+          ],
+          [
+            "quote",
+            "write"
+          ],
+          [
+            "quote",
+            "agent-b"
+          ],
+          [
+            "quote",
+            "packages/cli/src/hook-runner.ts"
+          ],
+          [
+            "quote",
+            "write"
+          ],
+          1000,
+          500
+        ],
+        [
+          "coordLocksConflict",
+          [
+            "quote",
+            "agent-a"
+          ],
+          [
+            "quote",
+            "packages/cli/src/hook-runner.ts"
+          ],
+          [
+            "quote",
+            "write"
+          ],
+          [
+            "quote",
+            "agent-b"
+          ],
+          [
+            "quote",
+            "specs/cli/hook-runner.lion.json"
+          ],
+          [
+            "quote",
+            "write"
+          ],
+          1000,
+          500
+        ]
       ]
     },
     {
@@ -403,15 +1593,64 @@
         "not",
         [
           "exists",
-          ["?hasContent", "?force"],
+          [
+            "?hasContent",
+            "?force"
+          ],
           [
             "and",
-            ["schema/fits?", "?hasContent", "value/boolean?"],
-            ["schema/fits?", "?force", "value/boolean?"],
+            [
+              "schema/fits?",
+              "?hasContent",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?force",
+              "value/boolean?"
+            ],
             [
               "or",
-              ["and", ["not", "?hasContent"], ["shouldEmitCoordBriefing", "?hasContent", ["quote", "h1"], ["quote", "h0"], "?force"]],
-              ["and", ["not", "?force"], ["shouldEmitCoordBriefing", "?hasContent", ["quote", "h1"], ["quote", "h1"], "?force"]]
+              [
+                "and",
+                [
+                  "not",
+                  "?hasContent"
+                ],
+                [
+                  "shouldEmitCoordBriefing",
+                  "?hasContent",
+                  [
+                    "quote",
+                    "h1"
+                  ],
+                  [
+                    "quote",
+                    "h0"
+                  ],
+                  "?force"
+                ]
+              ],
+              [
+                "and",
+                [
+                  "not",
+                  "?force"
+                ],
+                [
+                  "shouldEmitCoordBriefing",
+                  "?hasContent",
+                  [
+                    "quote",
+                    "h1"
+                  ],
+                  [
+                    "quote",
+                    "h1"
+                  ],
+                  "?force"
+                ]
+              ]
             ]
           ]
         ]
@@ -421,9 +1660,169 @@
       "name": "counterpartSpecOrTargetPath round-trips canonical spec and target paths and ignores test files",
       "goal": [
         "and",
-        ["=", ["counterpartSpecOrTargetPath", ["quote", "specs/cli/hook-runner.lion.json"]], ["quote", "packages/cli/src/hook-runner.ts"]],
-        ["=", ["counterpartSpecOrTargetPath", ["quote", "packages/cli/src/hook-runner.ts"]], ["quote", "specs/cli/hook-runner.lion.json"]],
-        ["=", ["counterpartSpecOrTargetPath", ["quote", "packages/cli/src/tests/hooks.test.ts"]], ["quote", ""]]
+        [
+          "=",
+          [
+            "counterpartSpecOrTargetPath",
+            [
+              "quote",
+              "specs/cli/hook-runner.lion.json"
+            ]
+          ],
+          [
+            "quote",
+            "packages/cli/src/hook-runner.ts"
+          ]
+        ],
+        [
+          "=",
+          [
+            "counterpartSpecOrTargetPath",
+            [
+              "quote",
+              "packages/cli/src/hook-runner.ts"
+            ]
+          ],
+          [
+            "quote",
+            "specs/cli/hook-runner.lion.json"
+          ]
+        ],
+        [
+          "=",
+          [
+            "counterpartSpecOrTargetPath",
+            [
+              "quote",
+              "packages/cli/src/tests/hooks.test.ts"
+            ]
+          ],
+          [
+            "quote",
+            ""
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "PreToolUse events never attribute pre-tool wait gaps to a tool name",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?p"
+          ],
+          [
+            "and",
+            [
+              "in",
+              "?p",
+              [
+                "quote",
+                [
+                  "write_file:a.ts",
+                  "edit_file:b.ts",
+                  "run_command:vitest",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "!=",
+              [
+                "classifyInteractiveEventPhase",
+                [
+                  "quote",
+                  "PreToolUse"
+                ],
+                "?p"
+              ],
+              [
+                "quote",
+                "turn"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "PostToolUse events attribute to tool head while empty paths fall back deterministically",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "classifyInteractiveEventPhase",
+            [
+              "quote",
+              "PostToolUse"
+            ],
+            [
+              "quote",
+              "write_file:packages/cli/src/hook-runner.ts"
+            ]
+          ],
+          [
+            "quote",
+            "write_file"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyInteractiveEventPhase",
+            [
+              "quote",
+              "PostToolUse"
+            ],
+            [
+              "quote",
+              "run_command:vitest"
+            ]
+          ],
+          [
+            "quote",
+            "run_command"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyInteractiveEventPhase",
+            [
+              "quote",
+              "PostToolUse"
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ],
+          [
+            "quote",
+            "PostToolUse"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyInteractiveEventPhase",
+            [
+              "quote",
+              ""
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ],
+          [
+            "quote",
+            "turn"
+          ]
+        ]
       ]
     }
   ]

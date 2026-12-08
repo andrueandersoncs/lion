@@ -11,6 +11,8 @@
  * - [prove] read-read locks and expired peer locks never conflict while distinct write locks on spec and generated target always conflict (proved: true, proof/valid?: true)
  * - [prove] empty briefings never emit and unchanged hashes never re-emit unless forceEmit is true (proved: true, proof/valid?: true)
  * - [prove] counterpartSpecOrTargetPath round-trips canonical spec and target paths and ignores test files (proved: true, proof/valid?: true)
+ * - [prove] PreToolUse events never attribute pre-tool wait gaps to a tool name (proved: true, proof/valid?: true)
+ * - [prove] PostToolUse events attribute to tool head while empty paths fall back deterministically (proved: true, proof/valid?: true)
  */
 
 export type CoordAgentHost = "antigravity" | "claude" | "codex" | "worker" | "lion-agent";
@@ -134,4 +136,22 @@ export const summarizeIntentText = (raw: string): string => {
     return flat;
   }
   return `${(flat).slice(0, 139)}${"…"}`;
+};
+
+/** Classifies an interactive session lion_agent_events row into its elapsed-interval phase: PreToolUse gaps occurred before tool execution (model/turn latency -> turn), while PostToolUse and other tool-bearing rows attribute to the tool head. */
+export const classifyInteractiveEventPhase = (eventKind: string, pathOrTool: string): string => {
+  const eKind = (eventKind).trim();
+  if (eKind === "PreToolUse") {
+    return "turn";
+  }
+  const pTool = (pathOrTool).trim();
+  const colonIdx = (pTool).indexOf(":");
+  const toolHead = colonIdx >= 0 ? (pTool).slice(0, colonIdx) : pTool;
+  if ((toolHead).length > 0) {
+    return toolHead;
+  }
+  if ((eKind).length > 0) {
+    return eKind;
+  }
+  return "turn";
 };

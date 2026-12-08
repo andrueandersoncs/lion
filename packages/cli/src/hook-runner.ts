@@ -5,10 +5,10 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { COORD_PRETOOL_TIMEOUT_MS, type CoordPreToolDecision, decideCoordPreToolUse, isCoordReadToolName, isCoordWriteToolName, parseCoordEnforceMode, shouldEmitCoordBriefing } from "./agent-coord-kernel.ts";
-import { appendCoordAgentEvent, checkAndAcquireCoordLock, formatCoordPeerBriefing, listUnreadCoordFeedMessages, normalizeRepoRelativePath, readCoordSnapshot, releaseCoordSessionLocks, resolveFastCoordRepoContext, updateCoordSessionBriefHash, upsertCoordSession } from "./agent-coord-sqlite.ts";
+import { appendCoordAgentEvent, checkAndAcquireCoordLock, formatCoordPeerBriefing, listUnreadCoordFeedMessages, normalizeRepoRelativePath, readCoordSnapshot, recordCoordPostToolWriteActivity, releaseCoordSessionLocks, resolveFastCoordRepoContext, updateCoordSessionBriefHash, upsertCoordSession } from "./agent-coord-sqlite.ts";
 import { classifyHookExitCode, classifyHookOutcome, defaultEventDeadlineMs, deriveStopHookActive, effectiveContextCharLimit, HOOK_START_CONTEXT_TOKEN_CAP, type HookEvent, type HookHost, type HookOutcome, shouldDedupeKey, shouldSpoolAntigravityContext, truncateContextToLimit } from "./hook-kernel.ts";
 
 export interface HookPayload {
@@ -102,6 +102,8 @@ export interface HookRunResult {
   readonly hostOutput: Record<string, unknown>;
   readonly durationMs: number;
 }
+
+const ADVICE_SNAPSHOT_CACHE: { mtimeMs: number; parsed: unknown; path: string; size: number } = { "mtimeMs": -1, "parsed": undefined, "path": "", "size": -1 };
 
 /** Normalizes a session identifier into a safe filename stem capped at 64 characters. */
 export const sanitizeSessionKey = (raw: string): string => {
@@ -556,12 +558,26 @@ const runPreToolAdviceSnapshotContributor = (ctx: HookRunContext): HookContribut
   }
   const incomingText = extractIncomingWriteText(ctx.payload);
   try {
-    const parsed = JSON.parse(readFileSync(advicePath, "utf8")) as { readonly version?: number; readonly head?: string; readonly importsOf?: Readonly<Record<string, readonly string[]>>; readonly arrows?: readonly { readonly from: string; readonly to: string; readonly scope: string; readonly directionality?: number; readonly files?: number }[]; readonly restatements?: readonly { readonly adviceClass: string; readonly bits?: number; readonly canonicalHome: string; readonly family: string; readonly files: readonly string[]; readonly members: readonly string[]; readonly message: string }[]; readonly items?: readonly { readonly adviceClass?: string; readonly family?: string; readonly files?: readonly string[]; readonly message?: string }[] };
+    const st = statSync(advicePath);
+    let rawParsed: unknown = undefined;
+    if ((st.size >= 4096) && (ADVICE_SNAPSHOT_CACHE.path === advicePath) && (ADVICE_SNAPSHOT_CACHE.mtimeMs === st.mtimeMs) && (ADVICE_SNAPSHOT_CACHE.size === st.size) && (ADVICE_SNAPSHOT_CACHE.parsed !== undefined)) {
+      rawParsed = ADVICE_SNAPSHOT_CACHE.parsed;
+    } else {
+      rawParsed = JSON.parse(readFileSync(advicePath, "utf8"));
+      if (st.size >= 4096) {
+        ADVICE_SNAPSHOT_CACHE.path = advicePath;
+        ADVICE_SNAPSHOT_CACHE.mtimeMs = st.mtimeMs;
+        ADVICE_SNAPSHOT_CACHE.size = st.size;
+        ADVICE_SNAPSHOT_CACHE.parsed = rawParsed;
+      }
+    }
+    const parsed = rawParsed as { readonly version?: number; readonly head?: string; readonly importsOf?: Readonly<Record<string, readonly string[]>>; readonly arrows?: readonly { readonly from: string; readonly to: string; readonly scope: string; readonly directionality?: number; readonly files?: number }[]; readonly restatements?: readonly { readonly adviceClass: string; readonly bits?: number; readonly canonicalHome: string; readonly family: string; readonly files: readonly string[]; readonly members: readonly string[]; readonly message: string }[]; readonly items?: readonly { readonly adviceClass?: string; readonly family?: string; readonly files?: readonly string[]; readonly message?: string }[] };
     if ((parsed.version !== undefined) && (parsed.version !== 2)) {
       return undefined;
     }
+    const hasFromImport = (incomingText.length > 0) && incomingText.includes("from ");
     const arrows = parsed.arrows;
-    if (Array.isArray(arrows) && (incomingText.length > 0)) {
+    if (hasFromImport && Array.isArray(arrows)) {
       for (const arrow of arrows) {
         {
           if ((targetFile.length > 0) && !(isPathInsideScope(targetFile, arrow.scope))) {
@@ -570,7 +586,7 @@ const runPreToolAdviceSnapshotContributor = (ctx: HookRunContext): HookContribut
           const fromSpec = arrow.from;
           const parts = fromSpec.split("/");
           const stem = parts[(parts.length - 1)] ?? fromSpec;
-          if (incomingText.includes("from ") && (incomingText.includes(fromSpec) || ((stem.length >= 3) && incomingText.includes(`/${stem}`)))) {
+          if (incomingText.includes(fromSpec) || ((stem.length >= 3) && incomingText.includes(`/${stem}`))) {
             return { "context": `Mirrors [migration-arrow]: prefer importing ${arrow.to} instead of retired ${fromSpec} (scope: ${arrow.scope.length > 0 ? arrow.scope : "repo"}).`, "dedupeKey": `advice:migration:${fromSpec}->${arrow.to}` };
           }
         }
@@ -600,7 +616,7 @@ const runPreToolAdviceSnapshotContributor = (ctx: HookRunContext): HookContribut
       }
     }
     const importsOf = parsed.importsOf;
-    if ((importsOf !== undefined) && (importsOf !== null) && (targetFile.length > 0) && (incomingText.length > 0)) {
+    if (hasFromImport && (importsOf !== undefined) && (importsOf !== null) && (targetFile.length > 0)) {
       const normTarget = targetFile.replaceAll("\\", "/");
       for (const entry of Object.entries(importsOf)) {
         {
@@ -615,7 +631,7 @@ const runPreToolAdviceSnapshotContributor = (ctx: HookRunContext): HookContribut
           const srcParts = srcPath.split("/");
           const srcBase = srcParts[(srcParts.length - 1)] ?? srcPath;
           const srcStem = srcBase.replace(/\.(?:ts|tsx)$/, "");
-          if ((srcStem.length >= 3) && incomingText.includes("from ") && incomingText.includes(srcStem)) {
+          if ((srcStem.length >= 3) && incomingText.includes(srcStem)) {
             return { "context": `Mirrors [importsOf]: importing ${srcPath} from ${normTarget} would create a direct mutual import cycle (${srcPath} already imports ${normTarget}).`, "dedupeKey": `advice:cycle:${normTarget}<->${srcPath}` };
           }
         }
@@ -819,8 +835,7 @@ const runCoordPostToolActivityContributor = (ctx: HookRunContext): HookContribut
   const host = ctx.host;
   return { "alwaysCommit": (() => {
   try {
-    upsertCoordSession(storePath, { agentId, branch, host, "status": "active", worktree });
-    checkAndAcquireCoordLock(storePath, { "acquireOnFree": true, agentId, branch, "mode": "write", "path": relPath });
+    recordCoordPostToolWriteActivity(storePath, { agentId, branch, host, "status": "active", worktree }, { "acquireOnFree": true, agentId, branch, "mode": "write", "path": relPath });
   } catch (err) {
     {
 

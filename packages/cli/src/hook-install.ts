@@ -55,7 +55,7 @@ export const ALL_HOOK_HOSTS: readonly HookHost[] = ["claude", "codex", "antigrav
 
 export const ANTIGRAVITY_LION_HOOK_NAME: string = "lion";
 
-export const MONOREPO_WORKTREE_HOOK_PREFIX: string = "sh -c 'unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR; R=$(git rev-parse --show-toplevel 2>/dev/null || pwd); G=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true); B=\"$R/packages/cli/dist/hook.mjs\"; [ -f \"$B\" ] || B=\"${G%/.git}/packages/cli/dist/hook.mjs\"; [ -f \"$B\" ] || B=\"$R/packages/cli/dist/bin.mjs\"; [ -f \"$B\" ] || B=\"${G%/.git}/packages/cli/dist/bin.mjs\"; if [ -f \"$B\" ]; then exec bun \"$B\" \"$@\"; fi; exec lion \"$@\"' --";
+export const MONOREPO_WORKTREE_HOOK_PREFIX: string = "sh -c 'if [ -f packages/cli/dist/hook.mjs ]; then exec bun packages/cli/dist/hook.mjs \"$@\"; fi; unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR; R=$(git rev-parse --show-toplevel 2>/dev/null || pwd); G=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true); B=\"$R/packages/cli/dist/hook.mjs\"; [ -f \"$B\" ] || B=\"${G%/.git}/packages/cli/dist/hook.mjs\"; [ -f \"$B\" ] || B=\"$R/packages/cli/dist/bin.mjs\"; [ -f \"$B\" ] || B=\"${G%/.git}/packages/cli/dist/bin.mjs\"; if [ -f \"$B\" ]; then exec bun \"$B\" \"$@\"; fi; exec lion \"$@\"' --";
 
 export const ANTIGRAVITY_PRETOOL_MATCHER: string = "edit_file|write_file|replace_file_content|multi_replace_file_content";
 

@@ -8,6 +8,7 @@ import {
   COORD_MAX_TTL_MS,
   COORD_MIN_TTL_MS,
   clampCoordTtlMs,
+  classifyInteractiveEventPhase,
   coordLocksConflict,
   coordPathsOverlap,
   counterpartSpecOrTargetPath,
@@ -19,14 +20,19 @@ import {
 } from "../agent-coord-kernel.ts";
 import {
   ackCoordBoardFeedMessage,
+  appendCoordAgentEvent,
   checkAndAcquireCoordLock,
   mergeCoordSessionsIntoPresence,
+  readCoordAgentEvents,
   readCoordSnapshot,
   recordCoordBoardFeedMessage,
+  recordCoordPostToolWriteActivity,
+  recordCoordSessionCompletion,
   releaseCoordSessionLocks,
   resolveCoordBoardFeedMessage,
   upsertCoordSession,
 } from "../agent-coord-sqlite.ts";
+import { MONOREPO_WORKTREE_HOOK_PREFIX } from "../hook-install.ts";
 import { HOOK_PRE_TOOL_USE_BUDGET_MS } from "../hook-kernel.ts";
 import { DEFAULT_CONTRIBUTORS, runContributors } from "../hook-runner.ts";
 
@@ -425,5 +431,241 @@ describe("cross-agent hook coordination lifecycle over shared SQLite DB", () => 
         }
       }),
     { arbitrary: { runs: 8 } }
+  );
+
+  it.prop(
+    "classifyInteractiveEventPhase never attributes PreToolUse pre-tool wait gaps to a tool name and preserves PostToolUse tool attribution",
+    {
+      eventKind: Arbitrary.schema(
+        Schema.Literals([
+          "PreToolUse",
+          "PostToolUse",
+          "PreInvocation",
+          "SessionStart",
+          "Stop",
+          "",
+        ])
+      ),
+      relPath: slugArb,
+      toolName: Arbitrary.schema(
+        Schema.Literals(["write_file", "edit_file", "run_command", ""])
+      ),
+    },
+    ({ eventKind, relPath, toolName }) => {
+      const pathOrTool = toolName.length > 0 ? `${toolName}:${relPath}.ts` : "";
+      const phase = classifyInteractiveEventPhase(eventKind, pathOrTool);
+      if (eventKind === "PreToolUse") {
+        expect(phase).toBe("turn");
+      } else if (toolName.length > 0) {
+        expect(phase).toBe(toolName);
+      } else if (eventKind.length > 0) {
+        expect(phase).toBe(eventKind);
+      } else {
+        expect(phase).toBe("turn");
+      }
+    },
+    { arbitrary: { runs: 60 } }
+  );
+
+  it.effect.prop(
+    "write_file interactive attribution separates pre-tool turn latency from PreToolUse->PostToolUse execution, atomic PostToolUse preserves peer lock safety, and fast-path hook prefix avoids git forks",
+    {
+      fileStem: slugArb,
+      preGapMs: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 5000, maximum: 90_000 }))
+      ),
+      writeMs: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 10, maximum: 500 }))
+      ),
+    },
+    ({ fileStem, preGapMs, writeMs }) =>
+      Effect.promise(async () => {
+        const dir = mkdtempSync(join(tmpdir(), "lion-write-file-speed-"));
+        const dbPath = join(dir, "lion-project.sqlite");
+        const prevEnv = process.env.LION_PROJECT_DB;
+        try {
+          process.env.LION_PROJECT_DB = dbPath;
+          mkdirSync(join(dir, ".lion"), { recursive: true });
+          const agentId = `antigravity:sess-${fileStem}`;
+          const t0 = 1_700_000_000_000;
+
+          upsertCoordSession(dbPath, {
+            agentId,
+            branch: "main",
+            host: "antigravity",
+            nowMs: t0,
+            status: "active",
+            worktree: "wt",
+          });
+          appendCoordAgentEvent(dbPath, {
+            agentId,
+            branch: "main",
+            eventKind: "PreInvocation",
+            host: "antigravity",
+            pathOrTool: "",
+            recordedAtMs: t0 + 100,
+          });
+          appendCoordAgentEvent(dbPath, {
+            agentId,
+            branch: "main",
+            eventKind: "PreToolUse",
+            host: "antigravity",
+            pathOrTool: `write_file:packages/cli/src/${fileStem}.ts`,
+            recordedAtMs: t0 + 100 + preGapMs,
+          });
+          appendCoordAgentEvent(dbPath, {
+            agentId,
+            branch: "main",
+            eventKind: "PostToolUse",
+            host: "antigravity",
+            pathOrTool: `write_file:packages/cli/src/${fileStem}.ts`,
+            recordedAtMs: t0 + 100 + preGapMs + writeMs,
+          });
+
+          const comp = recordCoordSessionCompletion(dbPath, {
+            branch: "main",
+            completedAtMs: t0 + 100 + preGapMs + writeMs + 20,
+            sessionId: agentId,
+            sessionKind: "interactive_session",
+            startedAtMs: t0,
+          });
+          expect(comp).toBeDefined();
+          // Pre-tool wait belongs to turn, NEVER misattributed to write_file
+          expect(comp?.slowestLoop).toBe("interactive_session");
+          expect(comp?.slowestPhase).toBe("turn");
+          expect(comp?.slowestDurationMs).toBe(preGapMs);
+
+          // When write_file itself is slower than the pre-tool turn wait, write_file IS selected with exact PreToolUse->PostToolUse duration
+          const slowAgentId = `antigravity:slow-${fileStem}`;
+          upsertCoordSession(dbPath, {
+            agentId: slowAgentId,
+            branch: "main",
+            host: "antigravity",
+            nowMs: t0,
+            status: "active",
+            worktree: "wt",
+          });
+          appendCoordAgentEvent(dbPath, {
+            agentId: slowAgentId,
+            branch: "main",
+            eventKind: "PreToolUse",
+            host: "antigravity",
+            pathOrTool: `write_file:packages/cli/src/${fileStem}.ts`,
+            recordedAtMs: t0 + 50,
+          });
+          appendCoordAgentEvent(dbPath, {
+            agentId: slowAgentId,
+            branch: "main",
+            eventKind: "PostToolUse",
+            host: "antigravity",
+            pathOrTool: `write_file:packages/cli/src/${fileStem}.ts`,
+            recordedAtMs: t0 + 50 + writeMs + 2000,
+          });
+          const slowComp = recordCoordSessionCompletion(dbPath, {
+            branch: "main",
+            completedAtMs: t0 + 50 + writeMs + 2010,
+            sessionId: slowAgentId,
+            sessionKind: "interactive_session",
+            startedAtMs: t0,
+          });
+          expect(slowComp?.slowestPhase).toBe("write_file");
+          expect(slowComp?.slowestDurationMs).toBe(writeMs + 2000);
+
+          // Single-transaction PostToolUse activity refreshes heartbeat + lock and respects peer locks
+          const lockPath = `packages/cli/src/${fileStem}.ts`;
+          recordCoordPostToolWriteActivity(
+            dbPath,
+            {
+              agentId,
+              branch: "main",
+              host: "antigravity",
+              nowMs: t0 + 5000,
+              status: "active",
+              worktree: "wt",
+            },
+            {
+              acquireOnFree: true,
+              agentId,
+              branch: "main",
+              mode: "write",
+              nowMs: t0 + 5000,
+              path: lockPath,
+            }
+          );
+          const snapAfter = readCoordSnapshot(dbPath, t0 + 5001);
+          expect(
+            snapAfter.locks.some(
+              (l) => l.agentId === agentId && l.path === lockPath
+            )
+          ).toBe(true);
+          // Peer attempting PostToolUse write activity on locked path does not steal lock
+          recordCoordPostToolWriteActivity(
+            dbPath,
+            {
+              agentId: slowAgentId,
+              branch: "main",
+              host: "antigravity",
+              nowMs: t0 + 5002,
+              status: "active",
+              worktree: "wt",
+            },
+            {
+              acquireOnFree: true,
+              agentId: slowAgentId,
+              branch: "main",
+              mode: "write",
+              nowMs: t0 + 5002,
+              path: lockPath,
+            }
+          );
+          const snapPeer = readCoordSnapshot(dbPath, t0 + 5003);
+          expect(
+            snapPeer.locks.some(
+              (l) => l.agentId === slowAgentId && l.path === lockPath
+            )
+          ).toBe(false);
+
+          // Warm PreToolUse + PostToolUse on write_file complete with zero contributor timeouts and log events
+          const preRes = await runContributors({
+            contributors: DEFAULT_CONTRIBUTORS,
+            cwd: dir,
+            event: "PreToolUse",
+            host: "antigravity",
+            payload: {
+              conversationId: `conv-${fileStem}`,
+              toolCall: {
+                args: {
+                  Content: "const ok = true;\n",
+                  Path: join(dir, `packages/cli/src/new-${fileStem}.ts`),
+                },
+                name: "write_file",
+              },
+            },
+            persistSession: false,
+          });
+          expect(preRes.exitCode).toBe(0);
+          expect(preRes.diagnostics.every((d) => d.status === "ok")).toBe(true);
+          expect(
+            readCoordAgentEvents(dbPath, 20).some(
+              (e) =>
+                e.eventKind === "PreToolUse" &&
+                e.pathOrTool.startsWith("write_file:")
+            )
+          ).toBe(true);
+
+          // Fast-path hook prefix checks local dist/hook.mjs before invoking git rev-parse
+          expect(MONOREPO_WORKTREE_HOOK_PREFIX).toContain(
+            "if [ -f packages/cli/dist/hook.mjs ]; then exec bun packages/cli/dist/hook.mjs"
+          );
+        } finally {
+          if (prevEnv === undefined) {
+            Reflect.deleteProperty(process.env, "LION_PROJECT_DB");
+          } else {
+            process.env.LION_PROJECT_DB = prevEnv;
+          }
+          rmSync(dir, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 6 } }
   );
 });

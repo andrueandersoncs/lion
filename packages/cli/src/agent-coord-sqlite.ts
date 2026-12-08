@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, join, relative, resolve } from "node:path";
-import { clampCoordTtlMs, COORD_DEFAULT_LOCK_TTL_MS, COORD_DEFAULT_SESSION_TTL_MS, type CoordAgentHost, type CoordLockMode, coordLocksConflict, type CoordSessionStatus, isCoordSessionLive, summarizeIntentText } from "./agent-coord-kernel.ts";
+import { clampCoordTtlMs, classifyInteractiveEventPhase, COORD_DEFAULT_LOCK_TTL_MS, COORD_DEFAULT_SESSION_TTL_MS, type CoordAgentHost, type CoordLockMode, coordLocksConflict, type CoordSessionStatus, isCoordSessionLive, summarizeIntentText } from "./agent-coord-kernel.ts";
 
 export interface RawCoordStmt {
   readonly all: (...params: unknown[]) => unknown[];
@@ -208,7 +208,13 @@ export interface CoordSessionCompletionInput {
   readonly taskId?: string | undefined;
 }
 
-const COORD_SQLITE_SCHEMA: string = "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 2000; CREATE TABLE IF NOT EXISTS lion_agent_sessions (agent_id TEXT PRIMARY KEY, host TEXT NOT NULL, worktree TEXT NOT NULL, branch TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', intent TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'active', pid INTEGER NOT NULL DEFAULT 0, started_at_ms INTEGER NOT NULL, heartbeat_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, last_brief_hash TEXT NOT NULL DEFAULT ''); CREATE TABLE IF NOT EXISTS lion_agent_locks (path TEXT NOT NULL, agent_id TEXT NOT NULL, mode TEXT NOT NULL DEFAULT 'write', task_id TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', acquired_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, PRIMARY KEY (path, agent_id)); CREATE TABLE IF NOT EXISTS lion_board_feed (msg_id TEXT PRIMARY KEY, channel TEXT NOT NULL, author TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL, mentions_csv TEXT NOT NULL DEFAULT '', task_id TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', resolved INTEGER NOT NULL DEFAULT 0, created_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_board_feed_acks (msg_id TEXT NOT NULL, agent_id TEXT NOT NULL, ack_at_ms INTEGER NOT NULL, PRIMARY KEY (msg_id, agent_id)); CREATE TABLE IF NOT EXISTS lion_agent_events (event_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, host TEXT NOT NULL, event_kind TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', path_or_tool TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', recorded_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_iteration_timings (timing_id TEXT PRIMARY KEY, loop_kind TEXT NOT NULL, phase TEXT NOT NULL, duration_ms INTEGER NOT NULL, ok INTEGER NOT NULL DEFAULT 1, branch TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', recorded_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_session_completions (completion_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, session_kind TEXT NOT NULL, branch TEXT NOT NULL DEFAULT '', task_id TEXT NOT NULL DEFAULT '', slowest_loop TEXT NOT NULL, slowest_phase TEXT NOT NULL, slowest_duration_ms INTEGER NOT NULL, total_duration_ms INTEGER NOT NULL DEFAULT 0, sample_count INTEGER NOT NULL DEFAULT 0, enqueued_task_id TEXT NOT NULL DEFAULT '', completed_at_ms INTEGER NOT NULL);";
+const COORD_SQLITE_SCHEMA: string = "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 2000; CREATE TABLE IF NOT EXISTS lion_agent_sessions (agent_id TEXT PRIMARY KEY, host TEXT NOT NULL, worktree TEXT NOT NULL, branch TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', intent TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'active', pid INTEGER NOT NULL DEFAULT 0, started_at_ms INTEGER NOT NULL, heartbeat_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, last_brief_hash TEXT NOT NULL DEFAULT ''); CREATE TABLE IF NOT EXISTS lion_agent_locks (path TEXT NOT NULL, agent_id TEXT NOT NULL, mode TEXT NOT NULL DEFAULT 'write', task_id TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', acquired_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, PRIMARY KEY (path, agent_id)); CREATE TABLE IF NOT EXISTS lion_board_feed (msg_id TEXT PRIMARY KEY, channel TEXT NOT NULL, author TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL, mentions_csv TEXT NOT NULL DEFAULT '', task_id TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', resolved INTEGER NOT NULL DEFAULT 0, created_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_board_feed_acks (msg_id TEXT NOT NULL, agent_id TEXT NOT NULL, ack_at_ms INTEGER NOT NULL, PRIMARY KEY (msg_id, agent_id)); CREATE TABLE IF NOT EXISTS lion_agent_events (event_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, host TEXT NOT NULL, event_kind TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', path_or_tool TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', recorded_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_iteration_timings (timing_id TEXT PRIMARY KEY, loop_kind TEXT NOT NULL, phase TEXT NOT NULL, duration_ms INTEGER NOT NULL, ok INTEGER NOT NULL DEFAULT 1, branch TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', recorded_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_session_completions (completion_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, session_kind TEXT NOT NULL, branch TEXT NOT NULL DEFAULT '', task_id TEXT NOT NULL DEFAULT '', slowest_loop TEXT NOT NULL, slowest_phase TEXT NOT NULL, slowest_duration_ms INTEGER NOT NULL, total_duration_ms INTEGER NOT NULL DEFAULT 0, sample_count INTEGER NOT NULL DEFAULT 0, enqueued_task_id TEXT NOT NULL DEFAULT '', completed_at_ms INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS idx_lion_agent_events_recorded ON lion_agent_events (recorded_at_ms DESC); CREATE INDEX IF NOT EXISTS idx_lion_agent_events_agent_ts ON lion_agent_events (agent_id, recorded_at_ms ASC); CREATE INDEX IF NOT EXISTS idx_lion_agent_locks_expires ON lion_agent_locks (expires_at_ms); CREATE INDEX IF NOT EXISTS idx_lion_iteration_timings_recorded ON lion_iteration_timings (recorded_at_ms DESC); PRAGMA user_version = 2;";
+
+const COORD_SQLITE_SCHEMA_VERSION: number = 2;
+
+const COORD_SQLITE_FAST_PRAGMAS: string = "PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 2000;";
+
+const SQLITE_CTOR_HOLDER: { ctor?: new (path: string) => RawCoordDb } = {  };
 
 /** Normalizes a file path relative to repoRoot with forward slashes, returning empty string if empty or outside repoRoot. */
 export const normalizeRepoRelativePath = (repoRoot: string, rawPath: string): string => {
@@ -311,16 +317,31 @@ export const resolveFastCoordRepoContext = (cwd: string, createIfMissing = false
 };
 
 const openCoordSqlite = (storePath: string): RawCoordDb => {
-  if (storePath !== ":memory:") {
+  if ((storePath !== ":memory:") && !(existsSync(storePath))) {
     mkdirSync(dirname(resolve(storePath)), { "recursive": true });
   }
-  const isBun = (typeof ((globalThis as { readonly Bun?: unknown })).Bun) !== "undefined";
-  const modName = isBun ? "bun:sqlite" : "node:sqlite";
-  const req = createRequire(import.meta.url);
-  const mod = req(modName) as { readonly Database?: new (path: string) => RawCoordDb; readonly DatabaseSync?: new (path: string) => RawCoordDb };
-  const Ctor = (isBun ? mod.Database : mod.DatabaseSync) as new (path: string) => RawCoordDb;
+  let Ctor: (new (path: string) => RawCoordDb) | undefined = SQLITE_CTOR_HOLDER.ctor;
+  if (Ctor === undefined) {
+    const isBun = (typeof ((globalThis as { readonly Bun?: unknown })).Bun) !== "undefined";
+    const modName = isBun ? "bun:sqlite" : "node:sqlite";
+    const req = createRequire(import.meta.url);
+    const mod = req(modName) as { readonly Database?: new (path: string) => RawCoordDb; readonly DatabaseSync?: new (path: string) => RawCoordDb };
+    Ctor = (isBun ? mod.Database : mod.DatabaseSync) as new (path: string) => RawCoordDb;
+    SQLITE_CTOR_HOLDER.ctor = Ctor;
+  }
   const db = new Ctor(storePath);
-  db.exec(COORD_SQLITE_SCHEMA);
+  if (storePath === ":memory:") {
+    db.exec(COORD_SQLITE_SCHEMA);
+    return db;
+  }
+  const uvRows = (db.prepare("PRAGMA user_version")).all() as readonly Record<string, unknown>[];
+  const uvFirst = uvRows[0];
+  const uv = uvFirst !== undefined ? Number((uvFirst.user_version ?? 0)) : 0;
+  if (uv === COORD_SQLITE_SCHEMA_VERSION) {
+    db.exec(COORD_SQLITE_FAST_PRAGMAS);
+  } else {
+    db.exec(COORD_SQLITE_SCHEMA);
+  }
   return db;
 };
 
@@ -584,14 +605,17 @@ export const mergeCoordSessionsIntoPresence = (basePresence: readonly CoordPrese
   return { activeAgents, presence };
 };
 
-/** Appends a live agent activity event into lion_agent_events (auto-pruned to the latest 1000 rows for bounded <2ms hook/worker telemetry). */
+/** Appends a live agent activity event into lion_agent_events (auto-pruned to the latest 1000 rows via indexed overflow check for sub-millisecond hook/worker telemetry). */
 export const appendCoordAgentEvent = (storePath: string, input: CoordAgentEventInput): void => {
   const now = input.recordedAtMs ?? Date.now();
   const evId = input.eventId ?? `ev-${now}-${((Math.random()).toString(36)).slice(2, 8)}`;
   const db = openCoordSqlite(storePath);
   try {
     (db.prepare("INSERT OR REPLACE INTO lion_agent_events (event_id, agent_id, host, event_kind, task_id, path_or_tool, detail, branch, recorded_at_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")).run(evId, input.agentId, input.host, input.eventKind, ((input.taskId ?? "")).slice(0, 120), ((input.pathOrTool ?? "")).slice(0, 200), ((input.detail ?? "")).slice(0, 320), ((input.branch ?? "")).slice(0, 120), now);
-    (db.prepare("DELETE FROM lion_agent_events WHERE event_id NOT IN (SELECT event_id FROM lion_agent_events ORDER BY recorded_at_ms DESC LIMIT 1000)")).run();
+    const overflowRows = (db.prepare("SELECT event_id FROM lion_agent_events ORDER BY recorded_at_ms DESC LIMIT 1 OFFSET 1000")).all() as readonly Record<string, unknown>[];
+    if (overflowRows.length > 0) {
+      (db.prepare("DELETE FROM lion_agent_events WHERE event_id NOT IN (SELECT event_id FROM lion_agent_events ORDER BY recorded_at_ms DESC LIMIT 1000)")).run();
+    }
   } finally {
     db.close();
   }
@@ -729,10 +753,9 @@ const recordCoordSessionCompletionOnDb = (db: RawCoordDb, input: CoordSessionCom
         {
           const eTs = Number((er.recorded_at_ms ?? 0));
           if ((prevTs > 0) && (eTs > prevTs)) {
-            const pTool = (String((er.path_or_tool ?? ""))).trim();
-            const eKind = (String((er.event_kind ?? "turn"))).trim();
-            const toolHead = (pTool.split(":"))[0] ?? "";
-            const phaseName = toolHead.length > 0 ? toolHead : (eKind.length > 0 ? eKind : "turn");
+            const pTool = String((er.path_or_tool ?? ""));
+            const eKind = String((er.event_kind ?? "turn"));
+            const phaseName = classifyInteractiveEventPhase(eKind, pTool);
             samples.push({ "durationMs": (eTs - prevTs), "loopKind": "interactive_session", "phase": phaseName });
           }
           prevTs = eTs;
@@ -790,6 +813,58 @@ export const markCoordSessionCompletionEnqueued = (storePath: string, completion
   const db = openCoordSqlite(storePath);
   try {
     (db.prepare("UPDATE lion_session_completions SET enqueued_task_id = ? WHERE completion_id = ?")).run(enqueuedTaskId.slice(0, 120), completionId);
+  } finally {
+    db.close();
+  }
+};
+
+/** Atomically refreshes session presence heartbeat and acquires/renews the write lock in a single SQLite connection and transaction for sub-millisecond PostToolUse hooks. */
+export const recordCoordPostToolWriteActivity = (storePath: string, sessionInput: CoordSessionUpsertInput, lockInput: CoordLockAttemptInput): void => {
+  const nowMs = sessionInput.nowMs ?? (lockInput.nowMs ?? Date.now());
+  const sessTtlMs = clampCoordTtlMs((sessionInput.ttlMs ?? COORD_DEFAULT_SESSION_TTL_MS));
+  const lockTtlMs = clampCoordTtlMs((lockInput.ttlMs ?? COORD_DEFAULT_LOCK_TTL_MS));
+  const mode = lockInput.mode ?? "write";
+  const db = openCoordSqlite(storePath);
+  try {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const existingRows = (db.prepare("SELECT started_at_ms, intent, task_id, last_brief_hash FROM lion_agent_sessions WHERE agent_id = ?")).all(sessionInput.agentId) as readonly Record<string, unknown>[];
+      const prev = existingRows[0];
+      const startedAtMs = !(((prev) === undefined)) ? Number((prev.started_at_ms ?? nowMs)) : nowMs;
+      const prevHash = !(((prev) === undefined)) ? String((prev.last_brief_hash ?? "")) : "";
+      const prevIntent = !(((prev) === undefined)) ? String((prev.intent ?? "")) : "";
+      const prevTask = !(((prev) === undefined)) ? String((prev.task_id ?? "")) : "";
+      const nextIntentRaw = summarizeIntentText((sessionInput.intent ?? ""));
+      const intent = nextIntentRaw.length > 0 ? nextIntentRaw : prevIntent;
+      const nextTaskRaw = ((sessionInput.taskId ?? "")).trim();
+      const taskId = nextTaskRaw.length > 0 ? nextTaskRaw : prevTask;
+      const status = sessionInput.status ?? "active";
+      const pid = sessionInput.pid ?? process.pid;
+      (db.prepare("DELETE FROM lion_agent_locks WHERE expires_at_ms <= ?")).run(nowMs);
+      (db.prepare("INSERT INTO lion_agent_sessions (agent_id, host, worktree, branch, task_id, intent, status, pid, started_at_ms, heartbeat_at_ms, expires_at_ms, last_brief_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(agent_id) DO UPDATE SET host=excluded.host, worktree=excluded.worktree, branch=excluded.branch, task_id=excluded.task_id, intent=excluded.intent, status=excluded.status, pid=excluded.pid, heartbeat_at_ms=excluded.heartbeat_at_ms, expires_at_ms=excluded.expires_at_ms")).run(sessionInput.agentId, sessionInput.host, sessionInput.worktree, sessionInput.branch, taskId, intent, status, pid, startedAtMs, nowMs, (nowMs + sessTtlMs), prevHash);
+      const rawLocks = (db.prepare("SELECT * FROM lion_agent_locks WHERE expires_at_ms > ?")).all(nowMs) as readonly Record<string, unknown>[];
+      let hasConflict: boolean = false;
+      for (const raw of rawLocks) {
+        {
+          const lock = mapLockRow(raw);
+          if (coordLocksConflict(lockInput.agentId, lockInput.path, mode, lock.agentId, lock.path, lock.mode, lock.expiresAtMs, nowMs)) {
+            hasConflict = true;
+            break;
+          }
+        }
+      }
+      if (!(hasConflict) && (lockInput.acquireOnFree !== false)) {
+        (db.prepare("INSERT INTO lion_agent_locks (path, agent_id, mode, task_id, branch, acquired_at_ms, expires_at_ms) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(path, agent_id) DO UPDATE SET mode=excluded.mode, task_id=excluded.task_id, branch=excluded.branch, expires_at_ms=excluded.expires_at_ms")).run(lockInput.path, lockInput.agentId, mode, (lockInput.taskId ?? ""), (lockInput.branch ?? ""), nowMs, (nowMs + lockTtlMs));
+      }
+      db.exec("COMMIT");
+    } catch (txErr) {
+      try {
+        db.exec("ROLLBACK");
+      } catch (_rbErr) {
+        undefined;
+      }
+      throw txErr;
+    }
   } finally {
     db.close();
   }
