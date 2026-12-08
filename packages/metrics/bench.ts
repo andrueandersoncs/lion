@@ -8,7 +8,8 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { Effect } from "effect";
-import { type Benchmark, BENCHMARKS, comparePairedBenchmark, type PairedBenchmarkComparison, type PairedBenchmarkOptions, timeOf } from "./src/benchmarks.ts";
+import { type Benchmark, BENCHMARKS, comparePairedBenchmark, type EvaluationProfileSummary, type PairedBenchmarkComparison, type PairedBenchmarkOptions, profileEvaluation, timeOf } from "./src/benchmarks.ts";
+import { shouldCollectEvaluationProfile } from "./src/profiler-autofix-kernel.ts";
 import { withCheckout } from "./src/checkout.ts";
 import { load } from "./src/lion.ts";
 import { isValidMaxMsBudget } from "./src/paired-bench-kernel.ts";
@@ -30,6 +31,8 @@ const source = args.option("source");
 const pairedMode = args.flag("paired");
 
 const jsonMode = args.flag("json");
+
+const profileMode = args.flag("profile");
 
 const parsePositiveNumber = (raw: string | undefined, flagName: string): number | undefined => {
   if (raw === undefined) {
@@ -107,12 +110,14 @@ const runMain = (): Effect.Effect<void> =>
   }
   const before = (ref === undefined) || (commit === undefined) ? undefined : (yield* withCheckout(commit, ((directory) => times(join(directory, CORE)))));
   const now = yield* times(join(REPOSITORY, CORE));
+  const profiles = shouldCollectEvaluationProfile(profileMode) ? (yield* Effect.forEach(chosen, ((bm) => (profileEvaluation(bm.program, { "goalDirected": (bm.goalDirected ?? true), "maxMs": maxMsOpt, "name": bm.name })).pipe(Effect.orElseSucceed((() => undefined)))))) : undefined;
   const compared = (ref !== undefined) && (before !== undefined);
   if (jsonMode) {
     {
       const items = chosen.map(((__b, index) => ({ "beforeMs": (before === undefined ? null : (before[index] ?? null)), "ms": (now[index] ?? null), "name": __b.name })));
       const totalMs = Math.round((now.reduce(((sum: number, t: number | undefined) => sum + (t ?? 0)), 0) * 10)) / 10;
-      console.log(JSON.stringify({ "benchmarks": items, totalMs, "unit": "ms" }, null, 2));
+      const jsonOut = profiles === undefined ? { "benchmarks": items, totalMs, "unit": "ms" } : { "benchmarks": items, "profiles": profiles.map(((p) => p === undefined ? null : { "durationMs": p.durationMs, "name": p.name, "recursiveStrata": p.recursiveStrata, "ruleCount": p.ruleCount, "steps": p.steps, "totalBaseFacts": p.totalBaseFacts, "totalDerivedRows": p.totalDerivedRows })), totalMs, "unit": "ms" };
+      console.log(JSON.stringify(jsonOut, null, 2));
       return;
     }
   }
@@ -123,6 +128,17 @@ const runMain = (): Effect.Effect<void> =>
   if (compared) {
     console.log("\nspeed: how many times as fast the working tree is.");
   }
+  if (profiles !== undefined) {
+    {
+      console.log("\nEvaluation profile (--profile):");
+      console.log(table([["benchmark", "steps", "profileMs", "baseFacts", "derived", "rules", "recStrata"], ...(profiles.map(((prof, idx) => {
+  const p = prof as EvaluationProfileSummary | undefined;
+  const bmItem = chosen[idx];
+  const bmName = bmItem === undefined ? "" : bmItem.name;
+  return p === undefined ? [bmName, "fails", "", "", "", "", ""] : [bmName, String(p.steps), milliseconds(p.durationMs), String(p.totalBaseFacts), String(p.totalDerivedRows), String(p.ruleCount), String(p.recursiveStrata)];
+})))]));
+    }
+  }
 });
 
 const maxMsOpt = parsePositiveNumber(args.option("max-ms"), "max-ms");
@@ -131,7 +147,7 @@ const thresholdOpt = parsePositiveNumber(args.option("threshold"), "threshold");
 
 const initialRunsOpt = parsePositiveNumber(args.option("initial-runs"), "initial-runs");
 
-assertKnownFlags("bench", args, ["paired", "json"]);
+assertKnownFlags("bench", args, ["paired", "json", "profile"]);
 
 if (source === undefined) {
   {

@@ -1,0 +1,281 @@
+[
+  "begin",
+  [
+    "define",
+    "p_autofix_pipeline_safety_inv",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "dryChecked"], 0],
+            ["=", ["object/get", "s", "postCheckOk"], 0],
+            ["=", ["object/get", "s", "applied"], 0],
+            ["=", ["object/get", "s", "rejected"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "dryChecked"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "dryChecked"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "postCheckOk"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "postCheckOk"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "applied"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "applied"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "rejected"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "rejected"], 1],
+            [
+              "or",
+              ["=", ["object/get", "s", "applied"], 0],
+              [
+                "and",
+                ["=", ["object/get", "s", "dryChecked"], 1],
+                ["=", ["object/get", "s", "postCheckOk"], 1],
+                ["=", ["object/get", "s", "rejected"], 0]
+              ]
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "applied"], 0],
+              ["=", ["object/get", "s", "rejected"], 0],
+              ["=", ["object/get", "s2", "dryChecked"], 1],
+              ["=", ["object/get", "s2", "postCheckOk"], ["object/get", "s", "postCheckOk"]],
+              ["=", ["object/get", "s2", "applied"], 0],
+              ["=", ["object/get", "s2", "rejected"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "dryChecked"], 1],
+              ["=", ["object/get", "s", "applied"], 0],
+              ["=", ["object/get", "s", "rejected"], 0],
+              ["=", ["object/get", "s2", "dryChecked"], 1],
+              ["=", ["object/get", "s2", "postCheckOk"], 1],
+              ["=", ["object/get", "s2", "applied"], 0],
+              ["=", ["object/get", "s2", "rejected"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "dryChecked"], 1],
+              ["=", ["object/get", "s", "postCheckOk"], 1],
+              ["=", ["object/get", "s", "rejected"], 0],
+              ["=", ["object/get", "s2", "dryChecked"], 1],
+              ["=", ["object/get", "s2", "postCheckOk"], 1],
+              ["=", ["object/get", "s2", "applied"], 1],
+              ["=", ["object/get", "s2", "rejected"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "applied"], 0],
+              ["=", ["object/get", "s2", "dryChecked"], ["object/get", "s", "dryChecked"]],
+              ["=", ["object/get", "s2", "postCheckOk"], ["object/get", "s", "postCheckOk"]],
+              ["=", ["object/get", "s2", "applied"], 0],
+              ["=", ["object/get", "s2", "rejected"], 1]
+            ]
+          ]
+        ],
+        "vars": {
+          "applied": "value/integer?",
+          "dryChecked": "value/integer?",
+          "postCheckOk": "value/integer?",
+          "rejected": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_skip_postcheck_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "postCheckOk"], 0],
+            ["=", ["object/get", "s", "applied"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "postCheckOk"], 0],
+            ["=", ["object/get", "s2", "applied"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "or",
+            ["=", ["object/get", "s", "applied"], 0],
+            ["=", ["object/get", "s", "postCheckOk"], 1]
+          ]
+        ],
+        "vars": {
+          "applied": "value/integer?",
+          "postCheckOk": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "autofix_liveness_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          ["and", ["=", "action", ["quote", "dry_check"]], ["=", ["object/get", "s", "phase"], 0]],
+          { "phase": 1 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "verify_and_finish"]], ["=", ["object/get", "s", "phase"], 1]],
+          { "phase": 2 }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_autofix_termination_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", ["quote", "stutter"], ["quote", "dry_check"], ["quote", "verify_and_finish"]],
+        "init": ["array/make", { "phase": 0 }],
+        "p": ["lambda", ["s"], ["number/lessThan", ["object/get", "s", "phase"], 2]],
+        "q": ["lambda", ["s"], ["=", ["object/get", "s", "phase"], 2]],
+        "step": "autofix_liveness_step",
+        "wf": ["array/make", ["quote", "dry_check"], ["quote", "verify_and_finish"]]
+      }
+    ]
+  ],
+  [
+    "define",
+    "autofix_concrete_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          ["and", ["=", "action", ["quote", "dry_run"]], ["=", ["object/get", "s", "dryChecked"], 0], ["=", ["object/get", "s", "applied"], 0], ["=", ["object/get", "s", "rejected"], 0]],
+          { "applied": 0, "dryChecked": 1, "postCheckOk": 0, "rejected": 0 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "lion_check_ok"]], ["=", ["object/get", "s", "dryChecked"], 1], ["=", ["object/get", "s", "postCheckOk"], 0], ["=", ["object/get", "s", "rejected"], 0]],
+          { "applied": 0, "dryChecked": 1, "postCheckOk": 1, "rejected": 0 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "apply_patch"]], ["=", ["object/get", "s", "dryChecked"], 1], ["=", ["object/get", "s", "postCheckOk"], 1], ["=", ["object/get", "s", "applied"], 0], ["=", ["object/get", "s", "rejected"], 0]],
+          { "applied": 1, "dryChecked": 1, "postCheckOk": 1, "rejected": 0 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "reject_patch"]], ["=", ["object/get", "s", "applied"], 0], ["=", ["object/get", "s", "rejected"], 0]],
+          { "applied": 0, "dryChecked": ["object/get", "s", "dryChecked"], "postCheckOk": ["object/get", "s", "postCheckOk"], "rejected": 1 }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_autofix_pipeline_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["lambda", ["a"], ["=", ["object/get", "a", "safe"], 1]],
+          "step": [
+            "lambda",
+            ["a", "a2"],
+            ["and", ["=", ["object/get", "a", "safe"], 1], ["=", ["object/get", "a2", "safe"], 1]]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", ["quote", "stutter"], ["quote", "dry_run"], ["quote", "lion_check_ok"], ["quote", "apply_patch"], ["quote", "reject_patch"]],
+          "init": ["array/make", { "applied": 0, "dryChecked": 0, "postCheckOk": 0, "rejected": 0 }],
+          "step": "autofix_concrete_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          {
+            "safe": [
+              "cond",
+              [
+                [
+                  "or",
+                  ["=", ["object/get", "s", "applied"], 0],
+                  [
+                    "and",
+                    ["=", ["object/get", "s", "dryChecked"], 1],
+                    ["=", ["object/get", "s", "postCheckOk"], 1],
+                    ["=", ["object/get", "s", "rejected"], 0]
+                  ]
+                ],
+                1
+              ],
+              ["else", 0]
+            ]
+          }
+        ],
+        "maxStates": 64
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "Inductive TLA+ safety: applied RFC 6902 patches always require dryChecked == 1, postCheckOk == 1, and rejected == 0"],
+      "holds": ["object/get", "p_autofix_pipeline_safety_inv", "proved"],
+      "kind": ["quote", "proof/invariant"],
+      "name": ["quote", "tla:autofix_dry_run_and_postcheck_safety"],
+      "valid": ["proof/valid?", "p_autofix_pipeline_safety_inv"]
+    },
+    {
+      "detail": ["quote", "Injected-bug negative BMC catches an unchecked patch applied without postCheckOk == 1"],
+      "holds": ["boolean/not", ["object/get", "p_buggy_skip_postcheck_bmc", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:buggy_unchecked_autofix_counterexample"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_skip_postcheck_bmc", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "Under weak fairness on dry_check and verify_and_finish, every queued autofix terminates cleanly"],
+      "holds": ["object/get", "p_autofix_termination_liveness", "holds"],
+      "kind": ["quote", "proof/liveness"],
+      "name": ["quote", "tla:autofix_pipeline_termination_liveness"],
+      "valid": ["proof/valid?", "p_autofix_termination_liveness"]
+    },
+    {
+      "detail": ["quote", "Concrete dry_run -> lion_check_ok -> apply_patch/reject_patch state machine refines the safe abstract autofix specification"],
+      "holds": ["object/get", "p_autofix_pipeline_refines", "refines"],
+      "kind": ["quote", "proof/refines"],
+      "name": ["quote", "tla:autofix_pipeline_refines_safe_spec"],
+      "valid": ["proof/valid?", "p_autofix_pipeline_refines"]
+    }
+  ]
+]

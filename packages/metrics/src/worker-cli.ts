@@ -28,6 +28,7 @@ import { advanceWorkClock, completeWorkTask, DEFAULT_LEASE_TTL_MS, DEFAULT_WORKE
 import { enqueueDiscoveredFollowups, mergeWorkerMergeReports } from "./worker-followups.ts";
 import { buildGuardrailOutcomeProgram, buildSeedMemoryFormsForLionAgent, type PromptMemoryGuardrailItem, selectPromptGuardrailsForTask } from "./worker-memory-loop.ts";
 import { collectMissingProcedureDeliverablesForKind, computeWorkerAfi, extractBlogSlugsFromPaths, formatBlogLiveUrl, inferTaskKind, shouldAllowWorkerCompletion, shouldRunSelfRepair } from "./worker-procedure-kernel.ts";
+import { formatAutofixSummary, remediateLionJsonFiles } from "./lion-autofix.ts";
 import { appendWorkerLogLine, buildWorkerPrompt, collectChangedRepoPaths, DEFAULT_HEARTBEAT_SUMMARY_EVERY, emitDedupedWorkerHeartbeat, execCmdAsync, findPriorWipContext, nextHeartbeatSuppressedCount, resolveSharedWorkerRunsDir, runWorkerValidateGatePipeline, sanitizeBranchSegment, shouldEmitWorkerHeartbeatLog, type WorkerResumeContext } from "./worker-cli-helpers.ts";
 import { type BottomUpFleetOptions, type BottomUpFleetPlan, buildWorkerBriefing, combineConfirmedWorkerPatches, type CombinedPatchVerdict, type CombinePatchVerification, type ConfirmedPatchInput, type FleetWorkerBriefing, type FleetWorkerSummary, planBottomUpFleetRound } from "./fleet-orchestrator.ts";
 import { loadLiveFleetBriefingSection, pruneLiveFleetStateOnExit, recordLiveFleetWaveSnapshot } from "./worker-fleet-live.ts";
@@ -510,7 +511,10 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
           activeGate = `self-repair:${selfRepairs}`;
           const repairDiag = gate.diagnostic.length > 0 ? gate.diagnostic : (errMsg ?? "verification failed");
           process.stderr.write(`[${agentId}] starting self-repair pass ${selfRepairs}/${maxRepairs} after ${errMsg ?? "failure"}\n`);
-          const repairPrompt = buildWorkerSelfRepairPrompt(receipt.taskId, taskTitle, selfRepairs, maxRepairs, repairDiag, finalText, changedFiles, DEFAULT_WORKER_VALIDATE_CMD);
+          const changedJsonFiles = changedFiles.filter(((p) => p.endsWith(".json")));
+          const autofixSummary = changedJsonFiles.length > 0 ? remediateLionJsonFiles(wtDir, changedJsonFiles, { "dryRun": false, "write": true }) : undefined;
+          const repairDiagWithAutofix = (autofixSummary !== undefined) && (autofixSummary.totalPatches > 0) ? `${repairDiag}\n\nAutomated RFC 6902 suggestFixes pre-pass:\n${formatAutofixSummary(autofixSummary)}` : repairDiag;
+          const repairPrompt = buildWorkerSelfRepairPrompt(receipt.taskId, taskTitle, selfRepairs, maxRepairs, repairDiagWithAutofix, finalText, changedFiles, DEFAULT_WORKER_VALIDATE_CMD);
           const repRes = await runAgentPromptAsync({ "customCmd": options.customCmd, "cwd": wtDir, "effort": (options.effort ?? "high"), "extraEnv": { "LION_PROJECT_DB": storePath, "LION_TASK_ID": receipt.taskId, "LION_TASK_TITLE": (taskTitle ?? receipt.taskId), "LION_WORKER_BRANCH": branch, "LION_WORKER_EPOCH": String(receipt.epoch), "LION_WORKER_ID": agentId }, "lionModelAdapter": options.lionModelAdapter, "liveLogPath": join(resolveSharedWorkerRunsDir(repoRoot, storePath), `${sanitizeBranchSegment(receipt.taskId)}-e${receipt.epoch}-r${selfRepairs}.live.ndjson`), "maxTurns": options.maxTurns, "model": (options.model ?? DEFAULT_WORKER_MODEL), "onProgress": ((line: string) => {
   noteProgress(line);
   process.stderr.write(`[${agentId}:repair] ${line}\n`);

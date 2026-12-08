@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 710 questions have been decided, 443 records explain them, and of what the records assert, 2265 hold when Lion is run, 0 are broken, 885 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 711 questions have been decided, 444 records explain them, and of what the records assert, 2267 hold when Lion is run, 0 are broken, 886 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -715,6 +715,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`ops-select-elevation-and-enqueue-reset-design`](#ops-select-elevation-and-enqueue-reset-design) | `ops-select-elevation-and-enqueue-reset` | [Mission Control queue layout, optimistic launch UX, stacked toasts, Proofs warming, FIFO sync, and idle empty-frontier research exit](#ops-queue-layout-launch-ux-and-idle-research-exit) |
 | 2026-12-07 | [`ops-toast-stack-non-overlapping-design`](#ops-toast-stack-non-overlapping-design) | `ops-toast-stack-non-overlapping` | [Mission Control queue layout, optimistic launch UX, stacked toasts, Proofs warming, FIFO sync, and idle empty-frontier research exit](#ops-queue-layout-launch-ux-and-idle-research-exit) |
 | 2026-12-07 | [`research-runner-idle-empty-frontier-exit-zero-design`](#research-runner-idle-empty-frontier-exit-zero-design) | `research-runner-idle-empty-frontier-exit-zero` | [Mission Control queue layout, optimistic launch UX, stacked toasts, Proofs warming, FIFO sync, and idle empty-frontier research exit](#ops-queue-layout-launch-ux-and-idle-research-exit) |
+| 2026-12-07 | [`df-profiler-query-stats-and-autofix-dogfooding-design`](#df-profiler-query-stats-and-autofix-dogfooding-design) | `profiler-query-stats-autofix` | [Dogfood profileEvaluation, query stats slow-query diagnostics, and verified RFC 6902 suggestFixes autofix](#df-profiler-query-stats-and-autofix-dogfooding) |
 | 2026-12-07 | [`mission-control-research-loop-resilience-design`](#mission-control-research-loop-resilience-design) | `unified-research-allowance-half-open-breaker-universal-backoff-and-non-swallowing-diagnostics` | [Unified Mission Control research allowance parity, self-recovering yield breaker, universal fast-crash backoff, and non-swallowing audit diagnostics](#mission-control-research-loop-resilience) |
 
 <a id="program-representation"></a>
@@ -18307,6 +18308,37 @@ Now: `ops-toast-stack-non-overlapping`.
 Now: `research-runner-idle-empty-frontier-exit-zero`.
 
 - 2026-12-07 `research-runner-idle-empty-frontier-exit-zero-design`: `research-runner-idle-empty-frontier-exit-zero` over `throw-on-empty-frontier`: "exit 0 cleanly on empty-frontier research-runner execute ticks when charter allowance is allow while remaining fail-closed on charter allowance blocks" (`ops-queue-layout-launch-ux-and-idle-research-exit.json`)
+
+<a id="df-profiler-query-stats-and-autofix-dogfooding-design"></a>
+
+## df-profiler-query-stats-and-autofix-dogfooding-design
+
+Now: `profiler-query-stats-autofix`.
+
+- 2026-12-07 `df-profiler-query-stats-and-autofix-dogfooding-design`: `profiler-query-stats-autofix` over `leave-profiler-stats-and-autofix-undogfooded`, `always-on-profiling-and-unverified-autofix`: "Dogfood profileEvaluation in bench and scale behind opt-in --profile, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research behind opt-in --stats, and dry-run plus lion-check verified RFC 6902 suggestFixes autofix in bun run fix and autonomous workers." (`df-profiler-query-stats-and-autofix-dogfooding.json`)
+
+<a id="df-profiler-query-stats-and-autofix-dogfooding"></a>
+
+### Dogfood profileEvaluation, query stats slow-query diagnostics, and verified RFC 6902 suggestFixes autofix
+
+Recorded 2026-12-07 in `history/notes/df-profiler-query-stats-and-autofix-dogfooding.json`.
+
+**Context.** The dogfooding comprehensiveness audit found zero outer callers of evaluator profiling and query(..., { stats: true }) across bench, scale, Project DB, history, and research, and zero usage of RFC 6902 suggestFixes in bun run fix or worker Lion-JSON remediation, subject to caveat df-c-profiler-overhead-and-autofix-false-patches requiring opt-in --profile/--stats flags and dry-run plus lion check verification before applying patches.
+
+**Decision.** Dogfood profileEvaluation in bench and scale behind opt-in --profile, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research behind opt-in --stats, and dry-run plus lion-check verified RFC 6902 suggestFixes autofix in bun run fix and autonomous workers.
+
+**Consequences.** Flips live dogfooding capability probes cap-df-profiler-and-query-stats-tooling and cap-df-autofix-in-repo-fix-and-workers with zero @lionlang/core changes, verified by profiler-autofix-kernel theorems, standalone formal/TLA+ proofs auto-discovered by Mission Control, and property-based tests.
+
+**Alternatives considered.**
+
+- Leave profileEvaluation, query(..., { stats: true }), and RFC 6902 suggestFixes unused across repo workflows. Leaves core profiling, slow-query diagnostics, and deterministic JSON Patch remediation undogfooded across bench, scale, Project DB, history, research, bun run fix, and workers.
+- Enable profiling and query stats unconditionally on hot paths or apply suggestFixes patches without dry-run verification. Violates caveat df-c-profiler-overhead-and-autofix-false-patches by adding hot-path overhead and risking unverified patches on Lion JSON models.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `df-profiler-query-stats-and-autofix-dogfooding-design`: `profiler-query-stats-autofix`. "Dogfood profileEvaluation in bench and scale behind opt-in --profile, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research behind opt-in --stats, and dry-run plus lion-check verified RFC 6902 suggestFixes autofix in bun run fix and autonomous workers."
+- Holds when Lion is run: rule `df-profiler-query-stats-and-autofix-dogfooding-invariant` holds. "Dogfood profileEvaluation in bench and scale behind opt-in --profile, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research behind opt-in --stats, and dry-run plus lion-check verified RFC 6902 suggestFixes autofix in bun run fix and autonomous workers."
+- Holds when Lion is run: `profiler-query-stats-autofix` is `supported`. "Dogfood profileEvaluation in bench and scale behind opt-in --profile, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research behind opt-in --stats, and dry-run plus lion-check verified RFC 6902 suggestFixes autofix in bun run fix and autonomous workers."
 
 <a id="mission-control-research-loop-resilience-design"></a>
 

@@ -12,6 +12,8 @@ import { run } from "@lionlang/core/evaluation/evaluate";
 import { stdlib } from "@lionlang/core/modules";
 import { Cause, Effect, Exit } from "effect";
 import { buildFilteredTurboDirArgs } from "../metrics/src/dist-freshness.ts";
+import { shouldCollectQueryStats } from "../metrics/src/profiler-autofix-kernel.ts";
+import { extractQueryStatsFromResult, injectStatsOptionIntoQueryForm, summarizeQueryStatsReport } from "../metrics/src/query-stats-diagnostics.ts";
 import { checkCachedPages, findStaleBuiltPackages, historyFingerprint, historyQueryFingerprint, isHistoryCacheDisabled, readQueryCache, readReportCache, writeQueryCache, writeReportCache } from "./src/cache.ts";
 import { checkBuiltDistFreshness } from "./src/dist-freshness.ts";
 import { buildModel, savedModel } from "./src/model.ts";
@@ -26,7 +28,7 @@ interface Outcome {
   readonly text: string;
 }
 
-const USAGE = "Usage: bun run history write | check | plan <topic or file> | new-note <topic> [--area <area>] [--behavior <word>] [--title <title>] [--friction] | at-risk [--staged | ref] | unclaimed [ref] | merge-probes <ref> | ask <expression or file>";
+const USAGE = "Usage: bun run history write | check | plan <topic or file> | new-note <topic> [--area <area>] [--behavior <word>] [--title <title>] [--friction] | at-risk [--staged | ref] | unclaimed [ref] | merge-probes <ref> | ask [--stats] <expression or file>";
 
 let distVerifiedThisRun = false;
 
@@ -221,11 +223,16 @@ const COMMANDS: Record<
   string,
   (args: readonly string[]) => Effect.Effect<Outcome, unknown>
 > = { "ask": ((__p0) => {
-  const argument = __p0[0];
+  const statsFlag = shouldCollectQueryStats(__p0.includes("--stats"));
+  const argument = __p0.find(((tok) => tok !== "--stats"));
   return argument === undefined ? Effect.succeed({ "ok": false, "text": USAGE }) : Effect.gen(function* () {
   const database = yield* savedModel(REPOSITORY);
-  const value = yield* run((expressionOf(argument) as never), stdlib, { database });
-  return { "ok": true, "text": JSON.stringify(value, null, 2) };
+  const rawExpr = expressionOf(argument);
+  const execExpr = statsFlag ? injectStatsOptionIntoQueryForm(rawExpr) : rawExpr;
+  const value = yield* run((execExpr as never), stdlib, { database });
+  const report = statsFlag ? extractQueryStatsFromResult(value) : undefined;
+  const output = report === undefined ? value : Object.assign({  }, (value as Record<string, unknown>), { "diagnostic": summarizeQueryStatsReport("history:ask", report, 25) });
+  return { "ok": true, "text": JSON.stringify(output, null, 2) };
 });
 }), "at-risk": ((args) => withFreshDist((() => checkAtRiskProbes(REPOSITORY, parseAtRiskArgs(args))))), "check": (() => withFreshDist((() => Effect.gen(function* () {
   const fingerprint = isHistoryCacheDisabled() ? undefined : historyFingerprint(REPOSITORY);
