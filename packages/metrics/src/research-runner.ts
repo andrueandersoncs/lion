@@ -32,6 +32,7 @@ import { computeLevelIsolatedScore } from "./research-yield-kernel.ts";
 import { collectResearchYieldReport, type ResearchYieldReport } from "./research-yield.ts";
 import { REPOSITORY } from "./sources.ts";
 import { type AgentModelProvider, buildConstrainedLionProgramSchema, type ConstrainedLionProgramSchemaResult } from "@lionlang/agent/models";
+import { readMergedResearchInboxRecords } from "./research-execute-helpers.ts";
 
 export interface ResearchCharterBudget {
   readonly circuitBreakerCooldownMin?: number | undefined;
@@ -606,12 +607,10 @@ export const runResearchRunnerCli = async (options: RunnerCliOptions): Promise<v
       let targetRelated: readonly string[] = options.relatedUrls;
       let targetExistingBranch: string = "";
       let targetRetryCount: number = 0;
-      const inboxPath = join(REPOSITORY, "research/inbox.json");
-      if ((targetUrl.length === 0) && existsSync(inboxPath)) {
+      const inboxItems = targetUrl.length === 0 ? readMergedResearchInboxRecords(REPOSITORY) : [];
+      if ((targetUrl.length === 0) && (inboxItems.length > 0)) {
         try {
           {
-            const rawInbox = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly items?: readonly Record<string, unknown>[] };
-            const inboxItems = rawInbox.items ?? [];
             const picked = targetLeadId.length > 0 ? inboxItems.find(((it: Record<string, unknown>) => String((it["id"] ?? "")) === targetLeadId)) : (pickNextEligibleInboxLead(inboxItems) ?? (sortEligibleInboxLeads(inboxItems))[0]);
             if (picked !== undefined) {
               {

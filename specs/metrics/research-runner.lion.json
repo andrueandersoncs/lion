@@ -213,6 +213,13 @@
         "AgentModelProvider",
         "ConstrainedLionProgramSchemaResult"
       ]
+    },
+    {
+      "from": "./research-execute-helpers.ts",
+      "fromSpec": "specs/metrics/research-execute-helpers.lion.json",
+      "names": [
+        "readMergedResearchInboxRecords"
+      ]
     }
   ],
   "interfaces": {
@@ -6668,13 +6675,24 @@
             ],
             [
               "define",
-              "inboxPath",
+              "inboxItems",
               [
-                "join",
-                "REPOSITORY",
+                "if",
                 [
-                  "quote",
-                  "research/inbox.json"
+                  "=",
+                  [
+                    ".",
+                    "targetUrl",
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "readMergedResearchInboxRecords",
+                  "REPOSITORY"
+                ],
+                [
+                  "array/make"
                 ]
               ]
             ],
@@ -6692,53 +6710,19 @@
                   0
                 ],
                 [
-                  "existsSync",
-                  "inboxPath"
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "inboxItems",
+                    "length"
+                  ],
+                  0
                 ]
               ],
               [
                 "try",
                 [
                   "block",
-                  [
-                    "define",
-                    "rawInbox",
-                    [
-                      "as",
-                      [
-                        ".call",
-                        [
-                          "global",
-                          "JSON"
-                        ],
-                        "parse",
-                        [
-                          "readFileSync",
-                          "inboxPath",
-                          [
-                            "quote",
-                            "utf8"
-                          ]
-                        ]
-                      ],
-                      "{ readonly items?: readonly Record<string, unknown>[] }"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "inboxItems",
-                    [
-                      "??",
-                      [
-                        ".",
-                        "rawInbox",
-                        "items"
-                      ],
-                      [
-                        "array/make"
-                      ]
-                    ]
-                  ],
                   [
                     "define",
                     "picked",

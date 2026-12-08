@@ -104,6 +104,13 @@
         "DiskCachedObjectStore",
         "FsObjectStore"
       ]
+    },
+    {
+      "from": "./research-execute-helpers.ts",
+      "fromSpec": "specs/metrics/research-execute-helpers.lion.json",
+      "names": [
+        "readMergedResearchInboxRecords"
+      ]
     }
   ],
   "interfaces": {
@@ -1327,19 +1334,6 @@
         ],
         [
           "define",
-          "inboxPath",
-          [
-            "ts/call",
-            "join",
-            "repoRoot",
-            [
-              "quote",
-              "research/inbox.json"
-            ]
-          ]
-        ],
-        [
-          "define",
           "domains",
           [
             "new",
@@ -2051,53 +2045,12 @@
           ]
         ],
         [
-          "if",
+          "for-of",
+          "item",
           [
-            "ts/call",
-            "existsSync",
-            "inboxPath"
+            "readMergedResearchInboxRecords",
+            "repoRoot"
           ],
-          [
-            "block",
-            [
-              "define",
-              "inbox",
-              [
-                "as",
-                [
-                  ".call",
-                  [
-                    "global",
-                    "JSON"
-                  ],
-                  "parse",
-                  [
-                    "ts/call",
-                    "readFileSync",
-                    "inboxPath",
-                    [
-                      "quote",
-                      "utf8"
-                    ]
-                  ]
-                ],
-                "{ readonly items?: readonly Record<string, unknown>[] }"
-              ]
-            ],
-            [
-              "for-of",
-              "item",
-              [
-                "or",
-                [
-                  ".",
-                  "inbox",
-                  "items"
-                ],
-                [
-                  "array/make"
-                ]
-              ],
               [
                 "block",
                 [
@@ -2387,9 +2340,7 @@
                   }
                 ]
               ]
-            ]
-          ]
-        ],
+            ],
         [
           "define",
           "knownUrls",

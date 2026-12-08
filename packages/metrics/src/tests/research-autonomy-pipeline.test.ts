@@ -19,6 +19,7 @@ import {
   shouldTriggerScheduledResearch,
 } from "../ops-kernel.ts";
 import { runOpsQueueAndInboxActions } from "../ops-server-helpers.ts";
+import { readResearchInbox } from "../ops-snapshot-readers.ts";
 import {
   createDefaultOpsUiState,
   runOpsFormalVerification,
@@ -406,15 +407,10 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
             {}
           );
           expect(addRes?.message).toContain(`Lead ${slug}`);
-          const inboxData = JSON.parse(
-            readFileSync(join(tmp, "research/inbox.json"), "utf8")
-          ) as {
-            readonly items: readonly {
-              readonly id: string;
-              readonly status: string;
-            }[];
-          };
-          const added = inboxData.items[0];
+          // Runtime additions never create or dirty git-tracked research/inbox.json
+          expect(existsSync(join(tmp, "research/inbox.json"))).toBe(false);
+          const inboxItemsAfterAdd = readResearchInbox(tmp);
+          const added = inboxItemsAfterAdd[0];
           expect(added?.status).toBe("pending");
 
           const p4 = planOpsScheduledResearchAction({
@@ -682,10 +678,13 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
           expect(recoveredJson.costCents).toBe(625);
           expect(recoveredJson.wipSaved).toBe(true);
 
-          const inboxAfter = JSON.parse(
+          // Watchdog writes retrying status to untracked runtime storage without modifying git-tracked seed
+          const inboxAfter = readResearchInbox(repo);
+          expect(inboxAfter[0]?.status).toBe("retrying");
+          const seedDisk = JSON.parse(
             readFileSync(join(repo, "research/inbox.json"), "utf8")
           ) as { readonly items: readonly { readonly status: string }[] };
-          expect(inboxAfter.items[0]?.status).toBe("retrying");
+          expect(seedDisk.items[0]?.status).toBe("running");
 
           // Second sweep is strictly idempotent (zero duplicate ledger entries or double recovery)
           const wd2 = reconcileZombieResearchRuns(
@@ -786,10 +785,10 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
           expect(typeof rep.updatedAt).toBe("string");
           expect(rep.repairAttempted).toBe(true);
           expect(rep.costCents).toBe(375);
-          const inboxAfter = JSON.parse(
-            readFileSync(join(repo, "research/inbox.json"), "utf8")
-          ) as { readonly items: readonly { readonly status: string }[] };
-          expect(inboxAfter.items[0]?.status).toBe("retrying");
+          // Runtime status transition lives in shared untracked storage; git-tracked seed stays clean
+          const inboxAfter = readResearchInbox(repo);
+          expect(inboxAfter[0]?.status).toBe("retrying");
+          expect(git(repo, ["status", "--porcelain", "-uno"])).toBe("");
 
           // Subscription mode has zero USD spend caps: high mock costUsd never blocks self-repair
           let subCalls = 0;
