@@ -474,3 +474,25 @@ export const pickNextEligibleInboxLead = (items: readonly Record<string, unknown
   }
   return undefined;
 };
+
+/** Filters `git diff --name-only HEAD` paths to flag any pre-existing tracked file under research/{steps,notes,sources,runs} belonging to an earlier unrelated research run. */
+export const findUnrelatedModifiedResearchFiles = (modifiedPaths: readonly string[], slug: string, prefix: string): readonly string[] => {
+  const flagged = [] as string[];
+  for (const rawRel of modifiedPaths) {
+    {
+      const rel = rawRel.trim();
+      if (rel.length === 0) {
+        continue;
+      }
+      const isPriorHistory = rel.startsWith("research/steps/") || rel.startsWith("research/notes/") || rel.startsWith("research/sources/");
+      const belongsToRun = rel.includes(`-${prefix}-`) || rel.includes(`/${prefix}-`) || rel.includes(slug);
+      if (isPriorHistory && !(belongsToRun)) {
+        flagged.push(rel);
+      }
+      if (rel.startsWith("research/runs/") && !(rel.startsWith(`research/runs/${slug}/`))) {
+        flagged.push(rel);
+      }
+    }
+  }
+  return flagged;
+};

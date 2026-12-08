@@ -7,7 +7,7 @@
 
 import { Effect } from "effect";
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
-import { mirrorSessionTaskExpedite } from "./work-queue-sqlite.ts";
+import { mirrorSessionMergeDelete, mirrorSessionTaskExpedite } from "./work-queue-sqlite.ts";
 
 export interface WorkBoardPostInput {
   readonly author: string;
@@ -326,4 +326,80 @@ export const unexpediteWorkTask = async (session: LionRuntimeSession, taskId: st
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)]));
   mirrorSessionTaskExpedite(session, taskId, false);
   return Number((res.revision ?? session.revision));
+};
+
+/** Atomically retracts work/merge_item row(s) matching an item ID or branch and clears any associated work/merge_rejection diagnostic. */
+export const dismissMergeItem = async (session: LionRuntimeSession, idOrBranch: string): Promise<{ readonly dismissed: number; readonly revision: number }> => {
+  const allItems = await queryRows(session, ["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", "?status"]]);
+  const forms = [] as unknown[];
+  const branchesToClear = new Set<string>();
+  let dismissed: number = 0;
+  for (const row of allItems) {
+    {
+      const rid = String((row["id"] ?? ""));
+      const rbr = String((row["branch"] ?? ""));
+      if ((rid === idOrBranch) || (rbr === idOrBranch)) {
+        {
+          forms.push(["retract", ["work/merge_item", qStr(rid), qStr(rbr), qStr(String((row["base_sha"] ?? ""))), qStr(String((row["head_sha"] ?? ""))), Number((row["epoch"] ?? 1)), qStr(String((row["status"] ?? "queued")))]]);
+          if (rbr.length > 0) {
+            branchesToClear.add(rbr);
+          }
+          dismissed += 1;
+        }
+      }
+    }
+  }
+  branchesToClear.add(idOrBranch);
+  if (session.database.relations.has("work/merge_rejection")) {
+    for (const br of branchesToClear) {
+      {
+        const rejs = await queryRows(session, ["query", ["work/merge_rejection", qStr(br), "?iid", "?ep", "?rsn", "?cf", "?ts"]]);
+        for (const rj of rejs) {
+          forms.push(["retract", ["work/merge_rejection", qStr(br), qStr(String((rj["iid"] ?? ""))), Number((rj["ep"] ?? 1)), qStr(String((rj["rsn"] ?? ""))), qStr(String((rj["cf"] ?? ""))), Number((rj["ts"] ?? 0))]]);
+        }
+      }
+    }
+  }
+  mirrorSessionMergeDelete(session, idOrBranch);
+  if (forms.length === 0) {
+    return { "dismissed": 0, "revision": session.revision };
+  }
+  const res = await Effect.runPromise(session.commit(["begin", ...(forms)]));
+  return { dismissed, "revision": Number((res.revision ?? session.revision)) };
+};
+
+/** Atomically retracts work/merge_rejection rows whose branch has no active rejected work/merge_item row so stale diagnostics never linger after merges, reconciles, or dismissals. */
+export const pruneOrphanMergeRejections = async (session: LionRuntimeSession): Promise<{ readonly pruned: readonly string[]; readonly revision: number }> => {
+  if (!(session.database.relations.has("work/merge_rejection"))) {
+    return { "pruned": [], "revision": session.revision };
+  }
+  const rejs = await queryRows(session, ["query", ["work/merge_rejection", "?branch", "?iid", "?ep", "?rsn", "?cf", "?ts"]]);
+  if (rejs.length === 0) {
+    return { "pruned": [], "revision": session.revision };
+  }
+  const items = await queryRows(session, ["query", ["work/merge_item", "?_id", "?branch", "?_b", "?_h", "?_e", "?status"]]);
+  const rejectedBranches = new Set<string>();
+  for (const it of items) {
+    if (String((it["status"] ?? "")) === "rejected") {
+      rejectedBranches.add(String((it["branch"] ?? "")));
+    }
+  }
+  const forms = [] as unknown[];
+  const pruned = [] as string[];
+  for (const rj of rejs) {
+    {
+      const br = String((rj["branch"] ?? ""));
+      if (!(rejectedBranches.has(br))) {
+        {
+          forms.push(["retract", ["work/merge_rejection", qStr(br), qStr(String((rj["iid"] ?? ""))), Number((rj["ep"] ?? 1)), qStr(String((rj["rsn"] ?? ""))), qStr(String((rj["cf"] ?? ""))), Number((rj["ts"] ?? 0))]]);
+          pruned.push(br);
+        }
+      }
+    }
+  }
+  if (forms.length === 0) {
+    return { "pruned": [], "revision": session.revision };
+  }
+  const res = await Effect.runPromise(session.commit(["begin", ...(forms)]));
+  return { pruned, "revision": Number((res.revision ?? session.revision)) };
 };
