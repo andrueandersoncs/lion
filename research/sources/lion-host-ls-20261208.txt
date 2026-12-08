@@ -1,10 +1,10 @@
-Lion host audit for leostera-spock at commit 83ac523e (@lionlang/core 0.27.0, @lionlang/cli 0.27.0).
+Lion host audit for leostera-spock at commit 9a1e214f2 (@lionlang/core 0.27.0, @lionlang/cli 0.27.0).
 
 == repo_inventory
 lion_logic_ts_files=99
-lion_policy_invariants=69
-lion_skills=3 (lion-arch, lion-reasoning, lion-research)
-spock_workspace_crates_in_tree=13
+lion_policy_invariants=73
+lion_skills=4 (lion-arch, lion-reasoning, lion-research, lion-skills-root)
+spock_workspace_crates_in_tree=14
 spock_gpu_crate_files=16
 spock_gpu_crate_bytes=996222
 
@@ -31,6 +31,20 @@ lion_trace_reorders_hint_without_strict_reject=true
 lion_trace_partial_frontier=false
 lion_trace_coverage_gates=false
 lion_trace_fail_fast_sanitization=false
+lion_trace_kernel_checks_coverage_or_malformed=false
+lion_trace_ingest_coerces_null_to_empty=true
+
+== policy_and_bloat_boundaries
+lion_temporal_doc_claims_ctl_without_impl=true
+lion_policy_core_pure_file_ceiling=1
+lion_policy_cli_pure_file_ceiling=0
+lion_policy_command_surface_parsimony=true
+lion_target_loc_temporal=911
+lion_target_loc_ltl=745
+lion_target_loc_bmc=585
+lion_target_loc_trace=181
+lion_target_loc_temporal_kernel=27
+lion_target_loc_trace_kernel=31
 
 == suite_generation_and_gpu_boundaries
 lion_expect_graded_verification_suites=false
@@ -39,4 +53,4 @@ lion_model_derived_test_generation=false
 lion_gpu_model_checker_backend=false
 
 == summary
-Lion already ships 99 core logic modules (in-memory DPLL(T), IC3/PDR, symbolic ranking liveness, symbolic refinement, kernel proof/valid?) and 69 modular Datalog policy invariants plus interface-split verdict caching, while lacking CTL/bounded/past/MDP temporal operators, automatic CTI reachability triage + wd-INV partial-op obligations, trace coverage + fail-fast sanitization gates, expectation-graded suites + bug-model policy, and discovery-first model-derived test generation; deferring spock_gpu avoids 996222 bytes across 16 GPU backend files.
+Lion already ships 99 core logic modules (in-memory DPLL(T), IC3/PDR, symbolic ranking liveness, symbolic refinement, kernel proof/valid?) and 73 modular Datalog policy invariants plus interface-split verdict caching, while lacking CTL/bounded/past/MDP temporal operators, automatic CTI reachability triage + wd-INV partial-op obligations, trace coverage + fail-fast sanitization gates, expectation-graded suites + bug-model policy, and discovery-first model-derived test generation; deferring spock_gpu avoids 996222 bytes across 16 GPU backend files.

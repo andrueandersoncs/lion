@@ -3,7 +3,7 @@
     {
       "id": "lion-host-ls-20261208",
       "url": "research/probes/leostera-spock/run.mjs",
-      "title": "Lion Host Audit for leostera/spock (commit 83ac523e, @lionlang/core 0.27.0)",
+      "title": "Lion Host Audit for leostera/spock (commit 9a1e214f2, @lionlang/core 0.27.0)",
       "publisher": "Lion probes",
       "kind": "primary",
       "published": 20261208150001
@@ -11,7 +11,7 @@
     {
       "id": "lion-probes-ls-20261208",
       "url": "research/probes/ls-formal-proofs.json",
-      "title": "Lion Formal Bounds, Safety Proofs, and 45/45 Comprehensiveness Proof for leostera/spock",
+      "title": "Lion Formal Bounds, Safety Proofs, and 46/46 Comprehensiveness Proof for leostera/spock",
       "publisher": "Lion probes",
       "kind": "primary",
       "published": 20261208150002
@@ -30,19 +30,19 @@
     {
       "id": "ls-l2",
       "source": "lion-host-ls-20261208",
-      "quote": "lion_policy_invariants=69",
+      "quote": "lion_policy_invariants=73",
       "says": {
         "counted": "ls lion policy invariants",
-        "n": 69
+        "n": 73
       }
     },
     {
       "id": "ls-l3",
       "source": "lion-host-ls-20261208",
-      "quote": "spock_workspace_crates_in_tree=13",
+      "quote": "spock_workspace_crates_in_tree=14",
       "says": {
         "counted": "ls spock workspace crates",
-        "n": 13
+        "n": 14
       }
     },
     {
@@ -66,7 +66,7 @@
     {
       "id": "ls-l6",
       "source": "lion-host-ls-20261208",
-      "quote": "Lion already ships 99 core logic modules (in-memory DPLL(T), IC3/PDR, symbolic ranking liveness, symbolic refinement, kernel proof/valid?) and 69 modular Datalog policy invariants plus interface-split verdict caching",
+      "quote": "Lion already ships 99 core logic modules (in-memory DPLL(T), IC3/PDR, symbolic ranking liveness, symbolic refinement, kernel proof/valid?) and 73 modular Datalog policy invariants plus interface-split verdict caching",
       "says": {
         "lion": "in-memory DPLL(T) SMT solver with kernel-checked proof/valid? certificates, symbolic ranking-function liveness, IC3/PDR strengthening, and self-hosted Datalog policy invariants",
         "has": true
@@ -75,7 +75,7 @@
     {
       "id": "ls-l7",
       "source": "lion-host-ls-20261208",
-      "quote": "Lion already ships 99 core logic modules (in-memory DPLL(T), IC3/PDR, symbolic ranking liveness, symbolic refinement, kernel proof/valid?) and 69 modular Datalog policy invariants plus interface-split verdict caching",
+      "quote": "Lion already ships 99 core logic modules (in-memory DPLL(T), IC3/PDR, symbolic ranking liveness, symbolic refinement, kernel proof/valid?) and 73 modular Datalog policy invariants plus interface-split verdict caching",
       "says": {
         "covers": "in-memory DPLL(T) SMT solver with kernel-checked proof/valid? certificates, symbolic ranking-function liveness, IC3/PDR strengthening, and self-hosted Datalog policy invariants",
         "by": "in-memory DPLL(T) SMT with proof/valid? kernel, IC3/PDR, symbolic ranking liveness, and Datalog policy invariants",
@@ -193,10 +193,10 @@
     {
       "id": "ls-l20",
       "source": "lion-probes-ls-20261208",
-      "quote": "\"valid_positive_proofs_count\": 9,",
+      "quote": "\"valid_positive_proofs_count\": 10,",
       "says": {
         "counted": "ls formal valid positive proofs count",
-        "n": 9
+        "n": 10
       }
     },
     {
@@ -256,10 +256,10 @@
     {
       "id": "ls-l27",
       "source": "lion-probes-ls-20261208",
-      "quote": "\"universe_total\": 45,",
+      "quote": "\"universe_total\": 46,",
       "says": {
         "counted": "ls comp universe total",
-        "n": 45
+        "n": 46
       }
     },
     {
@@ -318,6 +318,60 @@
         "measure": "M4 Pro SLC vs DRAM streaming cliff",
         "bound": "up to",
         "times": 13.82
+      }
+    },
+    {
+      "id": "ls-l34",
+      "source": "lion-host-ls-20261208",
+      "quote": "lion_target_loc_temporal=911",
+      "says": {
+        "counted": "ls lion target loc temporal",
+        "n": 911
+      }
+    },
+    {
+      "id": "ls-l35",
+      "source": "lion-host-ls-20261208",
+      "quote": "lion_target_loc_ltl=745",
+      "says": {
+        "counted": "ls lion target loc ltl",
+        "n": 745
+      }
+    },
+    {
+      "id": "ls-l36",
+      "source": "lion-host-ls-20261208",
+      "quote": "lion_target_loc_bmc=585",
+      "says": {
+        "counted": "ls lion target loc bmc",
+        "n": 585
+      }
+    },
+    {
+      "id": "ls-l37",
+      "source": "lion-host-ls-20261208",
+      "quote": "lion_target_loc_trace=181",
+      "says": {
+        "counted": "ls lion target loc trace",
+        "n": 181
+      }
+    },
+    {
+      "id": "ls-l38",
+      "source": "lion-host-ls-20261208",
+      "quote": "lion_target_loc_trace_kernel=31",
+      "says": {
+        "counted": "ls lion target loc trace kernel",
+        "n": 31
+      }
+    },
+    {
+      "id": "ls-l39",
+      "source": "lion-host-ls-20261208",
+      "quote": "lion_target_loc_temporal_kernel=27",
+      "says": {
+        "counted": "ls lion target loc temporal kernel",
+        "n": 27
       }
     }
   ]

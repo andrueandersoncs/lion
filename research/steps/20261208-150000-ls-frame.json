@@ -5,8 +5,8 @@
     [
       "comprehensiveness_proof",
       "leostera-spock",
-      45,
-      45,
+      46,
+      46,
       "research/probes/ls-comprehensiveness-proof.json"
     ],
 
@@ -38,7 +38,7 @@
     [
       "candidate",
       "ls-in-memory-dpll-pdr-and-datalog-policy-baseline",
-      "Existing Lion verification baseline: in-memory DPLL(T) SMT solver with kernel-checked proof/valid? certificates, symbolic ranking-function liveness, IC3/PDR strengthening, interface-split verdict caching, and 69 self-hosted Datalog policy invariants"
+      "Existing Lion verification baseline: in-memory DPLL(T) SMT solver with kernel-checked proof/valid? certificates, symbolic ranking-function liveness, IC3/PDR strengthening, interface-split verdict caching, and 73 self-hosted Datalog policy invariants"
     ],
     [
       "candidate",
@@ -309,7 +309,7 @@
     [
       "obligation",
       "ls-ob-lion-verification-gaps",
-      "Audit Lion live at HEAD against all 13 Spock crates and 13 functional repo components to separate already-surpassed Lion strengths (in-memory DPLL(T), proof/valid?, IC3/PDR, symbolic ranking liveness, 69 Datalog policies) from verified missing capabilities (CTL/bounded/past/MDP temporal ops, CTI triage + wd-INV, trace coverage/fail-fast sanitization, expectation-graded suites + bug-model policy, discovery-first test generation)"
+      "Audit Lion live at HEAD against all 14 Spock crates and 13 functional repo components to separate already-surpassed Lion strengths (in-memory DPLL(T), proof/valid?, IC3/PDR, symbolic ranking liveness, 73 Datalog policies) from verified missing capabilities (CTL/bounded/past/MDP temporal ops, CTI triage + wd-INV, trace coverage/fail-fast sanitization, expectation-graded suites + bug-model policy, discovery-first test generation)"
     ],
     [
       "obligation",
@@ -319,12 +319,12 @@
     [
       "obligation",
       "ls-ob-triage-wd-expectation-and-trace-safety",
-      "Prove soundness and safety guarantees in Lion (proof/prove, proof/smt, proof/invariant, proof/refines, and negative proof/bmc) for two-stage wd-INV premise strengthening, fail-closed CTI triage depth non-falsification, expectation-grading non-false-pass SMT unsat + depth-1 BMC bug catch, trace coverage/fail-fast inductive invariant, and 6-state suite runner refinement"
+      "Prove soundness and safety guarantees in Lion (proof/invariant, proof/smt, proof/refines, and negative proof/bmc) for two-stage wd-INV queue discharge, parameterized bounded CTI triage non-falsification, full piecewise RFD0021 expectation-grading SMT unsat + depth-1 BMC bug catch, within(k) non-stuttering progress, strict-hint trace coverage/fail-fast inductive invariant, and verdict-preserving 8-state suite runner refinement"
     ],
     [
       "obligation",
       "ls-ob-architecture-boundaries-and-comprehensiveness",
-      "Prove comprehensiveness across all 45 scoped items (13 Spock crates, 13 functional repo components, 8 Lion host surfaces, 7 independent publishers, 4 obligations; 11/11 proofs valid, 3/3 counterfactual omissions caught) and enforce Goal #1/#2 boundaries with 0 unexamined adoptions"
+      "Prove comprehensiveness across all 46 scoped items (14 Spock crates, 13 functional repo components, 8 Lion host surfaces, 7 independent publishers, 4 obligations; 11/11 proofs valid, 3/3 counterfactual omissions caught) and enforce Goal #1/#2 boundaries with 0 unexamined adoptions"
     ]
   ],
 
@@ -334,11 +334,11 @@
       "closed_obligation",
       "ls-ob-lion-verification-gaps",
       "proved",
-      "Live host audit at commit 83ac523e (@lionlang/core 0.27.0) verified Lion already ships 99 core logic modules (in-memory DPLL(T), proof/valid?, IC3/PDR, symbolic ranking liveness, symbolic refinement), interface-split verdict caching, and 69 Datalog policy invariants, while lacking CTL/bounded/past/MDP temporal operators, automatic CTI triage + wd-INV, trace coverage/fail-fast sanitization, expectation-graded suites + bug-model policy, and discovery-first test generation"
+      "Live host audit at commit 9a1e214f2 (@lionlang/core 0.27.0) verified Lion already ships 99 core logic modules (in-memory DPLL(T), proof/valid?, IC3/PDR, symbolic ranking liveness, symbolic refinement), interface-split verdict caching, and 73 Datalog policy invariants, while lacking CTL/bounded/past/MDP temporal operators, automatic CTI triage + wd-INV, trace coverage/fail-fast sanitization, expectation-graded suites + bug-model policy, and discovery-first test generation"
     ],
     ["stated", { "counted": "ls lion logic ts files" }, 99],
-    ["stated", { "counted": "ls lion policy invariants" }, 69],
-    ["stated", { "counted": "ls spock workspace crates" }, 13],
+    ["stated", { "counted": "ls lion policy invariants" }, 73],
+    ["stated", { "counted": "ls spock workspace crates" }, 14],
     ["stated", { "counted": "ls spock gpu crate bytes" }, 996222],
     [
       "stated",
@@ -363,7 +363,7 @@
       "proved",
       "Exact Lion proof/bounds (proof/valid? = true) proved QUOT32 exact 4-byte storage saves up to 2x memory vs 8-byte lossy fingerprints, M4 Pro SLC-vs-DRAM throughput cliff spans [12.9, 13.82]x, per-VC warm-cache speedup spans [12, 36]x, and LamportMutex 561-562M 48-byte exact SLAB states exceed 11 GiB discrete VRAM by [15664, 15712] MB"
     ],
-    ["stated", { "counted": "ls formal valid positive proofs count" }, 9],
+    ["stated", { "counted": "ls formal valid positive proofs count" }, 10],
     ["stated", { "counted": "ls formal quot32 factor max" }, 2],
     ["stated", { "counted": "ls formal warm vc cache min" }, 12],
     ["stated", { "counted": "ls formal warm vc cache max" }, 36],
@@ -376,9 +376,9 @@
       "closed_obligation",
       "ls-ob-triage-wd-expectation-and-trace-safety",
       "proved",
-      "ls-formal-proofs.json verified all 9/9 positive kernel proofs (proof/valid? = true) covering two-stage wd-INV premise strengthening, fail-closed CTI triage, expectation-grading SMT unsat, trace coverage + fail-fast inductive invariant, and 6-state suite runner refinement, while negative proof/bmc caught a naive consecution-CTI false-pass grader at depth 1"
+      "ls-formal-proofs.json verified all 10/10 positive kernel proofs (proof/valid? = true) covering two-stage wd-INV queue soundness, parameterized bounded CTI triage, full piecewise RFD0021 expectation-grading SMT unsat, within(k) non-stuttering progress, strict-hint trace coverage + fail-fast inductive invariant, and verdict-preserving 8-state suite runner refinement, while negative proof/bmc caught a naive triaged-CTI false-pass grader at depth 1"
     ],
-    ["stated", { "counted": "ls formal valid positive proofs count" }, 9],
+    ["stated", { "counted": "ls formal valid positive proofs count" }, 10],
     ["stated", { "counted": "ls formal negative bmc bug depth" }, 1]
   ],
   [
@@ -387,9 +387,9 @@
       "closed_obligation",
       "ls-ob-architecture-boundaries-and-comprehensiveness",
       "proved",
-      "ls-comprehensiveness-proof.json verified all 11/11 kernel proofs (proof/valid? = true) across 45/45 scoped items (13 crates, 13 repo components, 8 Lion host surfaces, 7 independent publishers, 4 obligations; 3/3 injected counterfactual omissions caught). All 5 adopted candidates (4 Stage 1 + 1 Stage 2) carry typed caveats/mitigations (0 unexamined adoptions); spock_gpu defers for unmitigated complexity, Cranelift JIT + external Z3 defers for breaking composability, and .spock text syntax conflicts with Lion's JSON guarantee"
+      "ls-comprehensiveness-proof.json verified all 11/11 kernel proofs (proof/valid? = true) across 46/46 scoped items (14 crates, 13 repo components, 8 Lion host surfaces, 7 independent publishers, 4 obligations; 3/3 injected counterfactual omissions caught). All 5 adopted candidates (4 Stage 1 + 1 Stage 2) carry typed caveats/mitigations (0 unexamined adoptions); spock_gpu defers for unmitigated complexity, Cranelift JIT + external Z3 defers for breaking composability, and .spock text syntax conflicts with Lion's JSON guarantee"
     ],
-    ["stated", { "counted": "ls comp universe total" }, 45],
+    ["stated", { "counted": "ls comp universe total" }, 46],
     ["stated", { "counted": "ls comp valid proofs count" }, 11],
     ["stated", { "counted": "ls comp injected crate omission caught" }, 1],
     ["stated", { "counted": "ls comp injected comp omission caught" }, 1],

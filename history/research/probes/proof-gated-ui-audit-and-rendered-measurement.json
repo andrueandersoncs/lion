@@ -4,7 +4,7 @@
     "case": "three-proof-ui-audit-skill",
     "program": [
       "begin",
-      ["define", "skills", ["repo/files", "skills/*ui*/SKILL.md"]],
+      ["define", "skills", ["repo/files", "skills/lion-ui-audit/SKILL.md"]],
       ["define", "tpls", ["repo/files", "skills/lion-ui-audit/references/plan-template.md"]],
       [
         "cond",
@@ -16,7 +16,7 @@
           ],
           [
             "begin",
-            ["define", "body", ["repo/read", "skills/lion-ui-audit/SKILL.md"]],
+            ["define", "body", ["repo/read", ["array/at", "skills", 0]]],
             [
               "cond",
               [
@@ -54,7 +54,7 @@
           ],
           [
             "begin",
-            ["define", "exp", ["repo/exports", "packages/ui/src/design-md.ts"]],
+            ["define", "exp", ["repo/exports", ["array/at", "m", 0]]],
             [
               "cond",
               [
@@ -80,15 +80,16 @@
     "case": "opt-in-cdp-rendered-check",
     "program": [
       "begin",
-      ["define", "c", ["repo/files", "packages/ui/src/*cdp*.ts"]],
+      ["define", "c", ["repo/files", "packages/ui/src/cdp-check.ts"]],
       [
         "cond",
         [
           ["number/greaterThan", ["array/length", "c"], 0],
           [
             "begin",
-            ["define", "src", ["repo/read", "packages/ui/src/cdp-check.ts"]],
-            ["define", "exp", ["repo/exports", "packages/ui/src/cdp-check.ts"]],
+            ["define", "cdpPath", ["array/at", "c", 0]],
+            ["define", "src", ["repo/read", "cdpPath"]],
+            ["define", "exp", ["repo/exports", "cdpPath"]],
             [
               "cond",
               [

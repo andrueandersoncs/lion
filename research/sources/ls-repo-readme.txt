@@ -91,14 +91,15 @@ Each example pairs a model that holds with one that is supposed to fail.
 Specs compile to machine code, share a configurable worker budget, or run exactly on Apple
 and NVIDIA GPUs when eligible. See the [benchmarks](bench/README.md) for named historical
 builds, workloads and measurement limits; those numbers are not a new-release speed claim. An unchanged check answers from the cache.
-`spock test` checks every model in CI against what it expects, including models that must
+`spock check` checks every model in CI against what it expects, including models that must
 fail. It runs from Cargo or npm, in Vitest, in the browser and in Cloudflare Workers.
 
-On main, `check`, `prove` and `test` share recursive discovery under `./spec`, explicit
-files/directories, `--model`, `--filter`, and one total `--workers` budget. All grade each
-model's `expect`; full output shows expected counterexamples too. Use `--quiet` for dots/E
-and unexpected details, or `--ignore-expect` for raw actual-outcome exits. Check/prove JSON
-stays actual-report JSONL with additive assessment fields; test keeps its aggregate format.
+On main, `check` and `prove` share recursive discovery under `./spec`, explicit
+files/directories, `--model`, `--filter`, and one total `--workers` budget, and bare `spock`
+is `spock check` with the same arguments. Both grade each model's `expect`; full output
+shows expected counterexamples too. Use `--quiet` for dots/E and unexpected details, or
+`--ignore-expect` for raw actual-outcome exits. JSON is actual-report JSONL with additive
+assessment fields. `spock test` is removed on main; run `spock check` with the same arguments.
 Proof progress shows real phases and obligation counts on stderr, without inventing states
 or treating unknown/unchecked work as proved. Published 0.13.0 still has the older separate
 command behavior.
@@ -122,7 +123,7 @@ For the published **0.13.0** CLI, keep its examples at the same tag:
 cargo install --locked spock-cli --version 0.13.0
 # npm alternative: npm install -D spock-cli@0.13.0
 git clone --branch v0.13.0 https://github.com/leostera/spock && cd spock
-spock test examples/
+spock examples/
 ```
 
 For **unreleased main**, build the matching checkout instead of mixing new specs with an
@@ -144,7 +145,10 @@ See [moving from 0.13.0 to main](docs/migration.md) before upgrading syntax or a
   suite exits, JSON and formatter behavior on unreleased main.
 - [Editor support](editors/README.md) includes one-line Neovim installation, a
   [Tree-sitter grammar](editors/tree-sitter-spock/README.md) with highlighting/fold/indent
-  queries for the editor ecosystem, and VS Code syntax highlighting.
+  queries for the editor ecosystem, and VS Code. Both start `spock lsp`
+  ([RFD0023](docs/rfds/RFD0023-language-server.md)) for the compiler's diagnostics, hover,
+  inlay types, formatting, symbols and go to definition; it does not model-check, and
+  highlighting works without it.
 - [The book (draft)](https://spock.leostera.dev/book) teaches spock from the first spec.
 - [The examples](examples/README.md) each ask one question about a system.
 - [The language guide](docs/rfds/RFD0001-spock-language.md#guide-level-explanation) covers

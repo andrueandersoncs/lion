@@ -6,15 +6,15 @@
     ["words/count", ["array/length", ["ours"]], "architectural option", "architectural options"],
     " across all ",
     ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "ls spock workspace crates"}, "?n"]]]],
-    " Spock workspace crates and 13 repository components (45/45 grounded comprehensiveness universe items; ",
+    " Spock workspace crates and 13 repository components (46/46 grounded comprehensiveness universe items; ",
     ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "ls comp valid proofs count"}, "?n"]]]],
-    "/11 kernel comprehensiveness proofs valid): live Lion host audits at commit 83ac523e confirm Lion already ships ",
+    "/11 kernel comprehensiveness proofs valid): live Lion host audits at commit 9a1e214f2 confirm Lion already ships ",
     ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "ls lion logic ts files"}, "?n"]]]],
     " core logic modules (in-memory DPLL(T), kernel proof/valid?, IC3/PDR, symbolic ranking liveness, symbolic refinement), interface-split verdict caching, and ",
     ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "ls lion policy invariants"}, "?n"]]]],
     " modular Datalog policy invariants, while exposing concrete gaps in non-stuttering CTL/bounded/past/MDP temporal operators, automatic CTI reachability triage + two-stage wd-INV partial-operation obligations, trace action/field/stutter coverage gates + fail-fast observation sanitization, unified expectation-graded suites + bug-model mutation policy, and discovery-first model-derived test generation. Exact Lion proof/bounds (all ",
     ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "ls formal valid positive proofs count"}, "?n"]]]],
-    "/9 positive kernel proofs valid + depth-",
+    "/10 positive kernel proofs valid + depth-",
     ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "ls formal negative bmc bug depth"}, "?n"]]]],
     " negative BMC bug catch) prove QUOT32 exact storage saves up to ",
     ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "ls formal quot32 factor max"}, "?n"]]]],
@@ -42,7 +42,7 @@
     "ls-trace-coverage-and-fail-fast-conformance": "Runtime trace action/leaf-field/max-stutter coverage gates & fail-fast non-finite/null/empty-struct sanitization (Stage 1)",
     "ls-unified-expectation-suites-and-mutation-policy": "Unified expectation-graded verification suites (--ignore-expect, shared --workers) & Datalog bug-model mutation policy (Stage 1)",
     "ls-model-derived-test-generation": "Discovery-first model-derived test opportunity generation (action witnesses, unique-cause guards, write-mutation probes) (Stage 2)",
-    "ls-in-memory-dpll-pdr-and-datalog-policy-baseline": "In-memory DPLL(T) SMT with proof/valid? kernel, IC3/PDR, symbolic ranking liveness & 69 Datalog policies (already in Lion)",
+    "ls-in-memory-dpll-pdr-and-datalog-policy-baseline": "In-memory DPLL(T) SMT with proof/valid? kernel, IC3/PDR, symbolic ranking liveness & 73 Datalog policies (already in Lion)",
     "ls-metal-cuda-gpu-model-checker": "Bit-packed exact-state Apple Metal MSL & NVIDIA CUDA GPU model checker (deferred: high complexity)",
     "ls-cranelift-jit-and-external-z3-subprocess": "Cranelift native machine-code JIT & external Z3/cvc5 SMT-LIB2 subprocess pools (deferred: breaks composability)",
     "ls-rust-like-spock-text-syntax": "Rust-like .spock textual surface syntax replacing JSON programs (rejected: conflicts with JSON guarantee)"
@@ -89,7 +89,7 @@
               "note": [
                 "string/concat",
                 ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "ls formal valid positive proofs count"}, "?n"]]]],
-                "/9 kernel proofs valid; QUOT32 saves up to ",
+                "/10 kernel proofs valid; QUOT32 saves up to ",
                 ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "ls formal quot32 factor max"}, "?n"]]]],
                 "x vs 64-bit fingerprints; negative BMC catches CTI false-pass at depth ",
                 ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "ls formal negative bmc bug depth"}, "?n"]]]]
@@ -100,7 +100,7 @@
               "value": [
                 "string/concat",
                 ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "ls comp universe total"}, "?n"]]]],
-                " / 45"
+                " / 46"
               ],
               "note": [
                 "string/concat",

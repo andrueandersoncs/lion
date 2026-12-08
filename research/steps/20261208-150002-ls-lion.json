@@ -14,7 +14,7 @@
    ],
    [
     "quote",
-    "Lion Host Audit for leostera/spock (commit 83ac523e, @lionlang/core 0.27.0)"
+    "Lion Host Audit for leostera/spock (commit 9a1e214f2, @lionlang/core 0.27.0)"
    ],
    [
     "quote",
@@ -41,7 +41,7 @@
    ],
    [
     "quote",
-    "Lion Formal Bounds, Safety Proofs, and 45/45 Comprehensiveness Proof for leostera/spock"
+    "Lion Formal Bounds, Safety Proofs, and 46/46 Comprehensiveness Proof for leostera/spock"
    ],
    [
     "quote",
@@ -90,13 +90,13 @@
    ],
    [
     "quote",
-    "lion_policy_invariants=69"
+    "lion_policy_invariants=73"
    ],
    [
     "quote",
     {
      "counted": "ls lion policy invariants",
-     "n": 69
+     "n": 73
     }
    ]
   ],
@@ -112,13 +112,13 @@
    ],
    [
     "quote",
-    "spock_workspace_crates_in_tree=13"
+    "spock_workspace_crates_in_tree=14"
    ],
    [
     "quote",
     {
      "counted": "ls spock workspace crates",
-     "n": 13
+     "n": 14
     }
    ]
   ],
@@ -178,7 +178,7 @@
    ],
    [
     "quote",
-    "Lion already ships 99 core logic modules (in-memory DPLL(T), IC3/PDR, symbolic ranking liveness, symbolic refinement, kernel proof/valid?) and 69 modular Datalog policy invariants plus interface-split verdict caching"
+    "Lion already ships 99 core logic modules (in-memory DPLL(T), IC3/PDR, symbolic ranking liveness, symbolic refinement, kernel proof/valid?) and 73 modular Datalog policy invariants plus interface-split verdict caching"
    ],
    [
     "quote",
@@ -200,7 +200,7 @@
    ],
    [
     "quote",
-    "Lion already ships 99 core logic modules (in-memory DPLL(T), IC3/PDR, symbolic ranking liveness, symbolic refinement, kernel proof/valid?) and 69 modular Datalog policy invariants plus interface-split verdict caching"
+    "Lion already ships 99 core logic modules (in-memory DPLL(T), IC3/PDR, symbolic ranking liveness, symbolic refinement, kernel proof/valid?) and 73 modular Datalog policy invariants plus interface-split verdict caching"
    ],
    [
     "quote",
@@ -487,13 +487,13 @@
    ],
    [
     "quote",
-    "\"valid_positive_proofs_count\": 9,"
+    "\"valid_positive_proofs_count\": 10,"
    ],
    [
     "quote",
     {
      "counted": "ls formal valid positive proofs count",
-     "n": 9
+     "n": 10
     }
    ]
   ],
@@ -641,13 +641,13 @@
    ],
    [
     "quote",
-    "\"universe_total\": 45,"
+    "\"universe_total\": 46,"
    ],
    [
     "quote",
     {
      "counted": "ls comp universe total",
-     "n": 45
+     "n": 46
     }
    ]
   ],
@@ -784,6 +784,138 @@
      "measure": "M4 Pro SLC vs DRAM streaming cliff",
      "bound": "up to",
      "times": 13.82
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l34"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_target_loc_temporal=911"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls lion target loc temporal",
+     "n": 911
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l35"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_target_loc_ltl=745"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls lion target loc ltl",
+     "n": 745
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l36"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_target_loc_bmc=585"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls lion target loc bmc",
+     "n": 585
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l37"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_target_loc_trace=181"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls lion target loc trace",
+     "n": 181
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l38"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_target_loc_trace_kernel=31"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls lion target loc trace kernel",
+     "n": 31
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l39"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_target_loc_temporal_kernel=27"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls lion target loc temporal kernel",
+     "n": 27
     }
    ]
   ]
