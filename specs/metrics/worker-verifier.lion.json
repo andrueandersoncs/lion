@@ -490,7 +490,7 @@
     {
       "name": "extractWorkerTraceCommands",
       "export": true,
-      "doc": "Extracts added diff lines and shell log lines as TraceCommandRecord entries for Lion's 5-rule screenCheating Datalog detector.",
+      "doc": "Extracts added non-doc diff lines (tracking diff --git file headers and skipping generated HTML docs, changelogs, and blog prose JSON) and shell log lines as TraceCommandRecord entries for Lion's 5-rule screenCheating Datalog detector.",
       "params": [
         [
           "diffText",
@@ -526,6 +526,14 @@
           1
         ],
         [
+          "let",
+          "currentDiffFile",
+          [
+            "quote",
+            ""
+          ]
+        ],
+        [
           "for-of",
           "line",
           [
@@ -540,7 +548,37 @@
           [
             "block",
             [
+              "define",
+              "headerPath",
+              [
+                "parseDiffGitHeaderPath",
+                "line"
+              ]
+            ],
+            [
               "if",
+              [
+                "!=",
+                "headerPath",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "set!",
+                  "currentDiffFile",
+                  "headerPath"
+                ],
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "isAdded",
               [
                 "and",
                 [
@@ -563,6 +601,17 @@
                       "+++"
                     ]
                   ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "shouldScanAntiMockDiffLine",
+                "isAdded",
+                [
+                  "isAntiMockSkippedDiffPath",
+                  "currentDiffFile"
                 ]
               ],
               [
@@ -3484,6 +3533,105 @@
                 "and",
                 "?isCmd",
                 "?hasFlag"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldScanAntiMockDiffLine composed with isAntiMockSkippedDiffPath fails closed on empty, source, spec, test, and traversal paths while skipping generated doc/changelog hunks",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "shouldScanAntiMockDiffLine",
+            true,
+            [
+              "isAntiMockSkippedDiffPath",
+              [
+                "quote",
+                ""
+              ]
+            ]
+          ],
+          true
+        ],
+        [
+          "not",
+          [
+            "exists",
+            [
+              "?p"
+            ],
+            [
+              "and",
+              [
+                "in",
+                "?p",
+                [
+                  "quote",
+                  [
+                    "docs/changelog.html",
+                    "docs/blog/post.html",
+                    "docs/artifacts/capability-atlas.html",
+                    "CHANGELOG.md",
+                    "DECISIONS.md",
+                    "docs-model/blog/entry.json"
+                  ]
+                ]
+              ],
+              [
+                "!=",
+                [
+                  "shouldScanAntiMockDiffLine",
+                  true,
+                  [
+                    "isAntiMockSkippedDiffPath",
+                    "?p"
+                  ]
+                ],
+                false
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            [
+              "?p"
+            ],
+            [
+              "and",
+              [
+                "in",
+                "?p",
+                [
+                  "quote",
+                  [
+                    "",
+                    "packages/metrics/src/worker-verifier.ts",
+                    "packages/metrics/src/tests/worker-verifier.test.ts",
+                    "specs/metrics/worker-verifier.lion.json",
+                    "docs/../packages/foo.html",
+                    "docs-model/blog/../repo/agents.json"
+                  ]
+                ]
+              ],
+              [
+                "!=",
+                [
+                  "shouldScanAntiMockDiffLine",
+                  true,
+                  [
+                    "isAntiMockSkippedDiffPath",
+                    "?p"
+                  ]
+                ],
+                true
               ]
             ]
           ]
