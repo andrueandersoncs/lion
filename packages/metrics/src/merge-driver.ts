@@ -3,7 +3,6 @@
  * Git merge driver helpers for deterministic generated outputs (`CHANGELOG.md`, `DECISIONS.md`, `docs/changelog.html`, docs, guidelines, and site artifacts). Under git's `merge-ort`, custom merge drivers run in memory before merged source files are written to disk. Therefore `resolveGeneratedMerge` keeps `%A` (conflict-free, zero conflict markers) and records `%P` in a sentinel file inside `<git-dir>/lion-generated-merged`. Once git finishes writing the merged tree, `.husky/post-merge` / `.husky/post-rewrite` consumes the sentinel and runs only the regenerators needed (`history write`, `docs`, and/or `site-runtime artifacts`).
  *
  * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] matchesArtifactPath matches capability-atlas, docs/artifacts/*, and manifest artifact files while rejecting docs, history, and handwritten paths (proved: true, proof/valid?: true)
  */
 
 import { spawnSync } from "node:child_process";
@@ -56,6 +55,10 @@ export type SemanticUnionMergeResult = SemanticMergeResult;
 export const GENERATED_MERGE_DRIVER_NAME = "lion-generated";
 
 export const GENERATED_MERGE_DRIVER_CMD = "bun run packages/metrics/merge-generated.ts %O %A %B %P";
+
+export const LION_MERGE_FILE_DRIVER_NAME = "lion-merge-file";
+
+export const LION_MERGE_FILE_DRIVER_CMD = "bun run packages/cli/src/bin.ts merge-file %O %A %B --out %A";
 
 export const MERGED_SENTINEL_NAME = "lion-generated-merged";
 
@@ -159,6 +162,24 @@ export const installMergeDriver = (repoRoot: string, driverCmd: string = GENERAT
     }
   }
   const setDriver = spawnSync("git", ["config", "--local", `merge.${GENERATED_MERGE_DRIVER_NAME}.driver`, driverCmd], opts);
+  if (setDriver.status !== 0) {
+    {
+      return false;
+    }
+  }
+  return installLionMergeFileDriver(repoRoot, LION_MERGE_FILE_DRIVER_CMD, env);
+};
+
+/** Installs the `lion-merge-file` structural 3-way Lion JSON-AST git merge driver (`lion merge-file %O %A %B --out %A`) in `.git/config` alongside `lion-generated`. */
+export const installLionMergeFileDriver = (repoRoot: string, driverCmd: string = LION_MERGE_FILE_DRIVER_CMD, env?: NodeJS.ProcessEnv): boolean => {
+  const opts = { "cwd": repoRoot, "encoding": ("utf8" as const), "env": (env === undefined ? gitEnvForCwd(repoRoot) : env) };
+  const setName = spawnSync("git", ["config", "--local", `merge.${LION_MERGE_FILE_DRIVER_NAME}.name`, "Lion structural JSON-AST merge driver (lion merge-file)"], opts);
+  if (setName.status !== 0) {
+    {
+      return false;
+    }
+  }
+  const setDriver = spawnSync("git", ["config", "--local", `merge.${LION_MERGE_FILE_DRIVER_NAME}.driver`, driverCmd], opts);
   return setDriver.status === 0;
 };
 

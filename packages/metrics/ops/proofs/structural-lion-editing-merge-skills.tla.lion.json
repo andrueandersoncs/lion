@@ -1,0 +1,265 @@
+[
+  "begin",
+  [
+    "define",
+    "p_structural_edit_lifecycle_inv",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "analyzed"], 0],
+            ["=", ["object/get", "s", "validAst"], 1],
+            ["=", ["object/get", "s", "pendingHoles"], 0],
+            ["=", ["object/get", "s", "committed"], 0],
+            ["=", ["object/get", "s", "corrupted"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "corrupted"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "analyzed"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "analyzed"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "validAst"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "validAst"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "pendingHoles"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "committed"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "committed"], 1],
+            [
+              "or",
+              ["=", ["object/get", "s", "committed"], 0],
+              [
+                "and",
+                ["=", ["object/get", "s", "analyzed"], 1],
+                ["=", ["object/get", "s", "validAst"], 1],
+                ["=", ["object/get", "s", "pendingHoles"], 0]
+              ]
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "committed"], 0],
+              ["=", ["object/get", "s2", "analyzed"], 1],
+              ["=", ["object/get", "s2", "validAst"], 1],
+              ["=", ["object/get", "s2", "pendingHoles"], ["object/get", "s", "pendingHoles"]],
+              ["=", ["object/get", "s2", "committed"], 0],
+              ["=", ["object/get", "s2", "corrupted"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "analyzed"], 1],
+              ["=", ["object/get", "s", "validAst"], 1],
+              ["=", ["object/get", "s", "committed"], 0],
+              ["=", ["object/get", "s2", "analyzed"], 1],
+              ["=", ["object/get", "s2", "validAst"], 1],
+              ["=", ["object/get", "s2", "pendingHoles"], ["number/add", ["object/get", "s", "pendingHoles"], 1]],
+              ["=", ["object/get", "s2", "committed"], 0],
+              ["=", ["object/get", "s2", "corrupted"], 0]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s", "pendingHoles"], 0],
+              ["=", ["object/get", "s", "committed"], 0],
+              ["=", ["object/get", "s2", "analyzed"], 1],
+              ["=", ["object/get", "s2", "validAst"], 1],
+              ["=", ["object/get", "s2", "pendingHoles"], ["number/subtract", ["object/get", "s", "pendingHoles"], 1]],
+              ["=", ["object/get", "s2", "committed"], 0],
+              ["=", ["object/get", "s2", "corrupted"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "analyzed"], 1],
+              ["=", ["object/get", "s", "validAst"], 1],
+              ["=", ["object/get", "s", "pendingHoles"], 0],
+              ["=", ["object/get", "s2", "analyzed"], 1],
+              ["=", ["object/get", "s2", "validAst"], 1],
+              ["=", ["object/get", "s2", "pendingHoles"], 0],
+              ["=", ["object/get", "s2", "committed"], 1],
+              ["=", ["object/get", "s2", "corrupted"], 0]
+            ]
+          ]
+        ],
+        "vars": {
+          "analyzed": "value/integer?",
+          "committed": "value/integer?",
+          "corrupted": "value/integer?",
+          "pendingHoles": "value/integer?",
+          "validAst": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_skip_analyze_edit_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "analyzed"], 0],
+            ["=", ["object/get", "s", "committed"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "analyzed"], 0],
+            ["=", ["object/get", "s2", "committed"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "or",
+            ["=", ["object/get", "s", "committed"], 0],
+            ["=", ["object/get", "s", "analyzed"], 1]
+          ]
+        ],
+        "vars": {
+          "analyzed": "value/integer?",
+          "committed": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "pending_edit_liveness_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          ["and", ["=", "action", ["quote", "fill_hole"]], ["=", ["object/get", "s", "phase"], 0]],
+          { "phase": 1 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "finalize_done"]], ["=", ["object/get", "s", "phase"], 1]],
+          { "phase": 2 }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_pending_edit_termination_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", ["quote", "stutter"], ["quote", "fill_hole"], ["quote", "finalize_done"]],
+        "init": ["array/make", { "phase": 0 }],
+        "p": ["lambda", ["s"], ["number/lessThan", ["object/get", "s", "phase"], 2]],
+        "q": ["lambda", ["s"], ["=", ["object/get", "s", "phase"], 2]],
+        "step": "pending_edit_liveness_step",
+        "wf": ["array/make", ["quote", "fill_hole"], ["quote", "finalize_done"]]
+      }
+    ]
+  ],
+  [
+    "define",
+    "structural_edit_concrete_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["and", ["=", "action", ["quote", "begin_edit"]], ["=", "s", ["quote", "clean"]]], ["quote", "analyzing"]],
+        [["and", ["=", "action", ["quote", "open_pending"]], ["=", "s", ["quote", "analyzing"]]], ["quote", "pending_holes"]],
+        [["and", ["=", "action", ["quote", "resolve_holes"]], ["=", "s", ["quote", "pending_holes"]]], ["quote", "analyzing"]],
+        [["and", ["=", "action", ["quote", "commit_checked"]], ["=", "s", ["quote", "analyzing"]]], ["quote", "clean"]],
+        [["and", ["=", "action", ["quote", "reject_or_abort"]], ["=", "s", ["quote", "analyzing"]]], ["quote", "clean"]],
+        [["and", ["=", "action", ["quote", "reject_or_abort"]], ["=", "s", ["quote", "pending_holes"]]], ["quote", "clean"]],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_structural_edit_refines_clean_busy",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", ["quote", "clean"]],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["and", ["=", "a1", ["quote", "clean"]], ["=", "a2", ["quote", "editing"]]],
+              ["and", ["=", "a1", ["quote", "editing"]], ["=", "a2", ["quote", "clean"]]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", ["quote", "begin_edit"], ["quote", "open_pending"], ["quote", "resolve_holes"], ["quote", "commit_checked"], ["quote", "reject_or_abort"]],
+          "init": ["array/make", ["quote", "clean"]],
+          "step": "structural_edit_concrete_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          [
+            "cond",
+            [["=", "s", ["quote", "clean"]], ["quote", "clean"]],
+            ["else", ["quote", "editing"]]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "Inductive TLA+ invariant: checked structural edits never corrupt workspace files and only commit after static analysis with 0 pending holes"],
+      "holds": ["object/get", "p_structural_edit_lifecycle_inv", "proved"],
+      "kind": ["quote", "proof/invariant"],
+      "name": ["quote", "structural-lion-editing:edit_lifecycle_invariant"],
+      "valid": ["proof/valid?", "p_structural_edit_lifecycle_inv"]
+    },
+    {
+      "detail": ["quote", "Injected-bug BMC counterexample: skipping analyze before commit violates edit safety within bound 3"],
+      "holds": ["=", ["object/get", "p_buggy_skip_analyze_edit_bmc", "status"], ["quote", "counterexample"]],
+      "kind": ["quote", "proof/bmc"],
+      "name": ["quote", "structural-lion-editing:buggy_skip_analyze_bmc"],
+      "valid": ["proof/valid?", "p_buggy_skip_analyze_edit_bmc"]
+    },
+    {
+      "detail": ["quote", "Weak-fairness TLA+ liveness: every pending arity-change edit eventually fills holes and finalizes"],
+      "holds": ["object/get", "p_pending_edit_termination_liveness", "proved"],
+      "kind": ["quote", "proof/liveness"],
+      "name": ["quote", "structural-lion-editing:pending_edit_liveness"],
+      "valid": ["proof/valid?", "p_pending_edit_termination_liveness"]
+    },
+    {
+      "detail": ["quote", "TLA+ refinement: concrete analyzing/pending_holes/commit/abort workflow refines abstract clean <-> editing contract"],
+      "holds": ["object/get", "p_structural_edit_refines_clean_busy", "refines"],
+      "kind": ["quote", "proof/refines"],
+      "name": ["quote", "structural-lion-editing:refines_clean_editing"],
+      "valid": ["proof/valid?", "p_structural_edit_refines_clean_busy"]
+    }
+  ]
+]

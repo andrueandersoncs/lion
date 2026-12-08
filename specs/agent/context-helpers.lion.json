@@ -143,6 +143,46 @@
             "parametersJson": "{\"programJson\":\"string\",\"applyFixes\":\"boolean|null\"}"
           },
           {
+            "description": "Inspect a workspace Lion JSON program at progressive disclosure levels (0=outline map with hashes/deps/holes, 1=interfaces, 2=source) or dependency slice.",
+            "name": "lion-view",
+            "parametersJson": "{\"path\":\"string\",\"level\":\"0|1|2|null\",\"select\":\"string|null\",\"proofs\":\"boolean|null\"}"
+          },
+          {
+            "description": "Atomically analyze, lint, and replace, add, or remove a top-level Lion definition in a workspace Lion JSON file (fail-closed: original file stays untouched on hard errors).",
+            "name": "lion-edit",
+            "parametersJson": "{\"path\":\"string\",\"formJson\":\"string|null\",\"name\":\"string|null\",\"remove\":\"string|null\",\"proofs\":\"boolean|null\",\"pending\":\"boolean|null\"}"
+          },
+          {
+            "description": "Semantically rename a symbol in a workspace Lion JSON program respecting quotes and lexical lambda shadowing, validated with analyze before writing.",
+            "name": "lion-rename",
+            "parametersJson": "{\"path\":\"string\",\"oldName\":\"string\",\"newName\":\"string\"}"
+          },
+          {
+            "description": "Find all semantic definitions and references to a symbol across workspace Lion JSON files with hash-stamped AST locations.",
+            "name": "lion-refs",
+            "parametersJson": "{\"name\":\"string\",\"path\":\"string|null\",\"paths\":\"string[]|null\",\"pattern\":\"string|null\"}"
+          },
+          {
+            "description": "Semantically search top-level Lion definitions across workspace JSON files by substring or glob query and optional kind filter.",
+            "name": "lion-find",
+            "parametersJson": "{\"query\":\"string\",\"kind\":\"string|null\",\"path\":\"string|null\",\"paths\":\"string[]|null\",\"pattern\":\"string|null\"}"
+          },
+          {
+            "description": "List all unfilled typed, pending-change, and merge-conflict func/hole expressions in a workspace Lion JSON file with optional live incomplete evaluation.",
+            "name": "lion-holes",
+            "parametersJson": "{\"path\":\"string\",\"live\":\"boolean|null\"}"
+          },
+          {
+            "description": "Atomically move a named top-level Lion definition from srcPath to dstPath after static analysis verification.",
+            "name": "lion-move",
+            "parametersJson": "{\"srcPath\":\"string\",\"dstPath\":\"string\",\"name\":\"string\"}"
+          },
+          {
+            "description": "Look up offline Lion documentation and measured stdlib Big-O Cost annotations (plus docs/llms-full.txt sections).",
+            "name": "lion-doc",
+            "parametersJson": "{\"topic\":\"string|null\"}"
+          },
+          {
             "description": "Evaluate a pure read-only Lion JSON program over the journal inside safeStdlib.",
             "name": "lion-eval",
             "parametersJson": "{\"programJson\":\"string\"}"

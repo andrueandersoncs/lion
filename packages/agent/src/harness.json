@@ -495,6 +495,9 @@
     ["policy_shell_substitution_token", "eval "],
     ["mutating_tool", "edit-file"],
     ["mutating_tool", "write-file"],
+    ["mutating_tool", "lion-edit"],
+    ["mutating_tool", "lion-rename"],
+    ["mutating_tool", "lion-move"],
     ["mutating_tool", "shell-exec"],
     ["mutating_tool", "memory-commit"],
     ["mutating_tool", "context-curate"]
@@ -945,6 +948,34 @@
     ["value/object?", "?args"],
     ["object/has?", "?args", "path"],
     ["=", "?p", ["object/get", "?args", "path"]],
+    ["value/string?", "?p"],
+    ["policy_blocked_prefix", "?prefix"],
+    ["string/includes", "?p", "?prefix"]
+  ],
+  [
+    "rule",
+    [
+      "unsafe_tool_request",
+      "?id",
+      ["string/concat", "Blocked path policy: ", "?prefix"]
+    ],
+    ["pending_tool", "?id", "?_", "?_", "?args"],
+    ["object/has?", "?args", "srcPath"],
+    ["=", "?p", ["object/get", "?args", "srcPath"]],
+    ["value/string?", "?p"],
+    ["policy_blocked_prefix", "?prefix"],
+    ["string/includes", "?p", "?prefix"]
+  ],
+  [
+    "rule",
+    [
+      "unsafe_tool_request",
+      "?id",
+      ["string/concat", "Blocked path policy: ", "?prefix"]
+    ],
+    ["pending_tool", "?id", "?_", "?_", "?args"],
+    ["object/has?", "?args", "dstPath"],
+    ["=", "?p", ["object/get", "?args", "dstPath"]],
     ["value/string?", "?p"],
     ["policy_blocked_prefix", "?prefix"],
     ["string/includes", "?p", "?prefix"]

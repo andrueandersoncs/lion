@@ -723,6 +723,30 @@
                           "quote",
                           "write-file"
                         ]
+                      ],
+                      [
+                        "=",
+                        "tName",
+                        [
+                          "quote",
+                          "lion-edit"
+                        ]
+                      ],
+                      [
+                        "=",
+                        "tName",
+                        [
+                          "quote",
+                          "lion-rename"
+                        ]
+                      ],
+                      [
+                        "=",
+                        "tName",
+                        [
+                          "quote",
+                          "lion-move"
+                        ]
                       ]
                     ],
                     [
@@ -813,6 +837,49 @@
                               [
                                 "quote",
                                 "log-read"
+                              ]
+                            ]
+                          ],
+                          [
+                            "or",
+                            [
+                              "=",
+                              "tName",
+                              [
+                                "quote",
+                                "lion-view"
+                              ]
+                            ],
+                            [
+                              "=",
+                              "tName",
+                              [
+                                "quote",
+                                "lion-refs"
+                              ]
+                            ],
+                            [
+                              "=",
+                              "tName",
+                              [
+                                "quote",
+                                "lion-find"
+                              ]
+                            ],
+                            [
+                              "=",
+                              "tName",
+                              [
+                                "quote",
+                                "lion-holes"
+                              ]
+                            ],
+                            [
+                              "=",
+                              "tName",
+                              [
+                                "quote",
+                                "lion-doc"
                               ]
                             ]
                           ],
