@@ -281,8 +281,20 @@
       "target": "packages/cli/src/mcp-protocol.ts"
     },
     {
+      "spec": "specs/cli/mcp-query-ops.lion.json",
+      "target": "packages/cli/src/mcp-query-ops.ts"
+    },
+    {
       "spec": "specs/cli/mcp-scope-kernel.lion.json",
       "target": "packages/cli/src/mcp-scope-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/mcp-session-ops.lion.json",
+      "target": "packages/cli/src/mcp-session-ops.ts"
+    },
+    {
+      "spec": "specs/cli/mcp-sync-ops.lion.json",
+      "target": "packages/cli/src/mcp-sync-ops.ts"
     },
     {
       "spec": "specs/cli/mcp-ui-resources.lion.json",
@@ -3036,7 +3048,10 @@
     "packages/cli/src/ingest.ts",
     "packages/cli/src/mcp-memory-tools.ts",
     "packages/cli/src/mcp-protocol.ts",
+    "packages/cli/src/mcp-query-ops.ts",
     "packages/cli/src/mcp-scope-kernel.ts",
+    "packages/cli/src/mcp-session-ops.ts",
+    "packages/cli/src/mcp-sync-ops.ts",
     "packages/cli/src/mcp-ui-resources.ts",
     "packages/cli/src/memory-commands.ts",
     "packages/cli/src/memory-vector-index.ts",
