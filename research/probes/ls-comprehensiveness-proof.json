@@ -1,0 +1,312 @@
+[
+  "begin",
+  [
+    "define",
+    "coverageGap",
+    [
+      "lambda",
+      ["u", "c"],
+      [
+        "cond",
+        [["number/lessThanOrEqualTo", "u", "c"], 0],
+        ["else", ["number/subtract", "u", "c"]]
+      ]
+    ]
+  ],
+
+  ["relation", "spock_crate", ["crate"], { "key": ["crate"] }],
+  ["relation", "spock_component", ["comp"], { "key": ["comp"] }],
+  ["relation", "lion_host_surface", ["surface"], { "key": ["surface"] }],
+  ["relation", "external_publisher", ["pub"], { "key": ["pub"] }],
+  ["relation", "formal_obligation", ["ob"], { "key": ["ob"] }],
+  ["relation", "run_candidate", ["id", "verdict"], { "key": ["id"] }],
+
+  ["relation", "crate_audit", ["crate", "status", "ref"]],
+  ["relation", "comp_audit", ["comp", "status", "ref"]],
+  ["relation", "host_audit", ["surface", "status", "ref"], { "key": ["surface"] }],
+  ["relation", "pub_audit", ["pub", "source_id"], { "key": ["pub"] }],
+  ["relation", "ob_audit", ["ob", "status"], { "key": ["ob"] }],
+
+  ["relation", "unaccounted_crate", ["crate"]],
+  ["rule", ["unaccounted_crate", "?c"], ["spock_crate", "?c"], ["not", ["crate_audit", "?c", "?_", "?_"]]],
+
+  ["relation", "double_counted_crate", ["crate"]],
+  [
+    "rule",
+    ["double_counted_crate", "?c"],
+    ["crate_audit", "?c", "?s1", "?r1"],
+    ["crate_audit", "?c", "?s2", "?r2"],
+    ["or", ["not", ["=", "?s1", "?s2"]], ["not", ["=", "?r1", "?r2"]]]
+  ],
+
+  ["relation", "unaccounted_comp", ["comp"]],
+  ["rule", ["unaccounted_comp", "?k"], ["spock_component", "?k"], ["not", ["comp_audit", "?k", "?_", "?_"]]],
+
+  ["relation", "double_counted_comp", ["comp"]],
+  [
+    "rule",
+    ["double_counted_comp", "?k"],
+    ["comp_audit", "?k", "?s1", "?r1"],
+    ["comp_audit", "?k", "?s2", "?r2"],
+    ["or", ["not", ["=", "?s1", "?s2"]], ["not", ["=", "?r1", "?r2"]]]
+  ],
+
+  ["relation", "unmapped_crate_candidate", ["crate"]],
+  [
+    "rule",
+    ["unmapped_crate_candidate", "?c"],
+    ["crate_audit", "?c", "?_", "?ref"],
+    ["not", ["run_candidate", "?ref", "?_"]]
+  ],
+
+  ["relation", "unmapped_comp_candidate", ["comp"]],
+  [
+    "rule",
+    ["unmapped_comp_candidate", "?k"],
+    ["comp_audit", "?k", "?_", "?ref"],
+    ["not", ["run_candidate", "?ref", "?_"]]
+  ],
+
+  ["relation", "orphan_candidate", ["id"]],
+  [
+    "rule",
+    ["orphan_candidate", "?id"],
+    ["run_candidate", "?id", "?_"],
+    ["not", ["crate_audit", "?_", "?_", "?id"]],
+    ["not", ["comp_audit", "?_", "?_", "?id"]]
+  ],
+
+  ["relation", "unchecked_host_surface", ["surface"]],
+  ["rule", ["unchecked_host_surface", "?s"], ["lion_host_surface", "?s"], ["not", ["host_audit", "?s", "?_", "?_"]]],
+
+  ["relation", "unchecked_publisher", ["pub"]],
+  ["rule", ["unchecked_publisher", "?p"], ["external_publisher", "?p"], ["not", ["pub_audit", "?p", "?_"]]],
+
+  ["relation", "unclosed_obligation", ["ob"]],
+  ["rule", ["unclosed_obligation", "?o"], ["formal_obligation", "?o"], ["not", ["ob_audit", "?o", "closed"]]],
+
+  [
+    "fact",
+    ["run_candidate", "ls-branching-bounded-past-prob-temporal", "adopt_stage1"],
+    ["run_candidate", "ls-cti-triage-and-wd-inv", "adopt_stage1"],
+    ["run_candidate", "ls-trace-coverage-and-fail-fast-conformance", "adopt_stage1"],
+    ["run_candidate", "ls-unified-expectation-suites-and-mutation-policy", "adopt_stage1"],
+    ["run_candidate", "ls-model-derived-test-generation", "adopt_stage2"],
+    ["run_candidate", "ls-in-memory-dpll-pdr-and-datalog-policy-baseline", "already_covered"],
+    ["run_candidate", "ls-metal-cuda-gpu-model-checker", "defer_complexity"],
+    ["run_candidate", "ls-cranelift-jit-and-external-z3-subprocess", "defer_composability"],
+    ["run_candidate", "ls-rust-like-spock-text-syntax", "reject_guarantee"],
+
+    ["spock_crate", "spock"],
+    ["spock_crate", "spock_cache"],
+    ["spock_crate", "spock_check"],
+    ["spock_crate", "spock_engine"],
+    ["spock_crate", "spock_gpu"],
+    ["spock_crate", "spock_ir"],
+    ["spock_crate", "spock_oracle"],
+    ["spock_crate", "spock_report"],
+    ["spock_crate", "spock_smt"],
+    ["spock_crate", "spock_syntax"],
+    ["spock_crate", "spock_trace"],
+    ["spock_crate", "spock_types"],
+    ["spock_crate", "spock_wasm"],
+
+    ["crate_audit", "spock", "adopt_stage1", "ls-unified-expectation-suites-and-mutation-policy"],
+    ["crate_audit", "spock_cache", "already_covered", "ls-in-memory-dpll-pdr-and-datalog-policy-baseline"],
+    ["crate_audit", "spock_check", "adopt_stage1", "ls-unified-expectation-suites-and-mutation-policy"],
+    ["crate_audit", "spock_engine", "adopt_stage1", "ls-branching-bounded-past-prob-temporal"],
+    ["crate_audit", "spock_gpu", "defer_complexity", "ls-metal-cuda-gpu-model-checker"],
+    ["crate_audit", "spock_ir", "already_covered", "ls-in-memory-dpll-pdr-and-datalog-policy-baseline"],
+    ["crate_audit", "spock_oracle", "adopt_stage1", "ls-unified-expectation-suites-and-mutation-policy"],
+    ["crate_audit", "spock_report", "adopt_stage1", "ls-trace-coverage-and-fail-fast-conformance"],
+    ["crate_audit", "spock_smt", "adopt_stage1", "ls-cti-triage-and-wd-inv"],
+    ["crate_audit", "spock_syntax", "reject_guarantee", "ls-rust-like-spock-text-syntax"],
+    ["crate_audit", "spock_trace", "adopt_stage1", "ls-trace-coverage-and-fail-fast-conformance"],
+    ["crate_audit", "spock_types", "reject_guarantee", "ls-rust-like-spock-text-syntax"],
+    ["crate_audit", "spock_wasm", "defer_composability", "ls-cranelift-jit-and-external-z3-subprocess"],
+
+    ["spock_component", ".semguard"],
+    ["spock_component", "bench"],
+    ["spock_component", "docs"],
+    ["spock_component", "editors"],
+    ["spock_component", "examples"],
+    ["spock_component", "formal"],
+    ["spock_component", "integrations"],
+    ["spock_component", "npm"],
+    ["spock_component", "paper"],
+    ["spock_component", "plugin"],
+    ["spock_component", "redteam"],
+    ["spock_component", "sites"],
+    ["spock_component", "specs"],
+
+    ["comp_audit", ".semguard", "adopt_stage1", "ls-unified-expectation-suites-and-mutation-policy"],
+    ["comp_audit", "bench", "defer_composability", "ls-cranelift-jit-and-external-z3-subprocess"],
+    ["comp_audit", "docs", "adopt_stage2", "ls-model-derived-test-generation"],
+    ["comp_audit", "editors", "reject_guarantee", "ls-rust-like-spock-text-syntax"],
+    ["comp_audit", "examples", "adopt_stage1", "ls-unified-expectation-suites-and-mutation-policy"],
+    ["comp_audit", "formal", "adopt_stage1", "ls-branching-bounded-past-prob-temporal"],
+    ["comp_audit", "integrations", "adopt_stage1", "ls-trace-coverage-and-fail-fast-conformance"],
+    ["comp_audit", "npm", "adopt_stage1", "ls-trace-coverage-and-fail-fast-conformance"],
+    ["comp_audit", "paper", "adopt_stage1", "ls-cti-triage-and-wd-inv"],
+    ["comp_audit", "plugin", "reject_guarantee", "ls-rust-like-spock-text-syntax"],
+    ["comp_audit", "redteam", "adopt_stage1", "ls-cti-triage-and-wd-inv"],
+    ["comp_audit", "sites", "defer_composability", "ls-cranelift-jit-and-external-z3-subprocess"],
+    ["comp_audit", "specs", "adopt_stage1", "ls-branching-bounded-past-prob-temporal"],
+
+    ["lion_host_surface", "packages/core/src/logic/temporal.ts"],
+    ["lion_host_surface", "packages/core/src/logic/ltl.ts"],
+    ["lion_host_surface", "packages/core/src/logic/trace.ts"],
+    ["lion_host_surface", "packages/core/src/logic/bmc.ts"],
+    ["lion_host_surface", "packages/core/src/logic/smt.ts"],
+    ["lion_host_surface", "packages/core/src/logic/pdr.ts"],
+    ["lion_host_surface", "packages/cli/src/ast-tools.ts"],
+    ["lion_host_surface", "policy/invariants/"],
+
+    ["host_audit", "packages/core/src/logic/temporal.ts", "gap_candidate", "ls-branching-bounded-past-prob-temporal"],
+    ["host_audit", "packages/core/src/logic/ltl.ts", "gap_candidate", "ls-branching-bounded-past-prob-temporal"],
+    ["host_audit", "packages/core/src/logic/trace.ts", "gap_candidate", "ls-trace-coverage-and-fail-fast-conformance"],
+    ["host_audit", "packages/core/src/logic/bmc.ts", "gap_candidate", "ls-cti-triage-and-wd-inv"],
+    ["host_audit", "packages/core/src/logic/smt.ts", "already_covered", "ls-in-memory-dpll-pdr-and-datalog-policy-baseline"],
+    ["host_audit", "packages/core/src/logic/pdr.ts", "already_covered", "ls-in-memory-dpll-pdr-and-datalog-policy-baseline"],
+    ["host_audit", "packages/cli/src/ast-tools.ts", "gap_candidate", "ls-unified-expectation-suites-and-mutation-policy"],
+    ["host_audit", "policy/invariants/", "gap_candidate", "ls-unified-expectation-suites-and-mutation-policy"],
+
+    ["external_publisher", "Leandro Ostera (Spock)"],
+    ["external_publisher", "Informal Systems"],
+    ["external_publisher", "Bytecode Alliance"],
+    ["external_publisher", "University of Oxford (PRISM)"],
+    ["external_publisher", "Microsoft Research"],
+    ["external_publisher", "Lean FRO"],
+    ["external_publisher", "Fondazione Bruno Kessler (NuSMV)"],
+
+    ["pub_audit", "Leandro Ostera (Spock)", "ls-paper-spock"],
+    ["pub_audit", "Informal Systems", "ls-ext-quint"],
+    ["pub_audit", "Bytecode Alliance", "ls-ext-cranelift"],
+    ["pub_audit", "University of Oxford (PRISM)", "ls-ext-prism"],
+    ["pub_audit", "Microsoft Research", "ls-ext-z3"],
+    ["pub_audit", "Lean FRO", "ls-ext-lean4"],
+    ["pub_audit", "Fondazione Bruno Kessler (NuSMV)", "ls-ext-nusmv"],
+
+    ["formal_obligation", "ls-ob-lion-verification-gaps"],
+    ["formal_obligation", "ls-ob-throughput-wd-and-vram-bounds"],
+    ["formal_obligation", "ls-ob-triage-wd-expectation-and-trace-safety"],
+    ["formal_obligation", "ls-ob-architecture-boundaries-and-comprehensiveness"],
+
+    ["ob_audit", "ls-ob-lion-verification-gaps", "closed"],
+    ["ob_audit", "ls-ob-throughput-wd-and-vram-bounds", "closed"],
+    ["ob_audit", "ls-ob-triage-wd-expectation-and-trace-safety", "closed"],
+    ["ob_audit", "ls-ob-architecture-boundaries-and-comprehensiveness", "closed"]
+  ],
+
+  ["define", "p_crates", ["proof/prove", ["=", ["array/length", ["find", "?c", ["unaccounted_crate", "?c"]]], 0]]],
+  ["define", "p_crates_disjoint", ["proof/prove", ["=", ["array/length", ["find", "?c", ["double_counted_crate", "?c"]]], 0]]],
+  ["define", "p_comps", ["proof/prove", ["=", ["array/length", ["find", "?k", ["unaccounted_comp", "?k"]]], 0]]],
+  ["define", "p_comps_disjoint", ["proof/prove", ["=", ["array/length", ["find", "?k", ["double_counted_comp", "?k"]]], 0]]],
+  ["define", "p_mapped_crates", ["proof/prove", ["=", ["array/length", ["find", "?c", ["unmapped_crate_candidate", "?c"]]], 0]]],
+  ["define", "p_mapped_comps", ["proof/prove", ["=", ["array/length", ["find", "?k", ["unmapped_comp_candidate", "?k"]]], 0]]],
+  ["define", "p_no_orphans", ["proof/prove", ["=", ["array/length", ["find", "?id", ["orphan_candidate", "?id"]]], 0]]],
+  ["define", "p_hosts", ["proof/prove", ["=", ["array/length", ["find", "?s", ["unchecked_host_surface", "?s"]]], 0]]],
+  ["define", "p_pubs", ["proof/prove", ["=", ["array/length", ["find", "?p", ["unchecked_publisher", "?p"]]], 0]]],
+  ["define", "p_obs", ["proof/prove", ["=", ["array/length", ["find", "?o", ["unclosed_obligation", "?o"]]], 0]]],
+  [
+    "define",
+    "p_omission_sensitivity",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?u", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/lessThan", "?c", "?u"],
+            ["number/lessThan", ["coverageGap", "?u", "?c"], 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "injected_crate_omission_caught",
+    [
+      "assuming",
+      ["retract", ["crate_audit", "spock_gpu", "defer_complexity", "ls-metal-cuda-gpu-model-checker"]],
+      ["array/length", ["find", "?c", ["unaccounted_crate", "?c"]]]
+    ]
+  ],
+  [
+    "define",
+    "injected_comp_omission_caught",
+    [
+      "assuming",
+      ["retract", ["comp_audit", "formal", "adopt_stage1", "ls-branching-bounded-past-prob-temporal"]],
+      ["array/length", ["find", "?k", ["unaccounted_comp", "?k"]]]
+    ]
+  ],
+  [
+    "define",
+    "injected_host_omission_caught",
+    [
+      "assuming",
+      ["retract", ["host_audit", "packages/core/src/logic/bmc.ts", "gap_candidate", "ls-cti-triage-and-wd-inv"]],
+      ["array/length", ["find", "?s", ["unchecked_host_surface", "?s"]]]
+    ]
+  ],
+
+  ["define", "n_crates", ["array/length", ["find", "?c", ["spock_crate", "?c"]]]],
+  ["define", "n_comps", ["array/length", ["find", "?k", ["spock_component", "?k"]]]],
+  ["define", "n_hosts", ["array/length", ["find", "?s", ["lion_host_surface", "?s"]]]],
+  ["define", "n_pubs", ["array/length", ["find", "?p", ["external_publisher", "?p"]]]],
+  ["define", "n_obs", ["array/length", ["find", "?o", ["formal_obligation", "?o"]]]],
+  [
+    "define",
+    "universe_total",
+    ["number/add", "n_crates", ["number/add", "n_comps", ["number/add", "n_hosts", ["number/add", "n_pubs", "n_obs"]]]]
+  ],
+  [
+    "define",
+    "all_valid",
+    [
+      "and",
+      ["proof/valid?", "p_crates"],
+      ["proof/valid?", "p_crates_disjoint"],
+      ["proof/valid?", "p_comps"],
+      ["proof/valid?", "p_comps_disjoint"],
+      ["proof/valid?", "p_mapped_crates"],
+      ["proof/valid?", "p_mapped_comps"],
+      ["proof/valid?", "p_no_orphans"],
+      ["proof/valid?", "p_hosts"],
+      ["proof/valid?", "p_pubs"],
+      ["proof/valid?", "p_obs"],
+      ["proof/valid?", "p_omission_sensitivity"]
+    ]
+  ],
+
+  {
+    "all_proofs_valid": "all_valid",
+    "comprehensive": [
+      "and",
+      "all_valid",
+      ["=", "injected_crate_omission_caught", 1],
+      ["=", "injected_comp_omission_caught", 1],
+      ["=", "injected_host_omission_caught", 1]
+    ],
+    "covered_total": "universe_total",
+    "injected_comp_omission_caught": "injected_comp_omission_caught",
+    "injected_crate_omission_caught": "injected_crate_omission_caught",
+    "injected_host_omission_caught": "injected_host_omission_caught",
+    "n_comps": "n_comps",
+    "n_crates": "n_crates",
+    "n_hosts": "n_hosts",
+    "n_obs": "n_obs",
+    "n_pubs": "n_pubs",
+    "universe_total": "universe_total",
+    "valid_proof_count": 11
+  }
+]

@@ -1,0 +1,42 @@
+Lion host audit for leostera-spock at commit 83ac523e (@lionlang/core 0.27.0, @lionlang/cli 0.27.0).
+
+== repo_inventory
+lion_logic_ts_files=99
+lion_policy_invariants=69
+lion_skills=3 (lion-arch, lion-reasoning, lion-research)
+spock_workspace_crates_in_tree=13
+spock_gpu_crate_files=16
+spock_gpu_crate_bytes=996222
+
+== baseline_strengths
+lion_in_memory_dpll_t_and_proof_valid=true
+lion_ic3_pdr_strengthening=true
+lion_symbolic_ranking_liveness=true
+lion_symbolic_stuttering_refinement=true
+lion_interface_split_verdict_cache=true
+lion_trace_ingest_secret_redaction=true
+
+== temporal_and_probabilistic_gaps
+lion_ctl_branching=false
+lion_bounded_within=false
+lion_past_time_ltl=false
+lion_qualitative_mdp_probability=false
+
+== smt_triage_and_wd_gaps
+lion_automatic_cti_reachability_triage=false
+lion_wd_inv_partial_op_obligations=false
+
+== trace_conformance_gaps
+lion_trace_reorders_hint_without_strict_reject=true
+lion_trace_partial_frontier=false
+lion_trace_coverage_gates=false
+lion_trace_fail_fast_sanitization=false
+
+== suite_generation_and_gpu_boundaries
+lion_expect_graded_verification_suites=false
+lion_bug_model_policy_invariant=false
+lion_model_derived_test_generation=false
+lion_gpu_model_checker_backend=false
+
+== summary
+Lion already ships 99 core logic modules (in-memory DPLL(T), IC3/PDR, symbolic ranking liveness, symbolic refinement, kernel proof/valid?) and 69 modular Datalog policy invariants plus interface-split verdict caching, while lacking CTL/bounded/past/MDP temporal operators, automatic CTI reachability triage + wd-INV partial-op obligations, trace coverage + fail-fast sanitization gates, expectation-graded suites + bug-model policy, and discovery-first model-derived test generation; deferring spock_gpu avoids 996222 bytes across 16 GPU backend files.
