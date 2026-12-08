@@ -4,7 +4,7 @@
     "area": "record",
     "program": [
       "begin",
-      ["define", "planSrc", ["repo/read", "packages/history/src/plan.ts"]],
+      ["define", "planSrc", ["repo/read-closure", "packages/history/src/plan.ts"]],
       ["define", "guideSrc", ["repo/read", "guidelines/recording-changes.md"]],
       [
         "cond",
