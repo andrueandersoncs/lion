@@ -1,0 +1,401 @@
+[
+  "begin",
+  [
+    "define",
+    "multi_budget_amortized_bounds",
+    [
+      "proof/bounds",
+      ["number/add", 20, ["number/multiply", 1, "?k"]],
+      [
+        "and",
+        ["schema/fits?", "?k", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?k", 1],
+        ["number/lessThanOrEqualTo", "?k", 16]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "multi_budget_amortized_valid",
+    ["proof/valid?", "multi_budget_amortized_bounds", { "atLeast": 21, "atMost": 36 }]
+  ],
+  [
+    "define",
+    "multi_budget_breakeven_bounds",
+    [
+      "proof/bounds",
+      "?k",
+      [
+        "and",
+        ["schema/fits?", "?k", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?k", 1],
+        ["number/lessThanOrEqualTo", ["number/add", 100, ["number/multiply", 2, "?k"]], ["number/multiply", 12, "?k"]],
+        ["number/greaterThan", ["number/add", 100, ["number/multiply", 2, ["number/subtract", "?k", 1]]], ["number/multiply", 12, ["number/subtract", "?k", 1]]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "multi_budget_breakeven_valid",
+    ["proof/valid?", "multi_budget_breakeven_bounds", { "atLeast": 10, "atMost": 10 }]
+  ],
+  [
+    "define",
+    "early_stop_work_ratio_bounds",
+    [
+      "proof/bounds",
+      "?d",
+      [
+        "and",
+        ["schema/fits?", "?d", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?d", 16],
+        ["number/lessThanOrEqualTo", "?d", 1024]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "early_stop_work_ratio_valid",
+    ["proof/valid?", "early_stop_work_ratio_bounds", { "atLeast": 16, "atMost": 1024 }]
+  ],
+  [
+    "define",
+    "closure_cert_total_ms_bounds",
+    [
+      "proof/bounds",
+      ["number/add", 100, ["number/multiply", 100, "?r"]],
+      [
+        "and",
+        ["schema/fits?", "?r", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?r", 1],
+        ["number/lessThanOrEqualTo", "?r", 14]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "closure_cert_total_ms_valid",
+    ["proof/valid?", "closure_cert_total_ms_bounds", { "atLeast": 200, "atMost": 1500 }]
+  ],
+  [
+    "define",
+    "exact_over_64bit_bounds",
+    [
+      "proof/bounds",
+      "?x",
+      [
+        "and",
+        ["schema/fits?", "?x", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?x", ["number/multiply", 10000000000, 10000000000]],
+        ["number/lessThanOrEqualTo", "?x", ["number/add", ["number/multiply", 10000000000, 10000000000], 100]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "exact_over_64bit_valid",
+    ["proof/valid?", "exact_over_64bit_bounds"]
+  ],
+  [
+    "define",
+    "authority_separation_safety",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?exact_mode", "?admitted_in_process", "?restricted"],
+          [
+            "and",
+            ["schema/fits?", "?exact_mode", "value/integer?"],
+            ["schema/fits?", "?admitted_in_process", "value/integer?"],
+            ["schema/fits?", "?restricted", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?exact_mode", 0],
+            ["number/lessThanOrEqualTo", "?exact_mode", 1],
+            ["number/greaterThanOrEqualTo", "?admitted_in_process", 0],
+            ["number/lessThanOrEqualTo", "?admitted_in_process", 1],
+            ["number/greaterThanOrEqualTo", "?restricted", 0],
+            ["number/lessThanOrEqualTo", "?restricted", 1],
+            ["number/lessThanOrEqualTo", "?exact_mode", "?admitted_in_process"],
+            ["=", "?exact_mode", 1],
+            ["=", "?admitted_in_process", 0]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "datalog_lfp_sandwich_safety",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?m_size", "?lfp_size"],
+          [
+            "and",
+            ["schema/fits?", "?m_size", "value/integer?"],
+            ["schema/fits?", "?lfp_size", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?m_size", 0],
+            ["number/greaterThanOrEqualTo", "?lfp_size", 0],
+            ["number/lessThanOrEqualTo", "?m_size", "?lfp_size"],
+            ["number/lessThanOrEqualTo", "?lfp_size", "?m_size"],
+            ["or", ["number/lessThan", "?m_size", "?lfp_size"], ["number/greaterThan", "?m_size", "?lfp_size"]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "source_and_checker_binding_smt",
+    [
+      "proof/smt",
+      [
+        "quote",
+        [
+          "and",
+          ["=", "replay_admitted", 1],
+          ["<=", "replay_admitted", "source_id_match"],
+          ["<=", "replay_admitted", "checker_id_match"],
+          ["<=", "replay_admitted", "contract_id_match"],
+          ["or", ["=", "source_id_match", 0], ["=", "checker_id_match", 0], ["=", "contract_id_match", 0]]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "cegar_campaign_invariant",
+    [
+      "proof/invariant",
+      {
+        "vars": {
+          "proposals": "value/integer?",
+          "admitted": "value/integer?",
+          "refuted": "value/integer?",
+          "unverified_exact_runs": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "proposals"], 0],
+            ["=", ["object/get", "s", "admitted"], 0],
+            ["=", ["object/get", "s", "refuted"], 0],
+            ["=", ["object/get", "s", "unverified_exact_runs"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "proposals"], ["number/add", ["object/get", "s1", "proposals"], 1]],
+              ["=", ["object/get", "s2", "admitted"], ["number/add", ["object/get", "s1", "admitted"], 1]],
+              ["=", ["object/get", "s2", "refuted"], ["object/get", "s1", "refuted"]],
+              ["=", ["object/get", "s2", "unverified_exact_runs"], ["object/get", "s1", "unverified_exact_runs"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "proposals"], ["number/add", ["object/get", "s1", "proposals"], 1]],
+              ["=", ["object/get", "s2", "admitted"], ["object/get", "s1", "admitted"]],
+              ["=", ["object/get", "s2", "refuted"], ["number/add", ["object/get", "s1", "refuted"], 1]],
+              ["=", ["object/get", "s2", "unverified_exact_runs"], ["object/get", "s1", "unverified_exact_runs"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "proposals"], ["object/get", "s1", "proposals"]],
+              ["=", ["object/get", "s2", "admitted"], ["object/get", "s1", "admitted"]],
+              ["=", ["object/get", "s2", "refuted"], ["object/get", "s1", "refuted"]],
+              ["=", ["object/get", "s2", "unverified_exact_runs"], ["object/get", "s1", "unverified_exact_runs"]]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "unverified_exact_runs"], 0],
+            ["number/lessThanOrEqualTo", ["number/add", ["object/get", "s", "admitted"], ["object/get", "s", "refuted"]], ["object/get", "s", "proposals"]]
+          ]
+        ],
+        "actionProperty": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s2", "proposals"], ["object/get", "s1", "proposals"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s2", "admitted"], ["object/get", "s1", "admitted"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s2", "refuted"], ["object/get", "s1", "refuted"]]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "injected_receipt_forgery_bmc",
+    [
+      "proof/bmc",
+      {
+        "vars": {
+          "admitted": "value/integer?",
+          "unverified_exact_runs": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "admitted"], 0],
+            ["=", ["object/get", "s", "unverified_exact_runs"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "admitted"], ["object/get", "s1", "admitted"]],
+            ["=", ["object/get", "s2", "unverified_exact_runs"], ["number/add", ["object/get", "s1", "unverified_exact_runs"], 1]]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "unverified_exact_runs"], 0]
+        ],
+        "depth": 3
+      }
+    ]
+  ],
+
+  ["relation", "dep_edge", ["pkg", "dep"], { "key": ["pkg", "dep"] }],
+  ["relation", "vuln_seed", ["pkg"], { "key": ["pkg"] }],
+  ["relation", "claimed_affected", ["pkg", "rank"], { "key": ["pkg"] }],
+  ["relation", "supported_affected", ["pkg"]],
+  ["relation", "unsupported_affected", ["pkg"]],
+  ["relation", "missing_closure_affected", ["pkg"]],
+
+  [
+    "fact",
+    ["vuln_seed", "openssl"],
+    ["dep_edge", "curl", "openssl"],
+    ["dep_edge", "cli", "curl"],
+    ["dep_edge", "app", "cli"],
+    ["dep_edge", "docs", "markdown"],
+    ["claimed_affected", "openssl", 0],
+    ["claimed_affected", "curl", 1],
+    ["claimed_affected", "cli", 2],
+    ["claimed_affected", "app", 3]
+  ],
+  [
+    "rule",
+    ["supported_affected", "?p"],
+    ["claimed_affected", "?p", 0],
+    ["vuln_seed", "?p"]
+  ],
+  [
+    "rule",
+    ["supported_affected", "?p"],
+    ["claimed_affected", "?p", "?r"],
+    ["number/greaterThan", "?r", 0],
+    ["dep_edge", "?p", "?q"],
+    ["claimed_affected", "?q", "?rq"],
+    ["number/lessThan", "?rq", "?r"]
+  ],
+  [
+    "rule",
+    ["unsupported_affected", "?p"],
+    ["claimed_affected", "?p", "?_"],
+    ["not", ["supported_affected", "?p"]]
+  ],
+  [
+    "rule",
+    ["missing_closure_affected", "?p"],
+    ["vuln_seed", "?p"],
+    ["not", ["claimed_affected", "?p", "?_"]]
+  ],
+  [
+    "rule",
+    ["missing_closure_affected", "?p"],
+    ["dep_edge", "?p", "?q"],
+    ["claimed_affected", "?q", "?_"],
+    ["not", ["claimed_affected", "?p", "?_"]]
+  ],
+
+  ["define", "proto_unsupported_count", ["array/length", ["find", "?p", ["unsupported_affected", "?p"]]]],
+  ["define", "proto_missing_closure_count", ["array/length", ["find", "?p", ["missing_closure_affected", "?p"]]]],
+  [
+    "define",
+    "proto_injected_omission_missing_count",
+    [
+      "assuming",
+      ["retract", ["claimed_affected", "app", 3]],
+      ["array/length", ["find", "?p", ["missing_closure_affected", "?p"]]]
+    ]
+  ],
+  [
+    "define",
+    "proto_injected_spurious_unsupported_count",
+    [
+      "assuming",
+      ["fact", ["claimed_affected", "docs", 1]],
+      ["array/length", ["find", "?p", ["unsupported_affected", "?p"]]]
+    ]
+  ],
+
+  [
+    "define",
+    "valid_safety_proofs_count",
+    [
+      "number/add",
+      ["cond", [["proof/valid?", "authority_separation_safety"], 1], ["else", 0]],
+      [
+        "number/add",
+        ["cond", [["proof/valid?", "datalog_lfp_sandwich_safety"], 1], ["else", 0]],
+        [
+          "number/add",
+          ["cond", [["and", ["=", ["object/get", "source_and_checker_binding_smt", "satisfiable"], false], ["proof/valid?", ["object/get", "source_and_checker_binding_smt", "proof"]]], 1], ["else", 0]],
+          ["cond", [["proof/valid?", "cegar_campaign_invariant"], 1], ["else", 0]]
+        ]
+      ]
+    ]
+  ],
+
+  {
+    "multi_budget_amortized_min": ["object/get", "multi_budget_amortized_bounds", "min"],
+    "multi_budget_amortized_max": ["object/get", "multi_budget_amortized_bounds", "max"],
+    "multi_budget_amortized_valid": "multi_budget_amortized_valid",
+    "multi_budget_breakeven_k": ["object/get", "multi_budget_breakeven_bounds", "min"],
+    "multi_budget_breakeven_valid": "multi_budget_breakeven_valid",
+    "early_stop_work_ratio_min": ["object/get", "early_stop_work_ratio_bounds", "min"],
+    "early_stop_work_ratio_max": ["object/get", "early_stop_work_ratio_bounds", "max"],
+    "early_stop_work_ratio_valid": "early_stop_work_ratio_valid",
+    "closure_cert_total_ms_min": ["object/get", "closure_cert_total_ms_bounds", "min"],
+    "closure_cert_total_ms_max": ["object/get", "closure_cert_total_ms_bounds", "max"],
+    "closure_cert_total_ms_valid": "closure_cert_total_ms_valid",
+    "exact_over_64bit_satisfiable": ["object/get", "exact_over_64bit_bounds", "satisfiable"],
+    "exact_over_64bit_valid": "exact_over_64bit_valid",
+    "authority_separation_valid": ["proof/valid?", "authority_separation_safety"],
+    "datalog_lfp_sandwich_valid": ["proof/valid?", "datalog_lfp_sandwich_safety"],
+    "source_and_checker_binding_smt_unsat": ["=", ["object/get", "source_and_checker_binding_smt", "satisfiable"], false],
+    "source_and_checker_binding_smt_valid": ["proof/valid?", ["object/get", "source_and_checker_binding_smt", "proof"]],
+    "cegar_campaign_invariant_valid": ["proof/valid?", "cegar_campaign_invariant"],
+    "injected_receipt_forgery_bmc_proved": ["object/get", "injected_receipt_forgery_bmc", "proved"],
+    "injected_receipt_forgery_bmc_depth": ["object/get", "injected_receipt_forgery_bmc", "depth"],
+    "valid_safety_proofs_count": "valid_safety_proofs_count",
+    "proto_unsupported_count": "proto_unsupported_count",
+    "proto_missing_closure_count": "proto_missing_closure_count",
+    "proto_injected_omission_missing_count": "proto_injected_omission_missing_count",
+    "proto_injected_spurious_unsupported_count": "proto_injected_spurious_unsupported_count"
+  }
+]

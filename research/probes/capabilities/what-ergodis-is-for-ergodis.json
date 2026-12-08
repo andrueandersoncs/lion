@@ -1,0 +1,383 @@
+[
+  {
+    "id": "cap-weif-in-memory-datalog-smt-proof-kernel",
+    "run": "what-ergodis-is-for-ergodis",
+    "feature": "unified in-memory Datalog, CDCL/DPLL(T) SMT, exact bounds, rule induction, and signed proof envelopes",
+    "program": [
+      "begin",
+      ["define", "pFiles", ["repo/files", "packages/core/src/modules/proof.ts"]],
+      ["define", "sFiles", ["repo/files", "packages/core/src/logic/smt.ts"]],
+      ["define", "eFiles", ["repo/files", "packages/core/src/logic/envelope.ts"]],
+      ["define", "xFiles", ["repo/files", "packages/core/src/logic/explain.ts"]],
+      ["define", "cFiles", ["repo/files", "packages/cli/src/ast-commands.ts"]],
+      [
+        "cond",
+        [
+          [
+            "or",
+            ["=", ["array/length", "pFiles"], 0],
+            ["=", ["array/length", "sFiles"], 0],
+            ["=", ["array/length", "eFiles"], 0],
+            ["=", ["array/length", "xFiles"], 0],
+            ["=", ["array/length", "cFiles"], 0]
+          ],
+          false
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "pSrc", ["repo/read", "packages/core/src/modules/proof.ts"]],
+            ["define", "sSrc", ["repo/read", "packages/core/src/logic/smt.ts"]],
+            ["define", "eSrc", ["repo/read", "packages/core/src/logic/envelope.ts"]],
+            ["define", "xSrc", ["repo/read", "packages/core/src/logic/explain.ts"]],
+            ["define", "cSrc", ["repo/read", "packages/cli/src/ast-commands.ts"]],
+            [
+              "and",
+              ["string/includes", "pSrc", "verifyProof"],
+              ["string/includes", "pSrc", "proveRules"],
+              ["string/includes", "sSrc", "solveSmt"],
+              ["string/includes", "eSrc", "verifyProofEnvelope"],
+              ["string/includes", "xSrc", "whyGoal"],
+              ["string/includes", "cSrc", "check-certificate"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-weif-whole-model-datalog-closure-certs",
+    "run": "what-ergodis-is-for-ergodis",
+    "feature": "whole-model positive Datalog support-and-closure completeness certificates",
+    "program": [
+      "begin",
+      ["define", "pFiles", ["repo/files", "packages/core/src/logic/proof.ts"]],
+      ["define", "vFiles", ["repo/files", "packages/core/src/logic/verify.ts"]],
+      [
+        "cond",
+        [
+          ["or", ["=", ["array/length", "pFiles"], 0], ["=", ["array/length", "vFiles"], 0]],
+          false
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "pSrc", ["repo/read", "packages/core/src/logic/proof.ts"]],
+            ["define", "vSrc", ["repo/read", "packages/core/src/logic/verify.ts"]],
+            [
+              "or",
+              ["string/includes", "pSrc", "verifyDatalogClosure"],
+              ["string/includes", "pSrc", "wholeModelClosure"],
+              ["string/includes", "vSrc", "verifyDatalogClosure"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-weif-solver-free-verifier-impl-identity",
+    "run": "what-ergodis-is-for-ergodis",
+    "feature": "solver-free verifier boundary with contract and checker implementation-identity digests",
+    "program": [
+      "begin",
+      ["define", "vPkg", ["repo/files", "packages/verify/package.json"]],
+      ["define", "eFiles", ["repo/files", "packages/core/src/logic/envelope.ts"]],
+      [
+        "cond",
+        [["=", ["array/length", "eFiles"], 0], false],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "eSrc", ["repo/read", "packages/core/src/logic/envelope.ts"]],
+            [
+              "and",
+              ["number/greaterThan", ["array/length", "vPkg"], 0],
+              ["string/includes", "eSrc", "checkerIdentity"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-weif-first-witness-projection-early-stop",
+    "run": "what-ergodis-is-for-ergodis",
+    "feature": "per-rule first-witness early-stop for projected-out join variables in set-semantic Datalog and closure checking",
+    "program": [
+      "begin",
+      ["define", "cFiles", ["repo/files", "packages/core/src/logic/compile.ts"]],
+      ["define", "mFiles", ["repo/files", "packages/core/src/logic/model.ts"]],
+      [
+        "cond",
+        [
+          ["or", ["=", ["array/length", "cFiles"], 0], ["=", ["array/length", "mFiles"], 0]],
+          false
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "cSrc", ["repo/read", "packages/core/src/logic/compile.ts"]],
+            ["define", "mSrc", ["repo/read", "packages/core/src/logic/model.ts"]],
+            [
+              "or",
+              ["string/includes", "cSrc", "firstWitness"],
+              ["string/includes", "mSrc", "stopOnFirstWitness"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-weif-opaque-admission-tokens",
+    "run": "what-ergodis-is-for-ergodis",
+    "feature": "non-deserializable in-process admission tokens separating ProofGenerating exact solves from RestrictedOnly heuristics",
+    "program": [
+      "begin",
+      ["define", "pFiles", ["repo/files", "packages/core/src/logic/proof.ts"]],
+      ["define", "vFiles", ["repo/files", "packages/core/src/logic/verify.ts"]],
+      [
+        "cond",
+        [
+          ["or", ["=", ["array/length", "pFiles"], 0], ["=", ["array/length", "vFiles"], 0]],
+          false
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "pSrc", ["repo/read", "packages/core/src/logic/proof.ts"]],
+            ["define", "vSrc", ["repo/read", "packages/core/src/logic/verify.ts"]],
+            [
+              "or",
+              ["string/includes", "pSrc", "RestrictedOnly"],
+              ["string/includes", "vSrc", "ProofGenerating"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-weif-cegar-proposer-verifier-loop",
+    "run": "what-ergodis-is-for-ergodis",
+    "feature": "counterexample-guided proposer-verifier CEGAR loop returning concrete original-space refutations to agents",
+    "program": [
+      "begin",
+      ["define", "evFiles", ["repo/files", "packages/metrics/src/evolution-search.ts"]],
+      ["define", "moFiles", ["repo/files", "packages/agent/src/meta-optimize.ts"]],
+      [
+        "cond",
+        [
+          ["or", ["=", ["array/length", "evFiles"], 0], ["=", ["array/length", "moFiles"], 0]],
+          false
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "evSrc", ["repo/read", "packages/metrics/src/evolution-search.ts"]],
+            ["define", "moSrc", ["repo/read", "packages/agent/src/meta-optimize.ts"]],
+            [
+              "or",
+              ["string/includes", "evSrc", "admitReduction"],
+              ["string/includes", "moSrc", "refuteProposal"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-weif-hw-counter-and-aa-self-noise",
+    "run": "what-ergodis-is-for-ergodis",
+    "feature": "baseline-vs-baseline A/A self-noise calibration and hardware instruction-counter or deterministic work-unit A/B gating",
+    "program": [
+      "begin",
+      ["define", "bFiles", ["repo/files", "packages/metrics/src/benchmarks.ts"]],
+      ["define", "pkFiles", ["repo/files", "packages/metrics/src/paired-bench-kernel.ts"]],
+      [
+        "cond",
+        [
+          ["or", ["=", ["array/length", "bFiles"], 0], ["=", ["array/length", "pkFiles"], 0]],
+          false
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "bSrc", ["repo/read", "packages/metrics/src/benchmarks.ts"]],
+            ["define", "pkSrc", ["repo/read", "packages/metrics/src/paired-bench-kernel.ts"]],
+            [
+              "and",
+              ["string/includes", "bSrc", "aaNoiseCalibration"],
+              ["string/includes", "pkSrc", "retiredInstructions"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-weif-negative-control-and-zero-alloc",
+    "run": "what-ergodis-is-for-ergodis",
+    "feature": "predicted negative-control benchmark tier and zero-allocation hot-loop regression gates",
+    "program": [
+      "begin",
+      ["define", "bFiles", ["repo/files", "packages/metrics/src/benchmarks.ts"]],
+      [
+        "cond",
+        [["=", ["array/length", "bFiles"], 0], false],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "bSrc", ["repo/read", "packages/metrics/src/benchmarks.ts"]],
+            [
+              "and",
+              ["string/includes", "bSrc", "negativeControl"],
+              ["string/includes", "bSrc", "assertZeroAllocations"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-weif-prepare-once-budget-surfaces",
+    "run": "what-ergodis-is-for-ergodis",
+    "feature": "prepare-once query-many parametric multi-budget surface compilation",
+    "program": [
+      "begin",
+      ["define", "sFiles", ["repo/files", "packages/core/src/logic/solver.ts"]],
+      [
+        "cond",
+        [["=", ["array/length", "sFiles"], 0], false],
+        [
+          "else",
+          ["string/includes", ["repo/read", "packages/core/src/logic/solver.ts"], "budgetSurface"]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-weif-symmetry-quotient-compilation",
+    "run": "what-ergodis-is-for-ergodis",
+    "feature": "checked finite-group symmetry, orbit, and observational quotient compilation before search",
+    "program": [
+      "begin",
+      ["define", "sFiles", ["repo/files", "packages/core/src/logic/solver.ts"]],
+      ["define", "cFiles", ["repo/files", "packages/core/src/logic/compile.ts"]],
+      [
+        "cond",
+        [
+          ["or", ["=", ["array/length", "sFiles"], 0], ["=", ["array/length", "cFiles"], 0]],
+          false
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "sSrc", ["repo/read", "packages/core/src/logic/solver.ts"]],
+            ["define", "cSrc", ["repo/read", "packages/core/src/logic/compile.ts"]],
+            [
+              "or",
+              ["string/includes", "sSrc", "quotientCompile"],
+              ["string/includes", "cSrc", "orbitReduction"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-weif-prepared-binary-and-dense-certs",
+    "run": "what-ergodis-is-for-ergodis",
+    "feature": "prepared canonical binary integer-column Datalog admission and dense binary certificate codec",
+    "program": [
+      "begin",
+      ["define", "eFiles", ["repo/files", "packages/core/src/logic/envelope.ts"]],
+      ["define", "vFiles", ["repo/files", "packages/core/src/logic/verify.ts"]],
+      [
+        "cond",
+        [
+          ["or", ["=", ["array/length", "eFiles"], 0], ["=", ["array/length", "vFiles"], 0]],
+          false
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "eSrc", ["repo/read", "packages/core/src/logic/envelope.ts"]],
+            ["define", "vSrc", ["repo/read", "packages/core/src/logic/verify.ts"]],
+            [
+              "or",
+              ["string/includes", "eSrc", "denseCertificate"],
+              ["string/includes", "vSrc", "encodePrepared"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-weif-unverified-heuristic-shortcuts",
+    "run": "what-ergodis-is-for-ergodis",
+    "feature": "unverified heuristic shortcuts or serialized receipts restricting exact search without replay",
+    "program": [
+      "begin",
+      ["define", "pFiles", ["repo/files", "packages/core/src/logic/proof.ts"]],
+      [
+        "cond",
+        [["=", ["array/length", "pFiles"], 0], false],
+        [
+          "else",
+          ["string/includes", ["repo/read", "packages/core/src/logic/proof.ts"], "trustSerializedReceiptWithoutReplay"]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-weif-fixed-64bit-solver-arithmetic",
+    "run": "what-ergodis-is-for-ergodis",
+    "feature": "fixed 64-bit integer-only solver arithmetic refusing literals above 64 bits",
+    "program": [
+      "begin",
+      ["define", "xFiles", ["repo/files", "packages/core/src/numbers/exact.ts"]],
+      [
+        "cond",
+        [["=", ["array/length", "xFiles"], 0], false],
+        [
+          "else",
+          ["string/includes", ["repo/read", "packages/core/src/numbers/exact.ts"], "refuseOver64BitLiteral"]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-weif-agpl-native-daemon-in-core",
+    "run": "what-ergodis-is-for-ergodis",
+    "feature": "embedded AGPL-3.0 native Rust solver binary, JIT codegen, and campaign daemon inside @lionlang/core",
+    "program": [
+      "begin",
+      ["define", "pkgFiles", ["repo/files", "packages/core/package.json"]],
+      [
+        "cond",
+        [["=", ["array/length", "pkgFiles"], 0], false],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "pkg", ["repo/json", "packages/core/package.json"]],
+            ["=", ["object/get", "pkg", "license"], "AGPL-3.0"]
+          ]
+        ]
+      ]
+    ]
+  }
+]

@@ -1,0 +1,1770 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "weif-primary-source"
+   ],
+   [
+    "quote",
+    "https://tavisrudd.github.io/ergodis/"
+   ],
+   [
+    "quote",
+    "What Ergodis is for · Ergodis"
+   ],
+   [
+    "quote",
+    "Tavis Rudd (Ergodis)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261207000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "weif-ergodis-readme"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/tavisrudd/ergodis/main/README.md"
+   ],
+   [
+    "quote",
+    "Ergodis README (v0.1.0)"
+   ],
+   [
+    "quote",
+    "Tavis Rudd (Ergodis)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261207000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "weif-ergodis-design"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/tavisrudd/ergodis/main/DESIGN.md"
+   ],
+   [
+    "quote",
+    "Ergodis Architecture and Design Philosophy (DESIGN.md)"
+   ],
+   [
+    "quote",
+    "Tavis Rudd (Ergodis)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261207000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "weif-ergodis-verification"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/tavisrudd/ergodis/main/docs/verification.md"
+   ],
+   [
+    "quote",
+    "Ergodis Independent Verification and Trust Boundary"
+   ],
+   [
+    "quote",
+    "Tavis Rudd (Ergodis)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261207000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "weif-ergodis-admission"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/tavisrudd/ergodis/main/docs/admission.md"
+   ],
+   [
+    "quote",
+    "Ergodis Bounded Discovery and Scoped Admission"
+   ],
+   [
+    "quote",
+    "Tavis Rudd (Ergodis)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261207000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "weif-ergodis-datalog-certs"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/tavisrudd/ergodis/main/docs/datalog-certificates.md"
+   ],
+   [
+    "quote",
+    "Ergodis Datalog Certificates and Verification Records"
+   ],
+   [
+    "quote",
+    "Tavis Rudd (Ergodis)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261207000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "weif-ergodis-performance"
+   ],
+   [
+    "quote",
+    "https://tavisrudd.github.io/ergodis/demos/performance"
+   ],
+   [
+    "quote",
+    "Performance Engineering in Ergodis"
+   ],
+   [
+    "quote",
+    "Tavis Rudd (Ergodis)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261207000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "weif-ergodis-agent-guide"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/tavisrudd/ergodis/main/docs/agent-guide.md"
+   ],
+   [
+    "quote",
+    "Ergodis Cheatsheet for AI Agents"
+   ],
+   [
+    "quote",
+    "Tavis Rudd (Ergodis)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261207000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "weif-souffle-provenance"
+   ],
+   [
+    "quote",
+    "https://souffle-lang.github.io/provenance"
+   ],
+   [
+    "quote",
+    "Soufflé Provenance Documentation"
+   ],
+   [
+    "quote",
+    "Soufflé Project"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20260712000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "weif-ortools-cpsat"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/google/or-tools/stable/ortools/sat/docs/README.md"
+   ],
+   [
+    "quote",
+    "Google OR-Tools CP-SAT Solver Documentation"
+   ],
+   [
+    "quote",
+    "Google (OR-Tools)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20260101000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "weif-highs-readme"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/ERGO-Code/HiGHS/master/README.md"
+   ],
+   [
+    "quote",
+    "HiGHS Linear Optimization Software README"
+   ],
+   [
+    "quote",
+    "ERGO-Code (HiGHS)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20260101000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "weif-kissat-readme"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/arminbiere/kissat/master/README.md"
+   ],
+   [
+    "quote",
+    "The Kissat SAT Solver README"
+   ],
+   [
+    "quote",
+    "Armin Biere (FMV)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20240701000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "weif-cadical-readme"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/arminbiere/cadical/master/README.md"
+   ],
+   [
+    "quote",
+    "CaDiCaL Simplified Satisfiability Solver README"
+   ],
+   [
+    "quote",
+    "Armin Biere (FMV)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20260101000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "weif-z3-readme"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/Z3Prover/z3/master/README.md"
+   ],
+   [
+    "quote",
+    "Z3 Theorem Prover README"
+   ],
+   [
+    "quote",
+    "Microsoft Research (Z3)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20260101000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "weif-tiger-style"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/tigerbeetle/tigerbeetle/main/docs/TIGER_STYLE.md"
+   ],
+   [
+    "quote",
+    "TigerStyle: TigerBeetle Coding Style and Engineering Design"
+   ],
+   [
+    "quote",
+    "TigerBeetle"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20260101000000
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s1"
+   ],
+   [
+    "quote",
+    "weif-ergodis-datalog-certs"
+   ],
+   [
+    "quote",
+    "Support gives `M ⊆ lfp(P, F)`. Inclusion of the source facts and closure give `lfp(P, F) ⊆ M`. Together they establish equality with the positive least model, including relations a caller does not display. A proof of one displayed tuple alone does not establish closure or the absence of missing answers."
+   ],
+   [
+    "quote",
+    {
+     "covers": "whole-model positive Datalog support-and-closure completeness certificates",
+     "by": "ranked support plus whole-model closed-world Datalog verification in a solver-free verifier",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s1"
+   ],
+   [
+    "quote",
+    "What a certificate proves"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s2"
+   ],
+   [
+    "quote",
+    "weif-ergodis-datalog-certs"
+   ],
+   [
+    "quote",
+    "The demand-driven Datalog evaluator in `ergodis-rules` (`Demand`) returns its least model together with a certificate. The `ergodis-datalog-module` package exposes that evaluator through the module ABI, and the checkers in `ergodis-verify` accept or refuse that certificate without the evaluator."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "ranked support plus whole-model closed-world Datalog verification in a solver-free verifier",
+     "in": "Ergodis"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s2"
+   ],
+   [
+    "quote",
+    "Intro"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s3"
+   ],
+   [
+    "quote",
+    "weif-ergodis-verification"
+   ],
+   [
+    "quote",
+    "A verification record carries two identities. `checker` is the verifier package's; `contract` is `ergodis-contract`'s, computed the same way over that package's own sources under its own domain separator."
+   ],
+   [
+    "quote",
+    {
+     "covers": "solver-free verifier boundary with contract and checker implementation-identity digests",
+     "by": "ranked support plus whole-model closed-world Datalog verification in a solver-free verifier",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s3"
+   ],
+   [
+    "quote",
+    "Version and compatibility boundary"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s4"
+   ],
+   [
+    "quote",
+    "weif-ergodis-verification"
+   ],
+   [
+    "quote",
+    "The verifier itself has no search mode, campaign, origin policy, filesystem, transport, plugin loader or solver dependency."
+   ],
+   [
+    "quote",
+    {
+     "covers": "solver-free verifier boundary with contract and checker implementation-identity digests",
+     "by": "ranked support plus whole-model closed-world Datalog verification in a solver-free verifier",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s4"
+   ],
+   [
+    "quote",
+    "Crates and validation"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s5"
+   ],
+   [
+    "quote",
+    "weif-souffle-provenance"
+   ],
+   [
+    "quote",
+    "The approach here is required as it is not technically feasible to automatically generate explanations for non-existence, and a bit of user guidance is required."
+   ],
+   [
+    "quote",
+    {
+     "covers": "weif-c-positive-datalog-closure-scope-limit",
+     "by": "ranked support plus whole-model closed-world Datalog verification in a solver-free verifier",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s5"
+   ],
+   [
+    "quote",
+    "The explain interface, explainnegation"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s6"
+   ],
+   [
+    "quote",
+    "weif-ergodis-datalog-certs"
+   ],
+   [
+    "quote",
+    "Finite complement construction and inter-layer provenance are outside all four encodings: the admitted language is positive."
+   ],
+   [
+    "quote",
+    {
+     "covers": "weif-c-positive-datalog-closure-scope-limit",
+     "by": "ranked support plus whole-model closed-world Datalog verification in a solver-free verifier",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s6"
+   ],
+   [
+    "quote",
+    "What a certificate proves"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s7"
+   ],
+   [
+    "quote",
+    "weif-ergodis-readme"
+   ],
+   [
+    "quote",
+    "On several Datalog queries, Ergodis uses more peak resident memory than Soufflé because it retains witness columns for completeness certificates."
+   ],
+   [
+    "quote",
+    {
+     "covers": "weif-c-closure-check-memory-and-time-overhead",
+     "by": "ranked support plus whole-model closed-world Datalog verification in a solver-free verifier",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s7"
+   ],
+   [
+    "quote",
+    "Where Ergodis loses"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s8"
+   ],
+   [
+    "quote",
+    "weif-souffle-provenance"
+   ],
+   [
+    "quote",
+    "However, to answer provenance queries efficiently, the provenance system requires to keep track of some extra information during evaluation."
+   ],
+   [
+    "quote",
+    {
+     "covers": "weif-c-closure-check-memory-and-time-overhead",
+     "by": "ranked support plus whole-model closed-world Datalog verification in a solver-free verifier",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s8"
+   ],
+   [
+    "quote",
+    "Internals of Provenance"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s9"
+   ],
+   [
+    "quote",
+    "weif-cadical-readme"
+   ],
+   [
+    "quote",
+    "The solver has the following usage `cadical [ dimacs [ proof ] ]`."
+   ],
+   [
+    "quote",
+    {
+     "covers": "solver-free verifier boundary with contract and checker implementation-identity digests",
+     "by": "ranked support plus whole-model closed-world Datalog verification in a solver-free verifier",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s9"
+   ],
+   [
+    "quote",
+    "Usage"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s10"
+   ],
+   [
+    "quote",
+    "weif-z3-readme"
+   ],
+   [
+    "quote",
+    "Pulse Native Checker Build"
+   ],
+   [
+    "quote",
+    {
+     "covers": "solver-free verifier boundary with contract and checker implementation-identity digests",
+     "by": "ranked support plus whole-model closed-world Datalog verification in a solver-free verifier",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s10"
+   ],
+   [
+    "quote",
+    "Pull Request & Push Workflows"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s11"
+   ],
+   [
+    "quote",
+    "weif-ergodis-datalog-certs"
+   ],
+   [
+    "quote",
+    "The compact checker limits the tuple-row and rank arrays to 1 GiB before creating its relation store; that limit does not cover indexes or total process memory."
+   ],
+   [
+    "quote",
+    {
+     "covers": "per-rule first-witness early-stop for projected-out join variables in set-semantic Datalog and closure checking",
+     "by": "per-rule first-witness early-stop for projected-out join variables",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s11"
+   ],
+   [
+    "quote",
+    "Datalog certificates, ranked checking"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s12"
+   ],
+   [
+    "quote",
+    "weif-ergodis-datalog-certs"
+   ],
+   [
+    "quote",
+    "Round blocks can return a different row order because they sort within a rank; the certified tuple set and ranks agree."
+   ],
+   [
+    "quote",
+    {
+     "covers": "weif-c-early-stop-vs-zset-multiplicity-and-least-why",
+     "by": "per-rule first-witness early-stop for projected-out join variables",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s12"
+   ],
+   [
+    "quote",
+    "Datalog certificates, ranked checking"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s13"
+   ],
+   [
+    "quote",
+    "weif-ergodis-admission"
+   ],
+   [
+    "quote",
+    "The serialized `AdmissionReceipt` is evidence, not an authority token. `replay_admission` reruns the finite checker and compares the complete receipt; there is no `Deserialize` implementation for `Admission`."
+   ],
+   [
+    "quote",
+    {
+     "covers": "non-deserializable in-process admission tokens separating ProofGenerating exact solves from RestrictedOnly heuristics",
+     "by": "non-deserializable in-process admission tokens and counterexample-guided CEGAR loops",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s13"
+   ],
+   [
+    "quote",
+    "Authority boundary & Run mode"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s14"
+   ],
+   [
+    "quote",
+    "weif-ergodis-admission"
+   ],
+   [
+    "quote",
+    "`SearchMode::ProofGenerating` requires an admission. An unvalidated heuristic run returns `Coverage::RestrictedOnly`, even if it produces no answer."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "non-deserializable in-process admission tokens and counterexample-guided CEGAR loops",
+     "in": "Ergodis"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s14"
+   ],
+   [
+    "quote",
+    "Run mode and coverage"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s15"
+   ],
+   [
+    "quote",
+    "weif-ergodis-agent-guide"
+   ],
+   [
+    "quote",
+    "Ergodis returns a **concrete original-space counterexample** (e.g., the cheaper plan or violating path the shortcut would hide). Feed that counterexample back into the agent's next iteration."
+   ],
+   [
+    "quote",
+    {
+     "covers": "counterexample-guided proposer-verifier CEGAR loop returning concrete original-space refutations to agents",
+     "by": "non-deserializable in-process admission tokens and counterexample-guided CEGAR loops",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s15"
+   ],
+   [
+    "quote",
+    "Section 3, AI proposer-and-verifier loop"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s16"
+   ],
+   [
+    "quote",
+    "weif-ergodis-admission"
+   ],
+   [
+    "quote",
+    "No speedup is promised: complete finite validation can cost more than the solver work it removes. Measure setup plus solve/replay and the reuse horizon before treating the restriction as useful."
+   ],
+   [
+    "quote",
+    {
+     "covers": "weif-c-finite-admission-overhead-and-empty-domain-vacuity",
+     "by": "non-deserializable in-process admission tokens and counterexample-guided CEGAR loops",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s16"
+   ],
+   [
+    "quote",
+    "Bounds and identities"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s17"
+   ],
+   [
+    "quote",
+    "weif-ergodis-verification"
+   ],
+   [
+    "quote",
+    "Checker identity deliberately changes: previous core-generated receipts cannot pass exact replay under this implementation."
+   ],
+   [
+    "quote",
+    {
+     "covers": "weif-c-receipt-invalidation-on-verifier-upgrade",
+     "by": "non-deserializable in-process admission tokens and counterexample-guided CEGAR loops",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s17"
+   ],
+   [
+    "quote",
+    "Version and compatibility boundary"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s18"
+   ],
+   [
+    "quote",
+    "weif-ergodis-performance"
+   ],
+   [
+    "quote",
+    "Every change is measured against a saved executable of the code before it, never a rebuild. The two run in alternating rounds so that heat and machine load fall on both alike, and each run also compares the baseline with itself to show the noise. Retired instruction counts decide, because they barely move with machine load; cycles and wall time are reported with intervals but settle nothing alone."
+   ],
+   [
+    "quote",
+    {
+     "covers": "baseline-vs-baseline A/A self-noise calibration and hardware instruction-counter or deterministic work-unit A/B gating",
+     "by": "kept-baseline A/B instruction-counter gating, A/A noise checks, and predicted negative-control suites",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s18"
+   ],
+   [
+    "quote",
+    "Section 10, Interleaved A/B"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s19"
+   ],
+   [
+    "quote",
+    "weif-ergodis-performance"
+   ],
+   [
+    "quote",
+    "Each such loop has a test that enters it repeatedly after setup and counts zero allocations."
+   ],
+   [
+    "quote",
+    {
+     "covers": "predicted negative-control benchmark tier and zero-allocation hot-loop regression gates",
+     "by": "kept-baseline A/B instruction-counter gating, A/A noise checks, and predicted negative-control suites",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s19"
+   ],
+   [
+    "quote",
+    "Section 4 & Section 13"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s20"
+   ],
+   [
+    "quote",
+    "weif-tiger-style"
+   ],
+   [
+    "quote",
+    "For example, all loops and all queues must have a fixed upper bound to prevent infinite loops or tail latency spikes."
+   ],
+   [
+    "quote",
+    {
+     "covers": "predicted negative-control benchmark tier and zero-allocation hot-loop regression gates",
+     "by": "kept-baseline A/B instruction-counter gating, A/A noise checks, and predicted negative-control suites",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s20"
+   ],
+   [
+    "quote",
+    "Safety"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s21"
+   ],
+   [
+    "quote",
+    "weif-ergodis-performance"
+   ],
+   [
+    "quote",
+    "Ergodis predicts where it should lose before measuring, publishes those rows beside the wins, and explains each loss’s mechanism."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "kept-baseline A/B instruction-counter gating, A/A noise checks, and predicted negative-control suites",
+     "in": "Ergodis"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s21"
+   ],
+   [
+    "quote",
+    "Section 13, Predict the losses"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s22"
+   ],
+   [
+    "quote",
+    "weif-ergodis-performance"
+   ],
+   [
+    "quote",
+    "Each number belongs to one workload on one machine. The ratios compare Ergodis with an earlier version of itself and are not rankings against other tools."
+   ],
+   [
+    "quote",
+    {
+     "covers": "weif-c-hw-counter-portability-and-ci-virtualization",
+     "by": "kept-baseline A/B instruction-counter gating, A/A noise checks, and predicted negative-control suites",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s22"
+   ],
+   [
+    "quote",
+    "Limits"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s23"
+   ],
+   [
+    "quote",
+    "weif-primary-source"
+   ],
+   [
+    "quote",
+    "Prepare-once, query-many budget surfaces"
+   ],
+   [
+    "quote",
+    {
+     "covers": "prepare-once query-many parametric multi-budget surface compilation",
+     "by": "prepare-once parametric budget surfaces and checked symmetry/quotient compilation",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s23"
+   ],
+   [
+    "quote",
+    "Prepare once, answer every budget"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s24"
+   ],
+   [
+    "quote",
+    "weif-primary-source"
+   ],
+   [
+    "quote",
+    "Compiles symmetries, spans & quotients up front"
+   ],
+   [
+    "quote",
+    {
+     "covers": "checked finite-group symmetry, orbit, and observational quotient compilation before search",
+     "by": "prepare-once parametric budget surfaces and checked symmetry/quotient compilation",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s24"
+   ],
+   [
+    "quote",
+    "How Ergodis compares to other tools"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s25"
+   ],
+   [
+    "quote",
+    "weif-ergodis-readme"
+   ],
+   [
+    "quote",
+    "Precedence DAG schedule | 63 tasks | 0.020 ms | OR-Tools CP-SAT interval model (48.0 ms) | 2,439x"
+   ],
+   [
+    "quote",
+    {
+     "result": "prepare-once parametric budget surfaces and checked symmetry/quotient compilation",
+     "measure": "precedence DAG schedule 63 tasks vs OR-Tools CP-SAT",
+     "bound": "exact",
+     "times": 2439
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s25"
+   ],
+   [
+    "quote",
+    "Performance highlights"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s26"
+   ],
+   [
+    "quote",
+    "weif-ergodis-readme"
+   ],
+   [
+    "quote",
+    "Capacitated repair batching | 100,000 requests | 0.0037 ms | HiGHS 1.8.0 MILP (1.85 ms) | 507x"
+   ],
+   [
+    "quote",
+    {
+     "result": "prepare-once parametric budget surfaces and checked symmetry/quotient compilation",
+     "measure": "capacitated repair batching 100k requests vs HiGHS MILP",
+     "bound": "exact",
+     "times": 507
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s26"
+   ],
+   [
+    "quote",
+    "Performance highlights"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s27"
+   ],
+   [
+    "quote",
+    "weif-ergodis-readme"
+   ],
+   [
+    "quote",
+    "On problems lacking reusable multi-budget structure (e.g., a 36-task contended DAG, 111.6 ms vs. CP-SAT's 48.1 ms), general CP-SAT wins."
+   ],
+   [
+    "quote",
+    {
+     "covers": "weif-c-unstructured-and-contended-crossover-losses",
+     "by": "prepare-once parametric budget surfaces and checked symmetry/quotient compilation",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s27"
+   ],
+   [
+    "quote",
+    "Where Ergodis loses"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s28"
+   ],
+   [
+    "quote",
+    "weif-highs-readme"
+   ],
+   [
+    "quote",
+    "Thus HiGHS can solve linear programming (LP) problems, convex quadratic programming (QP) problems, and mixed integer programming (MIP) problems."
+   ],
+   [
+    "quote",
+    {
+     "covers": "weif-c-unstructured-and-contended-crossover-losses",
+     "by": "prepare-once parametric budget surfaces and checked symmetry/quotient compilation",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s28"
+   ],
+   [
+    "quote",
+    "About HiGHS"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s29"
+   ],
+   [
+    "quote",
+    "weif-ortools-cpsat"
+   ],
+   [
+    "quote",
+    "By default, searching for one solution will return the first solution found if the model has no objective, or the optimal solution if the model has an objective."
+   ],
+   [
+    "quote",
+    {
+     "covers": "weif-c-unstructured-and-contended-crossover-losses",
+     "by": "prepare-once parametric budget surfaces and checked symmetry/quotient compilation",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s29"
+   ],
+   [
+    "quote",
+    "Searching for one (optimal) solution of a CP-SAT model"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s30"
+   ],
+   [
+    "quote",
+    "weif-ergodis-agent-guide"
+   ],
+   [
+    "quote",
+    "Symmetry and quotient reductions preserve existence and optimal values, not solution multiplicities."
+   ],
+   [
+    "quote",
+    {
+     "covers": "weif-c-quotient-destroys-solution-multiplicity",
+     "by": "prepare-once parametric budget surfaces and checked symmetry/quotient compilation",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s30"
+   ],
+   [
+    "quote",
+    "Section 6, Common agent pitfalls"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s31"
+   ],
+   [
+    "quote",
+    "weif-ergodis-datalog-certs"
+   ],
+   [
+    "quote",
+    "Prepared admission takes each relation's tuples as one flat integer slice, sorts and deduplicates them, and hashes a binary encoding of one word per tuple value."
+   ],
+   [
+    "quote",
+    {
+     "covers": "prepared canonical binary integer-column Datalog admission and dense binary certificate codec",
+     "by": "prepared canonical binary integer-column admission and dense binary certificate framing",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s31"
+   ],
+   [
+    "quote",
+    "Two languages, two source forms"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s32"
+   ],
+   [
+    "quote",
+    "weif-ergodis-readme"
+   ],
+   [
+    "quote",
+    "For high-throughput native and WebAssembly pipelines, Ergodis avoids JSON on hot paths by encoding answers, witnesses, and proofs as canonical byte-level **dense certificates** (`ergodis-certificate-codec`) sharing one versioned envelope and source-identity binding:"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "prepared canonical binary integer-column admission and dense binary certificate framing",
+     "in": "Ergodis"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s32"
+   ],
+   [
+    "quote",
+    "Dense binary certificate formats"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s33"
+   ],
+   [
+    "quote",
+    "weif-ergodis-datalog-certs"
+   ],
+   [
+    "quote",
+    "The tags differ, so a wire program and a prepared source never share an identity, nor do the grounded and Datalog forms of the same rules."
+   ],
+   [
+    "quote",
+    {
+     "covers": "weif-c-binary-codec-dual-format-maintenance",
+     "by": "prepared canonical binary integer-column admission and dense binary certificate framing",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s33"
+   ],
+   [
+    "quote",
+    "Two languages, two source forms"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s34"
+   ],
+   [
+    "quote",
+    "weif-ergodis-agent-guide"
+   ],
+   [
+    "quote",
+    "Never trust a serialized receipt or hash as proof."
+   ],
+   [
+    "quote",
+    {
+     "covers": "unverified heuristic shortcuts or serialized receipts restricting exact search without replay",
+     "by": "unverified heuristic shortcuts and serialized receipts without replay",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s34"
+   ],
+   [
+    "quote",
+    "Section 6, Critical rules"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s35"
+   ],
+   [
+    "quote",
+    "weif-ergodis-verification"
+   ],
+   [
+    "quote",
+    "Mathematical authority from dense decoding, an unchecked digest, a certification flag or a serialized record alone."
+   ],
+   [
+    "quote",
+    {
+     "covers": "weif-c-unverified-shortcut-breaks-exact-soundness",
+     "by": "unverified heuristic shortcuts and serialized receipts without replay",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s35"
+   ],
+   [
+    "quote",
+    "Binding, records and trusted execution"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s36"
+   ],
+   [
+    "quote",
+    "weif-ergodis-readme"
+   ],
+   [
+    "quote",
+    "Ergodis also refuses all 76 Certora files before search because their integer literals exceed 64 bits (Z3 decides 24), leaving overall PAR-2 at 2.554 s vs. Z3's 1.758 s"
+   ],
+   [
+    "quote",
+    {
+     "covers": "fixed 64-bit integer-only solver arithmetic refusing literals above 64 bits",
+     "by": "fixed 64-bit integer-only solver arithmetic refusing >64-bit literals",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s36"
+   ],
+   [
+    "quote",
+    "Where Ergodis loses"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s37"
+   ],
+   [
+    "quote",
+    "weif-ergodis-readme"
+   ],
+   [
+    "quote",
+    "Ergodis also refuses all 76 Certora files before search because their integer literals exceed 64 bits (Z3 decides 24)"
+   ],
+   [
+    "quote",
+    {
+     "covers": "weif-c-64bit-literal-truncation-breaks-exact-numbers",
+     "by": "fixed 64-bit integer-only solver arithmetic refusing >64-bit literals",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s37"
+   ],
+   [
+    "quote",
+    "Where Ergodis loses"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s38"
+   ],
+   [
+    "quote",
+    "weif-ergodis-readme"
+   ],
+   [
+    "quote",
+    "ergodis is distributed under the GNU Affero General Public License, version 3.0 (AGPL-3.0)"
+   ],
+   [
+    "quote",
+    {
+     "covers": "embedded AGPL-3.0 native Rust solver binary, JIT codegen, and campaign daemon inside @lionlang/core",
+     "by": "embedding AGPL-3.0 native Rust solver binary, JIT codegen, and daemon in @lionlang/core",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s38"
+   ],
+   [
+    "quote",
+    "License & Modes of use"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s39"
+   ],
+   [
+    "quote",
+    "weif-ergodis-design"
+   ],
+   [
+    "quote",
+    "Guarded x86-64 native code generation for validated virtual vector programs on Linux."
+   ],
+   [
+    "quote",
+    {
+     "covers": "evaluates entirely in memory",
+     "by": "embedding AGPL-3.0 native Rust solver binary, JIT codegen, and daemon in @lionlang/core",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s39"
+   ],
+   [
+    "quote",
+    "Supplied components"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-s40"
+   ],
+   [
+    "quote",
+    "weif-kissat-readme"
+   ],
+   [
+    "quote",
+    "Kissat is a \"keep it simple and clean bare metal SAT solver\" written in C."
+   ],
+   [
+    "quote",
+    {
+     "covers": "weif-c-unstructured-and-contended-crossover-losses",
+     "by": "prepare-once parametric budget surfaces and checked symmetry/quotient compilation",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-s40"
+   ],
+   [
+    "quote",
+    "Overview"
+   ]
+  ]
+ ],
+ "recorded"
+]

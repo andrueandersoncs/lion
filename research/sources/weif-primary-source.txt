@@ -1,0 +1,106 @@
+An exact, structure-compiling solver and reasoning engine in Rust, with independent verification.
+Ergodis is an exact solver and reasoning engine in Rust. It covers problems that are usually split across several kinds of tool: mixed-integer linear programming (MILP) and constraint programming solvers such as CP-SAT for discrete optimization and scheduling, Datalog engines for recursive graph queries and policy audits, and Boolean satisfiability (SAT) and satisfiability modulo theories (SMT) solvers for structured constraint problems. It also covers algebraic domains such as coding theory and quantum error correction. It compiles symmetries, linear equations and repeated blocks up front instead of flattening them into generic variables and clauses, and proves every proposed shortcut safe before the search uses it. Each answer comes back in the original problem’s terms, with a certificate that an independent checker verifies.
+Start the interactive tour →
+Docs
+Architecture & pipeline
+Benchmarks
+GitHub ↗
+Compile the structure first, then check every shortcut
+General solvers accept broad inputs, but encoding a problem for them erases its algebraic and relational structure, which the search then spends exponential time rediscovering. Ergodis compiles that structure before the search, and keeps the code that proposes shortcuts separate from the independent checker that has mathematical authority over them.
+How Ergodis compares to other tools
+Ergodis runs on its own or in front of a general-purpose solver as a structure detector and compiler. It decides or collapses algebraic, symmetry and repeated-interface structure in milliseconds, and fails closed on the rest, so Gurobi, CP-SAT, Z3 or Kissat can handle any unstructured residual.
+Capability
+Ergodis
+Gurobi / HiGHS MILP
+OR-Tools CP-SAT
+Z3 SMT
+Kissat / CMS SAT
+Soufflé Datalog
+DuckDB SQL
+Discrete optimization & resource scheduling ✓ ✓ ✓ ◐ — — —
+Recursive relational logic (Datalog / min-plus) ✓ — — ◐ — ✓ ◐
+Structured SAT, parity & constraint solving ✓ — ◐ ✓ ✓ — —
+Compiles symmetries, spans & quotients up front ✓ ◐ ◐ — — — —
+Prepare-once, query-many budget surfaces ✓ — — — — — —
+Solver-free certificates (incl. completeness) ✓ — — ◐ ✓ UNSAT — —
+Checked adaptive shortcut discovery (Evolve) ✓ — — — — — —
+Continuous variables & arbitrary side constraints — ✓ ✓ int ✓ — — —
+General unstructured CDCL SAT ◐ in progress — — ✓ ✓ — —
+Capability
+Ergodis
+Gurobi / HiGHS MILP
+OR-Tools CP-SAT
+Z3 SMT
+Kissat / CMS SAT
+Soufflé Datalog
+DuckDB SQL
+In-browser WebAssembly build gzip-compressed .wasm ✓ 0.77 MB¹ ◐ HiGHS 1.35 MB² ◐ community, 2.65 MB³ ✓ 9.27 MB ◐ community CMS, 4.31 MB⁴ ◐ source build only⁵ ✓ 7.64 MB
+Callable as a Lean 4 tactic, proof checked by Lean ✓ weighted rules⁶ — — —⁷ —⁸ — —
+Proof or certificate formats emitted ✓ own replayable formats⁹ — ◐ LRAT, pure SAT¹⁰ ✓ proof objects, DRAT ✓ DRAT / XLRUP¹¹ ◐ provenance trees —
+Input formats read ◐ JSON, SMT-LIB 2 subset¹² ✓ MPS, LP ✓ protobuf ✓ SMT-LIB 2 ✓ DIMACS ✓ Datalog ✓ SQL
+Incremental solving ◐ SMT push/pop, Datalog warm start ✓ warm start ◐ assumptions, hints ✓ push/pop, assumptions ◐ CMS assumptions — —
+Multi-core parallel search ◐ per domain¹³ ✓ Gurobi; HiGHS limited ✓ worker portfolio ◐ off by default ◐ CMS threads ✓ -j ✓
+Optimization objectives ◐ min-plus, counts; not general linear ✓ linear, quadratic ✓ linear ✓ MaxSMT — — —
+Licence AGPL-3.0 / commercial proprietary / MIT Apache-2.0 MIT MIT UPL-1.0 MIT
+Language bindings Rust, Python, JS, Lean C, Python, others C++, Python, Java, C# C, Python, JS, others C, C++, Python C++, CLI C, Python, JS, others
+✓ primary strength · ◐ partial or via generic encoding · — outside scope (use the general solver directly). See head-to-head benchmarks (wins and losses) →
+Sizes are gzip-compressed ( gzip -9 ) .wasm files measured in December 2026. ¹ The browser package; the Datalog provider module loads separately (0.52 MB). ² highs on npm, listed in the HiGHS documentation; Gurobi has none. ³ or-tools-wasm on npm, not published by Google. ⁴ @sudoku-studio/cryptominisat on npm; no Kissat build found. ⁵ An interpreter-only Emscripten build exists in the Soufflé repository; releases do not ship it. ⁶ by ergodis closes weighted-rule goals by kernel-checking a support certificate. ⁷ lean-smt replays cvc5 proofs; lean-auto calls Z3 without Lean-checked proofs. ⁸ Lean's bv_decide checks LRAT proofs from CaDiCaL. ⁹ Checked by ergodis-verify per domain; no DRAT or LRAT. ¹⁰ Only for pure SAT models. ¹¹ Kissat writes DRAT; CryptoMiniSat writes XLRUP. ¹² SMT-LIB 2 covers QF_UFLIA / QF_UFIDL ; DIMACS is library-only. ¹³ Scheduling, composition, transfer towers and code distance, behind the parallel feature; browser builds are single-threaded.
+Three kinds of answer to one question
+A disk fails in a four-rack stripe with 65,536 possible read plans. The solver you pick decides what you can trust about the answer.
+Heuristic Read 5 fragments It follows a rule of thumb (“never read global parity”) and finds a working plan, but misses the true optimum of 2.
+Exact solver Read 2. No plan uses fewer. It proves optimality over every plan, but you must trust the solver implementation.
+Ergodis Read 2. Here is the certificate. It returns a compact record that a small, independent checker verifies, so you do not have to trust the solver.
+Every demo below runs its checker locally in your browser via WebAssembly and states exactly what the certificate covers.
+Four ideas behind Ergodis
+The panels below run compiled Rust kernels in WebAssembly workers on your machine, with no server round trip.
+Shrink the search without losing exactness
+Find the cheapest rebuild of a lost block across 64 disks without enumerating the plans.
+possible read plans
+…
+search steps taken
+…
+in your browser
+…
+fragments to read, replayed
+…
+Rebuild a lost block
+Prepare once, answer every budget
+How many of 240 repairs fit tonight? One compiled surface answers every network and disk-time budget, each with a replayed plan.
+network transfer → disk time ↑
+Preparing…
+Every budget at once
+Discover shortcuts and prove them safe
+Evolve proposes structure while a solve runs, and in long-running campaigns external agents can add conjectures too. Every proposal is checked before it may restrict the search.
+Propose a symmetry, a repeated pattern or a smaller state
+Check that it is safe, or refute it with a counterexample
+Solve for the exact answer, faster, and replay it on the original
+Evolve in action
+Refute bad shortcuts and certify complete answers
+A bad shortcut is refuted with a concrete answer it would lose; a Datalog closure certifies both what is reachable and what is safe.
+Checking two shortcuts…
+packages affected by a vulnerable library
+…
+proved safe, certificate checked
+…
+Check a shortcut
+Who is affected
+Timed against Gurobi, CP-SAT, Z3 and other solvers
+Search loops do not allocate, state is compact, and every optimization must pass a hardware-counter A/B benchmark against a retained baseline.
+Counting measured comparisons…
+Every comparison, including the losses
+Performance engineering in Ergodis
+Recursive rules and optimization in one engine
+Datalog engines derive facts but do not optimize, and constraint solvers optimize but do not run recursive rules. Ergodis does both: for example, it certifies every package a vulnerability reaches, then schedules the rebuilds under every budget.
+See it in the rollout example
+Interactive demos by problem class
+Linear / finite-field optimization Rebuild a lost storage block from the fewest disk reads without enumerating plans.
+Multi-budget scheduling (CP-SAT / MILP class) Compile one surface to answer every network and disk-time budget exactly.
+Recursive relational logic (Datalog) Find every package a vulnerability reaches and everyone who can reach a system, with proofs that both lists are complete.
+Exact code & circuit distance (QEC / MILP class) Prove the smallest undetectable logical error in a quantum LDPC code or circuit.
+Checked discovery (Evolve) Race an exact search against one that uses shortcuts the solver discovers and proves safe as it runs.
+SQL + certified graph logic (DuckDB + Ergodis) Audit real npm lockfiles and Debian archives locally in WebAssembly.
+Selected comparisons
+Each time runs from loaded input to answer, on the same machine and inputs. The page computes these rows live from the benchmark data, losses included.
+Loading comparisons…
+Every comparison, with charts and method →
+Explore the full tour
