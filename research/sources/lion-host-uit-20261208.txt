@@ -1,0 +1,73 @@
+Lion user-intent-trace-audit live host audit with @lionlang/cli 0.27.0 built at commit 7732a9e1 (core 0.27.0), 2026-12-08.
+
+== 1. Backwards-Compatibility & Legacy Debt Audit
+grandfathered_unused_kernel_exports: 76
+legacy_tooling_file_ceilings: 9
+legacy_friction_json_lines: 421
+legacy_friction_json_lessons: 46
+modular_friction_files: 147
+replay_has_legacy_utc_shims: true
+legacy_utc_step_callers: 0
+ops_dead_legacy_flags_count: 2
+ops_dead_legacy_flags: with-roadmap, autonomy
+worker_redundant_positive_flags_count: 3
+worker_redundant_positive_flags: auto-push, drain-merge-queue, strict-procedure
+spec_legacy_set_prop_or_index_usages: 1005
+zero_compat_legacy_eliminated: false
+
+== 2. Legacy Claude Runner Acceptance Audit
+agent_runner_accepts_legacy_claude: true
+proc_eval_advertises_claude: true
+strict_lion_agent_and_agy_only_runner: false
+
+== 3. Autonomy Loop Self-Healing & QA Video Capture Audit
+research_inbox_git_tracked: true
+research_runner_mutates_inbox: true
+qa_video_capture_uses_file_url: true
+extract_task_id_strips_mq_auto: false
+hot_reload_rebuilds_dist_on_crash: false
+autonomy_loop_fully_self_healing: false
+
+== 4. Command Surface & Mission Control Zero-HITL UI Audit
+root_package_json_scripts: 51
+ops_ui_total_buttons: 58
+ops_ui_manual_hitl_approval_buttons_count: 5
+ops_ui_manual_hitl_approval_buttons: approve-brief, approve-child, approve-proposal, deny-child, reject-proposal
+parsimonious_cli_and_zero_hitl_ops_ui: false
+
+== 5. Autonomous Trace-Memory Distillation Audit
+zero_click_autonomy_has_trace_distill: false
+
+== 6. Capability Atlas & Research Roadmap Truthfulness Audit
+actual_blog_posts: 114
+actual_history_notes: 588
+actual_research_runs: 48
+atlas_claims_stale_11_blogs: true
+atlas_claims_stale_457_notes: true
+atlas_claims_stale_hitl_charter: true
+atlas_claims_stale_claude_workers: true
+live_atlas_and_roadmap_truthful: false
+
+== 7. Core Solver Fragmentation & Monorepo Spec Extraction Audit
+total_prod_ts_files: 786
+total_generated_ts_files: 722
+total_host_ts_files: 64
+monorepo_spec_extraction_pct: 91.86
+total_host_ts_lines: 25267
+host_monoliths_over_1000_loc_count: 7
+host_monoliths_over_1000_loc: packages/cli/src/mcp.ts(2382), packages/metrics/extract.ts(1091), packages/metrics/src/efficacy.ts(1916), packages/metrics/src/extract-ts-core.ts(2303), packages/repl/src/editor/semantic-graph-element.ts(1434), packages/rex/src/canvas-element.ts(1187), packages/ui/src/compile.ts(1103)
+core_prod_ts_files: 178
+core_generated_ts_files: 166
+core_total_lines: 53445
+core_host_lines: 1157
+core_proof_solver_files_count: 31
+core_solver_unified_and_monoliths_extracted: false
+
+== 8. Verified Aligned User-Intent Baseline
+charter_auto_land_zero_usd_caps: true
+landing_page_plain_english_and_updates_nav: true
+ops_max_parallel_defaults: true
+core_typed_holes_present: true
+rex_wave5_binary_pty_and_federation_present: true
+biome_excludes_json: true
+aligned_user_intent_baseline_present: true
