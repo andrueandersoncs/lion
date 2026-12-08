@@ -10,6 +10,8 @@
  * - [prove] shouldIncludeAgyJsonSchema returns false whenever disabled or empty (proved: true, proof/valid?: true)
  * - [prove] selectAgyFormatRepairMode never selects continue unless persistent and child process is alive (proved: true, proof/valid?: true)
  * - [prove] selectAgyFormatRepairMode always selects full when one-shot or when no live or resumable session exists (proved: true, proof/valid?: true)
+ * - [prove] normalizeAgyTurnTimeoutMs maps all non-positive values to 0 (unlimited) (proved: true, proof/valid?: true)
+ * - [prove] normalizeAgyTurnTimeoutMs floors positive explicit timeouts at 10000ms and is idempotent (proved: true, proof/valid?: true)
  */
 
 /** Computes non-negative incremental per-turn token usage from cumulative Agy stream-json conversation counters so BudgetPool never double-counts across turns. */
@@ -43,4 +45,15 @@ export const selectAgyFormatRepairMode = (persistent: boolean, isAlive: boolean,
     return "resume";
   }
   return "full";
+};
+
+/** Normalizes an Agy model turn timeout in milliseconds: <= 0 disables timeouts (returns 0 = unlimited), while positive explicit timeouts are floored at 10000ms. */
+export const normalizeAgyTurnTimeoutMs = (rawTimeoutMs: number): number => {
+  if (rawTimeoutMs <= 0) {
+    return 0;
+  }
+  if (rawTimeoutMs < 10_000) {
+    return 10_000;
+  }
+  return rawTimeoutMs;
 };

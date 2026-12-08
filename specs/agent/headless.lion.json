@@ -45,7 +45,7 @@
   },
   "interfaces": {
     "HeadlessAgentCliOptions": "{\n  readonly agentId?: string | undefined;\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly blockedTools?: readonly string[] | undefined;\n  readonly boardStorePath?: string | undefined;\n  readonly cwd: string;\n  readonly effort?: string | undefined;\n  readonly enableShellExec: boolean;\n  readonly help: boolean;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly modelId?: string | undefined;\n  readonly outputFormat: HeadlessOutputFormat;\n  readonly prompt: string;\n  readonly provider?: AgentModelProvider | undefined;\n  readonly quarantined: boolean;\n  readonly systemPrompt?: string | undefined;\n}",
-    "HeadlessAgentRunOptions": "{\n  readonly agentId?: string | undefined;\n  readonly agyBin?: string | undefined;\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly blockedTools?: readonly string[] | undefined;\n  readonly boardStorePath?: string | undefined;\n  readonly cwd: string;\n  readonly effort?: string | undefined;\n  readonly enableShellExec?: boolean | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly pricingPerMillionTokens?: AgentModelPricing | undefined;\n  readonly prompt: string;\n  readonly provider?: AgentModelProvider | undefined;\n  readonly quarantined?: boolean | undefined;\n  readonly seedMemoryForms?: readonly unknown[] | undefined;\n  readonly shell?: ShellAdapter | undefined;\n  readonly systemPrompt?: string | undefined;\n  readonly workspace?: WorkspaceAdapter | undefined;\n}",
+    "HeadlessAgentRunOptions": "{\n  readonly agentId?: string | undefined;\n  readonly agyBin?: string | undefined;\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly blockedTools?: readonly string[] | undefined;\n  readonly boardStorePath?: string | undefined;\n  readonly cwd: string;\n  readonly effort?: string | undefined;\n  readonly enableShellExec?: boolean | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly pricingPerMillionTokens?: AgentModelPricing | undefined;\n  readonly prompt: string;\n  readonly provider?: AgentModelProvider | undefined;\n  readonly quarantined?: boolean | undefined;\n  readonly seedMemoryForms?: readonly unknown[] | undefined;\n  readonly shell?: ShellAdapter | undefined;\n  readonly systemPrompt?: string | undefined;\n  readonly timeoutMs?: number | undefined;\n  readonly workspace?: WorkspaceAdapter | undefined;\n}",
     "HeadlessAgentResult": "{\n  readonly atif: AtifTrajectoryExport;\n  readonly budgetSnapshot: BudgetPoolSnapshot;\n  readonly costUsd: number;\n  readonly durationMs: number;\n  readonly error?: string | undefined;\n  readonly finalText: string;\n  readonly latency?: AgentPhaseLatency | undefined;\n  readonly modelId: string;\n  readonly ok: boolean;\n  readonly quarantined: boolean;\n  readonly tokens: number;\n  readonly toolCalls: readonly string[];\n  readonly turns: number;\n}",
     "QuarantinedAgentRunOptions": "{\n  readonly agentId?: string | undefined;\n  readonly agyBin?: string | undefined;\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly effort?: string | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly prompt: string;\n  readonly provider?: AgentModelProvider | undefined;\n  readonly systemPrompt?: string | undefined;\n}"
   },
@@ -2330,6 +2330,26 @@
                     ".",
                     "options",
                     "systemPrompt"
+                  ]
+                ],
+                [
+                  "when",
+                  [
+                    "!=",
+                    [
+                      ".",
+                      "options",
+                      "timeoutMs"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  "timeoutMs",
+                  [
+                    ".",
+                    "options",
+                    "timeoutMs"
                   ]
                 ],
                 [

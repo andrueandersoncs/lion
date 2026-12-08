@@ -9,7 +9,7 @@ Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md). A
 ## 1. Starting & Authenticating
 
 ```bash
-bun run ops                               # single-command 24/7 autonomy ON by default (2 auto-workers + 60m research + auto-land + auto-push + roadmap)
+bun run ops                               # single-command 24/7 autonomy ON by default (16-slot max parallelism + Lion Agent + 0s timeout + 60m research + auto-land + auto-push + roadmap)
 bun run ops --no-auto-drain --no-research # start with background workers and research paused (clean QA opt-outs)
 bun run ops --once-snapshot --json        # print one live snapshot and exit
 ```
@@ -23,7 +23,7 @@ bun run ops --once-snapshot --json        # print one live snapshot and exit
 | Stage | Auto on Boot? | Guard & Control |
 | --- | --- | --- |
 | **Expired leases & 0-commit orphan branches** | **Yes (always)** | `advanceWorkClock` + orphan branch pruning on every 2.5s tick |
-| **Queue-draining worker waves** | **Yes (default ON)** | `shouldAutoDrainWorkers` + `computeAutoDrainSlots` (30s cooldown, non-overlapping, respects external alive workers & `Concurrency` cap); toggle **Auto-drain open queue** on **Workers** tab or pass `--no-auto-drain` |
+| **Queue-draining worker waves** | **Yes (default ON)** | `shouldAutoDrainWorkersAtMaxParallelism` + `computeAutoDrainSlotsForMaxParallelism` (16-slot max parallelism, headroom refill with 45s startup reservation, locked to Lion Agent & `0s` timeout); toggle **Auto-drain open queue** on **Workers** tab or pass `--no-auto-drain` |
 | **Stuck merge & orphan recovery** | **Yes (always)** | `reconcileMergeQueueInRepo` (compute-slot-guarded) settles post-CAS crashes, re-queues live testing crashes, and reopens orphaned merging tasks on every idle tick |
 | **Background branch landing & selective QA** | **Yes (default ON)** | `shouldAutoLandMergeQueue` (30s cooldown) -> `settleMergedItemWithSelectiveQa` routes UI/user-facing/CLI merges into `awaiting_qa` and auto-completes internal merges to `done`; toggle **Auto-land queued branches** on **Queue** tab |
 | **Autonomous trace memory & auto-decay** | **Yes (always)** | `shouldAutoStoreWorkerProcedure` / `shouldAutoStoreContrastiveProcedure` / `reconcileOpsAutonomousMemoriesOnStore` auto-store verified host worker, contrastive, and held-out eval memories (`host_attested` + `l0_entry`), auto-reject contaminated runs, auto-demote noisy guardrails (`>= 3` samples), and keep untrusted external MCP traces quarantined |
@@ -34,17 +34,17 @@ bun run ops --once-snapshot --json        # print one live snapshot and exit
 
 ## 3. How Auto-Drain Workers Prevent Storms & Respect External Pools
 
-- Each auto-drain cycle spawns a **bounded wave** (`--concurrency <slots> --once`) rather than an unbounded `--watch` daemon, where `slots = computeAutoDrainSlots(claimableCount, aliveLiveWorkers, targetConcurrency)` (`0..16`).
+- Each auto-drain cycle fills all available headroom (`slots = computeAutoDrainSlotsForMaxParallelism(claimableCount, aliveLiveWorkers, pendingStartupSlots, MAX_AUTO_WORKER_CONCURRENCY)`, up to `16` parallel slots) using Lion Agent (`@lionlang/agent`) with zero timeout (`--runner lion --print-timeout 0s`) and never blocks behind straggler waves.
 - Pausing **Auto-drain open queue** immediately prevents any future wave from starting while letting in-flight workers finish cleanly.
-- External CLI workers (`bun run worker --concurrency 2 --watch`) are automatically detected via SQLite heartbeats (`snap.liveWorkers`) and subtracted from `targetConcurrency` so Mission Control never over-subscribes host slots.
-- All safety, non-overlap, slot-bound, and liveness properties are machine-checked in `specs/metrics/ops-kernel.lion.json`, `packages/metrics/ops/formal-spec.lion.json`, and `packages/metrics/ops/tla-model.lion.json` (visible live on the **Proofs** tab).
+- External CLI workers (`bun run worker --watch`, defaulting to `16` slots) and newly launched worker processes during their 45s startup grace window (`computePendingStartupWorkerSlots`) are automatically subtracted from `16` so Mission Control maximizes parallelism without over-subscribing host slots.
+- All safety, headroom-refill, startup-slot-reservation, zero-dead-config, and liveness properties are machine-checked in `specs/metrics/ops-kernel.lion.json`, `specs/agent/agy-session-kernel.lion.json`, and `packages/metrics/ops/proofs/max-parallelism-lion-runner.{formal,tla}.lion.json` (visible live on the **Proofs** tab).
 
 ## 4. The 6 Mission Control Tabs
 
 1. **Overview**: Compact executive dashboard with **Intent Alignment & User Principles**, **Aligned Autonomy Index & Logical Goals** (paginated goals/metrics table including `power-density-100` and `zero-dead-surface` with live operator feedback), **Iteration Speed & Bottleneck Velocity**, **Live Activity** (with direct nav links instead of duplicated tables), and **Autonomous Trace Memory**.
 2. **Queue**: Unified single-queue lifecycle (`open` -> `claimed` -> `landing` -> `awaiting_qa` -> `done`), top **Awaiting Live Manual QA** card + **Live QA Change Inspector** with embedded Playwright `<video>` walkthroughs (`/api/ops/qa-media/<file>`), DAG graph, paginated task table with mandatory provenance columns (`Origin`, `Traced From`, `Goal`, `Rationale`) + Origin/Goal filters, **Enqueue Task**, bubbled child approvals, and clean **Background Landing Automation**.
-3. **Workers**: Single canonical home for **Active Workers** + streaming logs, **Worker Pool Configuration** (zero-click auto-drain, model-derived reasoning effort, zero dead toggles), DuoDiscover live fleet slots, **Worker Run Reports & Published Blog Links**, paginated **Friction Events**, and **Full Live Agent Activity & Telemetry**.
-4. **Researchers**: Submit primary + companion **Related URLs** via **Research Inbox** (auto-dispatched, zero ghost action columns), track deep-dive caps & schedules, inspect live phase pills + 12-gate scorecards + Markdown reports + interactive Research Explorer, view the 9×6 MAP-Elites frontier, and inspect paginated **Adoption Roadmap** items.
+3. **Workers**: Single canonical home for **Active Workers** + streaming logs, **Worker Pool** (max parallelism up to 16 slots, Lion Agent runner, zero timeout, strict procedure + verify gate + auto-merge always ON; only **Model** and **Auto-drain open queue** exposed), DuoDiscover live fleet slots, **Worker Run Reports & Published Blog Links**, paginated **Friction Events**, and **Full Live Agent Activity & Telemetry**.
+4. **Researchers**: Submit primary + companion **Related URLs** via **Research Inbox** (auto-dispatched via Lion Agent with zero timeout; only **Research Model** and **Autonomous Schedule** exposed), track deep-dive caps & schedules, inspect live phase pills + 12-gate scorecards + Markdown reports + interactive Research Explorer, view the 9×6 MAP-Elites frontier, and inspect paginated **Adoption Roadmap** items.
 5. **Board**: Shared Lion LogicDatabase messaging board (`board/*`) with compact summary strip, paginated Datalog inbox, contradiction tracking, and interactive Datalog/SMT/Proof + **Typed-Hole Live Incomplete Eval** (`typed-hole-demo`) workbench.
 6. **Proofs**: Live **Power Density & Continuous Zero-Loss Consolidation** card (Power Density, `100%` Zero-Loss Integrity, Complexity Vector `C(R)`, 6×5 Frontier, and ROI-ranked opportunities), **Self-Improvement Eval Loop**, **Shared DB Health & Auto-Compaction**, and all 436+ live Lion formal proofs (`proof/prove`, `proof/smt`, `proof/bounds`, recursive define-then-enumerate proofs) and TLA+ checks (`proof/invariant`, negative `proof/bmc`, `proof/liveness`, `proof/refines`).
 

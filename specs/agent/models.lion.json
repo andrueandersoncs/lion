@@ -5552,15 +5552,36 @@
         ],
         [
           "define",
-          "timeoutMs",
+          "rawTimeoutMs",
           [
-            ".call",
+            "if",
             [
-              "global",
-              "Math"
+              "and",
+              [
+                "!=",
+                [
+                  ".",
+                  "options",
+                  "timeoutMs"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isFinite",
+                [
+                  ".",
+                  "options",
+                  "timeoutMs"
+                ]
+              ]
             ],
-            "max",
-            10000,
             [
               ".call",
               [
@@ -5569,15 +5590,20 @@
               ],
               "floor",
               [
-                "??",
-                [
-                  ".",
-                  "options",
-                  "timeoutMs"
-                ],
-                300000
+                ".",
+                "options",
+                "timeoutMs"
               ]
-            ]
+            ],
+            0
+          ]
+        ],
+        [
+          "define",
+          "timeoutMs",
+          [
+            "normalizeAgyTurnTimeoutMs",
+            "rawTimeoutMs"
           ]
         ],
         [
@@ -6688,6 +6714,7 @@
     {
       "from": "./agy-session-kernel.ts",
       "names": [
+        "normalizeAgyTurnTimeoutMs",
         "selectAgyFormatRepairMode",
         "selectAgySessionAction",
         "shouldIncludeAgyJsonSchema"
@@ -9061,7 +9088,8 @@
     {
       "from": "./agy-session-kernel.ts",
       "names": [
-        "computeAgyUsageDelta"
+        "computeAgyUsageDelta",
+        "normalizeAgyTurnTimeoutMs"
       ]
     }
   ]

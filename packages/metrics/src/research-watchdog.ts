@@ -134,7 +134,7 @@ export const planOpsScheduledResearchAction = (options: OpsResearchScheduleInput
   if (actionKind === "execute") {
     {
       const firstPending = pendingInbox[0];
-      const execArgs = ["run", "research-runner", "execute", "--runner", options.researchRunner, "--model", options.researchModel];
+      const execArgs = ["run", "research-runner", "execute", "--runner", "lion", "--model", options.researchModel, "--print-timeout", "0s"];
       if (firstPending !== undefined) {
         execArgs.push("--lead-id", firstPending.id);
       }

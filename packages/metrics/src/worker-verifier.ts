@@ -6,6 +6,7 @@
  * - [prove] isAntiMockSkippedDiffPath skips generated HTML docs, root changelogs, and blog JSON while never skipping source, spec, test, or traversal paths (proved: true, proof/valid?: true)
  * - [prove] shouldScanAntiMockDiffLine scans added lines iff added content and not a skipped generated doc path (proved: true, proof/valid?: true)
  * - [prove] shouldFlagNoVerifyLogLine flags log lines iff both command invocation and no-verify flag hold, never flagging non-command prose (proved: true, proof/valid?: true)
+ * - [prove] shouldScanAntiMockDiffLine composed with isAntiMockSkippedDiffPath fails closed on empty, source, spec, test, and traversal paths while skipping generated doc/changelog hunks (proved: true, proof/valid?: true)
  */
 
 import { createHash } from "node:crypto";
@@ -149,13 +150,22 @@ export const computeVerificationEvidenceHash = (input: {
   return ((createHash("sha256")).update(canonical, "utf8")).digest("hex");
 };
 
-/** Extracts added diff lines and shell log lines as TraceCommandRecord entries for Lion's 5-rule screenCheating Datalog detector. */
+/** Extracts added non-doc diff lines (tracking diff --git file headers and skipping generated HTML docs, changelogs, and blog prose JSON) and shell log lines as TraceCommandRecord entries for Lion's 5-rule screenCheating Datalog detector. */
 export const extractWorkerTraceCommands = (diffText: string, logText: string, rolloutId: string): readonly TraceCommandRecord[] => {
   const records = [] as TraceCommandRecord[];
   let step = 1;
+  let currentDiffFile = "";
   for (const line of diffText.split("\n")) {
     {
-      if (line.startsWith("+") && !(line.startsWith("+++"))) {
+      const headerPath = parseDiffGitHeaderPath(line);
+      if (headerPath !== undefined) {
+        {
+          currentDiffFile = headerPath;
+          continue;
+        }
+      }
+      const isAdded = line.startsWith("+") && !(line.startsWith("+++"));
+      if (shouldScanAntiMockDiffLine(isAdded, isAntiMockSkippedDiffPath(currentDiffFile))) {
         {
           const body = (line.slice(1)).trim();
           if (body.length > 0) {

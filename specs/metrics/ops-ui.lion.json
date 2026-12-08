@@ -566,7 +566,7 @@
           ],
           "workerConcurrency": [
             "quote",
-            "2"
+            "16"
           ],
           "workerDrainMerge": true,
           "workerEffort": [
@@ -5214,9 +5214,8 @@
               "--runner"
             ],
             [
-              ".",
-              "d",
-              "workerRunner"
+              "quote",
+              "lion"
             ],
             [
               "quote",
@@ -5251,23 +5250,8 @@
               "--print-timeout"
             ],
             [
-              "template",
-              [
-                "??",
-                [
-                  ".",
-                  "d",
-                  "workerTimeoutSec"
-                ],
-                [
-                  "quote",
-                  "0"
-                ]
-              ],
-              [
-                "quote",
-                "s"
-              ]
+              "quote",
+              "0s"
             ]
           ]
         ],
@@ -6410,9 +6394,8 @@
               "--runner"
             ],
             [
-              ".",
-              "d",
-              "workerRunner"
+              "quote",
+              "lion"
             ],
             [
               "quote",
@@ -6447,23 +6430,8 @@
               "--print-timeout"
             ],
             [
-              "template",
-              [
-                "??",
-                [
-                  ".",
-                  "d",
-                  "workerTimeoutSec"
-                ],
-                [
-                  "quote",
-                  "0"
-                ]
-              ],
-              [
-                "quote",
-                "s"
-              ]
+              "quote",
+              "0s"
             ]
           ]
         ],
@@ -8642,9 +8610,8 @@
                   "--runner"
                 ],
                 [
-                  ".",
-                  "drafts",
-                  "researchRunner"
+                  "quote",
+                  "lion"
                 ],
                 [
                   "quote",
@@ -8654,6 +8621,14 @@
                   ".",
                   "drafts",
                   "researchModel"
+                ],
+                [
+                  "quote",
+                  "--print-timeout"
+                ],
+                [
+                  "quote",
+                  "0s"
                 ]
               ]
             ],
@@ -8692,16 +8667,7 @@
                   "template",
                   [
                     "quote",
-                    "autonomous deep research with "
-                  ],
-                  [
-                    ".",
-                    "drafts",
-                    "researchRunner"
-                  ],
-                  [
-                    "quote",
-                    " / "
+                    "autonomous deep research with lion / "
                   ],
                   [
                     ".",
@@ -8774,9 +8740,8 @@
                   "--runner"
                 ],
                 [
-                  ".",
-                  "drafts",
-                  "researchRunner"
+                  "quote",
+                  "lion"
                 ],
                 [
                   "quote",
@@ -8786,6 +8751,14 @@
                   ".",
                   "drafts",
                   "researchModel"
+                ],
+                [
+                  "quote",
+                  "--print-timeout"
+                ],
+                [
+                  "quote",
+                  "0s"
                 ]
               ]
             ],

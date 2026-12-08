@@ -17,10 +17,10 @@ import { applyOpsAutonomyAction, computeCodeFingerprint, evaluateOpsHotReloadTic
 import { gitExec, isExternalMergeQueueLockActive, reconcileMergeQueueInRepo } from "./merge-queue-cli.ts";
 import { dispatchOpsBoardAction } from "./ops-board.ts";
 import { formatOpsCompactDbMessage, formatOpsSelfEvalToast, type OpsConductorStatus, type OpsSelfEvalEntry, readOpsConductorStatus, releaseOpsConductorLease, runOpsScheduledCompaction, runOpsSelfEvalCycle, shouldLaunchOpsAutoCompaction, shouldLaunchOpsScheduledSelfEval, tryAcquireOrRenewOpsConductor } from "./ops-conductor.ts";
-import { buildOpsJazEvalArgs, clampOpsPort, computeAutoDrainRetryCooldownMs, computeAutoDrainSlots, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, MAX_OPS_TOAST_STACK, normalizeOpsJazEvalSuite, pruneExpiredOpsToasts, pushOpsToast, shouldAdvanceWorkClock, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldPauseConductorSpawnsForHotReload, shouldRunConductorAutonomy, shouldSpawnOpsJazEval, shouldTriggerScheduledResearch, shouldTripAutoDrainCircuitBreaker } from "./ops-kernel.ts";
+import { buildOpsJazEvalArgs, clampAutoWorkerCount, clampOpsPort, computeAutoDrainRetryCooldownMs, computeAutoDrainSlotsForMaxParallelism, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, MAX_AUTO_WORKER_CONCURRENCY, MAX_OPS_TOAST_STACK, normalizeOpsJazEvalSuite, pruneExpiredOpsToasts, pushOpsToast, shouldAdvanceWorkClock, shouldAutoDrainWorkersAtMaxParallelism, shouldAutoLandMergeQueue, shouldPauseConductorSpawnsForHotReload, shouldRunConductorAutonomy, shouldSpawnOpsJazEval, shouldTriggerScheduledResearch, shouldTripAutoDrainCircuitBreaker } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsSnapshot } from "./ops-snapshot.ts";
 import { archiveWorkerRunReportFiles, broadcastOpsSseClients, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsResearchSpawnSpec, buildOpsWorkerCmdArgs, computeDirtyOpsSseTabs, computeOpsTabFingerprint, createDefaultOpsUiState, evaluateOpsRequestAdmission, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, persistOpsTokenFile, runOpsFormalVerificationAsync, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet } from "./ops-ui.ts";
-import { applyOpsManagedExitCircuitBreaker, applyOpsUiLocalAction, autoIntegratePendingResearchBranches, buildOpsAutoLandSpawnArgs, handleOpsAlignmentAction, handleOpsHttpApiRoute, type ManagedProcRecord, prepareOpsRetryRun, reconcileOpsAutonomousMemoriesOnStore, runOpsBranchAction, runOpsQueueAndInboxActions, shutdownOpsServerResources, spawnOpsManagedProcess, stopManagedOpsProcess } from "./ops-server-helpers.ts";
+import { applyOpsManagedExitCircuitBreaker, applyOpsUiLocalAction, autoIntegratePendingResearchBranches, buildOpsAutoLandSpawnArgs, computePendingStartupWorkerSlots, handleOpsAlignmentAction, handleOpsHttpApiRoute, type ManagedProcRecord, prepareOpsRetryRun, reconcileOpsAutonomousMemoriesOnStore, runOpsBranchAction, runOpsQueueAndInboxActions, shutdownOpsServerResources, spawnOpsManagedProcess, stopManagedOpsProcess } from "./ops-server-helpers.ts";
 import { handleOpsAutonomyAction } from "./ops-autonomy-data.ts";
 import { computeOpsMergeLandCooldownMs, evaluateOpsResearchDispatchGate, resolveEffectiveAutoDrainFailures, shouldAutoDispatchInboxResearch } from "./ops-zero-click-autonomy.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
@@ -182,7 +182,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   return broadcastOpsSseClients(sseClients, rev, targetTab, renderForTab, (responseTab === undefined ? dirtyTabs : undefined));
 };
-  const spawnManaged = (kind: ManagedProcRecord["kind"], args: readonly string[]) => spawnOpsManagedProcess({ "broadcastUi": (() => broadcastUi()), buildCurrentSnapshot, "getLatestSnap": (() => latestSnap), "onProcessExit": ((rec: ManagedProcRecord, elapsedMs: number) => {
+  const spawnManaged = (kind: ManagedProcRecord["kind"], args: readonly string[], requestedSlots: number | undefined = undefined) => spawnOpsManagedProcess({ "broadcastUi": (() => broadcastUi()), buildCurrentSnapshot, "getLatestSnap": (() => latestSnap), "onProcessExit": ((rec: ManagedProcRecord, elapsedMs: number) => {
   const cb = applyOpsManagedExitCircuitBreaker(uiState.autonomy, rec, elapsedMs, Date.now());
   uiState = { ...(uiState), "autonomy": cb.autonomy };
   if (cb.toast !== undefined) {
@@ -193,7 +193,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   return `${k}-${procSeq}`;
 }), procs, repoRoot, "reportSubagent": ((id: string, st: "completed" | "error" | "inferring", lbl: string) => osc7501.reportSubagent(id, st, lbl)), "setLatestSnap": ((s: OpsSnapshot) => {
   latestSnap = s;
-}), snapshotProcs, sseClients }, kind, args);
+}), snapshotProcs, sseClients }, kind, args, requestedSlots);
   const startSelfEval = (withToast: boolean) => {
   selfEvalInFlight = true;
   return (((runOpsSelfEvalCycle(repoRoot, storePath)).then((async (ev: OpsSelfEvalEntry) => {
@@ -496,7 +496,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if ((autoCfg.researchIntervalMin <= 0) || !(evaluateOpsResearchDispatchGate(autoCfg, (bd.allowance ?? "allow"), nowMs)) || !((shouldTriggerScheduledResearch(autoCfg.researchIntervalMin, runningResearch, bd.spentTodayCents, bd.dailyCapCents, bd.spentWeekCents, bd.weeklyCapCents, elapsedMs) || shouldAutoDispatchInboxResearch((latestSnap.inboxItems.filter(((i) => isInboxLeadPendingResearch((i.status ?? ""), (((i.branchName ?? "")).length > 0), (((i.runId ?? "")).length > 0))))).length, runningResearch, bd.spentTodayCents, bd.dailyCapCents, bd.spentWeekCents, bd.weeklyCapCents)))) {
     return false;
   }
-  const plan = planOpsScheduledResearchAction({ "budget": bd, "inboxItems": latestSnap.inboxItems, nowMs, repoRoot, "researchModel": uiState.drafts.researchModel, "researchRunner": uiState.drafts.researchRunner, runningResearch, storePath, "uncoveredNiches": latestSnap.frontier.uncoveredNiches });
+  const plan = planOpsScheduledResearchAction({ "budget": bd, "inboxItems": latestSnap.inboxItems, nowMs, repoRoot, "researchModel": uiState.drafts.researchModel, "researchRunner": "lion", runningResearch, storePath, "uncoveredNiches": latestSnap.frontier.uncoveredNiches });
   if ((plan.kind === "none") || ((plan.kind === "scout") && ((nowMs - lastScoutAttemptMs) < 300_000))) {
     return false;
   }
@@ -516,19 +516,19 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const claimableCount = latestSnap.claimableCount;
   const runningWorkers = (procs.filter(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "worker")))).length;
   const aliveWorkers = (((latestSnap.liveWorkers ?? [])).filter(((w: OpsSnapshot["liveWorkers"][number]) => w.alive))).length;
-  const rawConc = Number(uiState.drafts.workerConcurrency);
-  const targetConc = Number.isFinite(rawConc) && (rawConc > 0) ? Math.floor(rawConc) : 1;
+  const targetConc = clampAutoWorkerCount((Number.isFinite(Number(uiState.drafts.workerConcurrency)) && (Number(uiState.drafts.workerConcurrency) > 0) ? Math.floor(Number(uiState.drafts.workerConcurrency)) : MAX_AUTO_WORKER_CONCURRENCY));
   const nowMs = Date.now();
-  const cooldownMs = computeAutoDrainRetryCooldownMs(30_000, (autoCfg.autoDrainFastFailures ?? 0), 120_000);
+  const pendingStartup = computePendingStartupWorkerSlots(procs, (latestSnap.liveWorkers ?? []), nowMs);
+  const cooldownMs = computeAutoDrainRetryCooldownMs(15_000, (autoCfg.autoDrainFastFailures ?? 0), 120_000);
   const elapsedMs = autoCfg.lastAutoDrainAtMs === 0 ? cooldownMs : (nowMs - autoCfg.lastAutoDrainAtMs);
-  if (!(shouldAutoDrainWorkers(autoCfg.autoDrainWorkers, claimableCount, runningWorkers, aliveWorkers, targetConc, elapsedMs, cooldownMs))) {
+  if (!(shouldAutoDrainWorkersAtMaxParallelism(autoCfg.autoDrainWorkers, claimableCount, runningWorkers, aliveWorkers, pendingStartup, targetConc, elapsedMs, cooldownMs))) {
     return false;
   }
-  const slots = computeAutoDrainSlots(claimableCount, aliveWorkers, targetConc);
+  const slots = computeAutoDrainSlotsForMaxParallelism(claimableCount, aliveWorkers, pendingStartup, targetConc);
   if (slots <= 0) {
     return false;
   }
-  spawnManaged("worker", buildOpsAutoDrainCmdArgs(uiState.drafts, slots, storePath));
+  spawnManaged("worker", buildOpsAutoDrainCmdArgs(uiState.drafts, slots, storePath), slots);
   uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastAutoDrainAtMs": nowMs } };
   return true;
 };
