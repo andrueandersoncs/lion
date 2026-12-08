@@ -7,7 +7,7 @@
 
 import { spawn } from "node:child_process";
 import { timingSafeEqual } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
 import { classifyLoopbackHttpAdmission, isAllowedCorsOrigin, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isSameLoopbackOrigin, type LionRuntimeSession, parseCookieValue } from "@lionlang/cli/runtime";
@@ -26,6 +26,7 @@ import { REPOSITORY } from "./sources.ts";
 import { approveWorkBrief, decideWorkChildApproval, dismissMergeItem, postBoardMessage, requeueMergeItem } from "./work-queue.ts";
 import { formatOpsProofsBadge, isOpsProofsWarming, type OpsToastItem, shouldBroadcastTabUpdate } from "./ops-kernel.ts";
 import { computeCoreVerifierFingerprint, readCachedOpsProofProgram, runCachedOpsProofProgram } from "./ops-proof-cache.ts";
+import { loadOpsAppProgram } from "./ops-app-loader.ts";
 
 export interface OpsAutonomyState {
   readonly autoDrainCircuitTripped?: boolean | undefined;
@@ -146,8 +147,6 @@ export interface OpsUiState {
 
 const UI_BINDINGS: Record<string, unknown> = makeUiBindings();
 
-const CACHED_LION_PROGRAMS: Map<string, { readonly mtimeMs: number; readonly program: unknown }> = new Map<string, { readonly mtimeMs: number; readonly program: unknown }>();
-
 const INFLIGHT_PROOF_RUNS: Map<string, Promise<readonly OpsProofCheckResult[]>> = new Map<string, Promise<readonly OpsProofCheckResult[]>>();
 
 export const OPS_INDEX_HTML: string = "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n  <title>Lion Mission Control</title>\n  <link rel=\"stylesheet\" href=\"/ui-styles.css\" />\n</head>\n<body>\n  <main id=\"lion-live-root\" data-api-base=\"/api/ops\" data-lion-tab-hash=\"1\" data-theme=\"light\"></main>\n  <script src=\"/ops-shell.js\" defer></script>\n</body>\n</html>\n";
@@ -157,21 +156,6 @@ export const OPS_EXTRA_CSS: string = "\nbody { margin: 0; background: var(--lion
 const resolveLionProgramPath = (repoRoot: string, relPath: string): string => {
   const localPath = join(repoRoot, relPath);
   return existsSync(localPath) ? localPath : join(REPOSITORY, relPath);
-};
-
-const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
-  const fullPath = resolveLionProgramPath(repoRoot, relPath);
-  const mtimeMs = existsSync(fullPath) ? (statSync(fullPath)).mtimeMs : 0;
-  const cached = CACHED_LION_PROGRAMS.get(fullPath);
-  if ((cached !== undefined) && (cached.mtimeMs === mtimeMs)) {
-    return cached.program;
-  }
-  const program = JSON.parse(readFileSync(fullPath, "utf8"));
-  if (CACHED_LION_PROGRAMS.size > 16) {
-    CACHED_LION_PROGRAMS.clear();
-  }
-  CACHED_LION_PROGRAMS.set(fullPath, { mtimeMs, program });
-  return program;
 };
 
 /** Returns the initial interactive form and tab state for Lion Mission Control. */
@@ -292,7 +276,7 @@ export const runOpsFormalVerificationAsync = async (repoRoot: string = REPOSITOR
 
 /** Evaluates Lion Mission Control (packages/metrics/ops/app.lion.json) directly inside Lion's in-memory LogicDatabase + @lionlang/ui bindings over the live snapshot and formal proof verdicts. */
 export const buildOpsDashboardUi = (snap: OpsSnapshot, state: OpsUiState, proofChecks: readonly OpsProofCheckResult[] = [], repoRoot: string = REPOSITORY): UiNode => {
-  const appProg = loadLionProgram(repoRoot, "packages/metrics/ops/app.lion.json") as readonly unknown[];
+  const appProg = loadOpsAppProgram((existsSync(join(repoRoot, "packages/metrics/ops/app.lion.json")) ? repoRoot : REPOSITORY));
   const factStmts = [] as unknown[];
   for (const t of snap.tasks) {
     factStmts.push(["fact", ["ops/task", ["quote", t.id], ["quote", t.status], t.isBlocked, t.hasExpiredLease, (t.leaseAgent !== undefined)]]);

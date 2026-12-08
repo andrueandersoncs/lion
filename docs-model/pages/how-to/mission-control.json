@@ -31,7 +31,7 @@
                 "quote",
                 {
                   "text": [
-                    "**Lion Mission Control** (`bun run ops`) is a pure-Lion web application (`packages/metrics/ops/app.lion.json`) over a hardened loopback HTTP+SSE host (`127.0.0.1:3040`). All linked git worktrees share one SQLite WAL database at `<git-common-dir>/lion-project.sqlite`, so Mission Control gives you one live control plane across research, queued work, autonomous workers, speculative merges, and formal proofs."
+                    "**Lion Mission Control** (`bun run ops`) is a modular pure-Lion web application (`packages/metrics/ops/app.lion.json` shell + 6 per-tab modules in `packages/metrics/ops/tabs/*.lion.json`: `overview`, `queue`, `workers`, `researchers`, `board`, and `proofs`, loaded via `ops-app-loader.ts` with a bounded mtime cache) over a hardened loopback HTTP+SSE host (`127.0.0.1:3040`). All linked git worktrees share one SQLite WAL database at `<git-common-dir>/lion-project.sqlite`, so Mission Control gives you one live control plane across research, queued work, autonomous workers, speculative merges, and formal proofs."
                   ]
                 }
               ]

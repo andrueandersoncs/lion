@@ -8,6 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import { loadOpsAppProgram } from "../ops-app-loader.ts";
 
 const ENQUEUE_CALL_RE = /\benqueueWorkTask\s*\(/g;
 
@@ -151,7 +152,7 @@ export const FEATURE_DOGFOOD_AND_PROVENANCE_EXTENSION: PolicyExtensionSpec = { "
   const appPath = join(root, "packages/metrics/ops/app.lion.json");
   if (existsSync(appPath)) {
     {
-      const parsed = JSON.parse(readFileSync(appPath, "utf8")) as unknown;
+      const parsed = loadOpsAppProgram(root) as unknown;
       for (const issue of auditOpsAppPagination(parsed)) {
         {
           facts.push(["feature_dogfood_provenance_problem", ["quote", "packages/metrics/ops/app.lion.json"], ["quote", "pagination"], ["quote", issue]]);

@@ -186,8 +186,8 @@ describe("history content-addressed cache", () => {
           expect(afterWatched).toBe(before);
         }
 
-        // Rebuilding packages/core/dist or packages/cli/dist must invalidate
-        // every cacheable probe fingerprint so stale pre-build outcomes cannot persist.
+        // Rebuilding packages/core/dist invalidates every cacheable probe fingerprint
+        // because @lionlang/core evaluates every probe.
         mkdirSync(join(root, "packages/core/dist"), { recursive: true });
         writeFileSync(
           join(root, "packages/core/dist/index.mjs"),
@@ -196,13 +196,31 @@ describe("history content-addressed cache", () => {
         const afterCoreDist = probeFingerprint(root, probe, new Map());
         expect(afterCoreDist).not.toBe(afterWatched);
 
+        // Rebuilding an unreferenced package's dist/ (e.g. packages/cli/dist) must NOT
+        // cache-bust unrelated probes, while still invalidating probes reading packages/cli/...
+        mkdirSync(join(root, "packages/cli"), { recursive: true });
+        writeFileSync(
+          join(root, "packages/cli/package.json"),
+          JSON.stringify({
+            name: "@lionlang/cli",
+            scripts: { build: "tsdown" },
+          })
+        );
+        const cliProbe = {
+          area: "cli",
+          case: "cli-probe",
+          program: ["repo/read", ["quote", "packages/cli/src/index.ts"]],
+        };
+        const cliBefore = probeFingerprint(root, cliProbe, new Map());
         mkdirSync(join(root, "packages/cli/dist"), { recursive: true });
         writeFileSync(
           join(root, "packages/cli/dist/bin.mjs"),
           `export const cli = ${JSON.stringify(other1)};\n`
         );
         const afterCliDist = probeFingerprint(root, probe, new Map());
-        expect(afterCliDist).not.toBe(afterCoreDist);
+        const cliAfter = probeFingerprint(root, cliProbe, new Map());
+        expect(afterCliDist).toBe(afterCoreDist);
+        expect(cliAfter).not.toBe(cliBefore);
       } finally {
         rmSync(root, { force: true, recursive: true });
       }
@@ -366,7 +384,14 @@ describe("history content-addressed cache", () => {
         }
 
         expect(discoverDistBuiltPackages(root)).toEqual([pkgName]);
-        expect(probeInputPaths(["number/add", 1, 2], root)).toContain(
+        // Probes referencing packages/<pkgName>/... include its dist/, while unrelated probes stay isolated
+        expect(
+          probeInputPaths(
+            ["repo/read", ["quote", `packages/${pkgName}/src/index.ts`]],
+            root
+          )
+        ).toContain(`packages/${pkgName}/dist`);
+        expect(probeInputPaths(["number/add", 1, 2], root)).not.toContain(
           `packages/${pkgName}/dist`
         );
 

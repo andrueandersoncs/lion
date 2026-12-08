@@ -4330,43 +4330,54 @@
       "body": [
         "or",
         [
-          "matchesPackageOrSpecPrefix",
-          "p",
+          "or",
           [
-            "quote",
-            "ui"
+            "matchesPackageOrSpecPrefix",
+            "p",
+            [
+              "quote",
+              "ui"
+            ]
+          ],
+          [
+            "matchesPackageOrSpecPrefix",
+            "p",
+            [
+              "quote",
+              "repl"
+            ]
+          ],
+          [
+            "=",
+            "p",
+            [
+              "quote",
+              "packages/metrics/ops/app.lion.json"
+            ]
+          ],
+          [
+            "=",
+            "p",
+            [
+              "quote",
+              "specs/metrics/ops-ui.lion.json"
+            ]
+          ],
+          [
+            "=",
+            "p",
+            [
+              "quote",
+              "packages/metrics/src/ops-ui.ts"
+            ]
           ]
         ],
         [
-          "matchesPackageOrSpecPrefix",
+          "string/startsWith",
           "p",
           [
             "quote",
-            "repl"
-          ]
-        ],
-        [
-          "=",
-          "p",
-          [
-            "quote",
-            "packages/metrics/ops/app.lion.json"
-          ]
-        ],
-        [
-          "=",
-          "p",
-          [
-            "quote",
-            "specs/metrics/ops-ui.lion.json"
-          ]
-        ],
-        [
-          "=",
-          "p",
-          [
-            "quote",
-            "packages/metrics/src/ops-ui.ts"
+            "packages/metrics/ops/tabs/"
           ]
         ]
       ]

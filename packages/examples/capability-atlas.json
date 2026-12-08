@@ -1678,7 +1678,7 @@
       "pkg_row",
       "@lionlang/metrics",
       0,
-      327,
+      328,
       "Self-hosted compiler, extraction, Project DB, queue/worker/merge-queue/ops, nonstop research, quality, affected, mutate, evals, policy, semantic merge, release",
       "#9 Coq Extraction / Self-Hosted Compiler · #12 JAZ Harness / TypeSafe AI / AlexNot · #13 Project DB / Zuul / Mission Control · #15 Formal Quality / Mutation / GEPA / Policy",
       [
@@ -1734,7 +1734,7 @@
       "pkg_row",
       "@lionlang/cli",
       3,
-      52,
+      54,
       "29 CLI subcommands, HTTP/SSE/MCP server, S3/SQLite ObjectStores, multi-tenant hibernation, FairSemaphore, SPANN/RaBitQ ANN, OSSIE YAML, citation ingest, AST refactoring, anchor/Reflexion, LionClient",
       "#2 Racket Contracts / CIC / JSON Schema · #3 Soufflé / Datalog± / DBSP · #8 SlateDB / Prolly / Raft / CALM / Vector ANN · #9 Coq Extraction / Self-Hosted Compiler · #10 Verified UI / Formal UX / Moldable IDE · #11 Superlogical Rex Terminal · #12 JAZ Harness / TypeSafe AI / AlexNot · #14 Executable Docs / History / Agent Skills",
       [
@@ -5482,9 +5482,9 @@
           [
             "number/add",
             169,
-            555
+            558
           ],
-          724
+          727
         ],
         [
           "=",
@@ -6355,7 +6355,7 @@
                     "tone": "accent"
                   },
                   {
-                    "label": "724 Specs · 1097 Theorems",
+                    "label": "727 Specs · 1100 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -6368,7 +6368,7 @@
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 724 SPECS · 1097 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 727 SPECS · 1100 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -6398,7 +6398,7 @@
             [
               "ui/metric",
               {
-                "caption": "169 verified-kernel · 555 compiled-module",
+                "caption": "169 verified-kernel · 558 compiled-module",
                 "label": "Declarative Lion Specs",
                 "tone": "ok",
                 "value": [
@@ -7188,7 +7188,7 @@
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "724 declarative Lion specs (169 verified-kernel + 555 compiled-module) carrying 1097 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
+                        "subtitle": "727 declarative Lion specs (169 verified-kernel + 558 compiled-module) carrying 1100 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [
@@ -8094,7 +8094,7 @@
                       "ui/section",
                       {
                         "step": "06",
-                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (169 + 555 = 724 specs, 166 + 10 = 176 core files, 9 + 20 = 29 special forms).",
+                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (169 + 558 = 727 specs, 166 + 10 = 176 core files, 9 + 20 = 29 special forms).",
                         "title": "Live Inventory Accounting Proof"
                       },
                       [

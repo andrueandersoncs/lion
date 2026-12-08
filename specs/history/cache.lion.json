@@ -30,195 +30,38 @@
     {
       "body": [
         "begin",
-        [
-          "define",
-          "paths",
-          [
-            "new",
-            "Set<string>",
-            "RUNTIME_INPUTS"
-          ]
-        ],
-        [
-          "if",
-          [
-            "not",
-            [
-              "=",
-              "repository",
-              [
-                "undefined"
-              ]
-            ]
-          ],
-          [
-            "block",
-            [
-              "for-of",
-              "pkg",
-              [
-                "discoverDistBuiltPackages",
-                "repository"
-              ],
-              [
-                "block",
-                [
-                  ".call",
-                  "paths",
-                  "add",
-                  [
-                    "template",
-                    [
-                      "quote",
-                      "packages/"
-                    ],
-                    "pkg",
-                    [
-                      "quote",
-                      "/dist"
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
+        ["define", "paths", ["new", "Set<string>", "RUNTIME_INPUTS"]],
         [
           "for-of",
           "call",
-          [
-            "extractStaticRepoCalls",
-            "program"
-          ],
+          ["extractStaticRepoCalls", "program"],
           [
             "block",
             [
               "if",
-              [
-                "or",
-                [
-                  "=",
-                  [
-                    ".",
-                    "call",
-                    "op"
-                  ],
-                  [
-                    "quote",
-                    "repo/run"
-                  ]
-                ],
-                [
-                  "=",
-                  [
-                    ".",
-                    "call",
-                    "arg"
-                  ],
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
-              [
-                "block",
-                [
-                  "return",
-                  [
-                    "undefined"
-                  ]
-                ]
-              ]
+              ["or", ["=", [".", "call", "op"], ["quote", "repo/run"]], ["=", [".", "call", "arg"], ["undefined"]]],
+              ["block", ["return", ["undefined"]]]
             ],
             [
               "if",
-              [
-                ".call",
-                "CACHE_READ_OPS",
-                "has",
-                [
-                  ".",
-                  "call",
-                  "op"
-                ]
-              ],
+              [".call", "CACHE_READ_OPS", "has", [".", "call", "op"]],
               [
                 "block",
-                [
-                  ".call",
-                  "paths",
-                  "add",
-                  [
-                    ".",
-                    "call",
-                    "arg"
-                  ]
-                ],
+                [".call", "paths", "add", [".", "call", "arg"]],
                 [
                   "if",
                   [
                     "and",
-                    [
-                      "not",
-                      [
-                        "=",
-                        "repository",
-                        [
-                          "undefined"
-                        ]
-                      ]
-                    ],
-                    [
-                      "or",
-                      [
-                        "=",
-                        [
-                          ".",
-                          "call",
-                          "op"
-                        ],
-                        [
-                          "quote",
-                          "repo/read-closure"
-                        ]
-                      ],
-                      [
-                        "=",
-                        [
-                          ".",
-                          "call",
-                          "op"
-                        ],
-                        [
-                          "quote",
-                          "repo/exports"
-                        ]
-                      ]
-                    ]
+                    ["not", ["=", "repository", ["undefined"]]],
+                    ["or", ["=", [".", "call", "op"], ["quote", "repo/read-closure"]], ["=", [".", "call", "op"], ["quote", "repo/exports"]]]
                   ],
                   [
                     "block",
                     [
                       "for-of",
                       "dep",
-                      [
-                        "resolveLocalTsClosure",
-                        "repository",
-                        [
-                          ".",
-                          "call",
-                          "arg"
-                        ]
-                      ],
-                      [
-                        "block",
-                        [
-                          ".call",
-                          "paths",
-                          "add",
-                          "dep"
-                        ]
-                      ]
+                      ["resolveLocalTsClosure", "repository", [".", "call", "arg"]],
+                      ["block", [".call", "paths", "add", "dep"]]
                     ]
                   ]
                 ]
@@ -227,19 +70,35 @@
           ]
         ],
         [
-          "return",
+          "if",
+          ["not", ["=", "repository", ["undefined"]]],
           [
-            ".call",
+            "block",
             [
-              "array/make",
+              "define",
+              "builtPkgs",
               [
-                "spread",
-                "paths"
+                "new",
+                "Set<string>",
+                ["cond", [["not", ["=", "builtPackages", ["undefined"]]], "builtPackages"], ["else", ["discoverDistBuiltPackages", "repository"]]]
               ]
             ],
-            "sort"
+            [
+              "for-of",
+              "pkg",
+              ["extractReferencedWorkspacePackages", ["array/make", ["spread", "paths"]]],
+              [
+                "block",
+                [
+                  "if",
+                  [".call", "builtPkgs", "has", "pkg"],
+                  ["block", [".call", "paths", "add", ["template", ["quote", "packages/"], "pkg", ["quote", "/dist"]]]]
+                ]
+              ]
+            ]
           ]
-        ]
+        ],
+        ["return", [".call", ["array/make", ["spread", "paths"]], "sort"]]
       ],
       "export": true,
       "name": "probeInputPaths",
@@ -251,9 +110,67 @@
         [
           "repository?",
           "string"
+        ],
+        [
+          "builtPackages?",
+          "readonly string[]"
         ]
       ],
       "returns": "readonly string[] | undefined",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        ["define", "pkgs", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "p",
+          "inputPaths",
+          [
+            "block",
+            ["define", "norm", [".call", "p", "replace", ["regex", "^\\.\\/", ""], ["quote", ""]]],
+            [
+              "if",
+              [".call", "norm", "startsWith", ["quote", "packages/"]],
+              [
+                "block",
+                ["define", "seg", ["index", [".call", "norm", "split", ["quote", "/"]], 1]],
+                ["if", ["and", "seg", ["not", ["=", "seg", ["quote", "*"]]]], ["block", [".call", "pkgs", "add", "seg"]]]
+              ]
+            ],
+            [
+              "if",
+              [".call", "norm", "startsWith", ["quote", "specs/"]],
+              [
+                "block",
+                ["define", "parts", [".call", "norm", "split", ["quote", "/"]]],
+                [
+                  "if",
+                  ["number/greaterThanOrEqualTo", [".", "parts", "length"], 3],
+                  ["block", ["define", "seg", ["index", "parts", 1]], ["if", ["and", "seg", ["not", ["=", "seg", ["quote", "*"]]]], ["block", [".call", "pkgs", "add", "seg"]]]]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["or", [".call", "norm", "startsWith", ["quote", "docs/"]], [".call", "norm", "startsWith", ["quote", "docs-model/"]]],
+              ["block", [".call", "pkgs", "add", ["quote", "site-runtime"]]]
+            ]
+          ]
+        ],
+        ["return", [".call", ["array/make", ["spread", "pkgs"]], "sort"]]
+      ],
+      "doc": "Extracts the sorted workspace package names referenced by a probe's static repository paths so dist/ hashing is scoped strictly to packages the probe reads.",
+      "export": true,
+      "name": "extractReferencedWorkspacePackages",
+      "params": [
+        [
+          "inputPaths",
+          "readonly string[]"
+        ]
+      ],
+      "returns": "readonly string[]",
       "runtimeOnly": true
     },
     {
@@ -785,19 +702,29 @@
     {
       "body": [
         "begin",
+        ["define", "builtKey", ["quote", "__lion_built_packages__"]],
+        ["define", "cachedBuilt", [".call", "memo", "get", "builtKey"]],
         [
           "define",
-          "paths",
+          "builtList",
           [
-            "probeInputPaths",
+            "cond",
             [
-              ".",
-              "probe",
-              "program"
+              ["not", ["=", "cachedBuilt", ["undefined"]]],
+              ["cond", [["=", [".", "cachedBuilt", "length"], 0], ["array/make"]], ["else", [".call", "cachedBuilt", "split", ["quote", ","]]]]
             ],
-            "repository"
+            [
+              "else",
+              [
+                "begin",
+                ["define", "foundBuilt", ["discoverDistBuiltPackages", "repository"]],
+                [".call", "memo", "set", "builtKey", [".call", "foundBuilt", "join", ["quote", ","]]],
+                "foundBuilt"
+              ]
+            ]
           ]
         ],
+        ["define", "paths", ["probeInputPaths", [".", "probe", "program"], "repository", "builtList"]],
         [
           "if",
           [
@@ -3752,7 +3679,7 @@
       "export": false,
       "name": "CACHE_VERSION",
       "runtimeOnly": true,
-      "value": 5
+      "value": 6
     },
     {
       "export": true,
@@ -3808,15 +3735,6 @@
     },
     {
       "export": false,
-      "name": "CLI_DIST",
-      "runtimeOnly": true,
-      "value": [
-        "quote",
-        "packages/cli/dist"
-      ]
-    },
-    {
-      "export": false,
       "name": "HISTORY_SRC",
       "runtimeOnly": true,
       "value": [
@@ -3833,8 +3751,7 @@
         [
           "array/make",
           "CORE_SRC",
-          "CORE_DIST",
-          "CLI_DIST"
+          "CORE_DIST"
         ],
         "const"
       ]

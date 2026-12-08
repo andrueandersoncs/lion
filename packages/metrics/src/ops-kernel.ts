@@ -547,7 +547,7 @@ const matchesPackageOrSpecPrefix = (p: string, pkgName: string): boolean => {
 
 /** Returns true iff normalized path p belongs to a visual UI package (ui, repl) or Mission Control visual UI files (app.lion.json, ops-ui). */
 const isVisualUiSurfacePath = (p: string): boolean =>
-  matchesPackageOrSpecPrefix(p, "ui") || matchesPackageOrSpecPrefix(p, "repl") || (p === "packages/metrics/ops/app.lion.json") || (p === "specs/metrics/ops-ui.lion.json") || (p === "packages/metrics/src/ops-ui.ts");
+  (matchesPackageOrSpecPrefix(p, "ui") || matchesPackageOrSpecPrefix(p, "repl") || (p === "packages/metrics/ops/app.lion.json") || (p === "specs/metrics/ops-ui.lion.json") || (p === "packages/metrics/src/ops-ui.ts")) || (p).startsWith("packages/metrics/ops/tabs/");
 
 const QA_SURFACE_PRIORITY_TABLE: Readonly<Record<string, number>> = {
   "cli": 2,

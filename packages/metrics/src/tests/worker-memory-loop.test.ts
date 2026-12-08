@@ -16,6 +16,7 @@ import {
   resolveRunnerKind,
   runAgentPromptAsync,
 } from "../agent-runner.ts";
+import { readOpsAppSourceBundle } from "../ops-app-loader.ts";
 import { isAllowedOpsAction } from "../ops-kernel.ts";
 import { startOpsServer } from "../ops-server.ts";
 import { collectOpsSnapshot } from "../ops-snapshot.ts";
@@ -709,11 +710,10 @@ describe("Stage-4 closed trace-memory loop, --runner lion, and Mission Control c
           expect(defaultJaz.provider).toBe("agy");
           expect(defaultJaz.model).toBe("gemini-4-neon-medium");
 
-          // Verify Mission Control ops/app.lion.json is strictly Gemini 4 Neon (zero Claude models)
-          const appJson = readFileSync(
-            join(import.meta.dirname, "../../ops/app.lion.json"),
-            "utf8"
-          );
+          // Verify Mission Control ops/app.lion.json (+ sharded tabs) is strictly Gemini 4 Neon (zero Claude models)
+          const appJson = readOpsAppSourceBundle(
+            join(import.meta.dirname, "../../../..")
+          ).combinedText;
           expect(appJson).toContain("gemini-4-neon-high");
           expect(appJson).toContain("gemini-4-neon-medium");
           expect(appJson).not.toContain("claude-opus-5-5-high");
