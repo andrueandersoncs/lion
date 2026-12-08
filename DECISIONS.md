@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 702 questions have been decided, 441 records explain them, and of what the records assert, 2247 hold when Lion is run, 0 are broken, 877 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 703 questions have been decided, 442 records explain them, and of what the records assert, 2249 hold when Lion is run, 0 are broken, 878 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -708,6 +708,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`research-autonomy-pipeline-design`](#research-autonomy-pipeline-design) | `verified-autonomous-research-pipeline` | [Unblock and harden Mission Control autonomous research pipeline](#research-autonomy-pipeline) |
 | 2026-12-07 | [`remove-research-spend-caps-design`](#remove-research-spend-caps-design) | `subscription-uncapped-run-and-turn-bounds` | [Remove USD spend caps from Mission Control research and default @lionlang/agent runs](#remove-research-spend-caps) |
 | 2026-12-07 | [`reactive-journal-temporal-db-shared-server-design`](#reactive-journal-temporal-db-shared-server-design) | `reactive-journal-temporal-db-shared-server` | [Dogfood reactive journal, ReadReplica, temporal db/pull & db/since, role ACLs, DiskCachedObjectStore/SqliteObjectStore, and shared @lionlang/cli HTTP/admission server](#reactive-journal-temporal-db-shared-server) |
+| 2026-12-07 | [`df-profiler-query-stats-and-autofix-dogfooding-design`](#df-profiler-query-stats-and-autofix-dogfooding-design) | `profiler-query-stats-autofix` | [Dogfood profileEvaluation, query stats slow-query diagnostics, and verified RFC 6902 suggestFixes autofix](#df-profiler-query-stats-and-autofix-dogfooding) |
 
 <a id="program-representation"></a>
 
@@ -18208,3 +18209,34 @@ Recorded 2026-12-07 in `history/notes/reactive-journal-temporal-db-shared-server
 - Stated, not checked by running Lion: decided `reactive-journal-temporal-db-shared-server-design`: `reactive-journal-temporal-db-shared-server`. "Introduce a formally verified pure-Lion reactive-journal-kernel, wire live role ACLs, ReadReplica syncReplica + watchQuery, db/pull, db/since, compactEvery, and spillThreshold across mcp-repo and queue-cli"
 - Holds when Lion is run: rule `reactive-journal-temporal-db-shared-server-invariant` holds. "migrate research-scout onto DiskCachedObjectStore and research-ledger onto SqliteObjectStore + JournaledDatabase, unify ops-server and ui-commands onto shared @lionlang/cli admission/readBody/timeout/listen primitives"
 - Holds when Lion is run: `reactive-journal-temporal-db-shared-server-ready` is `supported`. "Flips all 3 live capability probes for df-reactive-journal-temporal-db-and-shared-server to true while keeping POSIX mkdir compute-slots outside SQLite"
+
+<a id="df-profiler-query-stats-and-autofix-dogfooding-design"></a>
+
+## df-profiler-query-stats-and-autofix-dogfooding-design
+
+Now: `profiler-query-stats-autofix`.
+
+- 2026-12-07 `df-profiler-query-stats-and-autofix-dogfooding-design`: `profiler-query-stats-autofix` over `leave-profiler-stats-and-autofix-undogfooded`, `always-on-profiling-and-unverified-autofix`: "Dogfood profileEvaluation in bench and scale behind opt-in --profile, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research behind opt-in --stats, and dry-run plus lion-check verified RFC 6902 suggestFixes autofix in bun run fix and autonomous workers." (`df-profiler-query-stats-and-autofix-dogfooding.json`)
+
+<a id="df-profiler-query-stats-and-autofix-dogfooding"></a>
+
+### Dogfood profileEvaluation, query stats slow-query diagnostics, and verified RFC 6902 suggestFixes autofix
+
+Recorded 2026-12-07 in `history/notes/df-profiler-query-stats-and-autofix-dogfooding.json`.
+
+**Context.** The dogfooding comprehensiveness audit found zero outer callers of evaluator profiling and query(..., { stats: true }) across bench, scale, Project DB, history, and research, and zero usage of RFC 6902 suggestFixes in bun run fix or worker Lion-JSON remediation, subject to caveat df-c-profiler-overhead-and-autofix-false-patches requiring opt-in --profile/--stats flags and dry-run plus lion check verification before applying patches.
+
+**Decision.** Dogfood profileEvaluation in bench and scale behind opt-in --profile, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research behind opt-in --stats, and dry-run plus lion-check verified RFC 6902 suggestFixes autofix in bun run fix and autonomous workers.
+
+**Consequences.** Flips live dogfooding capability probes cap-df-profiler-and-query-stats-tooling and cap-df-autofix-in-repo-fix-and-workers with zero @lionlang/core changes, verified by profiler-autofix-kernel theorems, standalone formal/TLA+ proofs auto-discovered by Mission Control, and property-based tests.
+
+**Alternatives considered.**
+
+- Leave profileEvaluation, query(..., { stats: true }), and RFC 6902 suggestFixes unused across repo workflows. Leaves core profiling, slow-query diagnostics, and deterministic JSON Patch remediation undogfooded across bench, scale, Project DB, history, research, bun run fix, and workers.
+- Enable profiling and query stats unconditionally on hot paths or apply suggestFixes patches without dry-run verification. Violates caveat df-c-profiler-overhead-and-autofix-false-patches by adding hot-path overhead and risking unverified patches on Lion JSON models.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `df-profiler-query-stats-and-autofix-dogfooding-design`: `profiler-query-stats-autofix`. "Dogfood profileEvaluation in bench and scale behind opt-in --profile, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research behind opt-in --stats, and dry-run plus lion-check verified RFC 6902 suggestFixes autofix in bun run fix and autonomous workers."
+- Holds when Lion is run: rule `df-profiler-query-stats-and-autofix-dogfooding-invariant` holds. "Dogfood profileEvaluation in bench and scale behind opt-in --profile, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research behind opt-in --stats, and dry-run plus lion-check verified RFC 6902 suggestFixes autofix in bun run fix and autonomous workers."
+- Holds when Lion is run: `profiler-query-stats-autofix` is `supported`. "Dogfood profileEvaluation in bench and scale behind opt-in --profile, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research behind opt-in --stats, and dry-run plus lion-check verified RFC 6902 suggestFixes autofix in bun run fix and autonomous workers."

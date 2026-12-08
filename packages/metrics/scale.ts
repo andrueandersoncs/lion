@@ -5,11 +5,14 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+import { LogicDatabase } from "@lionlang/core/logic/database";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { Effect } from "effect";
+import { type EvaluationProfileSummary, profileEvaluation } from "./src/benchmarks.ts";
 import { withCheckout } from "./src/checkout.ts";
 import { evaluate, load, newDatabase } from "./src/lion.ts";
+import { shouldCollectEvaluationProfile } from "./src/profiler-autofix-kernel.ts";
 import { assertKnownFlags, readArguments, selectByNameWords, table } from "./src/report.ts";
 import { commitOf, CORE, REPOSITORY } from "./src/sources.ts";
 import { growth, type Workload, WORKLOADS } from "./src/workloads.ts";
@@ -178,6 +181,27 @@ const speed = (before: readonly Run[], now: readonly Run[]) => {
   return "";
 };
 
+const profileWorkloadAtSize = (workload: Workload, n: number): Effect.Effect<EvaluationProfileSummary | undefined> =>
+  Effect.gen(function* () {
+  const database = new LogicDatabase((workload.goalDirected === false ? { "goalDirected": false } : {  }));
+  const setup = workload.setup(n);
+  const timed = workload.timed(n);
+  const setupProf = yield* (profileEvaluation(setup, { database, "name": workload.name })).pipe(Effect.orElseSucceed((() => undefined)));
+  if (setupProf === undefined) {
+    return undefined;
+  }
+  let lastProf: EvaluationProfileSummary = setupProf;
+  for (const prog of timed) {
+    {
+      const stepProf = yield* (profileEvaluation(prog, { database, "name": workload.name })).pipe(Effect.orElseSucceed((() => undefined)));
+      if (stepProf !== undefined) {
+        lastProf = stepProf;
+      }
+    }
+  }
+  return lastProf;
+});
+
 const main = Effect.gen(function* () {
   if ((ref !== undefined) && (commit === undefined)) {
     {
@@ -188,6 +212,7 @@ const main = Effect.gen(function* () {
   }
   const before = (ref === undefined) || (commit === undefined) ? undefined : (yield* withCheckout(commit, ((directory) => Effect.sync((() => chosen.map(((workload) => runsOf(join(directory, CORE), workload))))))));
   const now = chosen.map(((workload) => runsOf(join(REPOSITORY, CORE), workload)));
+  const profiles = shouldCollectEvaluationProfile(args.flag("profile")) ? (yield* Effect.forEach(chosen, ((w) => profileWorkloadAtSize(w, (sizes[0] ?? 1000))))) : undefined;
   if (args.flag("json")) {
     {
       const workloads = chosen.map(((__w, index) => {
@@ -198,7 +223,8 @@ const main = Effect.gen(function* () {
   return { "grows": growText, "name": __w.name, power, stopped };
 }));
       const faster = (workloads.filter(((w) => w.stopped || ((w.power !== null) && (w.power > 1.15))))).map(((w) => w.name));
-      console.log(JSON.stringify({ faster, "limit": 1.15, workloads }, null, 2));
+      const jsonPayload = profiles === undefined ? { faster, "limit": 1.15, workloads } : { faster, "limit": 1.15, "profiles": profiles.map(((p) => p === undefined ? null : { "durationMs": p.durationMs, "name": p.name, "recursiveStrata": p.recursiveStrata, "ruleCount": p.ruleCount, "steps": p.steps, "totalBaseFacts": p.totalBaseFacts, "totalDerivedRows": p.totalDerivedRows })), workloads };
+      console.log(JSON.stringify(jsonPayload, null, 2));
       return;
     }
   }
@@ -209,10 +235,20 @@ const main = Effect.gen(function* () {
   const earlier = before?.[index];
   return earlier === undefined ? [row(name, runs)] : [[...(row(name, runs)), speed(earlier, runs)], row(`  at ${ref}`, earlier)];
 })))]));
-  return console.log((["", "grows: the power of n the time follows between the two largest sizes", "that ran. n^1.0 grows as the facts do, and n^2.0 as their square.", "peak: the most memory the timed programs added, at the largest size.", "kept: the memory the database holds afterwards, at the largest size.", ...((before === undefined ? [] : ["speed: how many times as fast the working tree is."]))]).join("\n"));
+  console.log((["", "grows: the power of n the time follows between the two largest sizes", "that ran. n^1.0 grows as the facts do, and n^2.0 as their square.", "peak: the most memory the timed programs added, at the largest size.", "kept: the memory the database holds afterwards, at the largest size.", ...((before === undefined ? [] : ["speed: how many times as fast the working tree is."]))]).join("\n"));
+  if (profiles !== undefined) {
+    {
+      console.log(`\nEvaluation profile (--profile at n=${sizes[0] ?? 1000}):`);
+      console.log(table([["workload", "steps", "baseFacts", "derived", "rules", "recStrata"], ...(profiles.map(((prof, idx) => {
+  const wItem = chosen[idx];
+  const wName = wItem === undefined ? "" : wItem.name;
+  return prof === undefined ? [wName, "fails", "", "", "", ""] : [wName, String(prof.steps), String(prof.totalBaseFacts), String(prof.totalDerivedRows), String(prof.ruleCount), String(prof.recursiveStrata)];
+})))]));
+    }
+  }
 });
 
-assertKnownFlags("scale", args, ["json"]);
+assertKnownFlags("scale", args, ["json", "profile"]);
 
 if (source === undefined) {
   {

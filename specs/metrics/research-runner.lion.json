@@ -10,6 +10,12 @@
     { "from": "node:url", "names": ["pathToFileURL"] },
     { "from": "@lionlang/agent/headless", "names": ["assertQuarantinedToolBoundary", "runQuarantinedAgent"] },
     { "from": "@lionlang/agent/runtime", "typeNames": ["ModelAdapter"] },
+    { "from": "@lionlang/core/evaluation/evaluate", "names": ["run"] },
+    { "from": "@lionlang/core/logic/database", "names": ["LogicDatabase"] },
+    { "from": "@lionlang/core/modules", "names": ["stdlib"] },
+    { "from": "effect", "names": ["Effect"] },
+    { "from": "./profiler-autofix-kernel.ts", "names": ["shouldCollectQueryStats"] },
+    { "from": "./query-stats-diagnostics.ts", "names": ["formatQueryStatsDiagnostics", "runQueryWithOptionalStats"], "typeNames": ["QueryStatsDiagnostic"] },
     { "from": "./agent-runner.ts", "names": ["resolveRunnerKind"], "typeNames": ["AgentRunnerKind"] },
     { "from": "./git-env.ts", "names": ["gitEnvForCwd"] },
     { "from": "./report.ts", "names": ["assertKnownFlags", "readArguments", "table"] },
@@ -46,18 +52,18 @@
     "StageBranchResult": "{\n  readonly branchName: string;\n  readonly digestPath: string;\n  readonly dryRun: boolean;\n  readonly mergeCommand: string;\n  readonly staged: boolean;\n  readonly worktreePath: string;\n}",
     "QuarantinedResearchExtractOptions": "{\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly nonce?: string | undefined;\n  readonly policyViolations?: number | undefined;\n  readonly primarySourceCount?: number | undefined;\n  readonly reportProseOk?: boolean | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly sourceId: string;\n  readonly sourcesDir: string;\n  readonly sourceText: string;\n  readonly unexaminedAdoptions?: number | undefined;\n  readonly unquotedCount?: number | undefined;\n  readonly url: string;\n}",
     "QuarantinedResearchExtractResult": "{\n  readonly acceptedClaims: readonly Record<string, unknown>[];\n  readonly antiSlopDecision: \"discard_branch\" | \"stage_branch\";\n  readonly envelopeNonce: string;\n  readonly ok: boolean;\n  readonly quarantined: true;\n  readonly rawReply: string;\n  readonly rejectedClaims: readonly { readonly id: string; readonly reason: string }[];\n  readonly toolCalls: readonly string[];\n}",
-    "RunnerCliOptions": "{\n  readonly allStage1: boolean;\n  readonly autoLand: boolean;\n  readonly branchName: string | undefined;\n  readonly cadence: \"daily\" | \"weekly\";\n  readonly candidateIds: readonly string[];\n  readonly channel: string | undefined;\n  readonly channels: readonly string[];\n  readonly checkGitStaleness: boolean;\n  readonly command: \"digest\" | \"execute\" | \"ledger\" | \"plan\" | \"promote\" | \"pull\" | \"quarantined-extract\" | \"record\" | \"roadmap\" | \"stage\" | \"yield\";\n  readonly costCents: number;\n  readonly deepReview: boolean;\n  readonly domain: string | undefined;\n  readonly dryRun: boolean;\n  readonly id: string | undefined;\n  readonly json: boolean;\n  readonly leadId: string | undefined;\n  readonly ledgerPath: string | undefined;\n  readonly level: string | undefined;\n  readonly limit: number;\n  readonly model: string | undefined;\n  readonly notes: string | undefined;\n  readonly outcome: string | undefined;\n  readonly printTimeout: string | undefined;\n  readonly promoted: boolean;\n  readonly relatedUrls: readonly string[];\n  readonly reviewerModel: string | undefined;\n  readonly runId: string | undefined;\n  readonly runner: AgentRunnerKind | undefined;\n  readonly slots: number;\n  readonly spentTodayCents: number | undefined;\n  readonly spentWeekCents: number | undefined;\n  readonly storePath: string | undefined;\n  readonly url: string | undefined;\n  readonly writeDigest: string | undefined;\n}"
+    "RunnerCliOptions": "{\n  readonly allStage1: boolean;\n  readonly autoLand: boolean;\n  readonly branchName: string | undefined;\n  readonly cadence: \"daily\" | \"weekly\";\n  readonly candidateIds: readonly string[];\n  readonly channel: string | undefined;\n  readonly channels: readonly string[];\n  readonly checkGitStaleness: boolean;\n  readonly command: \"digest\" | \"execute\" | \"ledger\" | \"plan\" | \"promote\" | \"pull\" | \"quarantined-extract\" | \"record\" | \"roadmap\" | \"stage\" | \"yield\";\n  readonly costCents: number;\n  readonly deepReview: boolean;\n  readonly domain: string | undefined;\n  readonly dryRun: boolean;\n  readonly id: string | undefined;\n  readonly json: boolean;\n  readonly leadId: string | undefined;\n  readonly ledgerPath: string | undefined;\n  readonly level: string | undefined;\n  readonly limit: number;\n  readonly model: string | undefined;\n  readonly notes: string | undefined;\n  readonly outcome: string | undefined;\n  readonly printTimeout: string | undefined;\n  readonly promoted: boolean;\n  readonly relatedUrls: readonly string[];\n  readonly reviewerModel: string | undefined;\n  readonly runId: string | undefined;\n  readonly runner: AgentRunnerKind | undefined;\n  readonly slots: number;\n  readonly slowThresholdMs?: number | undefined;\n  readonly spentTodayCents: number | undefined;\n  readonly spentWeekCents: number | undefined;\n  readonly stats?: boolean | undefined;\n  readonly storePath: string | undefined;\n  readonly url: string | undefined;\n  readonly writeDigest: string | undefined;\n}"
   },
   "constants": [
     {
       "name": "RUNNER_VALUE_OPTIONS",
       "type": "readonly string[]",
-      "value": ["array/make", ["quote", "branch"], ["quote", "cadence"], ["quote", "candidate"], ["quote", "channel"], ["quote", "channels"], ["quote", "cost-cents"], ["quote", "domain"], ["quote", "id"], ["quote", "lead-id"], ["quote", "ledger"], ["quote", "level"], ["quote", "limit"], ["quote", "model"], ["quote", "notes"], ["quote", "outcome"], ["quote", "print-timeout"], ["quote", "related"], ["quote", "reviewer-model"], ["quote", "run"], ["quote", "runner"], ["quote", "slots"], ["quote", "spent-today-cents"], ["quote", "spent-week-cents"], ["quote", "store"], ["quote", "url"], ["quote", "write-digest"]]
+      "value": ["array/make", ["quote", "branch"], ["quote", "cadence"], ["quote", "candidate"], ["quote", "channel"], ["quote", "channels"], ["quote", "cost-cents"], ["quote", "domain"], ["quote", "id"], ["quote", "lead-id"], ["quote", "ledger"], ["quote", "level"], ["quote", "limit"], ["quote", "model"], ["quote", "notes"], ["quote", "outcome"], ["quote", "print-timeout"], ["quote", "related"], ["quote", "reviewer-model"], ["quote", "run"], ["quote", "runner"], ["quote", "slots"], ["quote", "slow-ms"], ["quote", "spent-today-cents"], ["quote", "spent-week-cents"], ["quote", "store"], ["quote", "url"], ["quote", "write-digest"]]
     },
     {
       "name": "RUNNER_KNOWN_FLAGS",
       "type": "readonly string[]",
-      "value": ["array/make", ["quote", "all-stage1"], ["quote", "branch"], ["quote", "cadence"], ["quote", "candidate"], ["quote", "channel"], ["quote", "channels"], ["quote", "cost-cents"], ["quote", "deep-review"], ["quote", "domain"], ["quote", "dry-run"], ["quote", "id"], ["quote", "json"], ["quote", "lead-id"], ["quote", "ledger"], ["quote", "level"], ["quote", "limit"], ["quote", "model"], ["quote", "no-auto-land"], ["quote", "no-deep-review"], ["quote", "no-git-stale"], ["quote", "notes"], ["quote", "outcome"], ["quote", "print-timeout"], ["quote", "promoted"], ["quote", "related"], ["quote", "reviewer-model"], ["quote", "run"], ["quote", "runner"], ["quote", "slots"], ["quote", "spent-today-cents"], ["quote", "spent-week-cents"], ["quote", "store"], ["quote", "url"], ["quote", "write-digest"]]
+      "value": ["array/make", ["quote", "all-stage1"], ["quote", "branch"], ["quote", "cadence"], ["quote", "candidate"], ["quote", "channel"], ["quote", "channels"], ["quote", "cost-cents"], ["quote", "deep-review"], ["quote", "domain"], ["quote", "dry-run"], ["quote", "id"], ["quote", "json"], ["quote", "lead-id"], ["quote", "ledger"], ["quote", "level"], ["quote", "limit"], ["quote", "model"], ["quote", "no-auto-land"], ["quote", "no-deep-review"], ["quote", "no-git-stale"], ["quote", "notes"], ["quote", "outcome"], ["quote", "print-timeout"], ["quote", "promoted"], ["quote", "related"], ["quote", "reviewer-model"], ["quote", "run"], ["quote", "runner"], ["quote", "slots"], ["quote", "slow-ms"], ["quote", "spent-today-cents"], ["quote", "spent-week-cents"], ["quote", "stats"], ["quote", "store"], ["quote", "url"], ["quote", "write-digest"]]
     },
     {
       "name": "SLUG_SANITIZE_RE",
@@ -133,6 +139,7 @@
         ["define", "candOpt", [".call", "args", "option", ["quote", "candidate"]]],
         ["define", "candidateIds", ["cond", ["candOpt", [".call", [".call", [".call", "candOpt", "split", ["quote", ","]], "map", ["lambda", [["s", "string"]], [".call", "s", "trim"]]], "filter", ["lambda", [["s", "string"]], ["number/greaterThan", [".", "s", "length"], 0]]]], ["else", ["array/make"]]]],
         ["define", "slotsOpt", [".call", "args", "option", ["quote", "slots"]]],
+        ["define", "slowMsOpt", [".call", "args", "option", ["quote", "slow-ms"]]],
         ["define", "limitOpt", [".call", "args", "option", ["quote", "limit"]]],
         ["define", "costOpt", [".call", "args", "option", ["quote", "cost-cents"]]],
         ["define", "spentTodayOpt", [".call", "args", "option", ["quote", "spent-today-cents"]]],
@@ -172,8 +179,10 @@
             "runId": [".call", "args", "option", ["quote", "run"]],
             "runner": ["cond", ["runnerOpt", ["resolveRunnerKind", "runnerOpt"]], ["else", ["undefined"]]],
             "slots": ["cond", ["slotsOpt", ["ts/call", ["global", "Number"], "slotsOpt"]], ["else", 3]],
+            "slowThresholdMs": ["cond", ["slowMsOpt", ["ts/call", ["global", "Number"], "slowMsOpt"]], ["else", ["undefined"]]],
             "spentTodayCents": ["cond", ["spentTodayOpt", ["ts/call", ["global", "Number"], "spentTodayOpt"]], ["else", ["undefined"]]],
             "spentWeekCents": ["cond", ["spentWeekOpt", ["ts/call", ["global", "Number"], "spentWeekOpt"]], ["else", ["undefined"]]],
+            "stats": [".call", "args", "flag", ["quote", "stats"]],
             "storePath": [".call", "args", "option", ["quote", "store"]],
             "url": [".call", "args", "option", ["quote", "url"]],
             "writeDigest": [".call", "args", "option", ["quote", "write-digest"]]
@@ -689,6 +698,69 @@
       ]
     },
     {
+      "name": "collectResearchRoadmapQueryStats",
+      "export": true,
+      "doc": "Runs an opt-in Lion query(..., { stats: true }) diagnostic over live research roadmap rows to surface slow-query latency and Cartesian-join warnings.",
+      "params": [
+        ["items", "readonly { readonly candidateId: string; readonly magnitude: string; readonly runId: string; readonly stage: number }[]"],
+        ["slowThresholdMs", "number", 25]
+      ],
+      "returns": "QueryStatsDiagnostic | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "db", ["new", "LogicDatabase"]],
+        [
+          "define",
+          "facts",
+          [
+            ".call",
+            "items",
+            "map",
+            [
+              "lambda",
+              ["it"],
+              [
+                "array/make",
+                ["quote", "res_roadmap"],
+                [".", "it", "stage"],
+                ["array/make", ["quote", "quote"], [".", "it", "runId"]],
+                ["array/make", ["quote", "quote"], [".", "it", "candidateId"]],
+                ["array/make", ["quote", "quote"], [".", "it", "magnitude"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "setupProgram",
+          [
+            "array/make",
+            ["quote", "begin"],
+            ["array/make", ["quote", "relation"], ["quote", "res_roadmap"], ["array/make", ["quote", "stage"], ["quote", "run_id"], ["quote", "candidate_id"], ["quote", "magnitude"]]],
+            ["spread", ["cond", [["number/greaterThan", [".", "facts", "length"], 0], ["array/make", ["array/make", ["quote", "fact"], ["spread", "facts"]]]], ["else", ["array/make"]]]]
+          ]
+        ],
+        [".call", "Effect", "runSync", ["run", ["as", "setupProgram", "never"], "stdlib", { "database": "db" }]],
+        [
+          "define",
+          "res",
+          [
+            ".call",
+            "Effect",
+            "runSync",
+            [
+              "runQueryWithOptionalStats",
+              "db",
+              ["array/make", ["quote", "res_roadmap"], ["quote", "?stage"], ["quote", "?run"], ["quote", "?cand"], ["quote", "?mag"]],
+              { "label": ["quote", "research:roadmap"], "slowThresholdMs": "slowThresholdMs", "stats": true }
+            ]
+          ]
+        ],
+        ["return", [".", "res", "diagnostic"]]
+      ]
+    },
+    {
       "name": "runResearchRunnerCli",
       "export": true,
       "async": true,
@@ -775,11 +847,32 @@
             "block",
             ["define", "rm", ["loadResearchRoadmap", "REPOSITORY", [".", "options", "runId"]]],
             [
+              "define",
+              "qDiag",
+              [
+                "cond",
+                [
+                  ["shouldCollectQueryStats", ["=", [".", "options", "stats"], true]],
+                  ["collectResearchRoadmapQueryStats", [".", "rm", "items"], ["??", [".", "options", "slowThresholdMs"], 25]]
+                ],
+                ["else", ["undefined"]]
+              ]
+            ],
+            [
               "if",
               [".", "options", "json"],
               [
                 "block",
-                ["stmt", [".call", ["global", "console"], "log", [".call", ["global", "JSON"], "stringify", "rm", null, 2]]],
+                [
+                  "define",
+                  "payload",
+                  [
+                    "cond",
+                    [["=", "qDiag", ["undefined"]], "rm"],
+                    ["else", [".call", ["global", "Object"], "assign", {}, "rm", { "queryStats": ["array/make", "qDiag"] }]]
+                  ]
+                ],
+                ["stmt", [".call", ["global", "console"], "log", [".call", ["global", "JSON"], "stringify", "payload", null, 2]]],
                 ["return"]
               ]
             ],
@@ -799,6 +892,11 @@
                   ]
                 ]
               ]
+            ],
+            [
+              "if",
+              ["not", ["=", "qDiag", ["undefined"]]],
+              ["stmt", [".call", [".", ["global", "process"], "stdout"], "write", ["template", ["quote", "\n"], ["formatQueryStatsDiagnostics", ["array/make", "qDiag"], false]]]]
             ],
             ["return"]
           ]

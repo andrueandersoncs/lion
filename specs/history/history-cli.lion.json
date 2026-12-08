@@ -1898,6 +1898,20 @@
       ]
     },
     {
+      "from": "../metrics/src/profiler-autofix-kernel.ts",
+      "names": [
+        "shouldCollectQueryStats"
+      ]
+    },
+    {
+      "from": "../metrics/src/query-stats-diagnostics.ts",
+      "names": [
+        "extractQueryStatsFromResult",
+        "injectStatsOptionIntoQueryForm",
+        "summarizeQueryStatsReport"
+      ]
+    },
+    {
       "from": "./src/cache.ts",
       "names": [
         "checkCachedPages",
@@ -1979,7 +1993,7 @@
       "runtimeOnly": true,
       "value": [
         "quote",
-        "Usage: bun run history write | check | plan <topic or file> | new-note <topic> [--area <area>] [--behavior <word>] [--title <title>] [--friction] | at-risk [--staged | ref] | unclaimed [ref] | merge-probes <ref> | ask <expression or file>"
+        "Usage: bun run history write | check | plan <topic or file> | new-note <topic> [--area <area>] [--behavior <word>] [--title <title>] [--friction] | at-risk [--staged | ref] | unclaimed [ref] | merge-probes <ref> | ask [--stats] <expression or file>"
       ]
     },
     {
@@ -2046,11 +2060,20 @@
             "begin",
             [
               "define",
+              "statsFlag",
+              [
+                "shouldCollectQueryStats",
+                [".call", "__p0", "includes", ["quote", "--stats"]]
+              ]
+            ],
+            [
+              "define",
               "argument",
               [
-                "index",
+                ".call",
                 "__p0",
-                0
+                "find",
+                ["lambda", ["tok"], ["not", ["=", "tok", ["quote", "--stats"]]]]
               ]
             ],
             [
@@ -2092,6 +2115,20 @@
                     ],
                     [
                       "define",
+                      "rawExpr",
+                      ["expressionOf", "argument"]
+                    ],
+                    [
+                      "define",
+                      "execExpr",
+                      [
+                        "cond",
+                        ["statsFlag", ["injectStatsOptionIntoQueryForm", "rawExpr"]],
+                        ["else", "rawExpr"]
+                      ]
+                    ],
+                    [
+                      "define",
                       "value",
                       [
                         "yield*",
@@ -2099,16 +2136,44 @@
                           "run",
                           [
                             "as",
-                            [
-                              "expressionOf",
-                              "argument"
-                            ],
+                            "execExpr",
                             "never"
                           ],
                           "stdlib",
                           {
                             "database": "database"
                           }
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "report",
+                      [
+                        "cond",
+                        ["statsFlag", ["extractQueryStatsFromResult", "value"]],
+                        ["else", ["undefined"]]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "output",
+                      [
+                        "cond",
+                        [
+                          ["=", "report", ["undefined"]],
+                          "value"
+                        ],
+                        [
+                          "else",
+                          [
+                            ".call",
+                            ["global", "Object"],
+                            "assign",
+                            {},
+                            ["as", "value", "Record<string, unknown>"],
+                            { "diagnostic": ["summarizeQueryStatsReport", ["quote", "history:ask"], "report", 25] }
+                          ]
                         ]
                       ]
                     ],
@@ -2123,7 +2188,7 @@
                             "JSON"
                           ],
                           "stringify",
-                          "value",
+                          "output",
                           [
                             "null"
                           ],

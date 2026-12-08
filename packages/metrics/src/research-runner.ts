@@ -11,6 +11,12 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { assertQuarantinedToolBoundary, runQuarantinedAgent } from "@lionlang/agent/headless";
 import type { ModelAdapter } from "@lionlang/agent/runtime";
+import { run } from "@lionlang/core/evaluation/evaluate";
+import { LogicDatabase } from "@lionlang/core/logic/database";
+import { stdlib } from "@lionlang/core/modules";
+import { Effect } from "effect";
+import { shouldCollectQueryStats } from "./profiler-autofix-kernel.ts";
+import { formatQueryStatsDiagnostics, type QueryStatsDiagnostic, runQueryWithOptionalStats } from "./query-stats-diagnostics.ts";
 import { type AgentRunnerKind, resolveRunnerKind } from "./agent-runner.ts";
 import { gitEnvForCwd } from "./git-env.ts";
 import { assertKnownFlags, readArguments, table } from "./report.ts";
@@ -183,16 +189,18 @@ export interface RunnerCliOptions {
   readonly runId: string | undefined;
   readonly runner: AgentRunnerKind | undefined;
   readonly slots: number;
+  readonly slowThresholdMs?: number | undefined;
   readonly spentTodayCents: number | undefined;
   readonly spentWeekCents: number | undefined;
+  readonly stats?: boolean | undefined;
   readonly storePath: string | undefined;
   readonly url: string | undefined;
   readonly writeDigest: string | undefined;
 }
 
-export const RUNNER_VALUE_OPTIONS: readonly string[] = ["branch", "cadence", "candidate", "channel", "channels", "cost-cents", "domain", "id", "lead-id", "ledger", "level", "limit", "model", "notes", "outcome", "print-timeout", "related", "reviewer-model", "run", "runner", "slots", "spent-today-cents", "spent-week-cents", "store", "url", "write-digest"];
+export const RUNNER_VALUE_OPTIONS: readonly string[] = ["branch", "cadence", "candidate", "channel", "channels", "cost-cents", "domain", "id", "lead-id", "ledger", "level", "limit", "model", "notes", "outcome", "print-timeout", "related", "reviewer-model", "run", "runner", "slots", "slow-ms", "spent-today-cents", "spent-week-cents", "store", "url", "write-digest"];
 
-export const RUNNER_KNOWN_FLAGS: readonly string[] = ["all-stage1", "branch", "cadence", "candidate", "channel", "channels", "cost-cents", "deep-review", "domain", "dry-run", "id", "json", "lead-id", "ledger", "level", "limit", "model", "no-auto-land", "no-deep-review", "no-git-stale", "notes", "outcome", "print-timeout", "promoted", "related", "reviewer-model", "run", "runner", "slots", "spent-today-cents", "spent-week-cents", "store", "url", "write-digest"];
+export const RUNNER_KNOWN_FLAGS: readonly string[] = ["all-stage1", "branch", "cadence", "candidate", "channel", "channels", "cost-cents", "deep-review", "domain", "dry-run", "id", "json", "lead-id", "ledger", "level", "limit", "model", "no-auto-land", "no-deep-review", "no-git-stale", "notes", "outcome", "print-timeout", "promoted", "related", "reviewer-model", "run", "runner", "slots", "slow-ms", "spent-today-cents", "spent-week-cents", "stats", "store", "url", "write-digest"];
 
 export const SLUG_SANITIZE_RE: RegExp = new RegExp("[^a-z0-9-]+", "g");
 
@@ -244,6 +252,7 @@ export const parseRunnerArgs = (argv: readonly string[]): RunnerCliOptions => {
   const candOpt = args.option("candidate");
   const candidateIds = candOpt ? ((candOpt.split(",")).map(((s: string) => s.trim()))).filter(((s: string) => s.length > 0)) : [];
   const slotsOpt = args.option("slots");
+  const slowMsOpt = args.option("slow-ms");
   const limitOpt = args.option("limit");
   const costOpt = args.option("cost-cents");
   const spentTodayOpt = args.option("spent-today-cents");
@@ -251,7 +260,7 @@ export const parseRunnerArgs = (argv: readonly string[]): RunnerCliOptions => {
   const runnerOpt = args.option("runner");
   const relOpt = args.option("related");
   const relatedUrls = relOpt ? parseRelatedUrlsText(relOpt) : [];
-  return { "allStage1": args.flag("all-stage1"), "autoLand": !(args.flag("no-auto-land")), "branchName": args.option("branch"), "cadence": (rawCadence as "daily" | "weekly"), candidateIds, "channel": args.option("channel"), channels, "checkGitStaleness": !(args.flag("no-git-stale")), "command": (rawCmd as "digest" | "execute" | "ledger" | "plan" | "promote" | "pull" | "quarantined-extract" | "record" | "roadmap" | "stage" | "yield"), "costCents": (costOpt ? Number(costOpt) : 0), "deepReview": !(args.flag("no-deep-review")), "domain": args.option("domain"), "dryRun": args.flag("dry-run"), "id": args.option("id"), "json": args.flag("json"), "leadId": args.option("lead-id"), "ledgerPath": args.option("ledger"), "level": args.option("level"), "limit": (limitOpt ? Number(limitOpt) : 10), "model": args.option("model"), "notes": args.option("notes"), "outcome": args.option("outcome"), "printTimeout": args.option("print-timeout"), "promoted": args.flag("promoted"), relatedUrls, "reviewerModel": args.option("reviewer-model"), "runId": args.option("run"), "runner": (runnerOpt ? resolveRunnerKind(runnerOpt) : undefined), "slots": (slotsOpt ? Number(slotsOpt) : 3), "spentTodayCents": (spentTodayOpt ? Number(spentTodayOpt) : undefined), "spentWeekCents": (spentWeekOpt ? Number(spentWeekOpt) : undefined), "storePath": args.option("store"), "url": args.option("url"), "writeDigest": args.option("write-digest") };
+  return { "allStage1": args.flag("all-stage1"), "autoLand": !(args.flag("no-auto-land")), "branchName": args.option("branch"), "cadence": (rawCadence as "daily" | "weekly"), candidateIds, "channel": args.option("channel"), channels, "checkGitStaleness": !(args.flag("no-git-stale")), "command": (rawCmd as "digest" | "execute" | "ledger" | "plan" | "promote" | "pull" | "quarantined-extract" | "record" | "roadmap" | "stage" | "yield"), "costCents": (costOpt ? Number(costOpt) : 0), "deepReview": !(args.flag("no-deep-review")), "domain": args.option("domain"), "dryRun": args.flag("dry-run"), "id": args.option("id"), "json": args.flag("json"), "leadId": args.option("lead-id"), "ledgerPath": args.option("ledger"), "level": args.option("level"), "limit": (limitOpt ? Number(limitOpt) : 10), "model": args.option("model"), "notes": args.option("notes"), "outcome": args.option("outcome"), "printTimeout": args.option("print-timeout"), "promoted": args.flag("promoted"), relatedUrls, "reviewerModel": args.option("reviewer-model"), "runId": args.option("run"), "runner": (runnerOpt ? resolveRunnerKind(runnerOpt) : undefined), "slots": (slotsOpt ? Number(slotsOpt) : 3), "slowThresholdMs": (slowMsOpt ? Number(slowMsOpt) : undefined), "spentTodayCents": (spentTodayOpt ? Number(spentTodayOpt) : undefined), "spentWeekCents": (spentWeekOpt ? Number(spentWeekOpt) : undefined), "stats": args.flag("stats"), "storePath": args.option("store"), "url": args.option("url"), "writeDigest": args.option("write-digest") };
 };
 
 /** Plans a branch-isolated nonstop research cycle combining charter constraints, MAP-Elites frontier leads, Lion demand-pull health signals, and per-level isolated yield calibration. */
@@ -456,6 +465,16 @@ export const formatNoPlannedResearchLeadError = (allowance: string, spentTodayCe
   return allowance !== "allow" ? `Research cycle skipped by charter allowance (${allowance}): spentToday=${spentTodayCents}c, spentWeek=${spentWeekCents}c, slotsCap=${slotsCap}.` : "No eligible research lead found in inbox or frontier.";
 };
 
+/** Runs an opt-in Lion query(..., { stats: true }) diagnostic over live research roadmap rows to surface slow-query latency and Cartesian-join warnings. */
+export const collectResearchRoadmapQueryStats = (items: readonly { readonly candidateId: string; readonly magnitude: string; readonly runId: string; readonly stage: number }[], slowThresholdMs = 25): QueryStatsDiagnostic | undefined => {
+  const db = new LogicDatabase();
+  const facts = items.map(((it) => ["res_roadmap", it.stage, ["quote", it.runId], ["quote", it.candidateId], ["quote", it.magnitude]]));
+  const setupProgram = ["begin", ["relation", "res_roadmap", ["stage", "run_id", "candidate_id", "magnitude"]], ...((facts.length > 0 ? [["fact", ...(facts)]] : []))];
+  Effect.runSync(run((setupProgram as never), stdlib, { "database": db }));
+  const res = Effect.runSync(runQueryWithOptionalStats(db, ["res_roadmap", "?stage", "?run", "?cand", "?mag"], { "label": "research:roadmap", slowThresholdMs, "stats": true }));
+  return res.diagnostic;
+};
+
 /** Executes bun run research-runner (plan | digest | pull | yield | stage). */
 export const runResearchRunnerCli = async (options: RunnerCliOptions): Promise<void> => {
   if (options.command === "pull") {
@@ -489,14 +508,19 @@ export const runResearchRunnerCli = async (options: RunnerCliOptions): Promise<v
   if (options.command === "roadmap") {
     {
       const rm = loadResearchRoadmap(REPOSITORY, options.runId);
+      const qDiag = shouldCollectQueryStats((options.stats === true)) ? collectResearchRoadmapQueryStats(rm.items, (options.slowThresholdMs ?? 25)) : undefined;
       if (options.json) {
         {
-          console.log(JSON.stringify(rm, null, 2));
+          const payload = qDiag === undefined ? rm : Object.assign({  }, rm, { "queryStats": [qDiag] });
+          console.log(JSON.stringify(payload, null, 2));
           return;
         }
       }
       console.log(`Lion Research Adoption Roadmap (${rm.totalOpen} open to_build candidates):`);
       console.log(table([["Stage", "Run", "Candidate", "Mag", "Caveats", "Probes", "Task ID"], ...(rm.items.map(((r: typeof rm.items[number]) => [String(r.stage), r.runId, r.candidateId, r.magnitude, String(r.caveats.length), String(r.liveProbeIds.length), r.taskId])))]));
+      if (qDiag !== undefined) {
+        process.stdout.write(`\n${formatQueryStatsDiagnostics([qDiag], false)}`);
+      }
       return;
     }
   }

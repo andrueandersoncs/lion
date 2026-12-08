@@ -213,6 +213,13 @@
       ]
     },
     {
+      "from": "./lion-autofix.ts",
+      "names": [
+        "formatAutofixSummary",
+        "remediateLionJsonFiles"
+      ]
+    },
+    {
       "from": "./worker-cli-helpers.ts",
       "fromSpec": "specs/metrics/worker-cli-helpers.lion.json",
       "names": [
@@ -4710,6 +4717,44 @@
                   ],
                   [
                     "define",
+                    "changedJsonFiles",
+                    [
+                      ".call",
+                      "changedFiles",
+                      "filter",
+                      ["lambda", ["p"], [".call", "p", "endsWith", ["quote", ".json"]]]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "autofixSummary",
+                    [
+                      "cond",
+                      [
+                        ["number/greaterThan", [".", "changedJsonFiles", "length"], 0],
+                        ["remediateLionJsonFiles", "wtDir", "changedJsonFiles", { "dryRun": false, "write": true }]
+                      ],
+                      ["else", ["undefined"]]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "repairDiagWithAutofix",
+                    [
+                      "cond",
+                      [
+                        [
+                          "and",
+                          ["not", ["=", "autofixSummary", ["undefined"]]],
+                          ["number/greaterThan", [".", "autofixSummary", "totalPatches"], 0]
+                        ],
+                        ["template", "repairDiag", ["quote", "\n\nAutomated RFC 6902 suggestFixes pre-pass:\n"], ["formatAutofixSummary", "autofixSummary"]]
+                      ],
+                      ["else", "repairDiag"]
+                    ]
+                  ],
+                  [
+                    "define",
                     "repairPrompt",
                     [
                       "buildWorkerSelfRepairPrompt",
@@ -4721,7 +4766,7 @@
                       "taskTitle",
                       "selfRepairs",
                       "maxRepairs",
-                      "repairDiag",
+                      "repairDiagWithAutofix",
                       "finalText",
                       "changedFiles",
                       "DEFAULT_WORKER_VALIDATE_CMD"
