@@ -33,11 +33,11 @@
       "id": "inbox-1796681207956",
       "level": "system",
       "notes": "",
-      "status": "running",
+      "status": "failed",
       "title": "Freehand: The Bitter Lesson Comes to Agent Harnesses",
       "url": "https://arxiv.org/abs/2612.02442",
       "branchName": "research/auto/20261208-freehand",
-      "qualityScore": "0/12",
+      "qualityScore": "9/12",
       "runId": "freehand"
     },
     {
