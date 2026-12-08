@@ -97,6 +97,7 @@ export interface OpsAlignmentSummary {
   readonly principles: readonly OpsUserPrincipleItem[];
   readonly proposedPrinciples: readonly OpsUserPrincipleItem[];
   readonly proposedPrinciplesCount: number;
+  readonly qaReviewCount?: number | undefined;
   readonly ratedDecisions: number;
   readonly recentReviews: readonly OpsQaReviewItem[];
   readonly recentSignals: readonly OpsIntentSignalItem[];
@@ -282,7 +283,7 @@ export const approveTaskQa = async (session: LionRuntimeSession, taskId: string,
   return { "revision": Number((res.revision ?? session.revision)), taskId };
 };
 
-/** Human-only live QA rejection: records misaligned work/qa_review with structured mismatchKind, reopens work/task to open (preserving monotonic lease epoch), logs human friction for HFI, and posts verbatim feedback to work/board_post. */
+/** Human-only live QA rejection: records misaligned work/qa_review with structured mismatchKind, reopens work/task to open (preserving monotonic lease epoch), logs human friction for HFI, and posts verbatim feedback to canonical board/message. */
 export const failTaskQa = async (session: LionRuntimeSession, taskId: string, mismatchKind: string, note = ""): Promise<{ readonly mismatchKind: string; readonly proposedPrincipleId?: string | undefined; readonly revision: number; readonly taskId: string }> => {
   const baseRev = session.revision;
   const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);
@@ -323,8 +324,8 @@ export const failTaskQa = async (session: LionRuntimeSession, taskId: string, mi
     forms.push(["relation", "work/qa_review", ["task_id", "epoch", "verdict", "mismatch_kind", "note", "reviewed_ms"], { "certified": true, "key": ["task_id", "epoch"] }]);
   }
   const facts: unknown[] = [["work/qa_review", qStr(taskId), epoch, qStr("misaligned"), qStr(kind), qStr(cleanNote), nowMs], ["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr("open"), Number((taskRow.created ?? 0))], ["work/lease", qStr(taskId), qStr(leaseAgent), leaseEpoch, 0], ["work/friction_event", qStr(`fr-qa-fail-${taskId}-e${epoch}-${nowMs}`), qStr("human-operator"), qStr("human"), qStr(kind), qStr(cleanNote), epoch]];
-  if (session.database.relations.has("work/board_post")) {
-    facts.push(["work/board_post", qStr(`qa-fail-${taskId}-e${epoch}-${nowMs}`), qStr(taskId), qStr("human-operator"), qStr("human"), qStr(`[Live QA Failed: ${kind}] ${cleanNote}`), nowMs]);
+  if (session.database.relations.has("board/message")) {
+    facts.push(["board/message", qStr(`qa-fail-${taskId}-e${epoch}-${nowMs}`), qStr("blockers"), qStr("human-operator"), qStr("alert"), qStr(`[Live QA Failed: ${kind}] ${cleanNote}`), qStr(""), qStr(taskId), qStr(""), nowMs]);
   }
   forms.push(["fact", ...(facts)]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
@@ -507,14 +508,17 @@ export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, t
   let overengineeredScope: number = 0;
   let firstPassAlignedQa: number = 0;
   let qaTotalCount: number = 0;
+  const firstQaReviewByTask = new Map<string, OpsQaReviewItem>();
   for (const rev of reviews) {
     qaTotalCount += 1;
+    const revTaskKey = rev.taskId.length > 0 ? rev.taskId : `anon-${qaTotalCount}`;
+    const prevFirstRev = firstQaReviewByTask.get(revTaskKey);
+    if ((prevFirstRev === undefined) || ((rev.epoch < prevFirstRev.epoch) || ((rev.epoch === prevFirstRev.epoch) && (rev.reviewedMs < prevFirstRev.reviewedMs)))) {
+      firstQaReviewByTask.set(revTaskKey, rev);
+    }
     if (rev.verdict === "aligned") {
       alignedCount += 1;
       alignedWeight += 2;
-      if (rev.epoch === 1) {
-        firstPassAlignedQa += 1;
-      }
     } else {
       misalignedCount += 1;
       const w = alignmentMisalignmentWeight(rev.mismatchKind);
@@ -530,6 +534,11 @@ export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, t
       } else {
         wrongIntent += 1;
       }
+    }
+  }
+  for (const firstRev of firstQaReviewByTask.values()) {
+    if (firstRev.verdict === "aligned") {
+      firstPassAlignedQa += 1;
     }
   }
   for (const sig of signals) {
@@ -581,13 +590,13 @@ export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, t
   const autonomyRatePct = rawAutonomy < 0 ? null : rawAutonomy;
   const interventionsPerLandedTask = totalLandedCount > 0 ? (Math.round(((ratedDecisions / totalLandedCount) * 100)) / 100) : 0;
   const preventableInterventionPct = ratedDecisions > 0 ? Math.floor(((misalignedCount * 100) / ratedDecisions)) : null;
-  const firstPassQaPct = qaTotalCount > 0 ? Math.floor(((firstPassAlignedQa * 100) / qaTotalCount)) : null;
+  const firstPassQaPct = firstQaReviewByTask.size > 0 ? Math.floor(((firstPassAlignedQa * 100) / firstQaReviewByTask.size)) : null;
   const clarityDenom = qaTotalCount + signals.length;
   const mentalModelClarityPct = clarityDenom > 0 ? Math.max(0, Math.floor((((clarityDenom - mentalModelGap) * 100) / clarityDenom))) : null;
   const confidence: "high" | "low" | "medium" | "unmeasured" = ratedDecisions === 0 ? "unmeasured" : (ratedDecisions < 5 ? "low" : (ratedDecisions < 15 ? "medium" : "high"));
   const proposedPrinciples = principles.filter(((p: OpsUserPrincipleItem) => p.status === "proposed"));
   const settledPrinciples = principles.filter(((p: OpsUserPrincipleItem) => p.status !== "proposed"));
-  return { alignedCount, autoDoneCount, autonomyRatePct, confidence, firstPassQaPct, intentAlignmentPct, interventionsPerLandedTask, manualQaDoneCount, mentalModelClarityPct, misalignedCount, "mismatchBreakdown": { defectRegression, mentalModelGap, overengineeredScope, wrongIntent }, "pendingQaCount": pendingQaItems.length, pendingQaItems, preventableInterventionPct, "principles": settledPrinciples, ratedDecisions, "recentReviews": reviews.slice(0, 12), "recentSignals": signals.slice(0, 12), totalLandedCount, proposedPrinciples, "proposedPrinciplesCount": proposedPrinciples.length };
+  return { alignedCount, autoDoneCount, autonomyRatePct, confidence, firstPassQaPct, intentAlignmentPct, interventionsPerLandedTask, manualQaDoneCount, mentalModelClarityPct, misalignedCount, "mismatchBreakdown": { defectRegression, mentalModelGap, overengineeredScope, wrongIntent }, "pendingQaCount": pendingQaItems.length, pendingQaItems, preventableInterventionPct, "principles": settledPrinciples, ratedDecisions, "recentReviews": reviews.slice(0, 12), "recentSignals": signals.slice(0, 12), totalLandedCount, proposedPrinciples, "proposedPrinciplesCount": proposedPrinciples.length, "qaReviewCount": qaTotalCount };
 };
 
 /** Extracts UI/CLI-ranked changedFiles, commitSubject, per-file stat, bounded inline diffPreview, optional docs blog walkthrough path, shortstat diffStat, and deterministic 10-second verifyTarget for an awaiting_qa task (memoized per immutable commit SHA). */

@@ -30,7 +30,10 @@ import { planOpsScheduledResearchAction } from "./research-watchdog.ts";
 import { loadResearchRoadmapAsync, type RoadmapCandidateItem } from "./research-promote.ts";
 import { REPOSITORY } from "./sources.ts";
 import { advanceWorkClock } from "./work-queue.ts";
-import { curateOpsProposalOnSession, demoteOpsGuardrailOnSession } from "./worker-memory-loop.ts";
+import { curateOpsProposalOnSession, demoteOpsGuardrailOnSession, selectPromptGuardrailsForTask } from "./worker-memory-loop.ts";
+import { createDatalogRpcHost, type LocalDatalogRpcHost, publishDatalogRpcEndpoint, registerInProcessDatalogHost, unpublishDatalogRpcEndpoint, unregisterInProcessDatalogHost } from "./datalog-rpc.ts";
+import { countAttachedRunningProcs, reconcileDetachedProcsTick, resolveDetachedProcsStatePath, restoreDetachedProcsState } from "./ops-detached-procs.ts";
+import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 
 export interface OpsServerOptions {
   readonly authToken?: string | undefined;
@@ -98,6 +101,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   let passiveMirrorMode: boolean = options.passiveMirror === true;
   let selfEvalInFlight: boolean = false;
   let compactInFlight: boolean = false;
+  let researchIntegrateInFlight: boolean = false;
   let lastReconcileAtMs: number = 0;
   let lastClockedExpiredSig: string = "";
   let lastClockAdvanceMs: number = 0;
@@ -106,7 +110,30 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   let conductorStatus: OpsConductorStatus = readOpsConductorStatus(repoRoot, storePath);
   const pollMs = options.pollIntervalMs ?? 2500;
   const opsOperatorToken = (randomBytes(16)).toString("hex");
-  let replicaHandle: SharedQueueSessionHandle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
+  const resolvedStorePath = resolveSharedProjectDbPath(repoRoot, storePath);
+  let datalogRpcHost: LocalDatalogRpcHost | undefined = undefined;
+  let detachedStatePath: string = "";
+  const bootConductorCheck = passiveMirrorMode ? conductorStatus : tryAcquireOrRenewOpsConductor(repoRoot, storePath, process.pid, requestedPort, false);
+  conductorStatus = bootConductorCheck;
+  const activateDatalogRpcHost = async (portNum: number, tokenStr: string) => {
+  if (resolvedStorePath === ":memory:") {
+    return;
+  }
+  if (datalogRpcHost === undefined) {
+    const createdHost = await createDatalogRpcHost({ "openDirectWriter": (async () => await openSharedQueueSession(repoRoot, storePath, { "forceDirect": true, "readOnly": false })), "selectGuardrails": selectPromptGuardrailsForTask, "storePath": resolvedStorePath });
+    datalogRpcHost = createdHost;
+    registerInProcessDatalogHost(resolvedStorePath, createdHost);
+  }
+  if ((portNum > 0) && (tokenStr.length > 0)) {
+    publishDatalogRpcEndpoint(resolvedStorePath, { "pid": process.pid, "port": portNum, "startedAtMs": Date.now(), "storePath": resolvedStorePath, "token": tokenStr, "url": `http://${host}:${portNum}` });
+  }
+};
+  if (shouldRunConductorAutonomy(conductorStatus.isConductor, passiveMirrorMode) && (resolvedStorePath !== ":memory:")) {
+    await activateDatalogRpcHost(0, "");
+  }
+  const bootRpcHost = datalogRpcHost as LocalDatalogRpcHost | undefined;
+  let replicaHandle: SharedQueueSessionHandle = bootRpcHost !== undefined ? { "close": (() => undefined), "session": bootRpcHost.getSession(), "storePath": resolvedStorePath } : (await openSharedQueueSession(repoRoot, storePath, { "forceDirect": true, "readOnly": true }));
+  const activeSessionHandle = () => datalogRpcHost !== undefined ? { "close": (() => undefined), "session": datalogRpcHost.getSession(), "storePath": resolvedStorePath } : replicaHandle;
   let pollInFlight: boolean = false;
   let uiState: OpsUiState = createDefaultOpsUiState();
   let rev: number = 1;
@@ -119,6 +146,9 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const osc7501 = createOsc7501Reporter({ "app": "lion-ops", "disabled": !(rexEnabled), ...((options.rexOscStream === undefined ? {  } : { "stream": options.rexOscStream })) });
   const snapshotProcs = () => procs.map(((p: ManagedProcRecord) => ({ "command": p.command, "exitCode": p.exitCode, "id": p.id, "kind": p.kind, "logLines": p.logLines.slice(), "pid": p.pid, "startedAt": p.startedAt, "status": p.status })));
   const buildCurrentSnapshot = async () => {
+  if (datalogRpcHost !== undefined) {
+    return { ...((await collectOpsSnapshot({ cachedRoadmap, "handle": activeSessionHandle(), "processes": snapshotProcs(), repoRoot, storePath }))), "conductor": conductorStatus };
+  }
   try {
     return { ...((await collectOpsSnapshot({ cachedRoadmap, "handle": replicaHandle, "processes": snapshotProcs(), repoRoot, storePath }))), "conductor": conductorStatus };
   } catch (syncErr) {
@@ -127,7 +157,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     } catch (closeErr) {
       undefined;
     }
-    replicaHandle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
+    replicaHandle = await openSharedQueueSession(repoRoot, storePath, { "forceDirect": true, "readOnly": true });
     return { ...((await collectOpsSnapshot({ cachedRoadmap, "handle": replicaHandle, "processes": snapshotProcs(), repoRoot, storePath }))), "conductor": conductorStatus };
   }
 };
@@ -227,6 +257,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     passiveMirrorMode = false;
     conductorStatus = tryAcquireOrRenewOpsConductor(repoRoot, storePath, process.pid, boundPort, true);
     latestSnap = { ...(latestSnap), "conductor": conductorStatus };
+    await activateDatalogRpcHost(boundPort, authToken);
     return "Acquired active Mission Control conductor lease";
   }
   if (type === "run-jaz-eval") {
@@ -402,7 +433,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   uiState = next;
 }), "refresh": (async () => {
   latestSnap = await buildCurrentSnapshot();
-}), replicaHandle, repoRoot, storePath, uiState })) : "OK";
+}), "replicaHandle": activeSessionHandle(), repoRoot, storePath, uiState })) : "OK";
 };
   const localShellJs = join(repoRoot, "packages/ui/dist/live-shell.js");
   const shellJsPath = existsSync(localShellJs) ? localShellJs : join(REPOSITORY, "packages/ui/dist/live-shell.js");
@@ -422,6 +453,10 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     }
     if (reqMethod === "OPTIONS") {
       sendJson(res, 204, { "ok": true }, corsHeaderOrigin);
+      return;
+    }
+    if ((datalogRpcHost !== undefined) && pathOnly.startsWith("/api/datalog/")) {
+      await datalogRpcHost.handleHttpRequest(req, res, pathOnly, reqMethod, corsHeaderOrigin);
       return;
     }
     if ((reqMethod === "GET") && tryServeOpsStaticGet(res, pathOnly, repoRoot, shellJsPath, uiCssPath, corsHeaderOrigin, authToken)) {
@@ -550,7 +585,10 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   conductorStatus = passiveMirrorMode ? readOpsConductorStatus(repoRoot, storePath) : tryAcquireOrRenewOpsConductor(repoRoot, storePath, process.pid, boundPort, false);
   const isActiveConductor = shouldRunConductorAutonomy(conductorStatus.isConductor, passiveMirrorMode);
-  const runningProcs = (procs.filter(((p: ManagedProcRecord) => p.status === "running"))).length;
+  if (reconcileDetachedProcsTick(procs)) {
+    uiDirty = true;
+  }
+  const runningProcs = countAttachedRunningProcs(procs);
   const hrCheck = evaluateOpsHotReloadTick(repoRoot, bootFingerprint, bootHeadSha, runningProcs, uiState.autonomy.autoUpgradeOnCodeChange, (options.exitOnHotReload === true));
   if (hrCheck.shouldReload) {
     if (stateFilePath.length > 0) {
@@ -569,37 +607,48 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     uiDirty = true;
   }
   if (isActiveConductor && !(pauseSpawnsForHotReload)) {
-    if (((tickNowMs - lastReconcileAtMs) >= 30_000) && !(procs.some(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "merge-queue"))))) {
-      lastReconcileAtMs = tickNowMs;
-      try {
-        await reconcileMergeQueueInRepo(repoRoot, storePath, "main");
-      } catch (recErr) {
-        undefined;
-      }
-    }
-    if (await reconcileOpsAutonomousMemoriesOnStore(repoRoot, storePath, latestSnap)) {
-      uiDirty = true;
-    }
     if (maybeTriggerScheduledResearch()) {
       uiDirty = true;
     }
     if (maybeAutoDrainWorkers()) {
       uiDirty = true;
     }
-    if (await autoIntegratePendingResearchBranches(repoRoot, storePath, latestSnap, uiState.autonomy.autoLandBranches)) {
-      latestSnap = await buildCurrentSnapshot();
+    if (maybeAutoLandMergeQueue()) {
       uiDirty = true;
+    }
+    if (!(researchIntegrateInFlight)) {
+      researchIntegrateInFlight = true;
+      ((((async () => {
+  let bgChanged: boolean = false;
+  if (((tickNowMs - lastReconcileAtMs) >= 30_000) && !(procs.some(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "merge-queue"))))) {
+    lastReconcileAtMs = tickNowMs;
+    try {
+      await reconcileMergeQueueInRepo(repoRoot, storePath, "main");
+    } catch (recErr) {
+      undefined;
+    }
+  }
+  if (await reconcileOpsAutonomousMemoriesOnStore(repoRoot, storePath, latestSnap)) {
+    bgChanged = true;
+  }
+  if (await autoIntegratePendingResearchBranches(repoRoot, storePath, latestSnap, uiState.autonomy.autoLandBranches)) {
+    bgChanged = true;
+  }
+  if (bgChanged && !(closed)) {
+    latestSnap = await buildCurrentSnapshot();
+    broadcastUi(undefined, true);
+  }
+}))()).catch((() => undefined))).finally((() => {
+  researchIntegrateInFlight = false;
+}));
     }
     maybeLaunchOpsAsyncVerify({ broadcastUi, buildCurrentSnapshot, "intervalMin": uiState.autonomy.asyncVerifyIntervalMin, "isClosed": (() => closed), pushToast, repoRoot, "setLatestSnap": ((s: OpsSnapshot) => {
   latestSnap = s;
 }), storePath, tickNowMs });
-    if (maybeAutoLandMergeQueue()) {
-      uiDirty = true;
-    }
     if (shouldLaunchOpsScheduledSelfEval(repoRoot, uiState.autonomy.selfEvalIntervalMin, uiState.autonomy.lastSelfEvalAtMs, uiState.autonomy.lastSelfEvalHeadSha, tickNowMs, selfEvalInFlight)) {
       startSelfEval(false);
     }
-    if (shouldLaunchOpsAutoCompaction(repoRoot, storePath, replicaHandle.session.revision, ((procs.filter(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "merge-queue")))).length + (isExternalMergeQueueLockActive(repoRoot, storePath) ? 1 : 0)), tickNowMs, compactInFlight)) {
+    if (shouldLaunchOpsAutoCompaction(repoRoot, storePath, ((activeSessionHandle()).session).revision, ((procs.filter(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "merge-queue")))).length + (isExternalMergeQueueLockActive(repoRoot, storePath) ? 1 : 0)), tickNowMs, compactInFlight)) {
       compactInFlight = true;
       (((runOpsScheduledCompaction(repoRoot, storePath)).then((async () => {
   if (!(closed)) {
@@ -645,6 +694,15 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     authToken = loadOrPreserveOpsToken(tokenFilePath, authToken);
   }
   persistOpsTokenFile(tokenFilePath, authToken);
+  {
+    detachedStatePath = resolveDetachedProcsStatePath(repoRoot, actualPort);
+    for (const adoptedProc of restoreDetachedProcsState(detachedStatePath)) {
+      procs.push(adoptedProc);
+    }
+    if (shouldRunConductorAutonomy(conductorStatus.isConductor, passiveMirrorMode)) {
+      await activateDatalogRpcHost(actualPort, authToken);
+    }
+  }
   const bootRestored = restoreOpsBootAutonomy(repoRoot, actualPort, (options.preserveToken === true), options.statePath, uiState, options);
   stateFilePath = bootRestored.stateFilePath;
   uiState = bootRestored.uiState;
@@ -673,10 +731,14 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
 }), 10) : undefined;
   const closeServerInternal = async () => {
   closed = true;
+  unpublishDatalogRpcEndpoint(resolvedStorePath, process.pid);
+  if (datalogRpcHost !== undefined) {
+    unregisterInProcessDatalogHost(resolvedStorePath, datalogRpcHost);
+  }
   if (!(passiveMirrorMode)) {
     releaseOpsConductorLease(repoRoot, storePath, process.pid);
   }
-  await shutdownOpsServerResources({ "clearOsc7501": (() => osc7501.clearAll()), "closeReplica": (() => replicaHandle.close()), pollTimer, preserveTokenOnClose, procs, server, sseClients, "timers": [warmupTimer, initialBgTimer], tokenFilePath });
+  await shutdownOpsServerResources({ "clearOsc7501": (() => osc7501.clearAll()), "closeReplica": (() => datalogRpcHost !== undefined ? datalogRpcHost.close() : replicaHandle.close()), "detachedProcsStatePath": detachedStatePath, pollTimer, preserveTokenOnClose, procs, server, sseClients, "timers": [warmupTimer, initialBgTimer], tokenFilePath });
   return;
 };
   closeServerRef = closeServerInternal;

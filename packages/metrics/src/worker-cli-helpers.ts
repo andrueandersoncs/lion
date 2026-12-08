@@ -13,7 +13,7 @@
 
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import { cleanGitEnv } from "./git-env.ts";
 import { DEFAULT_MERGE_VALIDATE_CMD, gitExec as gitInDir, labelGateCommand, splitShellGateSteps } from "./merge-queue-cli.ts";
 import { DEFAULT_USER_PRINCIPLES, formatActivePrinciplesPromptBlock, type OpsUserPrincipleItem } from "./ops-alignment.ts";
@@ -22,9 +22,6 @@ import { formatPromptGuardrailsSection, type PromptMemoryGuardrailItem } from ".
 import { inferTaskKind, isFeatureMagnitude } from "./worker-procedure-kernel.ts";
 import type { WorkGoalFeedbackRow, WorkGoalRow } from "./work-provenance.ts";
 import { REPOSITORY } from "./sources.ts";
-import { claimNextSqliteWorkTask, renewSqliteWorkLease } from "./work-queue-sqlite.ts";
-import { resolveWorkerHeartbeatTimestampMs, type WorkLeaseReceipt } from "./work-queue.ts";
-import { upsertCoordSession } from "@lionlang/cli/runtime";
 
 export interface WorkerResumeContext {
   readonly branch: string;
@@ -169,10 +166,10 @@ export const buildWorkerPrompt = (taskId: string, taskTitle: string | undefined,
   const guardrailSection = guardrails !== undefined ? formatPromptGuardrailsSection(guardrails) : "";
   const resumeSection = resumeContext === undefined ? "" : (resumeContext.mergedCleanly ? `\nResume context: Prior WIP from branch \`${resumeContext.branch}\` is already merged here (${resumeContext.changedFiles.length > 0 ? resumeContext.changedFiles.join(", ") : "existing checkpoint"}${(resumeContext.priorError !== undefined) && (resumeContext.priorError.length > 0) ? `. Previous epoch stopped on: ${resumeContext.priorError} — diagnose the root cause directly instead of repeating the same edit` : ""}). Build directly on those files instead of starting over.\n` : `\nResume context: Prior WIP branch \`${resumeContext.branch}\` conflicted with base; inspect \`git show ${resumeContext.branch}\` if useful.\n`);
   const structuralToolsLine = "Structural Lion AST & CLI tools: prefer `lion-view`, `lion-edit`, `lion-rename`, `lion-refs`, `lion-find`, `lion-holes`, `lion-move`, and `lion-doc` (or CLI `lion view|holes|edit|done|abort|rename|move|find|refs|merge-file|doc|skill`) for Lion JSON AST inspection, atomic checked edits, offline stdlib Big-O docs (`lion doc <topic>`), and skill sync (`lion skill install`), while keeping text `edit-file`/`multi-edit` for TypeScript and Markdown.\n";
-  if (!(strictProcedure)) {
-    return `Autonomous Lion worker ${agentId} on branch ${branch} (epoch ${epoch}, magnitude ${magnitude}) executing queued task \`${taskId}\`.\nTask: ${taskTitle ?? taskId}${resumeSection}${guardrailSection}\nFast code-and-tests workflow:\n1. Stay strictly scoped to this task. Never hand-edit generated TS files — if a file has \`// Generated from specs/...\`, edit its \`specs/*.lion.json\` and run \`bun run extract --changed\`.\n2. Add or update focused tests covering your change (prefer \`it.prop\` / \`it.effect.prop\` for new logic) and run ONLY your targeted test file(s) (\`bunx vitest run <your-test>\`) plus \`${DEFAULT_FAST_WORKER_VALIDATE_CMD}\`.\n3. Do NOT spend turns creating blog posts, \`history/notes\` plans, \`docs/\` rebuilds, \`AGENTS.md\` edits, or unrelated refactors — cross-cutting docs, changelogs, policy, and full affected tests run once per batch in the asynchronous merge train.\n4. Leave your verified changes in the working tree without running \`git commit\` (the orchestrator runs \`bun run extract --changed\`, \`bun run fix\`, targeted tests, and \`${DEFAULT_FAST_WORKER_VALIDATE_CMD}\`, commits your branch, and hands it cleanly to the batch merge train).\n${structuralToolsLine}`;
-  }
   const principlesSection = formatActivePrinciplesPromptBlock((userPrinciples ?? DEFAULT_USER_PRINCIPLES));
+  if (!(strictProcedure)) {
+    return `Autonomous Lion worker ${agentId} on branch ${branch} (epoch ${epoch}, magnitude ${magnitude}) executing queued task \`${taskId}\`.\nTask: ${taskTitle ?? taskId}${resumeSection}${principlesSection}${guardrailSection}\nFast code-and-tests workflow:\n1. Stay strictly scoped to this task. Never hand-edit generated TS files — if a file has \`// Generated from specs/...\`, edit its \`specs/*.lion.json\` and run \`bun run extract --changed\`.\n2. Add or update focused tests covering your change (prefer \`it.prop\` / \`it.effect.prop\` for new logic) and run ONLY your targeted test file(s) (\`bunx vitest run <your-test>\`) plus \`${DEFAULT_FAST_WORKER_VALIDATE_CMD}\`.\n3. Do NOT spend turns creating blog posts, \`history/notes\` plans, \`docs/\` rebuilds, \`AGENTS.md\` edits, or unrelated refactors — cross-cutting docs, changelogs, policy, and full affected tests run once per batch in the asynchronous merge train.\n4. Leave your verified changes in the working tree without running \`git commit\` (the orchestrator runs \`bun run extract --changed\`, \`bun run fix\`, targeted tests, and \`${DEFAULT_FAST_WORKER_VALIDATE_CMD}\`, commits your branch, and hands it cleanly to the batch merge train).\n${structuralToolsLine}`;
+  }
   const goalsSection = formatActiveGoalsPromptBlock(activeGoals, goalFeedback);
   const featureChecklist = needsFullProcedure ? `\nStrict Procedure deliverables (explicitly enabled): reified \`history/notes/<topic>.json\` reaching \`plan_complete\`, property-based tests (\`it.prop\`/\`it.effect.prop\`), and ${taskKind === "refactor" ? "`docs-model/` updates if user-facing.\n" : "`docs-model/blog/<slug>.json` + `bun run docs`.\n"}` : "";
   return `Autonomous Lion worker ${agentId} on branch ${branch} (epoch ${epoch}, magnitude ${magnitude}) executing queued task \`${taskId}\`.\nTask instruction: ${taskTitle ?? taskId}${resumeSection}${principlesSection}${goalsSection}${guardrailSection}${featureChecklist}${structuralToolsLine}Independent quality bar: run \`bun run fix && bun run extract --changed && ${DEFAULT_MERGE_VALIDATE_CMD} && bun run build\` and leave verified changes uncommitted in the working tree.\nIf you find out-of-scope follow-up bugs, emit up to 3 \`FOLLOWUP: <slug> | <S|M> | <title>\` lines.\n`;
@@ -310,15 +307,6 @@ export const runWorktreeFastPrep = async (wtDir: string, files: readonly string[
   return;
 };
 
-/** Claims the next eligible task directly from lion_work_tasks in <0.5ms SQLite WAL. */
-export const claimSqliteWorkForPool = (storePath: string, agentId: string, nowMs: number, scopeLocks: readonly { readonly mode: "read" | "write"; readonly pathPrefix: string }[], ttlMs: number): { readonly magnitude: string; readonly receipt: WorkLeaseReceipt; readonly title: string } | undefined => {
-  const sqRec = claimNextSqliteWorkTask(storePath, { agentId, nowMs, "pid": process.pid, scopeLocks, ttlMs });
-  if (sqRec === undefined) {
-    return undefined;
-  }
-  return { "magnitude": sqRec.magnitude, "receipt": { "agentId": sqRec.agentId, "epoch": sqRec.epoch, "expiresAtMs": sqRec.expiresAtMs, "revision": sqRec.revision, "taskId": sqRec.taskId }, "title": sqRec.title };
-};
-
 /** Spawns one isolated OS child process (1 process = 1 worktree = 1 event loop) for a worker slot, streaming stderr live and parsing its JSON outcomes. */
 export const spawnIsolatedWorkerSlotChild = async (slotAgentId: string, cfg: { readonly customCmd?: string | undefined; readonly defaultModel: string; readonly defaultPrintTimeout: string; readonly effort?: string | undefined; readonly integrityMode?: string | undefined; readonly maxRepairs?: number | undefined; readonly maxTurns?: number | undefined; readonly model?: string | undefined; readonly noDefaultValidate?: boolean | undefined; readonly printTimeout?: string | undefined; readonly repoRoot: string; readonly runner?: string | undefined; readonly runnerBin?: string | undefined; readonly scopes?: readonly string[] | undefined; readonly storePath: string; readonly strictProcedure?: boolean | undefined; readonly targetBranch: string; readonly ttlMs: number; readonly validateCmd?: string | undefined }, liveChildren: Set<ChildProcess>): Promise<readonly unknown[]> => {
   const args = ["run", join(REPOSITORY, "packages/metrics/worker.ts"), "--concurrency", "1", "--once", "--slot-child", "--no-drain-merge-queue", "--json", "--prefix", slotAgentId, "--store", cfg.storePath, "--target", cfg.targetBranch, "--ttl", String(cfg.ttlMs), "--runner", (cfg.runner ?? "lion"), "--model", (cfg.model ?? cfg.defaultModel), "--effort", (cfg.effort ?? "high"), "--print-timeout", (cfg.printTimeout ?? cfg.defaultPrintTimeout), "--repo", cfg.repoRoot];
@@ -405,21 +393,6 @@ export const runIsolatedWorkerSlotWave = async (slotIndices: readonly number[], 
     process.off("SIGINT", forwardStop);
     process.off("SIGTERM", forwardStop);
   }
-};
-
-/** Executes one <0.2ms SQLite WAL lease renewal, coord-session heartbeat upsert, and deduplicated worker heartbeat log line. */
-export const runSqliteFastHeartbeatTick = (cfg: { readonly activeGate: string; readonly agentId: string; readonly branch: string; readonly epoch: number; readonly hbState: { lastGate: string; suppressed: number }; readonly isAgentPhase: boolean; readonly lastProgressMs: number; readonly storePath: string; readonly taskId: string; readonly taskTitle?: string | undefined; readonly ttlMs: number; readonly workerLogPath: string; readonly workerPid: number; readonly wtDir: string }): void => {
-  const hbNow = Date.now();
-  const hbPhase = cfg.activeGate.startsWith("verify:") || cfg.activeGate.startsWith("validate:") ? "validating" : "running";
-  const hbProgressMs = resolveWorkerHeartbeatTimestampMs(hbNow, cfg.lastProgressMs, cfg.isAgentPhase);
-  renewSqliteWorkLease(cfg.storePath, { "agentId": cfg.agentId, "branch": cfg.branch, "epoch": cfg.epoch, "heartbeatAtMs": hbProgressMs, "nowMs": hbNow, "phase": hbPhase, "pid": cfg.workerPid, "taskId": cfg.taskId, "ttlMs": cfg.ttlMs });
-  try {
-    upsertCoordSession(cfg.storePath, { "agentId": `worker:${cfg.agentId}`, "branch": cfg.branch, "host": "worker", "intent": (cfg.taskTitle ?? cfg.taskId), "nowMs": hbNow, "pid": cfg.workerPid, "status": "active", "taskId": cfg.taskId, "ttlMs": cfg.ttlMs, "worktree": basename(cfg.wtDir) });
-  } catch (_sqCoordErr) {
-    undefined;
-  }
-  emitDedupedWorkerHeartbeat(cfg.hbState, cfg.agentId, cfg.taskId, cfg.activeGate, cfg.workerLogPath, DEFAULT_HEARTBEAT_SUMMARY_EVERY);
-  return;
 };
 
 /** Discovers any prior WIP epoch branch and merges it cleanly into the worker worktree, returning resumeContext and resumedFromBranch. */

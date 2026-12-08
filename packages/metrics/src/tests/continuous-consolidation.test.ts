@@ -246,6 +246,18 @@ describe("Continuous Zero-Loss Consolidation Engine & Mission Control Single-Hom
       );
       expect(summary.complexityVector.deadSurfaceCount).toBe(0);
       expect(summary.complexityVector.uiDuplicationCount).toBe(0);
+      expect(
+        summary.opportunities.some(
+          (o) => o.id === "db-unify-dual-board-schemas"
+        )
+      ).toBe(false);
+      expect(
+        summary.frontier.find(
+          (cell) =>
+            cell.layer === "unified_db_schema" &&
+            cell.operator === "schema_unification"
+        )?.clean
+      ).toBe(true);
       expect(summary.powerDensityScore).toBeGreaterThan(0);
       expect(formatConsolidationReport(summary)).toContain("Power Density:");
 

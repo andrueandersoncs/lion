@@ -17,8 +17,6 @@ import { shouldPruneOrphanWorkerBranch } from "./worker-procedure-kernel.ts";
 import { tmpdir } from "node:os";
 import { canPruneTempWorktree, isActiveMergeItemStatus } from "./ops-kernel.ts";
 import { isWorktreeDirty, readWorktreeOwnerPid } from "./worktree-lifecycle.ts";
-import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
-import { hasSqliteOperationalQueueBootstrapped, querySqliteQueueSnapshot } from "./work-queue-sqlite.ts";
 
 export interface MergeQueueBranchState {
   readonly ahead: number;
@@ -156,38 +154,6 @@ export const inspectBranchState = (repoRoot: string, targetBranch: string, branc
   return { ahead, "exists": true, "mergedIntoTarget": (anc.ok || (ahead === 0)) };
 };
 
-/** Merges authoritative SQLite lion_work_* operational queue rows with Datalog work/merge_item and work/task rows so recovery and post-merge dedup never miss fast-path SQLite worker branches. */
-const mergeOperationalRows = (repoRoot: string, storePath: string | undefined, dlItems: readonly Record<string, unknown>[], dlTasks: readonly Record<string, unknown>[]): { readonly itemRows: readonly Record<string, unknown>[]; readonly taskRows: readonly Record<string, unknown>[] } => {
-  const effStorePath = resolveSharedProjectDbPath(repoRoot, storePath);
-  if (hasSqliteOperationalQueueBootstrapped(effStorePath)) {
-    const sqSnap = querySqliteQueueSnapshot(effStorePath);
-    const seenM = new Set<string>();
-    const mergedM = [] as Record<string, unknown>[];
-    for (const sm of sqSnap.mergeItems) {
-      seenM.add(String((sm.id ?? "")));
-      mergedM.push(sm);
-    }
-    for (const dm of dlItems) {
-      if (!(seenM.has(String((dm.id ?? ""))))) {
-        mergedM.push(dm);
-      }
-    }
-    const seenT = new Set<string>();
-    const mergedT = [] as Record<string, unknown>[];
-    for (const st of sqSnap.tasks) {
-      seenT.add(String((st.id ?? "")));
-      mergedT.push({ "created": (st.created_at ?? 0), "id": st.id, "status": st.status });
-    }
-    for (const dt of dlTasks) {
-      if (!(seenT.has(String((dt.id ?? ""))))) {
-        mergedT.push(dt);
-      }
-    }
-    return { "itemRows": mergedM, "taskRows": mergedT };
-  }
-  return { "itemRows": dlItems, "taskRows": dlTasks };
-};
-
 /** Crash-safe pre-cycle recovery: requeues testing rows abandoned by dead mergers (when lockHeld), prunes phantom non-existent branches, supersedes rows already merged into targetBranch, and closes stale reconcile tasks. */
 export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch: string, storePath: string | undefined, lockHeld: boolean): Promise<MergeQueueRecoveryReport> => {
   const recoveredTesting = [] as string[];
@@ -210,9 +176,6 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
     readH.close();
     throw scanErr;
   }
-  const opMerged = mergeOperationalRows(repoRoot, storePath, itemRows, taskRows);
-  itemRows = opMerged.itemRows;
-  taskRows = opMerged.taskRows;
   const stateCache = new Map<string, MergeQueueBranchState>();
   const getState = (br: string) => {
   const cached = stateCache.get(br);
@@ -572,11 +535,8 @@ export const reconcileMergedBranchesInDb = async (repoRoot: string, storePath: s
   }
   await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
   activeMergeBranches.clear();
-  const dlMRows = await queryRows(h.session, ["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", "?status"]]);
-  const dlTRows = await queryRows(h.session, ["query", ["work/task", "?id", "?_t", "?_m", "?status", "?_ts"]]);
-  const opPost = mergeOperationalRows(repoRoot, storePath, dlMRows, dlTRows);
-  const mRows = opPost.itemRows;
-  const tRows = opPost.taskRows;
+  const mRows = await queryRows(h.session, ["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", "?status"]]);
+  const tRows = await queryRows(h.session, ["query", ["work/task", "?id", "?_t", "?_m", "?status", "?_ts"]]);
   for (const row of mRows) {
     const st = String((row["status"] ?? ""));
     if (st === "merged") {
@@ -641,9 +601,8 @@ export const loadExistingMergeItemsByBranch = async (repoRoot: string, storePath
   const existingMergeByBranch = new Map<string, { readonly epoch: number; readonly id: string; readonly status: string }>();
   const exHandle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
   try {
-    const dlAllMergeRows = await queryRows(exHandle.session, ["query", ["work/merge_item", "?id", "?branch", "?_b", "?_h", "?epoch", "?status"]]);
+    const allMergeRows = await queryRows(exHandle.session, ["query", ["work/merge_item", "?id", "?branch", "?_b", "?_h", "?epoch", "?status"]]);
     exHandle.close();
-    const allMergeRows = (mergeOperationalRows(repoRoot, storePath, dlAllMergeRows, [])).itemRows;
     for (const mRow of allMergeRows) {
       const mBr = String((mRow["branch"] ?? ""));
       const mId = String((mRow["id"] ?? ""));
@@ -715,7 +674,7 @@ export const advanceTargetRefCas = (repoRoot: string, targetBranch: string, newS
 };
 
 /** Fail-closed hygiene sweep that removes orphaned Lion temporary worktrees strictly under os.tmpdir() matching lion-mq-*\/lion-worker-wt-*\/lion-res-wt-* prefixes using canPruneTempWorktree, plus deletes any associated merged 0-ahead worker/* branches. */
-export const pruneStaleTempWorktrees = (repoRoot: string, targetBranch = "main", activeBranches: ReadonlySet<string> = new Set<string>(), mergeLockActive = false, minAgeMs: number = DEFAULT_TEMP_WORKTREE_MIN_AGE_MS, nowMs: number = Date.now(), tmpRootOverride: string | undefined = undefined): { readonly prunedBranches: readonly string[]; readonly prunedPaths: readonly string[] } => {
+export const pruneStaleTempWorktrees = (repoRoot: string, targetBranch = "main", activeBranches: ReadonlySet<string> = new Set<string>(), mergeLockActive = false, minAgeMs: number = DEFAULT_TEMP_WORKTREE_MIN_AGE_MS, nowMs: number = Date.now(), tmpRootOverride: string | undefined = undefined, maxPrune = 0): { readonly prunedBranches: readonly string[]; readonly prunedPaths: readonly string[] } => {
   const prunedPaths = [] as string[];
   const prunedBranches = [] as string[];
   let tmpRoot: string = "";
@@ -746,6 +705,9 @@ export const pruneStaleTempWorktrees = (repoRoot: string, targetBranch = "main",
     }
   }
   for (const ent of entries) {
+    if ((maxPrune > 0) && (prunedPaths.length >= maxPrune)) {
+      break;
+    }
     const dirExists = existsSync(ent.path);
     let ageMs: number = minAgeMs;
     if (dirExists) {
@@ -760,6 +722,9 @@ export const pruneStaleTempWorktrees = (repoRoot: string, targetBranch = "main",
     const ownerPid = dirExists ? readWorktreeOwnerPid(ent.path) : undefined;
     const ownerAlive = (ownerPid !== undefined) && isLocalPidAlive(ownerPid);
     const hasActiveLease = ownerAlive || (ent.detached ? mergeLockActive : ((ent.branch.length > 0) && (activeBranches.has(ent.branch) || activeBranches.has(normalizeBranchSlug(ent.branch)))));
+    if (!(canPruneTempWorktree(ent.path, tmpRoot, true, hasActiveLease, 0, true, ageMs, minAgeMs, dirExists, false))) {
+      continue;
+    }
     const dirty = dirExists && (!(hasActiveLease) && isWorktreeDirty(ent.path));
     let ahead: number = 0;
     let merged: boolean = false;

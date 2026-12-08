@@ -11,29 +11,17 @@
  */
 import { performance } from "node:perf_hooks";
 import { Effect } from "effect";
-import { KB_TASKS_PART_A } from "./efficacy-tasks-a.ts";
-import { KB_TASKS_PART_B } from "./efficacy-tasks-b.ts";
+import {
+  countAstNodes,
+  KB_TASKS,
+  type KbTask,
+  scaledResearchKbProgram,
+} from "./efficacy-tasks.ts";
 import { evaluate, type Lion, newDatabase } from "./lion.ts";
 
-export type EfficacyMode = "native" | "workaround" | "inexpressible";
+export type { KbTask } from "./efficacy-tasks.ts";
 
-export interface KbTask {
-  readonly category:
-    | "chronology"
-    | "text-extraction"
-    | "provenance"
-    | "ontology"
-    | "graph-investigation"
-    | "belief-revision"
-    | "epistemics"
-    | "synthesis"
-    | "verification";
-  readonly check: unknown;
-  readonly description: string;
-  readonly id: string;
-  readonly nativeProgram: unknown;
-  readonly workaroundProgram?: unknown;
-}
+export type EfficacyMode = "native" | "workaround" | "inexpressible";
 
 export interface TaskResult {
   readonly astNodes: number;
@@ -69,23 +57,6 @@ export interface EfficacySummary {
   readonly totalSnapshotBytes: number;
   readonly workaroundCount: number;
 }
-
-/** Counts every JSON AST node (primitives, arrays, objects) an agent must emit. */
-export const countAstNodes = (value: unknown): number => {
-  if (Array.isArray(value)) {
-    return 1 + value.reduce((sum, item) => sum + countAstNodes(item), 0);
-  }
-  if (typeof value === "object" && value !== null) {
-    return (
-      1 +
-      Object.values(value).reduce((sum, item) => sum + countAstNodes(item), 0)
-    );
-  }
-  return 1;
-};
-
-export const KB_TASKS: readonly KbTask[] =
-  KB_TASKS_PART_A.concat(KB_TASKS_PART_B);
 
 /** Runs one candidate program and checks it against `task.check`. */
 const tryProgram = (lion: Lion, program: unknown, check: unknown) =>
@@ -160,92 +131,6 @@ const measureSnapshotBytes = (
     );
     return saved;
   });
-
-/**
- * Generates a realistic medium-scale synthetic research knowledge base
- * (40 sources, 120 claims, 40-node ontology DAG, 60-edge attribution graph)
- * and times end-to-end ingestion + queries.
- */
-const scaledResearchKbProgram = (hasNewFeatures: boolean) => {
-  const sources = Array.from({ length: 40 }, (_, i) => [
-    "source",
-    `s${i}`,
-    `Publisher_${i % 10}`,
-    `2026-01-${String((i % 28) + 1).padStart(2, "0")}T12:00:00Z`,
-  ]);
-  const claims = Array.from({ length: 120 }, (_, i) => [
-    "claim",
-    `c${i}`,
-    `s${i % 40}`,
-    `topic_${i % 20}`,
-    100 + (i % 3),
-    ["quote", `Filing reports “figure ${100 + (i % 3)}” [ref-${i % 10}]`],
-  ]);
-  const isa = Array.from({ length: 39 }, (_, i) => [
-    "isa",
-    `concept_${i + 1}`,
-    `concept_${Math.floor(i / 2)}`,
-  ]);
-  const attr = Array.from({ length: 50 }, (_, i) => [
-    "relies",
-    `s${(i % 39) + 1}`,
-    `s${i % 10}`,
-  ]);
-  return [
-    "begin",
-    ["relation", "source", ["id", "pub", "ts"], { key: "id" }],
-    [
-      "relation",
-      "claim",
-      ["id", "src", "topic", "val", "quote"],
-      { key: "id" },
-    ],
-    ["relation", "isa", ["child", "parent"]],
-    ["relation", "relies", ["from", "to"]],
-    ["fact", ...sources, ...claims, ...isa, ...attr],
-    ["relation", "pub_val", ["topic", "val", "pub"]],
-    [
-      "rule",
-      ["pub_val", "?t", "?v", "?p"],
-      ["claim", "?_", "?s", "?t", "?v", "?_"],
-      ["source", "?s", "?p", "?_"],
-    ],
-    ["relation", "backing", ["topic", "val", "pubs"]],
-    [
-      "rule",
-      ["backing", "?t", "?v", ["aggregate/unique", "?p"]],
-      ["pub_val", "?t", "?v", "?p"],
-    ],
-    ["relation", "corroborated", ["topic", "val"]],
-    [
-      "rule",
-      ["corroborated", "?t", "?v"],
-      ["backing", "?t", "?v", "?ps"],
-      ["number/greaterThan", ["array/length", "?ps"], 1],
-    ],
-    {
-      corroborated: ["query", ["corroborated", "?t", "?v"]],
-      ...(hasNewFeatures
-        ? {
-            lca: [
-              "query",
-              [
-                "graph/lca",
-                "isa",
-                "concept_35",
-                "concept_38",
-                "?lca",
-                "?a",
-                "?b",
-              ],
-            ],
-            doms: ["query", ["graph/dominators", "relies", "s15", "?n", "?d"]],
-            parsed: ["time/parse", "2026-01-15T12:00:00Z"],
-          }
-        : {}),
-    },
-  ];
-};
 
 /** Evaluates all KB efficacy tasks and computes the quantitative summary. */
 export const evaluateEfficacy = (

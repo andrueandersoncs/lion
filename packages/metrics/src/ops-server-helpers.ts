@@ -5,10 +5,9 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { type ChildProcess, spawn } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import { Effect } from "effect";
-import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, isExternalMergeQueueLockActive, resolveGitSha } from "./merge-queue-cli.ts";
 import { normalizeBranchSlug, pruneMergedResearchBranches, pruneStaleTempWorktrees } from "./merge-queue-recovery.ts";
 import { classifyRejectedMergeItem, DEFAULT_AUTO_DRAIN_FAST_FAIL_MS, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, dismissOpsToast, isLockedOpsDraftField, isSafeOpsDocRelPath, nextAutoDrainFastFailureStreak, shouldEvictManagedProc, shouldTripAutoDrainCircuitBreaker, validateInboxUrl, WORKER_STARTUP_GRACE_MS } from "./ops-kernel.ts";
@@ -27,14 +26,18 @@ import type { UiNode } from "@lionlang/ui/types";
 import { serveQaMediaAsset, sliceOpsPaginatedCollection } from "./ops-autonomy-data.ts";
 import { reconcileOpsZeroClickAutonomyTick } from "./ops-zero-click-autonomy.ts";
 import { reconcileAutonomousTraceMemoriesOnSession } from "./worker-memory-loop.ts";
+import { shouldKeepDetachedChildOnShutdown } from "./datalog-rpc.ts";
+import { readDetachedLogTailLines, saveDetachedProcsState, spawnDetachedOpsProcess, terminateManagedProcess } from "./ops-detached-procs.ts";
 
 export interface ManagedProcRecord {
   child: ChildProcess | null;
   command: string;
+  detached?: boolean | undefined;
   exitCode: number | null;
   id: string;
   kind: "digest" | "merge-queue" | "research" | "scout" | "worker";
   logLines: string[];
+  logPath?: string | undefined;
   pid: number | undefined;
   requestedSlots?: number | undefined;
   startedAt: string;
@@ -79,6 +82,7 @@ export interface OpsHttpApiRouteContext {
 export interface OpsShutdownContext {
   readonly clearOsc7501: () => void;
   readonly closeReplica: () => void;
+  readonly detachedProcsStatePath?: string | undefined;
   readonly pollTimer: ReturnType<typeof setInterval> | undefined;
   readonly preserveTokenOnClose: boolean;
   readonly procs: readonly ManagedProcRecord[];
@@ -91,50 +95,40 @@ export interface OpsShutdownContext {
 /** Per-repo timestamp throttle (5 min) so background temp-worktree hygiene never runs git worktree list on every 2.5s tick. */
 const LAST_TEMP_WT_HYGIENE_MS: Map<string, number> = new Map<string, number>();
 
-/** Spawns one supervised Mission Control child process (`bun <args>`) with clean git env, bounded ring-buffer log tailing, OSC 7501 status reporting, and throttled SSE broadcasts. */
+/** Spawns one detached file-logged Mission Control child process (`bun <args>`) with clean git env, bounded ring-buffer log tailing, OSC 7501 status reporting, and throttled SSE broadcasts so hot-reloads never kill active workers, mergers, or research runs. */
 export const spawnOpsManagedProcess = (ctx: OpsManagedSpawnContext, kind: ManagedProcRecord["kind"], args: readonly string[], requestedSlots: number | undefined = undefined): ManagedProcRecord => {
   const id = ctx.nextProcId(kind);
   const cmdText = `bun ${args.join(" ")}`;
-  const child = spawn("bun", [...(args)], { "cwd": ctx.repoRoot, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "pipe"] });
-  const rec = { child, "command": cmdText, "exitCode": null, id, kind, "logLines": [`[started] ${cmdText}`], "pid": child.pid, requestedSlots, "startedAt": (new Date()).toISOString(), "startedAtMs": Date.now(), "status": "running" } as ManagedProcRecord;
+  const spawned = spawnDetachedOpsProcess(ctx.repoRoot, id, args);
+  const child = spawned.child;
+  const logPath = spawned.logPath;
+  const rec = { child, "command": cmdText, "detached": true, "exitCode": null, id, kind, "logLines": [`[started] ${cmdText}`], logPath, "pid": child.pid, requestedSlots, "startedAt": (new Date()).toISOString(), "startedAtMs": Date.now(), "status": "running" } as ManagedProcRecord;
   ctx.procs.unshift(rec);
   trimManagedProcs(ctx.procs, 20);
   ctx.reportSubagent(id, "inferring", cmdText);
   const startedMs = Date.now();
-  let chunkTimer: ReturnType<typeof setTimeout> | null = null;
-  const scheduleLogBroadcast = () => {
-  if (chunkTimer === null) {
-    chunkTimer = setTimeout((() => {
-  chunkTimer = null;
-  ctx.setLatestSnap({ ...(ctx.getLatestSnap()), "processes": ctx.snapshotProcs() });
-  return ctx.broadcastUi();
-}), 120);
+  const syncTail = () => {
+  const tail = readDetachedLogTailLines(logPath, 80);
+  if (tail.length > 0) {
+    rec.logLines = tail;
+    return true;
   }
+  return false;
 };
-  const appendChunk = (chunk: Buffer) => {
-  for (const line of (chunk.toString("utf8")).split("\n")) {
-    if ((line.trim()).length > 0) {
-      rec.logLines.push(line);
-      if (rec.logLines.length > 80) {
-        rec.logLines.shift();
-      }
+  const tailTimer = setInterval((() => {
+  if ((rec.status === "running") && (ctx.sseClients.size > 0)) {
+    if (syncTail()) {
+      ctx.setLatestSnap({ ...(ctx.getLatestSnap()), "processes": ctx.snapshotProcs() });
+      ctx.broadcastUi();
     }
   }
-  if (ctx.sseClients.size > 0) {
-    scheduleLogBroadcast();
-  }
-};
-  if (child.stdout !== null) {
-    child.stdout.on("data", appendChunk);
-  }
-  if (child.stderr !== null) {
-    child.stderr.on("data", appendChunk);
+}), 500);
+  if (tailTimer.unref !== undefined) {
+    tailTimer.unref();
   }
   child.on("close", ((code: number | null) => {
-  if (chunkTimer !== null) {
-    clearTimeout(chunkTimer);
-    chunkTimer = null;
-  }
+  clearInterval(tailTimer);
+  syncTail();
   rec.child = null;
   rec.exitCode = code;
   if (rec.status === "running") {
@@ -530,7 +524,7 @@ export const autoIntegratePendingResearchBranches = async (repoRoot: string, sto
         activeWtBr.add(normalizeBranchSlug(tk.id));
       }
     }
-    const wtPruned = pruneStaleTempWorktrees(repoRoot, "main", activeWtBr, isExternalMergeQueueLockActive(repoRoot, storePath));
+    const wtPruned = pruneStaleTempWorktrees(repoRoot, "main", activeWtBr, isExternalMergeQueueLockActive(repoRoot, storePath), undefined, undefined, undefined, 8);
     if ((wtPruned.prunedPaths.length > 0) || (wtPruned.prunedBranches.length > 0)) {
       clearOpsBranchCache();
       changed = true;
@@ -762,9 +756,9 @@ export const prepareOpsRetryRun = async (repoRoot: string, storePath: string | u
 export const stopManagedOpsProcess = (procs: readonly ManagedProcRecord[], action: Readonly<Record<string, unknown>>): string => {
   const pidTarget = String((action["processId"] ?? ""));
   const found = procs.find(((p: ManagedProcRecord) => p.id === pidTarget));
-  if ((found !== undefined) && (found.child !== null)) {
+  if ((found !== undefined) && ((found.child !== null) || (found.status === "running"))) {
     found.status = "stopped";
-    found.child.kill("SIGTERM");
+    terminateManagedProcess(found);
   }
   return `Sent SIGTERM to ${pidTarget}`;
 };
@@ -798,7 +792,7 @@ export const reconcileOpsAutonomousMemoriesOnStore = async (repoRoot: string, st
   return changed;
 };
 
-/** Clears Mission Control background timers, terminates supervised subprocesses, ends SSE streams, closes the read-only SQLite replica, unlinks the ephemeral auth token file when not preserved, and shuts down the loopback HTTP server. */
+/** Clears Mission Control background timers, preserves detached running subprocesses during hot-reload (terminating all children on explicit shutdown), ends SSE streams, closes the Datalog session, unlinks ephemeral auth token when not preserved, and shuts down the loopback HTTP server. */
 export const shutdownOpsServerResources = async (ctx: OpsShutdownContext): Promise<void> => {
   for (const timer of ctx.timers) {
     if (timer !== undefined) {
@@ -808,9 +802,12 @@ export const shutdownOpsServerResources = async (ctx: OpsShutdownContext): Promi
   if (ctx.pollTimer !== undefined) {
     clearInterval(ctx.pollTimer);
   }
+  if (ctx.preserveTokenOnClose && (ctx.detachedProcsStatePath !== undefined)) {
+    saveDetachedProcsState(ctx.detachedProcsStatePath, ctx.procs);
+  }
   for (const p of ctx.procs) {
-    if (p.child !== null) {
-      p.child.kill("SIGTERM");
+    if (!(shouldKeepDetachedChildOnShutdown(ctx.preserveTokenOnClose, (p.detached === true), (p.status === "running")))) {
+      terminateManagedProcess(p);
     }
   }
   for (const c of ctx.sseClients.keys()) {
@@ -839,12 +836,18 @@ export const shutdownOpsServerResources = async (ctx: OpsShutdownContext): Promi
   return;
 };
 
-/** Sums requestedSlots of running managed worker processes still inside startup grace whose PID has not yet appeared in liveWorkers heartbeats, preventing double-spawns during boot without straggler blocking. */
+/** Sums unheartbeated requestedSlots of running managed worker waves (matching both PID and --prefix child agentIds): inside startup grace counts remaining unheartbeated slots; past startup grace keeps reserving prefixed waves that still have 0 heartbeated slots so Mission Control never spawns wave storms, while releasing finished slots once any slot heartbeats for straggler-free refill. */
 export const computePendingStartupWorkerSlots = (procs: readonly ManagedProcRecord[], liveWorkers: readonly OpsSnapshot["liveWorkers"][number][], nowMs: number, graceMs: number = WORKER_STARTUP_GRACE_MS): number => {
   const alivePids = new Set<number>();
+  const aliveAgentIds: string[] = [];
   for (const w of liveWorkers) {
-    if (w.alive && (w.pid !== undefined)) {
-      alivePids.add(w.pid);
+    if (w.alive) {
+      if (w.pid !== undefined) {
+        alivePids.add(w.pid);
+      }
+      if (w.agentId.length > 0) {
+        aliveAgentIds.push(w.agentId);
+      }
     }
   }
   let pending: number = 0;
@@ -852,9 +855,28 @@ export const computePendingStartupWorkerSlots = (procs: readonly ManagedProcReco
     if ((p.status !== "running") || (p.kind !== "worker")) {
       continue;
     }
+    const reqSlots = p.requestedSlots ?? 1;
+    const pfxMatch = ((p.command ?? "")).match(/--prefix\s+([^\s]+)/);
+    const pfx = (pfxMatch !== null) && (pfxMatch[1] !== undefined) ? pfxMatch[1] : "";
+    let matchedAlive: number = 0;
+    if (pfx.length > 0) {
+      for (const aid of aliveAgentIds) {
+        if ((aid === pfx) || aid.startsWith(`${pfx}${"-"}`)) {
+          matchedAlive += 1;
+        }
+      }
+    } else if ((p.pid !== undefined) && alivePids.has(p.pid)) {
+      matchedAlive = reqSlots;
+    }
+    const unheartbeated = Math.max(0, (reqSlots - matchedAlive));
+    if (unheartbeated <= 0) {
+      continue;
+    }
     const ageMs = nowMs - (p.startedAtMs ?? 0);
-    if ((ageMs >= 0) && (ageMs < graceMs) && ((p.pid === undefined) || !(alivePids.has(p.pid)))) {
-      pending += (p.requestedSlots ?? 1);
+    const inGrace = (ageMs >= 0) && (ageMs < graceMs);
+    const unbootedPrefixedWave = (pfx.length > 0) && (matchedAlive === 0);
+    if (inGrace || unbootedPrefixedWave) {
+      pending += unheartbeated;
     }
   }
   return pending;

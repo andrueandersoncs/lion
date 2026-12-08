@@ -29,7 +29,6 @@ import { resolveGitCommonDir } from "./git-env.ts";
 import { auditMemorySurface, readCoordSnapshot } from "@lionlang/cli/runtime";
 import { dedupeActiveWorkers, dedupeManagedProcesses, type OpsLiveWorkerItem, type OpsManagedProcess } from "./ops-active-workers.ts";
 import { type ExternalMergeQueueLockInfo, readExternalMergeQueueLock } from "./merge-queue-cli.ts";
-import { querySqliteQueueSnapshot } from "./work-queue-sqlite.ts";
 
 export type { ExternalMergeQueueLockInfo } from "./merge-queue-cli.ts";
 export { dedupeActiveWorkers, dedupeManagedProcesses, type OpsLiveWorkerItem, type OpsManagedProcess, shouldReplaceLiveWorkerEntry, shouldReplaceManagedProcess } from "./ops-active-workers.ts";
@@ -329,20 +328,13 @@ export const collectOpsSnapshot = async (options: {
     const blockedTaskRows = await queryRows(handle.session, ["query", ["work/blocked", "?id"]]);
     const telRows = await queryRows(handle.session, ["query", ["work/telemetry", "?run_id", "?agent", "?mag", "?turns", "?tokens", "?cost", "?afi", "?hfi", "?passed"]]);
     const fricRows = await queryRows(handle.session, ["query", ["work/friction_event", "?id", "?agent", "?source", "?category", "?summary", "?turn"]]);
-    {
-      const sqHbSnap = querySqliteQueueSnapshot(resolvedStore, Date.now());
-      if (sqHbSnap.bootstrapped) {
-        for (const sqHb of sqHbSnap.heartbeats) {
-          hbRows.push(sqHb);
-        }
-      } else if (handle.session.database.relations.has("work/worker_heartbeat")) {
-        const rawHbs = await queryRows(handle.session, ["query", ["work/worker_heartbeat", "?agent", "?task", "?epoch", "?pid", "?branch", "?phase", "?updated_at"]]);
-        for (const hbr of rawHbs) {
-          hbRows.push(hbr);
-        }
+    if (handle.session.database.relations.has("work/worker_heartbeat")) {
+      const rawHbs = await queryRows(handle.session, ["query", ["work/worker_heartbeat", "?agent", "?task", "?epoch", "?pid", "?branch", "?phase", "?updated_at"]]);
+      for (const hbr of rawHbs) {
+        hbRows.push(hbr);
       }
     }
-    if (handle.session.database.relations.has("work/board_post")) {
+    if (handle.session.database.relations.has("board/message") || handle.session.database.relations.has("work/board_post")) {
       const rawPosts = await queryBoardPosts(handle.session);
       for (const bp of rawPosts) {
         boardPosts.push(bp);
@@ -438,12 +430,15 @@ export const collectOpsSnapshot = async (options: {
       leaseByTask.set(String((l["task_id"] ?? "")), { "agent": String((l["agent_id"] ?? "")), "epoch": Number((l["epoch"] ?? 0)) });
     }
     const expiredSet = new Set<string>();
+    const expiredLeaseByTask = new Map<string, { readonly agent: string; readonly epoch: number }>();
     for (const wt of await queryWallClockExpiredLeaseTaskIds(handle.session)) {
-      if (!(leaseByTask.has(wt))) {
-        expiredSet.add(wt);
+      expiredSet.add(wt);
+      const staleLive = leaseByTask.get(wt);
+      if (staleLive !== undefined) {
+        expiredLeaseByTask.set(wt, staleLive);
+        leaseByTask.delete(wt);
       }
     }
-    const expiredLeaseByTask = new Map<string, { readonly agent: string; readonly epoch: number }>();
     for (const el of qSnap.expiredLeases) {
       const etid = String((el["task_id"] ?? ""));
       expiredSet.add(etid);

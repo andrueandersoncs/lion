@@ -22,9 +22,8 @@ import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { computeRoundRobinRotatedTimestamp } from "./infinite-retry-kernel.ts";
 import { commitFactRev, qStr, queryExpediteState, queryRows } from "./work-queue-hitl.ts";
 import { buildMissingRelationDeclForm, validateTaskProvenance, type WorkTaskProvenanceInput } from "./work-provenance.ts";
-import { mirrorSessionLeaseUpsert, mirrorSessionMergeDelete, mirrorSessionMergeEnqueue, mirrorSessionMergeSettle, mirrorSessionTaskStatus, mirrorSessionTaskUpsert } from "./work-queue-sqlite.ts";
 
-export { approveWorkBrief, buildMilestoneHandoffContext, decideWorkChildApproval, expediteWorkTask, postBoardMessage, queryBoardPosts, queryChildApprovalDecisions, queryExpediteState, queryPendingChildApprovals, queryRows, queryStalledTasks, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, recordChildApprovalRequest, recordVerificationGate, recordWorkBrief, recordWorkMilestone, unexpediteWorkTask, type WorkBoardPostInput, type WorkBoardPostRow, type WorkBriefInput, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkChildApprovalPendingRow, type WorkChildApprovalRequestInput, type WorkExpediteEntry, type WorkExpediteState, type WorkMilestoneInput, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateInput, type WorkVerificationGateRow } from "./work-queue-hitl.ts";
+export { approveWorkBrief, buildMilestoneHandoffContext, decideWorkChildApproval, expediteWorkTask, normalizeWorkBoardKind, postBoardMessage, queryBoardPosts, queryChildApprovalDecisions, queryExpediteState, queryPendingChildApprovals, queryRows, queryStalledTasks, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, recordChildApprovalRequest, recordVerificationGate, recordWorkBrief, recordWorkMilestone, resolveWorkBoardChannel, unexpediteWorkTask, type WorkBoardPostInput, type WorkBoardPostRow, type WorkBriefInput, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkChildApprovalPendingRow, type WorkChildApprovalRequestInput, type WorkExpediteEntry, type WorkExpediteState, type WorkMilestoneInput, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateInput, type WorkVerificationGateRow } from "./work-queue-hitl.ts";
 export { DEFAULT_AUTONOMY_GOALS, DEFAULT_NORTH_STAR_GOAL_ID, ensureDefaultAutonomyGoals, inferDefaultTaskProvenance, isValidTaskOriginKindValue, normalizeTaskOriginKind, queryTaskProvenance, queryWorkFeatureWiring, queryWorkGoalFeedback, queryWorkGoals, queryWorkMetricSamples, queryWorkQaArtifacts, recordWorkFeatureWiring, recordWorkGoalFeedback, recordWorkMetricSample, recordWorkQaArtifact, upsertWorkGoal, VALID_TASK_ORIGIN_KINDS, validateTaskProvenance, type WorkFeatureWiringInput, type WorkFeatureWiringRow, type WorkGoalDirection, type WorkGoalFeedbackAction, type WorkGoalFeedbackInput, type WorkGoalFeedbackRow, type WorkGoalInput, type WorkGoalRow, type WorkGoalStatus, type WorkMetricSampleInput, type WorkMetricSampleRow, type WorkQaArtifactInput, type WorkQaArtifactKind, type WorkQaArtifactRow, type WorkTaskOriginKind, type WorkTaskProvenanceInput, type WorkTaskProvenanceRow } from "./work-provenance.ts";
 
 export interface WorkScopeLockInput {
@@ -243,7 +242,6 @@ export const enqueueWorkTask = async (session: LionRuntimeSession, task: WorkTas
   }
   forms.push(["fact", ...(atoms)]);
   const res = await Effect.runPromise(session.commit((forms.length === 1 ? forms[0] : ["begin", ...(forms)])));
-  mirrorSessionTaskUpsert(session, { "blockedBy": (task.blockedBy ?? []), "createdAtMs": (task.createdAtMs ?? Date.now()), "id": task.id, "magnitude": task.magnitude, "status": "open", "title": task.title });
   return Number((res.revision ?? session.revision));
 };
 
@@ -273,10 +271,15 @@ export const queryClaimableWork = async (session: LionRuntimeSession): Promise<r
   return out;
 };
 
-/** Atomically claims an open or lease-expired task with OCC fencing, strictly increasing epoch, TTL lease, and disjoint scope locks. */
+/** Atomically claims an open or lease-expired task using a single atomic snapshot read + OCC fencing, strictly increasing epoch, TTL lease, and disjoint scope locks. */
 export const claimWorkTask = async (session: LionRuntimeSession, req: WorkClaimRequest): Promise<WorkLeaseReceipt> => {
-  const baseRev = session.revision;
-  const taskRows = await queryRows(session, ["query", ["work/task", qStr(req.taskId), "?title", "?mag", "?status", "?created"]]);
+  const hasExpRel = session.database.relations.has("work/task_expedite");
+  const hasStreakRel = session.database.relations.has("work/expedite_streak");
+  const snapProg = ["array/make", ["query", ["work/task", qStr(req.taskId), "?title", "?mag", "?status", "?created"]], ["query", ["work/blocked", qStr(req.taskId)]], ["query", ["work/lease", qStr(req.taskId), "?agent", "?epoch", "?expires"]], ["query", ["work/scope_lock", qStr(req.taskId), "?agent", "?prefix", "?mode"]], (hasExpRel ? ["query", ["work/task_expedite", "?tid", "?active", "?reason", "?ts"]] : ["array/make"]), (hasStreakRel ? ["query", ["work/expedite_streak", qStr("global"), "?c", "?_ts"]] : ["array/make"])];
+  const snapRes = await Effect.runPromise(session.evalReadOnly(snapProg));
+  const baseRev = Number((snapRes.revision ?? session.revision));
+  const parts = Array.isArray(snapRes.value) ? (snapRes.value as readonly (readonly Record<string, unknown>[])[]) : ([] as readonly (readonly Record<string, unknown>[])[]);
+  const taskRows = parts[0] ?? [];
   const taskRow = taskRows[0];
   if (taskRow === undefined) {
     throw new Error(`Unknown work/task: ${req.taskId}`);
@@ -285,11 +288,11 @@ export const claimWorkTask = async (session: LionRuntimeSession, req: WorkClaimR
   if ((status !== "open") && (status !== "claimed")) {
     throw new Error(`Task ${req.taskId} is not claimable (status=${status})`);
   }
-  const blockedRows = await queryRows(session, ["query", ["work/blocked", qStr(req.taskId)]]);
+  const blockedRows = parts[1] ?? [];
   if (blockedRows.length > 0) {
     throw new Error(`Task ${req.taskId} is blocked by unfinished dependencies`);
   }
-  const leaseRows = await queryRows(session, ["query", ["work/lease", qStr(req.taskId), "?agent", "?epoch", "?expires"]]);
+  const leaseRows = parts[2] ?? [];
   const prevLease = leaseRows[0];
   let prevEpoch = 0;
   if (prevLease !== undefined) {
@@ -302,7 +305,7 @@ export const claimWorkTask = async (session: LionRuntimeSession, req: WorkClaimR
   }
   const epoch = nextLeaseEpoch(prevEpoch);
   const expiresAtMs = computeLeaseExpiry(req.nowMs, (req.ttlMs ?? DEFAULT_LEASE_TTL_MS));
-  const oldLocks = await queryRows(session, ["query", ["work/scope_lock", qStr(req.taskId), "?agent", "?prefix", "?mode"]]);
+  const oldLocks = parts[3] ?? [];
   const forms: unknown[] = [];
   for (const oldLock of oldLocks) {
     forms.push(["retract", ["work/scope_lock", qStr(req.taskId), qStr(String((oldLock.agent ?? ""))), qStr(String((oldLock.prefix ?? ""))), qStr(String((oldLock.mode ?? "")))]]);
@@ -311,16 +314,28 @@ export const claimWorkTask = async (session: LionRuntimeSession, req: WorkClaimR
   for (const lock of req.scopeLocks ?? []) {
     facts.push(["work/scope_lock", qStr(req.taskId), qStr(req.agentId), qStr(normalizeScopePath(lock.pathPrefix)), qStr(lock.mode)]);
   }
-  const expState = await queryExpediteState(session);
-  if ((expState.expeditedByTask.size > 0) || (expState.consecutiveExpedited > 0)) {
-    if (!(session.database.relations.has("work/expedite_streak"))) {
+  const expRows = parts[4] ?? [];
+  let activeExpCount: number = 0;
+  let taskIsExp: boolean = false;
+  for (const er of expRows) {
+    if (Number((er.active ?? 0)) === 1) {
+      activeExpCount += 1;
+      if (String((er.tid ?? "")) === req.taskId) {
+        taskIsExp = true;
+      }
+    }
+  }
+  const streakRows = parts[5] ?? [];
+  const streakRow = streakRows[0];
+  const consecutiveExpedited = streakRow !== undefined ? Math.max(0, Number((streakRow.c ?? 0))) : 0;
+  if ((activeExpCount > 0) || (consecutiveExpedited > 0)) {
+    if (!(hasStreakRel)) {
       forms.push(["relation", "work/expedite_streak", ["slot", "consecutive", "updated_at"], { "certified": true, "key": ["slot"] }]);
     }
-    facts.push(["work/expedite_streak", qStr("global"), nextExpediteStreak(expState.consecutiveExpedited, expState.expeditedByTask.has(req.taskId)), req.nowMs]);
+    facts.push(["work/expedite_streak", qStr("global"), nextExpediteStreak(consecutiveExpedited, taskIsExp), req.nowMs]);
   }
   forms.push(["fact", ...(facts)]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
-  mirrorSessionLeaseUpsert(session, { "agentId": req.agentId, epoch, expiresAtMs, "nowMs": req.nowMs, "scopeLocks": (req.scopeLocks ?? []), "taskId": req.taskId });
   return { "agentId": req.agentId, epoch, expiresAtMs, "revision": Number((res.revision ?? session.revision)), "taskId": req.taskId };
 };
 
@@ -338,7 +353,6 @@ export const renewWorkLease = async (session: LionRuntimeSession, req: WorkRenew
   await assertActiveLeaseOwner(session, req.taskId, req.agentId, req.epoch);
   const expiresAtMs = computeLeaseExpiry(req.nowMs, (req.ttlMs ?? DEFAULT_LEASE_TTL_MS));
   const res = await Effect.runPromise(session.commit(["fact", ["work/lease", qStr(req.taskId), qStr(req.agentId), req.epoch, expiresAtMs]], { "expectedRevision": baseRev }));
-  mirrorSessionLeaseUpsert(session, { "agentId": req.agentId, "epoch": req.epoch, expiresAtMs, "nowMs": req.nowMs, "taskId": req.taskId });
   return { "agentId": req.agentId, "epoch": req.epoch, expiresAtMs, "revision": Number((res.revision ?? session.revision)), "taskId": req.taskId };
 };
 
@@ -361,7 +375,6 @@ const transitionOwnedTask = async (session: LionRuntimeSession, req: WorkComplet
   }
   forms.push(["fact", ...(facts)]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
-  mirrorSessionTaskStatus(session, req.taskId, nextStatus);
   return Number((res.revision ?? session.revision));
 };
 
@@ -400,9 +413,6 @@ export const completeMergedWorkTask = async (session: LionRuntimeSession, taskId
   const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);
   const taskRow = taskRows[0];
   if ((taskRow === undefined) || (String((taskRow.status ?? "")) === "done") || (String((taskRow.status ?? "")) === "awaiting_qa")) {
-    if ((taskRow === undefined) || (String((taskRow.status ?? "")) === "done")) {
-      mirrorSessionTaskStatus(session, taskId, "done");
-    }
     return baseRev;
   }
   const locks = await queryRows(session, ["query", ["work/scope_lock", qStr(taskId), "?agent", "?prefix", "?mode"]]);
@@ -412,7 +422,6 @@ export const completeMergedWorkTask = async (session: LionRuntimeSession, taskId
   }
   forms.push(["fact", ["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr("done"), Number((taskRow.created ?? 0))]]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
-  mirrorSessionTaskStatus(session, taskId, "done");
   return Number((res.revision ?? session.revision));
 };
 
@@ -459,7 +468,6 @@ export const reopenWorkTaskForContinuousRetry = async (session: LionRuntimeSessi
   const meta = await resolveTaskLeaseAndTail(session, taskId, Number((taskRow.created ?? 0)), req.agentId, req.epoch);
   const facts: unknown[] = [["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr("open"), meta.rotatedCreatedAt], ["work/lease", qStr(taskId), qStr(meta.leaseAgent), meta.leaseEpoch, 0], ["work/friction_event", qStr(`fr-reopen-${taskId}-e${req.epoch}`), qStr(req.agentId), qStr("agent"), qStr("task-retrying"), qStr(req.reason), req.epoch]];
   const res = await Effect.runPromise(session.commit(["begin", ...(meta.retractForms), ["fact", ...(facts)]], { "expectedRevision": baseRev }));
-  mirrorSessionTaskStatus(session, req.taskId, "open");
   return { "revision": Number((res.revision ?? session.revision)), "rotatedCreatedAt": meta.rotatedCreatedAt };
 };
 
@@ -499,7 +507,6 @@ export const settleMergeItemAndTaskAtomic = async (session: LionRuntimeSession, 
   }
   forms.push(["fact", ...(facts)]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
-  mirrorSessionMergeSettle(session, { "baseSha": req.baseSha, "branch": req.branch, "epoch": req.epoch, "headSha": req.headSha, "id": req.id, "outcome": req.outcome, "reason": req.reason, "requiresManualQa": req.requiresManualQa, taskId });
   return { "revision": Number((res.revision ?? session.revision)), taskId, "taskStatus": nextTaskStatus };
 };
 
@@ -562,7 +569,6 @@ export const enqueueMergeItem = async (session: LionRuntimeSession, item: WorkMe
   }
   forms.push(["fact", ["work/merge_item", qStr(item.id), qStr(item.branch), qStr(item.baseSha), qStr(item.headSha), item.epoch, qStr(nextStatus)]]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)]));
-  mirrorSessionMergeEnqueue(session, { "baseSha": item.baseSha, "branch": item.branch, "epoch": item.epoch, "headSha": item.headSha, "id": item.id, "status": nextStatus });
   return Number((res.revision ?? session.revision));
 };
 
@@ -604,7 +610,6 @@ export const dismissMergeItem = async (session: LionRuntimeSession, idOrBranch: 
       }
     }
   }
-  mirrorSessionMergeDelete(session, idOrBranch);
   if (forms.length === 0) {
     return { "dismissed": 0, "revision": session.revision };
   }
@@ -744,7 +749,6 @@ export const reopenWorkTaskForRetry = async (session: LionRuntimeSession, taskId
   }
   forms.push(["fact", ...(facts)]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
-  mirrorSessionTaskStatus(session, taskId, "open");
   return Number((res.revision ?? session.revision));
 };
 

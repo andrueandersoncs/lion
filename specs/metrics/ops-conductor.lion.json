@@ -2576,9 +2576,18 @@
                                   "M"
                                 ],
                                 "provenance": {
-                                  "enqueuedBy": ["quote", "ops-self-eval-conductor"],
-                                  "goalId": ["quote", "aligned-autonomy-100"],
-                                  "originKind": ["quote", "self_eval"],
+                                  "enqueuedBy": [
+                                    "quote",
+                                    "ops-self-eval-conductor"
+                                  ],
+                                  "goalId": [
+                                    "quote",
+                                    "aligned-autonomy-100"
+                                  ],
+                                  "originKind": [
+                                    "quote",
+                                    "self_eval"
+                                  ],
                                   "originRef": "headSha",
                                   "rationale": "title"
                                 },
@@ -5837,11 +5846,44 @@
                                     "M"
                                   ],
                                   "provenance": {
-                                    "enqueuedBy": ["quote", "ops-ceiling-conductor"],
-                                    "goalId": ["quote", "zero-agent-friction"],
-                                    "originKind": ["quote", "policy_ceiling"],
-                                    "originRef": [".", "item", "subject"],
-                                    "rationale": ["template", ["quote", "Proactive modular split before ceiling breach: "], [".", "item", "subject"], ["quote", " at "], "pctStr", ["quote", "%"]]
+                                    "enqueuedBy": [
+                                      "quote",
+                                      "ops-ceiling-conductor"
+                                    ],
+                                    "goalId": [
+                                      "quote",
+                                      "zero-agent-friction"
+                                    ],
+                                    "originKind": [
+                                      "quote",
+                                      "policy_ceiling"
+                                    ],
+                                    "originRef": [
+                                      ".",
+                                      "item",
+                                      "subject"
+                                    ],
+                                    "rationale": [
+                                      "template",
+                                      [
+                                        "quote",
+                                        "Proactive modular split before ceiling breach: "
+                                      ],
+                                      [
+                                        ".",
+                                        "item",
+                                        "subject"
+                                      ],
+                                      [
+                                        "quote",
+                                        " at "
+                                      ],
+                                      "pctStr",
+                                      [
+                                        "quote",
+                                        "%"
+                                      ]
+                                    ]
                                   },
                                   "title": [
                                     "template",
@@ -6077,7 +6119,9 @@
         [
           "pendingInboxLeadId",
           "string | undefined",
-          ["undefined"]
+          [
+            "undefined"
+          ]
         ]
       ],
       "returns": "{ readonly args: readonly string[]; readonly kind: \"research\" | \"scout\" }",
@@ -6098,19 +6142,116 @@
               "spentWeekCents",
               "weeklyCapCents"
             ],
-            ["isResearchHarvestStale", "harvestAgeMs", "DEFAULT_HARVEST_FRESHNESS_MS"]
+            [
+              "isResearchHarvestStale",
+              "harvestAgeMs",
+              "DEFAULT_HARVEST_FRESHNESS_MS"
+            ]
           ],
           [
             "return",
             {
-              "args": ["array/make", ["quote", "run"], ["quote", "packages/metrics/research-scout.ts"], ["quote", "harvest"], ["quote", "--limit"], ["quote", "5"]],
-              "kind": ["quote", "scout"]
+              "args": [
+                "array/make",
+                [
+                  "quote",
+                  "run"
+                ],
+                [
+                  "quote",
+                  "packages/metrics/research-scout.ts"
+                ],
+                [
+                  "quote",
+                  "harvest"
+                ],
+                [
+                  "quote",
+                  "--limit"
+                ],
+                [
+                  "quote",
+                  "5"
+                ]
+              ],
+              "kind": [
+                "quote",
+                "scout"
+              ]
             }
           ]
         ],
-        ["define", "execArgs", ["array/make", ["quote", "run"], ["quote", "packages/metrics/research-runner.ts"], ["quote", "execute"], ["quote", "--runner"], "researchRunner", ["quote", "--model"], "researchModel"]],
-        ["if", ["and", ["!=", "pendingInboxLeadId", ["undefined"]], ["number/greaterThan", [".", "pendingInboxLeadId", "length"], 0]], [".call", "execArgs", "push", ["quote", "--lead-id"], "pendingInboxLeadId"]],
-        ["return", { "args": "execArgs", "kind": ["quote", "research"] }]
+        [
+          "define",
+          "execArgs",
+          [
+            "array/make",
+            [
+              "quote",
+              "run"
+            ],
+            [
+              "quote",
+              "packages/metrics/research-runner.ts"
+            ],
+            [
+              "quote",
+              "execute"
+            ],
+            [
+              "quote",
+              "--runner"
+            ],
+            "researchRunner",
+            [
+              "quote",
+              "--model"
+            ],
+            "researchModel"
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "!=",
+              "pendingInboxLeadId",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "pendingInboxLeadId",
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            ".call",
+            "execArgs",
+            "push",
+            [
+              "quote",
+              "--lead-id"
+            ],
+            "pendingInboxLeadId"
+          ]
+        ],
+        [
+          "return",
+          {
+            "args": "execArgs",
+            "kind": [
+              "quote",
+              "research"
+            ]
+          }
+        ]
       ]
     },
     {
@@ -6980,13 +7121,21 @@
                       "set!",
                       "qaReviewCount",
                       [
-                        ".",
+                        "??",
                         [
                           ".",
                           "snap",
-                          "recentReviews"
+                          "qaReviewCount"
                         ],
-                        "length"
+                        [
+                          ".",
+                          [
+                            ".",
+                            "snap",
+                            "recentReviews"
+                          ],
+                          "length"
+                        ]
                       ]
                     ],
                     [
@@ -7171,11 +7320,49 @@
                                     "M"
                                   ],
                                   "provenance": {
-                                    "enqueuedBy": ["quote", "ops-alignment-conductor"],
-                                    "goalId": ["quote", "intent-alignment-100"],
-                                    "originKind": ["quote", "alignment_eval"],
+                                    "enqueuedBy": [
+                                      "quote",
+                                      "ops-alignment-conductor"
+                                    ],
+                                    "goalId": [
+                                      "quote",
+                                      "intent-alignment-100"
+                                    ],
+                                    "originKind": [
+                                      "quote",
+                                      "alignment_eval"
+                                    ],
                                     "originRef": "shortSha",
-                                    "rationale": ["template", ["quote", "Intent alignment / First-Pass QA regression at "], "shortSha", ["quote", " (alignment="], ["??", "alignmentScorePct", -1], ["quote", "%, firstPassQa="], ["??", "firstPassQaPct", -1], ["quote", "%)"]]
+                                    "rationale": [
+                                      "template",
+                                      [
+                                        "quote",
+                                        "Intent alignment / First-Pass QA regression at "
+                                      ],
+                                      "shortSha",
+                                      [
+                                        "quote",
+                                        " (alignment="
+                                      ],
+                                      [
+                                        "??",
+                                        "alignmentScorePct",
+                                        -1
+                                      ],
+                                      [
+                                        "quote",
+                                        "%, firstPassQa="
+                                      ],
+                                      [
+                                        "??",
+                                        "firstPassQaPct",
+                                        -1
+                                      ],
+                                      [
+                                        "quote",
+                                        "%)"
+                                      ]
+                                    ]
                                   },
                                   "title": [
                                     "template",

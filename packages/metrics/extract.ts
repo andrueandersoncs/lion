@@ -21,14 +21,16 @@ import {
   type ExtractedMutationWarnings,
   emitSpecJsonSchemaText as emitSpecJsonSchemaTextImpl,
   formatExtractedMutationWarnings as formatExtractedMutationWarningsImpl,
-  formatSpecFormsReference as formatSpecFormsReferenceImpl,
   liftTypeScriptFileToSpecJson as liftTypeScriptFileToSpecJsonImpl,
   loadSpecDslHintsSync as loadSpecDslHintsWithRecovery,
   type SpecDslHintsModule,
-  scaffoldCompiledModuleWithHints,
-  scaffoldVerifiedKernelWithHints,
   verifyLiftedSpec as verifyLiftedSpecImpl,
 } from "./src/extract-cli-helpers.ts";
+import {
+  formatSpecFormsReference as formatSpecFormsReferenceImpl,
+  scaffoldCompiledModuleWithHints,
+  scaffoldVerifiedKernelWithHints,
+} from "./src/extract-scaffold.ts";
 import type { ExtractionResult } from "./src/extract-ts.ts";
 import {
   emitModuleRaw as emitStage0Raw,

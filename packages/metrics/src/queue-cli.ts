@@ -21,12 +21,13 @@ import { assertSafeProjectDbWritePath, resolveSharedProjectDbPath } from "./proj
 import { REPOSITORY } from "./sources.ts";
 import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, DEFAULT_NORTH_STAR_GOAL_ID, enqueueMergeItem, enqueueWorkTask, expediteWorkTask, normalizeTaskOriginKind, queryClaimableWork, queryRows as querySimpleRows, recordWorkFriction, releaseWorkLease, renewWorkLease, unexpediteWorkTask, type WorkClaimableTask, type WorkLeaseReceipt, type WorkScopeLockInput } from "./work-queue.ts";
 import { clampWorkerConcurrency as clampOccRetries } from "./agent-runner.ts";
-import { bootstrapSqliteQueueFromFacts, hasSqliteOperationalQueueBootstrapped, querySqliteQueueSnapshot, registerOperationalQueueStorePath } from "./work-queue-sqlite.ts";
+import { getInProcessDatalogHost, isDatalogRpcRetryableError, migrateAndDropLegacySqliteWorkTables, shouldFallbackToDirectSqliteWriter, tryCompactViaRemoteDatalogRpc, tryOpenRemoteDatalogSessionWithRetry } from "./datalog-rpc.ts";
 
 export { clampWorkerConcurrency as clampOccRetries } from "./agent-runner.ts";
 export { acquireSharedWriteLock, isProcessAlive, releasePidLockFile } from "./mcp-repo.ts";
 
 export interface SharedQueueSessionOptions {
+  readonly forceDirect?: boolean;
   readonly readOnly?: boolean;
 }
 
@@ -157,17 +158,29 @@ export const parseScopeSpecs = (rawSpecs: readonly string[]): readonly WorkScope
   return out;
 };
 
-/** Opens the lightweight shared SQLite WAL session hosting policy/project-db.json and policy/work-queue.json. Pass `{ readOnly: true }` for status/watch commands so they read via replica mode without claiming a writer epoch or writing WAL entries. */
+/** Opens the shared pure-Lion-Datalog Project DB session. When forceDirect is not set, reuses an in-process Conductor writer host or connects to the live single-writer Datalog RPC (<1ms, 0 writer fencing), falling back cleanly to direct local ObjectStoreJournalStore access when standalone. */
 export const openSharedQueueSession = async (repoRoot: string = REPOSITORY, overrideStorePath: string | undefined = undefined, options: SharedQueueSessionOptions = {  }): Promise<SharedQueueSessionHandle> => {
   const storePath = resolveSharedProjectDbPath(repoRoot, overrideStorePath);
   const readOnly = options.readOnly === true;
   assertSafeProjectDbWritePath(storePath, readOnly, repoRoot);
+  if (options.forceDirect !== true) {
+    const inProcHost = getInProcessDatalogHost(storePath);
+    if (inProcHost !== undefined) {
+      return { "close": (() => undefined), "session": inProcHost.getSession(), storePath };
+    }
+    const remoteRes = await tryOpenRemoteDatalogSessionWithRetry(storePath, (readOnly ? 3 : 6));
+    if (remoteRes.handle !== undefined) {
+      return remoteRes.handle;
+    }
+    if (!(readOnly) && !(shouldFallbackToDirectSqliteWriter(remoteRes.endpointPresent))) {
+      throw new Error("Live Mission Control Datalog RPC host is busy; refusing direct SQLite writer fallback");
+    }
+  }
   mkdirSync(dirname(storePath), { "recursive": true });
   const sqlite = await Effect.runPromise(SqliteObjectStore.open(storePath));
   try {
     const journal = new ObjectStoreJournalStore(sqlite, "project-db/");
-    const session = await Effect.runPromise(openRepoBrain({ "fast": true, "includeDocs": false, "includeHistory": false, "includeImprovement": false, "includeMessageRules": false, "includePolicyFacts": false, "includeReach": false, "includeResearch": false, "mcpOptions": { "compactEvery": clampCompactEvery(readOnly, 20), "objectStoreJournal": journal, "replica": readOnly, "spillThreshold": clampSpillThreshold(readOnly, 5000), "store": journal }, readOnly, repoRoot, "skipRefreshIfInitialized": !(readOnly) }));
-    registerOperationalQueueStorePath(session, storePath);
+    const session = await Effect.runPromise(openRepoBrain({ "fast": true, "includeDocs": false, "includeHistory": false, "includeImprovement": false, "includeMessageRules": false, "includePolicyFacts": false, "includeReach": false, "includeResearch": false, "mcpOptions": { "compactEvery": clampCompactEvery(readOnly, 200), "objectStoreJournal": journal, "replica": readOnly, "spillThreshold": clampSpillThreshold(readOnly, 5000), "store": journal }, readOnly, repoRoot, "skipRefreshIfInitialized": !(readOnly) }));
     if (!(readOnly)) {
       try {
         const curManifest = await Effect.runPromise(journal.readLatestManifest());
@@ -180,6 +193,7 @@ export const openSharedQueueSession = async (repoRoot: string = REPOSITORY, over
       if (journal.writerEpoch === 0) {
         await Effect.runPromise(journal.claimWriter());
       }
+      await migrateAndDropLegacySqliteWorkTables(storePath, session, readOnly);
     }
     return { "close": (() => sqlite.close()), session, storePath };
   } catch (err) {
@@ -188,25 +202,44 @@ export const openSharedQueueSession = async (repoRoot: string = REPOSITORY, over
   }
 };
 
-/** Ensures lion_work_* SQLite operational queue tables are bootstrapped once from legacy lion_objects journal (<0.2ms no-op once bootstrapped). */
-export const ensureSqliteOperationalQueueBootstrapped = async (repoRoot: string = REPOSITORY, overrideStorePath: string | undefined = undefined): Promise<string> => {
-  const storePath = resolveSharedProjectDbPath(repoRoot, overrideStorePath);
-  if (hasSqliteOperationalQueueBootstrapped(storePath)) {
-    return storePath;
-  }
-  const handle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
-  try {
-    bootstrapSqliteQueueFromFacts(storePath, handle.session.database.facts);
-  } finally {
-    handle.close();
-  }
-  return storePath;
-};
-
-/** Executes a writable shared-SQLite queue action serialized across processes via a short-TTL PID-stamped .write.lock and bounded retry on transient writer-epoch fencing or CAS contention. */
+/** Executes a writable pure-Lion-Datalog queue mutation: runs in-process on the active Conductor writer when hosted locally, routes over <1ms authenticated loopback Datalog RPC when Mission Control is live, or falls back to .write.lock-serialized direct local JournaledDatabase access with bounded OCC/fence retry. */
 export const withSharedQueueRetry = async <T>(repoRoot: string, overrideStorePath: string | undefined, fn: (handle: SharedQueueSessionHandle) => Promise<T>, maxAttempts: number = SHARED_QUEUE_RETRY_DEFAULT_ATTEMPTS): Promise<T> => {
   const storeKey = resolveSharedProjectDbPath(repoRoot, overrideStorePath);
   assertSafeProjectDbWritePath(storeKey, false, repoRoot);
+  {
+    const inProc = getInProcessDatalogHost(storeKey);
+    if (inProc !== undefined) {
+      return await inProc.runSerialized(fn);
+    }
+    const remoteInit = await tryOpenRemoteDatalogSessionWithRetry(storeKey, 6);
+    if (remoteInit.handle !== undefined) {
+      let remoteHandle = remoteInit.handle;
+      for (let rpcAttempt = 0; rpcAttempt < maxAttempts; rpcAttempt += 1) {
+        try {
+          const rpcOut = await fn(remoteHandle);
+          remoteHandle.close();
+          return rpcOut;
+        } catch (rpcErr) {
+          remoteHandle.close();
+          if (!(isDatalogRpcRetryableError(rpcErr)) || ((rpcAttempt + 1) >= maxAttempts)) {
+            throw rpcErr;
+          }
+          await sleepWatchMs(computeSharedQueueBackoffMs(rpcAttempt, Math.floor((Math.random() * 25))));
+          const nextRemote = await tryOpenRemoteDatalogSessionWithRetry(storeKey, 4);
+          if (nextRemote.handle !== undefined) {
+            remoteHandle = nextRemote.handle;
+            continue;
+          }
+          if (!(shouldFallbackToDirectSqliteWriter(nextRemote.endpointPresent))) {
+            throw new Error("Live Mission Control Datalog RPC host is busy; refusing direct SQLite writer fallback");
+          }
+          break;
+        }
+      }
+    } else if (!(shouldFallbackToDirectSqliteWriter(remoteInit.endpointPresent))) {
+      throw new Error("Live Mission Control Datalog RPC host is busy; refusing direct SQLite writer fallback");
+    }
+  }
   const writeLockPath = `${storeKey}.write.lock`;
   const prev = SHARED_STORE_CHAINS.get(storeKey) ?? Promise.resolve();
   let release: () => void = () => undefined;
@@ -222,7 +255,7 @@ export const withSharedQueueRetry = async <T>(repoRoot: string, overrideStorePat
     for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
       let handle: SharedQueueSessionHandle | undefined = undefined;
       try {
-        handle = await openSharedQueueSession(repoRoot, overrideStorePath);
+        handle = await openSharedQueueSession(repoRoot, overrideStorePath, { "forceDirect": true });
         const out = await fn(handle);
         handle.close();
         if (heldWriteLock) {
@@ -235,7 +268,7 @@ export const withSharedQueueRetry = async <T>(repoRoot: string, overrideStorePat
           handle.close();
         }
         lastErr = err;
-        if (!(isTransientWalFenceError(err)) || ((attempt + 1) >= maxAttempts)) {
+        if (!(isDatalogRpcRetryableError(err)) || ((attempt + 1) >= maxAttempts)) {
           throw err;
         }
         await sleepWatchMs(computeSharedQueueBackoffMs(attempt, Math.floor((Math.random() * 40))));
@@ -255,6 +288,16 @@ export const withSharedQueueRetry = async <T>(repoRoot: string, overrideStorePat
 export const compactSharedQueue = async (repoRoot: string = REPOSITORY, overrideStorePath: string | undefined = undefined): Promise<{ readonly afterBytes: number; readonly beforeBytes: number; readonly checkpointRevision: number; readonly deletedBlocks: number; readonly deletedManifests: number; readonly deletedWalObjects: number; readonly storePath: string }> => {
   const targetPath = resolveSharedProjectDbPath(repoRoot, overrideStorePath);
   assertSafeProjectDbWritePath(targetPath, false, repoRoot);
+  {
+    const inProcCmp = getInProcessDatalogHost(targetPath);
+    if (inProcCmp !== undefined) {
+      return await inProcCmp.compact();
+    }
+    const remoteCmp = await tryCompactViaRemoteDatalogRpc(targetPath);
+    if (remoteCmp !== undefined) {
+      return remoteCmp;
+    }
+  }
   const beforeBytes = existsSync(targetPath) ? (statSync(targetPath)).size : 0;
   const res = await withSharedQueueRetry(repoRoot, overrideStorePath, (async (handle) => {
   const j = handle.session.journal;
@@ -293,20 +336,40 @@ export const compactSharedQueue = async (repoRoot: string = REPOSITORY, override
 
 /** Claims the oldest unblocked claimable task from the top of the FIFO queue with OCC retry, immediately propagating transient WAL fence errors to withSharedQueueRetry instead of spinning on a fenced session. */
 export const claimNextClaimableWork = async (session: LionRuntimeSession, req: { readonly agentId: string; readonly maxRetries?: number; readonly nowMs: number; readonly scopeLocks?: readonly WorkScopeLockInput[]; readonly ttlMs?: number }): Promise<WorkLeaseReceipt | undefined> => {
-  const attempts = clampOccRetries((req.maxRetries ?? 4));
+  const attempts = clampOccRetries((req.maxRetries ?? 16));
   const ttlMs = clampLeaseTtlMs((req.ttlMs ?? DEFAULT_LEASE_TTL_MS));
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     const claimable = await queryClaimableWork(session);
     if (claimable.length === 0) {
       return undefined;
     }
-    for (const candidate of claimable) {
+    let ordered = claimable;
+    const firstCand = claimable[0];
+    if ((attempt > 0) && (claimable.length > 1) && (firstCand !== undefined) && (firstCand.expedited !== true)) {
+      let h = 0;
+      for (let ci = 0; ci < req.agentId.length; ci += 1) {
+        h = (h * 31) + req.agentId.charCodeAt(ci);
+      }
+      const spread = Math.min(claimable.length, 16);
+      const offset = (Math.abs(h) + attempt) % spread;
+      ordered = [...(claimable.slice(offset, spread)), ...(claimable.slice(0, offset)), ...(claimable.slice(spread))];
+    }
+    for (const candidate of ordered) {
       const candidateLocks = [...((req.scopeLocks ?? [])), ...(parseScopeSpecs(extractTaskScopeSpecs(candidate.title)))];
       try {
         return await claimWorkTask(session, { "agentId": req.agentId, "nowMs": req.nowMs, "scopeLocks": candidateLocks, "taskId": candidate.taskId, ttlMs });
       } catch (err) {
         if (isTransientWalFenceError(err)) {
           throw err;
+        }
+        try {
+          await Effect.runPromise(session.syncReplica());
+        } catch (_syncErr) {
+          undefined;
+        }
+        if (isDatalogRpcRetryableError(err)) {
+          await sleepWatchMs((15 + (attempt * 10) + Math.floor((Math.random() * 35))));
+          break;
         }
         continue;
       }
@@ -366,21 +429,6 @@ export const queryWallClockExpiredLeaseTaskIds = async (session: LionRuntimeSess
 
 /** Returns a full live snapshot of tasks, claimable queue, leases, scope locks, and merge-queue items. */
 export const queryQueueStatus = async (session: LionRuntimeSession, storePath: string): Promise<QueueStatusSnapshot> => {
-  if ((storePath !== ":memory:") && hasSqliteOperationalQueueBootstrapped(storePath)) {
-    const wallNow = Date.now();
-    let effectiveNow: number = wallNow;
-    const clockRel = session.database.facts.get("work/clock");
-    if (clockRel !== undefined) {
-      for (const cr of clockRel.values()) {
-        const cv = Number((cr[1] ?? 0));
-        if ((cv > 0) && ((cv < 1_000_000_000_000) || (cv > wallNow))) {
-          effectiveNow = cv;
-        }
-      }
-    }
-    const sq = querySqliteQueueSnapshot(storePath, effectiveNow);
-    return { "claimable": sq.claimable, "expiredLeases": sq.expiredLeases, "liveLeases": sq.liveLeases, "mergeItems": sq.mergeItems, "scopeLocks": sq.scopeLocks, storePath, "tasks": sq.tasks };
-  }
   const tasks = await querySimpleRows(session, ["query", ["work/task", "?id", "?title", "?magnitude", "?status", "?created_at"]]);
   const claimable = await queryClaimableWork(session);
   const claimedTaskIds = new Set<string>((tasks.filter(((t) => t.status === "claimed"))).map(((t) => String(t.id))));
@@ -520,7 +568,7 @@ export const runQueueCli = async (args: QueueCliOptions): Promise<unknown> => {
     const frames: QueueStatusSnapshot[] = [];
     let tick: number = 0;
     let reactiveDeltas: number = 0;
-    const watchHandle = await openSharedQueueSession(repoRoot, args.storePath, { "readOnly": true });
+    const watchHandle = await openSharedQueueSession(repoRoot, args.storePath, { "forceDirect": true, "readOnly": true });
     let stopWatcher = undefined as (() => void) | undefined;
     try {
       if (watchHandle.session.database.relations.has("work/task")) {
