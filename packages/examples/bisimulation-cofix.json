@@ -1,0 +1,1042 @@
+[
+  "begin",
+
+  ["schema", "StateId", ["schema/anyOf", "value/string?", "value/integer?"]],
+  ["schema", "FunctorTag", "value/string?"],
+  ["schema", "SlotKey", ["schema/anyOf", "value/string?", "value/integer?"]],
+
+  ["relation", "coalg_state", ["id", "tag", "payload"], { "key": ["id"] }],
+  ["relation", "coalg_child", ["id", "slot", "target"], { "key": ["id", "slot"] }],
+  ["relation", "has_slot", ["id", "slot"]],
+  ["relation", "dangling_child", ["id", "slot", "target"]],
+  ["relation", "coalg_state_count", ["n"]],
+  ["relation", "datalog_gate_ok", ["n"]],
+  ["relation", "datalog_gate_exceeded", ["n"]],
+  ["relation", "not_bisim", ["x", "y"]],
+  ["relation", "bisim", ["x", "y"]],
+  ["relation", "bisim_rep", ["x", "rep"]],
+  ["relation", "quotient_state", ["rep", "tag", "payload"]],
+  ["relation", "quotient_child", ["rep", "slot", "target_rep"]],
+  ["relation", "quotient_state_count", ["n"]],
+
+  [
+    "rule",
+    ["has_slot", "?x", "?slot"],
+    ["coalg_child", "?x", "?slot", "?_"]
+  ],
+  [
+    "rule",
+    ["dangling_child", "?id", "?slot", "?target"],
+    ["coalg_child", "?id", "?slot", "?target"],
+    ["not", ["coalg_state", "?target", "?_", "?_"]]
+  ],
+  [
+    "rule",
+    ["coalg_state_count", ["aggregate/count", "?x"]],
+    ["coalg_state", "?x", "?_", "?_"]
+  ],
+  [
+    "rule",
+    ["datalog_gate_ok", "?n"],
+    ["coalg_state_count", "?n"],
+    ["number/lessThanOrEqualTo", "?n", 500]
+  ],
+  [
+    "rule",
+    ["datalog_gate_exceeded", "?n"],
+    ["coalg_state_count", "?n"],
+    ["number/greaterThan", "?n", 500]
+  ],
+
+  [
+    "rule",
+    ["not_bisim", "?x", "?y"],
+    ["datalog_gate_ok", "?_"],
+    ["coalg_state", "?x", "?tx", "?_"],
+    ["coalg_state", "?y", "?ty", "?_"],
+    ["not", ["=", "?tx", "?ty"]]
+  ],
+  [
+    "rule",
+    ["not_bisim", "?x", "?y"],
+    ["datalog_gate_ok", "?_"],
+    ["coalg_state", "?x", "?t", "?px"],
+    ["coalg_state", "?y", "?t", "?py"],
+    ["not", ["=", "?px", "?py"]]
+  ],
+  [
+    "rule",
+    ["not_bisim", "?x", "?y"],
+    ["datalog_gate_ok", "?_"],
+    ["coalg_state", "?x", "?t", "?p"],
+    ["coalg_state", "?y", "?t", "?p"],
+    ["has_slot", "?x", "?slot"],
+    ["not", ["has_slot", "?y", "?slot"]]
+  ],
+  [
+    "rule",
+    ["not_bisim", "?x", "?y"],
+    ["datalog_gate_ok", "?_"],
+    ["coalg_state", "?x", "?t", "?p"],
+    ["coalg_state", "?y", "?t", "?p"],
+    ["has_slot", "?y", "?slot"],
+    ["not", ["has_slot", "?x", "?slot"]]
+  ],
+  [
+    "rule",
+    ["not_bisim", "?x", "?y"],
+    ["datalog_gate_ok", "?_"],
+    ["coalg_child", "?x", "?slot", "?cx"],
+    ["coalg_child", "?y", "?slot", "?cy"],
+    ["not_bisim", "?cx", "?cy"]
+  ],
+  [
+    "rule",
+    ["bisim", "?x", "?y"],
+    ["datalog_gate_ok", "?_"],
+    ["coalg_state", "?x", "?_", "?_"],
+    ["coalg_state", "?y", "?_", "?_"],
+    ["not", ["not_bisim", "?x", "?y"]]
+  ],
+  [
+    "rule",
+    ["bisim_rep", "?x", ["aggregate/min", "?y"]],
+    ["bisim", "?x", "?y"]
+  ],
+  [
+    "rule",
+    ["quotient_state", "?rep", "?tag", "?payload"],
+    ["bisim_rep", "?rep", "?rep"],
+    ["coalg_state", "?rep", "?tag", "?payload"]
+  ],
+  [
+    "rule",
+    ["quotient_child", "?rep", "?slot", "?crep"],
+    ["bisim_rep", "?rep", "?rep"],
+    ["coalg_child", "?rep", "?slot", "?c"],
+    ["bisim_rep", "?c", "?crep"]
+  ],
+  [
+    "rule",
+    ["quotient_state_count", ["aggregate/count", "?rep"]],
+    ["quotient_state", "?rep", "?_", "?_"]
+  ],
+
+  ["define", "DATALOG_MAX_STATES", 500],
+  [
+    "define",
+    "cofix/defer",
+    ["lambda", ["thunk"], ["delay", ["thunk"]]]
+  ],
+  [
+    "define",
+    "cofix/unfold",
+    ["lambda", ["x"], ["value/force", "x"]]
+  ],
+  [
+    "define",
+    "cofix/lift",
+    [
+      "lambda",
+      ["F", "rel", "lx", "ly"],
+      [
+        "begin",
+        ["define", "zipFn", ["object/get", "F", "zip"]],
+        ["define", "everyFn", ["object/get", "F", "every"]],
+        ["define", "z", ["zipFn", "lx", "ly"]],
+        [
+          "cond",
+          [["=", "z", null], false],
+          [
+            "else",
+            [
+              "everyFn",
+              ["lambda", ["p"], ["rel", ["array/at", "p", 0], ["array/at", "p", 1]]],
+              "z"
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "cofix/phi",
+    [
+      "lambda",
+      ["F", "rel"],
+      [
+        "lambda",
+        ["x", "y"],
+        ["cofix/lift", "F", "rel", ["cofix/unfold", "x"], ["cofix/unfold", "y"]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "cofix/eq-upto",
+    [
+      "lambda",
+      ["F", "k", "x", "y"],
+      [
+        "cond",
+        [["number/lessThanOrEqualTo", "k", 0], true],
+        [
+          "else",
+          [
+            "cofix/lift",
+            "F",
+            ["lambda", ["a", "b"], ["cofix/eq-upto", "F", ["number/subtract", "k", 1], "a", "b"]],
+            ["cofix/unfold", "x"],
+            ["cofix/unfold", "y"]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "cofix/ana",
+    [
+      "lambda",
+      ["F", "coalg", "seed"],
+      [
+        "delay",
+        [
+          "begin",
+          ["define", "fmapFn", ["object/get", "F", "fmap"]],
+          [
+            "fmapFn",
+            ["lambda", ["nextSeed"], ["cofix/ana", "F", "coalg", "nextSeed"]],
+            ["coalg", "seed"]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "cofix/check-bisimulation",
+    [
+      "lambda",
+      ["F", "rel", "pairs"],
+      [
+        "begin",
+        ["define", "step", ["cofix/phi", "F", "rel"]],
+        [
+          "array/every?",
+          "pairs",
+          ["lambda", ["pair"], ["step", ["array/at", "pair", 0], ["array/at", "pair", 1]]]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "cofix/check-coalgebra-morphism",
+    [
+      "lambda",
+      ["F", "coalg", "morphism", "rel", "seed"],
+      [
+        "begin",
+        ["define", "fmapFn", ["object/get", "F", "fmap"]],
+        [
+          "cofix/lift",
+          "F",
+          "rel",
+          ["cofix/unfold", ["morphism", "seed"]],
+          ["fmapFn", "morphism", ["coalg", "seed"]]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "cofix/take-layer",
+    [
+      "lambda",
+      ["F", "depth", "x"],
+      [
+        "cond",
+        [["number/lessThanOrEqualTo", "depth", 0], { "tag": "_Cutoff" }],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "fmapFn", ["object/get", "F", "fmap"]],
+            [
+              "fmapFn",
+              ["lambda", ["child"], ["cofix/take-layer", "F", ["number/subtract", "depth", 1], "child"]],
+              ["cofix/unfold", "x"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "tagged/layer",
+    [
+      "lambda",
+      ["tag", "data", "children"],
+      { "tag": "tag", "data": "data", "children": "children" }
+    ]
+  ],
+  [
+    "define",
+    "tagged/fmap",
+    [
+      "lambda",
+      ["f", "layer"],
+      [
+        "begin",
+        ["define", "entries", ["object/entries", ["object/get", "layer", "children"]]],
+        [
+          "define",
+          "mapped",
+          [
+            "object/fromEntries",
+            [
+              "array/map",
+              "entries",
+              ["lambda", ["e"], ["array/make", ["array/at", "e", 0], ["f", ["array/at", "e", 1]]]]
+            ]
+          ]
+        ],
+        {
+          "tag": ["object/get", "layer", "tag"],
+          "data": ["object/get", "layer", "data"],
+          "children": "mapped"
+        }
+      ]
+    ]
+  ],
+  [
+    "define",
+    "tagged/zip",
+    [
+      "lambda",
+      ["lx", "ly"],
+      [
+        "begin",
+        ["define", "tx", ["object/get", "lx", "tag"]],
+        ["define", "ty", ["object/get", "ly", "tag"]],
+        ["define", "dx", ["object/get", "lx", "data"]],
+        ["define", "dy", ["object/get", "ly", "data"]],
+        ["define", "cx", ["object/get", "lx", "children"]],
+        ["define", "cy", ["object/get", "ly", "children"]],
+        ["define", "kx", ["object/keys", "cx"]],
+        ["define", "ky", ["object/keys", "cy"]],
+        [
+          "cond",
+          [
+            [
+              "or",
+              ["not", ["=", "tx", "ty"]],
+              ["not", ["=", "dx", "dy"]],
+              ["not", ["=", ["array/length", "kx"], ["array/length", "ky"]]],
+              ["not", ["array/every?", "kx", ["lambda", ["k"], ["object/has?", "cy", "k"]]]]
+            ],
+            null
+          ],
+          [
+            "else",
+            {
+              "tag": "tx",
+              "data": "dx",
+              "children": [
+                "object/fromEntries",
+                [
+                  "array/map",
+                  "kx",
+                  [
+                    "lambda",
+                    ["k"],
+                    [
+                      "array/make",
+                      "k",
+                      ["array/make", ["object/get", "cx", "k"], ["object/get", "cy", "k"]]
+                    ]
+                  ]
+                ]
+              ]
+            }
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "tagged/every",
+    [
+      "lambda",
+      ["pred", "layer"],
+      ["array/every?", ["object/values", ["object/get", "layer", "children"]], "pred"]
+    ]
+  ],
+  [
+    "define",
+    "tagged/functor",
+    {
+      "fmap": "tagged/fmap",
+      "zip": "tagged/zip",
+      "every": "tagged/every"
+    }
+  ],
+  [
+    "define",
+    "tagged/from-state-table",
+    [
+      "lambda",
+      ["table", "stateId"],
+      [
+        "cofix/ana",
+        "tagged/functor",
+        ["lambda", ["id"], ["object/get", "table", "id"]],
+        "stateId"
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "expr/const",
+    ["lambda", ["v"], ["delay", { "tag": "Const", "val": "v" }]]
+  ],
+  [
+    "define",
+    "expr/add",
+    ["lambda", ["l", "r"], ["delay", { "tag": "Add", "left": "l", "right": "r" }]]
+  ],
+  [
+    "define",
+    "expr/mul",
+    ["lambda", ["l", "r"], ["delay", { "tag": "Mul", "left": "l", "right": "r" }]]
+  ],
+  [
+    "define",
+    "expr/fmap",
+    [
+      "lambda",
+      ["f", "layer"],
+      [
+        "cond",
+        [["=", ["object/get", "layer", "tag"], "Const"], "layer"],
+        [
+          "else",
+          {
+            "tag": ["object/get", "layer", "tag"],
+            "left": ["f", ["object/get", "layer", "left"]],
+            "right": ["f", ["object/get", "layer", "right"]]
+          }
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "expr/zip",
+    [
+      "lambda",
+      ["lx", "ly"],
+      [
+        "cond",
+        [
+          ["not", ["=", ["object/get", "lx", "tag"], ["object/get", "ly", "tag"]]],
+          null
+        ],
+        [
+          ["=", ["object/get", "lx", "tag"], "Const"],
+          [
+            "cond",
+            [
+              ["=", ["object/get", "lx", "val"], ["object/get", "ly", "val"]],
+              { "tag": "Const", "val": ["object/get", "lx", "val"] }
+            ],
+            ["else", null]
+          ]
+        ],
+        [
+          "else",
+          {
+            "tag": ["object/get", "lx", "tag"],
+            "left": ["array/make", ["object/get", "lx", "left"], ["object/get", "ly", "left"]],
+            "right": ["array/make", ["object/get", "lx", "right"], ["object/get", "ly", "right"]]
+          }
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "expr/every",
+    [
+      "lambda",
+      ["pred", "layer"],
+      [
+        "cond",
+        [["=", ["object/get", "layer", "tag"], "Const"], true],
+        [
+          "else",
+          [
+            "and",
+            ["pred", ["object/get", "layer", "left"]],
+            ["pred", ["object/get", "layer", "right"]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "expr/functor",
+    {
+      "fmap": "expr/fmap",
+      "zip": "expr/zip",
+      "every": "expr/every"
+    }
+  ],
+  [
+    "define",
+    "expr/mul-chain",
+    [
+      "lambda",
+      ["n"],
+      [
+        "delay",
+        {
+          "tag": "Mul",
+          "left": ["expr/const", "n"],
+          "right": ["expr/mul-chain", ["number/add", "n", 1]]
+        }
+      ]
+    ]
+  ],
+  [
+    "define",
+    "expr/add-mul-stream",
+    [
+      "lambda",
+      ["n"],
+      [
+        "delay",
+        {
+          "tag": "Add",
+          "left": ["expr/const", "n"],
+          "right": ["expr/mul-chain", ["number/add", "n", 1]]
+        }
+      ]
+    ]
+  ],
+  [
+    "define",
+    "expr/chain-coalg",
+    [
+      "lambda",
+      ["s"],
+      [
+        "cond",
+        [
+          ["object/get", "s", "leaf"],
+          { "tag": "Const", "val": ["object/get", "s", "n"] }
+        ],
+        [
+          "else",
+          {
+            "tag": "Mul",
+            "left": { "leaf": true, "n": ["object/get", "s", "n"] },
+            "right": { "leaf": false, "n": ["number/add", ["object/get", "s", "n"], 1] }
+          }
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "expr/mirror",
+    [
+      "lambda",
+      ["x"],
+      [
+        "delay",
+        [
+          "begin",
+          ["define", "lx", ["cofix/unfold", "x"]],
+          [
+            "cond",
+            [["=", ["object/get", "lx", "tag"], "Const"], "lx"],
+            [
+              "else",
+              {
+                "tag": ["object/get", "lx", "tag"],
+                "left": ["expr/mirror", ["object/get", "lx", "right"]],
+                "right": ["expr/mirror", ["object/get", "lx", "left"]]
+              }
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "expr/cut-chain",
+    [
+      "lambda",
+      ["n", "m"],
+      [
+        "delay",
+        [
+          "cond",
+          [["=", "n", "m"], { "tag": "Const", "val": 0 }],
+          [
+            "else",
+            {
+              "tag": "Mul",
+              "left": ["expr/const", "n"],
+              "right": ["expr/cut-chain", ["number/add", "n", 1], "m"]
+            }
+          ]
+        ]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "stream/cons",
+    ["lambda", ["h", "t"], ["delay", { "tag": "Cons", "head": "h", "tail": "t" }]]
+  ],
+  [
+    "define",
+    "stream/fmap",
+    [
+      "lambda",
+      ["f", "layer"],
+      {
+        "tag": "Cons",
+        "head": ["object/get", "layer", "head"],
+        "tail": ["f", ["object/get", "layer", "tail"]]
+      }
+    ]
+  ],
+  [
+    "define",
+    "stream/zip",
+    [
+      "lambda",
+      ["lx", "ly"],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["=", ["object/get", "lx", "tag"], "Cons"],
+            ["=", ["object/get", "ly", "tag"], "Cons"],
+            ["=", ["object/get", "lx", "head"], ["object/get", "ly", "head"]]
+          ],
+          {
+            "tag": "Cons",
+            "head": ["object/get", "lx", "head"],
+            "tail": ["array/make", ["object/get", "lx", "tail"], ["object/get", "ly", "tail"]]
+          }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "stream/every",
+    ["lambda", ["pred", "layer"], ["pred", ["object/get", "layer", "tail"]]]
+  ],
+  [
+    "define",
+    "stream/functor",
+    {
+      "fmap": "stream/fmap",
+      "zip": "stream/zip",
+      "every": "stream/every"
+    }
+  ],
+  [
+    "define",
+    "stream/repeat",
+    [
+      "lambda",
+      ["v"],
+      ["delay", { "tag": "Cons", "head": "v", "tail": ["stream/repeat", "v"] }]
+    ]
+  ],
+  [
+    "define",
+    "stream/from",
+    [
+      "lambda",
+      ["n"],
+      ["delay", { "tag": "Cons", "head": "n", "tail": ["stream/from", ["number/add", "n", 1]] }]
+    ]
+  ],
+  [
+    "define",
+    "stream/map",
+    [
+      "lambda",
+      ["f", "s"],
+      [
+        "delay",
+        [
+          "begin",
+          ["define", "layer", ["cofix/unfold", "s"]],
+          {
+            "tag": "Cons",
+            "head": ["f", ["object/get", "layer", "head"]],
+            "tail": ["stream/map", "f", ["object/get", "layer", "tail"]]
+          }
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "stream/take",
+    [
+      "lambda",
+      ["k", "s"],
+      [
+        "cond",
+        [["number/lessThanOrEqualTo", "k", 0], ["array/make"]],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "layer", ["cofix/unfold", "s"]],
+            [
+              "array/concat",
+              ["array/make", ["object/get", "layer", "head"]],
+              ["stream/take", ["number/subtract", "k", 1], ["object/get", "layer", "tail"]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "rose/node",
+    ["lambda", ["label", "children"], ["delay", { "tag": "Rose", "label": "label", "children": "children" }]]
+  ],
+  [
+    "define",
+    "rose/fmap",
+    [
+      "lambda",
+      ["f", "layer"],
+      {
+        "tag": "Rose",
+        "label": ["object/get", "layer", "label"],
+        "children": ["array/map", ["object/get", "layer", "children"], "f"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "rose/zip",
+    [
+      "lambda",
+      ["lx", "ly"],
+      [
+        "begin",
+        ["define", "cx", ["object/get", "lx", "children"]],
+        ["define", "cy", ["object/get", "ly", "children"]],
+        [
+          "cond",
+          [
+            [
+              "and",
+              ["=", ["object/get", "lx", "tag"], "Rose"],
+              ["=", ["object/get", "ly", "tag"], "Rose"],
+              ["=", ["object/get", "lx", "label"], ["object/get", "ly", "label"]],
+              ["=", ["array/length", "cx"], ["array/length", "cy"]]
+            ],
+            {
+              "tag": "Rose",
+              "label": ["object/get", "lx", "label"],
+              "children": ["array/zip", "cx", "cy"]
+            }
+          ],
+          ["else", null]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "rose/every",
+    [
+      "lambda",
+      ["pred", "layer"],
+      ["array/every?", ["object/get", "layer", "children"], "pred"]
+    ]
+  ],
+  [
+    "define",
+    "rose/functor",
+    {
+      "fmap": "rose/fmap",
+      "zip": "rose/zip",
+      "every": "rose/every"
+    }
+  ],
+
+  [
+    "fact",
+    ["coalg_state", "c1", "Const", 1],
+    ["coalg_state", "c0", "Const", 0],
+    ["coalg_state", "n0", "Mul", null],
+    ["coalg_state", "n1", "Mul", null],
+    ["coalg_state", "n2", "Mul", null],
+    ["coalg_state", "d0", "Mul", null],
+    ["coalg_state", "d1", "Const", 0],
+    ["coalg_child", "n0", "left", "c1"],
+    ["coalg_child", "n0", "right", "n0"],
+    ["coalg_child", "n1", "left", "c1"],
+    ["coalg_child", "n1", "right", "n2"],
+    ["coalg_child", "n2", "left", "c1"],
+    ["coalg_child", "n2", "right", "n1"],
+    ["coalg_child", "d0", "left", "c1"],
+    ["coalg_child", "d0", "right", "d1"]
+  ],
+
+  [
+    "define",
+    "coalgNextTag",
+    ["lambda", ["leaf"], ["cond", [["=", "leaf", 1], 0], ["else", 1]]]
+  ],
+  [
+    "define",
+    "coalgNextRight",
+    [
+      "lambda",
+      ["leaf", "n"],
+      ["cond", [["=", "leaf", 1], "n"], ["else", ["number/add", "n", 1]]]
+    ]
+  ],
+  [
+    "define",
+    "directNextTag",
+    ["lambda", ["leaf"], ["number/subtract", 1, "leaf"]]
+  ],
+  [
+    "define",
+    "directNextRight",
+    ["lambda", ["leaf", "n"], ["number/add", "n", ["number/subtract", 1, "leaf"]]]
+  ],
+  [
+    "define",
+    "coalgebraMorphismProof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?n", "?leaf"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["schema/fits?", "?leaf", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?leaf", 0],
+            ["number/lessThanOrEqualTo", "?leaf", 1],
+            [
+              "or",
+              ["not", ["=", ["coalgNextTag", "?leaf"], ["directNextTag", "?leaf"]]],
+              ["not", ["=", ["coalgNextRight", "?leaf", "?n"], ["directNextRight", "?leaf", "?n"]]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mirrorStepLeft",
+    ["lambda", ["tag", "l", "r"], ["cond", [["=", "tag", 0], "l"], ["else", "r"]]]
+  ],
+  [
+    "define",
+    "mirrorStepRight",
+    ["lambda", ["tag", "l", "r"], ["cond", [["=", "tag", 0], "r"], ["else", "l"]]]
+  ],
+  [
+    "define",
+    "mirrorInvolutionProof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?tag", "?l", "?r"],
+          [
+            "and",
+            ["schema/fits?", "?tag", "value/integer?"],
+            ["schema/fits?", "?l", "value/integer?"],
+            ["schema/fits?", "?r", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?tag", 0],
+            ["number/lessThanOrEqualTo", "?tag", 2],
+            [
+              "or",
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "mirrorStepLeft",
+                    "?tag",
+                    ["mirrorStepLeft", "?tag", "?l", "?r"],
+                    ["mirrorStepRight", "?tag", "?l", "?r"]
+                  ],
+                  "?l"
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "mirrorStepRight",
+                    "?tag",
+                    ["mirrorStepLeft", "?tag", "?l", "?r"],
+                    ["mirrorStepRight", "?tag", "?l", "?r"]
+                  ],
+                  "?r"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+
+  {
+    "datalogStateCount": ["query", ["coalg_state_count", "?n"]],
+    "datalogGateOk": ["query", ["datalog_gate_ok", "?n"]],
+    "datalogGateExceeded": ["query", ["datalog_gate_exceeded", "?n"]],
+    "danglingChildren": ["query", ["dangling_child", "?id", "?slot", "?target"]],
+    "bisimPairsCount": ["array/length", ["query", ["bisim", "?x", "?y"]]],
+    "notBisimPairsCount": ["array/length", ["query", ["not_bisim", "?x", "?y"]]],
+    "bisimN0N1": ["query", ["bisim", "n0", "n1"]],
+    "bisimN0N2": ["query", ["bisim", "n0", "n2"]],
+    "bisimN0D0Empty": ["=", ["array/length", ["query", ["bisim", "n0", "d0"]]], 0],
+    "quotientStates": ["query", ["quotient_state", "?rep", "?tag", "?payload"], { "order": "rep" }],
+    "quotientChildren": ["query", ["quotient_child", "?rep", "?slot", "?target"], { "order": ["rep", "slot"] }],
+    "quotientStateCount": ["query", ["quotient_state_count", "?n"]],
+    "whyNotBisimN0D0": ["why", ["not_bisim", "n0", "d0"]],
+    "counterfactualThreeCycleBisim": [
+      "assuming",
+      [
+        "fact",
+        ["coalg_state", "m0", "Mul", null],
+        ["coalg_state", "m1", "Mul", null],
+        ["coalg_state", "m2", "Mul", null],
+        ["coalg_child", "m0", "left", "c1"],
+        ["coalg_child", "m0", "right", "m1"],
+        ["coalg_child", "m1", "left", "c1"],
+        ["coalg_child", "m1", "right", "m2"],
+        ["coalg_child", "m2", "left", "c1"],
+        ["coalg_child", "m2", "right", "m0"]
+      ],
+      ["query", ["bisim", "n0", "m0"]]
+    ],
+    "delayStructuralEqFalse": ["=", ["delay", 1], ["delay", 1]],
+    "cofixEqUpto4MulVsAna": [
+      "cofix/eq-upto",
+      "expr/functor",
+      4,
+      ["expr/mul-chain", 1],
+      ["cofix/ana", "expr/functor", "expr/chain-coalg", { "leaf": false, "n": 1 }]
+    ],
+    "cofixEqUpto4MirrorInvolution": [
+      "cofix/eq-upto",
+      "expr/functor",
+      4,
+      ["expr/mirror", ["expr/mirror", ["expr/mul-chain", 1]]],
+      ["expr/mul-chain", 1]
+    ],
+    "cofixEqUpto4AddMirrorInvolution": [
+      "cofix/eq-upto",
+      "expr/functor",
+      4,
+      ["expr/mirror", ["expr/mirror", ["expr/add-mul-stream", 1]]],
+      ["expr/add-mul-stream", 1]
+    ],
+    "cofixEqUpto3VsCut4": [
+      "cofix/eq-upto",
+      "expr/functor",
+      3,
+      ["expr/mul-chain", 1],
+      ["expr/cut-chain", 1, 4]
+    ],
+    "cofixEqUpto4VsCut4": [
+      "cofix/eq-upto",
+      "expr/functor",
+      4,
+      ["expr/mul-chain", 1],
+      ["expr/cut-chain", 1, 4]
+    ],
+    "cofixTakeLayer2": [
+      "cofix/take-layer",
+      "expr/functor",
+      2,
+      ["expr/mul-chain", 1]
+    ],
+    "streamEqUpto5": [
+      "cofix/eq-upto",
+      "stream/functor",
+      5,
+      ["stream/map", ["lambda", ["x"], ["number/add", "x", 1]], ["stream/from", 0]],
+      ["stream/from", 1]
+    ],
+    "streamTake4": ["stream/take", 4, ["stream/from", 10]],
+    "roseEqUpto2Match": [
+      "cofix/eq-upto",
+      "rose/functor",
+      2,
+      ["rose/node", "root", ["array/make", ["rose/node", "a", ["array/make"]], ["rose/node", "b", ["array/make"]]]],
+      ["rose/node", "root", ["array/make", ["rose/node", "a", ["array/make"]], ["rose/node", "b", ["array/make"]]]]
+    ],
+    "roseEqUpto2ArityMismatch": [
+      "cofix/eq-upto",
+      "rose/functor",
+      2,
+      ["rose/node", "root", ["array/make", ["rose/node", "a", ["array/make"]]]],
+      ["rose/node", "root", ["array/make", ["rose/node", "a", ["array/make"]], ["rose/node", "b", ["array/make"]]]]
+    ],
+    "coalgebraMorphismCheckedAt1": [
+      "cofix/check-coalgebra-morphism",
+      "expr/functor",
+      "expr/chain-coalg",
+      [
+        "lambda",
+        ["s"],
+        [
+          "cond",
+          [["object/get", "s", "leaf"], ["expr/const", ["object/get", "s", "n"]]],
+          ["else", ["expr/mul-chain", ["object/get", "s", "n"]]]
+        ]
+      ],
+      ["lambda", ["a", "b"], ["cofix/eq-upto", "expr/functor", 2, "a", "b"]],
+      { "leaf": false, "n": 1 }
+    ],
+    "coalgebraMorphismProved": ["object/get", "coalgebraMorphismProof", "proved"],
+    "coalgebraMorphismValid": ["proof/valid?", "coalgebraMorphismProof"],
+    "mirrorInvolutionProved": ["object/get", "mirrorInvolutionProof", "proved"],
+    "mirrorInvolutionValid": ["proof/valid?", "mirrorInvolutionProof"]
+  }
+]
