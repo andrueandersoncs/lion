@@ -294,7 +294,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   if (type === "retry-run") {
     const rr = await prepareOpsRetryRun(repoRoot, storePath, action);
-    const proc = spawnManaged("worker", buildOpsAutoDrainCmdArgs(uiState.drafts, 1, storePath));
+    const proc = spawnManaged("worker", buildOpsAutoDrainCmdArgs(uiState.drafts, 1, storePath, uiState.autonomy.autoLandBranches, `worker-w${procSeq + 1}`));
     uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id, "selectedRunId": uiState.selectedRunId === rr.rid ? undefined : uiState.selectedRunId };
     latestSnap = await buildCurrentSnapshot();
     return `Archived ${rr.rid} and started retry worker for ${rr.tid}`;
@@ -529,7 +529,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (slots <= 0) {
     return false;
   }
-  spawnManaged("worker", buildOpsAutoDrainCmdArgs(uiState.drafts, slots, storePath), slots);
+  spawnManaged("worker", buildOpsAutoDrainCmdArgs(uiState.drafts, slots, storePath, autoCfg.autoLandBranches, `worker-w${procSeq + 1}`), slots);
   uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastAutoDrainAtMs": nowMs } };
   return true;
 };

@@ -10,12 +10,14 @@
         "existsSync",
         "readFileSync",
         "readdirSync",
+        "rmSync",
         "writeFileSync"
       ]
     },
     {
       "from": "node:path",
       "names": [
+        "basename",
         "join"
       ]
     },
@@ -3078,6 +3080,116 @@
       ]
     },
     {
+      "name": "releaseOrphanResearchBranchWorktree",
+      "export": true,
+      "doc": "Detects and safely removes any stale foreign .cache/research-worktrees/<runId> worktree holding branchName across linked git worktrees (checkpointing dirty WIP first and sparing any run whose owner PID is still alive), preventing git worktree add -B crashes.",
+      "params": [
+        ["repoRoot", "string"],
+        ["branchName", "string"],
+        ["targetWtDir", "string"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "wantRef", ["template", ["quote", "branch refs/heads/"], "branchName"]],
+        ["define", "wtListRes", ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "list"], ["quote", "--porcelain"]]]],
+        ["if", ["not", [".", "wtListRes", "ok"]], ["return", false]],
+        ["let", "curWt", "", "string"],
+        ["let", "removedAny", false, "boolean"],
+        ["define", "commonRes", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-parse"], ["quote", "--git-common-dir"]]]],
+        ["define", "runsDir", ["if", [".", "commonRes", "ok"], ["join", [".call", [".", "commonRes", "stdout"], "trim"], ["quote", "lion-research-runs"]], ["join", "repoRoot", ["quote", ".cache/research-runs"]]]],
+        [
+          "for-of",
+          "rawLn",
+          [".call", [".", "wtListRes", "stdout"], "split", ["quote", "\n"]],
+          [
+            "block",
+            ["define", "ln", [".call", "rawLn", "trim"]],
+            [
+              "if",
+              [".call", "ln", "startsWith", ["quote", "worktree "]],
+              ["set!", "curWt", [".call", "ln", "slice", 9]],
+              [
+                "if",
+                ["and", ["=", "ln", "wantRef"], ["number/greaterThan", [".", "curWt", "length"], 0], ["!=", "curWt", "targetWtDir"], [".call", "curWt", "includes", ["quote", "/.cache/research-worktrees/"]]],
+                [
+                  "block",
+                  ["define", "runKey", ["basename", "curWt"]],
+                  ["let", "ownerAlive", false, "boolean"],
+                  [
+                    "try",
+                    [
+                      "block",
+                      ["define", "recPath", ["join", "runsDir", ["template", "runKey", ["quote", ".json"]]]],
+                      [
+                        "if",
+                        ["existsSync", "recPath"],
+                        [
+                          "block",
+                          ["define", "recObj", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "recPath", ["quote", "utf8"]]], "Record<string, unknown>"]],
+                          ["define", "recPid", ["ts/call", ["global", "Number"], ["??", ["index", "recObj", ["quote", "pid"]], 0]]],
+                          ["define", "recPhase", ["ts/call", ["global", "String"], ["??", ["index", "recObj", ["quote", "phase"]], ["quote", ""]]]],
+                          [
+                            "if",
+                            ["and", [".call", ["global", "Number"], "isInteger", "recPid"], ["number/greaterThan", "recPid", 0], ["!=", "recPhase", ["quote", "retrying"]], ["!=", "recPhase", ["quote", "landed"]], ["!=", "recPhase", ["quote", "merged"]]],
+                            [
+                              "try",
+                              [
+                                "block",
+                                [".call", ["global", "process"], "kill", "recPid", 0],
+                                ["set!", "ownerAlive", true]
+                              ],
+                              "_kErr",
+                              [
+                                "if",
+                                ["=", ["?.", ["as", "_kErr", "{ readonly code?: string }"], "code"], ["quote", "EPERM"]],
+                                ["set!", "ownerAlive", true]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    "_recErr",
+                    ["undefined"]
+                  ],
+                  ["if", "ownerAlive", ["continue"]],
+                  [
+                    "if",
+                    ["existsSync", "curWt"],
+                    [
+                      "block",
+                      ["define", "stRes", ["gitExec", "curWt", ["array/make", ["quote", "status"], ["quote", "--porcelain"], ["quote", "-uall"]]]],
+                      [
+                        "if",
+                        ["and", [".", "stRes", "ok"], ["number/greaterThan", [".", [".call", [".", "stRes", "stdout"], "trim"], "length"], 0]],
+                        [
+                          "block",
+                          ["gitExec", "curWt", ["array/make", ["quote", "add"], ["quote", "-A"]]],
+                          ["gitExec", "curWt", ["array/make", ["quote", "commit"], ["quote", "--no-verify"], ["quote", "-m"], ["template", ["quote", "wip(research): auto-recovered foreign worktree checkpoint for "], "runKey"]]]
+                        ]
+                      ]
+                    ]
+                  ],
+                  ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "remove"], ["quote", "--force"], "curWt"]],
+                  [
+                    "try",
+                    ["if", ["existsSync", "curWt"], ["rmSync", "curWt", { "force": true, "recursive": true }]],
+                    "_rmErr",
+                    ["undefined"]
+                  ],
+                  ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "prune"]]],
+                  ["set!", "removedAny", true]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "removedAny"]
+      ]
+    },
+    {
       "name": "prepareResearchWorktreeForRun",
       "export": true,
       "doc": "Prepares an isolated research worktree, resuming an existing WIP branch with commits ahead of baseSha (merging latest baseSha cleanly when possible while keeping WIP intact on conflict) instead of resetting prior work with git worktree add -B.",
@@ -3138,6 +3250,7 @@
             "block",
             ["define", "verRes", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-parse"], ["quote", "--verify"], ["quote", "--quiet"], ["template", ["quote", "refs/heads/"], "cand"]]]],
             ["if", ["not", [".", "verRes", "ok"]], ["continue"]],
+            ["releaseOrphanResearchBranchWorktree", "repoRoot", "cand", "wtDir"],
             ["define", "aheadRes", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-list"], ["quote", "--count"], ["template", "baseSha", ["quote", "..refs/heads/"], "cand"]]]],
             ["define", "aheadCount", ["if", [".", "aheadRes", "ok"], ["ts/call", ["global", "Number"], [".call", [".", "aheadRes", "stdout"], "trim"]], 0]],
             ["if", ["or", ["not", [".call", ["global", "Number"], "isFinite", "aheadCount"]], ["number/lessThanOrEqualTo", "aheadCount", 0]], ["continue"]],
@@ -3154,6 +3267,7 @@
             ]
           ]
         ],
+        ["releaseOrphanResearchBranchWorktree", "repoRoot", "defaultBranchName", "wtDir"],
         ["define", "addRes", ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "add"], ["quote", "-B"], "defaultBranchName", "wtDir", "baseSha"]]],
         ["if", ["not", [".", "addRes", "ok"]], ["throw", ["new", "Error", ["template", ["quote", "git worktree add failed: "], [".", "addRes", "stderr"]]]]],
         ["return", { "branchName": "defaultBranchName", "mergedBaseCleanly": true, "resumed": false }]

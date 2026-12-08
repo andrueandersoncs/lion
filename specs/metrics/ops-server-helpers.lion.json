@@ -38,6 +38,7 @@
       "from": "./merge-queue-cli.ts",
       "names": [
         "gitExec",
+        "isExternalMergeQueueLockActive",
         "resolveGitSha"
       ]
     },
@@ -46,8 +47,7 @@
       "names": [
         "normalizeBranchSlug",
         "pruneMergedResearchBranches",
-        "pruneStaleTempWorktrees",
-        "resolveMergeLockDir"
+        "pruneStaleTempWorktrees"
       ]
     },
     {
@@ -168,7 +168,6 @@
     {
       "from": "node:path",
       "names": [
-        "join",
         "resolve",
         "sep"
       ]
@@ -6456,30 +6455,15 @@
               [
                 "if",
                 [
-                  "or",
+                  "=",
                   [
-                    "=",
-                    [
-                      ".",
-                      "tk",
-                      "status"
-                    ],
-                    [
-                      "quote",
-                      "claimed"
-                    ]
+                    ".",
+                    "tk",
+                    "status"
                   ],
                   [
-                    "=",
-                    [
-                      ".",
-                      "tk",
-                      "status"
-                    ],
-                    [
-                      "quote",
-                      "merging"
-                    ]
+                    "quote",
+                    "claimed"
                   ]
                 ],
                 [
@@ -6499,22 +6483,6 @@
             ],
             [
               "define",
-              "mqLockPath",
-              [
-                "join",
-                [
-                  "resolveMergeLockDir",
-                  "repoRoot",
-                  "storePath"
-                ],
-                [
-                  "quote",
-                  "lion-merge-queue.lock"
-                ]
-              ]
-            ],
-            [
-              "define",
               "wtPruned",
               [
                 "pruneStaleTempWorktrees",
@@ -6525,8 +6493,9 @@
                 ],
                 "activeWtBr",
                 [
-                  "existsSync",
-                  "mqLockPath"
+                  "isExternalMergeQueueLockActive",
+                  "repoRoot",
+                  "storePath"
                 ]
               ]
             ],

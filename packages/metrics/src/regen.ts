@@ -246,9 +246,10 @@ export const shouldRunBatchRegen = (isLionRepo: boolean, needsGeneratedRegen: bo
 /** Builds the minimal path-aware batch regen command so code-and-tests merges skip 3-minute history write and docs rebuilds whenever history/notes/ and docs-model/ were untouched. */
 export const buildSelectiveBatchRegenCmd = (needsGeneratedRegen: boolean, changedPaths: readonly string[]): string => {
   const needExtract = needsGeneratedRegen || (changedPaths).some(((p) => (p).startsWith("specs/")));
-  const needDocs = needsGeneratedRegen || (changedPaths).some(((p) => (p).startsWith("docs-model/")));
+  const noPaths = (changedPaths).length === 0;
+  const needDocs = (needsGeneratedRegen && noPaths) || (changedPaths).some(((p) => (p).startsWith("docs-model/") || (p).startsWith("docs/") || (p).startsWith("guidelines/") || (p === "AGENTS.md") || (p === "CLAUDE.md")));
   const needAtlas = needsGeneratedRegen || (changedPaths).some(((p) => isCapabilityAtlasTriggerPath(p)));
-  const needHistory = needsGeneratedRegen || (changedPaths).some(((p) => (p).startsWith("history/notes/")));
+  const needHistory = (needsGeneratedRegen && noPaths) || (changedPaths).some(((p) => (p).startsWith("history/notes/") || (p === "CHANGELOG.md") || (p === "DECISIONS.md") || (p === "docs/changelog.html")));
   const steps = [...((needExtract ? ["bun run extract --changed"] : [])), ...([...((needDocs ? ["bun run docs"] : [])), ...([...((needAtlas ? ["bun run --cwd packages/site-runtime artifacts"] : [])), ...((needHistory ? ["bun run history write"] : []))])])];
   if ((steps).length === 0) {
     return "";

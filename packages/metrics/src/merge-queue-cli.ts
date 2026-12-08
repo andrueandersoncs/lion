@@ -175,7 +175,7 @@ const acquireMergeQueueLock = (lockPath: string, staleMs: number = MERGE_QUEUE_L
   mkdirSync(dirname(lockPath), { "recursive": true });
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      writeFileSync(lockPath, JSON.stringify({ "holder": "merge-queue", "pid": process.pid, "startedAtMs": Date.now() }), { "encoding": "utf8", "flag": "wx" });
+      writeFileSync(lockPath, JSON.stringify({ "heartbeatAtMs": Date.now(), "holder": "merge-queue", "pid": process.pid, "startedAtMs": Date.now() }), { "encoding": "utf8", "flag": "wx" });
       return true;
     } catch (err) {
       const errCode = ((err as { readonly code?: string } | undefined))?.code;
@@ -186,9 +186,9 @@ const acquireMergeQueueLock = (lockPath: string, staleMs: number = MERGE_QUEUE_L
       let startedAtMs: number = 0;
       let lockExists: boolean = true;
       try {
-        const parsed = JSON.parse(readFileSync(lockPath, "utf8")) as { readonly pid?: unknown; readonly startedAtMs?: unknown };
+        const parsed = JSON.parse(readFileSync(lockPath, "utf8")) as { readonly heartbeatAtMs?: unknown; readonly pid?: unknown; readonly startedAtMs?: unknown };
         const rawPid = Number(parsed.pid);
-        const rawStart = Number(parsed.startedAtMs);
+        const rawStart = Number((parsed.heartbeatAtMs ?? parsed.startedAtMs));
         if (Number.isInteger(rawPid)) {
           ownerPid = rawPid;
         }
@@ -734,14 +734,31 @@ export const runGitSpeculativeMergeCycle = async (options: GitMergeCycleOptions 
   if ((lockPath !== undefined) && !(acquireMergeQueueLock(lockPath))) {
     return { "conflictResolutions": 0, "cycle": { "batchSize": 0, "bisectionSteps": 0, "deferred": [], "merged": [], "nextWindow": clampMergeWindow((options.window ?? 4)), "rejected": [], "validationsRun": 0 }, dryRun, "enqueuedReconciles": [], "finalTargetSha": initialTargetSha, initialTargetSha, "probesRefreshed": false, "promotedTasks": [], "recoveredTesting": [], "skippedBusy": true, targetBranch };
   }
+  const lockStartedAtMs = Date.now();
+  const heartbeatTimer = lockPath !== undefined ? setInterval((() => {
+  try {
+    writeFileSync(lockPath, JSON.stringify({ "heartbeatAtMs": Date.now(), "holder": "merge-queue", "pid": process.pid, "startedAtMs": lockStartedAtMs }), "utf8");
+  } catch (_hbErr) {
+    undefined;
+  }
+}), 60_000) : undefined;
+  if ((heartbeatTimer !== undefined) && ((typeof heartbeatTimer.unref) === "function")) {
+    heartbeatTimer.unref();
+  }
   try {
     const report = await runGitSpeculativeMergeCycleBody(options, repoRoot, targetBranch, dryRun, useDb, initialTargetSha);
+    if (heartbeatTimer !== undefined) {
+      clearInterval(heartbeatTimer);
+    }
     if (lockPath !== undefined) {
       releasePidLockFile(lockPath);
     }
     return report;
   } catch (cycleErr) {
     {
+      if (heartbeatTimer !== undefined) {
+        clearInterval(heartbeatTimer);
+      }
       if (lockPath !== undefined) {
         releasePidLockFile(lockPath);
       }

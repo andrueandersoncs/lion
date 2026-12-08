@@ -19,7 +19,7 @@ import { ensureWorkerWorktreeExists, ensureWorktreeDepsInstalledAsync, removeWor
 import { computeCodeFingerprint, tryAutoFastForwardCheckout, WORKER_WATCHED_PATHS } from "./hot-reload.ts";
 import { HOT_RELOAD_EXIT_CODE, shouldTriggerHotReload } from "./ops-kernel.ts";
 import { queryStaleObservations, recordFileObservation } from "./mcp-repo.ts";
-import { DEFAULT_MERGE_REGEN_CMD, gitExec as gitInDir, type GitMergeCycleReport, resolveGitSha, runGitSpeculativeMergeCycle } from "./merge-queue-cli.ts";
+import { gitExec as gitInDir, type GitMergeCycleReport, resolveGitSha, runGitSpeculativeMergeCycle } from "./merge-queue-cli.ts";
 import { hashRepoFile, resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { claimNextClaimableWork, clampLeaseTtlMs, clampWatchIntervalMs, ensureSqliteOperationalQueueBootstrapped, extractTaskScopeSpecs, parseScopeSpecs, type SharedQueueSessionHandle, sleepWatchMs, withSharedQueueRetry as runWithSharedQueueRetry } from "./queue-cli.ts";
 import { REPOSITORY } from "./sources.ts";
@@ -766,7 +766,7 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
   await prev;
   try {
     {
-      const waveMerge = await runGitSpeculativeMergeCycle({ "autoPush": (options.autoPush !== undefined ? options.autoPush : ((options.executeTask === undefined) && ((options.runner ?? "lion") !== "cmd"))), "autoResolveConflicts": ((options.executeTask === undefined) && ((options.runner ?? "lion") !== "cmd")), "conflictEffort": options.effort, "conflictModel": options.model, "conflictRunner": options.runner, "drainAll": true, "dryRun": false, "maxConflictResolves": 3, "noDefaultValidate": options.noDefaultValidate, "regenCmd": (options.regenCmd !== undefined ? options.regenCmd : ((options.executeTask === undefined) && ((options.runner ?? "lion") !== "cmd") && existsSync(join(repoRoot, "policy/spec-targets.json")) ? DEFAULT_MERGE_REGEN_CMD : undefined)), repoRoot, storePath, targetBranch, "validateCmd": (options.validateCmd !== undefined ? options.validateCmd : ((options.executeTask === undefined) && ((options.runner ?? "lion") !== "cmd") && (options.noDefaultValidate !== true) && existsSync(join(repoRoot, "policy/spec-targets.json")) ? DEFAULT_WORKER_VALIDATE_CMD : undefined)) });
+      const waveMerge = await runGitSpeculativeMergeCycle({ "autoPush": (options.autoPush !== undefined ? options.autoPush : ((options.executeTask === undefined) && ((options.runner ?? "lion") !== "cmd"))), "autoResolveConflicts": ((options.executeTask === undefined) && ((options.runner ?? "lion") !== "cmd")), "conflictEffort": options.effort, "conflictModel": options.model, "conflictRunner": options.runner, "drainAll": true, "dryRun": false, "maxConflictResolves": 3, "noDefaultValidate": options.noDefaultValidate, "regenCmd": options.regenCmd, repoRoot, storePath, targetBranch, "validateCmd": (options.validateCmd !== undefined ? options.validateCmd : ((options.executeTask === undefined) && ((options.runner ?? "lion") !== "cmd") && (options.noDefaultValidate !== true) && existsSync(join(repoRoot, "policy/spec-targets.json")) ? DEFAULT_WORKER_VALIDATE_CMD : undefined)) });
       mergeReport = mergeWorkerMergeReports(mergeReport, waveMerge);
       release();
     }

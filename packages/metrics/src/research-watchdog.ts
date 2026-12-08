@@ -6,7 +6,7 @@
  */
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { gitExec } from "./hot-reload.ts";
 import type { OpsInboxItem, OpsResearchBudget } from "./ops-snapshot-readers.ts";
 import { classifyResearchRunLiveness, DEFAULT_HARVEST_FRESHNESS_MS, DEFAULT_ORPHAN_RESEARCH_WT_MIN_AGE_MS, DEFAULT_RESEARCH_STALE_TIMEOUT_MS, isInactiveResearchPhase, isResearchAllowanceAllowed, selectScheduledResearchAction, shouldPruneOrphanResearchWorktree, shouldRefreshResearchHarvest } from "./research-autonomy-kernel.ts";
@@ -333,6 +333,55 @@ export const reconcileZombieResearchRuns = (repoRoot: string, storePath: string 
     } catch (_wtErr) {
       undefined;
     }
+  }
+  try {
+    {
+      const wtList = gitExec(repoRoot, ["worktree", "list", "--porcelain"]);
+      if (wtList.ok) {
+        for (const rawLn of wtList.stdout.split("\n")) {
+          {
+            const ln = rawLn.trim();
+            if (!(ln.startsWith("worktree "))) {
+              continue;
+            }
+            const fWtPath = ln.slice(9);
+            if (!(fWtPath.includes("/.cache/research-worktrees/"))) {
+              continue;
+            }
+            const fEntry = basename(fWtPath);
+            const fManaged = (fEntry.length >= 10) && !(fEntry.includes("..")) && !(fEntry.includes("/")) && !(fEntry.includes(" "));
+            const fAlive = aliveRunIds.has(fEntry);
+            const fExists = existsSync(fWtPath);
+            const fAgeMs = fExists ? Math.max(0, (nowMs - (statSync(fWtPath)).mtimeMs)) : DEFAULT_ORPHAN_RESEARCH_WT_MIN_AGE_MS;
+            if (shouldPruneOrphanResearchWorktree(fManaged, fAlive, fAgeMs, DEFAULT_ORPHAN_RESEARCH_WT_MIN_AGE_MS)) {
+              {
+                if (fExists) {
+                  {
+                    const fSt = gitExec(fWtPath, ["status", "--porcelain", "-uall"]);
+                    if (fSt.ok && ((fSt.stdout.trim()).length > 0)) {
+                      {
+                        gitExec(fWtPath, ["add", "-A"]);
+                        gitExec(fWtPath, ["commit", "--no-verify", "-m", `wip(research): watchdog checkpoint for ${fEntry}`]);
+                      }
+                    }
+                  }
+                }
+                gitExec(repoRoot, ["worktree", "remove", "--force", fWtPath]);
+                if (existsSync(fWtPath)) {
+                  rmSync(fWtPath, { "force": true, "recursive": true });
+                }
+                gitExec(repoRoot, ["worktree", "prune"]);
+                if (!(prunedWorktrees.includes(fEntry))) {
+                  prunedWorktrees.push(fEntry);
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  } catch (_fWtErr) {
+    undefined;
   }
   return { prunedWorktrees, recordedLedgerCents, recoveredRuns };
 };

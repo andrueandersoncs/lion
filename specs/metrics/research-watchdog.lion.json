@@ -437,6 +437,64 @@
             ["undefined"]
           ]
         ],
+        [
+          "try",
+          [
+            "block",
+            ["define", "wtList", ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "list"], ["quote", "--porcelain"]]]],
+            [
+              "if",
+              [".", "wtList", "ok"],
+              [
+                "for-of",
+                "rawLn",
+                [".call", [".", "wtList", "stdout"], "split", ["quote", "\n"]],
+                [
+                  "block",
+                  ["define", "ln", [".call", "rawLn", "trim"]],
+                  ["if", ["not", [".call", "ln", "startsWith", ["quote", "worktree "]]], ["continue"]],
+                  ["define", "fWtPath", [".call", "ln", "slice", 9]],
+                  ["if", ["not", [".call", "fWtPath", "includes", ["quote", "/.cache/research-worktrees/"]]], ["continue"]],
+                  ["define", "fEntry", ["basename", "fWtPath"]],
+                  ["define", "fManaged", ["and", ["number/greaterThanOrEqualTo", [".", "fEntry", "length"], 10], ["not", [".call", "fEntry", "includes", ["quote", ".."]]], ["not", [".call", "fEntry", "includes", ["quote", "/"]]], ["not", [".call", "fEntry", "includes", ["quote", " "]]]]],
+                  ["define", "fAlive", [".call", "aliveRunIds", "has", "fEntry"]],
+                  ["define", "fExists", ["existsSync", "fWtPath"]],
+                  ["define", "fAgeMs", ["if", "fExists", [".call", ["global", "Math"], "max", 0, ["number/subtract", "nowMs", [".", ["statSync", "fWtPath"], "mtimeMs"]]], "DEFAULT_ORPHAN_RESEARCH_WT_MIN_AGE_MS"]],
+                  [
+                    "if",
+                    ["shouldPruneOrphanResearchWorktree", "fManaged", "fAlive", "fAgeMs", "DEFAULT_ORPHAN_RESEARCH_WT_MIN_AGE_MS"],
+                    [
+                      "block",
+                      [
+                        "if",
+                        "fExists",
+                        [
+                          "block",
+                          ["define", "fSt", ["gitExec", "fWtPath", ["array/make", ["quote", "status"], ["quote", "--porcelain"], ["quote", "-uall"]]]],
+                          [
+                            "if",
+                            ["and", [".", "fSt", "ok"], ["number/greaterThan", [".", [".call", [".", "fSt", "stdout"], "trim"], "length"], 0]],
+                            [
+                              "block",
+                              ["gitExec", "fWtPath", ["array/make", ["quote", "add"], ["quote", "-A"]]],
+                              ["gitExec", "fWtPath", ["array/make", ["quote", "commit"], ["quote", "--no-verify"], ["quote", "-m"], ["template", ["quote", "wip(research): watchdog checkpoint for "], "fEntry"]]]
+                            ]
+                          ]
+                        ]
+                      ],
+                      ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "remove"], ["quote", "--force"], "fWtPath"]],
+                      ["if", ["existsSync", "fWtPath"], ["rmSync", "fWtPath", { "force": true, "recursive": true }]],
+                      ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "prune"]]],
+                      ["if", ["not", [".call", "prunedWorktrees", "includes", "fEntry"]], [".call", "prunedWorktrees", "push", "fEntry"]]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "_fWtErr",
+          ["undefined"]
+        ],
         ["return", { "prunedWorktrees": "prunedWorktrees", "recordedLedgerCents": "recordedLedgerCents", "recoveredRuns": "recoveredRuns" }]
       ],
       "doc": "Fail-closed watchdog that detects crashed or stale active research runs, checkpoints WIP edits, removes orphaned .cache/research-worktrees checkouts, records spend idempotently in ledger.json, parks reports as retrying (never failed), and unlocks stuck running inbox leads back to retrying.",
@@ -459,7 +517,7 @@
     },
     {
       "from": "node:path",
-      "names": ["join"]
+      "names": ["basename", "join"]
     },
     {
       "from": "./hot-reload.ts",

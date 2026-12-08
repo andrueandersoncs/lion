@@ -476,7 +476,16 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   mkdirSync(dirname(wtDir), { "recursive": true });
   const targetBranch = resolveResearchTargetBranch(repoRoot, options.targetBranch);
   const baseSha = resolveGitSha(repoRoot, targetBranch);
-  const wtPrep = prepareResearchWorktreeForRun(repoRoot, wtDir, baseSha, branchName, slug, (options.existingBranchName ?? ""));
+  let wtPrep: { readonly branchName: string; readonly mergedBaseCleanly: boolean; readonly resumed: boolean } = undefined as unknown as { readonly branchName: string; readonly mergedBaseCleanly: boolean; readonly resumed: boolean };
+  try {
+    wtPrep = prepareResearchWorktreeForRun(repoRoot, wtDir, baseSha, branchName, slug, (options.existingBranchName ?? ""));
+  } catch (wtPrepErr) {
+    {
+      const wtPrepMsg = wtPrepErr instanceof Error ? wtPrepErr.message : String(wtPrepErr);
+      updateInboxLeadStatus(repoRoot, options.leadId, options.url, meta, "retrying", branchName, "0/12", wtPrepMsg);
+      throw wtPrepErr;
+    }
+  }
   const activeBranchName = wtPrep.branchName;
   const resumedFromBranch = wtPrep.resumed ? wtPrep.branchName : undefined;
   process.stderr.write(`[research] ${wtPrep.resumed ? "resumed WIP worktree on " : "created isolated worktree on "}${activeBranchName} (${meta.domain} / ${meta.level})\n`);

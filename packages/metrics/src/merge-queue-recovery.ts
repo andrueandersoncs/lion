@@ -386,7 +386,7 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
 };
 
 /** Extracts trailing -e<epoch> integer suffix from a worker branch name, or 0 when absent. */
-const extractBranchEpoch = (branch: string): number => {
+export const extractBranchEpoch = (branch: string): number => {
   const m = branch.match(/-e(\d+)$/);
   if ((m === null) || (m[1] === undefined)) {
     return 0;

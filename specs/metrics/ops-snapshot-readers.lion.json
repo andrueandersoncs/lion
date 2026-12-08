@@ -3289,25 +3289,85 @@
                         ]
                       ],
                       "title": [
-                        "ts/call",
+                        ".call",
                         [
-                          "global",
-                          "String"
-                        ],
-                        [
-                          "??",
+                          ".call",
                           [
-                            "index",
-                            "raw",
+                            ".call",
+                            [
+                              ".call",
+                              [
+                                ".call",
+                                [
+                                  "ts/call",
+                                  [
+                                    "global",
+                                    "String"
+                                  ],
+                                  [
+                                    "??",
+                                    [
+                                      "index",
+                                      "raw",
+                                      [
+                                        "quote",
+                                        "title"
+                                      ]
+                                    ],
+                                    [
+                                      "quote",
+                                      ""
+                                    ]
+                                  ]
+                                ],
+                                "replaceAll",
+                                [
+                                  "quote",
+                                  "&quot;"
+                                ],
+                                [
+                                  "quote",
+                                  "\""
+                                ]
+                              ],
+                              "replaceAll",
+                              [
+                                "quote",
+                                "&#39;"
+                              ],
+                              [
+                                "quote",
+                                "'"
+                              ]
+                            ],
+                            "replaceAll",
                             [
                               "quote",
-                              "title"
+                              "&lt;"
+                            ],
+                            [
+                              "quote",
+                              "<"
                             ]
+                          ],
+                          "replaceAll",
+                          [
+                            "quote",
+                            "&gt;"
                           ],
                           [
                             "quote",
-                            ""
+                            ">"
                           ]
+                        ],
+                        "replaceAll",
+                        [
+                          "quote",
+                          "&amp;"
+                        ],
+                        [
+                          "quote",
+                          "&"
                         ]
                       ],
                       "tokens": [

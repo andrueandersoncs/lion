@@ -1127,6 +1127,14 @@
                   ],
                   "stringify",
                   {
+                    "heartbeatAtMs": [
+                      ".call",
+                      [
+                        "global",
+                        "Date"
+                      ],
+                      "now"
+                    ],
                     "holder": [
                       "quote",
                       "merge-queue"
@@ -1242,7 +1250,7 @@
                           ]
                         ]
                       ],
-                      "{ readonly pid?: unknown; readonly startedAtMs?: unknown }"
+                      "{ readonly heartbeatAtMs?: unknown; readonly pid?: unknown; readonly startedAtMs?: unknown }"
                     ]
                   ],
                   [
@@ -1271,9 +1279,17 @@
                         "Number"
                       ],
                       [
-                        ".",
-                        "parsed",
-                        "startedAtMs"
+                        "??",
+                        [
+                          ".",
+                          "parsed",
+                          "heartbeatAtMs"
+                        ],
+                        [
+                          ".",
+                          "parsed",
+                          "startedAtMs"
+                        ]
                       ]
                     ]
                   ],
@@ -7704,6 +7720,129 @@
           ]
         ],
         [
+          "define",
+          "lockStartedAtMs",
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
+        ],
+        [
+          "define",
+          "heartbeatTimer",
+          [
+            "if",
+            [
+              "not",
+              [
+                "=",
+                "lockPath",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "ts/call",
+              [
+                "global",
+                "setInterval"
+              ],
+              [
+                "lambda",
+                [],
+                [
+                  "try",
+                  [
+                    "writeFileSync",
+                    "lockPath",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "JSON"
+                      ],
+                      "stringify",
+                      {
+                        "heartbeatAtMs": [
+                          ".call",
+                          [
+                            "global",
+                            "Date"
+                          ],
+                          "now"
+                        ],
+                        "holder": [
+                          "quote",
+                          "merge-queue"
+                        ],
+                        "pid": [
+                          ".",
+                          [
+                            "global",
+                            "process"
+                          ],
+                          "pid"
+                        ],
+                        "startedAtMs": "lockStartedAtMs"
+                      }
+                    ],
+                    [
+                      "quote",
+                      "utf8"
+                    ]
+                  ],
+                  "_hbErr",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              60000
+            ],
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "!=",
+              "heartbeatTimer",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "=",
+              [
+                "typeof",
+                [
+                  ".",
+                  "heartbeatTimer",
+                  "unref"
+                ]
+              ],
+              [
+                "quote",
+                "function"
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "heartbeatTimer",
+            "unref"
+          ]
+        ],
+        [
           "try",
           [
             "begin",
@@ -7721,6 +7860,24 @@
                   "useDb",
                   "initialTargetSha"
                 ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                "heartbeatTimer",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "ts/call",
+                [
+                  "global",
+                  "clearInterval"
+                ],
+                "heartbeatTimer"
               ]
             ],
             [
@@ -7748,6 +7905,24 @@
           "cycleErr",
           [
             "block",
+            [
+              "if",
+              [
+                "!=",
+                "heartbeatTimer",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "ts/call",
+                [
+                  "global",
+                  "clearInterval"
+                ],
+                "heartbeatTimer"
+              ]
+            ],
             [
               "if",
               [

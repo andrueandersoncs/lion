@@ -723,7 +723,7 @@ export const evaluateOpsRequestAdmission = (req: IncomingMessage, boundPort: num
 };
 
 /** Builds bounded single-wave CLI arguments for Mission Control's generic oldest-first FIFO background worker drain loop. */
-export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storePath: string | undefined): string[] => {
+export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storePath: string | undefined, suppressMergeDrain = false, wavePrefix: string | undefined = undefined): string[] => {
   const cmdArgs = ["run", "packages/metrics/worker.ts", "--concurrency", String(slots), "--once", "--runner", "lion", "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (((d.workerModel ?? "")).endsWith("-xhigh") ? "xhigh" : (((d.workerModel ?? "")).endsWith("-medium") ? "medium" : (((d.workerModel ?? "")).endsWith("-low") ? "low" : (((d.workerModel ?? "")).endsWith("-high") ? "high" : (d.workerEffort ?? "high"))))), "--print-timeout", "0s"];
   if (storePath !== undefined) {
     cmdArgs.push("--store", storePath);
@@ -734,8 +734,11 @@ export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storeP
   if (d.workerVerifyGate === false) {
     cmdArgs.push("--no-default-validate");
   }
-  if (d.workerDrainMerge === false) {
+  if (suppressMergeDrain || (d.workerDrainMerge === false)) {
     cmdArgs.push("--no-drain-merge-queue");
+  }
+  if ((wavePrefix !== undefined) && (wavePrefix.length > 0)) {
+    cmdArgs.push("--prefix", wavePrefix);
   }
   return cmdArgs;
 };

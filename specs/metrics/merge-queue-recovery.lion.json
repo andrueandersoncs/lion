@@ -3230,7 +3230,7 @@
     },
     {
       "name": "extractBranchEpoch",
-      "export": false,
+      "export": true,
       "doc": "Extracts trailing -e<epoch> integer suffix from a worker branch name, or 0 when absent.",
       "params": [
         [
