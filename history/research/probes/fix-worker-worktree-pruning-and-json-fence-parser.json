@@ -1,0 +1,98 @@
+[
+  {
+    "area": "ai",
+    "case": "agy-turn-parser-json-first",
+    "program": [
+      "begin",
+      ["define", "mh", ["repo/read", "packages/agent/src/model-helpers.ts"]],
+      [
+        "cond",
+        [
+          ["repo/includes-tokens?", "mh", ["quote", ["tryParseAgyTurnJson", "AGY_ANCHORED_JSON_FENCE_RE"]]],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "temp-worktree-live-pid-and-dirty-guard",
+    "program": [
+      "begin",
+      ["define", "ok", ["repo/read", "packages/metrics/src/ops-kernel.ts"]],
+      ["define", "mqr", ["repo/read", "packages/metrics/src/merge-queue-recovery.ts"]],
+      ["define", "osh", ["repo/read", "packages/metrics/src/ops-server-helpers.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "ok", ["quote", ["canPruneTempWorktree", "isDirty"]]],
+            ["repo/includes-tokens?", "mqr", ["quote", ["readWorktreeOwnerPid", "isWorktreeDirty"]]],
+            ["repo/includes-tokens?", "osh", ["quote", ["activeWtBr", "pruneStaleTempWorktrees"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "worker-owner-pid-and-self-repair-worktree-guard",
+    "program": [
+      "begin",
+      ["define", "wc", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
+      [
+        "cond",
+        [
+          ["repo/includes-tokens?", "wc", ["quote", ["writeWorktreeOwnerPid", "ensureWorkerWorktreeExists"]]],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "worker-worktree-and-parser-formal-tla-and-policy",
+    "program": [
+      "begin",
+      ["define", "invFiles", ["repo/files", "policy/invariants/worker-worktree-and-parser-safety.json"]],
+      ["define", "fFiles", ["repo/files", "packages/metrics/ops/proofs/worker-worktree-and-parser-safety.formal.lion.json"]],
+      ["define", "tFiles", ["repo/files", "packages/metrics/ops/proofs/worker-worktree-and-parser-safety.tla.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "invFiles"], 0],
+            ["number/greaterThan", ["array/length", "fFiles"], 0],
+            ["number/greaterThan", ["array/length", "tFiles"], 0]
+          ],
+          [
+            "begin",
+            ["define", "inv", ["repo/read", "policy/invariants/worker-worktree-and-parser-safety.json"]],
+            ["define", "formal", ["repo/read", "packages/metrics/ops/proofs/worker-worktree-and-parser-safety.formal.lion.json"]],
+            ["define", "tla", ["repo/read", "packages/metrics/ops/proofs/worker-worktree-and-parser-safety.tla.lion.json"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["repo/includes-tokens?", "inv", ["quote", ["worker-worktree-and-parser-safety"]]],
+                  ["repo/includes-tokens?", "formal", ["quote", ["safety:worktree_never_pruned_when_dirty_or_live_pid", "safety:json_first_parser_preserves_markdown_fences"]]],
+                  ["repo/includes-tokens?", "tla", ["quote", ["tla:worker_worktree_and_parser_safety", "tla:worker_worktree_and_parser_refines"]]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

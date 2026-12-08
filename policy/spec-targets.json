@@ -1929,6 +1929,10 @@
       "target": "packages/metrics/src/policy/worker-autonomy-guards.ts"
     },
     {
+      "spec": "specs/metrics/policy-worker-worktree-and-parser-safety.lion.json",
+      "target": "packages/metrics/src/policy/worker-worktree-and-parser-safety.ts"
+    },
+    {
       "spec": "specs/metrics/policy-zero-click-autonomy.lion.json",
       "target": "packages/metrics/src/policy/zero-click-autonomy.ts"
     },
@@ -3376,6 +3380,7 @@
     "packages/metrics/src/policy/vitest-shared-config.ts",
     "packages/metrics/src/policy/wal-relation-arity-evolution.ts",
     "packages/metrics/src/policy/worker-autonomy-guards.ts",
+    "packages/metrics/src/policy/worker-worktree-and-parser-safety.ts",
     "packages/metrics/src/policy/zero-click-autonomy.ts",
     "packages/metrics/src/post-landing-closure.ts",
     "packages/metrics/src/probe-ast.ts",

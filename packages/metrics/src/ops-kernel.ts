@@ -44,7 +44,7 @@
  * - [prove] buildQaVerificationTarget produces actionable targets for UI/CLI/user-facing surfaces and clamps ports (proved: true, proof/valid?: true)
  * - [prove] shouldProposePrincipleFromMismatch triggers exclusively for wrong_intent and mental_model_gap (proved: true, proof/valid?: true)
  * - [prove] detectAlignmentEvalRegression never fires on unmeasured scores, below minVerdicts, or when both scores meet threshold (proved: true, proof/valid?: true)
- * - [prove] canPruneTempWorktree never prunes active leases, non-tmp paths, fresh directories, or unmerged worker branches ahead of main (proved: true, proof/valid?: true)
+ * - [prove] canPruneTempWorktree never prunes active leases, dirty working trees, non-tmp paths, fresh directories, or unmerged worker branches ahead of main (proved: true, proof/valid?: true)
  * - [prove] shouldSpawnOpsJazEval fails closed when an eval is in flight, suite is invalid, or model is not Gemini 4 Neon (proved: true, proof/valid?: true)
  * - [prove] normalizeOpsJazEvalSuite always returns trace-memory or meta-optimize (proved: true, proof/valid?: true)
  * - [prove] buildOpsJazEvalArgs always pins --provider agy and --stage-proposals (proved: true, proof/valid?: true)
@@ -423,9 +423,9 @@ export const shouldProposePrincipleFromMismatch = (mismatchKind: string): boolea
 export const detectAlignmentEvalRegression = (alignmentScorePct: number, firstPassQaPct: number, verdictCount: number, qaReviewCount: number, minVerdicts: number, thresholdPct: number): boolean =>
   (minVerdicts > 0) && (thresholdPct > 0) && (verdictCount >= minVerdicts) && (((alignmentScorePct >= 0) && (alignmentScorePct < thresholdPct)) || ((qaReviewCount >= minVerdicts) && (firstPassQaPct >= 0) && (firstPassQaPct < thresholdPct)));
 
-/** Fail-closed hygiene predicate for pruning orphaned Lion temporary worktrees strictly under tmpRoot matching lion-mq-*\/lion-worker-wt-*\/lion-res-wt-* prefixes: never prunes non-tmp paths, active leased worktrees, fresh directories below minAgeMs, or unmerged worker branches ahead of main. */
-export const canPruneTempWorktree = (wtPath: string, tmpRoot: string, isDetached: boolean, hasActiveLease: boolean, aheadOfMain: number, mergedIntoMain: boolean, ageMs: number, minAgeMs: number, dirExists: boolean): boolean =>
-  ((tmpRoot).length > 0) && (wtPath).startsWith(tmpRoot) && ((wtPath).includes("/lion-mq-wt-") || (wtPath).includes("/lion-mq-cas-") || (wtPath).includes("/lion-mq-resolve-") || (wtPath).includes("/lion-worker-wt-") || (wtPath).includes("/lion-res-wt-")) && !(hasActiveLease) && (!(dirExists) || ((minAgeMs > 0) && (ageMs >= minAgeMs) && (isDetached || (mergedIntoMain && (aheadOfMain <= 0)))));
+/** Fail-closed hygiene predicate for pruning orphaned Lion temporary worktrees strictly under tmpRoot matching lion-mq-*\/lion-worker-wt-*\/lion-res-wt-* prefixes: never prunes non-tmp paths, active leased or live-PID worktrees, dirty working trees with uncommitted edits, fresh directories below minAgeMs, or unmerged worker branches ahead of main. */
+export const canPruneTempWorktree = (wtPath: string, tmpRoot: string, isDetached: boolean, hasActiveLease: boolean, aheadOfMain: number, mergedIntoMain: boolean, ageMs: number, minAgeMs: number, dirExists: boolean, isDirty: boolean): boolean =>
+  ((tmpRoot).length > 0) && (wtPath).startsWith(tmpRoot) && ((wtPath).includes("/lion-mq-wt-") || (wtPath).includes("/lion-mq-cas-") || (wtPath).includes("/lion-mq-resolve-") || (wtPath).includes("/lion-worker-wt-") || (wtPath).includes("/lion-res-wt-")) && !(hasActiveLease) && (!(dirExists) || (!(isDirty) && (minAgeMs > 0) && (ageMs >= minAgeMs) && (isDetached || (mergedIntoMain && (aheadOfMain <= 0)))));
 
 /** Normalizes a Mission Control jaz-eval suite selector into the closed set {"meta-optimize", "trace-memory"}. */
 export const normalizeOpsJazEvalSuite = (raw: string): "meta-optimize" | "trace-memory" =>

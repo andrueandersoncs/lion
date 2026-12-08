@@ -350,6 +350,8 @@
 - ship formal proofs, a full unsplit 10-var 8-action TLA+ safety invariant, property tests, and modular policy invariant policy/invariants/unified-smt-proof-spine.json (`unified-smt-formal-tla-and-policy` is `supported`)
 - Mission Control and bun run policy enforce command-surface-parsimony with zero unjustified scripts and zero CLI/hook/flag defects. (`command-surface-parsimony` is `supported`)
 - Codify always-commit-and-merge-to-main rule in AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md (`always-commit-and-merge-to-main-rule` is `enforced`)
+- parseAgyStructuredTurn parses direct JSON and outer brace payloads before fence extraction so embedded markdown fences never drop toolCalls (`agy-turn-parser-json-first` is `supported`)
+- canPruneTempWorktree and pruneStaleTempWorktrees never prune worktrees with live owner PIDs, dirty working trees, or claimed/merging tasks, and worker self-repair ensures wtDir exists (`temp-worktree-live-pid-and-dirty-guard` is `supported`; `worker-owner-pid-and-self-repair-worktree-guard` is `supported`; `worker-worktree-and-parser-formal-tla-and-policy` is `supported`)
 
 ### Documentation
 
@@ -543,6 +545,8 @@
 - solve convex linear constraints first in smt.ts and emit lazy certified trichotomy splitting lemmas only when a candidate model violates an asserted disequality (`unify-smt-disequality-and-proof-spine-design`: `lazy-disequality-dpll-t-and-cdcl-first-spine` over `eager-2k-disequality-cases`, `dnf-symbolic-first-obligation-routing`)
 - Define the problems, enumerate them, fix them, prove they are fixed, and prove they will not come back with Mission Control parsimony metrics comparing actual package.json scripts and CLI commands to explicit need. (`command-surface-parsimony-design`: `command-surface-parsimony` over `ad-hoc-script-pruning`)
 - NEVER leave uncommitted work on a branch — always commit and merge into main when work is completed (`always-commit-and-merge-to-main`: `always-commit-and-merge-to-main` over `leave-uncommitted-work-on-branch`, `defer-merge-until-asked`)
+- We will parse raw JSON and outer brace slices before markdown fence extraction in parseAgyStructuredTurn (`agy-turn-parser-json-first`: `json-first-agy-turn-parser` over `regex-fence-before-json-parse`)
+- We will require live worktree owner-PID checks, clean working trees, claimed-task protection, and self-repair worktree recreation in temp worktree pruning (`temp-worktree-pruning-live-pid-dirty-guard`: `live-pid-and-dirty-worktree-pruning-guard` over `age-and-lease-only-temp-worktree-pruning`)
 
 ### Rules
 
@@ -752,6 +756,8 @@
 - solve convex linear constraints first in smt.ts and emit lazy certified trichotomy splitting lemmas only when a candidate model violates an asserted disequality (rule `unify-smt-disequality-and-proof-spine-invariant`)
 - Every package.json script and top-level CLI subcommand must be justified by explicit need with zero unjustified bloat and zero live command/flag/hook defects. (rule `command-surface-parsimony-invariant`)
 - AGENTS.md Goal #17, CLAUDE.md, and guidelines/operating-procedure.md forbid leaving uncommitted work on a branch and require committing cleanly and merging into main whenever work is completed (rule `always-commit-and-merge-to-main-guideline`)
+- parseAgyStructuredTurn parses direct JSON and outer brace payloads before fence extraction so embedded markdown fences never drop toolCalls (rule `agy-turn-parser-json-first-invariant`)
+- canPruneTempWorktree and pruneStaleTempWorktrees never prune worktrees with live owner PIDs, dirty working trees, or claimed/merging tasks, and worker self-repair ensures wtDir exists (rule `worker-worktree-pruning-safety-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

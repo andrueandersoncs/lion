@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 718 questions have been decided, 451 records explain them, and of what the records assert, 2291 hold when Lion is run, 0 are broken, 893 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 720 questions have been decided, 452 records explain them, and of what the records assert, 2297 hold when Lion is run, 0 are broken, 895 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -724,6 +724,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-08 | [`unify-smt-disequality-and-proof-spine-design`](#unify-smt-disequality-and-proof-spine-design) | `lazy-disequality-dpll-t-and-cdcl-first-spine` | [Unify TLA+ and proof obligations onto CDCL DPLL(T) with lazy certified disequality splitting](#unify-smt-disequality-and-proof-spine) |
 | 2026-12-08 | [`command-surface-parsimony-design`](#command-surface-parsimony-design) | `command-surface-parsimony` | [Command Surface Parsimony, Audit Remediation, and Mission Control Governance](#command-surface-parsimony) |
 | 2026-12-08 | [`always-commit-and-merge-to-main`](#always-commit-and-merge-to-main) | `always-commit-and-merge-to-main` | [Codify always-commit-and-merge-to-main rule in AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md](#always-commit-and-merge-to-main) |
+| 2026-12-08 | [`agy-turn-parser-json-first`](#agy-turn-parser-json-first) | `json-first-agy-turn-parser` | [Fix live worker worktree pruning and JSON-first Agy turn parser](#fix-worker-worktree-pruning-and-json-fence-parser) |
+| 2026-12-08 | [`temp-worktree-pruning-live-pid-dirty-guard`](#temp-worktree-pruning-live-pid-dirty-guard) | `live-pid-and-dirty-worktree-pruning-guard` | [Fix live worker worktree pruning and JSON-first Agy turn parser](#fix-worker-worktree-pruning-and-json-fence-parser) |
 
 <a id="program-representation"></a>
 
@@ -18611,3 +18613,46 @@ Recorded 2026-12-08 in `history/notes/always-commit-and-merge-to-main.json`.
 - Stated, not checked by running Lion: decided `always-commit-and-merge-to-main`: `always-commit-and-merge-to-main`. "NEVER leave uncommitted work on a branch — always commit and merge into main when work is completed"
 - Holds when Lion is run: rule `always-commit-and-merge-to-main-guideline` holds. "AGENTS.md Goal #17, CLAUDE.md, and guidelines/operating-procedure.md forbid leaving uncommitted work on a branch and require committing cleanly and merging into main whenever work is completed"
 - Holds when Lion is run: `always-commit-and-merge-to-main-rule` is `enforced`. "Codify always-commit-and-merge-to-main rule in AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md"
+
+<a id="agy-turn-parser-json-first"></a>
+
+## agy-turn-parser-json-first
+
+Now: `json-first-agy-turn-parser`.
+
+- 2026-12-08 `agy-turn-parser-json-first`: `json-first-agy-turn-parser` over `regex-fence-before-json-parse`: "We will parse raw JSON and outer brace slices before markdown fence extraction in parseAgyStructuredTurn" (`fix-worker-worktree-pruning-and-json-fence-parser.json`)
+
+<a id="fix-worker-worktree-pruning-and-json-fence-parser"></a>
+
+### Fix live worker worktree pruning and JSON-first Agy turn parser
+
+Recorded 2026-12-08 in `history/notes/fix-worker-worktree-pruning-and-json-fence-parser.json`.
+
+**Context.** Live Mission Control worker inspection showed 10/10 recent failures caused by two structural classes: (1) pruneStaleTempWorktrees deleting active 0-ahead lion-worker-wt-* worktrees after 15 minutes whenever lease renewal lagged during long queues or affected test runs (ignoring dirty edits and live OS worker PIDs), and (2) parseAgyStructuredTurn running unanchored AGY_JSON_FENCE_RE before JSON.parse, corrupting valid write-file/edit-file JSON payloads containing markdown code fences.
+
+**Decision.** We will parse raw JSON and outer brace slices before markdown fence extraction in parseAgyStructuredTurn. We will require live worktree owner-PID checks, clean working trees, claimed-task protection, and self-repair worktree recreation in temp worktree pruning. parseAgyStructuredTurn parses direct JSON and outer brace payloads before fence extraction so embedded markdown fences never drop toolCalls. canPruneTempWorktree and pruneStaleTempWorktrees never prune worktrees with live owner PIDs, dirty working trees, or claimed/merging tasks, and worker self-repair ensures wtDir exists.
+
+**Consequences.** Eliminates mid-flight worker worktree destruction (33/61 failed runs) and embedded-markdown toolCalls corruption (7/61 failed runs), enforced permanently by formal/TLA+ proofs, property tests, and policy/invariants/worker-worktree-and-parser-safety.json.
+
+**Alternatives considered.**
+
+- Only increase DEFAULT_TEMP_WORKTREE_MIN_AGE_MS and add a second regex retry in models.ts. Still prunes active dirty worker worktrees past the higher age threshold whenever lease renewal lags, and still corrupts valid JSON write-file payloads containing markdown fences.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `agy-turn-parser-json-first`: `json-first-agy-turn-parser`. "We will parse raw JSON and outer brace slices before markdown fence extraction in parseAgyStructuredTurn"
+- Stated, not checked by running Lion: decided `temp-worktree-pruning-live-pid-dirty-guard`: `live-pid-and-dirty-worktree-pruning-guard`. "We will require live worktree owner-PID checks, clean working trees, claimed-task protection, and self-repair worktree recreation in temp worktree pruning"
+- Holds when Lion is run: rule `agy-turn-parser-json-first-invariant` holds. "parseAgyStructuredTurn parses direct JSON and outer brace payloads before fence extraction so embedded markdown fences never drop toolCalls"
+- Holds when Lion is run: rule `worker-worktree-pruning-safety-invariant` holds. "canPruneTempWorktree and pruneStaleTempWorktrees never prune worktrees with live owner PIDs, dirty working trees, or claimed/merging tasks, and worker self-repair ensures wtDir exists"
+- Holds when Lion is run: `agy-turn-parser-json-first` is `supported`. "parseAgyStructuredTurn parses direct JSON and outer brace payloads before fence extraction so embedded markdown fences never drop toolCalls"
+- Holds when Lion is run: `temp-worktree-live-pid-and-dirty-guard` is `supported`. "canPruneTempWorktree and pruneStaleTempWorktrees never prune worktrees with live owner PIDs, dirty working trees, or claimed/merging tasks, and worker self-repair ensures wtDir exists"
+- Holds when Lion is run: `worker-owner-pid-and-self-repair-worktree-guard` is `supported`. "canPruneTempWorktree and pruneStaleTempWorktrees never prune worktrees with live owner PIDs, dirty working trees, or claimed/merging tasks, and worker self-repair ensures wtDir exists"
+- Holds when Lion is run: `worker-worktree-and-parser-formal-tla-and-policy` is `supported`. "canPruneTempWorktree and pruneStaleTempWorktrees never prune worktrees with live owner PIDs, dirty working trees, or claimed/merging tasks, and worker self-repair ensures wtDir exists"
+
+<a id="temp-worktree-pruning-live-pid-dirty-guard"></a>
+
+## temp-worktree-pruning-live-pid-dirty-guard
+
+Now: `live-pid-and-dirty-worktree-pruning-guard`.
+
+- 2026-12-08 `temp-worktree-pruning-live-pid-dirty-guard`: `live-pid-and-dirty-worktree-pruning-guard` over `age-and-lease-only-temp-worktree-pruning`: "We will require live worktree owner-PID checks, clean working trees, claimed-task protection, and self-repair worktree recreation in temp worktree pruning" (`fix-worker-worktree-pruning-and-json-fence-parser.json`)

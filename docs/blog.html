@@ -156,6 +156,13 @@
           <div class="blog-tags"><span class="blog-tag">mission-control</span><span class="blog-tag">workers</span><span class="blog-tag">lion-agent</span><span class="blog-tag">parallelism</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
+<a class="blog-card" href="blog/worker-worktree-and-json-fence-parser-safety.html">
+          <div class="blog-card-meta"><time datetime="2026-12-08">2026-12-08</time><span>·</span><span>2 min read</span></div>
+          <h2 class="blog-card-title">Eliminating Mid-Flight Worker Worktree Pruning &amp; Embedded Markdown Fence Corruption</h2>
+          <p class="blog-card-summary">Fixes the two structural bugs behind 40 of 61 failed autonomous worker runs: (1) hardens temp-worktree hygiene with live OS owner-PID files inside linked git admin dirs, fail-closed dirty working tree checks, claimed/merging task protection, and self-repair worktree recreation; (2) switches parseAgyStructuredTurn to JSON-first parsing so write-file/edit-file payloads containing Markdown triple-backticks never silently drop toolCalls.</p>
+          <div class="blog-tags"><span class="blog-tag">workers</span><span class="blog-tag">mission-control</span><span class="blog-tag">worktrees</span><span class="blog-tag">agent-runtime</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
 <a class="blog-card" href="blog/auto-queue-slowest-session-bottleneck.html">
           <div class="blog-card-meta"><time datetime="2026-12-07">2026-12-07</time><span>·</span><span>2 min read</span></div>
           <h2 class="blog-card-title">Compounding Iteration Velocity: Auto-Queueing the Slowest Aspect of Every Completed Session</h2>
