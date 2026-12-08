@@ -80,20 +80,18 @@ export const goalToExpr = (goal: unknown): unknown => {
     return ["boolean/not", (rest[0] ?? false)];
   }
   if ((head === "and") || (head === "or")) {
-    {
-      const op = head === "and" ? "boolean/and" : "boolean/or";
-      if (rest.length === 0) {
-        return head === "and";
-      }
-      if (rest.length === 1) {
-        return rest[0];
-      }
-      let acc: unknown = rest[0];
-      for (let i = 1; i < rest.length; i += 1) {
-        acc = [op, acc, rest[i]];
-      }
-      return acc;
+    const op = head === "and" ? "boolean/and" : "boolean/or";
+    if (rest.length === 0) {
+      return head === "and";
     }
+    if (rest.length === 1) {
+      return rest[0];
+    }
+    let acc: unknown = rest[0];
+    for (let i = 1; i < rest.length; i += 1) {
+      acc = [op, acc, rest[i]];
+    }
+    return acc;
   }
   return [head, ...(rest)];
 };
@@ -172,10 +170,8 @@ const sumStatRows = (rows: readonly Record<string, unknown>[]): { readonly count
   let count: number = 0;
   let sum: number = 0;
   for (const row of rows) {
-    {
-      count += Number.call(null, (row["c"] ?? 0));
-      sum += Number.call(null, (row["s"] ?? 0));
-    }
+    count += Number.call(null, (row["c"] ?? 0));
+    sum += Number.call(null, (row["s"] ?? 0));
   }
   return { count, sum };
 };
@@ -223,11 +219,9 @@ export const runMetamorphicSuite = (cases: readonly TlpCase[] = DEFAULT_METAMORP
   Effect.gen(function* () {
   const verdicts = [] as MetamorphicVerdict[];
   for (const c of cases) {
-    {
-      verdicts.push((yield* runTlpOracle(c)));
-      verdicts.push((yield* runTlpAggregateOracle(c)));
-      verdicts.push((yield* runNorecOracle(c)));
-    }
+    verdicts.push((yield* runTlpOracle(c)));
+    verdicts.push((yield* runTlpAggregateOracle(c)));
+    verdicts.push((yield* runNorecOracle(c)));
   }
   verdicts.push((yield* runTlpTrichotomyOracle({ "name": "trichotomy-pivot-5", "pivot": 5, "rows": SAMPLE_ROWS })));
   const passed = (verdicts.filter(((v: MetamorphicVerdict) => v.ok))).length;

@@ -1,4 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
@@ -39,6 +45,7 @@ import {
   FORBIDDEN_OPS_DEAD_UI_MARKERS,
   MIN_CAPABILITY_MANIFEST_FLOOR,
 } from "../policy/continuous-consolidation.ts";
+import { LEGACY_TOOLING_FILE_CEILINGS } from "../policy/tooling-file-size-ceiling.ts";
 import { openSharedQueueSession } from "../queue-cli.ts";
 import { REPOSITORY } from "../sources.ts";
 import { queryTaskProvenance } from "../work-provenance.ts";
@@ -461,5 +468,49 @@ describe("Continuous Zero-Loss Consolidation Engine & Mission Control Single-Hom
         expect(verified.hardPassed).toBe(true);
       }),
     { arbitrary: { runs: 3 } }
+  );
+
+  it.prop(
+    "folded and split compiler/tooling modules stay within the 920-LOC ceiling and keep retired legacy ceilings removed",
+    {
+      moduleIdx: intRange(0, 18),
+      retiredIdx: intRange(0, 2),
+    },
+    ({ moduleIdx, retiredIdx }) => {
+      const foldedModules = [
+        "packages/cli/src/storage.ts",
+        "packages/cli/src/disk-cached-object-store.ts",
+        "packages/ui/src/compile.ts",
+        "packages/ui/src/compile-css.ts",
+        "packages/ui/src/circuit-scene.ts",
+        "packages/ui/src/circuit-subdiagrams.ts",
+        "packages/ui/src/verify.ts",
+        "packages/ui/src/verify-formal.ts",
+        "packages/ui/src/verify-stylesheet.ts",
+        "packages/history/src/plan.ts",
+        "packages/history/src/plan-friction.ts",
+        "packages/metrics/src/efficacy.ts",
+        "packages/metrics/src/efficacy-tasks-a.ts",
+        "packages/metrics/src/efficacy-tasks-b.ts",
+        "packages/metrics/src/policy.ts",
+        "packages/metrics/src/policy-atoms.ts",
+        "packages/metrics/src/policy-collectors.ts",
+        "packages/metrics/extract.ts",
+        "packages/metrics/src/extract-cli-helpers.ts",
+      ] as const;
+      const rel = foldedModules[moduleIdx] as string;
+      const lines = readFileSync(join(REPOSITORY, rel), "utf8").split(
+        "\n"
+      ).length;
+      expect(lines).toBeLessThanOrEqual(920);
+
+      const retiredLegacy = [
+        "packages/history/src/plan.ts",
+        "packages/metrics/src/efficacy.ts",
+        "packages/metrics/src/policy.ts",
+      ] as const;
+      const retiredPath = retiredLegacy[retiredIdx] as string;
+      expect(LEGACY_TOOLING_FILE_CEILINGS[retiredPath]).toBeUndefined();
+    }
   );
 });

@@ -22,9 +22,7 @@ export const loadScaledTimeout = (baseMs: number, loadAvg1m: number = (loadavg()
   const safeCpus = Math.max(1, cpuCount);
   const safeMax = Math.max(1, maxScale);
   if (!(Number.isFinite(loadAvg1m)) || (loadAvg1m <= safeCpus)) {
-    {
-      return safeBase;
-    }
+    return safeBase;
   }
   const factor = Math.min(safeMax, (loadAvg1m / safeCpus));
   return Math.ceil((safeBase * factor));

@@ -179,35 +179,25 @@ const MAX_WATCH_EVENTS = 50;
 export const parseLionJson = (sourceText: string): unknown => {
   const trimmed = sourceText.trim();
   if (trimmed === "") {
-    {
-      throw new Error("The editor document is empty.");
-    }
+    throw new Error("The editor document is empty.");
   }
   return JSON.parse(trimmed) as unknown;
 };
 
 export const formatLiveValue = (value: unknown): string => {
   try {
-    {
-      return JSON.stringify(JSON.parse(stringifyWire(value)), null, 2);
-    }
+    return JSON.stringify(JSON.parse(stringifyWire(value)), null, 2);
   } catch (_err) {
-    {
-      return String(value);
-    }
+    return String(value);
   }
 };
 
 export const formatErrorMessage = (error: unknown): string => {
   if (error instanceof LionClientError) {
-    {
-      return `${error.tag} (${error.status}): ${error.message}`;
-    }
+    return `${error.tag} (${error.status}): ${error.message}`;
   }
   if (error instanceof Error) {
-    {
-      return error.message;
-    }
+    return error.message;
   }
   return String(error);
 };
@@ -235,18 +225,12 @@ export const fetchServerSnapshot = async (client: LionClient, branch: string): P
 
 const readStoredConfig = (): LiveServerConfig => {
   if ((typeof window) === "undefined") {
-    {
-      return { "authToken": "", "baseUrl": DEFAULT_SERVER_URL, "tenantId": "" };
-    }
+    return { "authToken": "", "baseUrl": DEFAULT_SERVER_URL, "tenantId": "" };
   }
   try {
-    {
-      return { "authToken": "", "baseUrl": (window.localStorage.getItem(STORAGE_URL_KEY) || DEFAULT_SERVER_URL), "tenantId": (window.localStorage.getItem(STORAGE_TENANT_KEY) || "") };
-    }
+    return { "authToken": "", "baseUrl": (window.localStorage.getItem(STORAGE_URL_KEY) || DEFAULT_SERVER_URL), "tenantId": (window.localStorage.getItem(STORAGE_TENANT_KEY) || "") };
   } catch (_err) {
-    {
-      return { "authToken": "", "baseUrl": DEFAULT_SERVER_URL, "tenantId": "" };
-    }
+    return { "authToken": "", "baseUrl": DEFAULT_SERVER_URL, "tenantId": "" };
   }
 };
 
@@ -275,9 +259,7 @@ export const createLiveServerController = (): LiveServerController => {
   let watchSeq = 0;
   const notify = () => {
   for (const listener of listeners) {
-    {
-      listener();
-    }
+    listener();
   }
 };
   const stopWatch = () => {
@@ -289,17 +271,11 @@ export const createLiveServerController = (): LiveServerController => {
   const setConfig = (patch: Partial<LiveServerConfig>) => {
   config = { ...(config), ...(patch) };
   if ((typeof window) !== "undefined") {
-    {
-      try {
-        {
-          window.localStorage.setItem(STORAGE_URL_KEY, config.baseUrl);
-          window.localStorage.setItem(STORAGE_TENANT_KEY, config.tenantId);
-        }
-      } catch (_err) {
-        {
+    try {
+      window.localStorage.setItem(STORAGE_URL_KEY, config.baseUrl);
+      window.localStorage.setItem(STORAGE_TENANT_KEY, config.tenantId);
+    } catch (_err) {
 
-        }
-      }
     }
   }
   return notify();
@@ -310,29 +286,21 @@ export const createLiveServerController = (): LiveServerController => {
   error = null;
   notify();
   try {
-    {
-      const next = await fetchServerSnapshot(getClient(), targetBranch);
-      snapshot = next;
-      status = "connected";
-    }
+    const next = await fetchServerSnapshot(getClient(), targetBranch);
+    snapshot = next;
+    status = "connected";
   } catch (err) {
-    {
-      error = formatErrorMessage(err);
-      status = "error";
-      throw err;
-    }
+    error = formatErrorMessage(err);
+    status = "error";
+    throw err;
   } finally {
-    {
-      busy = false;
-      notify();
-    }
+    busy = false;
+    notify();
   }
 };
   const connect = async (override?: Partial<LiveServerConfig>): Promise<void> => {
   if (override) {
-    {
-      setConfig(override);
-    }
+    setConfig(override);
   }
   stopWatch();
   status = "connecting";
@@ -352,19 +320,13 @@ export const createLiveServerController = (): LiveServerController => {
   error = null;
   notify();
   try {
-    {
-      return await fn();
-    }
+    return await fn();
   } catch (err) {
-    {
-      error = formatErrorMessage(err);
-      throw err;
-    }
+    error = formatErrorMessage(err);
+    throw err;
   } finally {
-    {
-      busy = false;
-      notify();
-    }
+    busy = false;
+    notify();
   }
 };
   const commitOnServer = (sourceText: string) => withBusy((async () => {
@@ -399,9 +361,7 @@ export const createLiveServerController = (): LiveServerController => {
   branch = nextBranch;
   notify();
   if (status === "connected") {
-    {
-      await refresh(nextBranch);
-    }
+    await refresh(nextBranch);
   }
 };
   const branchAction = (action: "delete" | "fork" | "merge", name: string) => withBusy((async () => {
@@ -409,13 +369,9 @@ export const createLiveServerController = (): LiveServerController => {
   await client.branch({ action, name });
   let nextBranch = branch;
   if (action === "fork") {
-    {
-      nextBranch = name;
-    }
+    nextBranch = name;
   } else if ((action === "delete") && (branch === name)) {
-    {
-      nextBranch = "main";
-    }
+    nextBranch = "main";
   }
   branch = nextBranch;
   snapshot = await fetchServerSnapshot(client, nextBranch);
@@ -479,37 +435,23 @@ export const createLiveServerController = (): LiveServerController => {
 }));
   const runWatchLoop = async (client: LionClient, parsedQuery: unknown, ac: AbortController, targetBranch: string | undefined) => {
   try {
-    {
-      for await (const event of client.watch(parsedQuery, { ...((targetBranch ? { "branch": targetBranch } : {  })), "signal": ac.signal })) {
-        {
-          if (ac.signal.aborted) {
-            {
-              break;
-            }
-          }
-          watchSeq += 1;
-          watchEvents = ([{ event, "id": watchSeq, "receivedAt": Date.now() }, ...(watchEvents)]).slice(0, MAX_WATCH_EVENTS);
-          notify();
-        }
+    for await (const event of client.watch(parsedQuery, { ...((targetBranch ? { "branch": targetBranch } : {  })), "signal": ac.signal })) {
+      if (ac.signal.aborted) {
+        break;
       }
+      watchSeq += 1;
+      watchEvents = ([{ event, "id": watchSeq, "receivedAt": Date.now() }, ...(watchEvents)]).slice(0, MAX_WATCH_EVENTS);
+      notify();
     }
   } catch (err) {
-    {
-      if (!(ac.signal.aborted)) {
-        {
-          watchError = formatErrorMessage(err);
-        }
-      }
+    if (!(ac.signal.aborted)) {
+      watchError = formatErrorMessage(err);
     }
   } finally {
-    {
-      if (watchAbort === ac) {
-        {
-          watchAbort = null;
-          watching = false;
-          notify();
-        }
-      }
+    if (watchAbort === ac) {
+      watchAbort = null;
+      watching = false;
+      notify();
     }
   }
 };
@@ -517,15 +459,11 @@ export const createLiveServerController = (): LiveServerController => {
   stopWatch();
   let parsedQuery: unknown;
   try {
-    {
-      parsedQuery = parseLionJson(watchQueryText);
-    }
+    parsedQuery = parseLionJson(watchQueryText);
   } catch (err) {
-    {
-      watchError = formatErrorMessage(err);
-      notify();
-      return;
-    }
+    watchError = formatErrorMessage(err);
+    notify();
+    return;
   }
   const ac = new AbortController();
   watchAbort = ac;

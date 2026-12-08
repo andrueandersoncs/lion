@@ -16,12 +16,10 @@ const assertSize = (totalNodes: number) => {
 export const createSyntheticProgram = (totalNodes: number, shape: FixtureShape = "wide"): unknown => {
   assertSize(totalNodes);
   if (shape === "wide") {
-    {
-      if (totalNodes === 1) {
-        return null;
-      }
-      return Object.fromEntries(Array.from({ "length": (totalNodes - 1) }, ((_, index) => [`node-${(String(index)).padStart(5, "0")}`, index])));
+    if (totalNodes === 1) {
+      return null;
     }
+    return Object.fromEntries(Array.from({ "length": (totalNodes - 1) }, ((_, index) => [`node-${(String(index)).padStart(5, "0")}`, index])));
   }
   if (totalNodes === 1) {
     return null;

@@ -130,24 +130,18 @@ export const selectDisjointBatch = (candidates: readonly MergeQueueCandidate[], 
   const rejectedStale: RejectedMergeItem[] = [];
   for (const item of candidates) {
     if (item.epoch < minEpoch) {
-      {
-        rejectedStale.push({ item, "reason": `stale-epoch:${item.epoch}<${minEpoch}` });
-        continue;
-      }
+      rejectedStale.push({ item, "reason": `stale-epoch:${item.epoch}<${minEpoch}` });
+      continue;
     }
     if (batch.length >= limit) {
-      {
-        deferred.push(item);
-        continue;
-      }
+      deferred.push(item);
+      continue;
     }
     let conflict = false;
     for (const chosen of batch) {
       if (candidatesOverlap(chosen, item, isIgnoredPath)) {
-        {
-          conflict = true;
-          break;
-        }
+        conflict = true;
+        break;
       }
     }
     if (conflict) {
@@ -167,10 +161,8 @@ export const bisectBatch = <T>(items: readonly T[]): readonly [readonly T[], rea
 
 const recordStatus = async (options: MergeCycleOptions, item: MergeQueueCandidate, status: "bisected" | "merged" | "queued" | "rejected" | "testing"): Promise<void> => {
   if (options.recordStatusOverride !== undefined) {
-    {
-      await options.recordStatusOverride(item, status);
-      return;
-    }
+    await options.recordStatusOverride(item, status);
+    return;
   }
   if (options.session !== undefined) {
     await enqueueMergeItem(options.session, { "baseSha": item.baseSha, "branch": item.branch, "epoch": item.epoch, "headSha": item.headSha, "id": item.id, status });
@@ -192,31 +184,26 @@ export const runSpeculativeMergeCycle = async (candidates: readonly MergeQueueCa
   let nextWindow: number = 1;
   let iterations: number = 0;
   while ((iterations === 0) || (drainAll && (remaining.length > 0))) {
-    {
-      iterations += 1;
-      const effectiveWindow = remaining.length <= 1 ? 1 : Math.max(1, Math.min(maxWindow, currentWindow));
-      const selected = selectDisjointBatch(remaining, effectiveWindow, minEpoch, options.isIgnoredPath);
-      for (const stale of selected.rejectedStale) {
-        {
-          rejected.push(stale);
-          if (options.atomicSettlement !== true) {
-            await recordStatus(options, stale.item, "rejected");
-          }
-          if (options.onItemRejected !== undefined) {
-            await options.onItemRejected(stale.item, stale.reason);
-          }
-        }
+    iterations += 1;
+    const effectiveWindow = remaining.length <= 1 ? 1 : Math.max(1, Math.min(maxWindow, currentWindow));
+    const selected = selectDisjointBatch(remaining, effectiveWindow, minEpoch, options.isIgnoredPath);
+    for (const stale of selected.rejectedStale) {
+      rejected.push(stale);
+      if (options.atomicSettlement !== true) {
+        await recordStatus(options, stale.item, "rejected");
       }
-      remaining = selected.deferred;
-      if (selected.batch.length === 0) {
-        {
-          nextWindow = 1;
-          break;
-        }
+      if (options.onItemRejected !== undefined) {
+        await options.onItemRejected(stale.item, stale.reason);
       }
-      totalBatchSize += selected.batch.length;
-      let topBatchPassed = true;
-      const runSubBatch = async (subBatch: readonly MergeQueueCandidate[], isTop: boolean) => {
+    }
+    remaining = selected.deferred;
+    if (selected.batch.length === 0) {
+      nextWindow = 1;
+      break;
+    }
+    totalBatchSize += selected.batch.length;
+    let topBatchPassed = true;
+    const runSubBatch = async (subBatch: readonly MergeQueueCandidate[], isTop: boolean) => {
   for (const item of subBatch) {
     await recordStatus(options, item, "testing");
   }
@@ -224,47 +211,39 @@ export const runSpeculativeMergeCycle = async (candidates: readonly MergeQueueCa
   const verdict = await validator(subBatch);
   let commitError: string | undefined = undefined;
   if (verdict.ok) {
-    {
-      if (options.onBatchMerged !== undefined) {
-        try {
-          await options.onBatchMerged(subBatch);
-        } catch (mergeErr) {
-          commitError = mergeErr instanceof Error ? mergeErr.message : String(mergeErr);
+    if (options.onBatchMerged !== undefined) {
+      try {
+        await options.onBatchMerged(subBatch);
+      } catch (mergeErr) {
+        commitError = mergeErr instanceof Error ? mergeErr.message : String(mergeErr);
+      }
+    }
+    if (commitError === undefined) {
+      for (const item of subBatch) {
+        merged.push(item);
+        if (options.atomicSettlement !== true) {
+          await recordStatus(options, item, "merged");
         }
       }
-      if (commitError === undefined) {
-        {
-          for (const item of subBatch) {
-            merged.push(item);
-            if (options.atomicSettlement !== true) {
-              await recordStatus(options, item, "merged");
-            }
-          }
-          return;
-        }
-      }
+      return;
     }
   }
   if (isTop) {
     topBatchPassed = false;
   }
   if (classifyMergeCommitFailure(subBatch.length) === "reject_single") {
-    {
-      const culprit = subBatch[0];
-      if (culprit !== undefined) {
-        {
-          const reason = commitError ?? (verdict.error ?? "validation-failed");
-          rejected.push({ "item": culprit, reason });
-          if (options.atomicSettlement !== true) {
-            await recordStatus(options, culprit, "rejected");
-          }
-          if (options.onItemRejected !== undefined) {
-            await options.onItemRejected(culprit, reason);
-          }
-        }
+    const culprit = subBatch[0];
+    if (culprit !== undefined) {
+      const reason = commitError ?? (verdict.error ?? "validation-failed");
+      rejected.push({ "item": culprit, reason });
+      if (options.atomicSettlement !== true) {
+        await recordStatus(options, culprit, "rejected");
       }
-      return;
+      if (options.onItemRejected !== undefined) {
+        await options.onItemRejected(culprit, reason);
+      }
     }
+    return;
   }
   bisectionSteps += 1;
   for (const item of subBatch) {
@@ -274,14 +253,13 @@ export const runSpeculativeMergeCycle = async (candidates: readonly MergeQueueCa
   await runSubBatch(halves[0], false);
   return await runSubBatch(halves[1], false);
 };
-      if (options.slotDir === undefined) {
-        await runSubBatch(selected.batch, true);
-      } else {
-        await withComputeSlot(options.slotDir, (async () => await runSubBatch(selected.batch, true)), (options.maxSlots === undefined ? { "label": "merge-queue" } : { "label": "merge-queue", "maxSlots": options.maxSlots }));
-      }
-      nextWindow = nextAimdWindow(effectiveWindow, topBatchPassed, maxWindow, (selected.deferred.length + selected.batch.length));
-      currentWindow = nextWindow;
+    if (options.slotDir === undefined) {
+      await runSubBatch(selected.batch, true);
+    } else {
+      await withComputeSlot(options.slotDir, (async () => await runSubBatch(selected.batch, true)), (options.maxSlots === undefined ? { "label": "merge-queue" } : { "label": "merge-queue", "maxSlots": options.maxSlots }));
     }
+    nextWindow = nextAimdWindow(effectiveWindow, topBatchPassed, maxWindow, (selected.deferred.length + selected.batch.length));
+    currentWindow = nextWindow;
   }
   return { "batchSize": totalBatchSize, bisectionSteps, "deferred": remaining, merged, nextWindow, rejected, validationsRun };
 };
@@ -326,36 +304,28 @@ export const reconcileStuckMergeStates = async (session: LionRuntimeSession, req
   const reopenedTasks: string[] = [];
   const mergeRows = await queryRows(session, ["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", "?status"]]);
   for (const m of mergeRows) {
-    {
-      const st = String((m.status ?? ""));
-      if ((st !== "testing") && (st !== "bisected")) {
-        continue;
-      }
-      const id = String((m.id ?? ""));
-      const branch = String((m.branch ?? ""));
-      const baseSha = String((m.base_sha ?? ""));
-      const headSha = String((m.head_sha ?? ""));
-      const epoch = Number((m.epoch ?? 1));
-      const existsBr = (branch.length > 0) && req.branchExists(branch);
-      const hasDistinctCommit = (headSha.length > 0) && (headSha !== baseSha);
-      const onTarget = (existsBr || hasDistinctCommit) && (headSha.length > 0) && req.isAncestorOfTarget(headSha);
-      const action = classifyStuckMergeItem(st, req.activeMergeRunner, existsBr, onTarget);
-      if (action === "requeue") {
-        {
-          await enqueueMergeItem(session, { baseSha, branch, epoch, headSha, id, "status": "queued" });
-          requeuedItems.push(id);
-        }
-      } else if (action === "settle-merged") {
-        {
-          await settleMergeItemAndTaskAtomic(session, { "agentId": "merge-reconciler", baseSha, branch, epoch, headSha, id, "outcome": "merged" });
-          settledMergedItems.push(id);
-        }
-      } else if (action === "settle-rejected") {
-        {
-          await settleMergeItemAndTaskAtomic(session, { "agentId": "merge-reconciler", baseSha, branch, epoch, headSha, id, "outcome": "rejected", "reason": "reconciled:missing-branch" });
-          settledRejectedItems.push(id);
-        }
-      }
+    const st = String((m.status ?? ""));
+    if ((st !== "testing") && (st !== "bisected")) {
+      continue;
+    }
+    const id = String((m.id ?? ""));
+    const branch = String((m.branch ?? ""));
+    const baseSha = String((m.base_sha ?? ""));
+    const headSha = String((m.head_sha ?? ""));
+    const epoch = Number((m.epoch ?? 1));
+    const existsBr = (branch.length > 0) && req.branchExists(branch);
+    const hasDistinctCommit = (headSha.length > 0) && (headSha !== baseSha);
+    const onTarget = (existsBr || hasDistinctCommit) && (headSha.length > 0) && req.isAncestorOfTarget(headSha);
+    const action = classifyStuckMergeItem(st, req.activeMergeRunner, existsBr, onTarget);
+    if (action === "requeue") {
+      await enqueueMergeItem(session, { baseSha, branch, epoch, headSha, id, "status": "queued" });
+      requeuedItems.push(id);
+    } else if (action === "settle-merged") {
+      await settleMergeItemAndTaskAtomic(session, { "agentId": "merge-reconciler", baseSha, branch, epoch, headSha, id, "outcome": "merged" });
+      settledMergedItems.push(id);
+    } else if (action === "settle-rejected") {
+      await settleMergeItemAndTaskAtomic(session, { "agentId": "merge-reconciler", baseSha, branch, epoch, headSha, id, "outcome": "rejected", "reason": "reconciled:missing-branch" });
+      settledRejectedItems.push(id);
     }
   }
   const freshMerges = await queryRows(session, ["query", ["work/merge_item", "?id", "?branch", "?_base", "?_head", "?epoch", "?status"]]);
@@ -363,55 +333,45 @@ export const reconcileStuckMergeStates = async (session: LionRuntimeSession, req
   const leaseRows = await queryRows(session, ["query", ["work/lease", "?task_id", "?_agent", "?epoch", "?_exp"]]);
   const leaseEpochByTask = new Map<string, number>();
   for (const lr of leaseRows) {
-    {
-      const ltid = String((lr.task_id ?? ""));
-      const lep = Number((lr.epoch ?? 1));
-      if (lep > (leaseEpochByTask.get(ltid) ?? 0)) {
-        leaseEpochByTask.set(ltid, lep);
-      }
+    const ltid = String((lr.task_id ?? ""));
+    const lep = Number((lr.epoch ?? 1));
+    if (lep > (leaseEpochByTask.get(ltid) ?? 0)) {
+      leaseEpochByTask.set(ltid, lep);
     }
   }
   for (const tr of taskRows) {
-    {
-      const tid = String((tr.id ?? ""));
-      const tst = String((tr.status ?? ""));
-      if (tst !== "merging") {
+    const tid = String((tr.id ?? ""));
+    const tst = String((tr.status ?? ""));
+    if (tst !== "merging") {
+      continue;
+    }
+    let hasActive: boolean = false;
+    let hasMerged: boolean = false;
+    let maxEp: number = leaseEpochByTask.get(tid) ?? 1;
+    for (const fm of freshMerges) {
+      const fmTid = extractTaskIdFromMergeItem(String((fm.id ?? "")), String((fm.branch ?? "")));
+      if (fmTid !== tid) {
         continue;
       }
-      let hasActive: boolean = false;
-      let hasMerged: boolean = false;
-      let maxEp: number = leaseEpochByTask.get(tid) ?? 1;
-      for (const fm of freshMerges) {
-        {
-          const fmTid = extractTaskIdFromMergeItem(String((fm.id ?? "")), String((fm.branch ?? "")));
-          if (fmTid !== tid) {
-            continue;
-          }
-          const fmSt = String((fm.status ?? ""));
-          const fmEp = Number((fm.epoch ?? 1));
-          if (fmEp > maxEp) {
-            maxEp = fmEp;
-          }
-          if (fmSt === "merged") {
-            hasMerged = true;
-          }
-          if ((fmSt === "queued") || (fmSt === "testing") || (fmSt === "bisected")) {
-            hasActive = true;
-          }
-        }
+      const fmSt = String((fm.status ?? ""));
+      const fmEp = Number((fm.epoch ?? 1));
+      if (fmEp > maxEp) {
+        maxEp = fmEp;
       }
-      const tAct = classifyOrphanMergingTask(tst, hasActive, hasMerged);
-      if (tAct === "complete") {
-        {
-          await completeMergedWorkTask(session, tid);
-          completedTasks.push(tid);
-        }
-      } else if (tAct === "reopen") {
-        {
-          await reopenWorkTaskForContinuousRetry(session, { "agentId": "merge-reconciler", "epoch": maxEp, "reason": "reconciled:orphaned-merging-task", "taskId": tid });
-          reopenedTasks.push(tid);
-        }
+      if (fmSt === "merged") {
+        hasMerged = true;
       }
+      if ((fmSt === "queued") || (fmSt === "testing") || (fmSt === "bisected")) {
+        hasActive = true;
+      }
+    }
+    const tAct = classifyOrphanMergingTask(tst, hasActive, hasMerged);
+    if (tAct === "complete") {
+      await completeMergedWorkTask(session, tid);
+      completedTasks.push(tid);
+    } else if (tAct === "reopen") {
+      await reopenWorkTaskForContinuousRetry(session, { "agentId": "merge-reconciler", "epoch": maxEp, "reason": "reconciled:orphaned-merging-task", "taskId": tid });
+      reopenedTasks.push(tid);
     }
   }
   return { completedTasks, reopenedTasks, requeuedItems, settledMergedItems, settledRejectedItems };

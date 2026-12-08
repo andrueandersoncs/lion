@@ -198,12 +198,10 @@ export const parseServerFlagList = (rawServer: string | undefined): readonly str
   const out = [] as string[];
   const seen = new Set<string>();
   for (const part of rawServer.split(",")) {
-    {
-      const trimmed = part.trim();
-      if (isValidRexServerTarget(trimmed) && !(seen.has(trimmed))) {
-        seen.add(trimmed);
-        out.push(trimmed);
-      }
+    const trimmed = part.trim();
+    if (isValidRexServerTarget(trimmed) && !(seen.has(trimmed))) {
+      seen.add(trimmed);
+      out.push(trimmed);
     }
   }
   return out;
@@ -225,21 +223,19 @@ const buildSingleHostClusterBox = (host: RexFederatedHostView, hostIdx: number, 
   let maxX = first.x + first.w;
   let maxY = first.y + first.h;
   for (const t of hostTiles) {
-    {
-      if (t.x < minX) {
-        minX = t.x;
-      }
-      if (t.y < minY) {
-        minY = t.y;
-      }
-      const rx = t.x + t.w;
-      const ry = t.y + t.h;
-      if (rx > maxX) {
-        maxX = rx;
-      }
-      if (ry > maxY) {
-        maxY = ry;
-      }
+    if (t.x < minX) {
+      minX = t.x;
+    }
+    if (t.y < minY) {
+      minY = t.y;
+    }
+    const rx = t.x + t.w;
+    const ry = t.y + t.h;
+    if (rx > maxX) {
+      maxX = rx;
+    }
+    if (ry > maxY) {
+      maxY = ry;
     }
   }
   return { "accentColor": pickHostAccentColor(hid), "active": host.active, "attentionCount": attnCount, "connected": host.connected, "h": ((maxY - minY) + 94), "hostId": hid, "label": host.label, "serverArg": host.serverArg, "tileCount": hostTiles.length, "w": ((maxX - minX) + 56), "x": (minX - 28), "y": (minY - 66) };
@@ -249,30 +245,24 @@ const buildSingleHostClusterBox = (host: RexFederatedHostView, hostIdx: number, 
 export const computeHostClusterBoxes = (hosts: readonly RexFederatedHostView[], tiles: readonly RexClusterTileInput[], attentionItems: readonly RexClusterAttentionInput[]): readonly RexHostClusterBox[] => {
   const attentionByHost = new Map<string, number>();
   for (const item of attentionItems) {
-    {
-      const hid = resolveTileHostId(item);
-      attentionByHost.set(hid, ((attentionByHost.get(hid) ?? 0) + 1));
-    }
+    const hid = resolveTileHostId(item);
+    attentionByHost.set(hid, ((attentionByHost.get(hid) ?? 0) + 1));
   }
   const tilesByHost = new Map<string, RexClusterTileInput[]>();
   for (const tile of tiles) {
-    {
-      const hid = resolveTileHostId(tile);
-      const bucket = tilesByHost.get(hid);
-      if (bucket) {
-        bucket.push(tile);
-      } else {
-        tilesByHost.set(hid, [tile]);
-      }
+    const hid = resolveTileHostId(tile);
+    const bucket = tilesByHost.get(hid);
+    if (bucket) {
+      bucket.push(tile);
+    } else {
+      tilesByHost.set(hid, [tile]);
     }
   }
   const orderedHosts = [] as RexFederatedHostView[];
   const seenIds = new Set<string>();
   for (const h of hosts) {
-    {
-      seenIds.add(h.id);
-      orderedHosts.push(h);
-    }
+    seenIds.add(h.id);
+    orderedHosts.push(h);
   }
   for (const hid of tilesByHost.keys()) {
     if (!(seenIds.has(hid))) {
@@ -283,13 +273,11 @@ export const computeHostClusterBoxes = (hosts: readonly RexFederatedHostView[], 
   const boxes = [] as RexHostClusterBox[];
   let hostIdx = 0;
   for (const host of orderedHosts) {
-    {
-      const hid = host.id;
-      const hostTiles = tilesByHost.get(hid) ?? [];
-      const attnCount = attentionByHost.get(hid) ?? host.attentionCount;
-      boxes.push(buildSingleHostClusterBox(host, hostIdx, hostTiles, attnCount));
-      hostIdx += 1;
-    }
+    const hid = host.id;
+    const hostTiles = tilesByHost.get(hid) ?? [];
+    const attnCount = attentionByHost.get(hid) ?? host.attentionCount;
+    boxes.push(buildSingleHostClusterBox(host, hostIdx, hostTiles, attnCount));
+    hostIdx += 1;
   }
   return boxes;
 };

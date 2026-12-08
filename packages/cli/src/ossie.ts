@@ -90,12 +90,10 @@ export const serializeYaml = (value: unknown, indent = 0): string => {
     return `${pad}${formatYamlScalar(value)}`;
   }
   if (Array.isArray(value)) {
-    {
-      if (value.length === 0) {
-        return `${pad}[]`;
-      }
-      return (value.map(((item) => serializeArrayItem(item, pad, indent)))).join("\n");
+    if (value.length === 0) {
+      return `${pad}[]`;
     }
+    return (value.map(((item) => serializeArrayItem(item, pad, indent)))).join("\n");
   }
   const entries = (Object.entries((value as Record<string, unknown>))).filter((([, val]) => val !== undefined));
   if (entries.length === 0) {
@@ -115,67 +113,55 @@ export const serializeYaml = (value: unknown, indent = 0): string => {
 const parseYamlScalar = (raw: string): unknown => {
   const trimmed = (raw.trim()).replace(/\s+#[^"']*$/, "");
   if (trimmed.startsWith("[") && trimmed.endsWith("]") && (trimmed.length > 2)) {
-    {
-      const inner = (trimmed.slice(1, -1)).trim();
-      const parts = [] as string[];
-      let cur: string = "";
-      let inD = false;
-      let inS = false;
-      let depth: number = 0;
-      let idx: number = 0;
-      while (idx < inner.length) {
-        {
-          const c = inner[idx];
-          if ((c === "\"") && !(inS)) {
-            inD = !(inD);
-          } else if ((c === "'") && !(inD)) {
-            inS = !(inS);
-          }
-          if (!(inD) && !(inS)) {
-            {
-              if ((c === "[") || (c === "{")) {
-                depth += 1;
-              }
-              if ((c === "]") || (c === "}")) {
-                depth -= 1;
-              }
-            }
-          }
-          if ((c === ",") && (depth === 0) && !(inD) && !(inS)) {
-            {
-              parts.push(cur);
-              cur = "";
-            }
-          } else {
-            cur = `${cur}${c}`;
-          }
-          idx += 1;
+    const inner = (trimmed.slice(1, -1)).trim();
+    const parts = [] as string[];
+    let cur: string = "";
+    let inD = false;
+    let inS = false;
+    let depth: number = 0;
+    let idx: number = 0;
+    while (idx < inner.length) {
+      const c = inner[idx];
+      if ((c === "\"") && !(inS)) {
+        inD = !(inD);
+      } else if ((c === "'") && !(inD)) {
+        inS = !(inS);
+      }
+      if (!(inD) && !(inS)) {
+        if ((c === "[") || (c === "{")) {
+          depth += 1;
+        }
+        if ((c === "]") || (c === "}")) {
+          depth -= 1;
         }
       }
-      if ((cur.trim()).length > 0) {
+      if ((c === ",") && (depth === 0) && !(inD) && !(inS)) {
         parts.push(cur);
+        cur = "";
+      } else {
+        cur = `${cur}${c}`;
       }
-      return parts.map(((p) => parseYamlScalar(p)));
+      idx += 1;
     }
+    if ((cur.trim()).length > 0) {
+      parts.push(cur);
+    }
+    return parts.map(((p) => parseYamlScalar(p)));
   }
   if (trimmed.startsWith("{") && trimmed.endsWith("}") && (trimmed.length > 2)) {
     try {
       return JSON.parse(trimmed);
     } catch (_jsonErr) {
-      {
-        const inner = (trimmed.slice(1, -1)).trim();
-        const outObj = {  } as Record<string, unknown>;
-        const parts = inner.split(",");
-        for (const part of parts) {
-          {
-            const kv = splitKeyValue(part.trim());
-            if (kv !== undefined) {
-              outObj[kv[0]] = kv[1] !== undefined ? parseYamlScalar(kv[1]) : null;
-            }
-          }
+      const inner = (trimmed.slice(1, -1)).trim();
+      const outObj = {  } as Record<string, unknown>;
+      const parts = inner.split(",");
+      for (const part of parts) {
+        const kv = splitKeyValue(part.trim());
+        if (kv !== undefined) {
+          outObj[kv[0]] = kv[1] !== undefined ? parseYamlScalar(kv[1]) : null;
         }
-        return outObj;
       }
+      return outObj;
     }
   }
   if (((trimmed === "") || (trimmed === "null")) || (trimmed === "~")) {
@@ -215,12 +201,10 @@ const splitKeyValue = (text: string): readonly [string, string | undefined] | un
     } else if ((ch === "'") && !(inDouble)) {
       inSingle = !(inSingle);
     } else if ((((ch === ":") && !(inDouble)) && !(inSingle)) && (((i + 1) === text.length) || (text[(i + 1)] === " "))) {
-      {
-        const rawKey = (text.slice(0, i)).trim();
-        const key = String(parseYamlScalar(rawKey));
-        const rest = (text.slice((i + 1))).trim();
-        return [key, (rest.length === 0 ? undefined : rest)];
-      }
+      const rawKey = (text.slice(0, i)).trim();
+      const key = String(parseYamlScalar(rawKey));
+      const rest = (text.slice((i + 1))).trim();
+      return [key, (rest.length === 0 ? undefined : rest)];
     }
   }
   return undefined;
@@ -302,10 +286,8 @@ const parseYamlMapping = (cursor: Cursor, baseIndent: number): Record<string, un
     cursor.index += 1;
     const [key, val] = kv;
     if (val === undefined) {
-      {
-        const next = cursor.lines[cursor.index];
-        obj[key] = (next !== undefined) && (next.indent > baseIndent) ? parseYamlBlock(cursor, next.indent) : null;
-      }
+      const next = cursor.lines[cursor.index];
+      obj[key] = (next !== undefined) && (next.indent > baseIndent) ? parseYamlBlock(cursor, next.indent) : null;
     } else {
       obj[key] = parseYamlScalar(val);
     }
@@ -432,10 +414,8 @@ const extractFieldName = (field: unknown): string | undefined => {
     return field;
   }
   if (((typeof field) === "object") && (field !== null)) {
-    {
-      const name = ((field as Record<string, unknown>)).name;
-      return (typeof name) === "string" ? name : undefined;
-    }
+    const name = ((field as Record<string, unknown>)).name;
+    return (typeof name) === "string" ? name : undefined;
   }
   return undefined;
 };
@@ -475,10 +455,8 @@ const collectModelRelations = (model: Record<string, unknown>, concepts: Readonl
     }
     const form = buildRelationFromDataset((dataset as Record<string, unknown>), concepts, datasetToConcept, relsByFrom);
     if (form !== undefined) {
-      {
-        forms.push(form);
-        relationNames.push((form[1] as string));
-      }
+      forms.push(form);
+      relationNames.push((form[1] as string));
     }
   }
 };

@@ -29,44 +29,32 @@ const stripJsonCommentsAndTrailingCommas = (text: string): string => {
   let inString = false;
   let i = 0;
   while (i < text.length) {
-    {
-      const ch = text[i] ?? "";
-      if (inString) {
-        {
-          if ((ch === "\\") && ((i + 1) < text.length)) {
-            {
-              out += text.slice(i, (i + 2));
-              i += 2;
-              continue;
-            }
-          }
-          if (ch === "\"") {
-            {
-              inString = false;
-            }
-          }
-          out += ch;
-          i += 1;
-          continue;
-        }
+    const ch = text[i] ?? "";
+    if (inString) {
+      if ((ch === "\\") && ((i + 1) < text.length)) {
+        out += text.slice(i, (i + 2));
+        i += 2;
+        continue;
       }
       if (ch === "\"") {
-        {
-          inString = true;
-          out += ch;
-          i += 1;
-          continue;
-        }
-      }
-      if ((ch === "/") && (text[(i + 1)] === "/")) {
-        {
-          i = lineEndIndex(text, (i + 2));
-          continue;
-        }
+        inString = false;
       }
       out += ch;
       i += 1;
+      continue;
     }
+    if (ch === "\"") {
+      inString = true;
+      out += ch;
+      i += 1;
+      continue;
+    }
+    if ((ch === "/") && (text[(i + 1)] === "/")) {
+      i = lineEndIndex(text, (i + 2));
+      continue;
+    }
+    out += ch;
+    i += 1;
   }
   return out.replace(TRAILING_COMMA_RE, "$1");
 };
@@ -80,43 +68,29 @@ export const checkCompositeVitestTsconfig = (pkgDir: string): boolean => {
   const vitestPath = join(pkgDir, "vitest.config.ts");
   const tsconfigPath = join(pkgDir, "tsconfig.json");
   if (!((existsSync(vitestPath) && existsSync(tsconfigPath)))) {
-    {
-      return false;
-    }
+    return false;
   }
   const vitestSource = readFileSync(vitestPath, "utf8");
   if (!(vitestSource.includes("vitest.shared"))) {
-    {
-      return false;
-    }
+    return false;
   }
   let parsed: TsConfigLike;
   try {
-    {
-      parsed = JSON.parse(stripJsonCommentsAndTrailingCommas(readFileSync(tsconfigPath, "utf8"))) as TsConfigLike;
-    }
+    parsed = JSON.parse(stripJsonCommentsAndTrailingCommas(readFileSync(tsconfigPath, "utf8"))) as TsConfigLike;
   } catch (_err) {
-    {
-      return false;
-    }
+    return false;
   }
   if (parsed.compilerOptions?.composite !== true) {
-    {
-      return false;
-    }
+    return false;
   }
   const includes = parsed.include ?? [];
   const excludes = parsed.exclude ?? [];
   if (excludes.some(patternMatchesVitestConfig)) {
-    {
-      return false;
-    }
+    return false;
   }
   const coversVitestConfig = (includes.length === 0) || includes.some(patternMatchesVitestConfig);
   if (!(coversVitestConfig)) {
-    {
-      return false;
-    }
+    return false;
   }
   return !(includes.some(((entry) => entry.includes("vitest.shared"))));
 };

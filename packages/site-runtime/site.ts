@@ -18,10 +18,8 @@ export const PAGES: Readonly<Record<string, readonly string[]>> = { "index.html"
 export const assetVersion = () => {
   const hash = createHash("sha256");
   for (const file of HASHED) {
-    {
-      hash.update(file);
-      hash.update(readFileSync(join(DOCS, file)));
-    }
+    hash.update(file);
+    hash.update(readFileSync(join(DOCS, file)));
   }
   return (hash.digest("hex")).slice(0, 10);
 };
@@ -32,16 +30,12 @@ const reference = (file: string) =>
 export const stampPage = (page: string, html: string, version: string) => {
   let stamped = html;
   for (const file of PAGES[page] ?? []) {
-    {
-      const pattern = reference(file);
-      const count = (stamped.match(pattern))?.length ?? 0;
-      if (count !== 1) {
-        {
-          throw new Error(`docs/${page} should reference ${file} once, but found ${count}.`);
-        }
-      }
-      stamped = stamped.replace(pattern, `"${file}?v=${version}"`);
+    const pattern = reference(file);
+    const count = (stamped.match(pattern))?.length ?? 0;
+    if (count !== 1) {
+      throw new Error(`docs/${page} should reference ${file} once, but found ${count}.`);
     }
+    stamped = stamped.replace(pattern, `"${file}?v=${version}"`);
   }
   return stamped;
 };

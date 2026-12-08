@@ -52,12 +52,10 @@ export const filterSafeSubprocessEnv = (sourceEnv: Readonly<Record<string, strin
   const out = {  } as Record<string, string>;
   if (inherit !== "none") {
     for (const entry of Object.entries(sourceEnv)) {
-      {
-        const key = entry[0];
-        const val = entry[1];
-        if ((val !== undefined) && shouldKeepEnvEntry(key, inherit, allowLionPrefix, explicitAllow, extraPatterns)) {
-          out[key] = val;
-        }
+      const key = entry[0];
+      const val = entry[1];
+      if ((val !== undefined) && shouldKeepEnvEntry(key, inherit, allowLionPrefix, explicitAllow, extraPatterns)) {
+        out[key] = val;
       }
     }
   }

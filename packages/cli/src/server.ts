@@ -82,9 +82,7 @@ const TENANT_OR_THREAD_PREFIXES = [TENANT_ROUTE_PREFIX, THREAD_ROUTE_PREFIX];
 const headerString = (req: http.IncomingMessage, name: string): string | undefined => {
   const raw = req.headers[name.toLowerCase()];
   if (((typeof raw) === "string") && (raw.trim() !== "")) {
-    {
-      return raw.trim();
-    }
+    return raw.trim();
   }
   return undefined;
 };
@@ -113,10 +111,8 @@ const sendError = (res: http.ServerResponse, requestId: string, options: {
 const handleEffect = async <A>(res: http.ServerResponse, ctx: RequestContext, effect: Effect.Effect<A, unknown>, successStatus = 200): Promise<void> => {
   const exit = await Effect.runPromiseExit(effect);
   if (Exit.isSuccess(exit)) {
-    {
-      sendJson(res, successStatus, exit.value, ctx.requestId);
-      return;
-    }
+    sendJson(res, successStatus, exit.value, ctx.requestId);
+    return;
   }
   const __d1 = extractErrorInfo(exit.cause);
   const message = __d1.message;
@@ -131,10 +127,8 @@ const handleWatchRoute = async (session: LionRuntimeSession, req: http.IncomingM
   };
   const target = session.resolveReadable(body.branch);
   if (target === undefined) {
-    {
-      sendError(res, ctx.requestId, { "code": "not_found", "message": `Unknown branch "${body.branch}".`, "tag": "NotFoundError" });
-      return;
-    }
+    sendError(res, ctx.requestId, { "code": "not_found", "message": `Unknown branch "${body.branch}".`, "tag": "NotFoundError" });
+    return;
   }
   const decodedQuery = await Effect.runPromise(decodeWire(body.query));
   res.writeHead(200, { ...(SECURITY_HEADERS), "cache-control": "no-cache", "connection": "keep-alive", "content-type": "text/event-stream; charset=utf-8", "x-request-id": ctx.requestId });
@@ -147,14 +141,12 @@ const handleWatchRoute = async (session: LionRuntimeSession, req: http.IncomingM
   return sendEvent("delta", { "added": w.added, "answers": w.answers, "removed": w.removed, "revision": target.revision }, target.revision);
 })));
   if (Exit.isFailure(exit)) {
-    {
-      const __d2 = extractErrorInfo(exit.cause);
-      const message = __d2.message;
-      const tag = __d2.tag;
-      sendEvent("error", { "error": message, tag });
-      res.end();
-      return;
-    }
+    const __d2 = extractErrorInfo(exit.cause);
+    const message = __d2.message;
+    const tag = __d2.tag;
+    sendEvent("error", { "error": message, tag });
+    res.end();
+    return;
   }
   const __d3 = exit.value;
   const answers = __d3.answers;
@@ -169,14 +161,10 @@ const handleWatchRoute = async (session: LionRuntimeSession, req: http.IncomingM
 
 const parseBoolParam = (raw: string | null): boolean | undefined => {
   if (raw === "true") {
-    {
-      return true;
-    }
+    return true;
   }
   if (raw === "false") {
-    {
-      return false;
-    }
+    return false;
   }
   return undefined;
 };
@@ -210,26 +198,20 @@ const handleOntologyGetRoute = async (session: LionRuntimeSession, url: URL, bra
 
 const handleCommitReceiptRoute = async (session: LionRuntimeSession, pathname: string, branch: string | undefined, res: http.ServerResponse, ctx: RequestContext): Promise<boolean> => {
   if (!(pathname.startsWith(COMMIT_RECEIPT_PREFIX))) {
-    {
-      return false;
-    }
+    return false;
   }
   const key = decodeURIComponent(pathname.slice(COMMIT_RECEIPT_PREFIX.length));
   const exit = await Effect.runPromiseExit(session.getCommitReceipt(key, branch));
   if (Exit.isFailure(exit)) {
-    {
-      const __d4 = extractErrorInfo(exit.cause);
-      const message = __d4.message;
-      const tag = __d4.tag;
-      sendError(res, ctx.requestId, { "code": mapTagToErrorCode(tag), message, tag });
-      return true;
-    }
+    const __d4 = extractErrorInfo(exit.cause);
+    const message = __d4.message;
+    const tag = __d4.tag;
+    sendError(res, ctx.requestId, { "code": mapTagToErrorCode(tag), message, tag });
+    return true;
   }
   if (exit.value === undefined) {
-    {
-      sendError(res, ctx.requestId, { "code": "not_found", "details": { "found": false, "idempotencyKey": key }, "message": `No commit receipt found for idempotency key "${key}".`, "tag": "NotFoundError" });
-      return true;
-    }
+    sendError(res, ctx.requestId, { "code": "not_found", "details": { "found": false, "idempotencyKey": key }, "message": `No commit receipt found for idempotency key "${key}".`, "tag": "NotFoundError" });
+    return true;
   }
   sendJson(res, 200, exit.value, ctx.requestId);
   return true;
@@ -238,9 +220,7 @@ const handleCommitReceiptRoute = async (session: LionRuntimeSession, pathname: s
 const handleGetRoute = async (session: LionRuntimeSession, url: URL, res: http.ServerResponse, ctx: RequestContext): Promise<boolean> => {
   const branch = url.searchParams.get("branch") ?? undefined;
   if (url.pathname.startsWith("/v1/ontology/")) {
-    {
-      return handleOntologyGetRoute(session, url, branch, res, ctx);
-    }
+    return handleOntologyGetRoute(session, url, branch, res, ctx);
   }
   switch (url.pathname) {
     case "/health":
@@ -394,14 +374,10 @@ const handleCommitPostRoute = async (session: LionRuntimeSession, req: http.Inco
 
 const handlePostRoute = async (session: LionRuntimeSession, pathname: string, req: http.IncomingMessage, res: http.ServerResponse, ctx: RequestContext): Promise<boolean> => {
   if (pathname.startsWith("/v1/quorum/")) {
-    {
-      return handleQuorumPostRoute(session, pathname, req, res, ctx);
-    }
+    return handleQuorumPostRoute(session, pathname, req, res, ctx);
   }
   if (pathname.startsWith("/v1/ontology/")) {
-    {
-      return handleOntologyPostRoute(session, pathname, req, res, ctx);
-    }
+    return handleOntologyPostRoute(session, pathname, req, res, ctx);
   }
   switch (pathname) {
     case "/v1/check":
@@ -498,14 +474,10 @@ const handlePostRoute = async (session: LionRuntimeSession, pathname: string, re
         const rpc = JSON.parse((await readBody(req, ctx.maxBodyBytes))) as JsonRpcRequest;
         const response = await Effect.runPromise(handleMcpRequest(session, rpc));
         if (response === undefined) {
-          {
-            res.writeHead(204, { ...(SECURITY_HEADERS), "x-request-id": ctx.requestId });
-            res.end();
-          }
+          res.writeHead(204, { ...(SECURITY_HEADERS), "x-request-id": ctx.requestId });
+          res.end();
         } else {
-          {
-            sendJson(res, 200, response, ctx.requestId);
-          }
+          sendJson(res, 200, response, ctx.requestId);
         }
         return true;
       }
@@ -523,17 +495,13 @@ const handleAllocateThreadRoute = async (tenantHost: TenantHost, req: http.Incom
     readonly parentThreadId?: string;
   };
   if ((typeof body.parentThreadId) === "string") {
-    {
-      const thread = await tenantHost.allocateChildThread({ ...((body.forkState === undefined ? {  } : { "forkState": body.forkState })), ...((body.name === undefined ? {  } : { "name": body.name })), "parentThreadId": body.parentThreadId });
-      sendJson(res, 201, thread, ctx.requestId);
-      return;
-    }
+    const thread = await tenantHost.allocateChildThread({ ...((body.forkState === undefined ? {  } : { "forkState": body.forkState })), ...((body.name === undefined ? {  } : { "name": body.name })), "parentThreadId": body.parentThreadId });
+    sendJson(res, 201, thread, ctx.requestId);
+    return;
   }
   if (((typeof body.instance) !== "string") || (body.instance === "")) {
-    {
-      sendError(res, ctx.requestId, { "code": "bad_request", "message": "Allocating a root thread requires a non-empty `instance`.", "tag": "BadRequestError" });
-      return;
-    }
+    sendError(res, ctx.requestId, { "code": "bad_request", "message": "Allocating a root thread requires a non-empty `instance`.", "tag": "BadRequestError" });
+    return;
   }
   const thread = await tenantHost.allocateRootThread({ ...((body.actor === undefined ? {  } : { "actor": body.actor })), "instance": body.instance, ...((body.name === undefined ? {  } : { "name": body.name })) });
   return sendJson(res, 201, thread, ctx.requestId);
@@ -541,15 +509,11 @@ const handleAllocateThreadRoute = async (tenantHost: TenantHost, req: http.Incom
 
 const handleThreadActionRoute = async (tenantHost: TenantHost, method: string, threadId: string, subPath: string, req: http.IncomingMessage, res: http.ServerResponse, ctx: RequestContext): Promise<boolean> => {
   if ((method === "GET") && (subPath === "/lineage")) {
-    {
-      sendJson(res, 200, (await tenantHost.getThreadLineage(threadId)), ctx.requestId);
-      return true;
-    }
+    sendJson(res, 200, (await tenantHost.getThreadLineage(threadId)), ctx.requestId);
+    return true;
   }
   if ((method !== "POST") || (subPath !== "/merge")) {
-    {
-      return false;
-    }
+    return false;
   }
   const body = await readOptionalJson(req, ctx.maxBodyBytes);
   const idempotencyKey = (typeof body.idempotencyKey) === "string" ? body.idempotencyKey : headerString(req, "idempotency-key");
@@ -560,79 +524,57 @@ const handleThreadActionRoute = async (tenantHost: TenantHost, method: string, t
 
 const handleThreadRoute = async (tenantHost: TenantHost, method: string, url: URL, req: http.IncomingMessage, res: http.ServerResponse, ctx: RequestContext): Promise<boolean> => {
   if ((method === "GET") && (url.pathname === "/v1/threads")) {
-    {
-      const actor = url.searchParams.get("actor") ?? undefined;
-      const instance = url.searchParams.get("instance") ?? undefined;
-      const threads = await tenantHost.listThreads({ ...((actor === undefined ? {  } : { actor })), ...((instance === undefined ? {  } : { instance })) });
-      sendJson(res, 200, { threads }, ctx.requestId);
-      return true;
-    }
+    const actor = url.searchParams.get("actor") ?? undefined;
+    const instance = url.searchParams.get("instance") ?? undefined;
+    const threads = await tenantHost.listThreads({ ...((actor === undefined ? {  } : { actor })), ...((instance === undefined ? {  } : { instance })) });
+    sendJson(res, 200, { threads }, ctx.requestId);
+    return true;
   }
   if ((method === "POST") && (url.pathname === "/v1/threads")) {
-    {
-      await handleAllocateThreadRoute(tenantHost, req, res, ctx);
-      return true;
-    }
+    await handleAllocateThreadRoute(tenantHost, req, res, ctx);
+    return true;
   }
   if (!(url.pathname.startsWith(THREAD_ROUTE_PREFIX))) {
-    {
-      return false;
-    }
+    return false;
   }
   const rest = url.pathname.slice(THREAD_ROUTE_PREFIX.length);
   const slash = rest.indexOf("/");
   if (slash <= 0) {
-    {
-      return false;
-    }
+    return false;
   }
   return handleThreadActionRoute(tenantHost, method, decodeURIComponent(rest.slice(0, slash)), rest.slice(slash), req, res, ctx);
 };
 
 const handleTenantRoute = async (tenantHost: TenantHost, method: string, url: URL, req: http.IncomingMessage, res: http.ServerResponse, ctx: RequestContext): Promise<boolean> => {
   if (await handleThreadRoute(tenantHost, method, url, req, res, ctx)) {
-    {
-      return true;
-    }
+    return true;
   }
   if ((method === "GET") && (url.pathname === "/v1/tenants")) {
-    {
-      sendJson(res, 200, (await tenantHost.listTenants()), ctx.requestId);
-      return true;
-    }
+    sendJson(res, 200, (await tenantHost.listTenants()), ctx.requestId);
+    return true;
   }
   if (!(url.pathname.startsWith(TENANT_ROUTE_PREFIX))) {
-    {
-      return false;
-    }
+    return false;
   }
   const rest = url.pathname.slice(TENANT_ROUTE_PREFIX.length);
   const slash = rest.indexOf("/");
   if (slash <= 0) {
-    {
-      sendError(res, ctx.requestId, { "code": "bad_request", "message": "Expected /v1/tenants/<tenantId>/<route>.", "tag": "BadRequestError" });
-      return true;
-    }
+    sendError(res, ctx.requestId, { "code": "bad_request", "message": "Expected /v1/tenants/<tenantId>/<route>.", "tag": "BadRequestError" });
+    return true;
   }
   const tenantId = decodeURIComponent(rest.slice(0, slash));
   const subPath = rest.slice(slash);
   if ((method === "POST") && (subPath === "/hibernate")) {
-    {
-      sendJson(res, 200, (await tenantHost.hibernate(tenantId)), ctx.requestId);
-      return true;
-    }
+    sendJson(res, 200, (await tenantHost.hibernate(tenantId)), ctx.requestId);
+    return true;
   }
   return await tenantHost.withTenant(tenantId, (async (tenantSession) => {
   const subUrl = new URL(`${subPath}${url.search}`, url.origin);
   if (method === "GET") {
-    {
-      return await handleGetRoute(tenantSession, subUrl, res, ctx);
-    }
+    return await handleGetRoute(tenantSession, subUrl, res, ctx);
   }
   if (method === "POST") {
-    {
-      return await handlePostRoute(tenantSession, subUrl.pathname, req, res, ctx);
-    }
+    return await handlePostRoute(tenantSession, subUrl.pathname, req, res, ctx);
   }
   return false;
 }));
@@ -640,14 +582,10 @@ const handleTenantRoute = async (tenantHost: TenantHost, method: string, url: UR
 
 const buildTenantHost = (options: LionServerOptions): TenantHost | undefined => {
   if (options.tenantHost !== undefined) {
-    {
-      return options.tenantHost;
-    }
+    return options.tenantHost;
   }
   if (!(options.multiTenant)) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   return new TenantHost({ ...((options.compactOnHibernate === undefined ? {  } : { "compactOnHibernate": options.compactOnHibernate })), ...((options.environment === undefined ? {  } : { "environment": options.environment })), ...((options.idleTimeoutMs === undefined ? {  } : { "idleTimeoutMs": options.idleTimeoutMs })), ...((options.limits === undefined ? {  } : { "limits": options.limits })), ...((options.maxActiveTenants === undefined ? {  } : { "maxActiveTenants": options.maxActiveTenants })), "objectStore": (options.objectStore ?? options.objectStoreJournal?.objectStore) ?? new MemoryObjectStore(), ...((options.permissions === undefined ? {  } : { "permissions": options.permissions })) });
 };
@@ -656,9 +594,7 @@ const startPeriodicTask = (intervalMs: number, run: () => Promise<unknown>): Ret
   let busy = false;
   const timer = setInterval((() => {
   if (busy) {
-    {
-      return;
-    }
+    return;
   }
   busy = true;
   return (run()).finally((() => {
@@ -672,9 +608,7 @@ const startPeriodicTask = (intervalMs: number, run: () => Promise<unknown>): Ret
 const extractTenantFromPath = (pathname: string): string | undefined => {
   const prefix = TENANT_OR_THREAD_PREFIXES.find(((p) => pathname.startsWith(p)));
   if (prefix === undefined) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const rest = pathname.slice(prefix.length);
   const slash = rest.indexOf("/");
@@ -683,9 +617,7 @@ const extractTenantFromPath = (pathname: string): string | undefined => {
 
 const stripTenantPrefix = (pathname: string): string => {
   if (!(pathname.startsWith(TENANT_ROUTE_PREFIX))) {
-    {
-      return pathname;
-    }
+    return pathname;
   }
   const rest = pathname.slice(TENANT_ROUTE_PREFIX.length);
   const slash = rest.indexOf("/");
@@ -695,14 +627,10 @@ const stripTenantPrefix = (pathname: string): string => {
 const requiredScopeForRequest = (method: string, pathname: string): ApiKeyScope => {
   const sub = stripTenantPrefix(pathname);
   if ((((sub === "/v1/compact") || (sub === "/v1/clone")) || (sub === "/hibernate")) || sub.startsWith("/v1/quorum/")) {
-    {
-      return "admin";
-    }
+    return "admin";
   }
   if (((((((((method === "GET") || (sub === "/v1/eval")) || (sub === "/v1/check")) || (sub === "/v1/watch")) || (sub === "/v1/preview-acts")) || (sub === "/v1/prolly/blocks")) || (sub === "/v1/prolly/diff")) || (sub === "/v1/ontology/search")) || (sub === "/v1/ontology/answerable")) {
-    {
-      return "read";
-    }
+    return "read";
   }
   return "write";
 };
@@ -710,9 +638,7 @@ const requiredScopeForRequest = (method: string, pathname: string): ApiKeyScope 
 const extractBearerToken = (req: http.IncomingMessage): string | undefined => {
   const header = req.headers.authorization;
   if (((typeof header) !== "string") || !(header.startsWith("Bearer "))) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   return header.slice(("Bearer ").length);
 };
@@ -724,45 +650,31 @@ const authorizeRequest = (req: http.IncomingMessage, method: string, pathname: s
       readonly ok: false;
     } => {
   if (pathname === "/health") {
-    {
-      return { "ok": true };
-    }
+    return { "ok": true };
   }
   const token = extractBearerToken(req);
   if (options.apiKeys !== undefined) {
-    {
-      const tenantId = extractTenantFromPath(pathname);
-      const scope = requiredScopeForRequest(method, pathname);
-      const checked = options.apiKeys.authenticate(token, scope, tenantId);
-      if (!(checked.ok)) {
-        {
-          return { "code": checked.code, "message": checked.reason, "ok": false };
-        }
-      }
-      if (((tenantId === undefined) && (checked.record.tenants !== undefined)) && ((pathname === "/v1/threads") || (pathname === "/v1/tenants"))) {
-        {
-          return { "code": "forbidden", "message": `Tenant-restricted API key "${checked.record.id}" cannot access cluster route "${pathname}".`, "ok": false };
-        }
-      }
-      return { "ok": true };
+    const tenantId = extractTenantFromPath(pathname);
+    const scope = requiredScopeForRequest(method, pathname);
+    const checked = options.apiKeys.authenticate(token, scope, tenantId);
+    if (!(checked.ok)) {
+      return { "code": checked.code, "message": checked.reason, "ok": false };
     }
+    if (((tenantId === undefined) && (checked.record.tenants !== undefined)) && ((pathname === "/v1/threads") || (pathname === "/v1/tenants"))) {
+      return { "code": "forbidden", "message": `Tenant-restricted API key "${checked.record.id}" cannot access cluster route "${pathname}".`, "ok": false };
+    }
+    return { "ok": true };
   }
   if (options.authToken === undefined) {
-    {
-      return { "ok": true };
-    }
+    return { "ok": true };
   }
   if (token === undefined) {
-    {
-      return { "code": "unauthorized", "message": "Missing or invalid bearer token.", "ok": false };
-    }
+    return { "code": "unauthorized", "message": "Missing or invalid bearer token.", "ok": false };
   }
   const provided = Buffer.from(token, "utf8");
   const expected = Buffer.from(options.authToken, "utf8");
   if ((provided.length === expected.length) && timingSafeEqual(provided, expected)) {
-    {
-      return { "ok": true };
-    }
+    return { "ok": true };
   }
   return { "code": "unauthorized", "message": "Missing or invalid bearer token.", "ok": false };
 };
@@ -770,28 +682,20 @@ const authorizeRequest = (req: http.IncomingMessage, method: string, pathname: s
 const setupBackgroundTimers = (options: LionServerOptions, session: LionRuntimeSession, tenantHost: TenantHost | undefined): ReturnType<typeof setInterval>[] => {
   const timers: ReturnType<typeof setInterval>[] = [] as ReturnType<typeof setInterval>[];
   if ((options.replica && (options.replicaSyncMs !== undefined)) && (options.replicaSyncMs > 0)) {
-    {
-      timers.push(startPeriodicTask(options.replicaSyncMs, (() => Effect.runPromise(session.syncReplica()))));
-    }
+    timers.push(startPeriodicTask(options.replicaSyncMs, (() => Effect.runPromise(session.syncReplica()))));
   }
   if ((tenantHost !== undefined) && (tenantHost.idleTimeoutMs > 0)) {
-    {
-      const checkInterval = Math.min(30_000, Math.max(100, Math.floor((tenantHost.idleTimeoutMs / 2))));
-      timers.push(startPeriodicTask(checkInterval, (() => tenantHost.hibernateIdle())));
-    }
+    const checkInterval = Math.min(30_000, Math.max(100, Math.floor((tenantHost.idleTimeoutMs / 2))));
+    timers.push(startPeriodicTask(checkInterval, (() => tenantHost.hibernateIdle())));
   }
   const peers = options.peers ?? [];
   const peerSyncMs = options.peerSyncMs ?? 5000;
   if ((!(options.replica) && (peers.length > 0)) && (peerSyncMs > 0)) {
-    {
-      timers.push(startPeriodicTask(peerSyncMs, (async () => {
+    timers.push(startPeriodicTask(peerSyncMs, (async () => {
   for (const peerUrl of peers) {
-    {
-      await Effect.runPromiseExit(session.syncProllyFromPeer({ peerUrl }));
-    }
+    await Effect.runPromiseExit(session.syncProllyFromPeer({ peerUrl }));
   }
 })));
-    }
   }
   return timers;
 };
@@ -814,29 +718,21 @@ const dispatchAuthenticatedRequest = async (params: {
   const tenantHost = __d5.tenantHost;
   const url = __d5.url;
   if ((tenantHost !== undefined) && (await handleTenantRoute(tenantHost, method, url, req, res, ctx))) {
-    {
-      return;
-    }
+    return;
   }
   if ((method === "GET") && (await handleGetRoute(session, url, res, ctx))) {
-    {
-      return;
-    }
+    return;
   }
   if ((method === "POST") && (await handlePostRoute(session, url.pathname, req, res, ctx))) {
-    {
-      return;
-    }
+    return;
   }
   return sendError(res, ctx.requestId, { "code": "not_found", "message": `Route not found: ${method} ${url.pathname}` });
 };
 
 const sendCaughtError = (res: http.ServerResponse, requestId: string, error: unknown): void => {
   if (error instanceof ApiError) {
-    {
-      sendError(res, requestId, { "code": error.code, "details": error.details, "message": error.message, ...((error.retryAfterMs === undefined ? {  } : { "retryAfterMs": error.retryAfterMs })), "retryable": error.retryable, "tag": error.tag });
-      return;
-    }
+    sendError(res, requestId, { "code": error.code, "details": error.details, "message": error.message, ...((error.retryAfterMs === undefined ? {  } : { "retryAfterMs": error.retryAfterMs })), "retryable": error.retryable, "tag": error.tag });
+    return;
   }
   sendError(res, requestId, { "code": "bad_request", "message": (error instanceof Error ? error.message : String(error)), "tag": "BadRequestError" });
 };
@@ -846,9 +742,7 @@ export const startLionServer = async (options: LionServerOptions = {  }): Promis
   const port = options.port ?? 4100;
   const maxBodyBytes = Math.max(1, Math.floor((options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES)));
   if (((!(isLoopbackHost(host)) && (options.authToken === undefined)) && (options.apiKeys === undefined)) && (options.allowInsecureNoAuth !== true)) {
-    {
-      throw new Error(`Refusing to bind unauthenticated Lion server to non-loopback host "${host}". Configure authToken or apiKeys, or set allowInsecureNoAuth: true.`);
-    }
+    throw new Error(`Refusing to bind unauthenticated Lion server to non-loopback host "${host}". Configure authToken or apiKeys, or set allowInsecureNoAuth: true.`);
   }
   const semaphore = options.admission instanceof FairSemaphore ? options.admission : new FairSemaphore(options.admission);
   const session = await Effect.runPromise(LionRuntimeSession.create(options));
@@ -860,69 +754,49 @@ export const startLionServer = async (options: LionServerOptions = {  }): Promis
   const ctx: RequestContext = { maxBodyBytes, requestId };
   let releasePermit: (() => void) | undefined;
   try {
-    {
-      const originHeader = headerString(req, "origin");
-      const hostHeader = headerString(req, "host") ?? "";
-      const fetchSiteHeader = headerString(req, "sec-fetch-site") ?? "";
-      const corsAllowed = (originHeader !== undefined) && isAllowedCorsOrigin(originHeader, (options.corsOrigins ?? []));
-      if (isLoopbackHost(host)) {
-        {
-          const verdict = classifyLoopbackHttpAdmission(isExactLoopbackHostHeader(hostHeader, boundPort), isCrossSiteFetchMetadata(fetchSiteHeader), (originHeader !== undefined), ((originHeader !== undefined) && isSameLoopbackOrigin(originHeader, boundPort)), corsAllowed, false, true);
-          if (verdict === "reject_host_421") {
-            {
-              sendError(res, requestId, { "code": "misdirected_request", "message": "Rejected untrusted Host header on loopback Lion server." });
-              return;
-            }
-          }
-          if ((verdict === "reject_cross_site_403") || (verdict === "reject_origin_403")) {
-            {
-              sendError(res, requestId, { "code": "forbidden", "message": "Rejected cross-site or cross-origin browser request on loopback Lion server." });
-              return;
-            }
-          }
-        }
+    const originHeader = headerString(req, "origin");
+    const hostHeader = headerString(req, "host") ?? "";
+    const fetchSiteHeader = headerString(req, "sec-fetch-site") ?? "";
+    const corsAllowed = (originHeader !== undefined) && isAllowedCorsOrigin(originHeader, (options.corsOrigins ?? []));
+    if (isLoopbackHost(host)) {
+      const verdict = classifyLoopbackHttpAdmission(isExactLoopbackHostHeader(hostHeader, boundPort), isCrossSiteFetchMetadata(fetchSiteHeader), (originHeader !== undefined), ((originHeader !== undefined) && isSameLoopbackOrigin(originHeader, boundPort)), corsAllowed, false, true);
+      if (verdict === "reject_host_421") {
+        sendError(res, requestId, { "code": "misdirected_request", "message": "Rejected untrusted Host header on loopback Lion server." });
+        return;
       }
-      if (corsAllowed && (originHeader !== undefined)) {
-        {
-          res.setHeader("access-control-allow-origin", originHeader);
-          res.setHeader("access-control-allow-headers", "authorization, content-type, idempotency-key, x-request-id");
-          res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
-          res.setHeader("access-control-expose-headers", "retry-after, x-request-id");
-          res.setHeader("vary", "Origin");
-        }
+      if ((verdict === "reject_cross_site_403") || (verdict === "reject_origin_403")) {
+        sendError(res, requestId, { "code": "forbidden", "message": "Rejected cross-site or cross-origin browser request on loopback Lion server." });
+        return;
       }
-      const url = new URL((req.url ?? "/"), `http://${host}`);
-      const method = req.method ?? "GET";
-      if (method === "OPTIONS") {
-        {
-          res.writeHead(204, { ...(SECURITY_HEADERS), "x-request-id": requestId });
-          res.end();
-          return;
-        }
-      }
-      const auth = authorizeRequest(req, method, url.pathname, options);
-      if (!(auth.ok)) {
-        {
-          sendError(res, requestId, { "code": auth.code, "message": auth.message });
-          return;
-        }
-      }
-      if (url.pathname !== "/health") {
-        {
-          const tenantKey = extractTenantFromPath(url.pathname) ?? "default";
-          releasePermit = await semaphore.acquire(tenantKey);
-        }
-      }
-      await dispatchAuthenticatedRequest({ ctx, method, req, res, session, tenantHost, url });
     }
+    if (corsAllowed && (originHeader !== undefined)) {
+      res.setHeader("access-control-allow-origin", originHeader);
+      res.setHeader("access-control-allow-headers", "authorization, content-type, idempotency-key, x-request-id");
+      res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
+      res.setHeader("access-control-expose-headers", "retry-after, x-request-id");
+      res.setHeader("vary", "Origin");
+    }
+    const url = new URL((req.url ?? "/"), `http://${host}`);
+    const method = req.method ?? "GET";
+    if (method === "OPTIONS") {
+      res.writeHead(204, { ...(SECURITY_HEADERS), "x-request-id": requestId });
+      res.end();
+      return;
+    }
+    const auth = authorizeRequest(req, method, url.pathname, options);
+    if (!(auth.ok)) {
+      sendError(res, requestId, { "code": auth.code, "message": auth.message });
+      return;
+    }
+    if (url.pathname !== "/health") {
+      const tenantKey = extractTenantFromPath(url.pathname) ?? "default";
+      releasePermit = await semaphore.acquire(tenantKey);
+    }
+    await dispatchAuthenticatedRequest({ ctx, method, req, res, session, tenantHost, url });
   } catch (error) {
-    {
-      sendCaughtError(res, requestId, error);
-    }
+    sendCaughtError(res, requestId, error);
   } finally {
-    {
-      (releasePermit)?.();
-    }
+    (releasePermit)?.();
   }
 }));
   server.headersTimeout = LOOPBACK_HTTP_HEADERS_TIMEOUT_MS;
@@ -935,14 +809,10 @@ export const startLionServer = async (options: LionServerOptions = {  }): Promis
   boundPort = actualPort;
   return { "close": async () => {
   for (const timer of timers) {
-    {
-      clearInterval(timer);
-    }
+    clearInterval(timer);
   }
   if (tenantHost !== undefined) {
-    {
-      await tenantHost.close();
-    }
+    await tenantHost.close();
   }
   server.closeAllConnections();
   return await new Promise<void>(((resolve, reject) => {

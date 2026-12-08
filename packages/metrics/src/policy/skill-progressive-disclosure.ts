@@ -17,29 +17,23 @@ export const collectSkillProgressiveDisclosureAtoms = (repoRoot: string): readon
   const discoveredDirs = [] as string[];
   let hasRootRouter = false;
   if (existsSync(skillsDir)) {
-    {
-      const dirs = ((readdirSync(skillsDir, { "withFileTypes": true })).filter(((e) => e.isDirectory()))).sort(((a, b) => a.name.localeCompare(b.name)));
-      for (const entry of dirs) {
-        {
-          const dirName = entry.name;
-          const relPath = `skills/${dirName}/SKILL.md`;
-          const absPath = join(repoRoot, relPath);
-          if (!(existsSync(absPath))) {
-            {
-              atoms.push(["skill_doc_issue", ["quote", relPath], ["quote", "frontmatter"], ["quote", "skill directory is missing required SKILL.md"]]);
-              continue;
-            }
-          }
-          discoveredDirs.push(dirName);
-          if (dirName.includes("root")) {
-            hasRootRouter = true;
-          }
-          const md = readFileSync(absPath, "utf8");
-          const audit = auditSkillDocument(dirName, relPath, md);
-          for (const issue of audit.issues) {
-            atoms.push(["skill_doc_issue", ["quote", issue.file], ["quote", issue.category], ["quote", issue.detail]]);
-          }
-        }
+    const dirs = ((readdirSync(skillsDir, { "withFileTypes": true })).filter(((e) => e.isDirectory()))).sort(((a, b) => a.name.localeCompare(b.name)));
+    for (const entry of dirs) {
+      const dirName = entry.name;
+      const relPath = `skills/${dirName}/SKILL.md`;
+      const absPath = join(repoRoot, relPath);
+      if (!(existsSync(absPath))) {
+        atoms.push(["skill_doc_issue", ["quote", relPath], ["quote", "frontmatter"], ["quote", "skill directory is missing required SKILL.md"]]);
+        continue;
+      }
+      discoveredDirs.push(dirName);
+      if (dirName.includes("root")) {
+        hasRootRouter = true;
+      }
+      const md = readFileSync(absPath, "utf8");
+      const audit = auditSkillDocument(dirName, relPath, md);
+      for (const issue of audit.issues) {
+        atoms.push(["skill_doc_issue", ["quote", issue.file], ["quote", issue.category], ["quote", issue.detail]]);
       }
     }
   }

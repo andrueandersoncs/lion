@@ -50,11 +50,9 @@ export const gradeOf = (output: string): { failures: string[]; passed: number; t
   for (const line of output.split("\n")) {
     const stage = STAGE_LINE.exec(line.trimEnd());
     if (stage !== null) {
-      {
-        passed += Number(stage[2]);
-        total += Number(stage[3]);
-        continue;
-      }
+      passed += Number(stage[2]);
+      total += Number(stage[3]);
+      continue;
     }
     const failed = FAILED_LINE.exec(line);
     if (failed !== null) {

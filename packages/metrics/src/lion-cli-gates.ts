@@ -83,23 +83,19 @@ export const collectCanonicalLionCheckFiles = (repoRoot: string): readonly strin
 export const auditCanonicalLionFmt = (repoRoot: string, files: readonly string[] = CANONICAL_FMT_FILES): readonly LionGateIssue[] => {
   const issues = [] as LionGateIssue[];
   for (const rel of files) {
-    {
-      const abs = join(repoRoot, rel);
-      if (!(existsSync(abs))) {
-        continue;
+    const abs = join(repoRoot, rel);
+    if (!(existsSync(abs))) {
+      continue;
+    }
+    try {
+      const raw = readFileSync(abs, "utf8");
+      const parsed = JSON.parse(raw);
+      const canon = formatCanonicalLionJson(parsed);
+      if (raw !== canon) {
+        issues.push({ "detail": "file is not canonically formatted by lion fmt", "file": rel, "gate": "fmt" });
       }
-      try {
-        {
-          const raw = readFileSync(abs, "utf8");
-          const parsed = JSON.parse(raw);
-          const canon = formatCanonicalLionJson(parsed);
-          if (raw !== canon) {
-            issues.push({ "detail": "file is not canonically formatted by lion fmt", "file": rel, "gate": "fmt" });
-          }
-        }
-      } catch (err) {
-        issues.push({ "detail": (err instanceof Error ? err.message : String(err)), "file": rel, "gate": "fmt" });
-      }
+    } catch (err) {
+      issues.push({ "detail": (err instanceof Error ? err.message : String(err)), "file": rel, "gate": "fmt" });
     }
   }
   return issues;
@@ -110,22 +106,18 @@ export const auditCanonicalLionCheck = (repoRoot: string, files: readonly string
   const targets = files ?? collectCanonicalLionCheckFiles(repoRoot);
   const issues = [] as LionGateIssue[];
   for (const rel of targets) {
-    {
-      const abs = join(repoRoot, rel);
-      if (!(existsSync(abs))) {
-        continue;
+    const abs = join(repoRoot, rel);
+    if (!(existsSync(abs))) {
+      continue;
+    }
+    try {
+      const parsed = JSON.parse(readFileSync(abs, "utf8"));
+      const warnings = Effect.runSync(lint(parsed));
+      for (const w of warnings) {
+        issues.push({ "detail": `${w.at}: ${w.warning}`, "file": rel, "gate": "check" });
       }
-      try {
-        {
-          const parsed = JSON.parse(readFileSync(abs, "utf8"));
-          const warnings = Effect.runSync(lint(parsed));
-          for (const w of warnings) {
-            issues.push({ "detail": `${w.at}: ${w.warning}`, "file": rel, "gate": "check" });
-          }
-        }
-      } catch (err) {
-        issues.push({ "detail": (err instanceof Error ? err.message : String(err)), "file": rel, "gate": "check" });
-      }
+    } catch (err) {
+      issues.push({ "detail": (err instanceof Error ? err.message : String(err)), "file": rel, "gate": "check" });
     }
   }
   return issues;
@@ -135,21 +127,17 @@ export const auditCanonicalLionCheck = (repoRoot: string, files: readonly string
 export const auditCanonicalLionVerify = async (repoRoot: string, files: readonly string[] = CANONICAL_VERIFY_FILES): Promise<readonly LionGateIssue[]> => {
   const issues = [] as LionGateIssue[];
   for (const rel of files) {
-    {
-      const abs = join(repoRoot, rel);
-      if (!(existsSync(abs))) {
-        continue;
+    const abs = join(repoRoot, rel);
+    if (!(existsSync(abs))) {
+      continue;
+    }
+    try {
+      const res = await Effect.runPromise(verifyProgramFile(abs, {  }));
+      if (!(res.ok)) {
+        issues.push({ "detail": "lion verify reported unverified or failing definition(s)", "file": rel, "gate": "verify" });
       }
-      try {
-        {
-          const res = await Effect.runPromise(verifyProgramFile(abs, {  }));
-          if (!(res.ok)) {
-            issues.push({ "detail": "lion verify reported unverified or failing definition(s)", "file": rel, "gate": "verify" });
-          }
-        }
-      } catch (err) {
-        issues.push({ "detail": (err instanceof Error ? err.message : String(err)), "file": rel, "gate": "verify" });
-      }
+    } catch (err) {
+      issues.push({ "detail": (err instanceof Error ? err.message : String(err)), "file": rel, "gate": "verify" });
     }
   }
   return issues;

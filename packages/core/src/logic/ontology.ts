@@ -580,19 +580,13 @@ const emptyFilterHint = (relation: string, column: string, op: string, val: stri
 const buildFilterHint = (filter: ExtractedFilter, summary: FilterSummary): string => {
   const v = JSON.stringify(render(filter.value));
   if (summary.caseMatches.length > 0) {
-    {
-      return emptyFilterHint(filter.relation, filter.column, filter.operator, v, "case-insensitive", JSON.stringify(summary.caseMatches));
-    }
+    return emptyFilterHint(filter.relation, filter.column, filter.operator, v, "case-insensitive", JSON.stringify(summary.caseMatches));
   }
   if (summary.typeMismatches.length > 0) {
-    {
-      return emptyFilterHint(filter.relation, filter.column, filter.operator, v, "type-mismatched", JSON.stringify(summary.typeMismatches));
-    }
+    return emptyFilterHint(filter.relation, filter.column, filter.operator, v, "type-mismatched", JSON.stringify(summary.typeMismatches));
   }
   if (summary.numericRange !== undefined) {
-    {
-      return emptyFilterHint(filter.relation, filter.column, filter.operator, v, "numeric range", `${summary.numericRange.min}..${summary.numericRange.max}`);
-    }
+    return emptyFilterHint(filter.relation, filter.column, filter.operator, v, "numeric range", `${summary.numericRange.min}..${summary.numericRange.max}`);
   }
   return summary.sampleValues.length > 0 ? emptyFilterHint(filter.relation, filter.column, filter.operator, v, "sample values", JSON.stringify(summary.sampleValues)) : emptyFilterHint(filter.relation, filter.column, filter.operator, v, "no rows", "empty");
 };

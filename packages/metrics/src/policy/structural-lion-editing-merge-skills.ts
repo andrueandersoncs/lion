@@ -16,9 +16,7 @@ export const REQUIRED_STRUCTURAL_CLI_COMMANDS: readonly string[] = ["view", "hol
 const readRepoText = (repoRoot: string, relPath: string): string => {
   const full = join(repoRoot, relPath);
   if (!(existsSync(full))) {
-    {
-      return "";
-    }
+    return "";
   }
   return readFileSync(full, "utf8");
 };
@@ -32,17 +30,15 @@ const auditAgentStructuralTools = (repoRoot: string, atoms: unknown[]): void => 
   const runtime = readRepoText(repoRoot, "packages/agent/src/runtime.ts");
   const headless = readRepoText(repoRoot, "packages/agent/src/headless.ts");
   for (const toolName of REQUIRED_AGENT_STRUCTURAL_TOOLS) {
-    {
-      const quoted = `"${toolName}"`;
-      if (!(models.includes(quoted))) {
-        pushGap(atoms, "agent-tool", toolName, "missing from packages/agent/src/models.ts");
-      }
-      if (!(runtime.includes(`case ${quoted}:`))) {
-        pushGap(atoms, "agent-tool", `${toolName}:runtime`, "missing dispatch case in packages/agent/src/runtime.ts");
-      }
-      if (!(headless.includes(quoted))) {
-        pushGap(atoms, "agent-tool", `${toolName}:quarantine`, "missing from QUARANTINED_BLOCKED_TOOLS in packages/agent/src/headless.ts");
-      }
+    const quoted = `"${toolName}"`;
+    if (!(models.includes(quoted))) {
+      pushGap(atoms, "agent-tool", toolName, "missing from packages/agent/src/models.ts");
+    }
+    if (!(runtime.includes(`case ${quoted}:`))) {
+      pushGap(atoms, "agent-tool", `${toolName}:runtime`, "missing dispatch case in packages/agent/src/runtime.ts");
+    }
+    if (!(headless.includes(quoted))) {
+      pushGap(atoms, "agent-tool", `${toolName}:quarantine`, "missing from QUARANTINED_BLOCKED_TOOLS in packages/agent/src/headless.ts");
     }
   }
 };
@@ -88,9 +84,7 @@ export const collectStructuralEditingMergeSkillsAtoms = (repoRoot: string): read
 /** Formats actionable policy hints for structural Lion editing, merge-file, and skills dogfooding gaps. */
 export const formatStructuralEditingMergeSkillsHint = (violation: PolicyViolationHintInput): string | undefined => {
   if ((violation.kind === "structural-agent-tool-missing") || (violation.kind === "structural-merge-file-driver-missing") || (violation.kind === "structural-worker-prompt-missing") || (violation.kind === "structural-cli-cmd-missing")) {
-    {
-      return `restore structural Lion dogfooding wiring for ${violation.subject} (${violation.detail})`;
-    }
+    return `restore structural Lion dogfooding wiring for ${violation.subject} (${violation.detail})`;
   }
   return undefined;
 };
