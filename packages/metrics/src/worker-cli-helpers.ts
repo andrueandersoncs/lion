@@ -27,6 +27,7 @@ export interface WorkerResumeContext {
   readonly changedFiles: readonly string[];
   readonly mergedCleanly: boolean;
   readonly missingDeliverables: readonly string[];
+  readonly priorError?: string | undefined;
 }
 
 export const DEFAULT_HEARTBEAT_SUMMARY_EVERY: number = 4;
@@ -116,7 +117,7 @@ export const resolveSharedWorkerRunsDir = (repoRoot: string, storePath: string |
   join(dirname(resolveSharedProjectDbPath(repoRoot, storePath)), "lion-worker-runs");
 
 /** Finds the most recent prior epoch branch with ahead commits for WIP resumption across worker retries. */
-export const findPriorWipContext = (repoRoot: string, storePath: string, taskId: string, currentEpoch: number, baseSha: string): { readonly branch: string; readonly changedFiles: readonly string[]; readonly missingDeliverables: readonly string[] } | undefined => {
+export const findPriorWipContext = (repoRoot: string, storePath: string, taskId: string, currentEpoch: number, baseSha: string): { readonly branch: string; readonly changedFiles: readonly string[]; readonly missingDeliverables: readonly string[]; readonly priorError?: string | undefined } | undefined => {
   const seg = sanitizeBranchSegment(taskId);
   const sharedDir = resolveSharedWorkerRunsDir(repoRoot, storePath);
   let prev: number = currentEpoch - 1;
@@ -132,6 +133,7 @@ export const findPriorWipContext = (repoRoot: string, storePath: string, taskId:
             {
               let priorFiles: readonly string[] = [] as readonly string[];
               let priorMissing: readonly string[] = [] as readonly string[];
+              let priorError: string | undefined = undefined;
               const reportFile = `${seg}-e${prev}.json`;
               const sharedReport = join(sharedDir, reportFile);
               const legacyReport = join(repoRoot, ".cache/worker-runs", reportFile);
@@ -146,6 +148,9 @@ export const findPriorWipContext = (repoRoot: string, storePath: string, taskId:
                     if (Array.isArray(raw["missingDeliverables"])) {
                       priorMissing = ((raw["missingDeliverables"] as unknown[])).map(((x: unknown) => String(x)));
                     }
+                    if (((typeof raw["error"]) === "string") && (((raw["error"] as string)).length > 0)) {
+                      priorError = ((raw["error"] as string)).slice(0, 260);
+                    }
                   }
                 } catch (readErr) {
                   undefined;
@@ -159,7 +164,7 @@ export const findPriorWipContext = (repoRoot: string, storePath: string, taskId:
                   }
                 }
               }
-              return { "branch": cand, "changedFiles": priorFiles, "missingDeliverables": priorMissing };
+              return { "branch": cand, "changedFiles": priorFiles, "missingDeliverables": priorMissing, priorError };
             }
           }
         }
@@ -178,7 +183,7 @@ export const buildWorkerPrompt = (taskId: string, taskTitle: string | undefined,
   const guardrailSection = guardrails !== undefined ? formatPromptGuardrailsSection(guardrails) : "";
   const principlesSection = formatActivePrinciplesPromptBlock((userPrinciples ?? DEFAULT_USER_PRINCIPLES));
   const goalsSection = formatActiveGoalsPromptBlock(activeGoals, goalFeedback);
-  const resumeSection = resumeContext === undefined ? "" : (resumeContext.mergedCleanly ? `\nResume context: Prior partial WIP from branch \`${resumeContext.branch}\` has already been merged into this worktree (${resumeContext.changedFiles.length > 0 ? resumeContext.changedFiles.join(", ") : "existing checkpoint commit"}). Inspect and build upon the existing files instead of rewriting from scratch${resumeContext.missingDeliverables.length > 0 ? `, and complete remaining missing deliverables: ${resumeContext.missingDeliverables.join(", ")}` : ""}.\n` : `\nResume context: Prior partial WIP branch \`${resumeContext.branch}\` conflicted with latest base; this worktree starts clean. You may inspect \`git show ${resumeContext.branch}\` to reuse prior work.\n`);
+  const resumeSection = resumeContext === undefined ? "" : (resumeContext.mergedCleanly ? `\nResume context: Prior partial WIP from branch \`${resumeContext.branch}\` has already been merged into this worktree (${resumeContext.changedFiles.length > 0 ? resumeContext.changedFiles.join(", ") : "existing checkpoint commit"}). Inspect and build upon the existing files instead of rewriting from scratch${resumeContext.missingDeliverables.length > 0 ? `, and complete remaining missing deliverables: ${resumeContext.missingDeliverables.join(", ")}` : ""}${(resumeContext.priorError !== undefined) && (resumeContext.priorError.length > 0) ? `. Previous epoch stopped on: ${resumeContext.priorError} — diagnose the root cause directly instead of repeating the same edit` : ""}.\n` : `\nResume context: Prior partial WIP branch \`${resumeContext.branch}\` conflicted with latest base; this worktree starts clean. You may inspect \`git show ${resumeContext.branch}\` to reuse prior work.\n`);
   const featureChecklist = needsFullProcedure ? `\nFull Lion Procedure (required for magnitude ${magnitude} / ${taskKind} tasks per AGENTS.md):\n1. Implement apps and features IN LION directly (generate TypeScript from declarative \`specs/\` ONLY at an unavoidable host boundary, never hand-edit generated TS). Include (a) formal specifications using Lion's proof features (\`proof/prove\`, \`proof/smt\`, \`proof/bounds\`, \`proof/valid?\`) and (b) a TLA+ behavioral model (\`proof/invariant\`, \`proof/bmc\` with injected-bug counterexample, \`proof/liveness\` with fairness \`wf\`/\`sf\`, \`proof/refines\`) when introducing stateful protocols or new capabilities.\n2. Reify your plan in Lion via \`bun run history new-note <topic>\`, confirm \`bun run history plan <topic>\` starts \`[TODO]\`, reach \`plan_complete\` (verified independently by the orchestrator!), and run \`bun run history write && bun run history check\`.\n3. Write property-based tests (\`it.prop\`/\`it.effect.prop\` — example-only tests fail the procedure gate) verifying your changes and run \`bunx vitest run <your-test-files>\`; if touching \`@lionlang/core\`, run \`bun run measure --against main\`, \`bun run bench --against main\`, and \`bun run scale --against main\`.\n${taskKind === "refactor" ? "4. Update `docs-model/` if user-facing behavior changed and run `bun run docs` (a marketing blog post is optional for internal refactors).\n" : "4. Update `docs-model/` and publish a live website blog post at `docs-model/blog/<slug>.json` (with runnable examples, measured facts, and Twitter/X summary), run `bun run docs`, and confirm `bun run compare main --docs`.\n"}5. When you hit structural friction, record root-cause class lessons in \`policy/friction/<topic>.json\`.\nSpec DSL & lint guardrails (avoid M-task extract/lint bounces): use \`["as", expr, "Type"]\` (never \`ts/as\`), \`["or", ...]\` (never \`||\`), \`["spread", expr]\` inside \`["array/make", ...]\` (never \`"..."\`), \`["global", "Array"]\` in \`.call\`, theorem \`"goal"\` (never \`"claim"\`), keep function cyclomatic complexity <= 14 with zero unused imports/symbols, and always run \`bun run fix\` before \`bun run check\`.\n${isResearch ? "6. Because this is a research-promoted task (`res-*`), read the referenced `research/runs/<run>/report.md` and `research/probes/capabilities/<run>.json` first, honor every recorded caveat/mitigation, run `(cd research && node ../skills/lion-research/scripts/replay.mjs)`, and confirm the candidate's live capability probe(s) flip in `bun run research-runner roadmap`.\n" : ""}` : "";
   return `Autonomous Lion worker ${agentId} on branch ${branch} (epoch ${epoch}, magnitude ${magnitude}) executing queued work/task \`${taskId}\`.\nTask instruction: ${taskTitle ?? taskId}${resumeSection}${principlesSection}${goalsSection}${guardrailSection}\nDB-first v3 procedure: First run \`bun run project:prime --fast\` (passing your target files with \`--files\`), act directly on its [spec_generated], [standing_rule], [friction_trap], [active_lock], Quick test cmd, Spec outline (jump directly to constants@L / insertFnBefore=L / fns@L instead of scanning the full spec), and Spec DSL tip outputs. Never hand-edit generated TS files. Every new feature MUST be immediately wired into Mission Control (\`bun run ops\`) and \`AGENTS.md\` (\`docs-model/repo/agents.json\`) so autonomous R&D immediately dogfoods it. Any time your task involves enumerating a finite set or combinatorial pairs \`A × B\`, follow AGENTS.md Goal #13: recursively define the enclosing domain -> intensional Datalog concept rules -> complete enumeration -> sub-entity/option/pair enumerations via \`proof/prove\` + \`proof/valid? = true\` with universal omission sensitivity and counterfactual \`assuming\` retraction at every level.${featureChecklist}${taskId.startsWith("followup-") || taskId.startsWith("reconcile-") || taskId.startsWith("cleanup-") || taskId.startsWith("wire-") || taskId.startsWith("qa-capture-") || taskId.startsWith("qa-fix-") ? "This is a bounded depth-1 derived task: stay strictly scoped to this task and do NOT emit FOLLOWUP: lines.\n" : "If you discover out-of-scope follow-up bugs, tech debt, or enhancements while working, emit up to 3 lines in your final summary formatted as `FOLLOWUP: <short-slug> | <S|M> | <clear actionable task title>` so the worker orchestrator automatically enqueues them into `work/task`.\n"}Independent quality bar (enforced before merge): run \`bun run fix && bun run extract --changed && ${DEFAULT_MERGE_VALIDATE_CMD} && bun run build\` and verify every new test and history plan passes. Leave your verified changes in the working tree without running \`git commit\` (the orchestrator independently re-verifies your worktree, runs self-repair if anything fails, persists shared run telemetry, and lands cleanly via the generated-file-aware speculative merge queue).\n`;
 };

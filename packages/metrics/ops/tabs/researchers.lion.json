@@ -176,7 +176,7 @@
                 "else",
                 [
                   "quote",
-                  "failed"
+                  "retrying"
                 ]
               ]
             ]
@@ -368,11 +368,22 @@
             ],
             [
               [
-                "=",
-                "srr_phase",
+                "or",
                 [
-                  "quote",
-                  "repair"
+                  "=",
+                  "srr_phase",
+                  [
+                    "quote",
+                    "repair"
+                  ]
+                ],
+                [
+                  "=",
+                  "srr_phase",
+                  [
+                    "quote",
+                    "retrying"
+                  ]
                 ]
               ],
               [
@@ -507,12 +518,12 @@
                 "srr_phase",
                 [
                   "quote",
-                  "failed"
+                  "retrying"
                 ]
               ],
               [
                 "quote",
-                "error"
+                "warn"
               ]
             ],
             [
@@ -969,12 +980,12 @@
                     "srr_phase",
                     [
                       "quote",
-                      "failed"
+                      "retrying"
                     ]
                   ],
                   [
                     "quote",
-                    "4. Failed"
+                    "4. Retrying (WIP saved)"
                   ]
                 ],
                 [
@@ -2575,9 +2586,61 @@
                           ],
                           [
                             "define",
+                            "it_rc",
+                            [
+                              "object/get",
+                              "it",
+                              [
+                                "quote",
+                                "retryCount"
+                              ],
+                              0
+                            ]
+                          ],
+                          [
+                            "define",
                             "st_label",
                             [
                               "cond",
+                              [
+                                [
+                                  "and",
+                                  [
+                                    "not",
+                                    [
+                                      "=",
+                                      "it_qs",
+                                      null
+                                    ]
+                                  ],
+                                  [
+                                    "number/greaterThan",
+                                    "it_rc",
+                                    0
+                                  ]
+                                ],
+                                [
+                                  "string/concat",
+                                  "it_st",
+                                  [
+                                    "quote",
+                                    " ("
+                                  ],
+                                  "it_qs",
+                                  [
+                                    "quote",
+                                    " · #"
+                                  ],
+                                  [
+                                    "number/toString",
+                                    "it_rc"
+                                  ],
+                                  [
+                                    "quote",
+                                    ")"
+                                  ]
+                                ]
+                              ],
                               [
                                 [
                                   "not",
@@ -2595,6 +2658,29 @@
                                     " ("
                                   ],
                                   "it_qs",
+                                  [
+                                    "quote",
+                                    ")"
+                                  ]
+                                ]
+                              ],
+                              [
+                                [
+                                  "number/greaterThan",
+                                  "it_rc",
+                                  0
+                                ],
+                                [
+                                  "string/concat",
+                                  "it_st",
+                                  [
+                                    "quote",
+                                    " (#"
+                                  ],
+                                  [
+                                    "number/toString",
+                                    "it_rc"
+                                  ],
                                   [
                                     "quote",
                                     ")"
@@ -2651,12 +2737,12 @@
                                   "it_st",
                                   [
                                     "quote",
-                                    "failed"
+                                    "retrying"
                                   ]
                                 ],
                                 [
                                   "quote",
-                                  "error"
+                                  "warn"
                                 ]
                               ],
                               [
@@ -3680,7 +3766,7 @@
                                       "else",
                                       [
                                         "quote",
-                                        "error"
+                                        "warn"
                                       ]
                                     ]
                                   ]
@@ -3712,7 +3798,7 @@
                                       "else",
                                       [
                                         "quote",
-                                        " failed"
+                                        " retrying"
                                       ]
                                     ]
                                   ]

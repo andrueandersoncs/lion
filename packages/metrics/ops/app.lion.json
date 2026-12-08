@@ -226,32 +226,6 @@
       "?id",
       [
         "quote",
-        "quarantined"
-      ],
-      [
-        "quote",
-        "error"
-      ]
-    ],
-    [
-      "ops/task",
-      "?id",
-      [
-        "quote",
-        "quarantined"
-      ],
-      "?_",
-      "?_",
-      "?_"
-    ]
-  ],
-  [
-    "rule",
-    [
-      "ops/task_display",
-      "?id",
-      [
-        "quote",
         "blocked"
       ],
       [

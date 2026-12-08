@@ -30,7 +30,7 @@
         "extractTaskIdFromMergeItem",
         "pathsOverlap",
         "queryRows",
-        "reopenOrQuarantineWorkTask",
+        "reopenWorkTaskForContinuousRetry",
         "settleMergeItemAndTaskAtomic"
       ]
     }
@@ -42,7 +42,7 @@
     "DisjointBatchSelection": "{\n  readonly batch: readonly MergeQueueCandidate[];\n  readonly deferred: readonly MergeQueueCandidate[];\n  readonly rejectedStale: readonly RejectedMergeItem[];\n}",
     "MergeCycleOptions": "{\n  readonly atomicSettlement?: boolean;\n  readonly currentWindow?: number;\n  readonly drainAll?: boolean;\n  readonly isIgnoredPath?: (path: string) => boolean;\n  readonly maxSlots?: number;\n  readonly maxWindow?: number;\n  readonly minEpoch?: number;\n  readonly onBatchMerged?: (batch: readonly MergeQueueCandidate[]) => Promise<void>;\n  readonly onItemRejected?: (item: MergeQueueCandidate, reason: string) => Promise<void>;\n  readonly recordStatusOverride?: (item: MergeQueueCandidate, status: \"bisected\" | \"merged\" | \"queued\" | \"rejected\" | \"testing\") => Promise<void>;\n  readonly session?: LionRuntimeSession;\n  readonly slotDir?: string;\n}",
     "MergeCycleResult": "{\n  readonly batchSize: number;\n  readonly bisectionSteps: number;\n  readonly deferred: readonly MergeQueueCandidate[];\n  readonly merged: readonly MergeQueueCandidate[];\n  readonly nextWindow: number;\n  readonly rejected: readonly RejectedMergeItem[];\n  readonly validationsRun: number;\n}",
-    "ReconcileStuckMergeResult": "{\n  readonly completedTasks: readonly string[];\n  readonly quarantinedTasks: readonly string[];\n  readonly reopenedTasks: readonly string[];\n  readonly requeuedItems: readonly string[];\n  readonly settledMergedItems: readonly string[];\n  readonly settledRejectedItems: readonly string[];\n}"
+    "ReconcileStuckMergeResult": "{\n  readonly completedTasks: readonly string[];\n  readonly reopenedTasks: readonly string[];\n  readonly requeuedItems: readonly string[];\n  readonly settledMergedItems: readonly string[];\n  readonly settledRejectedItems: readonly string[];\n}"
   },
   "constants": [
     {
@@ -1683,209 +1683,40 @@
     },
     {
       "name": "classifyOrphanMergingTask",
-      "doc": "Formally verified recovery action for a work/task in merging status: completes tasks whose merge item already merged, keeps tasks with active queued/testing/bisected items, and reopens or quarantines orphaned tasks based on bounded maxAttempts.",
+      "doc": "Formally verified recovery action for a work/task in merging status: completes tasks whose merge item already merged, keeps tasks with active queued/testing/bisected items, and ALWAYS reopens orphaned tasks back to open (never quarantines).",
       "export": true,
       "params": [
-        [
-          "taskStatus",
-          "string"
-        ],
-        [
-          "hasActiveMergeItem",
-          "boolean"
-        ],
-        [
-          "hasMergedItem",
-          "boolean"
-        ],
-        [
-          "epoch",
-          "number"
-        ],
-        [
-          "maxAttempts",
-          "number"
-        ]
+        ["taskStatus", "string"],
+        ["hasActiveMergeItem", "boolean"],
+        ["hasMergedItem", "boolean"]
       ],
       "returns": "string",
       "body": [
         "cond",
-        [
-          [
-            "not",
-            [
-              "=",
-              "taskStatus",
-              [
-                "quote",
-                "merging"
-              ]
-            ]
-          ],
-          [
-            "quote",
-            "keep"
-          ]
-        ],
-        [
-          "hasMergedItem",
-          [
-            "quote",
-            "complete"
-          ]
-        ],
-        [
-          "hasActiveMergeItem",
-          [
-            "quote",
-            "keep"
-          ]
-        ],
-        [
-          "else",
-          [
-            "begin",
-            [
-              "define",
-              "cap",
-              [
-                "cond",
-                [
-                  [
-                    "number/greaterThan",
-                    "maxAttempts",
-                    0
-                  ],
-                  "maxAttempts"
-                ],
-                [
-                  "else",
-                  1
-                ]
-              ]
-            ],
-            [
-              "cond",
-              [
-                [
-                  "number/greaterThanOrEqualTo",
-                  "epoch",
-                  "cap"
-                ],
-                [
-                  "quote",
-                  "quarantine"
-                ]
-              ],
-              [
-                "else",
-                [
-                  "quote",
-                  "reopen"
-                ]
-              ]
-            ]
-          ]
-        ]
+        [["not", ["=", "taskStatus", ["quote", "merging"]]], ["quote", "keep"]],
+        ["hasMergedItem", ["quote", "complete"]],
+        ["hasActiveMergeItem", ["quote", "keep"]],
+        ["else", ["quote", "reopen"]]
       ]
     },
     {
       "name": "reconcileStuckMergeStates",
-      "doc": "Self-heals stale testing/bisected work/merge_item rows (when no active merge runner holds a slot) and orphaned merging work/task rows atomically using classifyStuckMergeItem and classifyOrphanMergingTask.",
+      "doc": "Self-heals stale testing/bisected work/merge_item rows (when no active merge runner holds a slot) and orphaned merging work/task rows atomically using classifyStuckMergeItem and classifyOrphanMergingTask (never quarantining).",
       "export": true,
       "async": true,
       "params": [
-        [
-          "session",
-          "LionRuntimeSession"
-        ],
-        [
-          "req",
-          "{ readonly activeMergeRunner: boolean; readonly branchExists: (branch: string) => boolean; readonly isAncestorOfTarget: (headSha: string) => boolean; readonly maxAttempts?: number | undefined }"
-        ]
+        ["session", "LionRuntimeSession"],
+        ["req", "{ readonly activeMergeRunner: boolean; readonly branchExists: (branch: string) => boolean; readonly isAncestorOfTarget: (headSha: string) => boolean }"]
       ],
       "returns": "Promise<ReconcileStuckMergeResult>",
       "runtimeOnly": true,
       "body": [
         "begin",
-        [
-          "define",
-          "maxAtt",
-          [
-            "if",
-            [
-              "number/greaterThan",
-              [
-                "??",
-                [
-                  ".",
-                  "req",
-                  "maxAttempts"
-                ],
-                3
-              ],
-              0
-            ],
-            [
-              "??",
-              [
-                ".",
-                "req",
-                "maxAttempts"
-              ],
-              3
-            ],
-            3
-          ]
-        ],
-        [
-          "define",
-          "requeuedItems",
-          [
-            "array/make"
-          ],
-          "string[]"
-        ],
-        [
-          "define",
-          "settledMergedItems",
-          [
-            "array/make"
-          ],
-          "string[]"
-        ],
-        [
-          "define",
-          "settledRejectedItems",
-          [
-            "array/make"
-          ],
-          "string[]"
-        ],
-        [
-          "define",
-          "completedTasks",
-          [
-            "array/make"
-          ],
-          "string[]"
-        ],
-        [
-          "define",
-          "reopenedTasks",
-          [
-            "array/make"
-          ],
-          "string[]"
-        ],
-        [
-          "define",
-          "quarantinedTasks",
-          [
-            "array/make"
-          ],
-          "string[]"
-        ],
+        ["define", "requeuedItems", ["array/make"], "string[]"],
+        ["define", "settledMergedItems", ["array/make"], "string[]"],
+        ["define", "settledRejectedItems", ["array/make"], "string[]"],
+        ["define", "completedTasks", ["array/make"], "string[]"],
+        ["define", "reopenedTasks", ["array/make"], "string[]"],
         [
           "define",
           "mergeRows",
@@ -2256,7 +2087,6 @@
                         "epoch": "epoch",
                         "headSha": "headSha",
                         "id": "id",
-                        "maxAttempts": "maxAtt",
                         "outcome": [
                           "quote",
                           "merged"
@@ -2298,7 +2128,6 @@
                           "epoch": "epoch",
                           "headSha": "headSha",
                           "id": "id",
-                          "maxAttempts": "maxAtt",
                           "outcome": [
                             "quote",
                             "rejected"
@@ -2804,112 +2633,22 @@
                 ]
               ]
             ],
-            [
-              "define",
-              "tAct",
-              [
-                "classifyOrphanMergingTask",
-                "tst",
-                "hasActive",
-                "hasMerged",
-                "maxEp",
-                "maxAtt"
-              ]
-            ],
+            ["define", "tAct", ["classifyOrphanMergingTask", "tst", "hasActive", "hasMerged"]],
             [
               "if",
-              [
-                "=",
-                "tAct",
-                [
-                  "quote",
-                  "complete"
-                ]
-              ],
+              ["=", "tAct", ["quote", "complete"]],
               [
                 "block",
-                [
-                  "ts/await",
-                  [
-                    "completeMergedWorkTask",
-                    "session",
-                    "tid"
-                  ]
-                ],
-                [
-                  ".call",
-                  "completedTasks",
-                  "push",
-                  "tid"
-                ]
+                ["ts/await", ["completeMergedWorkTask", "session", "tid"]],
+                [".call", "completedTasks", "push", "tid"]
               ],
               [
                 "if",
-                [
-                  "or",
-                  [
-                    "=",
-                    "tAct",
-                    [
-                      "quote",
-                      "reopen"
-                    ]
-                  ],
-                  [
-                    "=",
-                    "tAct",
-                    [
-                      "quote",
-                      "quarantine"
-                    ]
-                  ]
-                ],
+                ["=", "tAct", ["quote", "reopen"]],
                 [
                   "block",
-                  [
-                    "define",
-                    "rr",
-                    [
-                      "ts/await",
-                      [
-                        "reopenOrQuarantineWorkTask",
-                        "session",
-                        {
-                          "agentId": [
-                            "quote",
-                            "merge-reconciler"
-                          ],
-                          "epoch": "maxEp",
-                          "maxAttempts": "maxAtt",
-                          "reason": [
-                            "quote",
-                            "reconciled:orphaned-merging-task"
-                          ],
-                          "taskId": "tid"
-                        }
-                      ]
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      ".",
-                      "rr",
-                      "quarantined"
-                    ],
-                    [
-                      ".call",
-                      "quarantinedTasks",
-                      "push",
-                      "tid"
-                    ],
-                    [
-                      ".call",
-                      "reopenedTasks",
-                      "push",
-                      "tid"
-                    ]
-                  ]
+                  ["ts/await", ["reopenWorkTaskForContinuousRetry", "session", { "agentId": ["quote", "merge-reconciler"], "epoch": "maxEp", "reason": ["quote", "reconciled:orphaned-merging-task"], "taskId": "tid" }]],
+                  [".call", "reopenedTasks", "push", "tid"]
                 ]
               ]
             ]
@@ -2919,7 +2658,6 @@
           "return",
           {
             "completedTasks": "completedTasks",
-            "quarantinedTasks": "quarantinedTasks",
             "reopenedTasks": "reopenedTasks",
             "requeuedItems": "requeuedItems",
             "settledMergedItems": "settledMergedItems",
@@ -3022,99 +2760,13 @@
       ]
     },
     {
-      "name": "classifyOrphanMergingTask completes merged tasks, keeps active ones, and quarantines orphans at epoch >= maxAttempts",
+      "name": "classifyOrphanMergingTask completes merged tasks, keeps active ones, and always reopens orphaned merging tasks without ever quarantining",
       "goal": [
         "and",
-        [
-          "=",
-          [
-            "classifyOrphanMergingTask",
-            [
-              "quote",
-              "open"
-            ],
-            false,
-            false,
-            1,
-            3
-          ],
-          [
-            "quote",
-            "keep"
-          ]
-        ],
-        [
-          "=",
-          [
-            "classifyOrphanMergingTask",
-            [
-              "quote",
-              "merging"
-            ],
-            false,
-            true,
-            1,
-            3
-          ],
-          [
-            "quote",
-            "complete"
-          ]
-        ],
-        [
-          "=",
-          [
-            "classifyOrphanMergingTask",
-            [
-              "quote",
-              "merging"
-            ],
-            true,
-            false,
-            1,
-            3
-          ],
-          [
-            "quote",
-            "keep"
-          ]
-        ],
-        [
-          "=",
-          [
-            "classifyOrphanMergingTask",
-            [
-              "quote",
-              "merging"
-            ],
-            false,
-            false,
-            1,
-            3
-          ],
-          [
-            "quote",
-            "reopen"
-          ]
-        ],
-        [
-          "=",
-          [
-            "classifyOrphanMergingTask",
-            [
-              "quote",
-              "merging"
-            ],
-            false,
-            false,
-            3,
-            3
-          ],
-          [
-            "quote",
-            "quarantine"
-          ]
-        ]
+        ["=", ["classifyOrphanMergingTask", ["quote", "open"], false, false], ["quote", "keep"]],
+        ["=", ["classifyOrphanMergingTask", ["quote", "merging"], false, true], ["quote", "complete"]],
+        ["=", ["classifyOrphanMergingTask", ["quote", "merging"], true, false], ["quote", "keep"]],
+        ["=", ["classifyOrphanMergingTask", ["quote", "merging"], false, false], ["quote", "reopen"]]
       ]
     },
     {

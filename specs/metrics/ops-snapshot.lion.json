@@ -5846,7 +5846,7 @@
                                     ],
                                     [
                                       "quote",
-                                      "task-quarantined"
+                                      "task-retrying"
                                     ]
                                   ]
                                 ],
@@ -5872,55 +5872,27 @@
                                       ]
                                     ],
                                     [
-                                      "or",
+                                      "=",
                                       [
-                                        "=",
-                                        [
-                                          ".",
-                                          "fr",
-                                          "id"
-                                        ],
-                                        [
-                                          "template",
-                                          [
-                                            "quote",
-                                            "fr-reopen-"
-                                          ],
-                                          "tid",
-                                          [
-                                            "quote",
-                                            "-e"
-                                          ],
-                                          [
-                                            ".",
-                                            "mi",
-                                            "epoch"
-                                          ]
-                                        ]
+                                        ".",
+                                        "fr",
+                                        "id"
                                       ],
                                       [
-                                        "=",
+                                        "template",
                                         [
-                                          ".",
-                                          "fr",
-                                          "id"
+                                          "quote",
+                                          "fr-reopen-"
+                                        ],
+                                        "tid",
+                                        [
+                                          "quote",
+                                          "-e"
                                         ],
                                         [
-                                          "template",
-                                          [
-                                            "quote",
-                                            "fr-quarantine-"
-                                          ],
-                                          "tid",
-                                          [
-                                            "quote",
-                                            "-e"
-                                          ],
-                                          [
-                                            ".",
-                                            "mi",
-                                            "epoch"
-                                          ]
+                                          ".",
+                                          "mi",
+                                          "epoch"
                                         ]
                                       ]
                                     ]
@@ -6163,7 +6135,7 @@
             ["if", ["not", "alive"], ["block", ["if", ["number/greaterThan", "hbEpoch", ["??", [".call", "deadHbEpochByTask", "get", "tid"], -1]], [".call", "deadHbEpochByTask", "set", "tid", "hbEpoch"]], ["continue"]]],
             ["if", ["=", "ph", ["quote", "stopped"]], ["continue"]],
             ["define", "tst", [".call", "taskStatusById", "get", "tid"]],
-            ["if", ["or", ["=", "tst", ["quote", "done"]], ["=", "tst", ["quote", "awaiting_qa"]], ["=", "tst", ["quote", "quarantined"]], ["=", [".call", "taskExpiredById", "get", "tid"], true]], ["continue"]],
+            ["if", ["or", ["=", "tst", ["quote", "done"]], ["=", "tst", ["quote", "awaiting_qa"]], ["=", [".call", "taskExpiredById", "get", "tid"], true]], ["continue"]],
             [
               ".call",
               "rawLiveWorkers",
@@ -6705,18 +6677,6 @@
                         [
                           "quote",
                           "awaiting_qa"
-                        ]
-                      ],
-                      [
-                        "=",
-                        [
-                          ".",
-                          "t",
-                          "status"
-                        ],
-                        [
-                          "quote",
-                          "quarantined"
                         ]
                       ]
                     ]

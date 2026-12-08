@@ -4,7 +4,7 @@
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] classifyStuckMergeItem never disrupts an active runner and settles landed commits without data loss (proved: true, proof/valid?: true)
- * - [prove] classifyOrphanMergingTask completes merged tasks, keeps active ones, and quarantines orphans at epoch >= maxAttempts (proved: true, proof/valid?: true)
+ * - [prove] classifyOrphanMergingTask completes merged tasks, keeps active ones, and always reopens orphaned merging tasks without ever quarantining (proved: true, proof/valid?: true)
  * - [prove] nextAimdWindow is always bounded in [1, max(1, maxWindow)] (proved: true, proof/valid?: true)
  * - [prove] nextAimdWindow uses fast-path window 1 whenever queueDepth <= 1 (proved: true, proof/valid?: true)
  * - [prove] bisectMidpoint strictly splits every batch of length >= 2 into two non-empty halves (proved: true, proof/valid?: true)
@@ -13,7 +13,7 @@
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { withComputeSlot } from "./compute-slots.ts";
 import { classifyMergeCommitFailure } from "./merge-queue-lock-kernel.ts";
-import { completeMergedWorkTask, enqueueMergeItem, extractTaskIdFromMergeItem, pathsOverlap, queryRows, reopenOrQuarantineWorkTask, settleMergeItemAndTaskAtomic } from "./work-queue.ts";
+import { completeMergedWorkTask, enqueueMergeItem, extractTaskIdFromMergeItem, pathsOverlap, queryRows, reopenWorkTaskForContinuousRetry, settleMergeItemAndTaskAtomic } from "./work-queue.ts";
 
 export interface MergeQueueCandidate {
   readonly baseSha: string;
@@ -67,7 +67,6 @@ export interface MergeCycleResult {
 
 export interface ReconcileStuckMergeResult {
   readonly completedTasks: readonly string[];
-  readonly quarantinedTasks: readonly string[];
   readonly reopenedTasks: readonly string[];
   readonly requeuedItems: readonly string[];
   readonly settledMergedItems: readonly string[];
@@ -304,8 +303,8 @@ export const classifyStuckMergeItem = (status: string, activeMergeRunner: boolea
   return "settle-rejected";
 };
 
-/** Formally verified recovery action for a work/task in merging status: completes tasks whose merge item already merged, keeps tasks with active queued/testing/bisected items, and reopens or quarantines orphaned tasks based on bounded maxAttempts. */
-export const classifyOrphanMergingTask = (taskStatus: string, hasActiveMergeItem: boolean, hasMergedItem: boolean, epoch: number, maxAttempts: number): string => {
+/** Formally verified recovery action for a work/task in merging status: completes tasks whose merge item already merged, keeps tasks with active queued/testing/bisected items, and ALWAYS reopens orphaned tasks back to open (never quarantines). */
+export const classifyOrphanMergingTask = (taskStatus: string, hasActiveMergeItem: boolean, hasMergedItem: boolean): string => {
   if (taskStatus !== "merging") {
     return "keep";
   }
@@ -315,22 +314,16 @@ export const classifyOrphanMergingTask = (taskStatus: string, hasActiveMergeItem
   if (hasActiveMergeItem) {
     return "keep";
   }
-  const cap = maxAttempts > 0 ? maxAttempts : 1;
-  if (epoch >= cap) {
-    return "quarantine";
-  }
   return "reopen";
 };
 
-/** Self-heals stale testing/bisected work/merge_item rows (when no active merge runner holds a slot) and orphaned merging work/task rows atomically using classifyStuckMergeItem and classifyOrphanMergingTask. */
-export const reconcileStuckMergeStates = async (session: LionRuntimeSession, req: { readonly activeMergeRunner: boolean; readonly branchExists: (branch: string) => boolean; readonly isAncestorOfTarget: (headSha: string) => boolean; readonly maxAttempts?: number | undefined }): Promise<ReconcileStuckMergeResult> => {
-  const maxAtt = (req.maxAttempts ?? 3) > 0 ? (req.maxAttempts ?? 3) : 3;
+/** Self-heals stale testing/bisected work/merge_item rows (when no active merge runner holds a slot) and orphaned merging work/task rows atomically using classifyStuckMergeItem and classifyOrphanMergingTask (never quarantining). */
+export const reconcileStuckMergeStates = async (session: LionRuntimeSession, req: { readonly activeMergeRunner: boolean; readonly branchExists: (branch: string) => boolean; readonly isAncestorOfTarget: (headSha: string) => boolean }): Promise<ReconcileStuckMergeResult> => {
   const requeuedItems: string[] = [];
   const settledMergedItems: string[] = [];
   const settledRejectedItems: string[] = [];
   const completedTasks: string[] = [];
   const reopenedTasks: string[] = [];
-  const quarantinedTasks: string[] = [];
   const mergeRows = await queryRows(session, ["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", "?status"]]);
   for (const m of mergeRows) {
     {
@@ -354,12 +347,12 @@ export const reconcileStuckMergeStates = async (session: LionRuntimeSession, req
         }
       } else if (action === "settle-merged") {
         {
-          await settleMergeItemAndTaskAtomic(session, { "agentId": "merge-reconciler", baseSha, branch, epoch, headSha, id, "maxAttempts": maxAtt, "outcome": "merged" });
+          await settleMergeItemAndTaskAtomic(session, { "agentId": "merge-reconciler", baseSha, branch, epoch, headSha, id, "outcome": "merged" });
           settledMergedItems.push(id);
         }
       } else if (action === "settle-rejected") {
         {
-          await settleMergeItemAndTaskAtomic(session, { "agentId": "merge-reconciler", baseSha, branch, epoch, headSha, id, "maxAttempts": maxAtt, "outcome": "rejected", "reason": "reconciled:missing-branch" });
+          await settleMergeItemAndTaskAtomic(session, { "agentId": "merge-reconciler", baseSha, branch, epoch, headSha, id, "outcome": "rejected", "reason": "reconciled:missing-branch" });
           settledRejectedItems.push(id);
         }
       }
@@ -407,23 +400,19 @@ export const reconcileStuckMergeStates = async (session: LionRuntimeSession, req
           }
         }
       }
-      const tAct = classifyOrphanMergingTask(tst, hasActive, hasMerged, maxEp, maxAtt);
+      const tAct = classifyOrphanMergingTask(tst, hasActive, hasMerged);
       if (tAct === "complete") {
         {
           await completeMergedWorkTask(session, tid);
           completedTasks.push(tid);
         }
-      } else if ((tAct === "reopen") || (tAct === "quarantine")) {
+      } else if (tAct === "reopen") {
         {
-          const rr = await reopenOrQuarantineWorkTask(session, { "agentId": "merge-reconciler", "epoch": maxEp, "maxAttempts": maxAtt, "reason": "reconciled:orphaned-merging-task", "taskId": tid });
-          if (rr.quarantined) {
-            quarantinedTasks.push(tid);
-          } else {
-            reopenedTasks.push(tid);
-          }
+          await reopenWorkTaskForContinuousRetry(session, { "agentId": "merge-reconciler", "epoch": maxEp, "reason": "reconciled:orphaned-merging-task", "taskId": tid });
+          reopenedTasks.push(tid);
         }
       }
     }
   }
-  return { completedTasks, quarantinedTasks, reopenedTasks, requeuedItems, settledMergedItems, settledRejectedItems };
+  return { completedTasks, reopenedTasks, requeuedItems, settledMergedItems, settledRejectedItems };
 };

@@ -19,6 +19,7 @@
 
 import { Effect } from "effect";
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
+import { computeRoundRobinRotatedTimestamp } from "./infinite-retry-kernel.ts";
 import { commitFactRev, qStr, queryExpediteState, queryRows } from "./work-queue-hitl.ts";
 import { buildMissingRelationDeclForm, validateTaskProvenance, type WorkTaskProvenanceInput } from "./work-provenance.ts";
 
@@ -151,7 +152,6 @@ export interface WorkMergeSettleRequest {
   readonly epoch: number;
   readonly headSha: string;
   readonly id: string;
-  readonly maxAttempts?: number | undefined;
   readonly outcome: "merged" | "rejected";
   readonly qaSurface?: string | undefined;
   readonly qaTouchedSummary?: string | undefined;
@@ -409,50 +409,60 @@ export const completeMergedWorkTask = async (session: LionRuntimeSession, taskId
   return Number((res.revision ?? session.revision));
 };
 
-/** Reopens a failed or merge-rejected work/task to open (preserving monotonic lease epoch) unless its epoch reached maxAttempts, in which case it transitions to quarantined. */
-export const reopenOrQuarantineWorkTask = async (session: LionRuntimeSession, req: { readonly agentId: string; readonly epoch: number; readonly maxAttempts?: number; readonly reason: string; readonly taskId: string }): Promise<{ readonly quarantined: boolean; readonly revision: number }> => {
-  const baseRev = session.revision;
-  const taskId = req.taskId;
-  const maxAtt = (req.maxAttempts ?? 3) > 0 ? (req.maxAttempts ?? 3) : 3;
-  const quarantined = req.epoch >= maxAtt;
-  const nextStatus = quarantined ? "quarantined" : "open";
-  const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);
-  const taskRow = taskRows[0];
-  if ((taskRow === undefined) || (String((taskRow.status ?? "")) === "done") || (String((taskRow.status ?? "")) === "awaiting_qa")) {
-    return { "quarantined": false, "revision": baseRev };
+/** Queries open work/task timestamps and returns a strictly greater FIFO tail timestamp via computeRoundRobinRotatedTimestamp for starvation-free round-robin rotation. */
+const computeNextOpenTailTimestamp = async (session: LionRuntimeSession, originalCreatedAt: number): Promise<number> => {
+  const openRows = await queryRows(session, ["query", ["work/task", "?_id", "?_t", "?_m", qStr("open"), "?created"]]);
+  let newestOpen: number = 0;
+  for (const orow of openRows) {
+    newestOpen = Math.max(newestOpen, Number((orow.created ?? 0)));
   }
+  return computeRoundRobinRotatedTimestamp(originalCreatedAt, newestOpen, Date.now());
+};
+
+/** Queries existing work/lease holder (preserving Kleppmann epoch fence), active work/scope_lock retract forms, and rotated FIFO tail timestamp for continuous retry reopening. */
+const resolveTaskLeaseAndTail = async (session: LionRuntimeSession, taskId: string, originalCreatedAt: number, defaultAgent: string, defaultEpoch: number): Promise<{ readonly leaseAgent: string; readonly leaseEpoch: number; readonly retractForms: readonly unknown[]; readonly rotatedCreatedAt: number }> => {
+  const rotatedCreatedAt = await computeNextOpenTailTimestamp(session, originalCreatedAt);
   const existingLeases = await queryRows(session, ["query", ["work/lease", qStr(taskId), "?agent", "?ep", "?_exp"]]);
-  let leaseAgent: string = req.agentId;
-  let leaseEpoch: number = req.epoch;
+  let leaseAgent: string = defaultAgent;
+  let leaseEpoch: number = defaultEpoch;
   for (const lr of existingLeases) {
     {
       const lep = Number((lr.ep ?? 0));
       if (lep >= leaseEpoch) {
-        {
-          leaseEpoch = lep;
-          leaseAgent = String((lr.agent ?? req.agentId));
-        }
+        leaseEpoch = lep;
+        leaseAgent = String((lr.agent ?? leaseAgent));
       }
     }
   }
   const locks = await queryRows(session, ["query", ["work/scope_lock", qStr(taskId), "?agent", "?prefix", "?mode"]]);
-  const forms: unknown[] = [];
+  const retractForms: unknown[] = [];
   for (const lock of locks) {
-    forms.push(["retract", ["work/scope_lock", qStr(taskId), qStr(String((lock.agent ?? ""))), qStr(String((lock.prefix ?? ""))), qStr(String((lock.mode ?? "")))]]);
+    retractForms.push(["retract", ["work/scope_lock", qStr(taskId), qStr(String((lock.agent ?? ""))), qStr(String((lock.prefix ?? ""))), qStr(String((lock.mode ?? "")))]]);
   }
-  const facts: unknown[] = [["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr(nextStatus), Number((taskRow.created ?? 0))], ["work/lease", qStr(taskId), qStr(leaseAgent), leaseEpoch, 0], ["work/friction_event", qStr(`fr-${quarantined ? "quarantine-" : "reopen-"}${taskId}-e${req.epoch}`), qStr(req.agentId), qStr("agent"), qStr((quarantined ? "task-quarantined" : "task-reopened")), qStr(req.reason), req.epoch]];
-  forms.push(["fact", ...(facts)]);
-  const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
-  return { quarantined, "revision": Number((res.revision ?? session.revision)) };
+  return { leaseAgent, leaseEpoch, retractForms, rotatedCreatedAt };
 };
 
-/** Atomically commits both work/merge_item terminal status (merged or rejected) and the owning work/task transition (done, open, or quarantined) in one single transaction, eliminating split-brain rejection stranding. */
-export const settleMergeItemAndTaskAtomic = async (session: LionRuntimeSession, req: WorkMergeSettleRequest): Promise<{ readonly quarantined: boolean; readonly revision: number; readonly taskId: string | undefined; readonly taskStatus: string | undefined }> => {
+/** Reopens any non-done work/task back to open (never quarantined), preserving its monotonic Kleppmann lease epoch, expiring its lease, retracting scope locks, and rotating created_at behind every currently open task for starvation-free round-robin retry. */
+export const reopenWorkTaskForContinuousRetry = async (session: LionRuntimeSession, req: { readonly agentId: string; readonly epoch: number; readonly reason: string; readonly taskId: string }): Promise<{ readonly revision: number; readonly rotatedCreatedAt: number }> => {
+  const baseRev = session.revision;
+  const taskId = req.taskId;
+  const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);
+  const taskRow = taskRows[0];
+  if ((taskRow === undefined) || (String((taskRow.status ?? "")) === "done") || (String((taskRow.status ?? "")) === "awaiting_qa")) {
+    return { "revision": baseRev, "rotatedCreatedAt": Number((taskRow?.created ?? 0)) };
+  }
+  const meta = await resolveTaskLeaseAndTail(session, taskId, Number((taskRow.created ?? 0)), req.agentId, req.epoch);
+  const facts: unknown[] = [["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr("open"), meta.rotatedCreatedAt], ["work/lease", qStr(taskId), qStr(meta.leaseAgent), meta.leaseEpoch, 0], ["work/friction_event", qStr(`fr-reopen-${taskId}-e${req.epoch}`), qStr(req.agentId), qStr("agent"), qStr("task-retrying"), qStr(req.reason), req.epoch]];
+  const res = await Effect.runPromise(session.commit(["begin", ...(meta.retractForms), ["fact", ...(facts)]], { "expectedRevision": baseRev }));
+  return { "revision": Number((res.revision ?? session.revision)), "rotatedCreatedAt": meta.rotatedCreatedAt };
+};
+
+/** Atomically commits both work/merge_item terminal status (merged or rejected) and the owning work/task transition (done/awaiting_qa on merge, or open rotated to the tail of FIFO on rejection — never quarantined) in one single transaction. */
+export const settleMergeItemAndTaskAtomic = async (session: LionRuntimeSession, req: WorkMergeSettleRequest): Promise<{ readonly revision: number; readonly taskId: string | undefined; readonly taskStatus: string | undefined }> => {
   const baseRev = session.revision;
   const taskId = extractTaskIdFromMergeItem(req.id, req.branch);
   const forms: unknown[] = [];
   const facts: unknown[] = [["work/merge_item", qStr(req.id), qStr(req.branch), qStr(req.baseSha), qStr(req.headSha), req.epoch, qStr(req.outcome)]];
-  let quarantined: boolean = false;
   let nextTaskStatus: string | undefined = undefined;
   if (taskId !== undefined) {
     {
@@ -477,30 +487,12 @@ export const settleMergeItemAndTaskAtomic = async (session: LionRuntimeSession, 
             }
           } else if ((curStatus !== "done") && (curStatus !== "awaiting_qa")) {
             {
-              const maxAtt = (req.maxAttempts ?? 3) > 0 ? (req.maxAttempts ?? 3) : 3;
-              const existingLeases = await queryRows(session, ["query", ["work/lease", qStr(taskId), "?agent", "?ep", "?_exp"]]);
-              let leaseAgent: string = req.agentId ?? "merge-queue";
-              let leaseEpoch: number = req.epoch;
-              for (const lr of existingLeases) {
-                {
-                  const lep = Number((lr.ep ?? 0));
-                  if (lep >= leaseEpoch) {
-                    {
-                      leaseEpoch = lep;
-                      leaseAgent = String((lr.agent ?? leaseAgent));
-                    }
-                  }
-                }
-              }
-              quarantined = leaseEpoch >= maxAtt;
-              nextTaskStatus = quarantined ? "quarantined" : "open";
-              const locks = await queryRows(session, ["query", ["work/scope_lock", qStr(taskId), "?agent", "?prefix", "?mode"]]);
-              for (const lock of locks) {
-                forms.push(["retract", ["work/scope_lock", qStr(taskId), qStr(String((lock.agent ?? ""))), qStr(String((lock.prefix ?? ""))), qStr(String((lock.mode ?? "")))]]);
-              }
-              facts.push(["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr(nextTaskStatus), Number((taskRow.created ?? 0))]);
-              facts.push(["work/lease", qStr(taskId), qStr(leaseAgent), leaseEpoch, 0]);
-              facts.push(["work/friction_event", qStr(`fr-${quarantined ? "quarantine-" : "reopen-"}${taskId}-e${leaseEpoch}`), qStr((req.agentId ?? "merge-queue")), qStr("agent"), qStr((quarantined ? "task-quarantined" : "task-reopened")), qStr((req.reason ?? "merge-rejected")), leaseEpoch]);
+              const meta = await resolveTaskLeaseAndTail(session, taskId, Number((taskRow.created ?? 0)), (req.agentId ?? "merge-queue"), req.epoch);
+              nextTaskStatus = "open";
+              forms.push(...(meta.retractForms));
+              facts.push(["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr("open"), meta.rotatedCreatedAt]);
+              facts.push(["work/lease", qStr(taskId), qStr(meta.leaseAgent), meta.leaseEpoch, 0]);
+              facts.push(["work/friction_event", qStr(`fr-reopen-${taskId}-e${meta.leaseEpoch}`), qStr((req.agentId ?? "merge-queue")), qStr("agent"), qStr("task-retrying"), qStr((req.reason ?? "merge-rejected")), meta.leaseEpoch]);
             }
           }
         }
@@ -509,7 +501,7 @@ export const settleMergeItemAndTaskAtomic = async (session: LionRuntimeSession, 
   }
   forms.push(["fact", ...(facts)]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
-  return { quarantined, "revision": Number((res.revision ?? session.revision)), taskId, "taskStatus": nextTaskStatus };
+  return { "revision": Number((res.revision ?? session.revision)), taskId, "taskStatus": nextTaskStatus };
 };
 
 /** Fenced task completion: marks work/task done, expires lease while preserving monotonic epoch, and retracts its work/scope_lock facts. */
@@ -748,7 +740,7 @@ export const compareClaimableTasksWithExpedite = (aExpedited: boolean, aExpedite
   return compareClaimableTasksFifo(aCreatedAt, aTaskId, bCreatedAt, bTaskId);
 };
 
-/** Reopens a failed, claimed, or quarantined work/task back to open while preserving its original created_at (oldest-first FIFO position) and monotonic Kleppmann lease epoch, expiring any lease and retracting stale scope locks. */
+/** Reopens a stalled or claimed non-done work/task back to open while preserving its original created_at (oldest-first FIFO position) and monotonic Kleppmann lease epoch, expiring any lease and retracting stale scope locks. */
 export const reopenWorkTaskForRetry = async (session: LionRuntimeSession, taskId: string): Promise<number> => {
   const baseRev = session.revision;
   const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);

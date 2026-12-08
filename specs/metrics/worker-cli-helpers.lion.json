@@ -83,7 +83,7 @@
     }
   ],
   "interfaces": {
-    "WorkerResumeContext": "{\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly mergedCleanly: boolean;\n  readonly missingDeliverables: readonly string[];\n}"
+    "WorkerResumeContext": "{\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly mergedCleanly: boolean;\n  readonly missingDeliverables: readonly string[];\n  readonly priorError?: string | undefined;\n}"
   },
   "constants": [
     {
@@ -832,7 +832,7 @@
           "string"
         ]
       ],
-      "returns": "{ readonly branch: string; readonly changedFiles: readonly string[]; readonly missingDeliverables: readonly string[] } | undefined",
+      "returns": "{ readonly branch: string; readonly changedFiles: readonly string[]; readonly missingDeliverables: readonly string[]; readonly priorError?: string | undefined } | undefined",
       "runtimeOnly": true,
       "body": [
         "begin",
@@ -1034,6 +1034,14 @@
                       "readonly string[]"
                     ],
                     [
+                      "let",
+                      "priorError",
+                      [
+                        "undefined"
+                      ],
+                      "string | undefined"
+                    ],
+                    [
                       "define",
                       "reportFile",
                       [
@@ -1230,6 +1238,19 @@
                                 ]
                               ]
                             ]
+                          ],
+                          [
+                            "if",
+                            [
+                              "and",
+                              ["=", ["typeof", ["index", "raw", ["quote", "error"]]], ["quote", "string"]],
+                              ["number/greaterThan", [".", ["as", ["index", "raw", ["quote", "error"]], "string"], "length"], 0]
+                            ],
+                            [
+                              "set!",
+                              "priorError",
+                              [".call", ["as", ["index", "raw", ["quote", "error"]], "string"], "slice", 0, 260]
+                            ]
                           ]
                         ],
                         "readErr",
@@ -1351,7 +1372,8 @@
                       {
                         "branch": "cand",
                         "changedFiles": "priorFiles",
-                        "missingDeliverables": "priorMissing"
+                        "missingDeliverables": "priorMissing",
+                        "priorError": "priorError"
                       }
                     ]
                   ]
@@ -1626,6 +1648,12 @@
                     "quote",
                     ""
                   ]
+                ],
+                [
+                  "if",
+                  ["and", ["!=", [".", "resumeContext", "priorError"], ["undefined"]], ["number/greaterThan", [".", [".", "resumeContext", "priorError"], "length"], 0]],
+                  ["template", ["quote", ". Previous epoch stopped on: "], [".", "resumeContext", "priorError"], ["quote", " — diagnose the root cause directly instead of repeating the same edit"]],
+                  ["quote", ""]
                 ],
                 [
                   "quote",

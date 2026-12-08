@@ -41,7 +41,6 @@ export interface GitMergeCycleOptions {
   readonly conflictRunner?: AgentRunnerKind | undefined;
   readonly drainAll?: boolean | undefined;
   readonly dryRun?: boolean | undefined;
-  readonly maxAttempts?: number | undefined;
   readonly maxConflictResolves?: number | undefined;
   readonly maxSlots?: number | undefined;
   readonly maxWindow?: number | undefined;
@@ -355,7 +354,7 @@ export const validateBatchInWorktree = async (resolveGeneratedFn: (wtDir: string
           const genRes = resolveGeneratedFn(wtDir, item.branch, mRes.stderr);
           if (!(genRes.ok)) {
             {
-              const maxRes = Math.min(2, Math.max(0, Math.floor((options.maxConflictResolves ?? 2))));
+              const maxRes = Math.max(0, Math.floor((options.maxConflictResolves ?? 3)));
               const prevAtt = resolveStats.attemptsByBranch.get(item.branch) ?? 0;
               const hasHw = (genRes.handwritten !== undefined) && (genRes.handwritten.length > 0);
               if (hasHw) {
@@ -426,7 +425,7 @@ export const validateBatchInWorktree = async (resolveGeneratedFn: (wtDir: string
       if (!(rRes.ok)) {
         {
           const singleItem = batch.length === 1 ? batch[0] : undefined;
-          const maxRes = Math.min(2, Math.max(0, Math.floor((options.maxConflictResolves ?? 2))));
+          const maxRes = Math.max(0, Math.floor((options.maxConflictResolves ?? 3)));
           const prevAtt = singleItem !== undefined ? (resolveStats.attemptsByBranch.get(singleItem.branch) ?? 0) : 99;
           const canSemResolve = casTry > 0 ? shouldRunCasConflictResolve(true, (singleItem !== undefined), prevAtt, maxRes, casTry, 3) : ((singleItem !== undefined) && shouldRunConflictResolve(true, prevAtt, maxRes));
           if ((singleItem !== undefined) && (options.autoResolveConflicts === true) && (options.dryRun !== true) && canSemResolve) {

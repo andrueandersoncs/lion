@@ -235,8 +235,8 @@
           "checkRequiredTokens",
           "repoRoot",
           ["quote", "packages/metrics/src/worker-cli.ts"],
-          ["array/make", ["quote", "markWorkTaskMerging"], ["quote", "reopenOrQuarantineWorkTask"], ["quote", "hbInFlight"], ["quote", "DEFAULT_MERGE_VALIDATE_CMD"]],
-          ["quote", "worker-cli must transition committed branches to merging (never done pre-merge) with single-flight heartbeats, quarantine, and unified typecheck validation"],
+          ["array/make", ["quote", "markWorkTaskMerging"], ["quote", "reopenWorkTaskForContinuousRetry"], ["quote", "hbInFlight"], ["quote", "DEFAULT_MERGE_VALIDATE_CMD"]],
+          ["quote", "worker-cli must transition committed branches to merging (never done pre-merge) with single-flight heartbeats, continuous retry reopen, and unified typecheck validation"],
           "findings"
         ],
         [

@@ -1129,10 +1129,6 @@
       "target": "packages/metrics/capability.ts"
     },
     {
-      "spec": "specs/metrics/git-hook-check-entry.lion.json",
-      "target": "packages/metrics/git-hook-check.ts"
-    },
-    {
       "spec": "specs/metrics/jaz-eval-entry.lion.json",
       "target": "packages/metrics/jaz-eval.ts"
     },
@@ -1409,10 +1405,6 @@
       "target": "packages/metrics/src/gepa-procedure.ts"
     },
     {
-      "spec": "specs/metrics/git-hook-changeset.lion.json",
-      "target": "packages/metrics/src/git-hook-changeset.ts"
-    },
-    {
       "spec": "specs/metrics/git-spawn-env-kernel.lion.json",
       "target": "packages/metrics/src/git-spawn-env-kernel.ts"
     },
@@ -1439,6 +1431,10 @@
     {
       "spec": "specs/metrics/hot-reload.lion.json",
       "target": "packages/metrics/src/hot-reload.ts"
+    },
+    {
+      "spec": "specs/metrics/infinite-retry-kernel.lion.json",
+      "target": "packages/metrics/src/infinite-retry-kernel.ts"
     },
     {
       "spec": "specs/metrics/iteration-speed-kernel.lion.json",
@@ -1573,6 +1569,14 @@
       "target": "packages/metrics/src/ops-app-loader.ts"
     },
     {
+      "spec": "specs/metrics/ops-async-verify-kernel.lion.json",
+      "target": "packages/metrics/src/ops-async-verify-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/ops-async-verify.lion.json",
+      "target": "packages/metrics/src/ops-async-verify.ts"
+    },
+    {
       "spec": "specs/metrics/ops-autonomy-data.lion.json",
       "target": "packages/metrics/src/ops-autonomy-data.ts"
     },
@@ -1669,6 +1673,10 @@
       "target": "packages/metrics/src/policy/agent-hook-schema.ts"
     },
     {
+      "spec": "specs/metrics/policy-async-verification.lion.json",
+      "target": "packages/metrics/src/policy/async-verification.ts"
+    },
+    {
       "spec": "specs/metrics/policy-autonomous-memory-storage.lion.json",
       "target": "packages/metrics/src/policy/autonomous-memory-storage.ts"
     },
@@ -1743,6 +1751,10 @@
     {
       "spec": "specs/metrics/policy-immutable-research-sources.lion.json",
       "target": "packages/metrics/src/policy/immutable-research-sources.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-infinite-agent-retry-loop.lion.json",
+      "target": "packages/metrics/src/policy/infinite-agent-retry-loop.ts"
     },
     {
       "spec": "specs/metrics/policy-iteration-speed-telemetry.lion.json",
@@ -3192,7 +3204,6 @@
     "packages/metrics/board.ts",
     "packages/metrics/bwc.ts",
     "packages/metrics/capability.ts",
-    "packages/metrics/git-hook-check.ts",
     "packages/metrics/jaz-eval.ts",
     "packages/metrics/lion-autofix.ts",
     "packages/metrics/lion-gates.ts",
@@ -3262,7 +3273,6 @@
     "packages/metrics/src/generated-artifacts-manifest.ts",
     "packages/metrics/src/generated-paths.ts",
     "packages/metrics/src/gepa-procedure.ts",
-    "packages/metrics/src/git-hook-changeset.ts",
     "packages/metrics/src/git-spawn-env-kernel.ts",
     "packages/metrics/src/grammar-mcp-exhaustiveness-kernel.ts",
     "packages/metrics/src/grid-cases.ts",
@@ -3270,6 +3280,7 @@
     "packages/metrics/src/harness-stats-kernel.ts",
     "packages/metrics/src/harness-stats.ts",
     "packages/metrics/src/hot-reload.ts",
+    "packages/metrics/src/infinite-retry-kernel.ts",
     "packages/metrics/src/iteration-speed-kernel.ts",
     "packages/metrics/src/iteration-speed-telemetry.ts",
     "packages/metrics/src/jaz-eval-cli.ts",
@@ -3303,6 +3314,8 @@
     "packages/metrics/src/ops-active-workers.ts",
     "packages/metrics/src/ops-alignment.ts",
     "packages/metrics/src/ops-app-loader.ts",
+    "packages/metrics/src/ops-async-verify-kernel.ts",
+    "packages/metrics/src/ops-async-verify.ts",
     "packages/metrics/src/ops-autonomy-data.ts",
     "packages/metrics/src/ops-autonomy-kernel.ts",
     "packages/metrics/src/ops-board.ts",
@@ -3327,6 +3340,7 @@
     "packages/metrics/src/policy-types.ts",
     "packages/metrics/src/policy.ts",
     "packages/metrics/src/policy/agent-hook-schema.ts",
+    "packages/metrics/src/policy/async-verification.ts",
     "packages/metrics/src/policy/autonomous-memory-storage.ts",
     "packages/metrics/src/policy/bundled-asset-paths.ts",
     "packages/metrics/src/policy/cli-docs-parity.ts",
@@ -3346,6 +3360,7 @@
     "packages/metrics/src/policy/generated-artifacts-sync.ts",
     "packages/metrics/src/policy/grammar-mcp-exhaustiveness.ts",
     "packages/metrics/src/policy/immutable-research-sources.ts",
+    "packages/metrics/src/policy/infinite-agent-retry-loop.ts",
     "packages/metrics/src/policy/iteration-speed-telemetry.ts",
     "packages/metrics/src/policy/lion-app-formal-artifacts.ts",
     "packages/metrics/src/policy/lion-cli-gates.ts",

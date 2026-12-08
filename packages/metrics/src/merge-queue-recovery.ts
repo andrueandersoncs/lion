@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, un
 import { dirname, join } from "node:path";
 import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
-import { completeMergedWorkTask, dismissMergeItem, enqueueMergeItem, extractTaskIdFromMergeItem, pruneOrphanMergeRejections, queryRows, reopenOrQuarantineWorkTask } from "./work-queue.ts";
+import { completeMergedWorkTask, dismissMergeItem, enqueueMergeItem, extractTaskIdFromMergeItem, pruneOrphanMergeRejections, queryRows, reopenWorkTaskForContinuousRetry } from "./work-queue.ts";
 import { assertBranchIsolatedSafety, isResearchBranchCoveredByTarget, shouldPruneMergedResearchBranch } from "./research-runner-kernel.ts";
 import { shouldPruneOrphanWorkerBranch } from "./worker-procedure-kernel.ts";
 import { tmpdir } from "node:os";
@@ -338,7 +338,7 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
     await completeMergedWorkTask(h.session, tid);
   }
   for (const pt of phantomTasksToReopen) {
-    await reopenOrQuarantineWorkTask(h.session, { "agentId": "merge-queue-recovery", "epoch": pt.epoch, "reason": "phantom-branch-pruned", "taskId": pt.taskId });
+    await reopenWorkTaskForContinuousRetry(h.session, { "agentId": "merge-queue-recovery", "epoch": pt.epoch, "reason": "phantom-branch-pruned", "taskId": pt.taskId });
   }
   const prRes = await pruneOrphanMergeRejections(h.session);
   for (const pbr of prRes.pruned) {

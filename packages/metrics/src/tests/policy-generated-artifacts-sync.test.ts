@@ -7,16 +7,12 @@ import {
   auditGeneratedArtifactsManifest,
   BIOME_GENERATED_BEGIN,
   BIOME_GENERATED_END,
-  buildPreCommitDocsRegex,
   deriveBiomeGeneratedExcludes,
   GITATTRIBUTES_GENERATED_BEGIN,
   GITATTRIBUTES_GENERATED_END,
-  PRECOMMIT_DOCS_BEGIN,
-  PRECOMMIT_DOCS_END,
   syncBiomeGeneratedArtifacts,
   syncGeneratedArtifactsManifest,
   syncGitattributesGeneratedArtifacts,
-  syncPreCommitDocsTrigger,
 } from "../generated-artifacts-manifest.ts";
 import {
   type GeneratedArtifactsManifest,
@@ -42,7 +38,7 @@ const slugArb = Arbitrary.schema(
 
 describe("generated-artifacts-sync modular policy invariant", () => {
   it.effect.prop(
-    "synchronizes .gitattributes, biome.jsonc, and .husky/pre-commit from policy/generated-artifacts.json and flags drift or unregistered generated docs/ pages with valid why proofs",
+    "synchronizes .gitattributes and biome.jsonc from policy/generated-artifacts.json and flags drift or unregistered generated docs/ pages with valid why proofs",
     {
       docSlug: slugArb,
       rogueSlug: slugArb,
@@ -94,7 +90,6 @@ describe("generated-artifacts-sync modular policy invariant", () => {
           };
 
           mkdirSync(join(root, "policy"), { recursive: true });
-          mkdirSync(join(root, ".husky"), { recursive: true });
           mkdirSync(join(root, "docs"), { recursive: true });
           writeFileSync(
             join(root, "policy/generated-artifacts.json"),
@@ -108,32 +103,16 @@ describe("generated-artifacts-sync modular policy invariant", () => {
             join(root, "biome.jsonc"),
             `{\n  "files": {\n    "includes": [\n      ${BIOME_GENERATED_BEGIN}\n      "!docs/stale.html",\n      ${BIOME_GENERATED_END}\n    ]\n  }\n}\n`
           );
-          writeFileSync(
-            join(root, ".husky/pre-commit"),
-            `#!/bin/sh\n${PRECOMMIT_DOCS_BEGIN}\nif printf '%s\\n' "$STAGED_FILES" | grep -qE '^stale$'; then\n  DOCS_TREE=\n${PRECOMMIT_DOCS_END}\n`
-          );
 
-          // Before sync: all 3 managed files report drift
+          // Before sync: both managed files report drift
           const preSync = syncGeneratedArtifactsManifest(root, true);
           expect(preSync.ok).toBe(false);
-          expect(preSync.drift).toEqual([
-            ".gitattributes",
-            "biome.jsonc",
-            ".husky/pre-commit",
-          ]);
+          expect(preSync.drift).toEqual([".gitattributes", "biome.jsonc"]);
 
-          // After sync: 0 drift, regex matches docs-owned outputs and excludes history/artifact outputs
+          // After sync: 0 drift
           const synced = syncGeneratedArtifactsManifest(root, false);
           expect(synced.ok).toBe(true);
           expect(syncGeneratedArtifactsManifest(root, true).ok).toBe(true);
-
-          const re = new RegExp(buildPreCommitDocsRegex(manifest));
-          expect(re.test(docFile)).toBe(true);
-          expect(re.test(`${docPrefix}post.html`)).toBe(true);
-          expect(re.test("AGENTS.md")).toBe(true);
-          expect(re.test("CHANGELOG.md")).toBe(false);
-          expect(re.test("docs/playground.html")).toBe(false);
-          expect(re.test("docs/artifacts/demo.html")).toBe(false);
 
           const excludes = deriveBiomeGeneratedExcludes(manifest);
           expect(excludes).toContain(`!${docFile}`);
@@ -156,11 +135,6 @@ describe("generated-artifacts-sync modular policy invariant", () => {
           expect(syncBiomeGeneratedArtifacts(biomeOnce, manifest)).toBe(
             biomeOnce
           );
-          const hookOnce = syncPreCommitDocsTrigger(
-            `${PRECOMMIT_DOCS_BEGIN}\n${PRECOMMIT_DOCS_END}\n`,
-            manifest
-          );
-          expect(syncPreCommitDocsTrigger(hookOnce, manifest)).toBe(hookOnce);
 
           // Clean repo has 0 findings
           expect(auditGeneratedArtifactsManifest(root)).toEqual([]);

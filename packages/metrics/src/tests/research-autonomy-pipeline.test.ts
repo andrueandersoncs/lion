@@ -125,7 +125,7 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
         "merged",
         "landed",
         "staged",
-        "failed",
+        "retrying",
         "verify",
       ]),
       pid: intRange(-1, 50_000),
@@ -135,12 +135,12 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
         "",
         "pending",
         "queued",
+        "retrying",
         "running",
         "queued_merge",
         "staged",
         "merged",
         "landed",
-        "failed",
       ]),
       uncov: intRange(0, 20),
       wSpent: intRange(0, 500_000),
@@ -224,19 +224,28 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
       const expectedPending =
         status === "" ||
         status === "pending" ||
+        status === "retrying" ||
         (status === "queued" && !hasBranch && !hasRun);
       expect(isInboxLeadPendingResearch(status, hasBranch, hasRun)).toBe(
         expectedPending
       );
 
       const mappedTerminal = inboxStatusFromTerminalPhase(phase);
-      expect(isInboxLeadPendingResearch(mappedTerminal, false, false)).toBe(
-        false
-      );
-      if (phase === "queued") {
-        expect(mappedTerminal).toBe("queued_merge");
+      if (phase === "retrying" || phase === "verify") {
+        expect(mappedTerminal).toBe("retrying");
+        expect(isInboxLeadPendingResearch(mappedTerminal, false, false)).toBe(
+          true
+        );
+        expect(isTerminalResearchPhase(mappedTerminal)).toBe(false);
+      } else {
+        expect(isInboxLeadPendingResearch(mappedTerminal, false, false)).toBe(
+          false
+        );
+        if (phase === "queued") {
+          expect(mappedTerminal).toBe("queued_merge");
+        }
+        expect(isTerminalResearchPhase(mappedTerminal)).toBe(true);
       }
-      expect(isTerminalResearchPhase(mappedTerminal)).toBe(true);
       expect(isTerminalResearchPhase("verify")).toBe(false);
 
       const liveness = classifyResearchRunLiveness(
@@ -668,7 +677,7 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
             readonly phase: string;
             readonly wipSaved: boolean;
           };
-          expect(recoveredJson.phase).toBe("failed");
+          expect(recoveredJson.phase).toBe("retrying");
           expect(recoveredJson.ledgerRecorded).toBe(true);
           expect(recoveredJson.costCents).toBe(625);
           expect(recoveredJson.wipSaved).toBe(true);
@@ -676,7 +685,7 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
           const inboxAfter = JSON.parse(
             readFileSync(join(repo, "research/inbox.json"), "utf8")
           ) as { readonly items: readonly { readonly status: string }[] };
-          expect(inboxAfter.items[0]?.status).toBe("failed");
+          expect(inboxAfter.items[0]?.status).toBe("retrying");
 
           // Second sweep is strictly idempotent (zero duplicate ledger entries or double recovery)
           const wd2 = reconcileZombieResearchRuns(
@@ -776,11 +785,11 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
           expect(typeof rep.startedAt).toBe("string");
           expect(typeof rep.updatedAt).toBe("string");
           expect(rep.repairAttempted).toBe(true);
-          expect(rep.costCents).toBe(250);
+          expect(rep.costCents).toBe(375);
           const inboxAfter = JSON.parse(
             readFileSync(join(repo, "research/inbox.json"), "utf8")
           ) as { readonly items: readonly { readonly status: string }[] };
-          expect(inboxAfter.items[0]?.status).toBe("failed");
+          expect(inboxAfter.items[0]?.status).toBe("retrying");
 
           // Subscription mode has zero USD spend caps: high mock costUsd never blocks self-repair
           let subCalls = 0;
@@ -809,7 +818,7 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
             title: `Sub ${slug}`,
             url: `https://example.org/cap/${slug}`,
           });
-          expect(subCalls).toBe(2);
+          expect(subCalls).toBe(3);
           expect(subRep.repairAttempted).toBe(true);
         } finally {
           rmSync(tmp, { force: true, recursive: true });

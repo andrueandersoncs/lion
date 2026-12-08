@@ -227,10 +227,6 @@
               ],
               [
                 "quote",
-                "max-attempts"
-              ],
-              [
-                "quote",
                 "max-idle"
               ],
               [
@@ -422,18 +418,6 @@
               [
                 "quote",
                 "json"
-              ]
-            ],
-            "maxAttempts": [
-              "parseWorkerOptInt",
-              [
-                ".call",
-                "args",
-                "option",
-                [
-                  "quote",
-                  "max-attempts"
-                ]
               ]
             ],
             "maxIdlePolls": [

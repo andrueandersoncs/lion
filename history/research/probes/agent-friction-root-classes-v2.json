@@ -33,7 +33,6 @@
       ["define", "manifestJson", ["repo/read", "policy/generated-artifacts.json"]],
       ["define", "biome", ["repo/read", "biome.jsonc"]],
       ["define", "gitattrs", ["repo/read", ".gitattributes"]],
-      ["define", "precommit", ["repo/read", ".husky/pre-commit"]],
       [
         "cond",
         [
@@ -45,8 +44,7 @@
             ["string/includes", "manifestJson", "docsFiles"],
             ["string/includes", "manifestJson", "docsPrefixes"],
             ["string/includes", "biome", "BEGIN LION-GENERATED-ARTIFACTS"],
-            ["string/includes", "gitattrs", "BEGIN LION-GENERATED-ARTIFACTS"],
-            ["string/includes", "precommit", "BEGIN LION-DOCS-CHECK-TRIGGER"]
+            ["string/includes", "gitattrs", "BEGIN LION-GENERATED-ARTIFACTS"]
           ],
           ["quote", "supported"]
         ],
@@ -58,39 +56,12 @@
     "area": "record",
     "case": "git-hooks-amend-aware-changeset",
     "program": [
-      "begin",
-      ["define", "specFiles", ["repo/files", "specs/metrics/git-hook-changeset.lion.json"]],
-      ["define", "prepFiles", ["repo/files", ".husky/prepare-commit-msg"]],
-      ["define", "commitMsg", ["repo/read", ".husky/commit-msg"]],
+      "cond",
       [
-        "cond",
-        [
-          [
-            "and",
-            ["value/equals?", ["array/length", "specFiles"], 1],
-            ["value/equals?", ["array/length", "prepFiles"], 1],
-            ["string/includes", "commitMsg", "git-hook-check.ts"]
-          ],
-          [
-            "begin",
-            ["define", "exports", ["repo/exports", "packages/metrics/src/git-hook-changeset.ts"]],
-            [
-              "cond",
-              [
-                [
-                  "and",
-                  ["array/includes?", "exports", "evaluateFeatDocsPolicy"],
-                  ["array/includes?", "exports", "computeEffectiveCommitFiles"],
-                  ["array/includes?", "exports", "parseCommitSource"]
-                ],
-                ["quote", "supported"]
-              ],
-              ["else", ["quote", "missing"]]
-            ]
-          ]
-        ],
-        ["else", ["quote", "missing"]]
-      ]
+        ["value/equals?", ["array/length", ["repo/files", ".husky"]], 0],
+        ["quote", "removed"]
+      ],
+      ["else", ["quote", "present"]]
     ]
   },
   {

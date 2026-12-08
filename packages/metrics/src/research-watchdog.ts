@@ -9,7 +9,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, wri
 import { join } from "node:path";
 import { gitExec } from "./hot-reload.ts";
 import type { OpsInboxItem, OpsResearchBudget } from "./ops-snapshot-readers.ts";
-import { classifyResearchRunLiveness, DEFAULT_HARVEST_FRESHNESS_MS, DEFAULT_ORPHAN_RESEARCH_WT_MIN_AGE_MS, DEFAULT_RESEARCH_STALE_TIMEOUT_MS, isInboxLeadPendingResearch, isResearchAllowanceAllowed, isTerminalResearchPhase, selectScheduledResearchAction, shouldPruneOrphanResearchWorktree, shouldRefreshResearchHarvest } from "./research-autonomy-kernel.ts";
+import { classifyResearchRunLiveness, DEFAULT_HARVEST_FRESHNESS_MS, DEFAULT_ORPHAN_RESEARCH_WT_MIN_AGE_MS, DEFAULT_RESEARCH_STALE_TIMEOUT_MS, isInactiveResearchPhase, isResearchAllowanceAllowed, selectScheduledResearchAction, shouldPruneOrphanResearchWorktree, shouldRefreshResearchHarvest } from "./research-autonomy-kernel.ts";
+import { pickNextEligibleInboxLead, sortEligibleInboxLeads } from "./research-execute-helpers.ts";
 import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, loadResearchLedger, readResearchLedgerSnapshot, recordResearchLedgerEntry } from "./research-ledger.ts";
 import { computeCharterYieldCooldownMs, evaluateRunnerCycleAllowance, resolveEffectiveResearchAllowance } from "./research-runner-kernel.ts";
 import { estimateResearchRunCostCents } from "./research-quality-kernel.ts";
@@ -75,8 +76,9 @@ export const readResearchHarvestAgeMs = (repoRoot: string, nowMs: number = Date.
 export const planOpsScheduledResearchAction = (options: OpsResearchScheduleInput): OpsScheduledResearchPlan => {
   const nowMs = options.nowMs ?? Date.now();
   const freshnessMs = options.harvestFreshnessMs ?? DEFAULT_HARVEST_FRESHNESS_MS;
-  const pendingInbox = options.inboxItems.filter(((i: OpsInboxItem) => isInboxLeadPendingResearch((i.status ?? ""), ((i.branchName !== undefined) && (i.branchName.length > 0)), ((i.runId !== undefined) && (i.runId.length > 0)))));
+  const pendingInbox = (sortEligibleInboxLeads(((options.inboxItems as unknown) as readonly Record<string, unknown>[])) as unknown) as readonly OpsInboxItem[];
   const pendingCount = pendingInbox.length;
+  const readyPending = (pickNextEligibleInboxLead(((options.inboxItems as unknown) as readonly Record<string, unknown>[]), nowMs) as unknown) as OpsInboxItem | undefined;
   const harvestInfo = readResearchHarvestAgeMs(options.repoRoot, nowMs);
   const harvestAgeMs = options.harvestAgeMsOverride ?? harvestInfo.harvestAgeMs;
   const dateCompact = options.budget.dateCompact.length > 0 ? options.budget.dateCompact : todayCompactUtc();
@@ -130,7 +132,10 @@ export const planOpsScheduledResearchAction = (options: OpsResearchScheduleInput
   }
   if (actionKind === "execute") {
     {
-      const firstPending = pendingInbox[0];
+      if ((pendingCount > 0) && (readyPending === undefined)) {
+        return { allowance, "args": [], "blockedReason": "retry_backoff", dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "none", "leadId": undefined, needsHarvest, "pendingInboxCount": pendingCount };
+      }
+      const firstPending = readyPending;
       const execArgs = ["run", "packages/metrics/research-runner.ts", "execute", "--runner", "lion", "--model", options.researchModel, "--print-timeout", "0s"];
       if (firstPending !== undefined) {
         execArgs.push("--lead-id", firstPending.id);
@@ -162,8 +167,8 @@ const defaultIsPidAlive = (pid: number): boolean => {
   }
 };
 
-/** Marks a matching running inbox entry as failed when its owning research run is recovered as a zombie. */
-const markZombieInboxFailed = (repoRoot: string, leadId: string, branchName: string, url: string): void => {
+/** Transitions a matching running inbox entry back to retrying (never failed) when its owning research run is recovered as a zombie. */
+const markZombieInboxRetrying = (repoRoot: string, leadId: string, branchName: string, url: string, nowIso: string): void => {
   const inboxPath = join(repoRoot, "research/inbox.json");
   if (!(existsSync(inboxPath))) {
     return;
@@ -178,7 +183,9 @@ const markZombieInboxFailed = (repoRoot: string, leadId: string, branchName: str
   const same = ((leadId.length > 0) && (String((it["id"] ?? "")) === leadId)) || ((branchName.length > 0) && (String((it["branchName"] ?? "")) === branchName)) || ((url.length > 0) && (String((it["url"] ?? "")) === url));
   if (same && (st === "running")) {
     touched = true;
-    return { ...(it), "status": "failed" };
+    const prevR = Number((it["retryCount"] ?? 0));
+    const nextR = Number.isFinite(prevR) && (prevR > 0) ? (Math.floor(prevR) + 1) : 1;
+    return { ...(it), "lastAttemptAt": nowIso, "lastError": "recovered-zombie-run", "retryCount": nextR, "status": "retrying" };
   }
   return it;
 }));
@@ -191,7 +198,7 @@ const markZombieInboxFailed = (repoRoot: string, leadId: string, branchName: str
   }
 };
 
-/** Fail-closed watchdog that detects crashed or stale non-terminal research runs, checkpoints WIP edits, removes orphaned .cache/research-worktrees checkouts, records spend idempotently in ledger.json, marks reports failed, and unlocks stuck running inbox leads. */
+/** Fail-closed watchdog that detects crashed or stale active research runs, checkpoints WIP edits, removes orphaned .cache/research-worktrees checkouts, records spend idempotently in ledger.json, parks reports as retrying (never failed), and unlocks stuck running inbox leads back to retrying. */
 export const reconcileZombieResearchRuns = (repoRoot: string, storePath: string | undefined = undefined, nowMs: number = Date.now(), isPidAliveFn: ((pid: number) => boolean) | undefined = undefined): ResearchWatchdogReport => {
   const checkAlive = isPidAliveFn ?? defaultIsPidAlive;
   const sharedDir = resolveSharedResearchRunsDir(repoRoot, storePath);
@@ -231,7 +238,7 @@ export const reconcileZombieResearchRuns = (repoRoot: string, storePath: string 
               seenRunIds.add(runId);
               const phase = String((raw["phase"] ?? ""));
               const completedAt = String((raw["completedAt"] ?? ""));
-              const isTerm = isTerminalResearchPhase(phase) || ((completedAt.length > 0) && (raw["ok"] === true));
+              const isTerm = isInactiveResearchPhase(phase) || ((completedAt.length > 0) && (raw["ok"] === true));
               const ownerPid = Number((raw["pid"] ?? 0));
               const pidAlive = (ownerPid > 0) && checkAlive(ownerPid);
               const updStr = String((raw["updatedAt"] ?? (raw["startedAt"] ?? "")));
@@ -283,7 +290,7 @@ export const reconcileZombieResearchRuns = (repoRoot: string, storePath: string 
               if (!(alreadyRecorded)) {
                 try {
                   {
-                    recordResearchLedgerEntry(ledgerPath, { branchName, "channel": "watchdog-recovered", "costCents": estCents, dateCompact, domain, "id": runId, level, "outcome": "discard_branch", "promoted": false, tokens, "weekKey": isoWeekKeyFromDateCompact(dateCompact) }, 500);
+                    recordResearchLedgerEntry(ledgerPath, { branchName, "channel": "watchdog-recovered", "costCents": estCents, dateCompact, domain, "id": runId, level, "outcome": "wip_checkpoint", "promoted": false, tokens, "weekKey": isoWeekKeyFromDateCompact(dateCompact) }, 500);
                     recordedIds.add(runId);
                     recordedLedgerCents += estCents;
                   }
@@ -292,10 +299,10 @@ export const reconcileZombieResearchRuns = (repoRoot: string, storePath: string 
                 }
               }
               const errNote = `recovered-zombie-run (owner dead/stale in phase ${phase.length > 0 ? phase : "unknown"})`;
-              const updated = { ...(raw), "completedAt": nowIso, "costCents": estCents, "error": errNote, "ledgerRecorded": true, "ok": false, "phase": "failed", "updatedAt": nowIso, "verdictSummary": `Recovered zombie research run from phase ${phase.length > 0 ? phase : "unknown"}`, wipSaved };
+              const updated = { ...(raw), "completedAt": nowIso, "costCents": estCents, "error": errNote, "ledgerRecorded": true, "ok": false, "phase": "retrying", "updatedAt": nowIso, "verdictSummary": `Recovered zombie research run from phase ${phase.length > 0 ? phase : "unknown"} — checkpointed WIP for automatic retry`, wipSaved };
               mkdirSync(dir, { "recursive": true });
               writeFileSync(fullPath, `${JSON.stringify(updated, null, 2)}\n`, "utf8");
-              markZombieInboxFailed(repoRoot, leadId, branchName, url);
+              markZombieInboxRetrying(repoRoot, leadId, branchName, url, nowIso);
               recoveredRuns.push(runId);
             }
           } catch (_parseErr) {

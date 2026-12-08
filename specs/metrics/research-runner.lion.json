@@ -109,18 +109,13 @@
       ]
     },
     {
-      "from": "./research-autonomy-kernel.ts",
-      "fromSpec": "specs/metrics/research-autonomy-kernel.lion.json",
-      "names": [
-        "isInboxLeadPendingResearch"
-      ]
-    },
-    {
       "from": "./research-execute.ts",
       "names": [
         "DEFAULT_RESEARCH_MODEL",
         "executeAutonomousResearchLead",
-        "parseRelatedUrlsText"
+        "parseRelatedUrlsText",
+        "pickNextEligibleInboxLead",
+        "sortEligibleInboxLeads"
       ]
     },
     {
@@ -6657,6 +6652,21 @@
               "readonly string[]"
             ],
             [
+              "let",
+              "targetExistingBranch",
+              [
+                "quote",
+                ""
+              ],
+              "string"
+            ],
+            [
+              "let",
+              "targetRetryCount",
+              0,
+              "number"
+            ],
+            [
               "define",
               "inboxPath",
               [
@@ -6784,102 +6794,18 @@
                         ]
                       ],
                       [
-                        ".call",
-                        "inboxItems",
-                        "find",
+                        "??",
                         [
-                          "lambda",
+                          "pickNextEligibleInboxLead",
+                          "inboxItems"
+                        ],
+                        [
+                          "index",
                           [
-                            [
-                              "it",
-                              "Record<string, unknown>"
-                            ]
+                            "sortEligibleInboxLeads",
+                            "inboxItems"
                           ],
-                          [
-                            "isInboxLeadPendingResearch",
-                            [
-                              "ts/call",
-                              [
-                                "global",
-                                "String"
-                              ],
-                              [
-                                "??",
-                                [
-                                  "index",
-                                  "it",
-                                  [
-                                    "quote",
-                                    "status"
-                                  ]
-                                ],
-                                [
-                                  "quote",
-                                  ""
-                                ]
-                              ]
-                            ],
-                            [
-                              "number/greaterThan",
-                              [
-                                ".",
-                                [
-                                  "ts/call",
-                                  [
-                                    "global",
-                                    "String"
-                                  ],
-                                  [
-                                    "??",
-                                    [
-                                      "index",
-                                      "it",
-                                      [
-                                        "quote",
-                                        "branchName"
-                                      ]
-                                    ],
-                                    [
-                                      "quote",
-                                      ""
-                                    ]
-                                  ]
-                                ],
-                                "length"
-                              ],
-                              0
-                            ],
-                            [
-                              "number/greaterThan",
-                              [
-                                ".",
-                                [
-                                  "ts/call",
-                                  [
-                                    "global",
-                                    "String"
-                                  ],
-                                  [
-                                    "??",
-                                    [
-                                      "index",
-                                      "it",
-                                      [
-                                        "quote",
-                                        "runId"
-                                      ]
-                                    ],
-                                    [
-                                      "quote",
-                                      ""
-                                    ]
-                                  ]
-                                ],
-                                "length"
-                              ],
-                              0
-                            ]
-                          ]
+                          0
                         ]
                       ]
                     ]
@@ -6895,6 +6821,55 @@
                     ],
                     [
                       "block",
+                      [
+                        "set!",
+                        "targetExistingBranch",
+                        [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "picked",
+                              [
+                                "quote",
+                                "branchName"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "targetRetryCount",
+                        [
+                          "ts/call",
+                          [
+                            "global",
+                            "Number"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "picked",
+                              [
+                                "quote",
+                                "retryCount"
+                              ]
+                            ],
+                            0
+                          ]
+                        ]
+                      ],
                       [
                         "set!",
                         "targetUrl",
@@ -7486,6 +7461,7 @@
                       "options",
                       "dryRun"
                     ],
+                    "existingBranchName": "targetExistingBranch",
                     "leadId": "targetLeadId",
                     "ledgerPath": [
                       ".",
@@ -7510,6 +7486,7 @@
                     ],
                     "relatedUrls": "targetRelated",
                     "repoRoot": "REPOSITORY",
+                    "retryCount": "targetRetryCount",
                     "reviewerModel": [
                       ".",
                       "options",
@@ -7534,11 +7511,26 @@
             [
               "if",
               [
-                "not",
+                "and",
                 [
-                  ".",
-                  "execRep",
-                  "ok"
+                  "not",
+                  [
+                    ".",
+                    "execRep",
+                    "ok"
+                  ]
+                ],
+                [
+                  "!=",
+                  [
+                    ".",
+                    "execRep",
+                    "phase"
+                  ],
+                  [
+                    "quote",
+                    "retrying"
+                  ]
                 ]
               ],
               [
