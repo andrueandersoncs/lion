@@ -7,6 +7,9 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { LogicDatabase } from "@lionlang/core/logic/database";
+import { createProofEnvelope, type SigningKeyPair } from "@lionlang/core/logic/envelope";
+import { buildAttestationCertEntry, createAndVerifyAttestationBundle, type SignedAttestationBundle, writeAndCheckAttestationBundle, type WrittenAttestationFiles } from "./proof-envelope-attestation.ts";
 import { Effect } from "effect";
 import { parseJsonWithTrailingCommas as parseJsonWithTrailingCommasImpl } from "./affected-root-scope.ts";
 import { measureSource } from "./code.ts";
@@ -2254,4 +2257,19 @@ export const formatPolicyHint = (violation: Pick<PolicyViolation, "detail" | "ki
     }
   }
   return undefined;
+};
+
+/** Creates and verifies a signed Ed25519 ProofEnvelope and lion check-certificate release certificate over a PolicyReport using ephemeral or env signing keys. */
+export const createPolicyProofEnvelope = (report: PolicyReport, options: { readonly issuer?: string; readonly keyPair?: SigningKeyPair; readonly writeDir?: string } = {  }): Effect.Effect<{ readonly bundle: SignedAttestationBundle; readonly written?: WrittenAttestationFiles }, unknown> => {
+  return Effect.gen(function* () {
+  const db = new LogicDatabase();
+  const summary = { "factCount": report.factCount, "ok": report.ok, "violationCount": report.violations.length };
+  const entry = yield* buildAttestationCertEntry("policy-invariants", summary, (report.ok ? "proven" : "failed"));
+  const previewEnvelope = yield* createProofEnvelope({ "database": db, "issuer": (options.issuer ?? "lion-policy"), "query": ["policy_violation"], "result": summary });
+  const bundle = yield* createAndVerifyAttestationBundle({ "artifactPayload": summary, "database": db, "entries": [entry], "issuer": options.issuer ?? "lion-policy", ...(options.keyPair !== undefined ? { "keyPair": options.keyPair } : {}), "kind": "policy", "meta": { "previewHash": previewEnvelope.payloadHash }, "query": ["policy_violation"], "result": summary });
+  if (options.writeDir !== undefined) {
+    return { bundle, "written": writeAndCheckAttestationBundle(options.writeDir, "policy-attestation", bundle) };
+  }
+  return { bundle };
+});
 };

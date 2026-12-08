@@ -1,0 +1,99 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "dogfood-proof-envelopes-constrained-schema-and-ingest",
+      "2026-12-07",
+      "Dogfooding Ed25519 ProofEnvelopes, lion check-certificate, Constrained JSON Schema Decoding, and Typed lion ingest/ossie",
+      "Wiring ephemeral/env-keyed Ed25519 ProofEnvelope attestations and lion check-certificate into release, policy, and quality, opt-in Draft 2020-12 lionProgramJsonSchema constrained decoding into @lionlang/agent and research-runner, and typed lion ingest plus OSSIE round-trip verification into repository collectors with 0 @lionlang/core changes.",
+      [
+        "quote",
+        ["dogfooding", "proof-envelope", "ed25519", "json-schema", "ingest", "ossie", "formal-verification", "tla-plus"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Our whole-monorepo dogfooding comprehensiveness audit surfaced five flagship Lion primitives that had zero repository workflow callers: Ed25519 `ProofEnvelope` attestations in `release`, `policy`, and `quality`, standalone `lion check-certificate` verification, Draft 2020-12 `lionProgramJsonSchema` constrained decoding in `@lionlang/agent` and `research-runner`, and typed `lion ingest` + `lion ossie` in repository collectors.",
+              "Honoring caveat `df-c-envelope-key-management-and-constrained-schema-cost`, we shipped all three pillars end-to-end with **`0` `@lionlang/core` changes**: signing keys come strictly from ephemeral runtime Ed25519 keygen or `LION_ATTESTATION_PRIVATE_JWK` (never committed files), constrained decoding is strictly opt-in and provider-gated (`agy` and `subq` only), and typed ingestion records malformed rows as non-aborting queryable `ingest_reject` facts while failing closed on silent data loss."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Verified Kernel Proofs",
+                "note": "proof-envelope-attestation-kernel (5 theorems) + constrained-schema-kernel (3 theorems)",
+                "value": "8 theorems"
+              },
+              {
+                "label": "Formal + TLA+ Shards",
+                "note": "8 formal obligations (proof/prove, proof/smt, proof/bounds, Goal #13 matrix + counterfactual assuming) + 4 TLA+ obligations auto-discovered by Mission Control",
+                "value": "12 / 12 valid"
+              },
+              {
+                "label": "Live Dogfooding Probes",
+                "note": "Flips cap-df-proof-envelope-release-policy and cap-df-constrained-schema-and-ingest",
+                "value": "2 / 2 flipped"
+              },
+              {
+                "label": "Core Bloat",
+                "note": "Reuses existing @lionlang/core envelope, verify, json-schema, and @lionlang/cli ingest/ossie unchanged",
+                "value": "0 core LOC"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Signed Ed25519 ProofEnvelopes & lion check-certificate in Release, Policy, and Quality"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`specs/metrics/proof-envelope-attestation-kernel.lion.json` and `specs/metrics/proof-envelope-attestation.lion.json` wire `@lionlang/core/logic/envelope` (`createProofEnvelope`, `verifyProofEnvelope`, `generateSigningKeyPair`) and `@lionlang/cli/runtime` (`checkCertificateFile`) directly into `bun run release verify --attest <dir>`, `bun run policy --attest <dir>`, and `bun run quality --attest <dir>`. Every attestation bundle signs with an ephemeral or env-supplied Ed25519 key, writes only public JWK verification metadata (`shouldPersistKeyMaterial(true) = false`), and replays the release certificate independently via `checkCertificateFile`."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Opt-In Provider-Safe lionProgramJsonSchema Constrained Decoding"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`specs/agent/constrained-schema-kernel.lion.json` and `packages/agent/src/models.ts` (`buildConstrainedLionProgramSchema`) wire `@lionlang/core/logic/json-schema`'s `lionProgramJsonSchema` into `@lionlang/agent` and `bun run research-runner quarantined-extract --constrained-schema`. Constrained decoding remains disabled by default (`disabled-opt-out`, `<= 0` ms compilation overhead) and refuses to enable on providers lacking clean `tools+schema` support (`disabled-provider-unsupported`)."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Typed lion ingest & OSSIE Round-Trip Verification in Collectors"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`specs/metrics/typed-ingest-collectors.lion.json` reuses `@lionlang/cli/runtime`'s `ingestInMemory`, `exportOssieBundle`, and `importOssieBundle` to ingest `research/inbox.json` and `policy/friction/*.json` into typed Datalog relations with non-aborting `ingest_reject` diagnostics, and exposes `bun run project:prime --ossie-dir <dir>` to export and round-trip verify the Unified Project Database OSSIE bundle."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"decide_attestation_gate\",\n    [\"lambda\", [\"env_ok\", \"cert_ok\", \"req_signed\", \"is_signed\"],\n      [\"cond\",\n        [[\"and\", \"req_signed\", [\"not\", \"is_signed\"]], [\"quote\", \"reject-unsigned\"]],\n        [[\"not\", \"env_ok\"], [\"quote\", \"reject-envelope\"]],\n        [[\"not\", \"cert_ok\"], [\"quote\", \"reject-certificate\"]],\n        [\"else\", [\"quote\", \"accept\"]]]]],\n  [\"define\", \"thm\",\n    [\"proof/prove\",\n      [\"not\",\n        [\"exists\", [[\"?e\", \"value/boolean?\"], [\"?c\", \"value/boolean?\"], [\"?r\", \"value/boolean?\"], [\"?s\", \"value/boolean?\"]],\n          [\"and\",\n            [\"=\", [\"decide_attestation_gate\", \"?e\", \"?c\", \"?r\", \"?s\"], [\"quote\", \"accept\"]],\n            [\"or\", [\"not\", \"?e\"], [\"not\", \"?c\"], [\"and\", \"?r\", [\"not\", \"?s\"]]]]]]]],\n  {\"proved\": [\"object/get\", \"thm\", \"proved\"], \"valid\": [\"proof/valid?\", \"thm\"]}\n]",
+            "kind": "code",
+            "label": "Runnable Lion proof: Ed25519 ProofEnvelope + check-certificate gate fails closed on every missing signature or invalid proof",
+            "lang": "json"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "**X / Social summary:** Lion now dogfoods Ed25519 `ProofEnvelope` + `lion check-certificate` across `release`, `policy`, and `quality` (ephemeral/env keys, zero committed keys), opt-in provider-safe Draft 2020-12 `lionProgramJsonSchema` constrained decoding in `@lionlang/agent` & `research-runner`, and typed `lion ingest` + OSSIE round-trip collectors — 8 kernel theorems + 12 Mission Control formal/TLA+ proofs, 0 core LOC added."
+            ]
+          }
+        ]
+      ]
+    ]
+  ]
+]

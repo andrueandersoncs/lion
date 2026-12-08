@@ -17,6 +17,9 @@ import { analyzeAuxiliaryImplementations, type AuxiliaryAnalysis, listNonTestPac
 import { consistencyRatio, redundancyRatio, unifiedHealthScore } from "./quality-metrics-kernel.ts";
 import { table } from "./report.ts";
 import { CORE, inWorkingTree, REPOSITORY } from "./sources.ts";
+import { LogicDatabase } from "@lionlang/core/logic/database";
+import { createProofEnvelope, type SigningKeyPair } from "@lionlang/core/logic/envelope";
+import { buildAttestationCertEntry, createAndVerifyAttestationBundle, type SignedAttestationBundle, writeAndCheckAttestationBundle, type WrittenAttestationFiles } from "./proof-envelope-attestation.ts";
 import { messagesIn } from "./vocabulary.ts";
 
 export interface ProofObligationResult {
@@ -105,6 +108,7 @@ export interface QualityReport {
 }
 
 export interface QualityCliOptions {
+  readonly attestDir?: string | undefined;
   readonly json: boolean;
   readonly proof: boolean;
   readonly top: number;
@@ -312,4 +316,29 @@ export const runQualityCli = async (options: QualityCliOptions): Promise<void> =
   if (!((pr.comprehensiveness.holds && pr.completeness.holds && pr.correctness.holds))) {
     process.exitCode = 1;
   }
+  if (options.attestDir !== undefined) {
+    {
+      const att = await Effect.runPromise(createQualityProofEnvelope(report, { "writeDir": options.attestDir }));
+      if (!(att.bundle.ok)) {
+        process.exitCode = 1;
+      }
+    }
+  }
+};
+
+/** Creates and verifies a signed Ed25519 ProofEnvelope and lion check-certificate release certificate over the 6-cell QualityReport using ephemeral or env signing keys. */
+export const createQualityProofEnvelope = (report: QualityReport, options: { readonly issuer?: string; readonly keyPair?: SigningKeyPair; readonly writeDir?: string } = {  }): Effect.Effect<{ readonly bundle: SignedAttestationBundle; readonly written?: WrittenAttestationFiles }, unknown> => {
+  return Effect.gen(function* () {
+  const db = new LogicDatabase();
+  const pr = report.proof.proofs;
+  const allHolds = pr.comprehensiveness.holds && pr.completeness.holds && pr.correctness.holds;
+  const summary = { "allProofsHold": allHolds, "metricCount": report.metrics.length, "unifiedHealth": report.unifiedHealth };
+  const entry = yield* buildAttestationCertEntry("quality-6-cell-proof", summary, (allHolds ? "proven" : "failed"));
+  const previewEnvelope = yield* createProofEnvelope({ "database": db, "issuer": (options.issuer ?? "lion-quality"), "query": ["quality_6_cell"], "result": summary });
+  const bundle = yield* createAndVerifyAttestationBundle({ "artifactPayload": summary, "database": db, "entries": [entry], "issuer": options.issuer ?? "lion-quality", ...(options.keyPair !== undefined ? { "keyPair": options.keyPair } : {}), "kind": "quality", "meta": { "previewHash": previewEnvelope.payloadHash }, "query": ["quality_6_cell"], "result": summary });
+  if (options.writeDir !== undefined) {
+    return { bundle, "written": writeAndCheckAttestationBundle(options.writeDir, "quality-attestation", bundle) };
+  }
+  return { bundle };
+});
 };

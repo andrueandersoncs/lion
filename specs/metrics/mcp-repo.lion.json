@@ -5394,6 +5394,14 @@
                   ],
                   [
                     "if",
+                    ["not", ["=", [".", "args", "ossieDir"], ["undefined"]]],
+                    [
+                      "stmt",
+                      ["exportAndVerifyProjectOssie", "session", [".", "args", "ossieDir"]]
+                    ]
+                  ],
+                  [
+                    "if",
                     ["not", ["=", "queryStats", ["undefined"]]],
                     [
                       ".call",
@@ -6335,6 +6343,10 @@
       "names": ["shouldCollectQueryStats"]
     },
     {
+      "from": "./typed-ingest-collectors.ts",
+      "names": ["exportAndVerifyProjectOssie"]
+    },
+    {
       "from": "./query-stats-diagnostics.ts",
       "names": ["formatQueryStatsDiagnostics", "runQueryWithOptionalStats"],
       "typeNames": ["QueryStatsDiagnostic"]
@@ -6477,7 +6489,7 @@
     "RepoBrainOptions": "{\n  readonly compactEvery?: number;\n  readonly fast?: boolean;\n  readonly hashPaths?: readonly string[];\n  readonly includeDocs?: boolean;\n  readonly includeHistory?: boolean;\n  readonly includeImprovement?: boolean;\n  readonly includeMessageRules?: boolean;\n  readonly includePolicyFacts?: boolean;\n  readonly includeReach?: boolean;\n  readonly includeResearch?: boolean;\n  readonly mcpOptions?: LionMcpOptions;\n  readonly readOnly?: boolean;\n  readonly repoRoot?: string;\n  readonly role?: ProjectDbRole;\n  readonly skipRefreshIfInitialized?: boolean;\n  readonly spillThreshold?: number;\n}",
     "PreflightFinding": "{\n  readonly detail: string;\n  readonly kind: string;\n  readonly path: string;\n  readonly ref: string;\n}",
     "StaleObservation": "{\n  readonly agentId: string;\n  readonly currentHash: string;\n  readonly observedHash: string;\n  readonly path: string;\n}",
-    "ProjectPrimeCliOptions": "{\n  readonly ephemeral?: boolean | undefined;\n  readonly fast: boolean;\n  readonly files: readonly string[];\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly slowThresholdMs?: number | undefined;\n  readonly stats?: boolean | undefined;\n  readonly storePath?: string | undefined;\n  readonly unknownFlags: readonly string[];\n}"
+    "ProjectPrimeCliOptions": "{\n  readonly ephemeral?: boolean | undefined;\n  readonly fast: boolean;\n  readonly files: readonly string[];\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly ossieDir?: string | undefined;\n  readonly slowThresholdMs?: number | undefined;\n  readonly stats?: boolean | undefined;\n  readonly storePath?: string | undefined;\n  readonly unknownFlags: readonly string[];\n}"
   },
   "types": {
     "ProjectDbRole": "\"admin\" | \"conductor\" | \"evaluator\" | \"worker\""

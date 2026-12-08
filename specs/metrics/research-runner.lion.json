@@ -46,6 +46,46 @@
       ]
     },
     {
+      "from": "@lionlang/core/evaluation/evaluate",
+      "names": [
+        "run"
+      ]
+    },
+    {
+      "from": "@lionlang/core/logic/database",
+      "names": [
+        "LogicDatabase"
+      ]
+    },
+    {
+      "from": "@lionlang/core/modules",
+      "names": [
+        "stdlib"
+      ]
+    },
+    {
+      "from": "effect",
+      "names": [
+        "Effect"
+      ]
+    },
+    {
+      "from": "./profiler-autofix-kernel.ts",
+      "names": [
+        "shouldCollectQueryStats"
+      ]
+    },
+    {
+      "from": "./query-stats-diagnostics.ts",
+      "names": [
+        "formatQueryStatsDiagnostics",
+        "runQueryWithOptionalStats"
+      ],
+      "typeNames": [
+        "QueryStatsDiagnostic"
+      ]
+    },
+    {
       "from": "./agent-runner.ts",
       "names": [
         "resolveRunnerKind"
@@ -170,43 +210,13 @@
       ]
     },
     {
-      "from": "./profiler-autofix-kernel.ts",
+      "from": "@lionlang/agent/models",
       "names": [
-        "shouldCollectQueryStats"
-      ]
-    },
-    {
-      "from": "./query-stats-diagnostics.ts",
-      "names": [
-        "formatQueryStatsDiagnostics",
-        "runQueryWithOptionalStats"
+        "buildConstrainedLionProgramSchema"
       ],
       "typeNames": [
-        "QueryStatsDiagnostic"
-      ]
-    },
-    {
-      "from": "@lionlang/core/evaluation/evaluate",
-      "names": [
-        "run"
-      ]
-    },
-    {
-      "from": "@lionlang/core/logic/database",
-      "names": [
-        "LogicDatabase"
-      ]
-    },
-    {
-      "from": "@lionlang/core/modules",
-      "names": [
-        "stdlib"
-      ]
-    },
-    {
-      "from": "effect",
-      "names": [
-        "Effect"
+        "AgentModelProvider",
+        "ConstrainedLionProgramSchemaResult"
       ]
     }
   ],
@@ -219,9 +229,9 @@
     "ScheduledCycleOptions": "{\n  readonly cadence?: \"daily\" | \"weekly\";\n  readonly channels?: readonly string[];\n  readonly checkGitStaleness?: boolean;\n  readonly dateCompact?: string;\n  readonly dryRun?: boolean;\n  readonly includeLiveHarvest?: boolean;\n  readonly ledgerPath?: string | undefined;\n  readonly limitPerChannel?: number;\n  readonly recentPromotions?: readonly number[] | undefined;\n  readonly repoRoot?: string;\n  readonly requestedSlots?: number;\n  readonly spentTodayCents?: number | undefined;\n  readonly spentWeekCents?: number | undefined;\n}",
     "ScheduledCycleResult": "{\n  readonly allowance: string;\n  readonly cadence: \"daily\" | \"weekly\";\n  readonly charter: ResearchCharter;\n  readonly dateCompact: string;\n  readonly exploreQuota: number;\n  readonly ledgerPath: string;\n  readonly plannedRuns: readonly PlannedResearchRun[];\n  readonly pullReport: DemandPullReport;\n  readonly slotsCap: number;\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly yieldReport: ResearchYieldReport;\n}",
     "StageBranchResult": "{\n  readonly branchName: string;\n  readonly digestPath: string;\n  readonly dryRun: boolean;\n  readonly mergeCommand: string;\n  readonly staged: boolean;\n  readonly worktreePath: string;\n}",
-    "QuarantinedResearchExtractOptions": "{\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly nonce?: string | undefined;\n  readonly policyViolations?: number | undefined;\n  readonly primarySourceCount?: number | undefined;\n  readonly reportProseOk?: boolean | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly sourceId: string;\n  readonly sourcesDir: string;\n  readonly sourceText: string;\n  readonly unexaminedAdoptions?: number | undefined;\n  readonly unquotedCount?: number | undefined;\n  readonly url: string;\n}",
-    "QuarantinedResearchExtractResult": "{\n  readonly acceptedClaims: readonly Record<string, unknown>[];\n  readonly antiSlopDecision: \"discard_branch\" | \"stage_branch\";\n  readonly envelopeNonce: string;\n  readonly ok: boolean;\n  readonly quarantined: true;\n  readonly rawReply: string;\n  readonly rejectedClaims: readonly { readonly id: string; readonly reason: string }[];\n  readonly toolCalls: readonly string[];\n}",
-    "RunnerCliOptions": "{\n  readonly allStage1: boolean;\n  readonly autoLand: boolean;\n  readonly branchName: string | undefined;\n  readonly cadence: \"daily\" | \"weekly\";\n  readonly candidateIds: readonly string[];\n  readonly channel: string | undefined;\n  readonly channels: readonly string[];\n  readonly checkGitStaleness: boolean;\n  readonly command: \"digest\" | \"execute\" | \"ledger\" | \"plan\" | \"promote\" | \"pull\" | \"quarantined-extract\" | \"record\" | \"roadmap\" | \"stage\" | \"yield\";\n  readonly costCents: number;\n  readonly deepReview: boolean;\n  readonly domain: string | undefined;\n  readonly dryRun: boolean;\n  readonly id: string | undefined;\n  readonly json: boolean;\n  readonly leadId: string | undefined;\n  readonly ledgerPath: string | undefined;\n  readonly level: string | undefined;\n  readonly limit: number;\n  readonly model: string | undefined;\n  readonly notes: string | undefined;\n  readonly outcome: string | undefined;\n  readonly printTimeout: string | undefined;\n  readonly promoted: boolean;\n  readonly relatedUrls: readonly string[];\n  readonly reviewerModel: string | undefined;\n  readonly runId: string | undefined;\n  readonly runner: AgentRunnerKind | undefined;\n  readonly slots: number;\n  readonly slowThresholdMs?: number | undefined;\n  readonly spentTodayCents: number | undefined;\n  readonly spentWeekCents: number | undefined;\n  readonly stats?: boolean | undefined;\n  readonly storePath: string | undefined;\n  readonly url: string | undefined;\n  readonly writeDigest: string | undefined;\n}"
+    "QuarantinedResearchExtractOptions": "{\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly constrainedLionSchema?: boolean | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly nonce?: string | undefined;\n  readonly policyViolations?: number | undefined;\n  readonly primarySourceCount?: number | undefined;\n  readonly provider?: AgentModelProvider | undefined;\n  readonly reportProseOk?: boolean | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly sourceId: string;\n  readonly sourcesDir: string;\n  readonly sourceText: string;\n  readonly unexaminedAdoptions?: number | undefined;\n  readonly unquotedCount?: number | undefined;\n  readonly url: string;\n}",
+    "QuarantinedResearchExtractResult": "{\n  readonly acceptedClaims: readonly Record<string, unknown>[];\n  readonly antiSlopDecision: \"discard_branch\" | \"stage_branch\";\n  readonly constrainedSchema?: ConstrainedLionProgramSchemaResult | undefined;\n  readonly envelopeNonce: string;\n  readonly ok: boolean;\n  readonly quarantined: true;\n  readonly rawReply: string;\n  readonly rejectedClaims: readonly { readonly id: string; readonly reason: string }[];\n  readonly toolCalls: readonly string[];\n}",
+    "RunnerCliOptions": "{\n  readonly allStage1: boolean;\n  readonly autoLand: boolean;\n  readonly branchName: string | undefined;\n  readonly cadence: \"daily\" | \"weekly\";\n  readonly candidateIds: readonly string[];\n  readonly channel: string | undefined;\n  readonly channels: readonly string[];\n  readonly checkGitStaleness: boolean;\n  readonly command: \"digest\" | \"execute\" | \"ledger\" | \"plan\" | \"promote\" | \"pull\" | \"quarantined-extract\" | \"record\" | \"roadmap\" | \"stage\" | \"yield\";\n  readonly constrainedSchema?: boolean | undefined;\n  readonly costCents: number;\n  readonly deepReview: boolean;\n  readonly domain: string | undefined;\n  readonly dryRun: boolean;\n  readonly id: string | undefined;\n  readonly json: boolean;\n  readonly leadId: string | undefined;\n  readonly ledgerPath: string | undefined;\n  readonly level: string | undefined;\n  readonly limit: number;\n  readonly model: string | undefined;\n  readonly notes: string | undefined;\n  readonly outcome: string | undefined;\n  readonly printTimeout: string | undefined;\n  readonly promoted: boolean;\n  readonly relatedUrls: readonly string[];\n  readonly reviewerModel: string | undefined;\n  readonly runId: string | undefined;\n  readonly runner: AgentRunnerKind | undefined;\n  readonly slots: number;\n  readonly slowThresholdMs?: number | undefined;\n  readonly spentTodayCents: number | undefined;\n  readonly spentWeekCents: number | undefined;\n  readonly stats?: boolean | undefined;\n  readonly storePath: string | undefined;\n  readonly url: string | undefined;\n  readonly writeDigest: string | undefined;\n}"
   },
   "constants": [
     {
@@ -367,6 +377,10 @@
         [
           "quote",
           "channels"
+        ],
+        [
+          "quote",
+          "constrained-schema"
         ],
         [
           "quote",
@@ -1377,6 +1391,15 @@
               "as",
               "rawCmd",
               "\"digest\" | \"execute\" | \"ledger\" | \"plan\" | \"promote\" | \"pull\" | \"quarantined-extract\" | \"record\" | \"roadmap\" | \"stage\" | \"yield\""
+            ],
+            "constrainedSchema": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "constrained-schema"
+              ]
             ],
             "costCents": [
               "cond",
@@ -3293,6 +3316,40 @@
         ],
         [
           "define",
+          "constrainedSchema",
+          [
+            "buildConstrainedLionProgramSchema",
+            {
+              "enabled": [
+                "=",
+                [
+                  ".",
+                  "options",
+                  "constrainedLionSchema"
+                ],
+                true
+              ],
+              "mode": [
+                "quote",
+                "query"
+              ],
+              "provider": [
+                "??",
+                [
+                  ".",
+                  "options",
+                  "provider"
+                ],
+                [
+                  "quote",
+                  "agy"
+                ]
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
           "root",
           [
             "??",
@@ -3600,6 +3657,7 @@
               "accepted"
             ],
             "antiSlopDecision": "antiSlopDecision",
+            "constrainedSchema": "constrainedSchema",
             "envelopeNonce": [
               ".",
               "spotlighted",
@@ -4714,6 +4772,245 @@
           [
             "quote",
             "No eligible research lead found in inbox or frontier."
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectResearchRoadmapQueryStats",
+      "export": true,
+      "doc": "Runs an opt-in Lion query(..., { stats: true }) diagnostic over live research roadmap rows to surface slow-query latency and Cartesian-join warnings.",
+      "params": [
+        [
+          "items",
+          "readonly { readonly candidateId: string; readonly magnitude: string; readonly runId: string; readonly stage: number }[]"
+        ],
+        [
+          "slowThresholdMs",
+          "number",
+          25
+        ]
+      ],
+      "returns": "QueryStatsDiagnostic | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "db",
+          [
+            "new",
+            "LogicDatabase"
+          ]
+        ],
+        [
+          "define",
+          "facts",
+          [
+            ".call",
+            "items",
+            "map",
+            [
+              "lambda",
+              [
+                "it"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "res_roadmap"
+                ],
+                [
+                  ".",
+                  "it",
+                  "stage"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "quote"
+                  ],
+                  [
+                    ".",
+                    "it",
+                    "runId"
+                  ]
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "quote"
+                  ],
+                  [
+                    ".",
+                    "it",
+                    "candidateId"
+                  ]
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "quote"
+                  ],
+                  [
+                    ".",
+                    "it",
+                    "magnitude"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "setupProgram",
+          [
+            "array/make",
+            [
+              "quote",
+              "begin"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "relation"
+              ],
+              [
+                "quote",
+                "res_roadmap"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "stage"
+                ],
+                [
+                  "quote",
+                  "run_id"
+                ],
+                [
+                  "quote",
+                  "candidate_id"
+                ],
+                [
+                  "quote",
+                  "magnitude"
+                ]
+              ]
+            ],
+            [
+              "spread",
+              [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "facts",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "fact"
+                      ],
+                      [
+                        "spread",
+                        "facts"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "array/make"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "Effect",
+          "runSync",
+          [
+            "run",
+            [
+              "as",
+              "setupProgram",
+              "never"
+            ],
+            "stdlib",
+            {
+              "database": "db"
+            }
+          ]
+        ],
+        [
+          "define",
+          "res",
+          [
+            ".call",
+            "Effect",
+            "runSync",
+            [
+              "runQueryWithOptionalStats",
+              "db",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "res_roadmap"
+                ],
+                [
+                  "quote",
+                  "?stage"
+                ],
+                [
+                  "quote",
+                  "?run"
+                ],
+                [
+                  "quote",
+                  "?cand"
+                ],
+                [
+                  "quote",
+                  "?mag"
+                ]
+              ],
+              {
+                "label": [
+                  "quote",
+                  "research:roadmap"
+                ],
+                "slowThresholdMs": "slowThresholdMs",
+                "stats": true
+              }
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".",
+            "res",
+            "diagnostic"
           ]
         ]
       ]
@@ -6260,6 +6557,15 @@
                 [
                   "runQuarantinedResearchExtraction",
                   {
+                    "constrainedLionSchema": [
+                      "=",
+                      [
+                        ".",
+                        "options",
+                        "constrainedSchema"
+                      ],
+                      true
+                    ],
                     "modelId": [
                       ".",
                       "options",
@@ -7818,245 +8124,6 @@
             ],
             "log",
             "digest"
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "collectResearchRoadmapQueryStats",
-      "export": true,
-      "doc": "Runs an opt-in Lion query(..., { stats: true }) diagnostic over live research roadmap rows to surface slow-query latency and Cartesian-join warnings.",
-      "params": [
-        [
-          "items",
-          "readonly { readonly candidateId: string; readonly magnitude: string; readonly runId: string; readonly stage: number }[]"
-        ],
-        [
-          "slowThresholdMs",
-          "number",
-          25
-        ]
-      ],
-      "returns": "QueryStatsDiagnostic | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "db",
-          [
-            "new",
-            "LogicDatabase"
-          ]
-        ],
-        [
-          "define",
-          "facts",
-          [
-            ".call",
-            "items",
-            "map",
-            [
-              "lambda",
-              [
-                "it"
-              ],
-              [
-                "array/make",
-                [
-                  "quote",
-                  "res_roadmap"
-                ],
-                [
-                  ".",
-                  "it",
-                  "stage"
-                ],
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "quote"
-                  ],
-                  [
-                    ".",
-                    "it",
-                    "runId"
-                  ]
-                ],
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "quote"
-                  ],
-                  [
-                    ".",
-                    "it",
-                    "candidateId"
-                  ]
-                ],
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "quote"
-                  ],
-                  [
-                    ".",
-                    "it",
-                    "magnitude"
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "setupProgram",
-          [
-            "array/make",
-            [
-              "quote",
-              "begin"
-            ],
-            [
-              "array/make",
-              [
-                "quote",
-                "relation"
-              ],
-              [
-                "quote",
-                "res_roadmap"
-              ],
-              [
-                "array/make",
-                [
-                  "quote",
-                  "stage"
-                ],
-                [
-                  "quote",
-                  "run_id"
-                ],
-                [
-                  "quote",
-                  "candidate_id"
-                ],
-                [
-                  "quote",
-                  "magnitude"
-                ]
-              ]
-            ],
-            [
-              "spread",
-              [
-                "cond",
-                [
-                  [
-                    "number/greaterThan",
-                    [
-                      ".",
-                      "facts",
-                      "length"
-                    ],
-                    0
-                  ],
-                  [
-                    "array/make",
-                    [
-                      "array/make",
-                      [
-                        "quote",
-                        "fact"
-                      ],
-                      [
-                        "spread",
-                        "facts"
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "else",
-                  [
-                    "array/make"
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          ".call",
-          "Effect",
-          "runSync",
-          [
-            "run",
-            [
-              "as",
-              "setupProgram",
-              "never"
-            ],
-            "stdlib",
-            {
-              "database": "db"
-            }
-          ]
-        ],
-        [
-          "define",
-          "res",
-          [
-            ".call",
-            "Effect",
-            "runSync",
-            [
-              "runQueryWithOptionalStats",
-              "db",
-              [
-                "array/make",
-                [
-                  "quote",
-                  "res_roadmap"
-                ],
-                [
-                  "quote",
-                  "?stage"
-                ],
-                [
-                  "quote",
-                  "?run"
-                ],
-                [
-                  "quote",
-                  "?cand"
-                ],
-                [
-                  "quote",
-                  "?mag"
-                ]
-              ],
-              {
-                "label": [
-                  "quote",
-                  "research:roadmap"
-                ],
-                "slowThresholdMs": "slowThresholdMs",
-                "stats": true
-              }
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            ".",
-            "res",
-            "diagnostic"
           ]
         ]
       ]

@@ -13,6 +13,10 @@ import { cleanGitEnv } from "./git-env.ts";
 import { auditLockfileWorkspaceVersions, collectDeclaredWorkspaceVersions, parseLockfileWorkspaceVersions } from "./lockfile-workspace-versions.ts";
 import { classifyReleaseTagAction, findPackedManifestDrift, formatReleaseTagName, isRegistryPropagated, shouldSkipPublishedVersion } from "./release-kernel.ts";
 import { assertKnownFlags, readArguments, table } from "./report.ts";
+import { LogicDatabase } from "@lionlang/core/logic/database";
+import { createProofEnvelope, type SigningKeyPair } from "@lionlang/core/logic/envelope";
+import { Effect } from "effect";
+import { buildAttestationCertEntry, createAndVerifyAttestationBundle, type SignedAttestationBundle, writeAndCheckAttestationBundle, type WrittenAttestationFiles } from "./proof-envelope-attestation.ts";
 import { REPOSITORY } from "./sources.ts";
 
 export interface PublicPackageInfo {
@@ -23,6 +27,7 @@ export interface PublicPackageInfo {
 }
 
 export interface ReleaseCliOptions {
+  readonly attestDir?: string | undefined;
   readonly command: "status" | "verify" | "publish" | "tag";
   readonly dryRun: boolean;
   readonly fixDrift: boolean;
@@ -55,7 +60,7 @@ interface RegistryPackumentShape {
 
 export const KNOWN_RELEASE_FLAGS: readonly string[] = ["dry-run", "fix-drift", "tag", "wait-registry"];
 
-export const KNOWN_RELEASE_OPTIONS: readonly string[] = ["otp", "wait-timeout"];
+export const KNOWN_RELEASE_OPTIONS: readonly string[] = ["attest", "otp", "wait-timeout"];
 
 export const parseReleaseArgs = (argv: readonly string[]): ReleaseCliOptions => {
   const args = readArguments(argv, KNOWN_RELEASE_OPTIONS);
@@ -75,7 +80,7 @@ export const parseReleaseArgs = (argv: readonly string[]): ReleaseCliOptions => 
       waitTimeoutSeconds = parsed;
     }
   }
-  return { "command": (rawCmd as "status" | "verify" | "publish" | "tag"), "dryRun": args.flag("dry-run"), "fixDrift": args.flag("fix-drift"), "otp": args.option("otp"), "tag": args.flag("tag"), "waitRegistry": args.flag("wait-registry"), waitTimeoutSeconds };
+  return { "attestDir": args.option("attest"), "command": (rawCmd as "status" | "verify" | "publish" | "tag"), "dryRun": args.flag("dry-run"), "fixDrift": args.flag("fix-drift"), "otp": args.option("otp"), "tag": args.flag("tag"), "waitRegistry": args.flag("wait-registry"), waitTimeoutSeconds };
 };
 
 export const computePublishWaves = (packages: readonly PublicPackageInfo[]): readonly (readonly PublicPackageInfo[])[] => {
@@ -425,6 +430,15 @@ export const runReleaseCli = async (options: ReleaseCliOptions, repoRoot: string
   if (options.command === "verify") {
     {
       console.log(`Release verify PASSED (${String(packages.length)} public packages packed and verified cleanly, bun.lock in sync).`);
+      if (options.attestDir !== undefined) {
+        {
+          const att = await Effect.runPromise(createReleaseProofEnvelope(packages, lockDrift, tarballErrors, { "writeDir": options.attestDir }));
+          if (!(att.bundle.ok)) {
+            process.exitCode = 1;
+          }
+          console.log(`Release Ed25519 ProofEnvelope & lion check-certificate: ${att.bundle.gateVerdict} (mode=${att.bundle.signingMode})`);
+        }
+      }
       return undefined;
     }
   }
@@ -500,4 +514,20 @@ export const runReleaseCli = async (options: ReleaseCliOptions, repoRoot: string
       }
     }
   }
+};
+
+/** Creates and verifies a signed Ed25519 ProofEnvelope and lion check-certificate release certificate over discovered public packages, lockfile sync, and packed tarballs using ephemeral or env signing keys. */
+export const createReleaseProofEnvelope = (packages: readonly PublicPackageInfo[], lockDrift: readonly string[], tarballErrors: readonly string[], options: { readonly issuer?: string; readonly keyPair?: SigningKeyPair; readonly writeDir?: string } = {  }): Effect.Effect<{ readonly bundle: SignedAttestationBundle; readonly written?: WrittenAttestationFiles }, unknown> => {
+  return Effect.gen(function* () {
+  const db = new LogicDatabase();
+  const ok = (lockDrift.length === 0) && (tarballErrors.length === 0);
+  const summary = { "lockDriftCount": lockDrift.length, ok, "packages": packages.map(((p) => ({ "name": p.name, "version": p.version }))), "tarballErrorCount": tarballErrors.length };
+  const entry = yield* buildAttestationCertEntry("release-verify", summary, (ok ? "proven" : "failed"));
+  const previewEnvelope = yield* createProofEnvelope({ "database": db, "issuer": (options.issuer ?? "lion-release"), "query": ["release_verify"], "result": summary });
+  const bundle = yield* createAndVerifyAttestationBundle({ "artifactPayload": summary, "database": db, "entries": [entry], "issuer": options.issuer ?? "lion-release", ...(options.keyPair !== undefined ? { "keyPair": options.keyPair } : {}), "kind": "release", "meta": { "previewHash": previewEnvelope.payloadHash }, "query": ["release_verify"], "result": summary });
+  if (options.writeDir !== undefined) {
+    return { bundle, "written": writeAndCheckAttestationBundle(options.writeDir, "release-attestation", bundle) };
+  }
+  return { bundle };
+});
 };

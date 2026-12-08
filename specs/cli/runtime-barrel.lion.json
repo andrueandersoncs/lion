@@ -90,6 +90,29 @@
         ]
       },
       {
+        "from": "./ast-tools.ts",
+        "reExportNames": [
+          "checkCertificateFile"
+        ]
+      },
+      {
+        "from": "./ingest.ts",
+        "reExportNames": [
+          "ingestContractSpec",
+          "ingestContractSpecFromFile",
+          "ingestCsvText",
+          "ingestInMemory",
+          "sniffCsv"
+        ],
+        "reExportTypeNames": [
+          "IngestionFinding",
+          "IngestionManifest",
+          "IngestionReject",
+          "IngestionReport",
+          "IngestionSourceSpec"
+        ]
+      },
+      {
         "from": "./ossie.ts",
         "reExportNames": [
           "OSSIE_EXPORT_FILES",
