@@ -5,13 +5,16 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { BROWSER_SNAPSHOT_SCRIPT } from "@lionlang/ui/oracle";
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { shouldTriggerQaFixTask } from "./ops-autonomy-kernel.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
-import { isQaMediaFilenameAllowed, QA_VIDEO_HEIGHT, QA_VIDEO_WIDTH } from "./qa-video-kernel.ts";
+import { isQaMediaFilenameAllowed, isSafeQaStaticRelPath, mimeTypeForQaStaticPath, QA_VIDEO_HEIGHT, QA_VIDEO_WIDTH } from "./qa-video-kernel.ts";
 import { enqueueWorkTask, queryRows, recordWorkQaArtifact } from "./work-queue.ts";
 import { sanitizeBranchSegment } from "./worker-cli-helpers.ts";
 
@@ -66,6 +69,8 @@ interface PlaywrightModuleLike {
     readonly launch: (opts: Record<string, unknown>) => Promise<PlaywrightBrowserLike>;
   };
 }
+
+export interface StaticQaServerHandle { readonly close: () => Promise<void>; readonly url: string; }
 
 export const resolveSharedQaMediaDir = (repoRoot: string, storePath?: string | undefined): string =>
   join(dirname(resolveSharedProjectDbPath(repoRoot, storePath)), "lion-qa-media");
@@ -141,8 +146,16 @@ export const captureQaVideoForTask = async (session: LionRuntimeSession | undefi
   let videoFile: string | undefined;
   let posterFile: string | undefined;
   let browser: PlaywrightBrowserLike | undefined;
+  let staticServer: StaticQaServerHandle | undefined;
+  let navUrl = targetUrl;
   try {
     {
+      if (targetUrl.startsWith("file://")) {
+        {
+          staticServer = await startStaticQaServerForFileUrl(targetUrl, options.repoRoot);
+          navUrl = staticServer.url;
+        }
+      }
       const pw = ((await import("playwright")) as unknown) as PlaywrightModuleLike;
       browser = await pw.chromium.launch({ "headless": true });
       const extraHeaders: Record<string, string> = {  } as Record<string, string>;
@@ -164,9 +177,9 @@ export const captureQaVideoForTask = async (session: LionRuntimeSession | undefi
       page.on("pageerror", ((err: unknown) => {
   return pageErrors.push(((err instanceof Error ? err.message : String(err))).slice(0, 240));
 }));
-      const resp = await page.goto(targetUrl, { "timeout": 20_000, "waitUntil": "domcontentloaded" });
+      const resp = await page.goto(navUrl, { "timeout": 20_000, "waitUntil": "domcontentloaded" });
       const status = (resp?.status)?.() ?? 200;
-      if (targetUrl.startsWith("http") && (status >= 400)) {
+      if (navUrl.startsWith("http") && (status >= 400)) {
         {
           pageErrors.push(`HTTP ${status} loading ${targetUrl}`);
         }
@@ -241,6 +254,19 @@ export const captureQaVideoForTask = async (session: LionRuntimeSession | undefi
           }
         }
       }
+      if (staticServer !== undefined) {
+        {
+          try {
+            {
+              await staticServer.close();
+            }
+          } catch (_srvErr) {
+            {
+              undefined;
+            }
+          }
+        }
+      }
       try {
         {
           rmSync(tempVidDir, { "force": true, "recursive": true });
@@ -283,4 +309,76 @@ export const captureQaVideoForTask = async (session: LionRuntimeSession | undefi
     }
   }
   return { consoleErrors, fixTaskId, oraclePassed, oracleViolations, pageErrors, passed, posterFile, summary, targetUrl, videoFile };
+};
+
+/** Serves a local file:// QA target over an ephemeral loopback 127.0.0.1 HTTP server so ES modules and relative assets load without file:// CORS errors. */
+export const startStaticQaServerForFileUrl = async (fileUrl: string, repoRoot: string): Promise<StaticQaServerHandle> => {
+  const noQuery = (fileUrl.split("?"))[0] ?? fileUrl;
+  const cleanUrl = (noQuery.split("#"))[0] ?? noQuery;
+  const absFile = resolve(fileURLToPath(cleanUrl));
+  const docsDir = resolve(repoRoot, "docs");
+  const docsPrefix = `${docsDir}${sep}`;
+  const inDocs = absFile.startsWith(docsPrefix);
+  const serveRoot = inDocs ? docsDir : dirname(absFile);
+  const relTarget = inDocs ? ((relative(docsDir, absFile)).split(sep)).join("/") : basename(absFile);
+  const servePrefix = `${serveRoot}${sep}`;
+  const server = createServer(((req: IncomingMessage, res: ServerResponse) => {
+  const rawUrl = req.url ?? "/";
+  const rawPath = (rawUrl.split("?"))[0] ?? "/";
+  let rel = rawPath === "/" ? "index.html" : rawPath;
+  while (rel.startsWith("/")) {
+    {
+      rel = rel.slice(1);
+    }
+  }
+  try {
+    {
+      rel = decodeURIComponent(rel);
+    }
+  } catch (_decodeErr) {
+    {
+      res.writeHead(400);
+      res.end("Bad Request");
+      return undefined;
+    }
+  }
+  if (!(isSafeQaStaticRelPath(rel))) {
+    {
+      res.writeHead(403);
+      res.end("Forbidden");
+      return undefined;
+    }
+  }
+  const abs = resolve(serveRoot, rel);
+  if ((abs !== serveRoot) && !(abs.startsWith(servePrefix))) {
+    {
+      res.writeHead(403);
+      res.end("Forbidden");
+      return undefined;
+    }
+  }
+  if (!(existsSync(abs)) || !((statSync(abs)).isFile())) {
+    {
+      res.writeHead(404);
+      res.end("Not found");
+      return undefined;
+    }
+  }
+  res.writeHead(200, { "Content-Type": mimeTypeForQaStaticPath(abs) });
+  return res.end(readFileSync(abs));
+}));
+  await (new Promise(((resolveListen: (value: void) => void, rejectListen: (reason?: unknown) => void) => {
+  server.once("error", rejectListen);
+  return server.listen(0, "127.0.0.1", (() => {
+  return resolveListen(undefined);
+}));
+})) as Promise<void>);
+  const addr = server.address() as AddressInfo;
+  const url = `http://127.0.0.1:${addr.port}/${relTarget}`;
+  const close = () => new Promise(((resolveClose: (value: void) => void) => {
+  return server.close((() => {
+  return resolveClose(undefined);
+}));
+})) as Promise<void>;
+  return { close, url };
 };
