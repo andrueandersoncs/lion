@@ -6,6 +6,8 @@
  * - [prove] selectReleaseCertHashMode routes v2 to sha256, v1 to legacy-v1, and fails closed on all other versions (proved: true, proof/valid?: true)
  * - [prove] a failure always yields verdict code 0 and never satisfies --require proven (proved: true, proof/valid?: true)
  * - [prove] a fuzzed verdict (code 3) or incomplete verdict (code 1) never satisfies --require proven (proved: true, proof/valid?: true)
+ * - [prove] bounded eq_upto passing without coinduction proof yields fuzzed (code 3) and never satisfies --require proven (proved: true, proof/valid?: true)
+ * - [prove] coinductive refutation always yields failed (code 0) and without coinduction proof or assumption never yields proven (code 4) (proved: true, proof/valid?: true)
  */
 
 /** Maps verification outcome flags to a canonical verdict code: 0=failed, 1=incomplete, 2=assumed, 3=fuzzed, 4=proven. */
@@ -38,4 +40,24 @@ export const selectReleaseCertHashMode = (version: number): string => {
     return "legacy-v1";
   }
   return "unsupported";
+};
+
+/** Maps coinductive verification outcome flags to a canonical verdict code: 0=failed, 1=incomplete, 2=assumed, 3=fuzzed (bounded eq_upto passed without coinduction proof), 4=proven (kernel-verified coinduction proof). */
+export const classifyCoinductiveVerdictCode = (refuted: boolean, hasHole: boolean, hasAssumed: boolean, coinductionProved: boolean, eqUptoPassed: boolean): number => {
+  if (refuted === true) {
+    return 0;
+  }
+  if (hasHole === true) {
+    return 1;
+  }
+  if (hasAssumed === true) {
+    return 2;
+  }
+  if (coinductionProved === true) {
+    return 4;
+  }
+  if (eqUptoPassed === true) {
+    return 3;
+  }
+  return 1;
 };
