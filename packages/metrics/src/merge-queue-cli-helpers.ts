@@ -6,10 +6,13 @@
  * - [prove] splitShellGateSteps splits simple && chains and preserves atomic quoted or piped commands (proved: true, proof/valid?: true)
  * - [prove] labelGateCommand produces concise readable gate names and fallback validate label (proved: true, proof/valid?: true)
  * - [prove] formatMergeQueueProgressLine formats explicit phase/gate counters and tenths-of-a-second elapsed labels (proved: true, proof/valid?: true)
+ * - [prove] external merge lock visibility predicate fails closed on absent, dead, self-owned, and non-positive PID locks (proved: true, proof/valid?: true)
+ * - [prove] external merge lock holder normalization, elapsed duration clamping, and duration formatting are total and non-negative (proved: true, proof/valid?: true)
+ * - [invariant] external merge lock banner visibility invariant matches isExternalMergeLockVisible and computeExternalMergeLockElapsedMs across lock lifecycle transitions (proved: true, proof/valid?: true)
  */
 
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cleanGitEnv } from "./git-env.ts";
@@ -17,10 +20,13 @@ import { gitExec } from "./hot-reload.ts";
 import { ensureWorktreeDepsInstalled, removeWorktreeCleanly } from "./worktree-lifecycle.ts";
 import { consumeMergedGeneratedPaths, mergeFrictionJson, resolveGitDir } from "./merge-driver.ts";
 import type { MergeBatchValidationResult, MergeQueueCandidate } from "./merge-queue.ts";
-import { buildSelectiveBatchRegenCmd, classifyConflicts, extractFailureDiagnostic, formatRegenFailedReason, generatedPathsOf, resolveFrictionConflictsInRepo, shouldRunBatchRegen } from "./regen.ts";
+import { buildSelectiveBatchRegenCmd, classifyConflicts, extractFailureDiagnostic, formatRegenFailedReason, generatedPathsOf, isGeneratedPath, resolveFrictionConflictsInRepo, shouldRunBatchRegen } from "./regen.ts";
 import { type AgentRunnerKind, DEFAULT_WORKER_MODEL, runAgentPromptAsync } from "./agent-runner.ts";
 import { shouldRunCasConflictResolve, shouldRunConflictResolve } from "./worker-procedure-kernel.ts";
 import { normalizeIterationGatePhase, recordIterationTimingSafe } from "./iteration-speed-telemetry.ts";
+import { REPOSITORY } from "./sources.ts";
+import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
+import { isProcessAlive } from "./queue-cli.ts";
 
 export { ensureWorktreeDepsInstalled } from "./worktree-lifecycle.ts";
 
@@ -60,6 +66,15 @@ export interface GitMergeCycleOptions {
   readonly validateCmd?: string | undefined;
   readonly validateWorktree?: (worktreeDir: string, batch: readonly MergeQueueCandidate[]) => Promise<MergeBatchValidationResult>;
   readonly window?: number | undefined;
+}
+
+export interface ExternalMergeQueueLockInfo {
+  readonly elapsedLabel: string;
+  readonly elapsedMs: number;
+  readonly holder: string;
+  readonly lockPath: string;
+  readonly pid: number;
+  readonly startedAtMs: number;
 }
 
 /** Resolves a git ref to its full commit SHA using cleanGitEnv. */
@@ -496,3 +511,85 @@ export const validateBatchInWorktree = async (resolveGeneratedFn: (wtDir: string
   emitMergeQueueProgress(options, formatMergeQueueProgressLine("batch", `validated ${batch.length} branch(es) -> ${mergedSha.slice(0, 7)}`, 0, 0, "ok", batchElapsed));
   return { "ok": true };
 };
+
+/** Returns the relative repository paths modified by branch relative to targetBranch. */
+export const listBranchTouchedPaths = (repoRoot: string, targetBranch: string, branch: string): readonly string[] => {
+  const res = gitExec(repoRoot, ["diff", "--name-only", `${targetBranch}...${branch}`]);
+  if (!(res.ok) || (res.stdout.length === 0)) {
+    return [];
+  }
+  const allPaths = ((res.stdout.split("\n")).map(((line) => line.trim()))).filter(((line) => line.length > 0));
+  const genSet = new Set<string>(generatedPathsOf(repoRoot));
+  genSet.add("packages/examples/capability-atlas.json");
+  const semanticPaths = allPaths.filter(((p) => !(isGeneratedPath(p, genSet))));
+  return semanticPaths.length > 0 ? semanticPaths : allPaths;
+};
+
+/** Normalizes the holder label stored in <storePath>.merge.lock, falling back to 'merge-queue' when omitted or blank. */
+export const normalizeExternalMergeLockHolder = (rawHolder: string): string => {
+  const trimmed = (rawHolder).trim();
+  if ((trimmed).length > 0) {
+    return trimmed;
+  }
+  return "merge-queue";
+};
+
+/** Computes non-negative elapsed milliseconds since startedAtMs for an active external merge lock, clamping missing timestamps (<= 0) and clock skew (nowMs < startedAtMs) to 0. */
+export const computeExternalMergeLockElapsedMs = (startedAtMs: number, nowMs: number): number => {
+  if (startedAtMs <= 0) {
+    return 0;
+  }
+  if (nowMs <= startedAtMs) {
+    return 0;
+  }
+  return nowMs - startedAtMs;
+};
+
+/** Fail-closed visibility predicate for an external <storePath>.merge.lock holder: true iff the lock file exists, pid > 0, pid !== selfPid, and the OS process is alive. */
+export const isExternalMergeLockVisible = (lockExists: boolean, pid: number, selfPid: number, pidAlive: boolean): boolean =>
+  lockExists && (pid > 0) && (pid !== selfPid) && pidAlive;
+
+/** Formats a non-negative external merge lock elapsed duration in ms into a concise human-readable duration label (Ns, Nm Ns, or Nh Nm). */
+export const formatExternalMergeLockDuration = (elapsedMs: number): string => {
+  const safeMs = elapsedMs > 0 ? elapsedMs : 0;
+  const totalSec = Math.floor((safeMs / 1000));
+  if (totalSec < 60) {
+    return `${String(totalSec)}${"s"}`;
+  }
+  if (totalSec < 3600) {
+    const mins = Math.floor((totalSec / 60));
+    const remSec = totalSec - (mins * 60);
+    return `${String(mins)}${"m "}${String(remSec)}${"s"}`;
+  }
+  const hrs = Math.floor((totalSec / 3600));
+  const remMins = Math.floor(((totalSec - (hrs * 3600)) / 60));
+  return `${String(hrs)}${"h "}${String(remMins)}${"m"}`;
+};
+
+/** Reads the shared merge-queue PID lock (<storePath>.merge.lock) and returns holder metadata (holder name, PID, startedAtMs, elapsedMs, elapsedLabel, lockPath) iff another live OS process currently owns the lock. */
+export const readExternalMergeQueueLock = (repoRoot: string = REPOSITORY, storePath: string | undefined = undefined, nowMs: number = Date.now()): ExternalMergeQueueLockInfo | undefined => {
+  const lockPath = `${resolveSharedProjectDbPath(repoRoot, storePath)}.merge.lock`;
+  if (!(existsSync(lockPath))) {
+    return undefined;
+  }
+  try {
+    const parsed = JSON.parse(readFileSync(lockPath, "utf8")) as { readonly holder?: unknown; readonly pid?: unknown; readonly startedAtMs?: unknown };
+    const rawPid = (typeof parsed.pid) === "number" ? (parsed.pid as number) : -1;
+    const pid = Number.isInteger(rawPid) ? rawPid : -1;
+    const alive = (pid > 0) && isProcessAlive(pid);
+    if (!(isExternalMergeLockVisible(true, pid, process.pid, alive))) {
+      return undefined;
+    }
+    const holder = normalizeExternalMergeLockHolder(((typeof parsed.holder) === "string" ? (parsed.holder as string) : ""));
+    const rawStart = (typeof parsed.startedAtMs) === "number" ? (parsed.startedAtMs as number) : 0;
+    const startedAtMs = Number.isFinite(rawStart) && (rawStart > 0) ? rawStart : 0;
+    const elapsedMs = computeExternalMergeLockElapsedMs(startedAtMs, nowMs);
+    return { "elapsedLabel": formatExternalMergeLockDuration(elapsedMs), elapsedMs, holder, lockPath, pid, startedAtMs };
+  } catch (lockErr) {
+    return undefined;
+  }
+};
+
+/** Returns true when another live OS process currently holds the shared merge-queue PID lock (<storePath>.merge.lock), preventing cross-process reconciler races between batches and redundant Mission Control merge-queue spawns. */
+export const isExternalMergeQueueLockActive = (repoRoot: string = REPOSITORY, storePath: string | undefined = undefined): boolean =>
+  readExternalMergeQueueLock(repoRoot, storePath) !== undefined;

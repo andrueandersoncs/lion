@@ -22,9 +22,9 @@ import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { computeRoundRobinRotatedTimestamp } from "./infinite-retry-kernel.ts";
 import { commitFactRev, qStr, queryExpediteState, queryRows } from "./work-queue-hitl.ts";
 import { buildMissingRelationDeclForm, validateTaskProvenance, type WorkTaskProvenanceInput } from "./work-provenance.ts";
-import { mirrorSessionLeaseUpsert, mirrorSessionMergeDelete, mirrorSessionMergeEnqueue, mirrorSessionMergeSettle, mirrorSessionTaskStatus, mirrorSessionTaskUpsert } from "./work-queue-sqlite.ts";
+import { mirrorSessionLeaseUpsert, mirrorSessionMergeEnqueue, mirrorSessionMergeSettle, mirrorSessionTaskStatus, mirrorSessionTaskUpsert } from "./work-queue-sqlite.ts";
 
-export { approveWorkBrief, buildMilestoneHandoffContext, decideWorkChildApproval, expediteWorkTask, postBoardMessage, queryBoardPosts, queryChildApprovalDecisions, queryExpediteState, queryPendingChildApprovals, queryRows, queryStalledTasks, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, recordChildApprovalRequest, recordVerificationGate, recordWorkBrief, recordWorkMilestone, unexpediteWorkTask, type WorkBoardPostInput, type WorkBoardPostRow, type WorkBriefInput, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkChildApprovalPendingRow, type WorkChildApprovalRequestInput, type WorkExpediteEntry, type WorkExpediteState, type WorkMilestoneInput, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateInput, type WorkVerificationGateRow } from "./work-queue-hitl.ts";
+export { approveWorkBrief, buildMilestoneHandoffContext, decideWorkChildApproval, dismissMergeItem, expediteWorkTask, postBoardMessage, pruneOrphanMergeRejections, queryBoardPosts, queryChildApprovalDecisions, queryExpediteState, queryPendingChildApprovals, queryRows, queryStalledTasks, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, recordChildApprovalRequest, recordVerificationGate, recordWorkBrief, recordWorkMilestone, unexpediteWorkTask, type WorkBoardPostInput, type WorkBoardPostRow, type WorkBriefInput, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkChildApprovalPendingRow, type WorkChildApprovalRequestInput, type WorkExpediteEntry, type WorkExpediteState, type WorkMilestoneInput, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateInput, type WorkVerificationGateRow } from "./work-queue-hitl.ts";
 export { DEFAULT_AUTONOMY_GOALS, DEFAULT_NORTH_STAR_GOAL_ID, ensureDefaultAutonomyGoals, inferDefaultTaskProvenance, isValidTaskOriginKindValue, normalizeTaskOriginKind, queryTaskProvenance, queryWorkFeatureWiring, queryWorkGoalFeedback, queryWorkGoals, queryWorkMetricSamples, queryWorkQaArtifacts, recordWorkFeatureWiring, recordWorkGoalFeedback, recordWorkMetricSample, recordWorkQaArtifact, upsertWorkGoal, VALID_TASK_ORIGIN_KINDS, validateTaskProvenance, type WorkFeatureWiringInput, type WorkFeatureWiringRow, type WorkGoalDirection, type WorkGoalFeedbackAction, type WorkGoalFeedbackInput, type WorkGoalFeedbackRow, type WorkGoalInput, type WorkGoalRow, type WorkGoalStatus, type WorkMetricSampleInput, type WorkMetricSampleRow, type WorkQaArtifactInput, type WorkQaArtifactKind, type WorkQaArtifactRow, type WorkTaskOriginKind, type WorkTaskProvenanceInput, type WorkTaskProvenanceRow } from "./work-provenance.ts";
 
 export interface WorkScopeLockInput {
@@ -600,46 +600,6 @@ export const recordMergeRejection = async (session: LionRuntimeSession, rej: Wor
   return Number((res.revision ?? session.revision));
 };
 
-/** Atomically retracts work/merge_item row(s) matching an item ID or branch and clears any associated work/merge_rejection diagnostic. */
-export const dismissMergeItem = async (session: LionRuntimeSession, idOrBranch: string): Promise<{ readonly dismissed: number; readonly revision: number }> => {
-  const allItems = await queryRows(session, ["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", "?status"]]);
-  const forms = [] as unknown[];
-  const branchesToClear = new Set<string>();
-  let dismissed: number = 0;
-  for (const row of allItems) {
-    {
-      const rid = String((row["id"] ?? ""));
-      const rbr = String((row["branch"] ?? ""));
-      if ((rid === idOrBranch) || (rbr === idOrBranch)) {
-        {
-          forms.push(["retract", ["work/merge_item", qStr(rid), qStr(rbr), qStr(String((row["base_sha"] ?? ""))), qStr(String((row["head_sha"] ?? ""))), Number((row["epoch"] ?? 1)), qStr(String((row["status"] ?? "queued")))]]);
-          if (rbr.length > 0) {
-            branchesToClear.add(rbr);
-          }
-          dismissed += 1;
-        }
-      }
-    }
-  }
-  branchesToClear.add(idOrBranch);
-  if (session.database.relations.has("work/merge_rejection")) {
-    for (const br of branchesToClear) {
-      {
-        const rejs = await queryRows(session, ["query", ["work/merge_rejection", qStr(br), "?iid", "?ep", "?rsn", "?cf", "?ts"]]);
-        for (const rj of rejs) {
-          forms.push(["retract", ["work/merge_rejection", qStr(br), qStr(String((rj["iid"] ?? ""))), Number((rj["ep"] ?? 1)), qStr(String((rj["rsn"] ?? ""))), qStr(String((rj["cf"] ?? ""))), Number((rj["ts"] ?? 0))]]);
-        }
-      }
-    }
-  }
-  mirrorSessionMergeDelete(session, idOrBranch);
-  if (forms.length === 0) {
-    return { "dismissed": 0, "revision": session.revision };
-  }
-  const res = await Effect.runPromise(session.commit(["begin", ...(forms)]));
-  return { dismissed, "revision": Number((res.revision ?? session.revision)) };
-};
-
 /** Atomically requeues a branch into work/merge_item at a strictly bumped epoch, deduplicating superseded rows and clearing stale work/merge_rejection diagnostics. */
 export const requeueMergeItem = async (session: LionRuntimeSession, req: WorkMergeRequeueInput): Promise<{ readonly epoch: number; readonly id: string; readonly revision: number }> => {
   const existing = await queryRows(session, ["query", ["work/merge_item", "?id", qStr(req.branch), "?_b", "?_h", "?epoch", "?_s"]]);
@@ -660,42 +620,6 @@ export const requeueMergeItem = async (session: LionRuntimeSession, req: WorkMer
   const finalId = canonicalId.length > 0 ? canonicalId : `mq-${req.branch.replace(/[^a-zA-Z0-9._-]+/g, "-")}`;
   const rev = await enqueueMergeItem(session, { "baseSha": req.baseSha, "branch": req.branch, "epoch": nextEp, "headSha": req.headSha, "id": finalId, "status": "queued" });
   return { "epoch": nextEp, "id": finalId, "revision": rev };
-};
-
-/** Atomically retracts work/merge_rejection rows whose branch has no active rejected work/merge_item row so stale diagnostics never linger after merges, reconciles, or dismissals. */
-export const pruneOrphanMergeRejections = async (session: LionRuntimeSession): Promise<{ readonly pruned: readonly string[]; readonly revision: number }> => {
-  if (!(session.database.relations.has("work/merge_rejection"))) {
-    return { "pruned": [], "revision": session.revision };
-  }
-  const rejs = await queryRows(session, ["query", ["work/merge_rejection", "?branch", "?iid", "?ep", "?rsn", "?cf", "?ts"]]);
-  if (rejs.length === 0) {
-    return { "pruned": [], "revision": session.revision };
-  }
-  const items = await queryRows(session, ["query", ["work/merge_item", "?_id", "?branch", "?_b", "?_h", "?_e", "?status"]]);
-  const rejectedBranches = new Set<string>();
-  for (const it of items) {
-    if (String((it["status"] ?? "")) === "rejected") {
-      rejectedBranches.add(String((it["branch"] ?? "")));
-    }
-  }
-  const forms = [] as unknown[];
-  const pruned = [] as string[];
-  for (const rj of rejs) {
-    {
-      const br = String((rj["branch"] ?? ""));
-      if (!(rejectedBranches.has(br))) {
-        {
-          forms.push(["retract", ["work/merge_rejection", qStr(br), qStr(String((rj["iid"] ?? ""))), Number((rj["ep"] ?? 1)), qStr(String((rj["rsn"] ?? ""))), qStr(String((rj["cf"] ?? ""))), Number((rj["ts"] ?? 0))]]);
-          pruned.push(br);
-        }
-      }
-    }
-  }
-  if (forms.length === 0) {
-    return { "pruned": [], "revision": session.revision };
-  }
-  const res = await Effect.runPromise(session.commit(["begin", ...(forms)]));
-  return { pruned, "revision": Number((res.revision ?? session.revision)) };
 };
 
 /** Records a live worker process heartbeat (agentId, taskId, epoch, pid, branch, phase, updatedAtMs) in the shared SQLite Project DB. */
