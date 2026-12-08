@@ -13,6 +13,8 @@ import { promisify } from "node:util";
 import { auditLiveHelpAllMethods, auditLiveSubcommandHelpFlags, REX_CLI_SUBCOMMAND_CONTRACTS, type RexLiveMethodSchema } from "./cli-contract-kernel.ts";
 import { hasLionRexBlock, patchRexInitLua, removeLionFromRexInitLua, renderLionRexLuaPlugin } from "./lua-kernel.ts";
 import { chooseRexAttachmentTier, REX_SUPPORTED_MAX_API_REV, REX_SUPPORTED_MIN_API_REV } from "./protocol-kernel.ts";
+import { REX_DATA_SUBPROTOCOL } from "./pty-stream-kernel.ts";
+import { createRexControlSessionManager, type RexControlDataTicket, type RexControlSessionManager, type RexDataEndpoint } from "./pty-stream-transport.ts";
 
 export interface RexCommandResult {
   readonly exitCode: number;
@@ -38,6 +40,7 @@ export interface RexHelpCatalog {
 export interface RexClientOptions {
   readonly autostart?: boolean;
   readonly binary?: string | null;
+  readonly controlEndpoint?: RexDataEndpoint;
   readonly runner?: RexCommandRunner;
   readonly server?: string;
   readonly timeoutMs?: number;
@@ -55,9 +58,16 @@ export interface RexClient {
     blockId: string,
     format?: "html" | "text" | "vt"
   ) => Promise<string>;
+  readonly closeControl?: () => void;
   readonly focusBlock: (sessionId: string, blockId: string) => Promise<unknown>;
   readonly helpAll: () => Promise<RexHelpCatalog>;
   readonly inspectSession: (sessionId: string) => Promise<unknown>;
+  readonly issueDataTicket?: (
+    sessionId: string,
+    blockId: string,
+    dataRefId?: string,
+    subprotocol?: string
+  ) => Promise<RexControlDataTicket>;
   readonly listBlockCreators: () => Promise<unknown>;
   readonly listSessions: () => Promise<unknown>;
   readonly openUrl: (
@@ -232,6 +242,39 @@ export const createRexClient = (options: RexClientOptions = {  }): RexClient => 
   const runner = options.runner ?? defaultRunner;
   const autostart = options.autostart ?? false;
   let cachedCatalog: RexHelpCatalog | null = null;
+  let controlManager: RexControlSessionManager | null = null;
+  const resolveControlEndpoint = () => {
+  if (options.controlEndpoint !== undefined) {
+    return options.controlEndpoint;
+  }
+  if (options.runner !== undefined) {
+    return null;
+  }
+  if (options.server && !(UNIX_SCHEME_RE.test(options.server))) {
+    return null;
+  }
+  const sockPath = options.server ? options.server.replace(UNIX_SCHEME_RE, "") : defaultRexSocketPath();
+  return verifyRexSocketOwnership(sockPath) ? { "socketPath": sockPath } : null;
+};
+  const getControlManager = () => {
+  if (controlManager !== null) {
+    return controlManager;
+  }
+  const ep = resolveControlEndpoint();
+  if (ep === null) {
+    return null;
+  }
+  controlManager = createRexControlSessionManager({ "endpoint": ep });
+  return controlManager;
+};
+  const closeControl = () => {
+  if (controlManager !== null) {
+    {
+      controlManager.close();
+      controlManager = null;
+    }
+  }
+};
   const baseFlags = () => {
   const flags = [] as string[];
   if (!(autostart)) {
@@ -331,6 +374,18 @@ export const createRexClient = (options: RexClientOptions = {  }): RexClient => 
   return { "ok": true };
 };
   const callApi = async (method: string, params?: Readonly<Record<string, unknown>>) => {
+  if ((method === "data.connect") && params && ((typeof params.session_id) === "string") && ((typeof params.block_id) === "string")) {
+    {
+      const ctrl = getControlManager();
+      if (ctrl !== null) {
+        {
+          const dataRefId = (typeof params.data_ref_id) === "string" ? (params.data_ref_id as string) : "terminal";
+          const subprotocol = (typeof params.subprotocol) === "string" ? (params.subprotocol as string) : REX_DATA_SUBPROTOCOL;
+          return await ctrl.issueDataTicket((params.session_id as string), (params.block_id as string), dataRefId, subprotocol);
+        }
+      }
+    }
+  }
   const args = ["api", "call", method];
   if (params && ((Object.keys(params)).length > 0)) {
     {
@@ -344,6 +399,13 @@ export const createRexClient = (options: RexClientOptions = {  }): RexClient => 
     }
   }
   return (res.stdout.trim()).length > 0 ? JSON.parse(res.stdout) : null;
+};
+  const issueDataTicket = async (sessionId: string, blockId: string, dataRefId = "terminal", subprotocol: string = REX_DATA_SUBPROTOCOL) => {
+  const ctrl = getControlManager();
+  if (ctrl !== null) {
+    return await ctrl.issueDataTicket(sessionId, blockId, dataRefId, subprotocol);
+  }
+  return (await callApi("data.connect", { "block_id": blockId, "data_ref_id": dataRefId, "session_id": sessionId, subprotocol })) as RexControlDataTicket;
 };
   const attachmentTier = async () => {
   const ver = await version();
@@ -361,7 +423,7 @@ export const createRexClient = (options: RexClientOptions = {  }): RexClient => 
     }
   }
   return (result?.content ?? result?.text) ?? JSON.stringify((result ?? ""));
-}), "focusBlock": ((sessionId, blockId) => callApi("session.focus_block", { "block_id": blockId, "session_id": sessionId })), helpAll, "inspectSession": ((sessionId) => callApi("session.view", { "session_id": sessionId })), "listBlockCreators": (() => callApi("block_creator.list")), "listSessions": (() => callApi("session.list")), "openUrl": ((urlOrPath, client) => runCommand([...((client ? ["-C", client] : [])), "open", urlOrPath])), "performClientAction": ((clientId, action, args) => callApi("client.perform", { action, ...((args === undefined ? {  } : { args })), "client_id": clientId, "origin": "cli" })), runCommand, validateMethodCall, version, "writeTerminal": ((sessionId, blockId, data) => callApi("block.method", { "args": { data }, "block_id": blockId, "method": "write", "session_id": sessionId })) };
+}), "focusBlock": ((sessionId, blockId) => callApi("session.focus_block", { "block_id": blockId, "session_id": sessionId })), helpAll, "inspectSession": ((sessionId) => callApi("session.view", { "session_id": sessionId })), "listBlockCreators": (() => callApi("block_creator.list")), "listSessions": (() => callApi("session.list")), "openUrl": ((urlOrPath, client) => runCommand([...((client ? ["-C", client] : [])), "open", urlOrPath])), "performClientAction": ((clientId, action, args) => callApi("client.perform", { action, ...((args === undefined ? {  } : { args })), "client_id": clientId, "origin": "cli" })), runCommand, validateMethodCall, version, "writeTerminal": ((sessionId, blockId, data) => callApi("block.method", { "args": { data }, "block_id": blockId, "method": "write", "session_id": sessionId })), closeControl, issueDataTicket };
 };
 
 export const resolveRexConfigPath = (env: Readonly<Record<string, string | undefined>> = process.env): string => {
