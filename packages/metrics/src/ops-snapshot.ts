@@ -30,6 +30,7 @@ import { auditMemorySurface, readCoordSnapshot } from "@lionlang/cli/runtime";
 import { dedupeActiveWorkers, dedupeManagedProcesses, type OpsLiveWorkerItem, type OpsManagedProcess } from "./ops-active-workers.ts";
 import { type ExternalMergeQueueLockInfo, readExternalMergeQueueLock } from "./merge-queue-cli.ts";
 import { querySqliteQueueSnapshot } from "./work-queue-sqlite.ts";
+import { frictionEventDedupKey, isActiveAgentFrictionEvent, parseFrictionEventTaskId } from "./ops-autonomy-kernel.ts";
 
 export type { ExternalMergeQueueLockInfo } from "./merge-queue-cli.ts";
 export { dedupeActiveWorkers, dedupeManagedProcesses, type OpsLiveWorkerItem, type OpsManagedProcess, shouldReplaceLiveWorkerEntry, shouldReplaceManagedProcess } from "./ops-active-workers.ts";
@@ -516,7 +517,7 @@ export const collectOpsSnapshot = async (options: {
         undefined;
       }
       try {
-        autonomyData = await collectOpsAutonomyData(handle.session, resolvedStore, { "agentFrictionCount": (fricRows.filter(((fr) => fr["source"] === "agent"))).length, "completedTasks": (tasks.filter(((t) => t.status === "done"))).length, "firstPassQaPct": (alignmentSnapshot !== undefined ? (alignmentSnapshot.firstPassQaPct ?? null) : null), "intentAlignmentPct": (alignmentSnapshot !== undefined ? (alignmentSnapshot.intentAlignmentPct ?? null) : null), "totalTasks": tasks.length }, repoRoot);
+        autonomyData = await collectOpsAutonomyData(handle.session, resolvedStore, { "agentFrictionCount": countActiveAgentFriction(fricRows, tasks), "completedTasks": (tasks.filter(((t) => t.status === "done"))).length, "firstPassQaPct": (alignmentSnapshot !== undefined ? (alignmentSnapshot.firstPassQaPct ?? null) : null), "intentAlignmentPct": (alignmentSnapshot !== undefined ? (alignmentSnapshot.intentAlignmentPct ?? null) : null), "totalTasks": tasks.length }, repoRoot);
       } catch (_autoErr) {
         undefined;
       }
@@ -783,4 +784,26 @@ export const collectOpsSnapshot = async (options: {
     }
   }
   return { "alignment": alignmentSnapshot, autonomyData, boardPosts, branches, "budget": readResearchBudget(repoRoot), childApprovalDecisions, claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore, (tasks.filter(((t: OpsTaskItem) => (t.status === "done") || (t.status === "awaiting_qa")))).map(((t: OpsTaskItem) => t.id))), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, pendingChildApprovals, "processes": dedupedProcesses, "researchRuns": (readResearchRunReports(repoRoot, resolvedStore)).map(((r: OpsResearchRunReport) => r.ok && (r.phase !== "merged") && (r.phase !== "landed") && mergedBranchSet.has(r.branchName) && !(resBranchSet.has(r.branchName)) ? { ...(r), "landedOnMain": true, "merged": true, "phase": "merged" } : r)), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, workerRuns, "board": boardSnapshot, "conductor": readOpsConductorStatus(repoRoot, resolvedStore), "selfEval": loadOpsEvalStatus(repoRoot, resolvedStore), "dbHealth": readOpsDbHealth(repoRoot, resolvedStore, dbRevision), "expediteMaxStreak": DEFAULT_MAX_CONSECUTIVE_EXPEDITED, expediteStreak, expediteYielding, "externalMergeLock": readExternalMergeQueueLock(repoRoot, resolvedStore) };
+};
+
+/** Counts deduplicated active unresolved agent friction events (excluding done tasks, retired non-quarantined task-quarantined rows, and duplicate reopen+failure pairs for the same task+epoch) while keeping full frictionEvents intact for audit. */
+export const countActiveAgentFriction = (fricRows: readonly Record<string, unknown>[], tasks: readonly OpsTaskItem[]): number => {
+  const statusById = new Map<string, string>();
+  for (const t of tasks) {
+    statusById.set(t.id, t.status);
+  }
+  const seen = new Set<string>();
+  for (const fr of fricRows) {
+    {
+      const frId = String((fr["id"] ?? ""));
+      const frSource = String((fr["source"] ?? "agent"));
+      const frCat = String((fr["category"] ?? ""));
+      const taskId = parseFrictionEventTaskId(frId);
+      const taskStatus = taskId.length > 0 ? (statusById.get(taskId) ?? "") : "";
+      if (isActiveAgentFrictionEvent(frSource, frCat, taskStatus)) {
+        seen.add(frictionEventDedupKey(frId, frCat));
+      }
+    }
+  }
+  return seen.size;
 };

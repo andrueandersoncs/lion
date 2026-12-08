@@ -449,7 +449,7 @@ const resolveTaskLeaseAndTail = async (session: LionRuntimeSession, taskId: stri
 };
 
 /** Reopens any non-done work/task back to open (never quarantined), preserving its monotonic Kleppmann lease epoch, expiring its lease, retracting scope locks, and rotating created_at behind every currently open task for starvation-free round-robin retry. */
-export const reopenWorkTaskForContinuousRetry = async (session: LionRuntimeSession, req: { readonly agentId: string; readonly epoch: number; readonly reason: string; readonly taskId: string }): Promise<{ readonly revision: number; readonly rotatedCreatedAt: number }> => {
+export const reopenWorkTaskForContinuousRetry = async (session: LionRuntimeSession, req: { readonly agentId: string; readonly epoch: number; readonly reason: string; readonly recordFriction?: boolean | undefined; readonly taskId: string }): Promise<{ readonly revision: number; readonly rotatedCreatedAt: number }> => {
   const baseRev = session.revision;
   const taskId = req.taskId;
   const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);
@@ -458,7 +458,10 @@ export const reopenWorkTaskForContinuousRetry = async (session: LionRuntimeSessi
     return { "revision": baseRev, "rotatedCreatedAt": Number((taskRow?.created ?? 0)) };
   }
   const meta = await resolveTaskLeaseAndTail(session, taskId, Number((taskRow.created ?? 0)), req.agentId, req.epoch);
-  const facts: unknown[] = [["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr("open"), meta.rotatedCreatedAt], ["work/lease", qStr(taskId), qStr(meta.leaseAgent), meta.leaseEpoch, 0], ["work/friction_event", qStr(`fr-reopen-${taskId}-e${req.epoch}`), qStr(req.agentId), qStr("agent"), qStr("task-retrying"), qStr(req.reason), req.epoch]];
+  const facts: unknown[] = [["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr("open"), meta.rotatedCreatedAt], ["work/lease", qStr(taskId), qStr(meta.leaseAgent), meta.leaseEpoch, 0]];
+  if (req.recordFriction !== false) {
+    facts.push(["work/friction_event", qStr(`fr-reopen-${taskId}-e${req.epoch}`), qStr(req.agentId), qStr("agent"), qStr("task-retrying"), qStr(req.reason), req.epoch]);
+  }
   const res = await Effect.runPromise(session.commit(["begin", ...(meta.retractForms), ["fact", ...(facts)]], { "expectedRevision": baseRev }));
   mirrorSessionTaskStatus(session, req.taskId, "open");
   return { "revision": Number((res.revision ?? session.revision)), "rotatedCreatedAt": meta.rotatedCreatedAt };

@@ -98,6 +98,7 @@
     {
       "from": "./mcp-repo.ts",
       "names": [
+        "clearAgentObservations",
         "queryStaleObservations",
         "recordFileObservation"
       ]
@@ -6397,6 +6398,19 @@
                           ]
                         ],
                         [
+                          "ts/await",
+                          [
+                            ".call",
+                            "Effect",
+                            "runPromise",
+                            [
+                              "clearAgentObservations",
+                              "s",
+                              "agentId"
+                            ]
+                          ]
+                        ],
+                        [
                           "if",
                           [
                             "!=",
@@ -7262,6 +7276,19 @@
                     [
                       "ts/await",
                       [
+                        ".call",
+                        "Effect",
+                        "runPromise",
+                        [
+                          "clearAgentObservations",
+                          "s",
+                          "agentId"
+                        ]
+                      ]
+                    ],
+                    [
+                      "ts/await",
+                      [
                         "reopenWorkTaskForContinuousRetry",
                         "s",
                         {
@@ -7279,6 +7306,7 @@
                               "worker task stalled — checkpointed WIP for retry"
                             ]
                           ],
+                          "recordFriction": false,
                           "taskId": [
                             ".",
                             "receipt",
@@ -8992,6 +9020,19 @@
                                                   ]
                                                 ]
                                               ]
+                                            ]
+                                          ]
+                                        ],
+                                        [
+                                          "ts/await",
+                                          [
+                                            ".call",
+                                            "Effect",
+                                            "runPromise",
+                                            [
+                                              "clearAgentObservations",
+                                              "s",
+                                              "agentId"
                                             ]
                                           ]
                                         ],

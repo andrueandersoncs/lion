@@ -761,3 +761,18 @@ export const queryWorkChangesSince = (session: LionRuntimeSession, txCutoff = 0)
 /** Attaches Lion native reactive watchQuery over work/task on a Project DB or SWMR ReadReplica session so incremental WAL syncs push added/removed task deltas without polling. */
 export const watchProjectDbTasks = (session: LionRuntimeSession, onUpdate: (delta: { readonly added: readonly unknown[]; readonly answers: readonly unknown[]; readonly removed: readonly unknown[] }) => void): Effect.Effect<{ readonly answers: readonly unknown[]; readonly stop: () => void }, unknown> =>
   Effect.map(watchQuery(session.database, (() => (Effect.map(session.evalReadOnly(["query", ["work/task", "?id", "?title", "?magnitude", "?status", "?created_at"]]), ((res) => (res.value ?? []) as readonly unknown[]))).pipe(Effect.orElseSucceed((() => [] as readonly unknown[])))), ((watched) => onUpdate({ "added": (watched.added as readonly unknown[]), "answers": (watched.answers as readonly unknown[]), "removed": (watched.removed as readonly unknown[]) }))), ((w) => ({ "answers": (Array.isArray(w.answers) ? (w.answers as readonly unknown[]) : ([] as readonly unknown[])), "stop": w.stop })));
+
+/** Retracts all work/observation facts recorded for agentId so completed or failed tasks never leak stale observations into subsequent tasks. */
+export const clearAgentObservations = (session: LionRuntimeSession, agentId: string): Effect.Effect<number, unknown> =>
+  Effect.gen(function* () {
+  const obsRes = yield* session.evalReadOnly(["query", ["work/observation", q(agentId), "?path", "?obs", "?epoch"]]);
+  const obsRows = (obsRes.value ?? []) as readonly Record<string, unknown>[];
+  if ((obsRows.length > 0) && (session.mode === "writer")) {
+    {
+      const retracts = obsRows.map(((r) => ["retract", ["work/observation", q(agentId), q(String((r.path ?? ""))), q(String((r.obs ?? ""))), ((typeof r.epoch) === "string" ? q((r.epoch as string)) : (r.epoch ?? 1))]]));
+      yield* session.commit(["begin", ...(retracts)]);
+      return retracts.length;
+    }
+  }
+  return 0;
+});

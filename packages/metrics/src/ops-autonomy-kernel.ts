@@ -11,6 +11,8 @@
  * - [prove] computeAlignedAutonomyIndexPct reaches 100 iff every measured dimension is at least 100 (proved: true, proof/valid?: true)
  * - [prove] canSpawnPostLandingTask strictly forbids depth > 1 loops and duplicate enqueues (proved: true, proof/valid?: true)
  * - [prove] shouldTriggerQaFixTask triggers iff QA failed and no fix exists (proved: true, proof/valid?: true)
+ * - [prove] isActiveAgentFrictionEvent excludes non-agent, done tasks, and retired quarantine rows while keeping active agent friction (proved: true, proof/valid?: true)
+ * - [prove] parseFrictionEventTaskId and frictionEventDedupKey parse nested -e task IDs and collapse duplicate failure pairs (proved: true, proof/valid?: true)
  */
 
 export const DEFAULT_OPS_PAGE_SIZE: number = 20;
@@ -93,3 +95,84 @@ export const canSpawnPostLandingTask = (isDerivedParent: boolean, alreadyExists:
 /** Returns true iff automated Playwright QA failed (!passed) and no fix task already exists for that task+commit. */
 export const shouldTriggerQaFixTask = (passed: boolean, fixAlreadyExists: boolean): boolean =>
   !(passed) && !(fixAlreadyExists);
+
+/** Strips known deterministic work/friction_event ID prefixes (fr-quarantine-, fr-bounce-, fr-reopen-, fr-proc-, stale-, fr-) and returns empty string for unlinked custom IDs. */
+export const stripFrictionEventPrefix = (eventId: string): string => {
+  if ((eventId).startsWith("fr-quarantine-")) {
+    return (eventId).slice(14);
+  }
+  if ((eventId).startsWith("fr-bounce-")) {
+    return (eventId).slice(10);
+  }
+  if ((eventId).startsWith("fr-reopen-")) {
+    return (eventId).slice(10);
+  }
+  if ((eventId).startsWith("fr-proc-")) {
+    return (eventId).slice(8);
+  }
+  if ((eventId).startsWith("stale-")) {
+    return (eventId).slice(6);
+  }
+  if ((eventId).startsWith("fr-")) {
+    return (eventId).slice(3);
+  }
+  return "";
+};
+
+/** Returns true iff s is a non-empty ASCII decimal digit string. */
+export const isDigitString = (s: string): boolean =>
+  ((s).length > 0) && (((Array.from(s)).filter(((ch) => !(("0123456789").includes(ch))))).length === 0);
+
+/** Extracts the owning taskId from deterministic work/friction_event IDs of the form <prefix><taskId>-e<epoch>, returning empty string for unlinked IDs. */
+export const parseFrictionEventTaskId = (eventId: string): string => {
+  const body = stripFrictionEventPrefix(eventId);
+  if ((body).length === 0) {
+    return "";
+  }
+  const parts = (body).split("-e");
+  const n = (parts).length;
+  if (n < 2) {
+    return "";
+  }
+  const tail = ((parts).slice((n - 1))).join("");
+  if (isDigitString(tail)) {
+    return ((parts).slice(0, (n - 1))).join("-e");
+  }
+  return "";
+};
+
+/** Extracts the trailing numeric epoch string from deterministic <prefix><taskId>-e<epoch> friction event IDs, returning empty string when absent. */
+export const parseFrictionEventEpochStr = (eventId: string): string => {
+  const body = stripFrictionEventPrefix(eventId);
+  if ((body).length === 0) {
+    return "";
+  }
+  const parts = (body).split("-e");
+  const n = (parts).length;
+  if (n < 2) {
+    return "";
+  }
+  const tail = ((parts).slice((n - 1))).join("");
+  if (isDigitString(tail)) {
+    return tail;
+  }
+  return "";
+};
+
+/** Returns true iff a friction event category belongs to a single failed task-attempt group (task-reopened, task-retrying, worker-failure, procedure-missing). */
+export const isFailureAttemptFrictionCategory = (category: string): boolean =>
+  (category === "task-reopened") || (category === "task-retrying") || (category === "worker-failure") || (category === "procedure-missing");
+
+/** Honest active agent friction gate: excludes non-agent sources, resolved done tasks, and retired task-quarantined events whose task is no longer quarantined, while preserving all open, claimed, merging, awaiting_qa, quarantined, and unlinked agent friction events. */
+export const isActiveAgentFrictionEvent = (source: string, category: string, taskStatus: string): boolean =>
+  (source === "agent") && (taskStatus !== "done") && ((category !== "task-quarantined") || (taskStatus === "quarantined"));
+
+/** Canonical deduplication key for active agent friction events: collapses duplicate reopen + worker-failure/procedure-missing records for the same (taskId, epoch) into one canonical key while keeping bounces, stale-observation, and distinct epochs separate. */
+export const frictionEventDedupKey = (eventId: string, category: string): string => {
+  const taskId = parseFrictionEventTaskId(eventId);
+  const ep = parseFrictionEventEpochStr(eventId);
+  if (isFailureAttemptFrictionCategory(category) && ((taskId).length > 0) && ((ep).length > 0)) {
+    return `${"fail:"}${taskId}${":e"}${ep}`;
+  }
+  return eventId;
+};
