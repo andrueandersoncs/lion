@@ -25,7 +25,6 @@ import {
   enqueueWorkTask,
   recordWorkerHeartbeat,
 } from "../work-queue.ts";
-import { recordSqliteWorkHeartbeat } from "../work-queue-sqlite.ts";
 import {
   appendWorkerLogLine,
   buildWorkerRunTraceIngestProgram,
@@ -380,16 +379,6 @@ describe("Lion Mission Control (ops-server, external workers, trace memory)", ()
           });
 
           // 1. Lease-only fallback (pre-heartbeat external worker) surfaces immediately even with processes: []
-          // Reset mirrored SQLite heartbeat_at_ms to 0 to simulate a pre-heartbeat lease row.
-          recordSqliteWorkHeartbeat(storePath, {
-            agentId,
-            branch: "",
-            epoch: 1,
-            phase: "running",
-            pid: 0,
-            taskId,
-            updatedAtMs: 0,
-          });
           const leaseSnap = await collectOpsSnapshot({
             processes: [],
             repoRoot: tmpDir,
@@ -419,15 +408,6 @@ describe("Lion Mission Control (ops-server, external workers, trace memory)", ()
               updatedAtMs: nowMs + 100,
             });
           });
-          recordSqliteWorkHeartbeat(storePath, {
-            agentId,
-            branch: `worker/${taskId}-e1`,
-            epoch: 1,
-            phase: "running",
-            pid: process.pid,
-            taskId,
-            updatedAtMs: nowMs + 100,
-          });
           const hbSnap = await collectOpsSnapshot({
             processes: [],
             repoRoot: tmpDir,
@@ -456,15 +436,6 @@ describe("Lion Mission Control (ops-server, external workers, trace memory)", ()
               taskId,
               updatedAtMs: nowMs + 200,
             });
-          });
-          recordSqliteWorkHeartbeat(storePath, {
-            agentId,
-            branch: `worker/${taskId}-e1`,
-            epoch: 1,
-            phase: "stopped",
-            pid: process.pid,
-            taskId,
-            updatedAtMs: nowMs + 200,
           });
           const stoppedSnap = await collectOpsSnapshot({
             processes: [],

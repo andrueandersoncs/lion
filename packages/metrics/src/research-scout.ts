@@ -19,6 +19,7 @@ import { REPOSITORY } from "./sources.ts";
 import { clampDiskCacheMaxBytes } from "./reactive-journal-kernel.ts";
 import { isInboxLeadPendingResearch } from "./research-autonomy-kernel.ts";
 import { DiskCachedObjectStore, FsObjectStore } from "@lionlang/cli/storage";
+import { readMergedResearchInboxRecords } from "./research-execute-helpers.ts";
 
 export interface ScoutLead {
   readonly channel: string;
@@ -186,7 +187,6 @@ export const loadFrontierLocalData = (repoRoot: string): {
 } => {
   const taxPath = join(repoRoot, "research/frontier/taxonomy.json");
   const uxPath = join(repoRoot, "research/frontier/ux-catalog.json");
-  const inboxPath = join(repoRoot, "research/inbox.json");
   const domains = new Set<string>();
   const levels = new Set<string>();
   const exploredKeys = new Set<string>();
@@ -232,19 +232,16 @@ export const loadFrontierLocalData = (repoRoot: string): {
       leads.push({ "channel": "ux-catalog", "domain": String((item["domain"] || "hci_ux_end_user")), "id": String((item["id"] || "ux-item")), "isInbox": false, "level": String((item["level"] || "ux_pattern")), "leverageScore": 0.75, "noveltyScore": 0.8, "outOfModelMass": 0.45, "published": "", "summary": String((item["lionAngle"] || "")), "title": String((item["title"] || "")), "url": canonicalizeUrl(String((item["url"] || ""))) });
     }
   }
-  if (existsSync(inboxPath)) {
-    const inbox = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly items?: readonly Record<string, unknown>[] };
-    for (const item of inbox.items || []) {
-      const st = String((item["status"] || "pending"));
-      const hasBr = (String((item["branchName"] || ""))).length > 0;
-      const hasRun = (String((item["runId"] || ""))).length > 0;
-      if (!(isInboxLeadPendingResearch(st, hasBr, hasRun))) {
-        continue;
-      }
-      inboxCount += 1;
-      const url = canonicalizeUrl(String((item["url"] || "")));
-      leads.push({ "channel": "inbox", "domain": String((item["domain"] || "ai_agents_neurosymbolic")), "id": String((item["id"] || `inbox-${inboxCount}`)), "isInbox": true, "level": String((item["level"] || "system")), "leverageScore": 0.9, "noveltyScore": 0.9, "outOfModelMass": 0.5, "published": "", "summary": String((item["notes"] || item["note"] || "")), "title": String((item["title"] || url)), url });
+  for (const item of readMergedResearchInboxRecords(repoRoot)) {
+    const st = String((item["status"] || "pending"));
+    const hasBr = (String((item["branchName"] || ""))).length > 0;
+    const hasRun = (String((item["runId"] || ""))).length > 0;
+    if (!(isInboxLeadPendingResearch(st, hasBr, hasRun))) {
+      continue;
     }
+    inboxCount += 1;
+    const url = canonicalizeUrl(String((item["url"] || "")));
+    leads.push({ "channel": "inbox", "domain": String((item["domain"] || "ai_agents_neurosymbolic")), "id": String((item["id"] || `inbox-${inboxCount}`)), "isInbox": true, "level": String((item["level"] || "system")), "leverageScore": 0.9, "noveltyScore": 0.9, "outOfModelMass": 0.5, "published": "", "summary": String((item["notes"] || item["note"] || "")), "title": String((item["title"] || url)), url });
   }
   const knownUrls = collectKnownResearchUrls(repoRoot);
   const latestHarvestPath = join(repoRoot, ".cache/research-scout/latest-harvest.json");

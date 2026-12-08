@@ -7274,6 +7274,34 @@
                 "s",
                 "seedItems"
               ]
+            ],
+            [
+              "canAdvanceTargetRefCasWithInboxMutation",
+              [
+                "number/greaterThan",
+                [
+                  "object/get",
+                  "s",
+                  "seedDirty"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "selectResearchInboxStorageKind",
+                  true
+                ],
+                [
+                  "quote",
+                  "git_common_dir"
+                ]
+              ],
+              [
+                "object/get",
+                "s",
+                "mainWorktreeDirty"
+              ]
             ]
           ]
         ],
