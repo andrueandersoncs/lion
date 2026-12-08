@@ -103,10 +103,8 @@ const NON_ALNUM_RE: RegExp = /[^a-zA-Z0-9]+/g;
 const fnv1aHash32 = (text: string): number => {
   let h = 2_166_136_261;
   for (let i = 0; i < text.length; i += 1) {
-    {
-      h = h ^ text.charCodeAt(i);
-      h = Math.imul(h, 16_777_619);
-    }
+    h = h ^ text.charCodeAt(i);
+    h = Math.imul(h, 16_777_619);
   }
   return h >>> 0;
 };
@@ -125,12 +123,10 @@ export const embedRepoSearchText = (text: string, dim: number = DEFAULT_REPO_ANN
   vec[bucket] = prev + (sign * weight);
 };
   for (const tok of tokens) {
-    {
-      accumulate(`w:${tok}`, 2);
-      if (tok.length >= 3) {
-        for (let ci = 0; ci < tok.length - 2; ci += 1) {
-          accumulate(`g:${tok.slice(ci, (ci + 3))}`, 1);
-        }
+    accumulate(`w:${tok}`, 2);
+    if (tok.length >= 3) {
+      for (let ci = 0; ci < tok.length - 2; ci += 1) {
+        accumulate(`g:${tok.slice(ci, (ci + 3))}`, 1);
       }
     }
   }
@@ -140,10 +136,8 @@ export const embedRepoSearchText = (text: string, dim: number = DEFAULT_REPO_ANN
   }
   const norm = Math.sqrt(sumSq);
   if (norm <= 0) {
-    {
-      vec[0] = 1;
-      return vec;
-    }
+    vec[0] = 1;
+    return vec;
   }
   return vec.map(((v) => v / norm));
 };
@@ -151,10 +145,8 @@ export const embedRepoSearchText = (text: string, dim: number = DEFAULT_REPO_ANN
 /** Opens a persistent FsObjectStore checkpoint directory when checkpointDir is provided, or an ephemeral MemoryObjectStore otherwise. */
 export const createAnnObjectStore = (checkpointDir: string | undefined): ObjectStore => {
   if ((checkpointDir !== undefined) && (checkpointDir.length > 0)) {
-    {
-      mkdirSync(checkpointDir, { "recursive": true });
-      return new FsObjectStore(checkpointDir);
-    }
+    mkdirSync(checkpointDir, { "recursive": true });
+    return new FsObjectStore(checkpointDir);
   }
   return new MemoryObjectStore();
 };
@@ -170,26 +162,22 @@ const unwrapQuotedString = (raw: unknown): string => {
 /** Extracts (source id url title ...) entries from parsed research step forms. */
 const extractSourcesFromStepForms = (forms: readonly unknown[], byUrl: Map<string, KnownResearchSource>): void => {
   for (const form of forms) {
-    {
-      if (!(Array.isArray(form)) || (form[0] !== "fact")) {
+    if (!(Array.isArray(form)) || (form[0] !== "fact")) {
+      continue;
+    }
+    for (const atom of form.slice(1)) {
+      if (!(Array.isArray(atom)) || (atom[0] !== "source") || (atom.length < 3)) {
         continue;
       }
-      for (const atom of form.slice(1)) {
-        {
-          if (!(Array.isArray(atom)) || (atom[0] !== "source") || (atom.length < 3)) {
-            continue;
-          }
-          const rawUrl = unwrapQuotedString(atom[2]);
-          if (rawUrl.length === 0) {
-            continue;
-          }
-          const url = canonicalizeUrl(rawUrl);
-          const id = unwrapQuotedString(atom[1]) || url;
-          const title = unwrapQuotedString(atom[3]) || id;
-          if (!(byUrl.has(url))) {
-            byUrl.set(url, { id, title, url });
-          }
-        }
+      const rawUrl = unwrapQuotedString(atom[2]);
+      if (rawUrl.length === 0) {
+        continue;
+      }
+      const url = canonicalizeUrl(rawUrl);
+      const id = unwrapQuotedString(atom[1]) || url;
+      const title = unwrapQuotedString(atom[3]) || id;
+      if (!(byUrl.has(url))) {
+        byUrl.set(url, { id, title, url });
       }
     }
   }
@@ -204,11 +192,9 @@ export const collectKnownResearchSources = (repoRoot: string): readonly KnownRes
   const byUrl = new Map<string, KnownResearchSource>();
   const files = ((readdirSync(stepsDir)).filter(((f) => f.endsWith(".json") && !(f.endsWith(".src.json"))))).sort();
   for (const file of files) {
-    {
-      const parsed = JSON.parse(readFileSync(join(stepsDir, file), "utf8")) as unknown;
-      if (Array.isArray(parsed)) {
-        extractSourcesFromStepForms(parsed, byUrl);
-      }
+    const parsed = JSON.parse(readFileSync(join(stepsDir, file), "utf8")) as unknown;
+    if (Array.isArray(parsed)) {
+      extractSourcesFromStepForms(parsed, byUrl);
     }
   }
   return ([...(byUrl.values())]).sort(((a, b) => a.url.localeCompare(b.url)));
@@ -232,15 +218,13 @@ export const buildScoutDedupIndex = (knownSources: readonly KnownResearchSource[
   }
   const toUpsert = [] as VectorRecordInput[];
   for (const src of knownSources) {
-    {
-      const docId = `src:${src.id}`;
-      if (indexedIds.has(docId)) {
-        continue;
-      }
-      const text = `${src.title} ${src.id}`;
-      toUpsert.push({ "id": docId, "metadata": { "title": src.title, "url": src.url }, text, "vector": embedRepoSearchText(text, dim) });
-      indexedIds.add(docId);
+    const docId = `src:${src.id}`;
+    if (indexedIds.has(docId)) {
+      continue;
     }
+    const text = `${src.title} ${src.id}`;
+    toUpsert.push({ "id": docId, "metadata": { "title": src.title, "url": src.url }, text, "vector": embedRepoSearchText(text, dim) });
+    indexedIds.add(docId);
   }
   if (toUpsert.length > 0) {
     yield* index.upsert(toUpsert);
@@ -277,26 +261,20 @@ export const checkAndIndexScoutLead = (dedupIndex: ScoutDedupIndex, lead: ScoutD
   const vec = embedRepoSearchText(queryText, dedupIndex.dim);
   const leadDocId = `lead:${lead.id}`;
   if (dedupIndex.indexedIds.size > 0) {
-    {
-      const knownDup = yield* probeIndexForSemanticDup(dedupIndex.index, vec, queryText, dedupIndex.minCosineMilli, dedupIndex.minBm25Milli);
-      if (knownDup !== undefined) {
-        return knownDup;
-      }
+    const knownDup = yield* probeIndexForSemanticDup(dedupIndex.index, vec, queryText, dedupIndex.minCosineMilli, dedupIndex.minBm25Milli);
+    if (knownDup !== undefined) {
+      return knownDup;
     }
   }
   if (dedupIndex.batchIds.size > 0) {
-    {
-      const batchDup = yield* probeIndexForSemanticDup(dedupIndex.batchIndex, vec, queryText, dedupIndex.minCosineMilli, dedupIndex.minBm25Milli);
-      if (batchDup !== undefined) {
-        return batchDup;
-      }
+    const batchDup = yield* probeIndexForSemanticDup(dedupIndex.batchIndex, vec, queryText, dedupIndex.minCosineMilli, dedupIndex.minBm25Milli);
+    if (batchDup !== undefined) {
+      return batchDup;
     }
   }
   if (!(dedupIndex.batchIds.has(leadDocId))) {
-    {
-      yield* dedupIndex.batchIndex.upsert([{ "id": leadDocId, "metadata": { "title": lead.title, "url": lead.url }, "text": queryText, "vector": vec }]);
-      dedupIndex.batchIds.add(leadDocId);
-    }
+    yield* dedupIndex.batchIndex.upsert([{ "id": leadDocId, "metadata": { "title": lead.title, "url": lead.url }, "text": queryText, "vector": vec }]);
+    dedupIndex.batchIds.add(leadDocId);
   }
   return { "bm25Milli": 0, "cosineMilli": 0, "duplicate": false };
 });
@@ -315,21 +293,17 @@ export const searchRepoHybridAnn = (records: readonly RepoAnnRecord[], queryText
   const metaById = new Map<string, Readonly<Record<string, unknown>> | undefined>();
   const inputs = [] as VectorRecordInput[];
   for (const rec of records) {
-    {
-      metaById.set(rec.id, rec.metadata);
-      inputs.push((rec.metadata === undefined ? { "id": rec.id, "text": rec.text, "vector": embedRepoSearchText(rec.text, dim) } : { "id": rec.id, "metadata": rec.metadata, "text": rec.text, "vector": embedRepoSearchText(rec.text, dim) }));
-    }
+    metaById.set(rec.id, rec.metadata);
+    inputs.push((rec.metadata === undefined ? { "id": rec.id, "text": rec.text, "vector": embedRepoSearchText(rec.text, dim) } : { "id": rec.id, "metadata": rec.metadata, "text": rec.text, "vector": embedRepoSearchText(rec.text, dim) }));
   }
   yield* index.upsert(inputs);
   const qVec = embedRepoSearchText(queryText, dim);
   const res = (yield* index.hybridSearch(qVec, queryText, { limit })) as HybridSearchResult;
   const hits = [] as RepoHybridAnnHit[];
   for (const h of res.hits) {
-    {
-      const hid = String(h.id);
-      const meta = metaById.get(hid);
-      hits.push({ "id": hid, "metadata": meta, "score": h.score });
-    }
+    const hid = String(h.id);
+    const meta = metaById.get(hid);
+    hits.push({ "id": hid, "metadata": meta, "score": h.score });
   }
   return { "bm25HitCount": res.bm25Hits.length, hits, "stats": res.stats, "vectorHitCount": res.vectorHits.length };
 });
@@ -345,21 +319,17 @@ export const queryProjectDbFuzzyPreflight = (session: LionRuntimeSession, queryT
   const targets = [{ "col": "target", "detailCol": "enforcement", "kind": "fuzzy_friction", "refCol": "id", "rel": "pol/friction" }, { "col": "decision", "detailCol": "chose", "kind": "fuzzy_decision", "refCol": "decision", "rel": "hist/decision" }, { "col": "detail", "detailCol": "detail", "kind": "fuzzy_caveat", "refCol": "id", "rel": "res/caveat" }];
   const out = [] as FuzzyPreflightFinding[];
   for (const t of targets) {
-    {
-      if (!(session.database.relations.has(t.rel))) {
-        continue;
-      }
-      const res = yield* (session.evalReadOnly(["db/search", ["quote", t.rel], ["quote", t.col], ["quote", cleanQuery], { "fuzziness": 1, "limit": cap }])).pipe(Effect.orElseSucceed((() => ({ "value": [] }))));
-      const hits = (res.value ?? []) as readonly { readonly id?: unknown; readonly row?: Readonly<Record<string, unknown>> }[];
-      for (const h of hits) {
-        {
-          const row = h.row ?? {  };
-          const ref = String((row[t.refCol] ?? (h.id ?? "")));
-          const detail = String((row[t.detailCol] ?? ""));
-          if (ref.length > 0) {
-            out.push({ detail, "kind": t.kind, "path": queryText, ref });
-          }
-        }
+    if (!(session.database.relations.has(t.rel))) {
+      continue;
+    }
+    const res = yield* (session.evalReadOnly(["db/search", ["quote", t.rel], ["quote", t.col], ["quote", cleanQuery], { "fuzziness": 1, "limit": cap }])).pipe(Effect.orElseSucceed((() => ({ "value": [] }))));
+    const hits = (res.value ?? []) as readonly { readonly id?: unknown; readonly row?: Readonly<Record<string, unknown>> }[];
+    for (const h of hits) {
+      const row = h.row ?? {  };
+      const ref = String((row[t.refCol] ?? (h.id ?? "")));
+      const detail = String((row[t.detailCol] ?? ""));
+      if (ref.length > 0) {
+        out.push({ detail, "kind": t.kind, "path": queryText, ref });
       }
     }
   }
@@ -376,14 +346,12 @@ export const searchProjectDbViaHybridAnn = (session: LionRuntimeSession, queryTe
     return;
   }
   for (const tup of tuples.values()) {
-    {
-      const idVal = String((tup[idIdx] ?? ""));
-      if (idVal.length === 0) {
-        continue;
-      }
-      const text = (textCols.map(((ci) => String((tup[ci] ?? ""))))).join(" ");
-      records.push({ "id": `${rel}:${idVal}`, "metadata": { "id": idVal, "relation": rel }, text });
+    const idVal = String((tup[idIdx] ?? ""));
+    if (idVal.length === 0) {
+      continue;
     }
+    const text = (textCols.map(((ci) => String((tup[ci] ?? ""))))).join(" ");
+    records.push({ "id": `${rel}:${idVal}`, "metadata": { "id": idVal, "relation": rel }, text });
   }
 };
   collectRel("pol/friction", 0, [0, 2, 4, 5]);

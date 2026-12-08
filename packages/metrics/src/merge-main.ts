@@ -105,7 +105,7 @@ const PORCELAIN_PREFIX_RE = /^[ MADRCU?!]{1,2}\s+/;
 
 const UNCLAIMED_LINE_RE = /^([0-9a-f]{7,40})\s+/;
 
-const SPEC_EXTRACT_COMPILER_FILES = new Set(["packages/metrics/src/code.ts", "packages/metrics/src/extract-batch.ts", "packages/metrics/src/extract-ts-barrel.ts", "packages/metrics/src/extract-ts-core.ts", "packages/metrics/src/extract-ts.ts", "packages/metrics/src/lion-compiler.ts", "packages/metrics/src/lion.ts", "packages/metrics/src/spec-expr-refs.ts", "packages/metrics/src/spec-grammar-helpers.ts", "packages/metrics/src/spec-grammar-rules.ts", "packages/metrics/src/spec-unused-symbols-kernel.ts", "packages/metrics/src/spec-unused-symbols.ts", "packages/metrics/src/spec-unresolved-constant-kernel.ts", "packages/metrics/src/spec-unresolved-constants.ts", "policy/spec-targets.json"]);
+const SPEC_EXTRACT_COMPILER_FILES = new Set(["packages/metrics/src/code.ts", "packages/metrics/src/extract-batch.ts", "packages/metrics/src/extract-ts-barrel.ts", "packages/metrics/src/extract-ts-core.ts", "packages/metrics/src/extract-ts-stmts.ts", "packages/metrics/src/extract-ts.ts", "packages/metrics/src/lion-compiler.ts", "packages/metrics/src/lion.ts", "packages/metrics/src/spec-expr-refs.ts", "packages/metrics/src/spec-grammar-helpers.ts", "packages/metrics/src/spec-grammar-rules.ts", "packages/metrics/src/spec-unused-symbols-kernel.ts", "packages/metrics/src/spec-unused-symbols.ts", "packages/metrics/src/spec-unresolved-constant-kernel.ts", "packages/metrics/src/spec-unresolved-constants.ts", "policy/spec-targets.json"]);
 
 export const CAPABILITY_ATLAS_PATH = "packages/examples/capability-atlas.json";
 
@@ -127,9 +127,7 @@ const HISTORY_SOURCE_FILES = new Set(["history/core.json", "history/outputs.json
 
 const parseWaitValue = (raw: string | undefined): number => {
   if ((raw === undefined) || raw.startsWith("--")) {
-    {
-      return DEFAULT_WAIT_SECONDS;
-    }
+    return DEFAULT_WAIT_SECONDS;
   }
   const parsed = Number(raw);
   return Number.isFinite(parsed) && (parsed > 0) ? Math.floor(parsed) : 0;
@@ -137,9 +135,7 @@ const parseWaitValue = (raw: string | undefined): number => {
 
 const parseRetryValue = (raw: string | undefined, fallback: number): number => {
   if (raw === undefined) {
-    {
-      return fallback;
-    }
+    return fallback;
   }
   const parsed = Number(raw);
   return Number.isFinite(parsed) && (parsed >= 0) ? Math.min(MAX_MERGE_RETRIES, Math.floor(parsed)) : fallback;
@@ -148,32 +144,22 @@ const parseRetryValue = (raw: string | undefined, fallback: number): number => {
 export const parseMergeMainArgs = (argv: readonly string[]): MergeMainCliOptions => {
   const normalized = [] as string[];
   for (let i = 0; i < argv.length; i += 1) {
-    {
-      const arg = argv[i] ?? "";
-      if (arg === "--wait") {
-        {
-          const next = argv[(i + 1)];
-          if ((next === undefined) || next.startsWith("--")) {
-            {
-              normalized.push(`--wait=${DEFAULT_WAIT_SECONDS}`);
-              continue;
-            }
-          }
-        }
+    const arg = argv[i] ?? "";
+    if (arg === "--wait") {
+      const next = argv[(i + 1)];
+      if ((next === undefined) || next.startsWith("--")) {
+        normalized.push(`--wait=${DEFAULT_WAIT_SECONDS}`);
+        continue;
       }
-      if (arg === "--retries") {
-        {
-          const next = argv[(i + 1)];
-          if ((next === undefined) || next.startsWith("--")) {
-            {
-              normalized.push(`--retries=${DEFAULT_MERGE_RETRIES}`);
-              continue;
-            }
-          }
-        }
-      }
-      normalized.push(arg);
     }
+    if (arg === "--retries") {
+      const next = argv[(i + 1)];
+      if ((next === undefined) || next.startsWith("--")) {
+        normalized.push(`--retries=${DEFAULT_MERGE_RETRIES}`);
+        continue;
+      }
+    }
+    normalized.push(arg);
   }
   const args = runMetricsCli({ "knownFlags": ["check", "continue", "dry-run", "trace-unmapped", "via-merge-queue"], "name": "merge-main", "options": ["retries", "wait"] }, normalized);
   const waitRaw = args.option("wait");
@@ -183,9 +169,7 @@ export const parseMergeMainArgs = (argv: readonly string[]): MergeMainCliOptions
 
 export const formatUnmappedTestsAdvisory = (unmappedTests: readonly string[]): string | undefined => {
   if (unmappedTests.length === 0) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const preview = (unmappedTests.slice(0, 3)).join(", ");
   const more = unmappedTests.length > 3 ? `, +${unmappedTests.length - 3} more` : "";
@@ -200,19 +184,13 @@ export const decideFastForwardRetry = (input: {
   readonly mergeConflictKind: MergeConflictKind;
 }): FastForwardRetryDecision => {
   if (input.mergeConflictKind === "handwritten") {
-    {
-      return "abort-handwritten-conflict";
-    }
+    return "abort-handwritten-conflict";
   }
   if (!(input.mainReadyAfter)) {
-    {
-      return "abort-main-busy";
-    }
+    return "abort-main-busy";
   }
   if (input.ffSucceeded) {
-    {
-      return "complete";
-    }
+    return "complete";
   }
   const boundedMax = Math.max(0, Math.min(MAX_MERGE_RETRIES, Math.floor(input.maxRetries)));
   return input.attempt < boundedMax ? "retry" : "abort-max-retries";
@@ -231,22 +209,14 @@ export const classifyPostMergeDirtyFiles = (dirtyStatusLines: readonly string[],
   const generated = [] as string[];
   const handwritten = [] as string[];
   for (const line of dirtyStatusLines) {
-    {
-      const file = parsePorcelainPath(line);
-      if (file.length === 0) {
-        {
-          continue;
-        }
-      }
-      if (generatedPaths.has(file)) {
-        {
-          generated.push(file);
-        }
-      } else {
-        {
-          handwritten.push(file);
-        }
-      }
+    const file = parsePorcelainPath(line);
+    if (file.length === 0) {
+      continue;
+    }
+    if (generatedPaths.has(file)) {
+      generated.push(file);
+    } else {
+      handwritten.push(file);
     }
   }
   return { "generated": ([...(new Set(generated))]).sort(), "handwritten": ([...(new Set(handwritten))]).sort() };
@@ -259,30 +229,18 @@ const parseWorktreeBlock = (block: string): WorktreeEntry | undefined => {
   let bare = false;
   let detached = false;
   for (const rawLine of block.split(LINE_SPLIT_RE)) {
-    {
-      const line = rawLine.trim();
-      if (line.startsWith("worktree ")) {
-        {
-          path = (line.slice(("worktree ").length)).trim();
-        }
-      } else if (line.startsWith("HEAD ")) {
-        {
-          head = (line.slice(("HEAD ").length)).trim();
-        }
-      } else if (line.startsWith("branch ")) {
-        {
-          const ref = (line.slice(("branch ").length)).trim();
-          branch = ref.startsWith(BRANCH_REF_PREFIX) ? ref.slice(BRANCH_REF_PREFIX.length) : ref;
-        }
-      } else if (line === "bare") {
-        {
-          bare = true;
-        }
-      } else if (line === "detached") {
-        {
-          detached = true;
-        }
-      }
+    const line = rawLine.trim();
+    if (line.startsWith("worktree ")) {
+      path = (line.slice(("worktree ").length)).trim();
+    } else if (line.startsWith("HEAD ")) {
+      head = (line.slice(("HEAD ").length)).trim();
+    } else if (line.startsWith("branch ")) {
+      const ref = (line.slice(("branch ").length)).trim();
+      branch = ref.startsWith(BRANCH_REF_PREFIX) ? ref.slice(BRANCH_REF_PREFIX.length) : ref;
+    } else if (line === "bare") {
+      bare = true;
+    } else if (line === "detached") {
+      detached = true;
     }
   }
   return path.length > 0 ? { bare, branch, detached, head, path } : undefined;
@@ -292,13 +250,9 @@ export const parseWorktreeList = (porcelain: string): readonly WorktreeEntry[] =
   const entries = [] as WorktreeEntry[];
   const blocks = ((porcelain.split(BLOCK_SPLIT_RE)).map(((block) => block.trim()))).filter(((block) => block.length > 0));
   for (const block of blocks) {
-    {
-      const entry = parseWorktreeBlock(block);
-      if (entry !== undefined) {
-        {
-          entries.push(entry);
-        }
-      }
+    const entry = parseWorktreeBlock(block);
+    if (entry !== undefined) {
+      entries.push(entry);
     }
   }
   return entries;
@@ -313,35 +267,23 @@ export const findAccidentalBareMainWorktree = (entries: readonly WorktreeEntry[]
 const collectWorktreeBlockers = (prefix: "current" | "main", state: WorktreeGitState, allowCurrentMergeContinue: unknown = false): readonly MergeBlocker[] => {
   const blockers = [] as MergeBlocker[];
   if (allowCurrentMergeContinue && (prefix === "current")) {
-    {
-      if (state.inProgressOp !== "merge") {
-        {
-          blockers.push({ "code": "current-in-progress-op", "detail": `Current worktree (${state.path}) has no active merge to continue (--continue requires MERGE_HEAD).` });
-        }
-      }
-      if (state.indexLocked) {
-        {
-          blockers.push({ "code": "current-index-locked", "detail": `current worktree (${state.path}) has an active git index.lock.` });
-        }
-      }
-      return blockers;
+    if (state.inProgressOp !== "merge") {
+      blockers.push({ "code": "current-in-progress-op", "detail": `Current worktree (${state.path}) has no active merge to continue (--continue requires MERGE_HEAD).` });
     }
+    if (state.indexLocked) {
+      blockers.push({ "code": "current-index-locked", "detail": `current worktree (${state.path}) has an active git index.lock.` });
+    }
+    return blockers;
   }
   if (state.inProgressOp !== undefined) {
-    {
-      const extra = (state.inProgressOp === "merge") && (state.mergeHead !== undefined) ? ` (MERGE_HEAD=${state.mergeHead.slice(0, 7)})` : "";
-      blockers.push({ "code": `${prefix}-in-progress-op`, "detail": `${prefix} worktree (${state.path}) has an active ${state.inProgressOp} in progress${extra}.` });
-    }
+    const extra = (state.inProgressOp === "merge") && (state.mergeHead !== undefined) ? ` (MERGE_HEAD=${state.mergeHead.slice(0, 7)})` : "";
+    blockers.push({ "code": `${prefix}-in-progress-op`, "detail": `${prefix} worktree (${state.path}) has an active ${state.inProgressOp} in progress${extra}.` });
   }
   if (state.indexLocked) {
-    {
-      blockers.push({ "code": `${prefix}-index-locked`, "detail": `${prefix} worktree (${state.path}) has an active git index.lock.` });
-    }
+    blockers.push({ "code": `${prefix}-index-locked`, "detail": `${prefix} worktree (${state.path}) has an active git index.lock.` });
   }
   if (state.dirtyFiles.length > 0) {
-    {
-      blockers.push({ "code": `${prefix}-dirty`, "detail": `${prefix} worktree (${state.path}) has ${state.dirtyFiles.length} uncommitted file(s).` });
-    }
+    blockers.push({ "code": `${prefix}-dirty`, "detail": `${prefix} worktree (${state.path}) has ${state.dirtyFiles.length} uncommitted file(s).` });
   }
   return blockers;
 };
@@ -363,36 +305,22 @@ export const evaluateMergeReadiness = (input: {
   const mainBranch = input.mainBranch ?? "main";
   const blockers = [] as MergeBlocker[];
   if ((input.current.branch === undefined) || (input.current.branch.length === 0)) {
-    {
-      blockers.push({ "code": "detached-head", "detail": `Current worktree (${input.current.path}) is on a detached HEAD.` });
-    }
+    blockers.push({ "code": "detached-head", "detail": `Current worktree (${input.current.path}) is on a detached HEAD.` });
   } else if (input.current.branch === mainBranch) {
-    {
-      blockers.push({ "code": "on-main-branch", "detail": `Current worktree (${input.current.path}) is already on ${mainBranch}; run merge-main from a feature worktree.` });
-    }
+    blockers.push({ "code": "on-main-branch", "detail": `Current worktree (${input.current.path}) is already on ${mainBranch}; run merge-main from a feature worktree.` });
   }
   blockers.push(...(collectWorktreeBlockers("current", input.current, (input.continueMerge === true))));
   if ((input.unclaimedCommits !== undefined) && (input.unclaimedCommits.length > 0)) {
-    {
-      blockers.push({ "code": "unclaimed-commits", "detail": `${input.unclaimedCommits.length} unclaimed feat/fix commit(s) in ${mainBranch}..HEAD (${input.unclaimedCommits.join(", ")}); run \`bun run history unclaimed\` to add grounded claims before merging.` });
-    }
+    blockers.push({ "code": "unclaimed-commits", "detail": `${input.unclaimedCommits.length} unclaimed feat/fix commit(s) in ${mainBranch}..HEAD (${input.unclaimedCommits.join(", ")}); run \`bun run history unclaimed\` to add grounded claims before merging.` });
   }
   if (input.main === undefined) {
-    {
-      if (input.bareMainPath === undefined) {
-        {
-          blockers.push({ "code": "main-worktree-missing", "detail": `No worktree currently has branch '${mainBranch}' checked out.` });
-        }
-      } else {
-        {
-          blockers.push({ "code": "main-bare-config", "detail": `Main repository (${input.bareMainPath}) is marked core.bare=true in shared .git/config despite having a working checkout; run \`git config core.bare false\` to restore worktree operations.` });
-        }
-      }
+    if (input.bareMainPath === undefined) {
+      blockers.push({ "code": "main-worktree-missing", "detail": `No worktree currently has branch '${mainBranch}' checked out.` });
+    } else {
+      blockers.push({ "code": "main-bare-config", "detail": `Main repository (${input.bareMainPath}) is marked core.bare=true in shared .git/config despite having a working checkout; run \`git config core.bare false\` to restore worktree operations.` });
     }
   } else {
-    {
-      blockers.push(...(collectWorktreeBlockers("main", input.main)));
-    }
+    blockers.push(...(collectWorktreeBlockers("main", input.main)));
   }
   return { blockers, "ready": (blockers.length === 0) };
 };
@@ -410,30 +338,20 @@ export const detectInProgressOp = (gitDir: string | undefined, _cwd?: string): {
   readonly mergeHead?: string | undefined;
 } => {
   if (gitDir === undefined) {
-    {
-      return {  };
-    }
+    return {  };
   }
   const mergeHeadPath = join(gitDir, "MERGE_HEAD");
   if (existsSync(mergeHeadPath)) {
-    {
-      const mergeHead = (readFileSync(mergeHeadPath, "utf8")).trim();
-      if (mergeHead.length > 0) {
-        {
-          return { "inProgressOp": "merge", mergeHead };
-        }
-      }
+    const mergeHead = (readFileSync(mergeHeadPath, "utf8")).trim();
+    if (mergeHead.length > 0) {
+      return { "inProgressOp": "merge", mergeHead };
     }
   }
   if (existsSync(join(gitDir, "rebase-merge")) || existsSync(join(gitDir, "rebase-apply"))) {
-    {
-      return { "inProgressOp": "rebase" };
-    }
+    return { "inProgressOp": "rebase" };
   }
   if (existsSync(join(gitDir, "CHERRY_PICK_HEAD"))) {
-    {
-      return { "inProgressOp": "cherry-pick" };
-    }
+    return { "inProgressOp": "cherry-pick" };
   }
   return {  };
 };
@@ -463,38 +381,24 @@ export const discoverBuiltPackagePrefixes = (repoRoot: string): readonly string[
   const packagesDir = join(repoRoot, "packages");
   const prefixes = [] as string[];
   if (existsSync(packagesDir)) {
-    {
-      for (const entry of readdirSync(packagesDir, { "withFileTypes": true })) {
-        {
-          if (!(entry.isDirectory())) {
-            {
-              continue;
-            }
-          }
-          const pkgPath = join(packagesDir, entry.name, "package.json");
-          if (!(existsSync(pkgPath))) {
-            {
-              continue;
-            }
-          }
-          try {
-            {
-              const parsed = JSON.parse(readFileSync(pkgPath, "utf8")) as {
+    for (const entry of readdirSync(packagesDir, { "withFileTypes": true })) {
+      if (!(entry.isDirectory())) {
+        continue;
+      }
+      const pkgPath = join(packagesDir, entry.name, "package.json");
+      if (!(existsSync(pkgPath))) {
+        continue;
+      }
+      try {
+        const parsed = JSON.parse(readFileSync(pkgPath, "utf8")) as {
           readonly scripts?: Readonly<Record<string, unknown>>;
         };
-              const buildScript = parsed.scripts?.build;
-              if (((typeof buildScript) === "string") && ((buildScript.trim()).length > 0)) {
-                {
-                  prefixes.push(`packages/${entry.name}/`);
-                }
-              }
-            }
-          } catch (_err) {
-            {
-
-            }
-          }
+        const buildScript = parsed.scripts?.build;
+        if (((typeof buildScript) === "string") && ((buildScript.trim()).length > 0)) {
+          prefixes.push(`packages/${entry.name}/`);
         }
+      } catch (_err) {
+
       }
     }
   }
@@ -538,45 +442,29 @@ export const planPreCommitMergeRegen = (input: {
 
 export const formatConflictRecoveryChecklist = (plan: PreCommitMergeRegenPlan): readonly string[] => {
   if (plan.handwrittenConflicts.length === 0) {
-    {
-      return [];
-    }
+    return [];
   }
   const actions = [`Resolve handwritten conflict(s): ${plan.handwrittenConflicts.join(", ")}`];
   if (plan.needsInstall) {
-    {
-      actions.push("Run `bun install --frozen-lockfile` (merged changes touched bun.lock or package.json)");
-    }
+    actions.push("Run `bun install --frozen-lockfile` (merged changes touched bun.lock or package.json)");
   }
   if (plan.needsExtract) {
-    {
-      actions.push("Run `bun run extract --changed` (merged changes touched specs, extractor files, or generated spec targets)");
-    }
+    actions.push("Run `bun run extract --changed` (merged changes touched specs, extractor files, or generated spec targets)");
   }
   if (plan.needsBuild) {
-    {
-      actions.push("Run `bun run build` (merged changes touched compiled packages or specs)");
-    }
+    actions.push("Run `bun run build` (merged changes touched compiled packages or specs)");
   }
   if (plan.needsReanchor) {
-    {
-      actions.push("Run `bun run mutate --reanchor --write` (merged changes touched mutation-anchored sources)");
-    }
+    actions.push("Run `bun run mutate --reanchor --write` (merged changes touched mutation-anchored sources)");
   }
   if (plan.needsDocs) {
-    {
-      actions.push("Run `bun run docs` (doc outputs conflicted or merged)");
-    }
+    actions.push("Run `bun run docs` (doc outputs conflicted or merged)");
   }
   if (plan.needsArtifacts) {
-    {
-      actions.push("Run `bun run --cwd packages/site-runtime artifacts` (site artifact sources or outputs merged)");
-    }
+    actions.push("Run `bun run --cwd packages/site-runtime artifacts` (site artifact sources or outputs merged)");
   }
   if (plan.needsHistory) {
-    {
-      actions.push("Run `bun run history write` (history sources or outputs merged)");
-    }
+    actions.push("Run `bun run history write` (history sources or outputs merged)");
   }
   actions.push("Stage resolved files and run `bun run merge-main --continue` (or run `git commit --no-edit` and re-run `bun run merge-main`)");
   return actions.map(((step, index) => `${index + 1}. ${step}`));
@@ -596,21 +484,15 @@ export const detectLiftedMergeClobbers = (input: {
   const seen = new Set<string>();
   const clobbers = [] as LiftedMergeClobber[];
   for (const entry of input.branchAddedSpecs) {
-    {
-      if (!(modifiedFiles.has(entry.targetPath)) || modifiedSpecs.has(entry.specPath)) {
-        {
-          continue;
-        }
-      }
-      const key = `${entry.targetPath}::${entry.specPath}`;
-      if (seen.has(key)) {
-        {
-          continue;
-        }
-      }
-      seen.add(key);
-      clobbers.push({ "specPath": entry.specPath, "targetPath": entry.targetPath });
+    if (!(modifiedFiles.has(entry.targetPath)) || modifiedSpecs.has(entry.specPath)) {
+      continue;
     }
+    const key = `${entry.targetPath}::${entry.specPath}`;
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    clobbers.push({ "specPath": entry.specPath, "targetPath": entry.targetPath });
   }
   return clobbers.sort(((a, b) => a.targetPath !== b.targetPath ? a.targetPath.localeCompare(b.targetPath) : a.specPath.localeCompare(b.specPath)));
 };
@@ -618,9 +500,7 @@ export const detectLiftedMergeClobbers = (input: {
 /** Formats an actionable halt message when lifted-on-branch vs handwritten-on-main merge clobbers are detected. */
 export const formatLiftedMergeClobberError = (clobbers: readonly LiftedMergeClobber[]): string | undefined => {
   if (clobbers.length === 0) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const lines = clobbers.map(((item) => `  - ${item.targetPath} (lifted into ${item.specPath})`));
   const first = clobbers[0];

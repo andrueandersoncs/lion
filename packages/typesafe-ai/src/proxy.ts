@@ -45,14 +45,12 @@ const readBoundedProxyBody = async (req: IncomingMessage, maxBodyBytes: number):
   const chunks = [] as Buffer[];
   let totalBytes = 0;
   for await (const chunk of req) {
-    {
-      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-      totalBytes += buf.byteLength;
-      if (totalBytes > maxBodyBytes) {
-        return { "exceeded": true, "text": "" };
-      }
-      chunks.push(buf);
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    totalBytes += buf.byteLength;
+    if (totalBytes > maxBodyBytes) {
+      return { "exceeded": true, "text": "" };
     }
+    chunks.push(buf);
   }
   return { "exceeded": false, "text": (Buffer.concat(chunks)).toString("utf8") };
 };
@@ -63,30 +61,20 @@ const forwardUpstreamProxy = async (req: IncomingMessage, res: ServerResponse, r
   const fetchFn = options.fetchFn ?? globalThis.fetch;
   let bodyText = undefined as string | undefined;
   if (expectedMethod === "POST") {
-    {
-      if (options.readBody !== undefined) {
-        try {
-          {
-            bodyText = await options.readBody(req, maxBodyBytes);
-          }
-        } catch (bodyErr) {
-          {
-            writeProxyJsonError(res, 413, (bodyErr instanceof Error ? bodyErr.message : `Request body exceeds ${maxBodyBytes} byte limit.`));
-            return;
-          }
-        }
-      } else {
-        {
-          const readRes = await readBoundedProxyBody(req, maxBodyBytes);
-          if (readRes.exceeded) {
-            {
-              writeProxyJsonError(res, 413, `Request body exceeds ${maxBodyBytes} byte limit.`);
-              return;
-            }
-          }
-          bodyText = readRes.text;
-        }
+    if (options.readBody !== undefined) {
+      try {
+        bodyText = await options.readBody(req, maxBodyBytes);
+      } catch (bodyErr) {
+        writeProxyJsonError(res, 413, (bodyErr instanceof Error ? bodyErr.message : `Request body exceeds ${maxBodyBytes} byte limit.`));
+        return;
       }
+    } else {
+      const readRes = await readBoundedProxyBody(req, maxBodyBytes);
+      if (readRes.exceeded) {
+        writeProxyJsonError(res, 413, `Request body exceeds ${maxBodyBytes} byte limit.`);
+        return;
+      }
+      bodyText = readRes.text;
     }
   }
   const headers = new Headers({ "Accept": "application/json", "Authorization": authorization });
@@ -97,11 +85,9 @@ const forwardUpstreamProxy = async (req: IncomingMessage, res: ServerResponse, r
   const upstream = await fetchFn(`${upstreamOrigin}/${routePath}`, { ...((bodyText === undefined ? {  } : { "body": bodyText })), headers, "method": expectedMethod });
   const outHeaders = { "Cache-Control": "no-store", "Content-Type": "application/json", "X-Content-Type-Options": "nosniff" } as Record<string, string>;
   for (const hdrName of TYPESAFE_PROXY_FORWARDED_RESPONSE_HEADERS) {
-    {
-      const hdrVal = upstream.headers.get(hdrName);
-      if ((hdrVal !== null) && (hdrVal !== "")) {
-        outHeaders[hdrName] = hdrVal;
-      }
+    const hdrVal = upstream.headers.get(hdrName);
+    if ((hdrVal !== null) && (hdrVal !== "")) {
+      outHeaders[hdrName] = hdrVal;
     }
   }
   res.writeHead(upstream.status, outHeaders);
@@ -119,23 +105,17 @@ export const handleTypesafeProxyRequest = async (req: IncomingMessage, res: Serv
   const routePath = pathPart.replace(LEADING_SLASHES_RE, "");
   const expectedMethod = resolveTypesafeProxyMethod(routePath);
   if (expectedMethod === undefined) {
-    {
-      writeProxyJsonError(res, 404, "Unknown TypeSafe API route.");
-      return true;
-    }
+    writeProxyJsonError(res, 404, "Unknown TypeSafe API route.");
+    return true;
   }
   if (req.method !== expectedMethod) {
-    {
-      writeProxyJsonError(res, 405, `Expected ${expectedMethod}.`);
-      return true;
-    }
+    writeProxyJsonError(res, 405, `Expected ${expectedMethod}.`);
+    return true;
   }
   const authorization = req.headers.authorization;
   if (((typeof authorization) !== "string") || (authorization.trim() === "")) {
-    {
-      writeProxyJsonError(res, 401, "A TypeSafe API key is required.");
-      return true;
-    }
+    writeProxyJsonError(res, 401, "A TypeSafe API key is required.");
+    return true;
   }
   try {
     await forwardUpstreamProxy(req, res, routePath, expectedMethod, authorization, options);

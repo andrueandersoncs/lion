@@ -18,6 +18,7 @@ import {
   classifySourceHostRole,
   collectOuterHostBoundaryAtoms,
   collectPackageBoundaryCounts,
+  STAGE0_SEED_FILES,
 } from "../policy/outer-host-boundary.ts";
 import { evaluateRepoPolicy } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
@@ -249,6 +250,12 @@ describe("outer-host-boundary policy invariant & bootstrap stratification", () =
       ).toBe("stage0-seed");
       expect(
         classifySourceHostRole(
+          "packages/metrics/src/extract-ts-stmts.ts",
+          "export const x = 1;\n"
+        )
+      ).toBe("stage0-seed");
+      expect(
+        classifySourceHostRole(
           `packages/${pkg}/src/${mod}.tsx`,
           "export const C = () => null;\n"
         )
@@ -383,7 +390,10 @@ describe("outer-host-boundary policy invariant & bootstrap stratification", () =
         REPOSITORY,
         new Set(manifest.targets)
       );
-      expect(audit.stage0Audits.length).toBe(2);
+      expect(audit.stage0Audits.length).toBe(STAGE0_SEED_FILES.size);
+      expect(
+        STAGE0_SEED_FILES.has("packages/metrics/src/extract-ts-stmts.ts")
+      ).toBe(true);
       for (const s of audit.stage0Audits) {
         expect(s.isGenerated).toBe(false);
         expect(s.importsSpecTarget).toBe(false);

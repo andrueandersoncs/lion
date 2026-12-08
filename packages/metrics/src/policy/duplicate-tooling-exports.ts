@@ -24,43 +24,29 @@ const collectToolingTsFiles = (repoRoot: string): readonly string[] => {
   const out = [] as string[];
   const walk = (dir: string) => {
   if (!(existsSync(dir))) {
-    {
-      return;
-    }
+    return;
   }
   for (const entry of readdirSync(dir, { "withFileTypes": true })) {
-    {
-      if (entry.isDirectory()) {
-        {
-          if ((entry.name !== "tests") && (entry.name !== "node_modules")) {
-            {
-              walk(join(dir, entry.name));
-            }
-          }
-        }
-      } else if (((entry.isFile() && entry.name.endsWith(".ts")) && !(entry.name.endsWith(".test.ts"))) && !(entry.name.endsWith(".d.ts"))) {
-        {
-          out.push(join(dir, entry.name));
-        }
+    if (entry.isDirectory()) {
+      if ((entry.name !== "tests") && (entry.name !== "node_modules")) {
+        walk(join(dir, entry.name));
       }
+    } else if (((entry.isFile() && entry.name.endsWith(".ts")) && !(entry.name.endsWith(".test.ts"))) && !(entry.name.endsWith(".d.ts"))) {
+      out.push(join(dir, entry.name));
     }
   }
 };
   for (const relRoot of TOOLING_SRC_ROOTS) {
-    {
-      walk(join(repoRoot, relRoot));
-    }
+    walk(join(repoRoot, relRoot));
   }
   for (const cliRoot of TOOLING_CLI_ROOTS) {
-    {
-      const cliDir = join(repoRoot, cliRoot);
-      if (!(existsSync(cliDir))) {
-        continue;
-      }
-      for (const entry of readdirSync(cliDir, { "withFileTypes": true })) {
-        if (entry.isFile() && entry.name.endsWith(".ts") && !(entry.name.endsWith(".test.ts")) && !(entry.name.endsWith(".d.ts")) && (entry.name !== "vitest.config.ts")) {
-          out.push(join(cliDir, entry.name));
-        }
+    const cliDir = join(repoRoot, cliRoot);
+    if (!(existsSync(cliDir))) {
+      continue;
+    }
+    for (const entry of readdirSync(cliDir, { "withFileTypes": true })) {
+      if (entry.isFile() && entry.name.endsWith(".ts") && !(entry.name.endsWith(".test.ts")) && !(entry.name.endsWith(".d.ts")) && (entry.name !== "vitest.config.ts")) {
+        out.push(join(cliDir, entry.name));
       }
     }
   }
@@ -70,21 +56,13 @@ const collectToolingTsFiles = (repoRoot: string): readonly string[] => {
 const collectImportedIdentifiers = (sourceFile: SourceFile): Set<string> => {
   const imported = new Set<string>();
   for (const stmt of sourceFile.statements) {
-    {
-      if (!(isImportDeclaration(stmt))) {
-        {
-          continue;
-        }
-      }
-      const bindings = stmt.importClause?.namedBindings;
-      if ((bindings !== undefined) && isNamedImports(bindings)) {
-        {
-          for (const el of bindings.elements) {
-            {
-              imported.add(el.name.text);
-            }
-          }
-        }
+    if (!(isImportDeclaration(stmt))) {
+      continue;
+    }
+    const bindings = stmt.importClause?.namedBindings;
+    if ((bindings !== undefined) && isNamedImports(bindings)) {
+      for (const el of bindings.elements) {
+        imported.add(el.name.text);
       }
     }
   }
@@ -93,19 +71,13 @@ const collectImportedIdentifiers = (sourceFile: SourceFile): Set<string> => {
 
 const singleReturnExpression = (body: ConciseBody | undefined): Expression | undefined => {
   if (body === undefined) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   if (!(isBlock(body))) {
-    {
-      return body;
-    }
+    return body;
   }
   if (body.statements.length !== 1) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const only = body.statements[0];
   return (only !== undefined) && isReturnStatement(only) ? only.expression : undefined;
@@ -119,14 +91,10 @@ const isThinFunctionDelegation = (body: ConciseBody | undefined, importedIds: Re
 
 const isThinInitializerDelegation = (init: Expression, importedIds: ReadonlySet<string>): boolean => {
   if (isIdentifier(init)) {
-    {
-      return importedIds.has(init.text);
-    }
+    return importedIds.has(init.text);
   }
   if (isArrowFunction(init) || isFunctionExpression(init)) {
-    {
-      return isThinFunctionDelegation(init.body, importedIds);
-    }
+    return isThinFunctionDelegation(init.body, importedIds);
   }
   return false;
 };
@@ -136,27 +104,15 @@ export const extractNonDelegatingExportedFunctions = (sourceText: string, fileNa
   const importedIds = collectImportedIdentifiers(sf);
   const symbols = [] as string[];
   for (const stmt of sf.statements) {
-    {
-      if (!(hasExportModifier(stmt))) {
-        {
-          continue;
-        }
-      }
-      if ((isFunctionDeclaration(stmt) && (stmt.name !== undefined)) && !(isThinFunctionDelegation(stmt.body, importedIds))) {
-        {
-          symbols.push(stmt.name.text);
-        }
-      } else if (isVariableStatement(stmt)) {
-        {
-          for (const decl of stmt.declarationList.declarations) {
-            {
-              if (((isIdentifier(decl.name) && (decl.initializer !== undefined)) && (isArrowFunction(decl.initializer) || isFunctionExpression(decl.initializer))) && !(isThinInitializerDelegation(decl.initializer, importedIds))) {
-                {
-                  symbols.push(decl.name.text);
-                }
-              }
-            }
-          }
+    if (!(hasExportModifier(stmt))) {
+      continue;
+    }
+    if ((isFunctionDeclaration(stmt) && (stmt.name !== undefined)) && !(isThinFunctionDelegation(stmt.body, importedIds))) {
+      symbols.push(stmt.name.text);
+    } else if (isVariableStatement(stmt)) {
+      for (const decl of stmt.declarationList.declarations) {
+        if (((isIdentifier(decl.name) && (decl.initializer !== undefined)) && (isArrowFunction(decl.initializer) || isFunctionExpression(decl.initializer))) && !(isThinInitializerDelegation(decl.initializer, importedIds))) {
+          symbols.push(decl.name.text);
         }
       }
     }
@@ -167,14 +123,10 @@ export const extractNonDelegatingExportedFunctions = (sourceText: string, fileNa
 export const collectNonDelegatingToolingExports = (repoRoot: string): readonly ToolingExportDef[] => {
   const defs = [] as ToolingExportDef[];
   for (const fullPath of collectToolingTsFiles(repoRoot)) {
-    {
-      const relPath = (relative(repoRoot, fullPath)).replaceAll("\\", "/");
-      const raw = readFileSync(fullPath, "utf8");
-      for (const symbol of extractNonDelegatingExportedFunctions(raw, relPath)) {
-        {
-          defs.push({ "file": relPath, symbol });
-        }
-      }
+    const relPath = (relative(repoRoot, fullPath)).replaceAll("\\", "/");
+    const raw = readFileSync(fullPath, "utf8");
+    for (const symbol of extractNonDelegatingExportedFunctions(raw, relPath)) {
+      defs.push({ "file": relPath, symbol });
     }
   }
   return defs;

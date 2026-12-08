@@ -5150,7 +5150,7 @@
                       [
                         "block",
                         ["gitExec", "wtDir", ["array/make", ["quote", "add"], ["quote", "-A"]]],
-                        ["define", "sigCom", ["gitExec", "wtDir", ["array/make", ["quote", "commit"], ["quote", "--no-verify"], ["quote", "-m"], ["template", ["quote", "wip(research): signal-checkpoint for "], "slug"]]]],
+                        ["define", "sigCom", ["gitExec", "wtDir", ["array/make", ["quote", "commit"], ["quote", "-m"], ["template", ["quote", "wip(research): signal-checkpoint for "], "slug"]]]],
                         ["if", [".", "sigCom", "ok"], ["set!", "wipSaved", true]]
                       ]
                     ],
@@ -6458,10 +6458,6 @@
                       [
                         "quote",
                         "commit"
-                      ],
-                      [
-                        "quote",
-                        "--no-verify"
                       ],
                       [
                         "quote",

@@ -113,22 +113,18 @@ export const estimatePooledLogResidualNoise = (repeatedSnapshotGroups: readonly 
   let df: number = 0;
   let groupCount: number = 0;
   for (const group of repeatedSnapshotGroups) {
-    {
-      const pos = group.filter(((v: number) => Number.isFinite(v) && (v > 0)));
-      if (pos.length < 2) {
-        continue;
-      }
-      groupCount += 1;
-      const logs = pos.map(((v: number) => Math.log(v)));
-      const meanLog = logs.reduce(((a: number, b: number) => a + b), 0) / logs.length;
-      for (const lv of logs) {
-        {
-          const r = lv - meanLog;
-          ssLog += (r * r);
-        }
-      }
-      df += (logs.length - 1);
+    const pos = group.filter(((v: number) => Number.isFinite(v) && (v > 0)));
+    if (pos.length < 2) {
+      continue;
     }
+    groupCount += 1;
+    const logs = pos.map(((v: number) => Math.log(v)));
+    const meanLog = logs.reduce(((a: number, b: number) => a + b), 0) / logs.length;
+    for (const lv of logs) {
+      const r = lv - meanLog;
+      ssLog += (r * r);
+    }
+    df += (logs.length - 1);
   }
   if (df <= 0) {
     return { "df": 0, "groupCount": 0, "measured": false, "sampleStdLog": 0, "sigmaHat": MIN_RELATIVE_NOISE_FLOOR };
@@ -148,28 +144,24 @@ const countKendallResolvedPairs = (trueScores: readonly number[], yardstickScore
   const n = Math.min(trueScores.length, yardstickScores.length);
   for (let i = 0; i < n; i += 1) {
     for (let j = i + 1; j < n; j += 1) {
-      {
-        const fi = trueScores[i] ?? 0;
-        const fj = trueScores[j] ?? 0;
-        if (!(isNoiseResolvedPair(fi, fj, sigmaHat))) {
-          continue;
-        }
-        const gi = yardstickScores[i] ?? 0;
-        const gj = yardstickScores[j] ?? 0;
-        if (gi === gj) {
-          {
-            tiesExcluded += 1;
-            continue;
-          }
-        }
-        resolvedIndices.add(i);
-        resolvedIndices.add(j);
-        const prod = (fi - fj) * (gi - gj);
-        if (prod > 0) {
-          concordant += 1;
-        } else {
-          discordant += 1;
-        }
+      const fi = trueScores[i] ?? 0;
+      const fj = trueScores[j] ?? 0;
+      if (!(isNoiseResolvedPair(fi, fj, sigmaHat))) {
+        continue;
+      }
+      const gi = yardstickScores[i] ?? 0;
+      const gj = yardstickScores[j] ?? 0;
+      if (gi === gj) {
+        tiesExcluded += 1;
+        continue;
+      }
+      resolvedIndices.add(i);
+      resolvedIndices.add(j);
+      const prod = (fi - fj) * (gi - gj);
+      if (prod > 0) {
+        concordant += 1;
+      } else {
+        discordant += 1;
       }
     }
   }
@@ -197,23 +189,19 @@ export const computeNoiseResolvedKendallTau = (observations: readonly YardstickO
   const permG = [...(gScores)];
   let extremeCount: number = 0;
   for (let r = 0; r < reps; r += 1) {
-    {
-      let k: number = permG.length - 1;
-      while (k > 0) {
-        {
-          const swapIdx = Math.floor((rand() * (k + 1)));
-          const tmp = permG[k] ?? 0;
-          permG[k] = permG[swapIdx] ?? 0;
-          permG[swapIdx] = tmp;
-          k -= 1;
-        }
-      }
-      const pr = countKendallResolvedPairs(fScores, permG, effSigma);
-      const pTot = pr.concordant + pr.discordant;
-      const pTau = pTot === 0 ? 0 : ((pr.concordant - pr.discordant) / pTot);
-      if (tau >= 0 ? ((pTau + 1e-12) >= tau) : ((pTau - 1e-12) <= tau)) {
-        extremeCount += 1;
-      }
+    let k: number = permG.length - 1;
+    while (k > 0) {
+      const swapIdx = Math.floor((rand() * (k + 1)));
+      const tmp = permG[k] ?? 0;
+      permG[k] = permG[swapIdx] ?? 0;
+      permG[swapIdx] = tmp;
+      k -= 1;
+    }
+    const pr = countKendallResolvedPairs(fScores, permG, effSigma);
+    const pTot = pr.concordant + pr.discordant;
+    const pTau = pTot === 0 ? 0 : ((pr.concordant - pr.discordant) / pTot);
+    if (tau >= 0 ? ((pTau + 1e-12) >= tau) : ((pTau - 1e-12) <= tau)) {
+      extremeCount += 1;
     }
   }
   const pValue = (1 + extremeCount) / (reps + 1);
@@ -248,10 +236,8 @@ export const computeStudentTLcb = (samples: readonly number[], higherIsBetter: b
   const df = n - 1;
   let ss: number = 0;
   for (const v of finite) {
-    {
-      const d = v - mean;
-      ss += (d * d);
-    }
+    const d = v - mean;
+    ss += (d * d);
   }
   const sampleStd = Math.sqrt((ss / df));
   const se = sampleStd / Math.sqrt(n);
@@ -272,12 +258,10 @@ export const selectBestByStudentTLcb = (candidates: readonly StudentTCandidateIn
   let best: { readonly id: string; readonly stats: StudentTLcbSummary } | undefined = nonEmpty[0];
   for (const cand of nonEmpty.slice(1)) {
     if (best !== undefined) {
-      {
-        const cBound = higherIsBetter ? cand.stats.lowerConfidenceBound : cand.stats.upperConfidenceBound;
-        const bBound = higherIsBetter ? best.stats.lowerConfidenceBound : best.stats.upperConfidenceBound;
-        if (higherIsBetter ? (cBound > bBound) : (cBound < bBound)) {
-          best = cand;
-        }
+      const cBound = higherIsBetter ? cand.stats.lowerConfidenceBound : cand.stats.upperConfidenceBound;
+      const bBound = higherIsBetter ? best.stats.lowerConfidenceBound : best.stats.upperConfidenceBound;
+      if (higherIsBetter ? (cBound > bBound) : (cBound < bBound)) {
+        best = cand;
       }
     }
   }

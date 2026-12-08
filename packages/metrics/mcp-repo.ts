@@ -29,15 +29,11 @@ const isStoreUrl = (spec: string): boolean =>
 const openMcpRepoStore = (ephemeral: boolean, storeSpec: string | undefined, readOnly: boolean = false) =>
   Effect.gen(function* () {
   if (ephemeral) {
-    {
-      return { "close": (undefined as (() => void) | undefined), "objectStoreJournal": undefined, "store": new MemoryJournalStore() };
-    }
+    return { "close": (undefined as (() => void) | undefined), "objectStoreJournal": undefined, "store": new MemoryJournalStore() };
   }
   if ((storeSpec !== undefined) && isStoreUrl(storeSpec)) {
-    {
-      const remote = yield* openStoreFromSpec(storeSpec, { "replica": readOnly });
-      return { "close": remote.close, "objectStoreJournal": remote.journalStore, "store": remote.journalStore };
-    }
+    const remote = yield* openStoreFromSpec(storeSpec, { "replica": readOnly });
+    return { "close": remote.close, "objectStoreJournal": remote.journalStore, "store": remote.journalStore };
   }
   const dbPath = resolveSharedProjectDbPath(REPOSITORY, storeSpec);
   mkdirSync(dirname(dbPath), { "recursive": true });
@@ -50,17 +46,13 @@ const main = Effect.gen(function* () {
   const args = readArguments(process.argv.slice(2), ["compact-every", "export-ossie", "port", "role", "spill-threshold", "store"]);
   const unknown = args.unknownFlags(KNOWN_MCP_REPO_FLAGS);
   if (unknown.length > 0) {
-    {
-      console.error(`Unknown option(s): ${unknown.join(", ")}`);
-      console.error(MCP_REPO_USAGE);
-      process.exit(2);
-    }
+    console.error(`Unknown option(s): ${unknown.join(", ")}`);
+    console.error(MCP_REPO_USAGE);
+    process.exit(2);
   }
   if (args.flag("help")) {
-    {
-      process.stdout.write(MCP_REPO_USAGE);
-      return;
-    }
+    process.stdout.write(MCP_REPO_USAGE);
+    return;
   }
   const isReplica = args.flag("replica");
   const rawRole = args.option("role") ?? (process.env.LION_PROJECT_DB_ROLE ?? "");
@@ -73,37 +65,27 @@ const main = Effect.gen(function* () {
   const baseMcpOptions = { compactEvery, permissions, "replica": isReplica, spillThreshold, "store": opened.store, ...((opened.objectStoreJournal === undefined ? {  } : { "objectStoreJournal": opened.objectStoreJournal })) };
   const ossieDir = args.option("export-ossie");
   if (ossieDir !== undefined) {
-    {
-      const ossieSession = yield* openRepoBrain({ "includeHistory": !(args.flag("no-history")), "includeResearch": !(args.flag("no-research")), "mcpOptions": baseMcpOptions, "readOnly": isReplica, role });
-      exportRepoOssie(ossieSession, ossieDir);
-      (closeStore)?.();
-      console.log(`Exported Lion workspace Ossie bundle (semantic_model.yaml, ontology.yaml, mapping.yaml) to ${ossieDir}`);
-      return;
-    }
+    const ossieSession = yield* openRepoBrain({ "includeHistory": !(args.flag("no-history")), "includeResearch": !(args.flag("no-research")), "mcpOptions": baseMcpOptions, "readOnly": isReplica, role });
+    exportRepoOssie(ossieSession, ossieDir);
+    (closeStore)?.();
+    console.log(`Exported Lion workspace Ossie bundle (semantic_model.yaml, ontology.yaml, mapping.yaml) to ${ossieDir}`);
+    return;
   }
   let bootRevision: number = 0;
   if (!(isReplica) && canRoleRefreshDerivedFacts(role)) {
-    {
-      const seeded = yield* openRepoBrain({ "includeHistory": !(args.flag("no-history")), "includeResearch": !(args.flag("no-research")), "mcpOptions": baseMcpOptions, role });
-      bootRevision = seeded.revision;
-    }
+    const seeded = yield* openRepoBrain({ "includeHistory": !(args.flag("no-history")), "includeResearch": !(args.flag("no-research")), "mcpOptions": baseMcpOptions, role });
+    bootRevision = seeded.revision;
   }
   if (args.flag("serve")) {
-    {
-      const port = Number((args.option("port") ?? "4150"));
-      const server = yield* Effect.promise((() => startLionServer({ ...(baseMcpOptions), port })));
-      console.log(`Lion workspace MCP/HTTP server listening on ${server.url} (role=${role}, replica=${isReplica}, revision=${bootRevision > 0 ? bootRevision : server.session.revision})`);
-      return;
-    }
+    const port = Number((args.option("port") ?? "4150"));
+    const server = yield* Effect.promise((() => startLionServer({ ...(baseMcpOptions), port })));
+    console.log(`Lion workspace MCP/HTTP server listening on ${server.url} (role=${role}, replica=${isReplica}, revision=${bootRevision > 0 ? bootRevision : server.session.revision})`);
+    return;
   }
   try {
-    {
-      yield* serveMcpStdio(baseMcpOptions);
-    }
+    yield* serveMcpStdio(baseMcpOptions);
   } finally {
-    {
-      (closeStore)?.();
-    }
+    (closeStore)?.();
   }
 });
 

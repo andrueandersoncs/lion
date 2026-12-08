@@ -119,16 +119,14 @@ export const applyRexEventToBlock = (existing: RexBlockFactInput, event: RexEven
     return { ...(existing), "pwd": String((event.payload.pwd ?? existing.pwd)) };
   }
   if (event.type === "terminal.process_changed") {
-    {
-      const fg = event.payload.foreground as { readonly name?: string } | string | undefined;
-      let proc = existing.process;
-      if ((typeof fg) === "string") {
-        proc = fg;
-      } else if ((typeof fg?.name) === "string") {
-        proc = fg.name as string;
-      }
-      return { ...(existing), "process": proc };
+    const fg = event.payload.foreground as { readonly name?: string } | string | undefined;
+    let proc = existing.process;
+    if ((typeof fg) === "string") {
+      proc = fg;
+    } else if ((typeof fg?.name) === "string") {
+      proc = fg.name as string;
     }
+    return { ...(existing), "process": proc };
   }
   return null;
 };

@@ -60,10 +60,8 @@ export const buildProofResultUi = (inspection: ProofInspection, raw: string, tra
     children.push(ui("kv", { "columns": 2, "id": "proof-model-kv", "items": (Object.entries(inspection.model)).map((([k, v]) => ({ "label": k, "mono": true, "value": formatCell(v) }))), "title": "Model Assignment" }));
   }
   if (inspection.trace.length > 0) {
-    {
-      const stateEntries = isRecord(currentTraceState) ? Object.entries(currentTraceState) : [["state", currentTraceState]];
-      children.push(ui("card", { "id": "proof-trace-card", "subtitle": `Step s${clampedStep} of ${inspection.trace.length - 1}`, "title": "Counterexample Trace", "tone": "error" }, ui("row", { "gap": "sm", "id": "proof-trace-controls" }, ui("button", { "action": { "step": Math.max(0, (clampedStep - 1)), "type": "proof-trace-step" }, "disabled": (clampedStep <= 0), "id": "proof-trace-prev", "label": "Previous state", "variant": "ghost" }), ui("button", { "action": { "step": Math.min((inspection.trace.length - 1), (clampedStep + 1)), "type": "proof-trace-step" }, "disabled": (clampedStep >= (inspection.trace.length - 1)), "id": "proof-trace-next", "label": "Next state", "variant": "ghost" })), ui("kv", { "columns": 2, "id": "proof-trace-kv", "items": stateEntries.map((([k, v]) => ({ "label": k, "mono": true, "value": formatCell(v) }))) })));
-    }
+    const stateEntries = isRecord(currentTraceState) ? Object.entries(currentTraceState) : [["state", currentTraceState]];
+    children.push(ui("card", { "id": "proof-trace-card", "subtitle": `Step s${clampedStep} of ${inspection.trace.length - 1}`, "title": "Counterexample Trace", "tone": "error" }, ui("row", { "gap": "sm", "id": "proof-trace-controls" }, ui("button", { "action": { "step": Math.max(0, (clampedStep - 1)), "type": "proof-trace-step" }, "disabled": (clampedStep <= 0), "id": "proof-trace-prev", "label": "Previous state", "variant": "ghost" }), ui("button", { "action": { "step": Math.min((inspection.trace.length - 1), (clampedStep + 1)), "type": "proof-trace-step" }, "disabled": (clampedStep >= (inspection.trace.length - 1)), "id": "proof-trace-next", "label": "Next state", "variant": "ghost" })), ui("kv", { "columns": 2, "id": "proof-trace-kv", "items": stateEntries.map((([k, v]) => ({ "label": k, "mono": true, "value": formatCell(v) }))) })));
   }
   children.push(ui("accordion", { "id": "proof-raw-json", "open": false, "title": "Raw JSON" }, ui("code", { "className": "result-code", "id": "proof-raw-code" }, raw)));
   return ui("stack", { "gap": "sm", "id": "proof-inspector-root" }, ...(children));
