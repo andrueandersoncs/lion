@@ -11186,6 +11186,7 @@
         "buildMilestoneHandoffContext",
         "decideWorkChildApproval",
         "expediteWorkTask",
+        "normalizeWorkBoardKind",
         "postBoardMessage",
         "queryBoardPosts",
         "queryChildApprovalDecisions",
@@ -11200,6 +11201,7 @@
         "recordVerificationGate",
         "recordWorkBrief",
         "recordWorkMilestone",
+        "resolveWorkBoardChannel",
         "unexpediteWorkTask"
       ],
       "typeNames": [

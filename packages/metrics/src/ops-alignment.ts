@@ -308,7 +308,7 @@ export const approveTaskQa = async (session: LionRuntimeSession, taskId: string,
   return { "revision": Number((res.revision ?? session.revision)), taskId };
 };
 
-/** Human-only live QA rejection: records misaligned work/qa_review with structured mismatchKind, reopens work/task to open (preserving monotonic lease epoch), logs human friction for HFI, and posts verbatim feedback to work/board_post. */
+/** Human-only live QA rejection: records misaligned work/qa_review with structured mismatchKind, reopens work/task to open (preserving monotonic lease epoch), logs human friction for HFI, and posts verbatim feedback to canonical board/message. */
 export const failTaskQa = async (session: LionRuntimeSession, taskId: string, mismatchKind: string, note = ""): Promise<{ readonly mismatchKind: string; readonly proposedPrincipleId?: string | undefined; readonly revision: number; readonly taskId: string }> => {
   const baseRev = session.revision;
   const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);
@@ -357,8 +357,8 @@ export const failTaskQa = async (session: LionRuntimeSession, taskId: string, mi
     forms.push(["relation", "work/qa_review", ["task_id", "epoch", "verdict", "mismatch_kind", "note", "reviewed_ms"], { "certified": true, "key": ["task_id", "epoch"] }]);
   }
   const facts: unknown[] = [["work/qa_review", qStr(taskId), epoch, qStr("misaligned"), qStr(kind), qStr(cleanNote), nowMs], ["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr("open"), Number((taskRow.created ?? 0))], ["work/lease", qStr(taskId), qStr(leaseAgent), leaseEpoch, 0], ["work/friction_event", qStr(`fr-qa-fail-${taskId}-e${epoch}-${nowMs}`), qStr("human-operator"), qStr("human"), qStr(kind), qStr(cleanNote), epoch]];
-  if (session.database.relations.has("work/board_post")) {
-    facts.push(["work/board_post", qStr(`qa-fail-${taskId}-e${epoch}-${nowMs}`), qStr(taskId), qStr("human-operator"), qStr("human"), qStr(`[Live QA Failed: ${kind}] ${cleanNote}`), nowMs]);
+  if (session.database.relations.has("board/message")) {
+    facts.push(["board/message", qStr(`qa-fail-${taskId}-e${epoch}-${nowMs}`), qStr("blockers"), qStr("human-operator"), qStr("alert"), qStr(`[Live QA Failed: ${kind}] ${cleanNote}`), qStr(""), qStr(taskId), qStr(""), nowMs]);
   }
   forms.push(["fact", ...(facts)]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
