@@ -117,7 +117,7 @@
     },
     {
       "name": "extractRecentPromotions",
-      "doc": "Returns the last windowSize promotion outcomes as 1 (promoted) or 0 (discarded/rejected) for yield circuit-breaking.",
+      "doc": "Returns the last windowSize settled promotion outcomes as 1 (promoted) or 0 (discarded/rejected) for yield circuit-breaking, excluding live wip_checkpoint retry rotations.",
       "params": [
         ["entries", "readonly LedgerEntry[]"],
         ["windowSize", "number"]
@@ -130,12 +130,21 @@
           "else",
           [
             "begin",
-            ["define", "n", ["array/length", "entries"]],
+            [
+              "define",
+              "settled",
+              [
+                "array/filter",
+                "entries",
+                ["lambda", ["e"], ["!=", ["object/get", "e", ["quote", "outcome"]], ["quote", "wip_checkpoint"]]]
+              ]
+            ],
+            ["define", "n", ["array/length", "settled"]],
             ["define", "w", ["number/floor", "windowSize"]],
             ["define", "start", ["cond", [["number/greaterThan", "n", "w"], ["number/subtract", "n", "w"]], ["else", 0]]],
             [
               "array/map",
-              ["array/slice", "entries", "start", "n"],
+              ["array/slice", "settled", "start", "n"],
               ["lambda", ["e"], ["cond", [["object/get", "e", ["quote", "promoted"]], 1], ["else", 0]]]
             ]
           ]
@@ -266,7 +275,7 @@
       ]
     },
     {
-      "name": "extractRecentPromotions slices exact trailing binary promotion window",
+      "name": "extractRecentPromotions slices exact trailing binary promotion window and ignores wip_checkpoint rotations",
       "goal": [
         "begin",
         [
@@ -276,12 +285,14 @@
             "array/make",
             { "branchName": ["quote", ""], "channel": ["quote", "a"], "costCents": 10, "dateCompact": ["quote", "20261201"], "domain": ["quote", "d"], "id": ["quote", "1"], "level": ["quote", "l"], "outcome": ["quote", "o"], "promoted": true, "weekKey": ["quote", "2026-W49"] },
             { "branchName": ["quote", ""], "channel": ["quote", "a"], "costCents": 10, "dateCompact": ["quote", "20261202"], "domain": ["quote", "d"], "id": ["quote", "2"], "level": ["quote", "l"], "outcome": ["quote", "o"], "promoted": false, "weekKey": ["quote", "2026-W49"] },
-            { "branchName": ["quote", ""], "channel": ["quote", "a"], "costCents": 10, "dateCompact": ["quote", "20261203"], "domain": ["quote", "d"], "id": ["quote", "3"], "level": ["quote", "l"], "outcome": ["quote", "o"], "promoted": false, "weekKey": ["quote", "2026-W49"] }
+            { "branchName": ["quote", ""], "channel": ["quote", "a"], "costCents": 10, "dateCompact": ["quote", "20261203"], "domain": ["quote", "d"], "id": ["quote", "3"], "level": ["quote", "l"], "outcome": ["quote", "wip_checkpoint"], "promoted": false, "weekKey": ["quote", "2026-W49"] },
+            { "branchName": ["quote", ""], "channel": ["quote", "a"], "costCents": 10, "dateCompact": ["quote", "20261204"], "domain": ["quote", "d"], "id": ["quote", "4"], "level": ["quote", "l"], "outcome": ["quote", "o"], "promoted": false, "weekKey": ["quote", "2026-W49"] }
           ]
         ],
         [
           "and",
           ["=", ["array/length", ["extractRecentPromotions", "es", 2]], 2],
+          ["=", ["array/length", ["extractRecentPromotions", "es", 5]], 3],
           ["=", ["array/length", ["extractRecentPromotions", "es", 0]], 0]
         ]
       ]

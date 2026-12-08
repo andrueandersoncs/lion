@@ -3,6 +3,7 @@
  * Git merge driver helpers for deterministic generated outputs (`CHANGELOG.md`, `DECISIONS.md`, `docs/changelog.html`, docs, guidelines, and site artifacts). Under git's `merge-ort`, custom merge drivers run in memory before merged source files are written to disk. Therefore `resolveGeneratedMerge` keeps `%A` (conflict-free, zero conflict markers) and records `%P` in a sentinel file inside `<git-dir>/lion-generated-merged`. Once git finishes writing the merged tree, `.husky/post-merge` / `.husky/post-rewrite` consumes the sentinel and runs only the regenerators needed (`history write`, `docs`, and/or `site-runtime artifacts`).
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] matchesArtifactPath matches capability-atlas, docs/artifacts/*, and manifest artifact files while rejecting docs, history, and handwritten paths (proved: true, proof/valid?: true)
  */
 
 import { spawnSync } from "node:child_process";
@@ -58,7 +59,7 @@ export const GENERATED_MERGE_DRIVER_CMD = "bun run packages/metrics/merge-genera
 
 export const LION_MERGE_FILE_DRIVER_NAME = "lion-merge-file";
 
-export const LION_MERGE_FILE_DRIVER_CMD = "bun run packages/cli/src/bin.ts merge-file %O %A %B --out %A";
+export const LION_MERGE_FILE_DRIVER_CMD = "bun run packages/cli/src/bin.ts ast merge-file %O %A %B --out %A";
 
 export const MERGED_SENTINEL_NAME = "lion-generated-merged";
 
@@ -162,6 +163,7 @@ export const installMergeDriver = (repoRoot: string, driverCmd: string = GENERAT
     }
   }
   const setDriver = spawnSync("git", ["config", "--local", `merge.${GENERATED_MERGE_DRIVER_NAME}.driver`, driverCmd], opts);
+  spawnSync("git", ["config", "--unset-all", "core.hooksPath"], opts);
   if (setDriver.status !== 0) {
     {
       return false;

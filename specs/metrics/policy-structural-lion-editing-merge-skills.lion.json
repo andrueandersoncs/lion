@@ -99,15 +99,21 @@
       "returns": "void",
       "runtimeOnly": true,
       "body": [
-        ".call",
-        "atoms",
-        "push",
+        "begin",
         [
-          "array/make",
-          ["quote", "structural_editing_dogfood_gap"],
-          "surface",
-          ["array/make", ["quote", "quote"], "subject"],
-          ["array/make", ["quote", "quote"], "detail"]
+          "stmt",
+          [
+            ".call",
+            "atoms",
+            "push",
+            [
+              "array/make",
+              ["quote", "structural_editing_dogfood_gap"],
+              "surface",
+              ["array/make", ["quote", "quote"], "subject"],
+              ["array/make", ["quote", "quote"], "detail"]
+            ]
+          ]
         ]
       ]
     },
@@ -158,7 +164,7 @@
         ["define", "wh", ["readRepoText", "repoRoot", ["quote", "packages/metrics/src/worker-cli-helpers.ts"]]],
         ["if", ["not", ["and", [".call", "wh", "includes", ["quote", "lion-edit"]], [".call", "wh", "includes", ["quote", "lion doc"]]]], ["pushGap", "atoms", ["quote", "worker-prompt"], ["quote", "worker-cli-helpers"], ["quote", "worker prompt must direct agents to lion-edit and lion doc"]]],
         ["define", "ag", ["readRepoText", "repoRoot", ["quote", "docs-model/repo/agents.json"]]],
-        ["if", ["not", ["and", [".call", "ag", "includes", ["quote", "lion merge-file"]], [".call", "ag", "includes", ["quote", "lion skill"]]]], ["pushGap", "atoms", ["quote", "worker-prompt"], ["quote", "docs-model/repo/agents.json"], ["quote", "AGENTS.md source must document lion merge-file and lion skill"]]]
+        ["if", ["not", ["and", ["or", [".call", "ag", "includes", ["quote", "lion ast merge-file"]], [".call", "ag", "includes", ["quote", "lion merge-file"]]], [".call", "ag", "includes", ["quote", "lion skill"]]]], ["pushGap", "atoms", ["quote", "worker-prompt"], ["quote", "docs-model/repo/agents.json"], ["quote", "AGENTS.md source must document lion merge-file and lion skill"]]]
       ]
     },
     {
@@ -174,14 +180,23 @@
         ["auditAgentStructuralTools", "repoRoot", "atoms"],
         ["auditMergeFileAndPrompts", "repoRoot", "atoms"],
         ["define", "cliIdx", ["readRepoText", "repoRoot", ["quote", "packages/cli/src/index.ts"]]],
+        ["define", "astCmds", ["readRepoText", "repoRoot", ["quote", "packages/cli/src/ast-commands.ts"]]],
+        ["define", "hasAstGroup", [".call", "cliIdx", "includes", ["quote", "\"name\": \"ast\""]]],
         [
           "for-of",
           "cmd",
           "REQUIRED_STRUCTURAL_CLI_COMMANDS",
           [
             "if",
-            ["not", [".call", "cliIdx", "includes", ["template", ["quote", "\"name\": \""], "cmd", ["quote", "\""]]]],
-            ["pushGap", "atoms", ["quote", "cli-cmd"], "cmd", ["quote", "missing from CLI_SUBCOMMAND_REGISTRY in packages/cli/src/index.ts"]]
+            [
+              "not",
+              [
+                "or",
+                [".call", "cliIdx", "includes", ["template", ["quote", "\"name\": \""], "cmd", ["quote", "\""]]],
+                ["and", "hasAstGroup", [".call", "astCmds", "includes", ["template", ["quote", "Command.make(\""], "cmd", ["quote", "\""]]]]
+              ]
+            ],
+            ["pushGap", "atoms", ["quote", "cli-cmd"], "cmd", ["quote", "missing from CLI_SUBCOMMAND_REGISTRY or astCommand subcommands in packages/cli/src/"]]
           ]
         ],
         ["return", "atoms"]

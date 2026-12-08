@@ -646,7 +646,6 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
             String(taskCount),
             "--once",
             "--no-drain-merge-queue",
-            "--no-strict-procedure",
           ]);
           expect(parsed.unknownFlags).toEqual([]);
           expect(parsed.concurrency).toBe(taskCount);

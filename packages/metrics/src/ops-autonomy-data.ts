@@ -17,6 +17,7 @@ import { DEFAULT_AUTONOMY_GOALS, enqueueWorkTask, queryTaskProvenance, queryWork
 import { sanitizeBranchSegment } from "./worker-cli-helpers.ts";
 import { type OpsIterationSpeedSummary, readIterationSpeedSummary, summarizeIterationSpeed } from "./iteration-speed-telemetry.ts";
 import { type OpsConsolidationSummary, summarizeConsolidationStateCached } from "./consolidator.ts";
+import { loadOpsAsyncVerifySummary, type OpsAsyncVerifySummary } from "./ops-async-verify.ts";
 import { REPOSITORY } from "./sources.ts";
 
 export interface OpsGoalViewRow {
@@ -53,6 +54,7 @@ export interface OpsAutonomyDimensions {
 export interface OpsAutonomySnapshotSlice {
   readonly agentEvents: readonly CoordAgentEventRecord[];
   readonly alignedAutonomyIndexPct: number;
+  readonly asyncVerify?: OpsAsyncVerifySummary | undefined;
   readonly consolidation?: OpsConsolidationSummary | undefined;
   readonly dimensions: OpsAutonomyDimensions;
   readonly featureWiring: readonly WorkFeatureWiringRow[];
@@ -112,7 +114,7 @@ export const sliceOpsPaginatedCollection = <T>(items: readonly T[], rawPage: num
   return { endIndex, "items": items.slice(startIndex, endIndex), page, pageSize, startIndex, total, totalPages };
 };
 
-const lookupLiveMetricValue = (metricName: string, alignedIdx: number, dims: OpsAutonomyDimensions, agentFrictionCount: number, latestSamples: ReadonlyMap<string, number>, iterationSpeed: OpsIterationSpeedSummary, consolidation: OpsConsolidationSummary | undefined = undefined): number | null => {
+const lookupLiveMetricValue = (metricName: string, alignedIdx: number, dims: OpsAutonomyDimensions, agentFrictionCount: number, latestSamples: ReadonlyMap<string, number>, iterationSpeed: OpsIterationSpeedSummary, consolidation: OpsConsolidationSummary | undefined = undefined, asyncVerify: OpsAsyncVerifySummary | undefined = undefined): number | null => {
   if (metricName === "aligned_autonomy_index_pct") {
     {
       return alignedIdx >= 0 ? alignedIdx : null;
@@ -166,6 +168,9 @@ const lookupLiveMetricValue = (metricName: string, alignedIdx: number, dims: Ops
   }
   if (metricName === "unjustified_package_scripts") {
     return (consolidation !== undefined) && (consolidation.surfaceParsimony !== undefined) ? (consolidation.surfaceParsimony.unjustifiedTotalCount + consolidation.surfaceParsimony.defectCount) : null;
+  }
+  if (metricName === "main_async_verify_health_pct") {
+    return (asyncVerify !== undefined) && (asyncVerify.healthPct >= 0) ? asyncVerify.healthPct : null;
   }
   const s = latestSamples.get(metricName);
   return s !== undefined ? s : null;
@@ -321,8 +326,14 @@ export const collectOpsAutonomyData = async (session: LionRuntimeSession, storeP
   } catch (_consErr) {
     consolidation = undefined;
   }
-  const goals: OpsGoalViewRow[] = (Array.from(mergedGoals.values())).map(((g) => ({ "currentValue": lookupLiveMetricValue(g.metricName, alignedAutonomyIndexPct, dimensions, stats.agentFrictionCount, latestSamples, iterationSpeed, consolidation), "direction": g.direction, "feedbackCount": (fbCounts.get(g.goalId) ?? 0), "goalId": g.goalId, "kind": g.kind, "metricName": g.metricName, "status": g.status, "targetValue": g.targetValue, "title": g.title, "updatedMs": g.updatedMs })));
-  return { agentEvents, alignedAutonomyIndexPct, consolidation, dimensions, featureWiring, goalFeedback, goals, iterationSpeed, liveLocks, liveSessions, metricSamples, provenanceByTask, provenanceRows, qaArtifacts, qaMediaByTask, sessionCompletions };
+  let asyncVerify: OpsAsyncVerifySummary | undefined = undefined;
+  try {
+    asyncVerify = loadOpsAsyncVerifySummary(repoRoot, storePath);
+  } catch (_avErr) {
+    asyncVerify = undefined;
+  }
+  const goals: OpsGoalViewRow[] = (Array.from(mergedGoals.values())).map(((g) => ({ "currentValue": lookupLiveMetricValue(g.metricName, alignedAutonomyIndexPct, dimensions, stats.agentFrictionCount, latestSamples, iterationSpeed, consolidation, asyncVerify), "direction": g.direction, "feedbackCount": (fbCounts.get(g.goalId) ?? 0), "goalId": g.goalId, "kind": g.kind, "metricName": g.metricName, "status": g.status, "targetValue": g.targetValue, "title": g.title, "updatedMs": g.updatedMs })));
+  return { agentEvents, alignedAutonomyIndexPct, asyncVerify, consolidation, dimensions, featureWiring, goalFeedback, goals, iterationSpeed, liveLocks, liveSessions, metricSamples, provenanceByTask, provenanceRows, qaArtifacts, qaMediaByTask, sessionCompletions };
 };
 
 const mimeForQaMedia = (filename: string): string => {

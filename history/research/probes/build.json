@@ -275,112 +275,24 @@
     "case": "pre-commit-hook-picked-tests",
     "area": "build",
     "program": [
-      "begin",
+      "cond",
       [
-        "define",
-        "hook",
-        [
-          "repo/read",
-          ".husky/pre-commit"
-        ]
+        ["value/equals?", ["array/length", ["repo/files", ".husky"]], 0],
+        ["quote", "removed"]
       ],
-      [
-        "cond",
-        [
-          [
-            "and",
-            [
-              "not",
-              [
-                "string/includes",
-                "hook",
-                "claude/*)"
-              ]
-            ],
-            [
-              "string/includes",
-              "hook",
-              "bun run affected --run"
-            ],
-            [
-              "string/includes",
-              "hook",
-              "LION_FULL_TESTS"
-            ],
-            [
-              "string/includes",
-              "hook",
-              "extract --changed --check"
-            ],
-            [
-              "string/matches?",
-              "hook",
-              [
-                "quote",
-                "bun run test|bunx turbo test"
-              ]
-            ]
-          ],
-          [
-            "quote",
-            "all-branches"
-          ]
-        ],
-        [
-          "else",
-          [
-            "quote",
-            "claude-only"
-          ]
-        ]
-      ]
+      ["else", ["quote", "present"]]
     ]
   },
   {
     "case": "commit-msg-docs-gate",
     "area": "build",
     "program": [
-      "begin",
+      "cond",
       [
-        "define",
-        "hook",
-        [
-          "repo/read",
-          ".husky/commit-msg"
-        ]
+        ["value/equals?", ["array/length", ["repo/files", ".husky"]], 0],
+        ["quote", "removed"]
       ],
-      [
-        "cond",
-        [
-          [
-            "and",
-            [
-              "string/includes",
-              "hook",
-              "docs-model/"
-            ],
-            [
-              "not",
-              [
-                "string/includes",
-                "hook",
-                "packages/site-runtime/content"
-              ]
-            ]
-          ],
-          [
-            "quote",
-            "docs-model"
-          ]
-        ],
-        [
-          "else",
-          [
-            "quote",
-            "stale-content-dir"
-          ]
-        ]
-      ]
+      ["else", ["quote", "present"]]
     ]
   },
   {
@@ -601,29 +513,10 @@
     "program": [
       "cond",
       [
-        [
-          "string/matches?",
-          [
-            "repo/read",
-            ".husky/pre-commit"
-          ],
-          [
-            "quote",
-            "bun run test|bunx turbo test"
-          ]
-        ],
-        [
-          "quote",
-          "runs-tests"
-        ]
+        ["value/equals?", ["array/length", ["repo/files", ".husky"]], 0],
+        ["quote", "removed"]
       ],
-      [
-        "else",
-        [
-          "quote",
-          "other"
-        ]
-      ]
+      ["else", ["quote", "present"]]
     ]
   },
   {
@@ -632,34 +525,10 @@
     "program": [
       "cond",
       [
-        [
-          "repo/includes-tokens?",
-          [
-            "repo/read",
-            ".husky/pre-commit"
-          ],
-          [
-            "quote",
-            [
-              "ultracite",
-              "fix",
-              "git",
-              "add"
-            ]
-          ]
-        ],
-        [
-          "quote",
-          "formatted"
-        ]
+        ["value/equals?", ["array/length", ["repo/files", ".husky"]], 0],
+        ["quote", "removed"]
       ],
-      [
-        "else",
-        [
-          "quote",
-          "other"
-        ]
-      ]
+      ["else", ["quote", "present"]]
     ]
   },
   {
@@ -1072,13 +941,6 @@
               "npm?",
               [
                 "repo/read",
-                ".husky/pre-commit"
-              ]
-            ],
-            [
-              "npm?",
-              [
-                "repo/read",
                 ".github/workflows/ci.yml"
               ]
             ]
@@ -1102,47 +964,12 @@
     "case": "pre-commit-hook-agent-branch",
     "area": "build",
     "program": [
-      "begin",
+      "cond",
       [
-        "define",
-        "hook",
-        [
-          "repo/read",
-          ".husky/pre-commit"
-        ]
+        ["value/equals?", ["array/length", ["repo/files", ".husky"]], 0],
+        ["quote", "removed"]
       ],
-      [
-        "cond",
-        [
-          [
-            "string/includes",
-            "hook",
-            "bun run affected --run"
-          ],
-          [
-            "quote",
-            "picked-tests"
-          ]
-        ],
-        [
-          [
-            "string/includes",
-            "hook",
-            "bun run test"
-          ],
-          [
-            "quote",
-            "every-test"
-          ]
-        ],
-        [
-          "else",
-          [
-            "quote",
-            "other"
-          ]
-        ]
-      ]
+      ["else", ["quote", "present"]]
     ]
   },
   {
@@ -1625,50 +1452,12 @@
     "case": "pre-commit-shared-reach-and-serial-turbo",
     "area": "build",
     "program": [
-      "begin",
+      "cond",
       [
-        "define",
-        "hook",
-        [
-          "repo/read",
-          ".husky/pre-commit"
-        ]
+        ["value/equals?", ["array/length", ["repo/files", ".husky"]], 0],
+        ["quote", "removed"]
       ],
-      [
-        "cond",
-        [
-          [
-            "boolean/and",
-            [
-              "string/includes",
-              "hook",
-              [
-                "quote",
-                "lion-reach-map.json"
-              ]
-            ],
-            [
-              "string/includes",
-              "hook",
-              [
-                "quote",
-                "bunx turbo test --concurrency=1"
-              ]
-            ]
-          ],
-          [
-            "quote",
-            "configured"
-          ]
-        ],
-        [
-          "else",
-          [
-            "quote",
-            "unconfigured"
-          ]
-        ]
-      ]
+      ["else", ["quote", "present"]]
     ]
   },
   {
@@ -1728,58 +1517,12 @@
     "case": "pre-commit-auto-seeds-shared-reach-map",
     "area": "build",
     "program": [
-      "begin",
+      "cond",
       [
-        "define",
-        "hook",
-        [
-          "repo/read",
-          ".husky/pre-commit"
-        ]
+        ["value/equals?", ["array/length", ["repo/files", ".husky"]], 0],
+        ["quote", "removed"]
       ],
-      [
-        "define",
-        "ci",
-        [
-          "repo/read",
-          ".github/workflows/ci.yml"
-        ]
-      ],
-      [
-        "cond",
-        [
-          [
-            "boolean/and",
-            [
-              "string/includes",
-              "hook",
-              [
-                "quote",
-                "bun run affected --map"
-              ]
-            ],
-            [
-              "string/includes",
-              "ci",
-              [
-                "quote",
-                "bunx turbo test --concurrency=1"
-              ]
-            ]
-          ],
-          [
-            "quote",
-            "auto-seeded"
-          ]
-        ],
-        [
-          "else",
-          [
-            "quote",
-            "manual"
-          ]
-        ]
-      ]
+      ["else", ["quote", "present"]]
     ]
   },
   {
@@ -1964,14 +1707,6 @@
         ]
       ],
       [
-        "define",
-        "hook",
-        [
-          "repo/read",
-          ".husky/pre-commit"
-        ]
-      ],
-      [
         "cond",
         [
           [
@@ -1982,24 +1717,13 @@
               "\"!!**/*.json\""
             ],
             [
-              "boolean/and",
-              [
-                "boolean/not",
-                [
-                  "string/matches?",
-                  "cfg",
-                  [
-                    "quote",
-                    "\"[^!.\\n][^\"]*\\.json\""
-                  ]
-                ]
-              ],
+              "boolean/not",
               [
                 "string/matches?",
-                "hook",
+                "cfg",
                 [
                   "quote",
-                  "\\\\\\.json\\$"
+                  "\"[^!.\\n][^\"]*\\.json\""
                 ]
               ]
             ]

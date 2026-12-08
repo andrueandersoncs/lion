@@ -117,6 +117,15 @@
       "names": [
         "clampWorkerConcurrency as clampOccRetries"
       ]
+    },
+    {
+      "from": "./work-queue-sqlite.ts",
+      "names": [
+        "bootstrapSqliteQueueFromFacts",
+        "hasSqliteOperationalQueueBootstrapped",
+        "querySqliteQueueSnapshot",
+        "registerOperationalQueueStorePath"
+      ]
     }
   ],
   "interfaces": {
@@ -676,6 +685,11 @@
               ]
             ],
             [
+              "registerOperationalQueueStorePath",
+              "session",
+              "storePath"
+            ],
+            [
               "if",
               [
                 "not",
@@ -824,6 +838,95 @@
               "err"
             ]
           ]
+        ]
+      ]
+    },
+    {
+      "name": "ensureSqliteOperationalQueueBootstrapped",
+      "export": true,
+      "async": true,
+      "doc": "Ensures lion_work_* SQLite operational queue tables are bootstrapped once from legacy lion_objects journal (<0.2ms no-op once bootstrapped).",
+      "params": [
+        [
+          "repoRoot",
+          "string",
+          "REPOSITORY"
+        ],
+        [
+          "overrideStorePath",
+          "string | undefined",
+          [
+            "undefined"
+          ]
+        ]
+      ],
+      "returns": "Promise<string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "storePath",
+          [
+            "resolveSharedProjectDbPath",
+            "repoRoot",
+            "overrideStorePath"
+          ]
+        ],
+        [
+          "if",
+          [
+            "hasSqliteOperationalQueueBootstrapped",
+            "storePath"
+          ],
+          [
+            "return",
+            "storePath"
+          ]
+        ],
+        [
+          "define",
+          "handle",
+          [
+            "ts/await",
+            [
+              "openSharedQueueSession",
+              "repoRoot",
+              "storePath",
+              {
+                "readOnly": true
+              }
+            ]
+          ]
+        ],
+        [
+          "try-finally",
+          [
+            "bootstrapSqliteQueueFromFacts",
+            "storePath",
+            [
+              ".",
+              [
+                ".",
+                [
+                  ".",
+                  "handle",
+                  "session"
+                ],
+                "database"
+              ],
+              "facts"
+            ]
+          ],
+          [
+            ".call",
+            "handle",
+            "close"
+          ]
+        ],
+        [
+          "return",
+          "storePath"
         ]
       ]
     },
@@ -2589,6 +2692,182 @@
       "body": [
         "begin",
         [
+          "if",
+          [
+            "and",
+            [
+              "!=",
+              "storePath",
+              [
+                "quote",
+                ":memory:"
+              ]
+            ],
+            [
+              "hasSqliteOperationalQueueBootstrapped",
+              "storePath"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "wallNow",
+              [
+                ".call",
+                [
+                  "global",
+                  "Date"
+                ],
+                "now"
+              ]
+            ],
+            [
+              "let",
+              "effectiveNow",
+              "wallNow",
+              "number"
+            ],
+            [
+              "define",
+              "clockRel",
+              [
+                ".call",
+                [
+                  ".",
+                  [
+                    ".",
+                    "session",
+                    "database"
+                  ],
+                  "facts"
+                ],
+                "get",
+                [
+                  "quote",
+                  "work/clock"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                "clockRel",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "for-of",
+                "cr",
+                [
+                  ".call",
+                  "clockRel",
+                  "values"
+                ],
+                [
+                  "begin",
+                  [
+                    "define",
+                    "cv",
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "Number"
+                      ],
+                      [
+                        "??",
+                        [
+                          "index",
+                          "cr",
+                          1
+                        ],
+                        0
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "and",
+                      [
+                        "number/greaterThan",
+                        "cv",
+                        0
+                      ],
+                      [
+                        "or",
+                        [
+                          "number/lessThan",
+                          "cv",
+                          1000000000000
+                        ],
+                        [
+                          "number/greaterThan",
+                          "cv",
+                          "wallNow"
+                        ]
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "effectiveNow",
+                      "cv"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "sq",
+              [
+                "querySqliteQueueSnapshot",
+                "storePath",
+                "effectiveNow"
+              ]
+            ],
+            [
+              "return",
+              {
+                "claimable": [
+                  ".",
+                  "sq",
+                  "claimable"
+                ],
+                "expiredLeases": [
+                  ".",
+                  "sq",
+                  "expiredLeases"
+                ],
+                "liveLeases": [
+                  ".",
+                  "sq",
+                  "liveLeases"
+                ],
+                "mergeItems": [
+                  ".",
+                  "sq",
+                  "mergeItems"
+                ],
+                "scopeLocks": [
+                  ".",
+                  "sq",
+                  "scopeLocks"
+                ],
+                "storePath": "storePath",
+                "tasks": [
+                  ".",
+                  "sq",
+                  "tasks"
+                ]
+              }
+            ]
+          ]
+        ],
+        [
           "define",
           "tasks",
           [
@@ -3243,27 +3522,61 @@
                     "provenance": {
                       "enqueuedBy": [
                         "??",
-                        [".", "args", "enqueuedBy"],
-                        ["??", [".", "args", "agentId"], ["quote", "queue-cli"]]
+                        [
+                          ".",
+                          "args",
+                          "enqueuedBy"
+                        ],
+                        [
+                          "??",
+                          [
+                            ".",
+                            "args",
+                            "agentId"
+                          ],
+                          [
+                            "quote",
+                            "queue-cli"
+                          ]
+                        ]
                       ],
                       "goalId": [
                         "??",
-                        [".", "args", "goalId"],
+                        [
+                          ".",
+                          "args",
+                          "goalId"
+                        ],
                         "DEFAULT_NORTH_STAR_GOAL_ID"
                       ],
                       "originKind": [
                         "normalizeTaskOriginKind",
-                        [".", "args", "originKind"],
-                        ["quote", "human"]
+                        [
+                          ".",
+                          "args",
+                          "originKind"
+                        ],
+                        [
+                          "quote",
+                          "human"
+                        ]
                       ],
                       "originRef": [
                         "??",
-                        [".", "args", "originRef"],
+                        [
+                          ".",
+                          "args",
+                          "originRef"
+                        ],
                         "id"
                       ],
                       "rationale": [
                         "??",
-                        [".", "args", "rationale"],
+                        [
+                          ".",
+                          "args",
+                          "rationale"
+                        ],
                         "title"
                       ]
                     },

@@ -286,7 +286,7 @@
                   ],
                   [
                     "quote",
-                    "no-strict-procedure"
+                    "slot-child"
                   ],
                   [
                     "quote",
@@ -294,7 +294,7 @@
                   ],
                   [
                     "quote",
-                    "bun run worker must default strictProcedure ON with --no-strict-procedure opt-out"
+                    "bun run worker must support --slot-child process isolation and opt-in --strict-procedure fast path"
                   ]
                 ],
                 [

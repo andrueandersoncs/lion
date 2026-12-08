@@ -529,6 +529,32 @@
           ]
         ],
         [
+          "stmt",
+          [
+            "spawnSync",
+            [
+              "quote",
+              "git"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "config"
+              ],
+              [
+                "quote",
+                "--unset-all"
+              ],
+              [
+                "quote",
+                "core.hooksPath"
+              ]
+            ],
+            "opts"
+          ]
+        ],
+        [
           "if",
           [
             "not",
@@ -2567,7 +2593,7 @@
       "runtimeOnly": true,
       "value": [
         "quote",
-        "bun run packages/cli/src/bin.ts merge-file %O %A %B --out %A"
+        "bun run packages/cli/src/bin.ts ast merge-file %O %A %B --out %A"
       ]
     },
     {

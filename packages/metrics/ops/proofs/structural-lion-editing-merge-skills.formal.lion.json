@@ -152,6 +152,8 @@
       ["number/multiply", "?is_lion_file", "?ast_parse_ms"],
       [
         "and",
+        ["schema/fits?", "?is_lion_file", "value/integer?"],
+        ["schema/fits?", "?ast_parse_ms", "value/integer?"],
         ["=", "?is_lion_file", 0],
         ["number/greaterThanOrEqualTo", "?ast_parse_ms", 0],
         ["number/lessThanOrEqualTo", "?ast_parse_ms", 500]
@@ -223,7 +225,7 @@
     "counterfactual_retract_merge_file_gap",
     [
       "assuming",
-      [["retract", ["dogfood_surface", "merge-file", "gitattributes-driver"]]],
+      ["retract", ["dogfood_surface", "merge-file", "gitattributes-driver"]],
       ["array/length", ["find", "?c", ["unmapped_cmd", "?c"]]]
     ]
   ],

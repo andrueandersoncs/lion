@@ -6,9 +6,12 @@
  */
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
-import { QUARANTINED_BLOCKED_TOOLS, QUARANTINED_FORBIDDEN_TOOL_RE } from "../headless.ts";
+import {
+  QUARANTINED_BLOCKED_TOOLS,
+  QUARANTINED_FORBIDDEN_TOOL_RE,
+} from "../headless.ts";
 import { AGENT_TOOL_SCHEMAS, buildAgentToolSchemas } from "../models.ts";
-import { createAgentRuntime, createMemoryWorkspace } from "../runtime.ts";
+import { createAgentHost, createMemoryWorkspace } from "../runtime.ts";
 import {
   clampViewDisclosureLevel,
   decideCheckedEditCommit,
@@ -30,10 +33,12 @@ import {
   runStructuralAstTool,
 } from "../structural-ast-tools.ts";
 import { isReadOnlyParallelTool } from "../tool-batch-kernel.ts";
-import { createFakeModelAdapter } from "./fake-llm-double.ts";
+import { createFakeLlmDouble } from "./fake-llm-double.ts";
 
 const IDENT_RE = /^[a-z][a-z0-9_]{1,9}$/;
-const identArb = Arbitrary.schema(Schema.String.check(Schema.isPattern(IDENT_RE)));
+const identArb = Arbitrary.schema(
+  Schema.String.check(Schema.isPattern(IDENT_RE))
+);
 const smallIntArb = Arbitrary.schema(
   Schema.Int.check(Schema.isBetween({ maximum: 20, minimum: -5 }))
 );
@@ -65,11 +70,19 @@ describe("agent structural Lion AST kernel & tools", () => {
         expect(commitDecision).toBe("commit");
       }
 
-      expect(decideLionEditTool("specs/agent/models.lion.json", isAst)).toBe("lion-edit");
-      expect(decideLionEditTool("packages/agent/src/index.ts", isAst)).toBe("edit-file");
+      expect(decideLionEditTool("specs/agent/models.lion.json", isAst)).toBe(
+        "lion-edit"
+      );
+      expect(decideLionEditTool("packages/agent/src/index.ts", isAst)).toBe(
+        "edit-file"
+      );
       expect(decideLionEditTool("README.md", isAst)).toBe("edit-file");
-      expect(decideLionEditTool("packages/agent/src/harness.json", true)).toBe("lion-edit");
-      expect(decideLionEditTool("packages/agent/package.json", false)).toBe("edit-file");
+      expect(decideLionEditTool("packages/agent/src/harness.json", true)).toBe(
+        "lion-edit"
+      );
+      expect(decideLionEditTool("packages/agent/package.json", false)).toBe(
+        "edit-file"
+      );
 
       const doneDecision = decidePendingEditAction("done", hasPending, holes);
       if (!hasPending || holes > 0) {
@@ -87,8 +100,12 @@ describe("agent structural Lion AST kernel & tools", () => {
   it.prop(
     "lion-view, lion-edit, lion-rename, lion-refs, lion-find, lion-holes, lion-move, and lion-doc operate atomically over WorkspaceAdapter",
     {
-      aVal: Arbitrary.schema(Schema.Int.check(Schema.isBetween({ maximum: 99, minimum: 1 }))),
-      bVal: Arbitrary.schema(Schema.Int.check(Schema.isBetween({ maximum: 99, minimum: 1 }))),
+      aVal: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 99, minimum: 1 }))
+      ),
+      bVal: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 99, minimum: 1 }))
+      ),
       fnA: identArb,
       fnB: identArb,
       renamed: identArb,
@@ -111,14 +128,22 @@ describe("agent structural Lion AST kernel & tools", () => {
 
       const view0 = Effect.runSync(
         runLionViewTool(workspace, { level: 0, path: "src/prog.json" })
-      ) as { readonly level: number; readonly recommendedTool: string; readonly view: string };
+      ) as {
+        readonly level: number;
+        readonly recommendedTool: string;
+        readonly view: string;
+      };
       expect(view0.level).toBe(0);
       expect(view0.recommendedTool).toBe("lion-edit");
       expect(view0.view).toContain(nA);
       expect(view0.view).toContain(nB);
 
       const viewSlice = Effect.runSync(
-        runLionViewTool(workspace, { level: 1, path: "src/prog.json", select: `slice:${nA}` })
+        runLionViewTool(workspace, {
+          level: 1,
+          path: "src/prog.json",
+          select: `slice:${nA}`,
+        })
       ) as { readonly view: string };
       expect(viewSlice.view).toContain(nA);
       expect(viewSlice.view).toContain(nB);
@@ -131,7 +156,11 @@ describe("agent structural Lion AST kernel & tools", () => {
       expect(refs.some((r) => r.kind === "reference")).toBe(true);
 
       const found = Effect.runSync(
-        runLionFindTool(workspace, { kind: "define", path: "src/prog.json", query: "helper_*" })
+        runLionFindTool(workspace, {
+          kind: "define",
+          path: "src/prog.json",
+          query: "helper_*",
+        })
       );
       expect(found.some((h) => h.name === nB)).toBe(true);
 
@@ -143,18 +172,24 @@ describe("agent structural Lion AST kernel & tools", () => {
       const beforeRaw = Effect.runSync(workspace.readFile("src/prog.json"));
       const rejectedEdit = Effect.runSync(
         runLionEditTool(workspace, {
-          formJson: JSON.stringify(["define", nA, ["lambda", ["x"], ["number/add", "x"]]]),
+          formJson: JSON.stringify(["define", nA, ["lambda"]]),
           name: nA,
           path: "src/prog.json",
         })
       );
       expect(rejectedEdit.ok).toBe(false);
       expect(rejectedEdit.errors.length).toBeGreaterThan(0);
-      expect(Effect.runSync(workspace.readFile("src/prog.json"))).toBe(beforeRaw);
+      expect(Effect.runSync(workspace.readFile("src/prog.json"))).toBe(
+        beforeRaw
+      );
 
       const okEdit = Effect.runSync(
         runLionEditTool(workspace, {
-          formJson: JSON.stringify(["define", nA, ["lambda", ["x"], ["number/add", "x", aVal + 1]]]),
+          formJson: JSON.stringify([
+            "define",
+            nA,
+            ["lambda", ["x"], ["number/add", "x", aVal + 1]],
+          ]),
           name: nA,
           path: "src/prog.json",
         })
@@ -162,19 +197,31 @@ describe("agent structural Lion AST kernel & tools", () => {
       expect(okEdit.ok).toBe(true);
 
       const renameRes = Effect.runSync(
-        runLionRenameTool(workspace, { newName: nRenamed, oldName: nA, path: "src/prog.json" })
+        runLionRenameTool(workspace, {
+          newName: nRenamed,
+          oldName: nA,
+          path: "src/prog.json",
+        })
       ) as { readonly ok: boolean };
       expect(renameRes.ok).toBe(true);
       const afterRename = Effect.runSync(workspace.readFile("src/prog.json"));
       expect(afterRename).toContain(nRenamed);
 
       const moveRes = Effect.runSync(
-        runLionMoveTool(workspace, { dstPath: "src/dst.json", name: nRenamed, srcPath: "src/prog.json" })
+        runLionMoveTool(workspace, {
+          dstPath: "src/dst.json",
+          name: nRenamed,
+          srcPath: "src/prog.json",
+        })
       ) as { readonly ok: boolean };
       expect(moveRes.ok).toBe(true);
-      expect(Effect.runSync(workspace.readFile("src/dst.json"))).toContain(nRenamed);
+      expect(Effect.runSync(workspace.readFile("src/dst.json"))).toContain(
+        nRenamed
+      );
 
-      const docText = Effect.runSync(runLionDocTool(workspace, { topic: "proof/prove" }));
+      const docText = Effect.runSync(
+        runLionDocTool(workspace, { topic: "proof/prove" })
+      );
       expect(docText).toContain(AGENT_STDLIB_COSTS["proof/prove"]);
     },
     { arbitrary: { runs: 25 } }
@@ -205,7 +252,13 @@ describe("agent structural Lion AST kernel & tools", () => {
   );
 
   it("wires all 8 structural tools into schemas, parallel read batching, quarantined blocking, and runtime dispatch", async () => {
-    const structuralReadOnly = ["lion-view", "lion-refs", "lion-find", "lion-holes", "lion-doc"];
+    const structuralReadOnly = [
+      "lion-view",
+      "lion-refs",
+      "lion-find",
+      "lion-holes",
+      "lion-doc",
+    ];
     const structuralMutating = ["lion-edit", "lion-rename", "lion-move"];
     const allStructural = [...structuralReadOnly, ...structuralMutating];
 
@@ -228,42 +281,60 @@ describe("agent structural Lion AST kernel & tools", () => {
     const workspace = createMemoryWorkspace({
       "demo.json": `${JSON.stringify(["begin", ["define", "inc", ["lambda", ["n"], ["number/add", "n", 1]]]], null, 2)}\n`,
     });
-    const fakeModel = createFakeModelAdapter([
-      {
-        text: "",
-        toolCalls: [
-          { args: { level: 0, path: "demo.json" }, id: "v1", tool: "lion-view" },
-          { args: { topic: "array/map" }, id: "d1", tool: "lion-doc" },
-        ],
-      },
-      {
-        text: "",
-        toolCalls: [
-          {
-            args: {
-              formJson: JSON.stringify(["define", "inc", ["lambda", ["n"], ["number/add", "n", 2]]]),
-              name: "inc",
-              path: "demo.json",
-            },
-            id: "e1",
-            tool: "lion-edit",
+    const fakeModel = createFakeLlmDouble({
+      steps: [
+        {
+          response: {
+            text: "",
+            toolCalls: [
+              {
+                args: { level: 0, path: "demo.json" },
+                id: "v1",
+                tool: "lion-view",
+              },
+              { args: { topic: "array/map" }, id: "d1", tool: "lion-doc" },
+            ],
           },
-        ],
-      },
-      { text: "Structural edit complete." },
-    ]);
-
-    const runtime = createAgentRuntime({
-      model: fakeModel,
-      workspace,
+        },
+        {
+          response: {
+            text: "",
+            toolCalls: [
+              {
+                args: {
+                  formJson: JSON.stringify([
+                    "define",
+                    "inc",
+                    ["lambda", ["n"], ["number/add", "n", 2]],
+                  ]),
+                  name: "inc",
+                  path: "demo.json",
+                },
+                id: "e1",
+                tool: "lion-edit",
+              },
+            ],
+          },
+        },
+        { response: { text: "Structural edit complete." } },
+      ],
     });
+
+    const runtime = await Effect.runPromise(
+      createAgentHost({
+        model: fakeModel,
+        workspace,
+      })
+    );
     const res = await runtime.submitUserMessage("Inspect and update demo.json");
     expect(res.status).toBe("idle");
     expect(Effect.runSync(workspace.readFile("demo.json"))).toContain("2");
     expect(res.executedActs.length).toBeGreaterThanOrEqual(3);
 
     const unknownRes = Effect.runSync(
-      Effect.result(runStructuralAstTool("not-a-tool", workspace, {}, (_t, v) => v))
+      Effect.result(
+        runStructuralAstTool("not-a-tool", workspace, {}, (_t, v) => v)
+      )
     );
     expect(unknownRes._tag).toBe("Failure");
   });

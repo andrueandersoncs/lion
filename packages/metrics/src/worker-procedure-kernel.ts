@@ -9,14 +9,12 @@
  * - [prove] formatBlogLiveUrl formats canonical lionlang.dev blog URLs (proved: true, proof/valid?: true)
  * - [prove] collectMissingProcedureDeliverables returns empty for XS/S non-research tasks and exact missing deliverables for M/L/research tasks (proved: true, proof/valid?: true)
  * - [prove] clampMaxFollowups always returns an integer inside [0, 3] (proved: true, proof/valid?: true)
- * - [prove] canEnqueueReconcile never allows attempt <= 0 or attempt > 2 or attempt > maxAttempts (proved: true, proof/valid?: true)
+ * - [prove] canEnqueueReconcile rejects non-positive attempts, allows unbounded positive attempts when maxAttempts <= 0, and respects explicit positive caps (proved: true, proof/valid?: true)
  * - [prove] inferTaskKind classifies code-redundancy and policy-gates tasks as refactor and feature tasks as feature (proved: true, proof/valid?: true)
- * - [prove] shouldQuarantineTask triggers iff epoch reaches max(1, maxAttempts) (proved: true, proof/valid?: true)
  * - [prove] collectMissingProcedureDeliverablesForKind makes blog-post optional for refactor tasks while enforcing history-note and property-tests (proved: true, proof/valid?: true)
  * - [prove] shouldAllowWorkerCompletion rejects empty diffs and failed runs across all boolean combinations (proved: true, proof/valid?: true)
- * - [prove] shouldRunSelfRepair never retries passing runs or exceeds maxRepairs <= 3 (proved: true, proof/valid?: true)
- * - [prove] shouldRunConflictResolve never triggers without handwritten conflicts or beyond maxResolves <= 2 (proved: true, proof/valid?: true)
- * - [prove] shouldRunCasConflictResolve enforces single-batch, shared <= 2 conflict bound, and <= 3 CAS retries (proved: true, proof/valid?: true)
+ * - [prove] shouldRunConflictResolve never triggers without handwritten conflicts or outside [0, maxResolves) (proved: true, proof/valid?: true)
+ * - [prove] shouldRunCasConflictResolve enforces single-batch, shared conflict budget, and [1, maxCasTries] CAS retries (proved: true, proof/valid?: true)
  * - [prove] shouldPruneOrphanWorkerBranch never prunes non-worker or active-worktree branches and preserves unmerged active epochs (proved: true, proof/valid?: true)
  * - [prove] effectiveFollowupLimit returns 0 for any followup or reconcile task and stays inside [0, 3] for all primary tasks (proved: true, proof/valid?: true)
  * - [prove] classifyCommandFailureMode attributes compound && pipeline failures by actual failing output stage and falls back cleanly on minimal output (proved: true, proof/valid?: true)
@@ -58,21 +56,13 @@ export const clampMaxFollowups = (limit: number): number => {
   return limit;
 };
 
-/** Fail-closed guard for automatic merge-queue reconciliation tasks: allows only attempts in [1, min(2, max(0, maxAttempts))] so conflicting branches never cause infinite retry storms. */
-export const canEnqueueReconcile = (attempt: number, maxAttempts: number): boolean => {
-  const cap = maxAttempts <= 0 ? 0 : (maxAttempts > 2 ? 2 : maxAttempts);
-  return (attempt >= 1) && (attempt <= cap);
-};
+/** Fail-closed guard for automatic merge-queue reconciliation tasks: rejects non-positive attempts, allows unbounded continuous reconciliation waves when maxAttempts <= 0, and respects any explicit positive maxAttempts ceiling. */
+export const canEnqueueReconcile = (attempt: number, maxAttempts: number): boolean =>
+  (attempt >= 1) && ((maxAttempts <= 0) || (attempt <= maxAttempts));
 
 /** Classifies a queued task as refactor (internal deduplication, hygiene, or policy-gate consolidation) versus feature (user-facing capability). */
 export const inferTaskKind = (taskId: string, taskTitle: string): string =>
   (taskTitle).includes("[code-redundancy]") || (taskId).includes("dedup") || (taskId).includes("policy-gates") || (taskId).includes("hygiene") || (taskId).includes("refactor") ? "refactor" : "feature";
-
-/** Returns true iff a task's current attempt epoch has reached or exceeded the bounded maxAttempts threshold (>= 1). */
-export const shouldQuarantineTask = (epoch: number, maxAttempts: number): boolean => {
-  const cap = maxAttempts > 0 ? maxAttempts : 1;
-  return epoch >= cap;
-};
 
 /** Returns missing Lion Procedure deliverables tailored by taskKind: refactor tasks require history-note and property-tests (blog-post optional), whereas feature tasks require history-note, blog-post, and property-tests. */
 export const collectMissingProcedureDeliverablesForKind = (magnitude: string, isResearchTask: boolean, taskKind: string, hasHistoryNote: boolean, hasBlogPost: boolean, hasTestFile: boolean): readonly string[] =>
@@ -82,17 +72,13 @@ export const collectMissingProcedureDeliverablesForKind = (magnitude: string, is
 export const shouldAllowWorkerCompletion = (ok: boolean, hasCommits: boolean): boolean =>
   ok && hasCommits;
 
-/** Returns true iff a worker failed validation/deliverables and still has remaining bounded self-repair budget (0 <= attempt < maxRepairs <= 3). */
-export const shouldRunSelfRepair = (ok: boolean, attempt: number, maxRepairs: number): boolean =>
-  !(ok) && (attempt >= 0) && (maxRepairs > 0) && (maxRepairs <= 3) && (attempt < maxRepairs);
-
-/** Returns true iff a merge candidate hit handwritten git conflicts and still has bounded conflict-resolution budget (0 <= attempt < maxResolves <= 2). */
+/** Returns true iff a merge candidate hit handwritten git conflicts and still has conflict-resolution budget in the current merge cycle (0 <= attempt < maxResolves). */
 export const shouldRunConflictResolve = (hasHandwrittenConflict: boolean, attempt: number, maxResolves: number): boolean =>
-  hasHandwrittenConflict && (attempt >= 0) && (maxResolves > 0) && (maxResolves <= 2) && (attempt < maxResolves);
+  hasHandwrittenConflict && (attempt >= 0) && (maxResolves > 0) && (attempt < maxResolves);
 
-/** Returns true iff a single-branch CAS-race re-validation hit a conflict within the shared bounded conflict budget (0 <= totalAttempts < maxResolves <= 2) and bounded CAS retry cap (1 <= casTry <= maxCasTries <= 3). */
+/** Returns true iff a single-branch CAS-race re-validation hit a conflict within the shared conflict budget (0 <= totalAttempts < maxResolves) and CAS retry cap (1 <= casTry <= maxCasTries). */
 export const shouldRunCasConflictResolve = (hasConflict: boolean, isSingleBatch: boolean, totalAttempts: number, maxResolves: number, casTry: number, maxCasTries: number): boolean =>
-  isSingleBatch && shouldRunConflictResolve(hasConflict, totalAttempts, maxResolves) && (casTry >= 1) && (maxCasTries >= 1) && (maxCasTries <= 3) && (casTry <= maxCasTries);
+  isSingleBatch && shouldRunConflictResolve(hasConflict, totalAttempts, maxResolves) && (casTry >= 1) && (maxCasTries >= 1) && (casTry <= maxCasTries);
 
 /** Fail-closed orphan worker-branch prune predicate: only prunes local worker/* branches not checked out in any active worktree that are already merged into target, belong to a done task, or are superseded by a higher-epoch branch. */
 export const shouldPruneOrphanWorkerBranch = (isWorkerBranch: boolean, hasActiveWorktree: boolean, isMergedIntoTarget: boolean, isTaskDone: boolean, isSupersededEpoch: boolean): boolean =>

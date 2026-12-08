@@ -3,29 +3,12 @@
     "case": "precommit-ultracite-before-affected",
     "area": "metrics",
     "program": [
-      "begin",
-      ["define", "src", ["repo/read", ".husky/pre-commit"]],
+      "cond",
       [
-        "define",
-        "parts",
-        ["string/split", "src", ["quote", "bun run affected --run"]]
+        ["value/equals?", ["array/length", ["repo/files", ".husky"]], 0],
+        ["quote", "removed"]
       ],
-      [
-        "cond",
-        [
-          [
-            "boolean/and",
-            ["string/includes", "src", ["quote", "bun run affected --run"]],
-            [
-              "string/includes",
-              ["array/at", "parts", 0],
-              ["quote", "bunx ultracite fix"]
-            ]
-          ],
-          ["quote", "works"]
-        ],
-        ["else", ["quote", "missing"]]
-      ]
+      ["else", ["quote", "present"]]
     ]
   },
   {

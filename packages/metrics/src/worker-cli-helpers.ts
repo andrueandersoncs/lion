@@ -3,11 +3,17 @@
  * Leaf helpers extracted from worker-cli for log tailing, git porcelain parsing, prior-WIP resume discovery, autonomous worker prompt construction, and async subprocess execution.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] normalizeWorkerGateLabel defaults blank gates to running and preserves explicit gate names (proved: true, proof/valid?: true)
+ * - [prove] shouldEmitWorkerHeartbeatLog emits on gate changes, suppresses intermediate duplicate ticks, and emits on cadence boundary (proved: true, proof/valid?: true)
+ * - [prove] formatWorkerHeartbeatLogLine annotates active gate and appends suppressed count iff positive (proved: true, proof/valid?: true)
+ * - [prove] shouldEmitWorkerHeartbeatLog universally suppresses below cadence on unchanged gate for all integers (proved: true, proof/valid?: true)
+ * - [prove] shouldEmitWorkerHeartbeatLog universally emits at or above cadence on unchanged gate for all integers (proved: true, proof/valid?: true)
+ * - [invariant] worker heartbeat deduplication state machine preserves bounded suppression, no log amplification, and tick conservation (proved: true, proof/valid?: true)
  */
 
-import { spawn, spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { type ChildProcess, spawn, spawnSync } from "node:child_process";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { cleanGitEnv } from "./git-env.ts";
 import { DEFAULT_MERGE_VALIDATE_CMD, gitExec as gitInDir, labelGateCommand, splitShellGateSteps } from "./merge-queue-cli.ts";
 import { DEFAULT_USER_PRINCIPLES, formatActivePrinciplesPromptBlock, type OpsUserPrincipleItem } from "./ops-alignment.ts";
@@ -15,15 +21,22 @@ import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { formatPromptGuardrailsSection, type PromptMemoryGuardrailItem } from "./worker-memory-loop.ts";
 import { inferTaskKind, isFeatureMagnitude } from "./worker-procedure-kernel.ts";
 import type { WorkGoalFeedbackRow, WorkGoalRow } from "./work-provenance.ts";
+import { REPOSITORY } from "./sources.ts";
+import { claimNextSqliteWorkTask, renewSqliteWorkLease } from "./work-queue-sqlite.ts";
+import { resolveWorkerHeartbeatTimestampMs, type WorkLeaseReceipt } from "./work-queue.ts";
+import { upsertCoordSession } from "@lionlang/cli/runtime";
 
 export interface WorkerResumeContext {
   readonly branch: string;
   readonly changedFiles: readonly string[];
   readonly mergedCleanly: boolean;
   readonly missingDeliverables: readonly string[];
+  readonly priorError?: string | undefined;
 }
 
 export const DEFAULT_HEARTBEAT_SUMMARY_EVERY: number = 4;
+
+export const DEFAULT_FAST_WORKER_VALIDATE_CMD: string = "bun run extract --check && bun run typecheck";
 
 /** Appends one timestamped progress line to .cache/worker-runs/<task>-e<epoch>.log so Mission Control can stream live logs for external workers. */
 export const appendWorkerLogLine = (logPath: string, line: string): void => {
@@ -110,7 +123,7 @@ export const resolveSharedWorkerRunsDir = (repoRoot: string, storePath: string |
   join(dirname(resolveSharedProjectDbPath(repoRoot, storePath)), "lion-worker-runs");
 
 /** Finds the most recent prior epoch branch with ahead commits for WIP resumption across worker retries. */
-export const findPriorWipContext = (repoRoot: string, storePath: string, taskId: string, currentEpoch: number, baseSha: string): { readonly branch: string; readonly changedFiles: readonly string[]; readonly missingDeliverables: readonly string[] } | undefined => {
+export const findPriorWipContext = (repoRoot: string, storePath: string, taskId: string, currentEpoch: number, baseSha: string): { readonly branch: string; readonly changedFiles: readonly string[]; readonly missingDeliverables: readonly string[]; readonly priorError?: string | undefined } | undefined => {
   const seg = sanitizeBranchSegment(taskId);
   const sharedDir = resolveSharedWorkerRunsDir(repoRoot, storePath);
   let prev: number = currentEpoch - 1;
@@ -126,6 +139,7 @@ export const findPriorWipContext = (repoRoot: string, storePath: string, taskId:
             {
               let priorFiles: readonly string[] = [] as readonly string[];
               let priorMissing: readonly string[] = [] as readonly string[];
+              let priorError: string | undefined = undefined;
               const reportFile = `${seg}-e${prev}.json`;
               const sharedReport = join(sharedDir, reportFile);
               const legacyReport = join(repoRoot, ".cache/worker-runs", reportFile);
@@ -140,6 +154,9 @@ export const findPriorWipContext = (repoRoot: string, storePath: string, taskId:
                     if (Array.isArray(raw["missingDeliverables"])) {
                       priorMissing = ((raw["missingDeliverables"] as unknown[])).map(((x: unknown) => String(x)));
                     }
+                    if (((typeof raw["error"]) === "string") && (((raw["error"] as string)).length > 0)) {
+                      priorError = ((raw["error"] as string)).slice(0, 260);
+                    }
                   }
                 } catch (readErr) {
                   undefined;
@@ -153,7 +170,7 @@ export const findPriorWipContext = (repoRoot: string, storePath: string, taskId:
                   }
                 }
               }
-              return { "branch": cand, "changedFiles": priorFiles, "missingDeliverables": priorMissing };
+              return { "branch": cand, "changedFiles": priorFiles, "missingDeliverables": priorMissing, priorError };
             }
           }
         }
@@ -164,17 +181,21 @@ export const findPriorWipContext = (repoRoot: string, storePath: string, taskId:
   return undefined;
 };
 
-/** Builds the full Lion Procedure instruction prompt for an autonomous worker including DB-first preflight, reified plan, property tests, live docs-model/blog publishing, friction recording, optional prior-WIP resume context, active goals/feedback, and research probe verification. */
-export const buildWorkerPrompt = (taskId: string, taskTitle: string | undefined, agentId: string, epoch: number, branch: string, magnitude: string = "M", resumeContext: WorkerResumeContext | undefined = undefined, guardrails: readonly PromptMemoryGuardrailItem[] | undefined = undefined, userPrinciples: readonly OpsUserPrincipleItem[] | undefined = undefined, activeGoals: readonly WorkGoalRow[] | undefined = undefined, goalFeedback: readonly WorkGoalFeedbackRow[] | undefined = undefined): string => {
+/** Builds a concise code-and-tests worker prompt by default (fast path: specs + targeted tests + typecheck only, deferring docs/changelogs/full-repo gates to the batch merge train) or the full Lion Procedure checklist when strictProcedure is explicitly enabled. */
+export const buildWorkerPrompt = (taskId: string, taskTitle: string | undefined, agentId: string, epoch: number, branch: string, magnitude: string = "M", resumeContext: WorkerResumeContext | undefined = undefined, guardrails: readonly PromptMemoryGuardrailItem[] | undefined = undefined, userPrinciples: readonly OpsUserPrincipleItem[] | undefined = undefined, activeGoals: readonly WorkGoalRow[] | undefined = undefined, goalFeedback: readonly WorkGoalFeedbackRow[] | undefined = undefined, strictProcedure: boolean = false): string => {
   const isResearch = taskId.startsWith("res-");
   const taskKind = inferTaskKind(taskId, (taskTitle ?? taskId));
-  const needsFullProcedure = isFeatureMagnitude(magnitude) || isResearch;
+  const needsFullProcedure = strictProcedure && (isFeatureMagnitude(magnitude) || isResearch);
   const guardrailSection = guardrails !== undefined ? formatPromptGuardrailsSection(guardrails) : "";
+  const resumeSection = resumeContext === undefined ? "" : (resumeContext.mergedCleanly ? `\nResume context: Prior WIP from branch \`${resumeContext.branch}\` is already merged here (${resumeContext.changedFiles.length > 0 ? resumeContext.changedFiles.join(", ") : "existing checkpoint"}${(resumeContext.priorError !== undefined) && (resumeContext.priorError.length > 0) ? `. Previous epoch stopped on: ${resumeContext.priorError} — diagnose the root cause directly instead of repeating the same edit` : ""}). Build directly on those files instead of starting over.\n` : `\nResume context: Prior WIP branch \`${resumeContext.branch}\` conflicted with base; inspect \`git show ${resumeContext.branch}\` if useful.\n`);
+  const structuralToolsLine = "Structural Lion AST & CLI tools: prefer `lion-view`, `lion-edit`, `lion-rename`, `lion-refs`, `lion-find`, `lion-holes`, `lion-move`, and `lion-doc` (or CLI `lion view|holes|edit|done|abort|rename|move|find|refs|merge-file|doc|skill`) for Lion JSON AST inspection, atomic checked edits, offline stdlib Big-O docs (`lion doc <topic>`), and skill sync (`lion skill install`), while keeping text `edit-file`/`multi-edit` for TypeScript and Markdown.\n";
+  if (!(strictProcedure)) {
+    return `Autonomous Lion worker ${agentId} on branch ${branch} (epoch ${epoch}, magnitude ${magnitude}) executing queued task \`${taskId}\`.\nTask: ${taskTitle ?? taskId}${resumeSection}${guardrailSection}\nFast code-and-tests workflow:\n1. Stay strictly scoped to this task. Never hand-edit generated TS files — if a file has \`// Generated from specs/...\`, edit its \`specs/*.lion.json\` and run \`bun run extract --changed\`.\n2. Add or update focused tests covering your change (prefer \`it.prop\` / \`it.effect.prop\` for new logic) and run ONLY your targeted test file(s) (\`bunx vitest run <your-test>\`) plus \`${DEFAULT_FAST_WORKER_VALIDATE_CMD}\`.\n3. Do NOT spend turns creating blog posts, \`history/notes\` plans, \`docs/\` rebuilds, \`AGENTS.md\` edits, or unrelated refactors — cross-cutting docs, changelogs, policy, and full affected tests run once per batch in the asynchronous merge train.\n4. Leave your verified changes in the working tree without running \`git commit\` (the orchestrator runs \`bun run extract --changed\`, \`bun run fix\`, targeted tests, and \`${DEFAULT_FAST_WORKER_VALIDATE_CMD}\`, commits your branch, and hands it cleanly to the batch merge train).\n${structuralToolsLine}`;
+  }
   const principlesSection = formatActivePrinciplesPromptBlock((userPrinciples ?? DEFAULT_USER_PRINCIPLES));
   const goalsSection = formatActiveGoalsPromptBlock(activeGoals, goalFeedback);
-  const resumeSection = resumeContext === undefined ? "" : (resumeContext.mergedCleanly ? `\nResume context: Prior partial WIP from branch \`${resumeContext.branch}\` has already been merged into this worktree (${resumeContext.changedFiles.length > 0 ? resumeContext.changedFiles.join(", ") : "existing checkpoint commit"}). Inspect and build upon the existing files instead of rewriting from scratch${resumeContext.missingDeliverables.length > 0 ? `, and complete remaining missing deliverables: ${resumeContext.missingDeliverables.join(", ")}` : ""}.\n` : `\nResume context: Prior partial WIP branch \`${resumeContext.branch}\` conflicted with latest base; this worktree starts clean. You may inspect \`git show ${resumeContext.branch}\` to reuse prior work.\n`);
-  const featureChecklist = needsFullProcedure ? `\nFull Lion Procedure (required for magnitude ${magnitude} / ${taskKind} tasks per AGENTS.md):\n1. Implement apps and features IN LION directly (generate TypeScript from declarative \`specs/\` ONLY at an unavoidable host boundary, never hand-edit generated TS). Include (a) formal specifications using Lion's proof features (\`proof/prove\`, \`proof/smt\`, \`proof/bounds\`, \`proof/valid?\`) and (b) a TLA+ behavioral model (\`proof/invariant\`, \`proof/bmc\` with injected-bug counterexample, \`proof/liveness\` with fairness \`wf\`/\`sf\`, \`proof/refines\`) when introducing stateful protocols or new capabilities.\n2. Reify your plan in Lion via \`bun run history new-note <topic>\`, confirm \`bun run history plan <topic>\` starts \`[TODO]\`, reach \`plan_complete\` (verified independently by the orchestrator!), and run \`bun run history write && bun run history check\`.\n3. Write property-based tests (\`it.prop\`/\`it.effect.prop\` — example-only tests fail the procedure gate) verifying your changes and run \`bunx vitest run <your-test-files>\`; if touching \`@lionlang/core\`, run \`bun run measure --against main\`, \`bun run bench --against main\`, and \`bun run scale --against main\`.\n${taskKind === "refactor" ? "4. Update `docs-model/` if user-facing behavior changed and run `bun run docs` (a marketing blog post is optional for internal refactors).\n" : "4. Update `docs-model/` and publish a live website blog post at `docs-model/blog/<slug>.json` (with runnable examples, measured facts, and Twitter/X summary), run `bun run docs`, and confirm `bun run compare main --docs`.\n"}5. When you hit structural friction, record root-cause class lessons in \`policy/friction/<topic>.json\`.\nStructural Lion AST & CLI tools: prefer \`lion-view\`, \`lion-edit\`, \`lion-rename\`, \`lion-refs\`, \`lion-find\`, \`lion-holes\`, \`lion-move\`, and \`lion-doc\` (or CLI \`lion view|holes|edit|done|abort|rename|move|find|refs|merge-file|doc|skill\`) for Lion JSON AST inspection, atomic checked edits, offline stdlib Big-O docs (\`lion doc <topic>\`), and skill sync (\`lion skill install\`), while keeping text \`edit-file\`/\`multi-edit\` for TypeScript and Markdown.\nSpec DSL & lint guardrails (avoid M-task extract/lint bounces): use \`["as", expr, "Type"]\` (never \`ts/as\`), \`["or", ...]\` (never \`||\`), \`["spread", expr]\` inside \`["array/make", ...]\` (never \`"..."\`), \`["global", "Array"]\` in \`.call\`, theorem \`"goal"\` (never \`"claim"\`), keep function cyclomatic complexity <= 14 with zero unused imports/symbols, and always run \`bun run fix\` before \`bun run check\`.\n${isResearch ? "6. Because this is a research-promoted task (`res-*`), read the referenced `research/runs/<run>/report.md` and `research/probes/capabilities/<run>.json` first, honor every recorded caveat/mitigation, run `(cd research && node ../skills/lion-research/scripts/replay.mjs)`, and confirm the candidate's live capability probe(s) flip in `bun run research-runner roadmap`.\n" : ""}` : "";
-  return `Autonomous Lion worker ${agentId} on branch ${branch} (epoch ${epoch}, magnitude ${magnitude}) executing queued work/task \`${taskId}\`.\nTask instruction: ${taskTitle ?? taskId}${resumeSection}${principlesSection}${goalsSection}${guardrailSection}\nDB-first v3 procedure: First run \`bun run project:prime --fast\` (passing your target files with \`--files\`), act directly on its [spec_generated], [standing_rule], [friction_trap], [active_lock], Quick test cmd, Spec outline (jump directly to constants@L / insertFnBefore=L / fns@L instead of scanning the full spec), and Spec DSL tip outputs. Never hand-edit generated TS files. Every new feature MUST be immediately wired into Mission Control (\`bun run ops\`) and \`AGENTS.md\` (\`docs-model/repo/agents.json\`) so autonomous R&D immediately dogfoods it. Any time your task involves enumerating a finite set or combinatorial pairs \`A × B\`, follow AGENTS.md Goal #13: recursively define the enclosing domain -> intensional Datalog concept rules -> complete enumeration -> sub-entity/option/pair enumerations via \`proof/prove\` + \`proof/valid? = true\` with universal omission sensitivity and counterfactual \`assuming\` retraction at every level.${featureChecklist}${taskId.startsWith("followup-") || taskId.startsWith("reconcile-") || taskId.startsWith("cleanup-") || taskId.startsWith("wire-") || taskId.startsWith("qa-capture-") || taskId.startsWith("qa-fix-") ? "This is a bounded depth-1 derived task: stay strictly scoped to this task and do NOT emit FOLLOWUP: lines.\n" : "If you discover out-of-scope follow-up bugs, tech debt, or enhancements while working, emit up to 3 lines in your final summary formatted as `FOLLOWUP: <short-slug> | <S|M> | <clear actionable task title>` so the worker orchestrator automatically enqueues them into `work/task`.\n"}Independent quality bar (enforced before merge): run \`bun run fix && bun run extract --changed && ${DEFAULT_MERGE_VALIDATE_CMD} && bun run build\` and verify every new test and history plan passes. Leave your verified changes in the working tree without running \`git commit\` (the orchestrator independently re-verifies your worktree, runs self-repair if anything fails, persists shared run telemetry, and lands cleanly via the generated-file-aware speculative merge queue).\n`;
+  const featureChecklist = needsFullProcedure ? `\nStrict Procedure deliverables (explicitly enabled): reified \`history/notes/<topic>.json\` reaching \`plan_complete\`, property-based tests (\`it.prop\`/\`it.effect.prop\`), and ${taskKind === "refactor" ? "`docs-model/` updates if user-facing.\n" : "`docs-model/blog/<slug>.json` + `bun run docs`.\n"}` : "";
+  return `Autonomous Lion worker ${agentId} on branch ${branch} (epoch ${epoch}, magnitude ${magnitude}) executing queued task \`${taskId}\`.\nTask instruction: ${taskTitle ?? taskId}${resumeSection}${principlesSection}${goalsSection}${guardrailSection}${featureChecklist}${structuralToolsLine}Independent quality bar: run \`bun run fix && bun run extract --changed && ${DEFAULT_MERGE_VALIDATE_CMD} && bun run build\` and leave verified changes uncommitted in the working tree.\nIf you find out-of-scope follow-up bugs, emit up to 3 \`FOLLOWUP: <slug> | <S|M> | <title>\` lines.\n`;
 };
 
 /** Runs a subprocess asynchronously with sanitized git environment and collects stdout/stderr. */
@@ -299,4 +320,201 @@ export const runWorkerValidateGatePipeline = async (wtDir: string, validateCmd: 
     }
   }
   return { "ok": true, "output": "" };
+};
+
+/** Auto-extracts modified Lion specs and runs Biome auto-fix before fast worktree validation so agents never bounce on stale generated TS or formatting. */
+export const runWorktreeFastPrep = async (wtDir: string, files: readonly string[], isLionRepo: boolean, skip: boolean, setActiveGate: (gate: string) => void): Promise<void> => {
+  if (!(isLionRepo) || skip || (files.length === 0)) {
+    return;
+  }
+  if (files.some(((p: string) => p.startsWith("specs/") && p.endsWith(".lion.json")))) {
+    setActiveGate("verify:extract");
+    await execCmdAsync("bun", ["run", "extract", "--changed"], wtDir);
+  }
+  setActiveGate("verify:fix");
+  await execCmdAsync("bun", ["run", "fix"], wtDir);
+  return;
+};
+
+/** Claims the next eligible task directly from lion_work_tasks in <0.5ms SQLite WAL. */
+export const claimSqliteWorkForPool = (storePath: string, agentId: string, nowMs: number, scopeLocks: readonly { readonly mode: "read" | "write"; readonly pathPrefix: string }[], ttlMs: number): { readonly magnitude: string; readonly receipt: WorkLeaseReceipt; readonly title: string } | undefined => {
+  const sqRec = claimNextSqliteWorkTask(storePath, { agentId, nowMs, "pid": process.pid, scopeLocks, ttlMs });
+  if (sqRec === undefined) {
+    return undefined;
+  }
+  return { "magnitude": sqRec.magnitude, "receipt": { "agentId": sqRec.agentId, "epoch": sqRec.epoch, "expiresAtMs": sqRec.expiresAtMs, "revision": sqRec.revision, "taskId": sqRec.taskId }, "title": sqRec.title };
+};
+
+/** Spawns one isolated OS child process (1 process = 1 worktree = 1 event loop) for a worker slot, streaming stderr live and parsing its JSON outcomes. */
+export const spawnIsolatedWorkerSlotChild = async (slotAgentId: string, cfg: { readonly customCmd?: string | undefined; readonly defaultModel: string; readonly defaultPrintTimeout: string; readonly effort?: string | undefined; readonly integrityMode?: string | undefined; readonly maxRepairs?: number | undefined; readonly maxTurns?: number | undefined; readonly model?: string | undefined; readonly noDefaultValidate?: boolean | undefined; readonly printTimeout?: string | undefined; readonly repoRoot: string; readonly runner?: string | undefined; readonly runnerBin?: string | undefined; readonly scopes?: readonly string[] | undefined; readonly storePath: string; readonly strictProcedure?: boolean | undefined; readonly targetBranch: string; readonly ttlMs: number; readonly validateCmd?: string | undefined }, liveChildren: Set<ChildProcess>): Promise<readonly unknown[]> => {
+  const args = ["run", join(REPOSITORY, "packages/metrics/worker.ts"), "--concurrency", "1", "--once", "--slot-child", "--no-drain-merge-queue", "--json", "--prefix", slotAgentId, "--store", cfg.storePath, "--target", cfg.targetBranch, "--ttl", String(cfg.ttlMs), "--runner", (cfg.runner ?? "lion"), "--model", (cfg.model ?? cfg.defaultModel), "--effort", (cfg.effort ?? "high"), "--print-timeout", (cfg.printTimeout ?? cfg.defaultPrintTimeout), "--repo", cfg.repoRoot];
+  if (cfg.runnerBin !== undefined) {
+    args.push("--runner-bin", cfg.runnerBin);
+  }
+  if (cfg.customCmd !== undefined) {
+    args.push("--cmd", cfg.customCmd);
+  }
+  if (cfg.maxRepairs !== undefined) {
+    args.push("--max-repairs", String(cfg.maxRepairs));
+  }
+  if (cfg.maxTurns !== undefined) {
+    args.push("--max-turns", String(cfg.maxTurns));
+  }
+  if (cfg.validateCmd !== undefined) {
+    args.push("--validate-cmd", cfg.validateCmd);
+  }
+  if (cfg.integrityMode !== undefined) {
+    args.push("--integrity-mode", cfg.integrityMode);
+  }
+  if (cfg.noDefaultValidate === true) {
+    args.push("--no-default-validate");
+  }
+  if (cfg.strictProcedure === true) {
+    args.push("--strict-procedure");
+  }
+  for (const sc of cfg.scopes ?? []) {
+    args.push("--scope", sc);
+  }
+  return new Promise(((resolvePromise: (v: readonly unknown[]) => void) => {
+  const child = spawn("bun", args, { "cwd": REPOSITORY, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "pipe"] });
+  liveChildren.add(child);
+  const outChunks = [] as string[];
+  child.stdout.setEncoding("utf8");
+  child.stderr.setEncoding("utf8");
+  child.stdout.on("data", ((c) => outChunks.push(String(c))));
+  child.stderr.on("data", ((c) => process.stderr.write(String(c))));
+  const finish = () => {
+  liveChildren.delete(child);
+  const rawOut = (outChunks.join("")).trim();
+  try {
+    const firstBrace = rawOut.indexOf("{");
+    if (firstBrace >= 0) {
+      const parsed = JSON.parse(rawOut.slice(firstBrace)) as { readonly outcomes?: readonly unknown[] };
+      if (Array.isArray(parsed.outcomes)) {
+        return resolvePromise(parsed.outcomes);
+      }
+    }
+  } catch (_parseErr) {
+    undefined;
+  }
+  return resolvePromise([]);
+};
+  child.on("error", ((_e) => finish()));
+  return child.on("close", ((_code) => finish()));
+}));
+};
+
+/** Fans out N worker slots across isolated OS child processes (1 process = 1 worktree = 1 event loop) with clean SIGINT/SIGTERM forwarding. */
+export const runIsolatedWorkerSlotWave = async (slotIndices: readonly number[], prefix: string, baseCfg: { readonly customCmd?: string | undefined; readonly defaultModel: string; readonly defaultPrintTimeout: string; readonly effort?: string | undefined; readonly integrityMode?: string | undefined; readonly maxRepairs?: number | undefined; readonly maxTurns?: number | undefined; readonly model?: string | undefined; readonly noDefaultValidate?: boolean | undefined; readonly printTimeout?: string | undefined; readonly repoRoot: string; readonly runner?: string | undefined; readonly runnerBin?: string | undefined; readonly scopes?: readonly string[] | undefined; readonly storePath: string; readonly strictProcedure?: boolean | undefined; readonly targetBranch: string; readonly ttlMs: number; readonly validateCmd?: string | undefined }, onOutcome: (outcome: unknown) => void): Promise<PromiseSettledResult<void>[]> => {
+  const liveChildren = new Set() as Set<ChildProcess>;
+  const forwardStop = () => {
+  for (const ch of liveChildren) {
+    try {
+      ch.kill("SIGTERM");
+    } catch (_kErr) {
+      undefined;
+    }
+  }
+};
+  process.once("SIGINT", forwardStop);
+  process.once("SIGTERM", forwardStop);
+  try {
+    return await Promise.allSettled(slotIndices.map((async (slot) => {
+  const slotAgent = `${prefix}-${slot}`;
+  const childOutcomes = await spawnIsolatedWorkerSlotChild(slotAgent, baseCfg, liveChildren);
+  for (const co of childOutcomes) {
+    onOutcome(co);
+  }
+  return;
+})));
+  } finally {
+    process.off("SIGINT", forwardStop);
+    process.off("SIGTERM", forwardStop);
+  }
+};
+
+/** Executes one <0.2ms SQLite WAL lease renewal, coord-session heartbeat upsert, and deduplicated worker heartbeat log line. */
+export const runSqliteFastHeartbeatTick = (cfg: { readonly activeGate: string; readonly agentId: string; readonly branch: string; readonly epoch: number; readonly hbState: { lastGate: string; suppressed: number }; readonly isAgentPhase: boolean; readonly lastProgressMs: number; readonly storePath: string; readonly taskId: string; readonly taskTitle?: string | undefined; readonly ttlMs: number; readonly workerLogPath: string; readonly workerPid: number; readonly wtDir: string }): void => {
+  const hbNow = Date.now();
+  const hbPhase = cfg.activeGate.startsWith("verify:") || cfg.activeGate.startsWith("validate:") ? "validating" : "running";
+  const hbProgressMs = resolveWorkerHeartbeatTimestampMs(hbNow, cfg.lastProgressMs, cfg.isAgentPhase);
+  renewSqliteWorkLease(cfg.storePath, { "agentId": cfg.agentId, "branch": cfg.branch, "epoch": cfg.epoch, "heartbeatAtMs": hbProgressMs, "nowMs": hbNow, "phase": hbPhase, "pid": cfg.workerPid, "taskId": cfg.taskId, "ttlMs": cfg.ttlMs });
+  try {
+    upsertCoordSession(cfg.storePath, { "agentId": `worker:${cfg.agentId}`, "branch": cfg.branch, "host": "worker", "intent": (cfg.taskTitle ?? cfg.taskId), "nowMs": hbNow, "pid": cfg.workerPid, "status": "active", "taskId": cfg.taskId, "ttlMs": cfg.ttlMs, "worktree": basename(cfg.wtDir) });
+  } catch (_sqCoordErr) {
+    undefined;
+  }
+  emitDedupedWorkerHeartbeat(cfg.hbState, cfg.agentId, cfg.taskId, cfg.activeGate, cfg.workerLogPath, DEFAULT_HEARTBEAT_SUMMARY_EVERY);
+  return;
+};
+
+/** Discovers any prior WIP epoch branch and merges it cleanly into the worker worktree, returning resumeContext and resumedFromBranch. */
+export const findPriorWipContextAndMerge = (repoRoot: string, storePath: string, wtDir: string, agentId: string, targetBranch: string, taskId: string, epoch: number, baseSha: string): { readonly resumeContext?: WorkerResumeContext | undefined; readonly resumedFromBranch?: string | undefined } => {
+  const priorWip = findPriorWipContext(repoRoot, storePath, taskId, epoch, baseSha);
+  if (priorWip === undefined) {
+    return {  };
+  }
+  const mRes = gitInDir(wtDir, ["merge", "--no-edit", priorWip.branch]);
+  if (mRes.ok) {
+    process.stderr.write(`[${agentId}] resumed prior WIP from ${priorWip.branch} onto ${targetBranch}\n`);
+    return { "resumeContext": { "branch": priorWip.branch, "changedFiles": priorWip.changedFiles, "mergedCleanly": true, "missingDeliverables": priorWip.missingDeliverables, "priorError": priorWip.priorError }, "resumedFromBranch": priorWip.branch };
+  }
+  gitInDir(wtDir, ["merge", "--abort"]);
+  process.stderr.write(`[${agentId}] prior WIP ${priorWip.branch} conflicted with ${targetBranch}; starting clean\n`);
+  return { "resumeContext": { "branch": priorWip.branch, "changedFiles": priorWip.changedFiles, "mergedCleanly": false, "missingDeliverables": priorWip.missingDeliverables, "priorError": priorWip.priorError } };
+};
+
+/** Runs history-plan checks (if notes changed), targeted vitest on changed test files, and the worker validation pipeline. */
+export const runWorktreeVerifyTail = async (cfg: { readonly agentId: string; readonly effectiveValidateCmd?: string | undefined; readonly isLionRepo: boolean; readonly isRealAgent: boolean; readonly noDefaultValidate: boolean; readonly noteFiles: readonly string[]; readonly testFiles: readonly string[]; readonly workerLogPath: string; readonly wtDir: string }, setActiveGate: (gate: string) => void): Promise<{ readonly diagnostic: string; readonly error?: string | undefined; readonly ok: boolean }> => {
+  if (cfg.isRealAgent && cfg.isLionRepo && !(cfg.noDefaultValidate) && (cfg.noteFiles.length > 0)) {
+    for (const nf of cfg.noteFiles) {
+      {
+        if (!(existsSync(join(cfg.wtDir, nf)))) {
+          continue;
+        }
+        const topic = nf.slice(14, (nf.length - 5));
+        setActiveGate(`verify:history-plan:${topic}`);
+        const pRes = await execCmdAsync("bun", ["run", "history", "plan", topic], cfg.wtDir);
+        if (!(pRes.ok)) {
+          return { "diagnostic": `\`bun run history plan ${topic}\` did not reach plan_complete:\n${(`${pRes.stdout}\n${pRes.stderr}`).slice(-1200)}`, "error": `history-plan-incomplete:${topic}`, "ok": false };
+        }
+      }
+    }
+  }
+  if (cfg.isRealAgent && cfg.isLionRepo && !(cfg.noDefaultValidate) && (cfg.testFiles.length > 0)) {
+    setActiveGate("verify:vitest");
+    const tRes = await execCmdAsync("bunx", ["vitest", "run", ...(cfg.testFiles)], cfg.wtDir);
+    if (!(tRes.ok)) {
+      const tComb = (`${tRes.stdout}\n${tRes.stderr}`).trim();
+      return { "diagnostic": tComb.slice(-1600), "error": `tests-failed:${tComb.slice(0, 180)}`, "ok": false };
+    }
+  }
+  if (cfg.effectiveValidateCmd !== undefined) {
+    const vRes = await runWorkerValidateGatePipeline(cfg.wtDir, cfg.effectiveValidateCmd, cfg.agentId, cfg.workerLogPath, setActiveGate);
+    if (!(vRes.ok)) {
+      return { "diagnostic": vRes.output.slice(-1600), "error": `validate-failed:${vRes.output.slice(0, 180)}`, "ok": false };
+    }
+  }
+  return { "diagnostic": "", "error": undefined, "ok": true };
+};
+
+/** Builds a self-repair continuation prompt preserving a bounded excerpt of the prior attempt finalText handoff. */
+export const formatWorkerSelfRepairPrompt = (taskId: string, taskTitle: string | undefined, passNum: number, maxRepairs: number, repairDiag: string, priorFinalText: string, changedFiles: readonly string[], validateCmd: string): string => {
+  const trimmedHandoff = priorFinalText.trim();
+  const handoffSection = trimmedHandoff.length > 0 ? `\nPrior attempt summary / handoff (reuse these findings directly instead of re-reading the codebase from scratch):\n${trimmedHandoff.slice(0, 3000)}\n` : "";
+  const actionGuidance = changedFiles.length === 0 ? `No files have been modified yet in this worktree. Do NOT repeat broad codebase discovery; use the prior findings above to start implementing the required spec/code edits immediately (never hand-edit generated TS; edit specs/ and run \`bun run extract --changed\`), verify \`bun run fix && bun run extract --changed && ${validateCmd}\`, and leave clean changes without running \`git commit\`.\n` : `Modified files currently in this worktree (${changedFiles.length}): ${(changedFiles.slice(0, 20)).join(", ")}. Inspect those files, fix EVERY root cause above (never hand-edit generated TS; edit specs/ and run \`bun run extract --changed\`), verify \`bun run fix && bun run extract --changed && ${validateCmd}\`, and leave clean changes without running \`git commit\`.\n`;
+  return `Self-repair continuation pass ${passNum}/${maxRepairs} for queued task \`${taskId}\` (${taskTitle ?? taskId}).\nYour previous attempt in this worktree failed the independent verification / Lion Procedure gate with:\n${repairDiag}${handoffSection}\n${actionGuidance}`;
+};
+
+/** Persists a shared cross-worktree worker run JSON report without failing on transient FS errors. */
+export const persistWorkerRunReport = (repoRoot: string, storePath: string, taskId: string, epoch: number, payload: Record<string, unknown>): string => {
+  const reportDir = resolveSharedWorkerRunsDir(repoRoot, storePath);
+  const reportPath = join(reportDir, `${sanitizeBranchSegment(taskId)}-e${epoch}.json`);
+  try {
+    mkdirSync(reportDir, { "recursive": true });
+    writeFileSync(reportPath, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
+  } catch (reportErr) {
+    undefined;
+  }
+  return reportPath;
 };

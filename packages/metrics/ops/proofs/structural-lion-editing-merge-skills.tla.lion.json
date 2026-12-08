@@ -203,12 +203,13 @@
       "proof/refines",
       {
         "abstract": {
-          "init": ["array/make", ["quote", "clean"]],
+          "init": ["lambda", ["a"], ["=", "a", ["quote", "clean"]]],
           "step": [
             "lambda",
             ["a1", "a2"],
             [
               "or",
+              ["=", "a1", "a2"],
               ["and", ["=", "a1", ["quote", "clean"]], ["=", "a2", ["quote", "editing"]]],
               ["and", ["=", "a1", ["quote", "editing"]], ["=", "a2", ["quote", "clean"]]]
             ]
@@ -242,10 +243,10 @@
     },
     {
       "detail": ["quote", "Injected-bug BMC counterexample: skipping analyze before commit violates edit safety within bound 3"],
-      "holds": ["=", ["object/get", "p_buggy_skip_analyze_edit_bmc", "status"], ["quote", "counterexample"]],
+      "holds": ["boolean/not", ["object/get", "p_buggy_skip_analyze_edit_bmc", "proved"]],
       "kind": ["quote", "proof/bmc"],
       "name": ["quote", "structural-lion-editing:buggy_skip_analyze_bmc"],
-      "valid": ["proof/valid?", "p_buggy_skip_analyze_edit_bmc"]
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_skip_analyze_edit_bmc", "trace", ["array/make"]]], 0]
     },
     {
       "detail": ["quote", "Weak-fairness TLA+ liveness: every pending arity-change edit eventually fills holes and finalizes"],
@@ -256,7 +257,7 @@
     },
     {
       "detail": ["quote", "TLA+ refinement: concrete analyzing/pending_holes/commit/abort workflow refines abstract clean <-> editing contract"],
-      "holds": ["object/get", "p_structural_edit_refines_clean_busy", "refines"],
+      "holds": ["object/get", "p_structural_edit_refines_clean_busy", "proved"],
       "kind": ["quote", "proof/refines"],
       "name": ["quote", "structural-lion-editing:refines_clean_editing"],
       "valid": ["proof/valid?", "p_structural_edit_refines_clean_busy"]

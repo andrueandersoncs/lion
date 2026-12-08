@@ -308,7 +308,7 @@ export const findBareUndefinedOrNullStrings = (expr: unknown, where: string): re
       return;
     }
   }
-  if ((h === "as") || (h === "ts/satisfies") || (h === "ts/inst")) {
+  if ((h === "as") || (h === "ts/satisfies") || (h === "ts/inst") || (h === "map/from") || (h === "set/from") || (h === "instanceof")) {
     {
       visit(node[1]);
       return;

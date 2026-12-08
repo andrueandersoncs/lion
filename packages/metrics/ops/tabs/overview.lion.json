@@ -5573,6 +5573,143 @@
   ],
   [
     "define",
+    "build_async_verify_section",
+    [
+      "lambda",
+      ["snap", "state"],
+      [
+        "begin",
+        ["define", "ad", ["object/get", "snap", ["quote", "autonomyData"], null]],
+        ["define", "av", ["cond", [["=", "ad", null], null], ["else", ["object/get", "ad", ["quote", "asyncVerify"], null]]]],
+        ["define", "av_status", ["cond", [["=", "av", null], ["quote", "unverified"]], ["else", ["object/get", "av", ["quote", "status"], ["quote", "unverified"]]]]],
+        ["define", "av_health", ["cond", [["=", "av", null], -1], ["else", ["object/get", "av", ["quote", "healthPct"], -1]]]],
+        ["define", "av_passed", ["cond", [["=", "av", null], 0], ["else", ["object/get", "av", ["quote", "passedChecks"], 0]]]],
+        ["define", "av_total", ["cond", [["=", "av", null], 0], ["else", ["object/get", "av", ["quote", "totalChecks"], 0]]]],
+        ["define", "av_interval", ["cond", [["=", "av", null], 15], ["else", ["object/get", "av", ["quote", "intervalMin"], 15]]]],
+        ["define", "av_runs", ["cond", [["=", "av", null], 0], ["else", ["object/get", "av", ["quote", "totalRuns"], 0]]]],
+        ["define", "av_cur_sha", ["cond", [["=", "av", null], ["quote", ""]], ["else", ["object/get", "av", ["quote", "currentMainSha"], ["quote", ""]]]]],
+        ["define", "av_ver_sha", ["cond", [["=", "av", null], ["quote", ""]], ["else", ["object/get", "av", ["quote", "lastVerifiedSha"], ["quote", ""]]]]],
+        ["define", "av_latest", ["cond", [["=", "av", null], null], ["else", ["object/get", "av", ["quote", "latest"], null]]]],
+        ["define", "av_checks", ["cond", [["=", "av_latest", null], ["array/make"]], ["else", ["object/get", "av_latest", ["quote", "checks"], ["array/make"]]]]],
+        ["define", "av_tone", ["cond", [["=", "av_status", ["quote", "green"]], ["quote", "ok"]], [["=", "av_status", ["quote", "running"]], ["quote", "accent"]], [["=", "av_status", ["quote", "failing"]], ["quote", "error"]], [["=", "av_status", ["quote", "stale"]], ["quote", "warn"]], ["else", ["quote", "neutral"]]]],
+        ["define", "av_health_label", ["cond", [["number/lessThan", "av_health", 0], ["quote", "Pending"]], ["else", ["string/concat", ["number/toString", "av_health"], ["quote", "%"]]]]],
+        ["define", "av_sha_short", ["cond", [["number/greaterThan", ["string/length", "av_cur_sha"], 0], ["short_text", "av_cur_sha", 8]], ["else", ["quote", "—"]]]],
+        ["define", "av_ver_short", ["cond", [["number/greaterThan", ["string/length", "av_ver_sha"], 0], ["short_text", "av_ver_sha", 8]], ["else", ["quote", "none"]]]],
+        [
+          "ui/card",
+          {
+            "id": ["quote", "ops-async-verify-card"],
+            "subtitle": ["quote", "Zero git hooks: individual sessions run targeted checks only, while Mission Control continuously verifies main across all 7 full-repo checks in an isolated worktree and auto-enqueues fix-main-* tasks for any regression."],
+            "title": ["quote", "Main Branch Async Verification"]
+          },
+          [
+            "ui/stack",
+            {
+              "gap": ["quote", "md"],
+              "id": ["quote", "ops-async-verify-stack"]
+            },
+            [
+              "ui/grid",
+              {
+                "className": ["quote", "ops-kpi-grid"],
+                "columns": 2,
+                "gap": ["quote", "sm"],
+                "id": ["quote", "ops-async-verify-kpi-grid"]
+              },
+              [
+                "ui/metric",
+                {
+                  "caption": ["string/concat", ["number/toString", "av_passed"], ["quote", "/"], ["number/toString", "av_total"], ["quote", " checks green · "], ["number/toString", "av_runs"], ["quote", " sweep(s)"]],
+                  "id": ["quote", "ops-kpi-async-verify-health"],
+                  "label": ["quote", "Main Verify Health"],
+                  "tone": "av_tone",
+                  "value": "av_health_label"
+                }
+              ],
+              [
+                "ui/metric",
+                {
+                  "caption": ["string/concat", ["quote", "main "], "av_sha_short", ["quote", " · verified "], "av_ver_short", ["quote", " · every "], ["number/toString", "av_interval"], ["quote", "m"]],
+                  "id": ["quote", "ops-kpi-async-verify-status"],
+                  "label": ["quote", "Sweep Status"],
+                  "tone": "av_tone",
+                  "value": "av_status"
+                }
+              ]
+            ],
+            [
+              "cond",
+              [
+                ["=", ["array/length", "av_checks"], 0],
+                [
+                  "ui/text",
+                  {
+                    "id": ["quote", "ops-async-verify-empty"],
+                    "tone": ["quote", "muted"]
+                  },
+                  ["quote", "No full-repo sweep recorded yet — the active Conductor automatically runs all 7 checks against main on its periodic cadence and queues fix-main-<check> tasks if any check fails."]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "paginate_table",
+                  ["quote", "ops-async-verify-table"],
+                  {
+                    "columns": [
+                      "array/make",
+                      { "key": ["quote", "label"], "label": ["quote", "Check"] },
+                      { "key": ["quote", "status"], "label": ["quote", "Status"] },
+                      { "key": ["quote", "duration"], "label": ["quote", "Duration"] },
+                      { "key": ["quote", "task"], "label": ["quote", "Auto-Fix Task"] },
+                      { "key": ["quote", "summary"], "label": ["quote", "Summary"] }
+                    ],
+                    "id": ["quote", "ops-async-verify-table"],
+                    "rowKey": ["quote", "id"],
+                    "rows": [
+                      "array/map",
+                      "av_checks",
+                      [
+                        "lambda",
+                        ["chk"],
+                        [
+                          "begin",
+                          ["define", "cid", ["object/get", "chk", ["quote", "id"], ["quote", "check"]]],
+                          ["define", "clabel", ["object/get", "chk", ["quote", "label"], "cid"]],
+                          ["define", "cok", ["object/get", "chk", ["quote", "ok"], false]],
+                          ["define", "cms", ["object/get", "chk", ["quote", "durationMs"], 0]],
+                          ["define", "ctask", ["object/get", "chk", ["quote", "enqueuedTaskId"], null]],
+                          ["define", "csum", ["object/get", "chk", ["quote", "summary"], ["quote", ""]]],
+                          {
+                            "duration": ["string/concat", ["number/toString", ["number/divide", ["number/floor", ["number/divide", "cms", 100]], 10]], ["quote", "s"]],
+                            "id": "cid",
+                            "label": "clabel",
+                            "status": [
+                              "ui/badge",
+                              {
+                                "id": ["string/concat", ["quote", "ops-av-st-"], "cid"],
+                                "tone": ["cond", ["cok", ["quote", "ok"]], ["else", ["quote", "error"]]]
+                              },
+                              ["cond", ["cok", ["quote", "pass"]], ["else", ["quote", "fail"]]]
+                            ],
+                            "summary": ["short_text", "csum", 90],
+                            "task": ["cond", [["=", "ctask", null], ["quote", "—"]], ["else", "ctask"]]
+                          }
+                        ]
+                      ]
+                    ]
+                  },
+                  10
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
     "build_overview_tab",
     [
       "lambda",
@@ -5852,6 +5989,11 @@
           ],
           [
             "build_iteration_speed_section",
+            "snap",
+            "state"
+          ],
+          [
+            "build_async_verify_section",
             "snap",
             "state"
           ],

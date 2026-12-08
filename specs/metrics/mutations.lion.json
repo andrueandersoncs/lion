@@ -23369,11 +23369,11 @@
           ],
           "find": [
             "quote",
-            "\"workerOnce\": true, \"workerRunner\": \"lion\", \"workerStrictProcedure\": true"
+            "\"workerOnce\": true, \"workerRunner\": \"lion\", \"workerStrictProcedure\": false"
           ],
           "replace": [
             "quote",
-            "\"workerOnce\": true, \"workerRunner\": \"agy\", \"workerStrictProcedure\": true"
+            "\"workerOnce\": true, \"workerRunner\": \"agy\", \"workerStrictProcedure\": false"
           ],
           "tests": [
             "array/make",

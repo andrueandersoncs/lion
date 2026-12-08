@@ -15,7 +15,7 @@
     [
       "policy_hint",
       "iteration-speed-telemetry-problem",
-      "Keep Iteration Speed telemetry wired across lion_iteration_timings, pre-commit, merge-queue, worker-cli, Mission Control goals/UI/proofs, and AGENTS.md ({subject}: {detail})"
+      "Keep Iteration Speed telemetry wired across lion_iteration_timings, ops-async-verify, merge-queue, worker-cli, Mission Control goals/UI/proofs, and AGENTS.md ({subject}: {detail})"
     ]
   ],
   [

@@ -23,8 +23,9 @@ const readRepoText = (repoRoot: string, relPath: string): string => {
   return readFileSync(full, "utf8");
 };
 
-const pushGap = (atoms: unknown[], surface: string, subject: string, detail: string): void =>
+const pushGap = (atoms: unknown[], surface: string, subject: string, detail: string): void => {
   atoms.push(["structural_editing_dogfood_gap", surface, ["quote", subject], ["quote", detail]]);
+};
 
 const auditAgentStructuralTools = (repoRoot: string, atoms: unknown[]): void => {
   const models = readRepoText(repoRoot, "packages/agent/src/models.ts");
@@ -63,7 +64,7 @@ const auditMergeFileAndPrompts = (repoRoot: string, atoms: unknown[]): void => {
     pushGap(atoms, "worker-prompt", "worker-cli-helpers", "worker prompt must direct agents to lion-edit and lion doc");
   }
   const ag = readRepoText(repoRoot, "docs-model/repo/agents.json");
-  if (!((ag.includes("lion merge-file") && ag.includes("lion skill")))) {
+  if (!(((ag.includes("lion ast merge-file") || ag.includes("lion merge-file")) && ag.includes("lion skill")))) {
     pushGap(atoms, "worker-prompt", "docs-model/repo/agents.json", "AGENTS.md source must document lion merge-file and lion skill");
   }
 };
@@ -74,9 +75,11 @@ export const collectStructuralEditingMergeSkillsAtoms = (repoRoot: string): read
   auditAgentStructuralTools(repoRoot, atoms);
   auditMergeFileAndPrompts(repoRoot, atoms);
   const cliIdx = readRepoText(repoRoot, "packages/cli/src/index.ts");
+  const astCmds = readRepoText(repoRoot, "packages/cli/src/ast-commands.ts");
+  const hasAstGroup = cliIdx.includes("\"name\": \"ast\"");
   for (const cmd of REQUIRED_STRUCTURAL_CLI_COMMANDS) {
-    if (!(cliIdx.includes(`"name": "${cmd}"`))) {
-      pushGap(atoms, "cli-cmd", cmd, "missing from CLI_SUBCOMMAND_REGISTRY in packages/cli/src/index.ts");
+    if (!((cliIdx.includes(`"name": "${cmd}"`) || (hasAstGroup && astCmds.includes(`Command.make("${cmd}"`))))) {
+      pushGap(atoms, "cli-cmd", cmd, "missing from CLI_SUBCOMMAND_REGISTRY or astCommand subcommands in packages/cli/src/");
     }
   }
   return atoms;

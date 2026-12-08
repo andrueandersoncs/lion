@@ -8,21 +8,12 @@ import {
   loadScaledBudgetMs,
   MAX_LOAD_SCALE,
 } from "../../../../vitest.shared.ts";
-import {
-  ARTIFACT_OUTPUT_FILES,
-  ARTIFACT_OUTPUT_PREFIXES,
-  DOCS_OUTPUT_FILES,
-  DOCS_OUTPUT_PREFIXES,
-  HISTORY_OUTPUT_FILES,
-} from "../generated-paths.ts";
 import { findMissingResearchReadmeRuns } from "../merge-main.ts";
 import {
   findAffectedScopeOverlaps,
   findRawWallClockAssertions,
 } from "../policy.ts";
 import { REPOSITORY } from "../sources.ts";
-
-const DOCS_CHECK_GREP_RE = /grep -qE '([^']+)'; then\r?\n\s*DOCS_TREE=/;
 
 const int = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
@@ -35,7 +26,7 @@ const runSlug = Arbitrary.schema(
   )
 );
 
-describe("repository DevEx guards (Vitest scaling, research index, pre-commit fail-fast)", () => {
+describe("repository DevEx guards (Vitest scaling, research index, zero git hooks)", () => {
   it.prop(
     "scales testTimeout monotonically with host load ratio and traceScale, and throttles maxWorkers only when load ratio exceeds 1.5",
     {
@@ -126,69 +117,21 @@ describe("repository DevEx guards (Vitest scaling, research index, pre-commit fa
   );
 
   it.prop(
-    ".husky/pre-commit runs staged-file ultracite fix before typecheck, policy, and affected --run",
-    {
-      downstreamStep: Arbitrary.schema(
-        Schema.Literals([
-          "bun run typecheck",
-          "bun run policy",
-          "bun run affected --run",
-        ])
-      ),
-    },
-    ({ downstreamStep }) => {
-      const hook = readFileSync(join(REPOSITORY, ".husky/pre-commit"), "utf8");
-      const ultraciteAt = hook.indexOf("bunx ultracite fix");
-      const downstreamAt = hook.indexOf(downstreamStep);
-      expect(ultraciteAt).toBeGreaterThanOrEqual(0);
-      expect(downstreamAt).toBeGreaterThan(ultraciteAt);
-    },
-    { arbitrary: { runs: 12 } }
-  );
-
-  it.prop(
-    "git tree-transition hooks (.husky/post-merge, post-rewrite, post-checkout) all invoke merge-generated.ts to keep caches and dist/ fresh",
+    "git hooks (.husky/) are permanently removed and replaced by Mission Control asynchronous verification",
     {
       hookName: Arbitrary.schema(
-        Schema.Literals(["post-merge", "post-rewrite", "post-checkout"])
+        Schema.Literals([
+          "pre-commit",
+          "post-merge",
+          "post-rewrite",
+          "post-checkout",
+        ])
       ),
     },
     ({ hookName }) => {
-      const hookPath = join(REPOSITORY, ".husky", hookName);
-      expect(existsSync(hookPath)).toBe(true);
-      const hook = readFileSync(hookPath, "utf8");
-      expect(hook).toContain("packages/metrics/merge-generated.ts");
-      expect(hook).toContain(`--${hookName}`);
+      expect(existsSync(join(REPOSITORY, ".husky", hookName))).toBe(false);
     },
     { arbitrary: { runs: 12 } }
-  );
-
-  it.prop(
-    ".husky/pre-commit docs-check trigger matches every docs-owned output and excludes every history/artifact-owned output",
-    {
-      docOutput: Arbitrary.schema(
-        Schema.Literals<readonly string[]>([
-          ...DOCS_OUTPUT_FILES,
-          ...DOCS_OUTPUT_PREFIXES.map((prefix) => `${prefix}testing.md`),
-        ])
-      ),
-      foreignOutput: Arbitrary.schema(
-        Schema.Literals<readonly string[]>([
-          ...HISTORY_OUTPUT_FILES,
-          ...ARTIFACT_OUTPUT_FILES,
-          ...ARTIFACT_OUTPUT_PREFIXES.map((prefix) => `${prefix}demo.html`),
-        ])
-      ),
-    },
-    ({ docOutput, foreignOutput }) => {
-      const hook = readFileSync(join(REPOSITORY, ".husky/pre-commit"), "utf8");
-      const match = DOCS_CHECK_GREP_RE.exec(hook);
-      expect(match?.[1]).toBeDefined();
-      const pattern = new RegExp(match?.[1] ?? "$^");
-      expect(pattern.test(docOutput)).toBe(true);
-      expect(pattern.test(foreignOutput)).toBe(false);
-    },
-    { arbitrary: { runs: 30 } }
   );
 
   it.prop(

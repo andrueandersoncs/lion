@@ -5,7 +5,13 @@
  * and auto-discovered Mission Control formal/TLA+ proofs.
  */
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
@@ -29,7 +35,9 @@ import { REPOSITORY } from "../sources.ts";
 import { buildWorkerPrompt } from "../worker-cli-helpers.ts";
 
 const IDENT_RE = /^[a-z][a-z0-9_]{2,9}$/;
-const identArb = Arbitrary.schema(Schema.String.check(Schema.isPattern(IDENT_RE)));
+const identArb = Arbitrary.schema(
+  Schema.String.check(Schema.isPattern(IDENT_RE))
+);
 const smallIntArb = Arbitrary.schema(
   Schema.Int.check(Schema.isBetween({ maximum: 99, minimum: 1 }))
 );
@@ -66,18 +74,30 @@ describe("structural Lion editing, lion merge-file driver, worker prompts, and M
         expect(
           installLionMergeFileDriver(
             root,
-            `bun run ${cliBin} merge-file %O %A %B --out %A`,
+            `bun run ${cliBin} ast merge-file %O %A %B --out %A`,
             env
           )
         ).toBe(true);
 
-        const cfg = git("config", "--local", `merge.${LION_MERGE_FILE_DRIVER_NAME}.driver`);
+        const cfg = git(
+          "config",
+          "--local",
+          `merge.${LION_MERGE_FILE_DRIVER_NAME}.driver`
+        );
         expect(cfg.status).toBe(0);
         expect(cfg.stdout).toContain("merge-file %O %A %B --out %A");
 
-        writeTempFile(root, ".gitattributes", "prog.json merge=lion-merge-file\n");
+        writeTempFile(
+          root,
+          ".gitattributes",
+          "prog.json merge=lion-merge-file\n"
+        );
         const baseProg = ["begin", ["define", "shared_base", 10]];
-        writeTempFile(root, "prog.json", `${JSON.stringify(baseProg, null, 2)}\n`);
+        writeTempFile(
+          root,
+          "prog.json",
+          `${JSON.stringify(baseProg, null, 2)}\n`
+        );
         expect(git("add", "-A").status).toBe(0);
         expect(git("commit", "-q", "-m", "base").status).toBe(0);
 
@@ -86,8 +106,16 @@ describe("structural Lion editing, lion merge-file driver, worker prompts, and M
         expect(git("checkout", "-q", "-b", "feature").status).toBe(0);
         const featureProg = conflictSameDef
           ? ["begin", ["define", "shared_base", oursVal + 100]]
-          : ["begin", ["define", "shared_base", 10], ["define", symT, theirsVal]];
-        writeTempFile(root, "prog.json", `${JSON.stringify(featureProg, null, 2)}\n`);
+          : [
+              "begin",
+              ["define", "shared_base", 10],
+              ["define", symT, theirsVal],
+            ];
+        writeTempFile(
+          root,
+          "prog.json",
+          `${JSON.stringify(featureProg, null, 2)}\n`
+        );
         expect(git("add", "prog.json").status).toBe(0);
         expect(git("commit", "-q", "-m", "feature").status).toBe(0);
 
@@ -95,7 +123,11 @@ describe("structural Lion editing, lion merge-file driver, worker prompts, and M
         const mainProg = conflictSameDef
           ? ["begin", ["define", "shared_base", theirsVal + 300]]
           : ["begin", ["define", "shared_base", 10], ["define", symO, oursVal]];
-        writeTempFile(root, "prog.json", `${JSON.stringify(mainProg, null, 2)}\n`);
+        writeTempFile(
+          root,
+          "prog.json",
+          `${JSON.stringify(mainProg, null, 2)}\n`
+        );
         expect(git("add", "prog.json").status).toBe(0);
         expect(git("commit", "-q", "-m", "main").status).toBe(0);
 
@@ -145,18 +177,34 @@ describe("structural Lion editing, lion merge-file driver, worker prompts, and M
             content: "",
             role: "assistant",
             seq: 1,
-            toolCalls: [{ args: { path: "specs/x.lion.json" }, id: "c1", tool: "lion-view" }],
+            toolCalls: [
+              {
+                args: { path: "specs/x.lion.json" },
+                id: "c1",
+                tool: "lion-view",
+              },
+            ],
           },
           {
             content: "",
             role: "assistant",
             seq: 2,
-            toolCalls: [{ args: { path: "specs/x.lion.json" }, id: "c2", tool: "lion-edit" }],
+            toolCalls: [
+              {
+                args: { path: "specs/x.lion.json" },
+                id: "c2",
+                tool: "lion-edit",
+              },
+            ],
           },
         ],
-      } as Parameters<typeof extractAtifBounceTelemetry>[0]);
+        usage: [],
+      } as unknown as Parameters<typeof extractAtifBounceTelemetry>[0]);
       expect(telemetry.queriedBeforeFirstEdit).toBe(true);
-      expect(telemetry.toolCalls.map((t) => t.name)).toEqual(["lion-view", "lion-edit"]);
+      expect(telemetry.toolCalls.map((t) => t.name)).toEqual([
+        "lion-view",
+        "lion-edit",
+      ]);
     },
     { arbitrary: { runs: 25 } }
   );

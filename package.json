@@ -11,7 +11,7 @@
     "typecheck": "turbo typecheck",
     "check": "ultracite check",
     "fix": "ultracite fix",
-    "prepare": "husky && bun run packages/metrics/merge-generated.ts --install",
+    "prepare": "bun run packages/metrics/merge-generated.ts --install",
     "extract": "bun run packages/metrics/extract.ts",
     "policy": "bun run packages/metrics/policy.ts",
     "docs": "turbo run docs --filter=@lionlang/site-runtime --",
@@ -25,7 +25,6 @@
   "devDependencies": {
     "@biomejs/biome": "2.4.7",
     "@effect/language-service": "0.87.5",
-    "husky": "^9.1.7",
     "typescript": "^5.9.3",
     "ultracite": "7.3.2"
   },

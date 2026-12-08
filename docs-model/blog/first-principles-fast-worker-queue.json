@@ -1,0 +1,84 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "first-principles-fast-worker-queue",
+      "2026-12-08",
+      "Sub-Millisecond Operational Work Queue & Isolated OS Worker Slots: First-Principles Autonomous Fleet Reset",
+      "Replaces serialized 117MB ObjectStore journal replays behind .write.lock with native SQLite WAL operational queue tables (lion_work_tasks, lion_work_leases, lion_work_merge_items), defaults workers to a fast code-and-tests path, isolates multi-slot worker pools into 1 OS process per slot, and skips untouched history/docs regeneration during merge landing.",
+      [
+        "quote",
+        ["autonomy", "mission-control", "velocity", "sqlite", "formal-verification", "tla+"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Empirical telemetry from `lion-project.sqlite` revealed why autonomous worker fleets were stalling before burning down queued tasks: `worker_task` averaged **37.2 minutes** (max `84.5 min`), `merge_queue` averaged **5.5 minutes** (`3.1 min` in `regen_history_write` alone even on code-only merges), and launching a 16-slot worker wave burned **5+ minutes at 108% CPU** before worker #1 ever started turn 1 because 64+ serialized `withSharedQueueRetry` preloads and claims replayed the entire **117 MB** `lion_objects` journal behind one `.write.lock` file inside a single Bun process.",
+              "Rather than adding another cache layer over a mismatched storage path, we reset the operational worker pipeline from first principles across four clean architectural boundaries — with **0 LOC added to `@lionlang/core`** and **56 kernel-checked spec theorems + 7 formal/TLA+ proofs**."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Queue Claim & Lease Ops",
+                "note": "Native SQLite WAL BEGIN IMMEDIATE tables (lion_work_*) vs 5+ min serialized 117MB journal replays",
+                "value": "< 1 ms"
+              },
+              {
+                "label": "Worker Isolation",
+                "note": "1 OS child process (--slot-child) = 1 worktree = 1 event loop per slot; zero shared-process crash cascades",
+                "value": "1 proc / slot"
+              },
+              {
+                "label": "Default Worker Gate",
+                "note": "Specs auto-extract + Biome auto-fix + targeted vitest + typecheck (--strict-procedure opt-in)",
+                "value": "Code & Tests"
+              },
+              {
+                "label": "Selective Merge Regen",
+                "note": "buildSelectiveBatchRegenCmd skips 3-min history write and docs rebuilds when untouched",
+                "value": "Path-Aware"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Native SQLite WAL Operational Queue (`lion_work_*`)"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`specs/metrics/work-queue-sqlite.lion.json` separates high-churn operational state (`lion_work_tasks`, `lion_work_leases`, `lion_work_merge_items`, `lion_work_meta`) from the immutable Datalog `lion_objects` audit journal inside the same `<git-common-dir>/lion-project.sqlite` database. On first startup, `ensureSqliteOperationalQueueBootstrapped` performs a one-time idempotent `INSERT OR IGNORE` import from existing `work/*` facts; afterward, claims, fenced lease renewals, heartbeats, continuous round-robin retries, and merge handoffs run atomically in `< 0.5 ms` via SQLite `BEGIN IMMEDIATE` without touching `.write.lock` or replaying `lion_objects`."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"can_mutate_lease\", [\"lambda\", [\"curEpoch\", \"reqEpoch\", \"curOwner\", \"reqOwner\"], [\"and\", [\"number/greaterThanOrEqualTo\", \"reqEpoch\", 1], [\"=\", \"curEpoch\", \"reqEpoch\"], [\"=\", \"curOwner\", \"reqOwner\"]]]],\n  [\"define\", \"cert\", [\"proof/prove\", [\"not\", [\"exists\", [[\"?ce\", \"value/integer?\"], [\"?re\", \"value/integer?\"]], [\"and\", [\"number/lessThan\", \"?re\", \"?ce\"], [\"can_mutate_lease\", \"?ce\", \"?re\", 1, 1]]]]]],\n  [\"proof/valid?\", \"cert\"]\n]",
+            "kind": "code",
+            "label": "Kernel-verified monotonic epoch fencing on SQLite operational leases",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Fast Code-and-Tests Workers, OS Slot Isolation, and Selective Merge Regen"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "**Fast Default Worker Path**: `buildWorkerPrompt` (`specs/metrics/worker-cli-helpers.lion.json`) defaults to a crisp code-and-tests instruction (edit specs/code, auto-extract changed specs, auto-fix formatting, run targeted `vitest` + `bun run typecheck`), reserving full ceremony deliverables (history notes, blog posts, docs rebuilds) for explicit `--strict-procedure` runs. Combined with continuous WIP-resuming retries and zero git hooks, routine queued tasks avoid touching global hot files (`AGENTS.md`, `CHANGELOG.md`, `docs/`) altogether.",
+              "**1 OS Process per Worker Slot**: `shouldRunIsolatedSlotProcesses` and `runIsolatedWorkerSlotWave` fan out multi-slot real worker pools (`concurrency > 1`) across isolated `--slot-child` Bun OS processes with clean `SIGINT`/`SIGTERM` forwarding, guaranteeing no single worker crash or synchronous compile spike can freeze sibling slots.",
+              "**Path-Aware Selective Merge Regen**: `buildSelectiveBatchRegenCmd` (`specs/metrics/regen.lion.json`, 6 kernel-checked theorems) inspects the actual changed paths of each speculative merge batch and runs only the exact regen steps needed (`extract --changed` for `specs/`, `history write` only when `history/notes/` changed, `docs` only when `docs-model/` changed), eliminating the 3-minute `history write` tax on code-only landings."
+            ]
+          }
+        ]
+      ]
+    ]
+  ]
+]

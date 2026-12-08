@@ -176,7 +176,7 @@
                 "else",
                 [
                   "quote",
-                  "failed"
+                  "retrying"
                 ]
               ]
             ]
@@ -368,11 +368,22 @@
             ],
             [
               [
-                "=",
-                "srr_phase",
+                "or",
                 [
-                  "quote",
-                  "repair"
+                  "=",
+                  "srr_phase",
+                  [
+                    "quote",
+                    "repair"
+                  ]
+                ],
+                [
+                  "=",
+                  "srr_phase",
+                  [
+                    "quote",
+                    "retrying"
+                  ]
                 ]
               ],
               [
@@ -507,12 +518,12 @@
                 "srr_phase",
                 [
                   "quote",
-                  "failed"
+                  "retrying"
                 ]
               ],
               [
                 "quote",
-                "error"
+                "warn"
               ]
             ],
             [
@@ -969,12 +980,12 @@
                     "srr_phase",
                     [
                       "quote",
-                      "failed"
+                      "retrying"
                     ]
                   ],
                   [
                     "quote",
-                    "4. Failed"
+                    "4. Retrying (WIP saved)"
                   ]
                 ],
                 [
@@ -2575,9 +2586,61 @@
                           ],
                           [
                             "define",
+                            "it_rc",
+                            [
+                              "object/get",
+                              "it",
+                              [
+                                "quote",
+                                "retryCount"
+                              ],
+                              0
+                            ]
+                          ],
+                          [
+                            "define",
                             "st_label",
                             [
                               "cond",
+                              [
+                                [
+                                  "and",
+                                  [
+                                    "not",
+                                    [
+                                      "=",
+                                      "it_qs",
+                                      null
+                                    ]
+                                  ],
+                                  [
+                                    "number/greaterThan",
+                                    "it_rc",
+                                    0
+                                  ]
+                                ],
+                                [
+                                  "string/concat",
+                                  "it_st",
+                                  [
+                                    "quote",
+                                    " ("
+                                  ],
+                                  "it_qs",
+                                  [
+                                    "quote",
+                                    " · #"
+                                  ],
+                                  [
+                                    "number/toString",
+                                    "it_rc"
+                                  ],
+                                  [
+                                    "quote",
+                                    ")"
+                                  ]
+                                ]
+                              ],
                               [
                                 [
                                   "not",
@@ -2595,6 +2658,29 @@
                                     " ("
                                   ],
                                   "it_qs",
+                                  [
+                                    "quote",
+                                    ")"
+                                  ]
+                                ]
+                              ],
+                              [
+                                [
+                                  "number/greaterThan",
+                                  "it_rc",
+                                  0
+                                ],
+                                [
+                                  "string/concat",
+                                  "it_st",
+                                  [
+                                    "quote",
+                                    " (#"
+                                  ],
+                                  [
+                                    "number/toString",
+                                    "it_rc"
+                                  ],
                                   [
                                     "quote",
                                     ")"
@@ -2651,12 +2737,12 @@
                                   "it_st",
                                   [
                                     "quote",
-                                    "failed"
+                                    "retrying"
                                   ]
                                 ],
                                 [
                                   "quote",
-                                  "error"
+                                  "warn"
                                 ]
                               ],
                               [
@@ -2830,11 +2916,11 @@
               ],
               "subtitle": [
                 "quote",
-                "Daily and weekly deep-dive caps & self-recovering yield circuit breaker. Self-reviewed 12-gate runs auto-land on main and auto-enqueue deduplicated tasks into the Work Queue."
+                "Uncapped 24/7 autonomous deep dives guarded by zero-overlap concurrency & self-recovering yield/crash circuit breakers. Self-reviewed 12-gate runs auto-land on main and auto-enqueue deduplicated tasks into the Work Queue."
               ],
               "title": [
                 "quote",
-                "Research & Budget"
+                "Autonomous Research"
               ]
             },
             [
@@ -3031,277 +3117,107 @@
                 "columns": 2,
                 "gap": [
                   "quote",
-                  "lg"
+                  "md"
                 ],
                 "id": [
                   "quote",
-                  "ops-res-budget-bars"
+                  "ops-res-throughput-metrics"
                 ]
               },
               [
-                "ui/progress",
+                "ui/metric",
                 {
-                  "display": [
-                    "string/concat",
-                    [
-                      "number/toString",
-                      [
-                        "cond",
-                        [
-                          [
-                            "object/has?",
-                            "bd",
-                            [
-                              "quote",
-                              "runsToday"
-                            ]
-                          ],
-                          [
-                            "object/get",
-                            "bd",
-                            [
-                              "quote",
-                              "runsToday"
-                            ]
-                          ]
-                        ],
-                        [
-                          "else",
-                          0
-                        ]
-                      ]
-                    ],
-                    [
-                      "quote",
-                      " / "
-                    ],
-                    [
-                      "number/toString",
-                      [
-                        "cond",
-                        [
-                          [
-                            "object/has?",
-                            "bd",
-                            [
-                              "quote",
-                              "dailyDeepDiveCap"
-                            ]
-                          ],
-                          [
-                            "object/get",
-                            "bd",
-                            [
-                              "quote",
-                              "dailyDeepDiveCap"
-                            ]
-                          ]
-                        ],
-                        [
-                          "else",
-                          2
-                        ]
-                      ]
-                    ],
-                    [
-                      "quote",
-                      " runs"
-                    ]
+                  "caption": [
+                    "quote",
+                    "Uncapped · 24/7 autonomous"
                   ],
                   "id": [
                     "quote",
-                    "ops-prog-day"
+                    "ops-metric-runs-today"
                   ],
                   "label": [
                     "quote",
-                    "Daily Deep Dives"
-                  ],
-                  "max": [
-                    "cond",
-                    [
-                      [
-                        "object/has?",
-                        "bd",
-                        [
-                          "quote",
-                          "dailyDeepDiveCap"
-                        ]
-                      ],
-                      [
-                        "object/get",
-                        "bd",
-                        [
-                          "quote",
-                          "dailyDeepDiveCap"
-                        ]
-                      ]
-                    ],
-                    [
-                      "else",
-                      2
-                    ]
+                    "Deep Dives Today"
                   ],
                   "tone": [
                     "quote",
                     "accent"
                   ],
                   "value": [
-                    "cond",
+                    "number/toString",
                     [
+                      "cond",
                       [
-                        "object/has?",
-                        "bd",
                         [
-                          "quote",
-                          "runsToday"
+                          "object/has?",
+                          "bd",
+                          [
+                            "quote",
+                            "runsToday"
+                          ]
+                        ],
+                        [
+                          "object/get",
+                          "bd",
+                          [
+                            "quote",
+                            "runsToday"
+                          ]
                         ]
                       ],
                       [
-                        "object/get",
-                        "bd",
-                        [
-                          "quote",
-                          "runsToday"
-                        ]
+                        "else",
+                        0
                       ]
-                    ],
-                    [
-                      "else",
-                      0
                     ]
                   ]
                 }
               ],
               [
-                "ui/progress",
+                "ui/metric",
                 {
-                  "display": [
-                    "string/concat",
-                    [
-                      "number/toString",
-                      [
-                        "cond",
-                        [
-                          [
-                            "object/has?",
-                            "bd",
-                            [
-                              "quote",
-                              "runsWeek"
-                            ]
-                          ],
-                          [
-                            "object/get",
-                            "bd",
-                            [
-                              "quote",
-                              "runsWeek"
-                            ]
-                          ]
-                        ],
-                        [
-                          "else",
-                          0
-                        ]
-                      ]
-                    ],
-                    [
-                      "quote",
-                      " / "
-                    ],
-                    [
-                      "number/toString",
-                      [
-                        "cond",
-                        [
-                          [
-                            "object/has?",
-                            "bd",
-                            [
-                              "quote",
-                              "weeklyDeepDiveCap"
-                            ]
-                          ],
-                          [
-                            "object/get",
-                            "bd",
-                            [
-                              "quote",
-                              "weeklyDeepDiveCap"
-                            ]
-                          ]
-                        ],
-                        [
-                          "else",
-                          10
-                        ]
-                      ]
-                    ],
-                    [
-                      "quote",
-                      " runs"
-                    ]
+                  "caption": [
+                    "quote",
+                    "Uncapped · zero daily/weekly limits"
                   ],
                   "id": [
                     "quote",
-                    "ops-prog-week"
+                    "ops-metric-runs-week"
                   ],
                   "label": [
                     "quote",
-                    "Weekly Deep Dives"
-                  ],
-                  "max": [
-                    "cond",
-                    [
-                      [
-                        "object/has?",
-                        "bd",
-                        [
-                          "quote",
-                          "weeklyDeepDiveCap"
-                        ]
-                      ],
-                      [
-                        "object/get",
-                        "bd",
-                        [
-                          "quote",
-                          "weeklyDeepDiveCap"
-                        ]
-                      ]
-                    ],
-                    [
-                      "else",
-                      10
-                    ]
+                    "Deep Dives This Week"
                   ],
                   "tone": [
                     "quote",
                     "ok"
                   ],
                   "value": [
-                    "cond",
+                    "number/toString",
                     [
+                      "cond",
                       [
-                        "object/has?",
-                        "bd",
                         [
-                          "quote",
-                          "runsWeek"
+                          "object/has?",
+                          "bd",
+                          [
+                            "quote",
+                            "runsWeek"
+                          ]
+                        ],
+                        [
+                          "object/get",
+                          "bd",
+                          [
+                            "quote",
+                            "runsWeek"
+                          ]
                         ]
                       ],
                       [
-                        "object/get",
-                        "bd",
-                        [
-                          "quote",
-                          "runsWeek"
-                        ]
+                        "else",
+                        0
                       ]
-                    ],
-                    [
-                      "else",
-                      0
                     ]
                   ]
                 }
@@ -3850,7 +3766,7 @@
                                       "else",
                                       [
                                         "quote",
-                                        "error"
+                                        "warn"
                                       ]
                                     ]
                                   ]
@@ -3882,7 +3798,7 @@
                                       "else",
                                       [
                                         "quote",
-                                        " failed"
+                                        " retrying"
                                       ]
                                     ]
                                   ]

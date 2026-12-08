@@ -3,6 +3,9 @@
  * Shared headless agent runner defaulting to Antigravity CLI (agy --output-format stream-json) with pluggable --runner agy|cmd|lion|lion-agent (dogfooding @lionlang/agent with native ATIF-v1.6 export), NDJSON telemetry parsing, and proved concurrency/heartbeat bounds.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] clampWorkerConcurrency always returns an integer inside [1, 16] (proved: true, proof/valid?: true)
+ * - [prove] clampHeartbeatMs stays inside [500, 30000] and strictly below ttlMs for all ttlMs >= 1000 (proved: true, proof/valid?: true)
+ * - [prove] estimateTokenCostUsd is non-negative and positive for non-zero token usage (proved: true, proof/valid?: true)
  */
 
 import { spawn, spawnSync } from "node:child_process";

@@ -73,14 +73,6 @@
           [
             "string/includes",
             [
-              "repo/read",
-              ".husky/pre-commit"
-            ],
-            "core.bare"
-          ],
-          [
-            "string/includes",
-            [
               "repo/read-closure",
               "packages/metrics/src/affected-cli.ts"
             ],

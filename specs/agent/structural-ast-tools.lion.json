@@ -4986,7 +4986,9 @@
                     "pendingHoles": 0,
                     "recommendedTool": "recommendedTool",
                     "toolClass": "toolClass",
-                    "warnings": []
+                    "warnings": [
+                      "array/make"
+                    ]
                   }
                 ]
               ]
@@ -5019,7 +5021,9 @@
             [
               "return",
               {
-                "errors": [],
+                "errors": [
+                  "array/make"
+                ],
                 "ok": true,
                 "path": "filePath",
                 "pendingHoles": "pendingHoles",
@@ -5433,7 +5437,9 @@
             [
               "return",
               {
-                "errors": [],
+                "errors": [
+                  "array/make"
+                ],
                 "from": "oldName",
                 "ok": true,
                 "path": "filePath",
@@ -7157,7 +7163,9 @@
               "return",
               {
                 "dstPath": "dstPath",
-                "errors": [],
+                "errors": [
+                  "array/make"
+                ],
                 "moved": "defName",
                 "ok": true,
                 "srcPath": "srcPath"

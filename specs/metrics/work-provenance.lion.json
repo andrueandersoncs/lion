@@ -4064,7 +4064,7 @@
     "WorkFeatureWiringRow": "{\n  readonly agentsMdWired: boolean;\n  readonly area: string;\n  readonly dogfoodStatus: string;\n  readonly featureId: string;\n  readonly opsWired: boolean;\n  readonly updatedMs: number;\n}"
   },
   "types": {
-    "WorkTaskOriginKind": "| \"alignment_eval\"\n  | \"cleanup\"\n  | \"followup\"\n  | \"goal_optimization\"\n  | \"human\"\n  | \"metric_hill_climb\"\n  | \"policy_ceiling\"\n  | \"qa_capture\"\n  | \"qa_fix\"\n  | \"reconcile\"\n  | \"research\"\n  | \"self_eval\"\n  | \"wire_up\"",
+    "WorkTaskOriginKind": "| \"alignment_eval\"\n  | \"async_verify\"\n  | \"cleanup\"\n  | \"followup\"\n  | \"goal_optimization\"\n  | \"human\"\n  | \"metric_hill_climb\"\n  | \"policy_ceiling\"\n  | \"qa_capture\"\n  | \"qa_fix\"\n  | \"reconcile\"\n  | \"research\"\n  | \"self_eval\"\n  | \"wire_up\"",
     "WorkGoalDirection": "\"down\" | \"target\" | \"up\"",
     "WorkGoalStatus": "\"achieved\" | \"active\" | \"paused\" | \"retired\"",
     "WorkGoalFeedbackAction": "| \"adjust_target\"\n  | \"boost_priority\"\n  | \"endorse\"\n  | \"pause\"\n  | \"resume\"\n  | \"steer_intent\"",
@@ -4129,6 +4129,10 @@
         [
           "quote",
           "alignment_eval"
+        ],
+        [
+          "quote",
+          "async_verify"
         ]
       ]
     },
@@ -4443,6 +4447,33 @@
           "title": [
             "quote",
             "Zero Unjustified package.json Scripts, CLI Bloat, and Surface Defects"
+          ]
+        },
+        {
+          "direction": [
+            "quote",
+            "up"
+          ],
+          "goalId": [
+            "quote",
+            "main-async-verify-100"
+          ],
+          "kind": [
+            "quote",
+            "quality"
+          ],
+          "metricName": [
+            "quote",
+            "main_async_verify_health_pct"
+          ],
+          "status": [
+            "quote",
+            "active"
+          ],
+          "targetValue": 100,
+          "title": [
+            "quote",
+            "100% Main Branch Async Verification Health (All 7 Checks Green)"
           ]
         }
       ]

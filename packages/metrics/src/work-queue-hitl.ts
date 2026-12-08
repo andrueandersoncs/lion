@@ -7,6 +7,7 @@
 
 import { Effect } from "effect";
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
+import { mirrorSessionTaskExpedite } from "./work-queue-sqlite.ts";
 
 export interface WorkBoardPostInput {
   readonly author: string;
@@ -306,6 +307,7 @@ export const expediteWorkTask = async (session: LionRuntimeSession, taskId: stri
   }
   forms.push(["fact", ["work/task_expedite", qStr(tid), 1, qStr(finalReason), ts]]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)]));
+  mirrorSessionTaskExpedite(session, taskId, true);
   return Number((res.revision ?? session.revision));
 };
 
@@ -322,5 +324,6 @@ export const unexpediteWorkTask = async (session: LionRuntimeSession, taskId: st
   }
   forms.push(["fact", ["work/task_expedite", qStr(tid), 0, qStr("cleared"), ts]]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)]));
+  mirrorSessionTaskExpedite(session, taskId, false);
   return Number((res.revision ?? session.revision));
 };

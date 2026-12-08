@@ -50,7 +50,7 @@
         "extractTaskIdFromMergeItem",
         "pruneOrphanMergeRejections",
         "queryRows",
-        "reopenOrQuarantineWorkTask"
+        "reopenWorkTaskForContinuousRetry"
       ]
     },
     {
@@ -2782,7 +2782,7 @@
                     [
                       "ts/await",
                       [
-                        "reopenOrQuarantineWorkTask",
+                        "reopenWorkTaskForContinuousRetry",
                         [
                           ".",
                           "h",

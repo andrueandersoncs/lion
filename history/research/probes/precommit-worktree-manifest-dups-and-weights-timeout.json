@@ -3,22 +3,12 @@
     "case": "precommit-stages-with-worktree-and-retry",
     "area": "process",
     "program": [
-      "begin",
-      ["define", "hook", ["repo/read", ".husky/pre-commit"]],
+      "cond",
       [
-        "cond",
-        [
-          [
-            "and",
-            ["string/includes", "hook", ["quote", "stage_with_retry"]],
-            ["string/includes", "hook", ["quote", "GIT_CONFIG_KEY_0=core.bare"]],
-            ["string/includes", "hook", ["quote", "GIT_WORK_TREE="]],
-            ["string/includes", "hook", ["quote", "git add"]]
-          ],
-          ["quote", "resilient"]
-        ],
-        ["else", ["quote", "fragile"]]
-      ]
+        ["value/equals?", ["array/length", ["repo/files", ".husky"]], 0],
+        ["quote", "removed"]
+      ],
+      ["else", ["quote", "present"]]
     ]
   },
   {

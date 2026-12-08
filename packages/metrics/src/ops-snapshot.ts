@@ -29,6 +29,7 @@ import { resolveGitCommonDir } from "./git-env.ts";
 import { auditMemorySurface, readCoordSnapshot } from "@lionlang/cli/runtime";
 import { dedupeActiveWorkers, dedupeManagedProcesses, type OpsLiveWorkerItem, type OpsManagedProcess } from "./ops-active-workers.ts";
 import { type ExternalMergeQueueLockInfo, readExternalMergeQueueLock } from "./merge-queue-cli.ts";
+import { querySqliteQueueSnapshot } from "./work-queue-sqlite.ts";
 
 export type { ExternalMergeQueueLockInfo } from "./merge-queue-cli.ts";
 export { dedupeActiveWorkers, dedupeManagedProcesses, type OpsLiveWorkerItem, type OpsManagedProcess, shouldReplaceLiveWorkerEntry, shouldReplaceManagedProcess } from "./ops-active-workers.ts";
@@ -339,11 +340,18 @@ export const collectOpsSnapshot = async (options: {
       const blockedTaskRows = await queryRows(handle.session, ["query", ["work/blocked", "?id"]]);
       const telRows = await queryRows(handle.session, ["query", ["work/telemetry", "?run_id", "?agent", "?mag", "?turns", "?tokens", "?cost", "?afi", "?hfi", "?passed"]]);
       const fricRows = await queryRows(handle.session, ["query", ["work/friction_event", "?id", "?agent", "?source", "?category", "?summary", "?turn"]]);
-      if (handle.session.database.relations.has("work/worker_heartbeat")) {
-        {
-          const rawHbs = await queryRows(handle.session, ["query", ["work/worker_heartbeat", "?agent", "?task", "?epoch", "?pid", "?branch", "?phase", "?updated_at"]]);
-          for (const hbr of rawHbs) {
-            hbRows.push(hbr);
+      {
+        const sqHbSnap = querySqliteQueueSnapshot(resolvedStore, Date.now());
+        if (sqHbSnap.bootstrapped) {
+          for (const sqHb of sqHbSnap.heartbeats) {
+            hbRows.push(sqHb);
+          }
+        } else if (handle.session.database.relations.has("work/worker_heartbeat")) {
+          {
+            const rawHbs = await queryRows(handle.session, ["query", ["work/worker_heartbeat", "?agent", "?task", "?epoch", "?pid", "?branch", "?phase", "?updated_at"]]);
+            for (const hbr of rawHbs) {
+              hbRows.push(hbr);
+            }
           }
         }
       }
@@ -464,7 +472,9 @@ export const collectOpsSnapshot = async (options: {
       }
       const expiredSet = new Set<string>();
       for (const wt of await queryWallClockExpiredLeaseTaskIds(handle.session)) {
-        expiredSet.add(wt);
+        if (!(leaseByTask.has(wt))) {
+          expiredSet.add(wt);
+        }
       }
       const expiredLeaseByTask = new Map<string, { readonly agent: string; readonly epoch: number }>();
       for (const el of qSnap.expiredLeases) {
@@ -668,7 +678,7 @@ export const collectOpsSnapshot = async (options: {
             reason = parentDone ? "Already landed on main (branch deleted)" : (mbr.startsWith("worker/resolve-ok-") ? "Historical test fixture (branch deleted)" : "Branch deleted / superseded");
           } else {
             {
-              const frMatch = frictionEvents.find(((fr: OpsFrictionItem) => ((fr.category === "task-reopened") || (fr.category === "task-quarantined")) && (fr.summary.includes(mbr) || ((tid !== undefined) && ((fr.id === `fr-reopen-${tid}-e${mi.epoch}`) || (fr.id === `fr-quarantine-${tid}-e${mi.epoch}`))))));
+              const frMatch = frictionEvents.find(((fr: OpsFrictionItem) => ((fr.category === "task-reopened") || (fr.category === "task-retrying")) && (fr.summary.includes(mbr) || ((tid !== undefined) && (fr.id === `fr-reopen-${tid}-e${mi.epoch}`)))));
               if (frMatch !== undefined) {
                 {
                   const cleanSum = frMatch.summary.replace(`:${mbr}`, "");
@@ -719,7 +729,7 @@ export const collectOpsSnapshot = async (options: {
         continue;
       }
       const tst = taskStatusById.get(tid);
-      if ((tst === "done") || (tst === "awaiting_qa") || (tst === "quarantined") || (taskExpiredById.get(tid) === true)) {
+      if ((tst === "done") || (tst === "awaiting_qa") || (taskExpiredById.get(tid) === true)) {
         continue;
       }
       rawLiveWorkers.push({ "agentId": String((hbr["agent"] ?? "worker")), "alive": true, "branch": String((hbr["branch"] ?? "")), "epoch": hbEpoch, "logTail": readWorkerLogTail(repoRoot, tid, hbEpoch, 80, resolvedStore), "phase": ph, "pid": pidOpt, "source": "heartbeat", "taskId": tid, "updatedAtMs": Number((hbr["updated_at"] ?? 0)) });
@@ -772,5 +782,5 @@ export const collectOpsSnapshot = async (options: {
       traceMemory = { ...(traceMemory), "avgCacheHitPct": cacheN > 0 ? (Math.round(((sumCache / cacheN) * 10)) / 10) : 0, "avgModelMs": latN > 0 ? Math.round((sumModel / latN)) : 0, "avgReconcileMs": latN > 0 ? Math.round((sumRec / latN)) : 0, "avgToolMs": latN > 0 ? Math.round((sumTool / latN)) : 0, "latencySampleCount": latN, "totalParallelReadCalls": sumCalls, "totalParallelReadWaves": sumWaves };
     }
   }
-  return { "alignment": alignmentSnapshot, autonomyData, boardPosts, branches, "budget": readResearchBudget(repoRoot), childApprovalDecisions, claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore, (tasks.filter(((t: OpsTaskItem) => (t.status === "done") || (t.status === "awaiting_qa") || (t.status === "quarantined")))).map(((t: OpsTaskItem) => t.id))), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, pendingChildApprovals, "processes": dedupedProcesses, "researchRuns": (readResearchRunReports(repoRoot, resolvedStore)).map(((r: OpsResearchRunReport) => r.ok && (r.phase !== "merged") && (r.phase !== "landed") && mergedBranchSet.has(r.branchName) && !(resBranchSet.has(r.branchName)) ? { ...(r), "landedOnMain": true, "merged": true, "phase": "merged" } : r)), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, workerRuns, "board": boardSnapshot, "conductor": readOpsConductorStatus(repoRoot, resolvedStore), "selfEval": loadOpsEvalStatus(repoRoot, resolvedStore), "dbHealth": readOpsDbHealth(repoRoot, resolvedStore, dbRevision), "expediteMaxStreak": DEFAULT_MAX_CONSECUTIVE_EXPEDITED, expediteStreak, expediteYielding, "externalMergeLock": readExternalMergeQueueLock(repoRoot, resolvedStore) };
+  return { "alignment": alignmentSnapshot, autonomyData, boardPosts, branches, "budget": readResearchBudget(repoRoot), childApprovalDecisions, claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore, (tasks.filter(((t: OpsTaskItem) => (t.status === "done") || (t.status === "awaiting_qa")))).map(((t: OpsTaskItem) => t.id))), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, pendingChildApprovals, "processes": dedupedProcesses, "researchRuns": (readResearchRunReports(repoRoot, resolvedStore)).map(((r: OpsResearchRunReport) => r.ok && (r.phase !== "merged") && (r.phase !== "landed") && mergedBranchSet.has(r.branchName) && !(resBranchSet.has(r.branchName)) ? { ...(r), "landedOnMain": true, "merged": true, "phase": "merged" } : r)), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, workerRuns, "board": boardSnapshot, "conductor": readOpsConductorStatus(repoRoot, resolvedStore), "selfEval": loadOpsEvalStatus(repoRoot, resolvedStore), "dbHealth": readOpsDbHealth(repoRoot, resolvedStore, dbRevision), "expediteMaxStreak": DEFAULT_MAX_CONSECUTIVE_EXPEDITED, expediteStreak, expediteYielding, "externalMergeLock": readExternalMergeQueueLock(repoRoot, resolvedStore) };
 };
