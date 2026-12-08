@@ -41,9 +41,7 @@ const isTransientBoardWalError = (err: unknown): boolean =>
 
 const openRawSqliteObjectStore = async (dbPath: string): Promise<{ readonly close: () => void; readonly store: ObjectStore }> => {
   if (dbPath !== ":memory:") {
-    {
-      mkdirSync(dirname(resolve(dbPath)), { "recursive": true });
-    }
+    mkdirSync(dirname(resolve(dbPath)), { "recursive": true });
   }
   const isBun = (typeof ((globalThis as { readonly Bun?: unknown })).Bun) !== "undefined";
   const mod = (await import((isBun ? "bun:sqlite" : "node:sqlite"))) as {
@@ -55,9 +53,7 @@ const openRawSqliteObjectStore = async (dbPath: string): Promise<{ readonly clos
   ) => RawBoardSqliteDb;
   const rawDb = new Ctor(dbPath);
   if (dbPath !== ":memory:") {
-    {
-      rawDb.exec(BOARD_SQLITE_PRAGMAS);
-    }
+    rawDb.exec(BOARD_SQLITE_PRAGMAS);
   }
   rawDb.exec("CREATE TABLE IF NOT EXISTS lion_objects (path TEXT PRIMARY KEY, data BLOB NOT NULL, modified_at INTEGER NOT NULL DEFAULT 0)");
   const toErr = (op: string, err: unknown) => new LogicError({ "message": `${op}: ${err instanceof Error ? err.message : String(err)}` });
@@ -78,9 +74,7 @@ const openRawSqliteObjectStore = async (dbPath: string): Promise<{ readonly clos
   return Number((info?.changes ?? 0));
 }) });
   if (changes === 0) {
-    {
-      return yield* Effect.fail(new ConflictError({ "actual": 1, "expected": 0, "message": `Object "${path}" already exists (CAS failed).` }));
-    }
+    return yield* Effect.fail(new ConflictError({ "actual": 1, "expected": 0, "message": `Object "${path}" already exists (CAS failed).` }));
   }
 })), "stat": ((path) => Effect.try({ "catch": ((err) => toErr(`stat(${path})`, err)), "try": (() => {
   const rows = (rawDb.prepare("SELECT length(data) AS sizeBytes, modified_at AS modifiedAt FROM lion_objects WHERE path = ?")).all(path) as readonly {
@@ -89,9 +83,7 @@ const openRawSqliteObjectStore = async (dbPath: string): Promise<{ readonly clos
           }[];
   const row = rows[0];
   if (row === undefined) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   return { "modifiedAtMs": Number((row.modifiedAt ?? Date.now())), "size": Number((row.sizeBytes ?? 0)) };
 }) })) };
@@ -111,54 +103,38 @@ export const createSqliteSharedBoard = (options: {
   const withReadReplica = async <T>(fn: (database: LogicDatabase, revision: number) => T): Promise<T> => {
   const opened = await openRawSqliteObjectStore(storePath);
   try {
-    {
-      const journalStore = new ObjectStoreJournalStore(opened.store, prefix);
-      const replica = await Effect.runPromise(openReadReplica(journalStore, safeStdlib));
-      await Effect.runPromise(replica.sync());
-      if (!(replica.database.relations.has("board/message"))) {
-        {
-          const filtered = stripDeclaredBoardRelations(replica.database.relations, BOARD_ONTOLOGY_PROGRAM);
-          if (filtered !== undefined) {
-            {
-              Effect.runSync(run(filtered, safeStdlib, { "database": replica.database }));
-            }
-          }
-        }
+    const journalStore = new ObjectStoreJournalStore(opened.store, prefix);
+    const replica = await Effect.runPromise(openReadReplica(journalStore, safeStdlib));
+    await Effect.runPromise(replica.sync());
+    if (!(replica.database.relations.has("board/message"))) {
+      const filtered = stripDeclaredBoardRelations(replica.database.relations, BOARD_ONTOLOGY_PROGRAM);
+      if (filtered !== undefined) {
+        Effect.runSync(run(filtered, safeStdlib, { "database": replica.database }));
       }
-      return fn(replica.database, replica.revision);
     }
+    return fn(replica.database, replica.revision);
   } finally {
-    {
-      opened.close();
-    }
+    opened.close();
   }
 };
   const withWriterRetry = async <T>(fn: (board: AgentBoardAdapter) => Promise<T>): Promise<T> => {
   let lastErr: unknown;
   for (let attempt = 0; attempt < maxRetries; attempt += 1) {
-    {
-      const opened = await openRawSqliteObjectStore(storePath);
-      try {
-        {
-          const journalStore = await Effect.runPromise(openObjectStoreJournal(opened.store, prefix));
-          const journal = await Effect.runPromise(openJournal(journalStore, safeStdlib));
-          const board = createJournalBoard(journal, { limits, storePath });
-          const result = await fn(board);
-          opened.close();
-          return result;
-        }
-      } catch (err) {
-        {
-          opened.close();
-          lastErr = err;
-          if (!(isTransientBoardWalError(err)) || ((attempt + 1) >= maxRetries)) {
-            {
-              throw err;
-            }
-          }
-          await new Promise(((r) => setTimeout(r, (25 * (attempt + 1)))));
-        }
+    const opened = await openRawSqliteObjectStore(storePath);
+    try {
+      const journalStore = await Effect.runPromise(openObjectStoreJournal(opened.store, prefix));
+      const journal = await Effect.runPromise(openJournal(journalStore, safeStdlib));
+      const board = createJournalBoard(journal, { limits, storePath });
+      const result = await fn(board);
+      opened.close();
+      return result;
+    } catch (err) {
+      opened.close();
+      lastErr = err;
+      if (!(isTransientBoardWalError(err)) || ((attempt + 1) >= maxRetries)) {
+        throw err;
       }
+      await new Promise(((r) => setTimeout(r, (25 * (attempt + 1)))));
     }
   }
   throw lastErr;
@@ -172,27 +148,19 @@ export const createSqliteSharedBoard = (options: {
 export const resolveDefaultBoardDbPath = (cwd: string = process.cwd()): string => {
   const envBoard = process.env.LION_BOARD_DB?.trim();
   if ((envBoard !== undefined) && (envBoard.length > 0)) {
-    {
-      return resolve(cwd, envBoard);
-    }
+    return resolve(cwd, envBoard);
   }
   const envProj = process.env.LION_PROJECT_DB?.trim();
   if ((envProj !== undefined) && (envProj.length > 0)) {
-    {
-      return resolve(cwd, envProj);
-    }
+    return resolve(cwd, envProj);
   }
   const gitRes = spawnSync("git", ["rev-parse", "--git-common-dir"], { cwd, "encoding": "utf8", "env": sanitizedGitEnv() });
   if ((gitRes.status === 0) && ((((gitRes.stdout ?? "")).trim()).length > 0)) {
-    {
-      return join(resolve(cwd, gitRes.stdout.trim()), "lion-project.sqlite");
-    }
+    return join(resolve(cwd, gitRes.stdout.trim()), "lion-project.sqlite");
   }
   const fallbackDir = join(cwd, "out");
   if (!(existsSync(fallbackDir))) {
-    {
-      mkdirSync(fallbackDir, { "recursive": true });
-    }
+    mkdirSync(fallbackDir, { "recursive": true });
   }
   return join(fallbackDir, "lion-project.sqlite");
 };

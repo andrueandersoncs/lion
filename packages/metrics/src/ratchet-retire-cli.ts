@@ -39,10 +39,8 @@ export const buildInitialBaselineLedger = (repoRoot: string, recordedAt: string 
   const liveScopes = collectLiveBaselineScopes(repoRoot);
   const entries = [] as ShrinkOnlyBaselineEntry[];
   for (const scope of sortUniqueStrings(Object.keys(liveScopes))) {
-    {
-      const keys = sortUniqueStrings((liveScopes[scope] ?? []));
-      entries.push({ "id": `${"baseline-"}${stamp}${"-"}${scope}`, keys, "kind": "snapshot", "recordedAt": stamp, scope, "sha256": computeBaselineKeysSha256(scope, keys) });
-    }
+    const keys = sortUniqueStrings((liveScopes[scope] ?? []));
+    entries.push({ "id": `${"baseline-"}${stamp}${"-"}${scope}`, keys, "kind": "snapshot", "recordedAt": stamp, scope, "sha256": computeBaselineKeysSha256(scope, keys) });
   }
   return { "description": "Append-only SHA-256 verified shrink-only baseline ledger intersected oldest-first. Never overwrite prior entries or retract without a verified history/notes/ decision citing every widened key.", entries, "version": RATCHET_LEDGER_VERSION };
 };
@@ -67,10 +65,8 @@ export const writeOrAppendRatchetSnapshots = (repoRoot: string, recordedAt: stri
     const appended = [...(prev.entries)];
     const seq = prev.entries.length;
     for (const scope of sortUniqueStrings(Object.keys(liveScopes))) {
-      {
-        const keys = sortUniqueStrings((liveScopes[scope] ?? []));
-        appended.push({ "id": `${"baseline-"}${stamp}${"-"}${String(seq)}${"-"}${scope}`, keys, "kind": "snapshot", "recordedAt": stamp, scope, "sha256": computeBaselineKeysSha256(scope, keys) });
-      }
+      const keys = sortUniqueStrings((liveScopes[scope] ?? []));
+      appended.push({ "id": `${"baseline-"}${stamp}${"-"}${String(seq)}${"-"}${scope}`, keys, "kind": "snapshot", "recordedAt": stamp, scope, "sha256": computeBaselineKeysSha256(scope, keys) });
     }
     nextBase = { "description": (prev.description ?? ""), "entries": appended, "version": RATCHET_LEDGER_VERSION };
   }

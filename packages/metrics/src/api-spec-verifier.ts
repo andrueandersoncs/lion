@@ -189,24 +189,18 @@ export const verifyApiSpec = async (options: ApiSpecVerifyOptions | undefined): 
   }
   let checkedSymbols = 0;
   for (const modName of meta.modules) {
-    {
-      const modRaw = await readFile(join(specDir, "modules", `${modName}.json`), "utf8");
-      const modSpec = JSON.parse(modRaw) as ApiModuleSpec;
-      for (const sym of modSpec.symbols) {
-        {
-          checkedSymbols += 1;
-          const lcErrs = validateSymbolLifecycle(sym, knownVersions, undefined);
-          for (const e of lcErrs) {
-            errors.push(e);
-          }
-          if (checkLive) {
-            {
-              const liveErr = modSpec.package === "@lionlang/core" ? (await verifyCoreExportLive(sym, coreExports, repoRoot)) : (await verifyCliExportLive(sym, repoRoot));
-              if (liveErr !== undefined) {
-                errors.push(liveErr);
-              }
-            }
-          }
+    const modRaw = await readFile(join(specDir, "modules", `${modName}.json`), "utf8");
+    const modSpec = JSON.parse(modRaw) as ApiModuleSpec;
+    for (const sym of modSpec.symbols) {
+      checkedSymbols += 1;
+      const lcErrs = validateSymbolLifecycle(sym, knownVersions, undefined);
+      for (const e of lcErrs) {
+        errors.push(e);
+      }
+      if (checkLive) {
+        const liveErr = modSpec.package === "@lionlang/core" ? (await verifyCoreExportLive(sym, coreExports, repoRoot)) : (await verifyCliExportLive(sym, repoRoot));
+        if (liveErr !== undefined) {
+          errors.push(liveErr);
         }
       }
     }

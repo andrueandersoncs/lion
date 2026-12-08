@@ -53,29 +53,25 @@ export const parseJsonWithTrailingCommas = (text: string): unknown => {
   let inString = false;
   let escaped = false;
   for (let i = 0; i < text.length; i += 1) {
-    {
-      const ch = text[i] ?? "";
-      if (inString) {
-        {
-          out = `${out}${ch}`;
-          if (escaped) {
-            escaped = false;
-          } else if (ch === "\\") {
-            escaped = true;
-          } else if (ch === "\"") {
-            inString = false;
-          }
-          continue;
-        }
-      }
-      if (ch === "\"") {
-        inString = true;
-      }
-      if ((ch === ",") && isTrailingComma(text, i)) {
-        continue;
-      }
+    const ch = text[i] ?? "";
+    if (inString) {
       out = `${out}${ch}`;
+      if (escaped) {
+        escaped = false;
+      } else if (ch === "\\") {
+        escaped = true;
+      } else if (ch === "\"") {
+        inString = false;
+      }
+      continue;
     }
+    if (ch === "\"") {
+      inString = true;
+    }
+    if ((ch === ",") && isTrailingComma(text, i)) {
+      continue;
+    }
+    out = `${out}${ch}`;
   }
   return JSON.parse(out);
 };
@@ -104,19 +100,15 @@ const changedKeys = (before: Record<string, unknown>, after: Record<string, unkn
 const extractReferencedPackages = (text: string, knownPackages: ReadonlySet<string>): string[] => {
   const found = new Set<string>();
   for (const match of text.matchAll(PACKAGE_PATH_RE)) {
-    {
-      const pkg = `${"packages/"}${(match[1] ?? "")}`;
-      if (knownPackages.has(pkg)) {
-        found.add(pkg);
-      }
+    const pkg = `${"packages/"}${(match[1] ?? "")}`;
+    if (knownPackages.has(pkg)) {
+      found.add(pkg);
     }
   }
   for (const match of text.matchAll(FILTER_PKG_RE)) {
-    {
-      const pkg = `${"packages/"}${(match[1] ?? "")}`;
-      if (knownPackages.has(pkg)) {
-        found.add(pkg);
-      }
+    const pkg = `${"packages/"}${(match[1] ?? "")}`;
+    if (knownPackages.has(pkg)) {
+      found.add(pkg);
     }
   }
   return [...(found)] as string[];
@@ -141,18 +133,16 @@ const classifyPackageJsonChange = (before: Record<string, unknown>, after: Recor
   const afterRec = afterScripts as Record<string, unknown>;
   const packages = new Set<string>();
   for (const key of changedKeys(beforeRec, afterRec)) {
-    {
-      if (GLOBAL_ROOT_SCRIPTS.has(key)) {
-        return { "scoped": false };
-      }
-      const combined = `${String((beforeRec[key] ?? ""))}${" "}${String((afterRec[key] ?? ""))}`;
-      const refs = extractReferencedPackages(combined, knownPackages);
-      if (refs.length === 0) {
-        return { "scoped": false };
-      }
-      for (const pkg of refs) {
-        packages.add(pkg);
-      }
+    if (GLOBAL_ROOT_SCRIPTS.has(key)) {
+      return { "scoped": false };
+    }
+    const combined = `${String((beforeRec[key] ?? ""))}${" "}${String((afterRec[key] ?? ""))}`;
+    const refs = extractReferencedPackages(combined, knownPackages);
+    if (refs.length === 0) {
+      return { "scoped": false };
+    }
+    for (const pkg of refs) {
+      packages.add(pkg);
     }
   }
   const sorted = [...(packages)] as string[];
@@ -231,32 +221,26 @@ const classifyTurboJsonChange = (before: Record<string, unknown>, after: Record<
   const afterRec = afterTasks as Record<string, unknown>;
   const packages = new Set<string>();
   for (const key of changedKeys(beforeRec, afterRec)) {
-    {
-      if (key === "dev") {
-        continue;
-      }
-      if (key === "docs") {
-        {
-          if (!(knownPackages.has("packages/site-runtime"))) {
-            return { "scoped": false };
-          }
-          packages.add("packages/site-runtime");
-          continue;
-        }
-      }
-      if ((key === "build") && knownPackages.has("packages/metrics") && isTestExclusionOnlyBuildChange(beforeRec.build, afterRec.build)) {
-        {
-          packages.add("packages/metrics");
-          continue;
-        }
-      }
-      const pkgMatch = TURBO_PKG_TASK_RE.exec(key);
-      const pkg = pkgMatch === null ? undefined : `${"packages/"}${(pkgMatch[1] ?? "")}`;
-      if ((pkg === undefined) || !(knownPackages.has(pkg))) {
+    if (key === "dev") {
+      continue;
+    }
+    if (key === "docs") {
+      if (!(knownPackages.has("packages/site-runtime"))) {
         return { "scoped": false };
       }
-      packages.add(pkg);
+      packages.add("packages/site-runtime");
+      continue;
     }
+    if ((key === "build") && knownPackages.has("packages/metrics") && isTestExclusionOnlyBuildChange(beforeRec.build, afterRec.build)) {
+      packages.add("packages/metrics");
+      continue;
+    }
+    const pkgMatch = TURBO_PKG_TASK_RE.exec(key);
+    const pkg = pkgMatch === null ? undefined : `${"packages/"}${(pkgMatch[1] ?? "")}`;
+    if ((pkg === undefined) || !(knownPackages.has(pkg))) {
+      return { "scoped": false };
+    }
+    packages.add(pkg);
   }
   const sorted = [...(packages)] as string[];
   sorted.sort();
@@ -273,21 +257,15 @@ export const lockPackageSegments = (key: string): readonly string[] => {
   const out = [] as string[];
   let i = 0;
   while (i < parts.length) {
-    {
-      const part = parts[i] ?? "";
-      if (part.startsWith("@") && ((i + 1) < parts.length)) {
-        {
-          out.push(`${part}${"/"}${(parts[(i + 1)] ?? "")}`);
-          i += 2;
-        }
-      } else {
-        {
-          if (part.length > 0) {
-            out.push(part);
-          }
-          i += 1;
-        }
+    const part = parts[i] ?? "";
+    if (part.startsWith("@") && ((i + 1) < parts.length)) {
+      out.push(`${part}${"/"}${(parts[(i + 1)] ?? "")}`);
+      i += 2;
+    } else {
+      if (part.length > 0) {
+        out.push(part);
       }
+      i += 1;
     }
   }
   return out;
@@ -296,11 +274,9 @@ export const lockPackageSegments = (key: string): readonly string[] => {
 const addReverseEdge = (reverse: Map<string, Set<string>>, from: string, to: string): void => {
   const existing = reverse.get(from);
   if (existing === undefined) {
-    {
-      const created = new Set<string>();
-      created.add(to);
-      reverse.set(from, created);
-    }
+    const created = new Set<string>();
+    created.add(to);
+    reverse.set(from, created);
   } else {
     existing.add(to);
   }
@@ -309,14 +285,12 @@ const addReverseEdge = (reverse: Map<string, Set<string>>, from: string, to: str
 const collectLockDepNames = (record: Record<string, unknown>): readonly string[] => {
   const names = [] as string[];
   for (const field of LOCK_DEP_FIELDS) {
-    {
-      const deps = record[field];
-      if (!(isRecord(deps))) {
-        continue;
-      }
-      for (const depName of Object.keys((deps as Record<string, unknown>))) {
-        names.push(depName);
-      }
+    const deps = record[field];
+    if (!(isRecord(deps))) {
+      continue;
+    }
+    for (const depName of Object.keys((deps as Record<string, unknown>))) {
+      names.push(depName);
     }
   }
   return names;
@@ -324,54 +298,46 @@ const collectLockDepNames = (record: Record<string, unknown>): readonly string[]
 
 const addLockWorkspaceEdges = (workspaces: Record<string, unknown>, reverse: Map<string, Set<string>>, wsByName: Map<string, string>): void => {
   for (const pair of Object.entries(workspaces)) {
-    {
-      const wsDir = pair[0];
-      const entry = pair[1];
-      if (!(isRecord(entry))) {
-        continue;
-      }
-      const entryRec = entry as Record<string, unknown>;
-      const wsNode = `${WS_NODE_PREFIX}${wsDir}`;
-      const entryName = entryRec.name;
-      if (((typeof entryName) === "string") && (((entryName as string)).length > 0)) {
-        {
-          const nameStr = entryName as string;
-          wsByName.set(nameStr, wsDir);
-          const nameNode = `${PKG_NODE_PREFIX}${nameStr}`;
-          addReverseEdge(reverse, nameNode, wsNode);
-          addReverseEdge(reverse, wsNode, nameNode);
-        }
-      }
-      for (const dep of collectLockDepNames(entryRec)) {
-        addReverseEdge(reverse, `${PKG_NODE_PREFIX}${dep}`, wsNode);
-      }
+    const wsDir = pair[0];
+    const entry = pair[1];
+    if (!(isRecord(entry))) {
+      continue;
+    }
+    const entryRec = entry as Record<string, unknown>;
+    const wsNode = `${WS_NODE_PREFIX}${wsDir}`;
+    const entryName = entryRec.name;
+    if (((typeof entryName) === "string") && (((entryName as string)).length > 0)) {
+      const nameStr = entryName as string;
+      wsByName.set(nameStr, wsDir);
+      const nameNode = `${PKG_NODE_PREFIX}${nameStr}`;
+      addReverseEdge(reverse, nameNode, wsNode);
+      addReverseEdge(reverse, wsNode, nameNode);
+    }
+    for (const dep of collectLockDepNames(entryRec)) {
+      addReverseEdge(reverse, `${PKG_NODE_PREFIX}${dep}`, wsNode);
     }
   }
 };
 
 const addLockPackageEdges = (packagesMap: Record<string, unknown>, reverse: Map<string, Set<string>>): void => {
   for (const pair of Object.entries(packagesMap)) {
-    {
-      const key = pair[0];
-      const entry = pair[1];
-      const segments = lockPackageSegments(key);
-      const base = segments.at(-1);
-      if (base === undefined) {
-        continue;
+    const key = pair[0];
+    const entry = pair[1];
+    const segments = lockPackageSegments(key);
+    const base = segments.at(-1);
+    if (base === undefined) {
+      continue;
+    }
+    const baseNode = `${PKG_NODE_PREFIX}${base}`;
+    if (Array.isArray(entry) && isRecord(entry[2])) {
+      for (const dep of collectLockDepNames((entry[2] as Record<string, unknown>))) {
+        addReverseEdge(reverse, `${PKG_NODE_PREFIX}${dep}`, baseNode);
       }
-      const baseNode = `${PKG_NODE_PREFIX}${base}`;
-      if (Array.isArray(entry) && isRecord(entry[2])) {
-        for (const dep of collectLockDepNames((entry[2] as Record<string, unknown>))) {
-          addReverseEdge(reverse, `${PKG_NODE_PREFIX}${dep}`, baseNode);
-        }
-      }
-      if (segments.length > 1) {
-        {
-          const parent = segments.at(-2);
-          if (parent !== undefined) {
-            addReverseEdge(reverse, `${"key:"}${key}`, `${PKG_NODE_PREFIX}${parent}`);
-          }
-        }
+    }
+    if (segments.length > 1) {
+      const parent = segments.at(-2);
+      if (parent !== undefined) {
+        addReverseEdge(reverse, `${"key:"}${key}`, `${PKG_NODE_PREFIX}${parent}`);
       }
     }
   }
@@ -394,25 +360,21 @@ const seedNodesForLockKey = (key: string, graph: LockReverseGraph): string[] => 
   }
   const seeds = [] as string[];
   if (segments.length > 1) {
-    {
-      seeds.push(`${"key:"}${key}`);
-      const parent = segments.at(-2);
-      if (parent !== undefined) {
-        seeds.push(`${PKG_NODE_PREFIX}${parent}`);
-      }
+    seeds.push(`${"key:"}${key}`);
+    const parent = segments.at(-2);
+    if (parent !== undefined) {
+      seeds.push(`${PKG_NODE_PREFIX}${parent}`);
     }
   } else {
     seeds.push(`${PKG_NODE_PREFIX}${base}`);
   }
   const first = segments[0];
   if (first !== undefined) {
-    {
-      const wsDir = graph.wsByName.get(first);
-      if (wsDir !== undefined) {
-        seeds.push(`${WS_NODE_PREFIX}${wsDir}`);
-      } else if (first.startsWith(LION_SCOPE_PREFIX)) {
-        seeds.push(`${WS_NODE_PREFIX}${"packages/"}${first.slice(LION_SCOPE_PREFIX.length)}`);
-      }
+    const wsDir = graph.wsByName.get(first);
+    if (wsDir !== undefined) {
+      seeds.push(`${WS_NODE_PREFIX}${wsDir}`);
+    } else if (first.startsWith(LION_SCOPE_PREFIX)) {
+      seeds.push(`${WS_NODE_PREFIX}${"packages/"}${first.slice(LION_SCOPE_PREFIX.length)}`);
     }
   }
   return seeds;
@@ -427,23 +389,19 @@ export const reachableWorkspacesForLockKey = (key: string, graph: LockReverseGra
   }
   const workspaces = new Set<string>();
   while (queue.length > 0) {
-    {
-      const node = queue.shift();
-      if (node === undefined) {
-        continue;
-      }
-      if (node.startsWith(WS_NODE_PREFIX)) {
-        workspaces.add(node.slice(WS_NODE_PREFIX.length));
-      }
-      const neighbors = graph.reverse.get(node);
-      if (neighbors !== undefined) {
-        for (const next of neighbors) {
-          if (!(visited.has(next))) {
-            {
-              visited.add(next);
-              queue.push(next);
-            }
-          }
+    const node = queue.shift();
+    if (node === undefined) {
+      continue;
+    }
+    if (node.startsWith(WS_NODE_PREFIX)) {
+      workspaces.add(node.slice(WS_NODE_PREFIX.length));
+    }
+    const neighbors = graph.reverse.get(node);
+    if (neighbors !== undefined) {
+      for (const next of neighbors) {
+        if (!(visited.has(next))) {
+          visited.add(next);
+          queue.push(next);
         }
       }
     }
@@ -454,24 +412,20 @@ export const reachableWorkspacesForLockKey = (key: string, graph: LockReverseGra
 const resolvedSpecsByBase = (packagesMap: Record<string, unknown>): Map<string, Set<string>> => {
   const byBase = new Map<string, Set<string>>();
   for (const pair of Object.entries(packagesMap)) {
-    {
-      const key = pair[0];
-      const entry = pair[1];
-      const base = (lockPackageSegments(key)).at(-1);
-      const spec = Array.isArray(entry) ? entry[0] : undefined;
-      if ((base === undefined) || ((typeof spec) !== "string")) {
-        continue;
-      }
-      const existing = byBase.get(base);
-      if (existing === undefined) {
-        {
-          const created = new Set<string>();
-          created.add((spec as string));
-          byBase.set(base, created);
-        }
-      } else {
-        existing.add((spec as string));
-      }
+    const key = pair[0];
+    const entry = pair[1];
+    const base = (lockPackageSegments(key)).at(-1);
+    const spec = Array.isArray(entry) ? entry[0] : undefined;
+    if ((base === undefined) || ((typeof spec) !== "string")) {
+      continue;
+    }
+    const existing = byBase.get(base);
+    if (existing === undefined) {
+      const created = new Set<string>();
+      created.add((spec as string));
+      byBase.set(base, created);
+    } else {
+      existing.add((spec as string));
     }
   }
   return byBase;
@@ -495,32 +449,28 @@ const collectLockPackageScope = (beforeWs: Record<string, unknown>, afterWs: Rec
   const beforeGraph = buildLockReverseGraph(beforeWs, beforePkgs);
   const afterGraph = buildLockReverseGraph(afterWs, afterPkgs);
   for (const key of changedKeys(beforePkgs, afterPkgs)) {
-    {
-      const base = (lockPackageSegments(key)).at(-1);
-      if (base === undefined) {
+    const base = (lockPackageSegments(key)).at(-1);
+    if (base === undefined) {
+      return false;
+    }
+    if (isTypeOnlyPackageName(base) || sameStringSet(beforeSpecs.get(base), afterSpecs.get(base))) {
+      continue;
+    }
+    const reached = new Set<string>();
+    for (const wsDir of reachableWorkspacesForLockKey(key, beforeGraph)) {
+      reached.add(wsDir);
+    }
+    for (const wsDir of reachableWorkspacesForLockKey(key, afterGraph)) {
+      reached.add(wsDir);
+    }
+    if (reached.size === 0) {
+      return false;
+    }
+    for (const wsDir of reached) {
+      if ((wsDir === "") || !(knownPackages.has(wsDir))) {
         return false;
       }
-      if (isTypeOnlyPackageName(base) || sameStringSet(beforeSpecs.get(base), afterSpecs.get(base))) {
-        continue;
-      }
-      const reached = new Set<string>();
-      for (const wsDir of reachableWorkspacesForLockKey(key, beforeGraph)) {
-        reached.add(wsDir);
-      }
-      for (const wsDir of reachableWorkspacesForLockKey(key, afterGraph)) {
-        reached.add(wsDir);
-      }
-      if (reached.size === 0) {
-        return false;
-      }
-      for (const wsDir of reached) {
-        {
-          if ((wsDir === "") || !(knownPackages.has(wsDir))) {
-            return false;
-          }
-          affected.add(wsDir);
-        }
-      }
+      affected.add(wsDir);
     }
   }
   return true;
@@ -546,23 +496,19 @@ export const classifyBunLockChange = (before: Record<string, unknown>, after: Re
   const afterWsRec = afterWs as Record<string, unknown>;
   const affected = new Set<string>();
   for (const dir of changedKeys(beforeWsRec, afterWsRec)) {
-    {
-      if ((dir === "") || !(knownPackages.has(dir))) {
-        return { "scoped": false };
-      }
-      affected.add(dir);
+    if ((dir === "") || !(knownPackages.has(dir))) {
+      return { "scoped": false };
     }
+    affected.add(dir);
   }
   if (knownPackages.has("packages/metrics")) {
     affected.add("packages/metrics");
   }
   if (topKeys.includes("packages")) {
-    {
-      const beforePkgs = before.packages;
-      const afterPkgs = after.packages;
-      if (!((isRecord(beforePkgs) && isRecord(afterPkgs) && collectLockPackageScope(beforeWsRec, afterWsRec, (beforePkgs as Record<string, unknown>), (afterPkgs as Record<string, unknown>), knownPackages, affected)))) {
-        return { "scoped": false };
-      }
+    const beforePkgs = before.packages;
+    const afterPkgs = after.packages;
+    if (!((isRecord(beforePkgs) && isRecord(afterPkgs) && collectLockPackageScope(beforeWsRec, afterWsRec, (beforePkgs as Record<string, unknown>), (afterPkgs as Record<string, unknown>), knownPackages, affected)))) {
+      return { "scoped": false };
     }
   }
   const sorted = [...(affected)] as string[];
@@ -576,26 +522,24 @@ export const classifyScopedRootChange = (file: string, beforeText: string | unde
     return { "scoped": false };
   }
   try {
-    {
-      const before = file === "bun.lock" ? parseJsonWithTrailingCommas(beforeText) : JSON.parse(beforeText);
-      const after = file === "bun.lock" ? parseJsonWithTrailingCommas(afterText) : JSON.parse(afterText);
-      if (!((isRecord(before) && isRecord(after)))) {
-        return { "scoped": false };
-      }
-      const knownPackages = new Set<string>();
-      for (const pkg of packages) {
-        knownPackages.add(pkg);
-      }
-      const beforeRec = before as Record<string, unknown>;
-      const afterRec = after as Record<string, unknown>;
-      if (file === "package.json") {
-        return classifyPackageJsonChange(beforeRec, afterRec, knownPackages);
-      }
-      if (file === "turbo.json") {
-        return classifyTurboJsonChange(beforeRec, afterRec, knownPackages);
-      }
-      return classifyBunLockChange(beforeRec, afterRec, knownPackages);
+    const before = file === "bun.lock" ? parseJsonWithTrailingCommas(beforeText) : JSON.parse(beforeText);
+    const after = file === "bun.lock" ? parseJsonWithTrailingCommas(afterText) : JSON.parse(afterText);
+    if (!((isRecord(before) && isRecord(after)))) {
+      return { "scoped": false };
     }
+    const knownPackages = new Set<string>();
+    for (const pkg of packages) {
+      knownPackages.add(pkg);
+    }
+    const beforeRec = before as Record<string, unknown>;
+    const afterRec = after as Record<string, unknown>;
+    if (file === "package.json") {
+      return classifyPackageJsonChange(beforeRec, afterRec, knownPackages);
+    }
+    if (file === "turbo.json") {
+      return classifyTurboJsonChange(beforeRec, afterRec, knownPackages);
+    }
+    return classifyBunLockChange(beforeRec, afterRec, knownPackages);
   } catch (_err) {
     return { "scoped": false };
   }

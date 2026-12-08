@@ -50,17 +50,13 @@ export const auditSpecForInlineJsBlobs = (specPath: string, parsed: unknown): re
   }
   for (const item of consts) {
     if ((typeof (item) === "object" && (item) !== null && !Array.isArray(item)) && !(((item) === null))) {
-      {
-        const rec = item as Record<string, unknown>;
-        const name = (rec).name;
-        const val = (rec).value;
-        if ((typeof (name) === "string") && Array.isArray(val) && (val[0] === "quote") && (typeof (val[1]) === "string")) {
-          {
-            const jsLines = looksLikeInlineJsBlob(val[1]);
-            if (jsLines > 0) {
-              (out).push({ "constName": name, "lines": jsLines, specPath });
-            }
-          }
+      const rec = item as Record<string, unknown>;
+      const name = (rec).name;
+      const val = (rec).value;
+      if ((typeof (name) === "string") && Array.isArray(val) && (val[0] === "quote") && (typeof (val[1]) === "string")) {
+        const jsLines = looksLikeInlineJsBlob(val[1]);
+        if (jsLines > 0) {
+          (out).push({ "constName": name, "lines": jsLines, specPath });
         }
       }
     }
@@ -74,17 +70,13 @@ export const collectNoInlineJsStringAtoms = (repoRoot: string): readonly unknown
   const atoms = [] as unknown[];
   for (const absPath of files) {
     try {
-      {
-        const relPath = (relative(repoRoot, absPath)).replaceAll("\\", "/");
-        const parsed = JSON.parse(readFileSync(absPath, "utf8"));
-        for (const f of auditSpecForInlineJsBlobs(relPath, parsed)) {
-          (atoms).push(["spec_inline_js_blob", ["quote", f.specPath], ["quote", f.constName], f.lines]);
-        }
+      const relPath = (relative(repoRoot, absPath)).replaceAll("\\", "/");
+      const parsed = JSON.parse(readFileSync(absPath, "utf8"));
+      for (const f of auditSpecForInlineJsBlobs(relPath, parsed)) {
+        (atoms).push(["spec_inline_js_blob", ["quote", f.specPath], ["quote", f.constName], f.lines]);
       }
     } catch (_err) {
-      {
 
-      }
     }
   }
   return atoms;

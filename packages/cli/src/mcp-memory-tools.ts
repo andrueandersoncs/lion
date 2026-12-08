@@ -175,72 +175,70 @@ export const planMemoryDistillForSurface = (db: LogicDatabase, args: Readonly<Re
   const fUseful = (typeof rawFloors.useful) === "number" ? (rawFloors.useful as number) : 0.6;
   const fDistinct = (typeof rawFloors.distinct) === "number" ? (rawFloors.distinct as number) : 0.5;
   for (let i = 0; i < rawCandidates.length; i += 1) {
-    {
-      const rawC = rawCandidates[i];
-      if (((typeof rawC) !== "object") || ((rawC) === null) || Array.isArray(rawC)) {
-        (rejected).push({ "index": i, "reason": "invalid_candidate_object" });
-        continue;
-      }
-      const c = rawC as Record<string, unknown>;
-      const kind = String((c.kind ?? ""));
-      if (HOST_ONLY_MEMORY_RELATIONS.has(kind)) {
-        (rejected).push({ "index": i, "reason": `host_only_relation_blocked: ${kind}` });
-        continue;
-      }
-      if (!(((kind === "semantic_memory") || (kind === "episodic_intent") || (kind === "procedural_memory") || (kind === "failure_guardrail")))) {
-        (rejected).push({ "index": i, "reason": "unsupported_memory_kind" });
-        continue;
-      }
-      const rawSteps = c.stepIndices;
-      let stepsOk = Array.isArray(rawSteps) && (((rawSteps as unknown[])).length > 0);
-      const stepNums = [] as number[];
-      if (stepsOk) {
-        for (const si of rawSteps as unknown[]) {
-          if (((typeof si) === "number") && validSteps.has((si as number))) {
-            (stepNums).push((si as number));
-          } else {
-            stepsOk = false;
-          }
+    const rawC = rawCandidates[i];
+    if (((typeof rawC) !== "object") || ((rawC) === null) || Array.isArray(rawC)) {
+      (rejected).push({ "index": i, "reason": "invalid_candidate_object" });
+      continue;
+    }
+    const c = rawC as Record<string, unknown>;
+    const kind = String((c.kind ?? ""));
+    if (HOST_ONLY_MEMORY_RELATIONS.has(kind)) {
+      (rejected).push({ "index": i, "reason": `host_only_relation_blocked: ${kind}` });
+      continue;
+    }
+    if (!(((kind === "semantic_memory") || (kind === "episodic_intent") || (kind === "procedural_memory") || (kind === "failure_guardrail")))) {
+      (rejected).push({ "index": i, "reason": "unsupported_memory_kind" });
+      continue;
+    }
+    const rawSteps = c.stepIndices;
+    let stepsOk = Array.isArray(rawSteps) && (((rawSteps as unknown[])).length > 0);
+    const stepNums = [] as number[];
+    if (stepsOk) {
+      for (const si of rawSteps as unknown[]) {
+        if (((typeof si) === "number") && validSteps.has((si as number))) {
+          (stepNums).push((si as number));
+        } else {
+          stepsOk = false;
         }
       }
-      if (!(stepsOk)) {
-        (rejected).push({ "index": i, "reason": "invalid_step_citation" });
-        continue;
-      }
-      const rawSc = c.scores;
-      if (((typeof rawSc) !== "object") || ((rawSc) === null)) {
-        (rejected).push({ "index": i, "reason": "missing_decision_scores" });
-        continue;
-      }
-      const sc = rawSc as Record<string, unknown>;
-      const floorsOk = (Number((sc.grounded ?? 0)) >= fGrounded) && (Number((sc.attribution ?? 0)) >= fAttribution) && (Number((sc.selfContained ?? 0)) >= fSelf) && (Number((sc.atomic ?? 0)) >= fAtomic) && (Number((sc.useful ?? 0)) >= fUseful) && (Number((sc.distinct ?? 0)) >= fDistinct);
-      if (!(floorsOk)) {
-        (rejected).push({ "index": i, "reason": "decision_floors" });
-        continue;
-      }
-      const memId = ((typeof c.id) === "string") && (((c.id as string)).length > 0) ? (c.id as string) : `${kind}:${runId}:${i}`;
-      const vFrom = (typeof c.validFrom) === "number" ? (c.validFrom as number) : endedAtMs;
-      const vTo = (typeof c.validTo) === "number" ? (c.validTo as number) : null;
-      (acceptedIds).push(memId);
-      if (kind === "semantic_memory") {
-        (forms).push(["fact", ["semantic_memory", quoteData(memId), quoteData(String((c.entity ?? "unknown"))), quoteData(String((c.attribute ?? "fact"))), quoteData(String((c.value ?? ""))), quoteData(trustTier), vFrom, vTo, quoteData(runId), quoteData(stepNums)]]);
-      }
-      if (kind === "episodic_intent") {
-        (forms).push(["fact", ["episodic_intent", quoteData(memId), quoteData(runId), quoteData(String((c.intent ?? ""))), quoteData(String((c.outcome ?? "unknown"))), quoteData(trustTier), vFrom, quoteData(stepNums)]]);
-      }
-      if (kind === "procedural_memory") {
-        (forms).push(["fact", ["procedural_memory", quoteData(memId), quoteData(String((c.topic ?? "general"))), quoteData(String((c.proceduralKind ?? "validated_strategy"))), quoteData(String((c.triggerPattern ?? "*"))), quoteData(String((c.guidance ?? ""))), quoteData(trustTier), vFrom, vTo, 0, vFrom, quoteData(runId), quoteData(stepNums)]]);
-      }
-      if (kind === "failure_guardrail") {
-        (forms).push(["fact", ["failure_guardrail", quoteData(memId), quoteData(String((c.topic ?? "general"))), quoteData(String((c.symptom ?? "failure"))), quoteData(String((c.avoidanceRule ?? ""))), quoteData(trustTier), vFrom, vTo, 0, vFrom, quoteData(runId), quoteData(stepNums)]]);
-      }
-      (forms).push(["fact", ["memory_tenant", quoteData(memId), quoteData(tenant.key), quoteData(tenant.org), quoteData(tenant.repo), quoteData(tenant.agent)]]);
-      if ((trustTier !== "host_attested") && ((kind === "procedural_memory") || (kind === "failure_guardrail"))) {
-        const propId = `prop:${memId}`;
-        proposalCount += 1;
-        (forms).push(["fact", ["curation_proposal", quoteData(propId), quoteData(`trace-memory:${memId}`), quoteData(kind), quoteData({ "memoryId": memId, "sourceRunId": runId, "sourceSteps": stepNums, trustTier }), 0, "pending", false]]);
-        (forms).push(["fact", ["memory_tenant", quoteData(propId), quoteData(tenant.key), quoteData(tenant.org), quoteData(tenant.repo), quoteData(tenant.agent)]]);
-      }
+    }
+    if (!(stepsOk)) {
+      (rejected).push({ "index": i, "reason": "invalid_step_citation" });
+      continue;
+    }
+    const rawSc = c.scores;
+    if (((typeof rawSc) !== "object") || ((rawSc) === null)) {
+      (rejected).push({ "index": i, "reason": "missing_decision_scores" });
+      continue;
+    }
+    const sc = rawSc as Record<string, unknown>;
+    const floorsOk = (Number((sc.grounded ?? 0)) >= fGrounded) && (Number((sc.attribution ?? 0)) >= fAttribution) && (Number((sc.selfContained ?? 0)) >= fSelf) && (Number((sc.atomic ?? 0)) >= fAtomic) && (Number((sc.useful ?? 0)) >= fUseful) && (Number((sc.distinct ?? 0)) >= fDistinct);
+    if (!(floorsOk)) {
+      (rejected).push({ "index": i, "reason": "decision_floors" });
+      continue;
+    }
+    const memId = ((typeof c.id) === "string") && (((c.id as string)).length > 0) ? (c.id as string) : `${kind}:${runId}:${i}`;
+    const vFrom = (typeof c.validFrom) === "number" ? (c.validFrom as number) : endedAtMs;
+    const vTo = (typeof c.validTo) === "number" ? (c.validTo as number) : null;
+    (acceptedIds).push(memId);
+    if (kind === "semantic_memory") {
+      (forms).push(["fact", ["semantic_memory", quoteData(memId), quoteData(String((c.entity ?? "unknown"))), quoteData(String((c.attribute ?? "fact"))), quoteData(String((c.value ?? ""))), quoteData(trustTier), vFrom, vTo, quoteData(runId), quoteData(stepNums)]]);
+    }
+    if (kind === "episodic_intent") {
+      (forms).push(["fact", ["episodic_intent", quoteData(memId), quoteData(runId), quoteData(String((c.intent ?? ""))), quoteData(String((c.outcome ?? "unknown"))), quoteData(trustTier), vFrom, quoteData(stepNums)]]);
+    }
+    if (kind === "procedural_memory") {
+      (forms).push(["fact", ["procedural_memory", quoteData(memId), quoteData(String((c.topic ?? "general"))), quoteData(String((c.proceduralKind ?? "validated_strategy"))), quoteData(String((c.triggerPattern ?? "*"))), quoteData(String((c.guidance ?? ""))), quoteData(trustTier), vFrom, vTo, 0, vFrom, quoteData(runId), quoteData(stepNums)]]);
+    }
+    if (kind === "failure_guardrail") {
+      (forms).push(["fact", ["failure_guardrail", quoteData(memId), quoteData(String((c.topic ?? "general"))), quoteData(String((c.symptom ?? "failure"))), quoteData(String((c.avoidanceRule ?? ""))), quoteData(trustTier), vFrom, vTo, 0, vFrom, quoteData(runId), quoteData(stepNums)]]);
+    }
+    (forms).push(["fact", ["memory_tenant", quoteData(memId), quoteData(tenant.key), quoteData(tenant.org), quoteData(tenant.repo), quoteData(tenant.agent)]]);
+    if ((trustTier !== "host_attested") && ((kind === "procedural_memory") || (kind === "failure_guardrail"))) {
+      const propId = `prop:${memId}`;
+      proposalCount += 1;
+      (forms).push(["fact", ["curation_proposal", quoteData(propId), quoteData(`trace-memory:${memId}`), quoteData(kind), quoteData({ "memoryId": memId, "sourceRunId": runId, "sourceSteps": stepNums, trustTier }), 0, "pending", false]]);
+      (forms).push(["fact", ["memory_tenant", quoteData(propId), quoteData(tenant.key), quoteData(tenant.org), quoteData(tenant.repo), quoteData(tenant.agent)]]);
     }
   }
   return { "acceptedCount": acceptedIds.length, acceptedIds, "contaminatedSkipped": false, "program": (forms.length > 0 ? ["begin", ...(forms)] : ["begin"]), proposalCount, rejected, "rejectedCount": rejected.length, runId, tenant };
@@ -419,12 +417,10 @@ export const auditMemorySurface = (db: LogicDatabase, args: Readonly<Record<stri
   const procRel = db.facts.get("procedural_memory");
   if (!(((procRel) === undefined))) {
     for (const row of procRel.values()) {
-      {
-        const pid = String(row[0]);
-        const ptier = String(row[5]);
-        if (matchesTenant(pid) && (ptier !== "host_attested") && !(approvedSet.has(pid))) {
-          (unapprovedUntrustedProcedures).push(pid);
-        }
+      const pid = String(row[0]);
+      const ptier = String(row[5]);
+      if (matchesTenant(pid) && (ptier !== "host_attested") && !(approvedSet.has(pid))) {
+        (unapprovedUntrustedProcedures).push(pid);
       }
     }
   }
@@ -453,26 +449,22 @@ export const planMemoryConsolidateForSurface = (db: LogicDatabase, args: Readonl
   const procRel = db.facts.get("procedural_memory");
   if (!(((procRel) === undefined))) {
     for (const row of procRel.values()) {
-      {
-        const id = String(row[0]);
-        const tier = String(row[5]);
-        const ownerTenant = tenantByRecord.get(id) ?? "default/default/default";
-        if ((!(tenant.explicit) || (ownerTenant === tenant.key)) && ((tier === "host_attested") || approvedSet.has(id))) {
-          (pool).push({ "content": `[strategy] ${String(row[4])}`, "id": `tm:${id}`, "steps": (Array.isArray(row[11]) ? (row[11] as readonly number[]) : []), "topic": String(row[1]), "usage": Number((row[8] ?? 0)) });
-        }
+      const id = String(row[0]);
+      const tier = String(row[5]);
+      const ownerTenant = tenantByRecord.get(id) ?? "default/default/default";
+      if ((!(tenant.explicit) || (ownerTenant === tenant.key)) && ((tier === "host_attested") || approvedSet.has(id))) {
+        (pool).push({ "content": `[strategy] ${String(row[4])}`, "id": `tm:${id}`, "steps": (Array.isArray(row[11]) ? (row[11] as readonly number[]) : []), "topic": String(row[1]), "usage": Number((row[8] ?? 0)) });
       }
     }
   }
   const guardRel = db.facts.get("failure_guardrail");
   if (!(((guardRel) === undefined))) {
     for (const row of guardRel.values()) {
-      {
-        const id = String(row[0]);
-        const tier = String(row[4]);
-        const ownerTenant = tenantByRecord.get(id) ?? "default/default/default";
-        if ((!(tenant.explicit) || (ownerTenant === tenant.key)) && ((tier === "host_attested") || approvedSet.has(id))) {
-          (pool).push({ "content": `[guardrail] ${String(row[3])}`, "id": `tm:${id}`, "steps": (Array.isArray(row[10]) ? (row[10] as readonly number[]) : []), "topic": String(row[1]), "usage": Number((row[7] ?? 0)) });
-        }
+      const id = String(row[0]);
+      const tier = String(row[4]);
+      const ownerTenant = tenantByRecord.get(id) ?? "default/default/default";
+      if ((!(tenant.explicit) || (ownerTenant === tenant.key)) && ((tier === "host_attested") || approvedSet.has(id))) {
+        (pool).push({ "content": `[guardrail] ${String(row[3])}`, "id": `tm:${id}`, "steps": (Array.isArray(row[10]) ? (row[10] as readonly number[]) : []), "topic": String(row[1]), "usage": Number((row[7] ?? 0)) });
       }
     }
   }
@@ -508,12 +500,10 @@ export const planWorkflowCompileForSurface = (db: LogicDatabase, args: Readonly<
   const screenRel = db.facts.get("trace_screening");
   if (!(((screenRel) === undefined))) {
     for (const row of screenRel.values()) {
-      {
-        const rid = String(row[0]);
-        const ownerTenant = tenantByRecord.get(rid) ?? "default/default/default";
-        if ((row[1] === "clean_pass") && (row[2] === false) && (!(tenant.explicit) || (ownerTenant === tenant.key))) {
-          cleanSet.add(rid);
-        }
+      const rid = String(row[0]);
+      const ownerTenant = tenantByRecord.get(rid) ?? "default/default/default";
+      if ((row[1] === "clean_pass") && (row[2] === false) && (!(tenant.explicit) || (ownerTenant === tenant.key))) {
+        cleanSet.add(rid);
       }
     }
   }
@@ -554,11 +544,9 @@ export const planWorkflowCompileForSurface = (db: LogicDatabase, args: Readonly<
       (nodes).push({ "id": "step_0", "kind": "EXECUTE", "lionExpr": ["+",0,0], "next": null });
     } else {
       for (let ti = 0; ti < tools.length; ti += 1) {
-        {
-          const tn = tools[ti] ?? "";
-          reqBindings.add(tn);
-          (nodes).push({ "id": `step_${ti}`, "kind": "EXECUTE", "next": ((ti + 1) < tools.length ? `step_${ti + 1}` : null), "tool": tn });
-        }
+        const tn = tools[ti] ?? "";
+        reqBindings.add(tn);
+        (nodes).push({ "id": `step_${ti}`, "kind": "EXECUTE", "next": ((ti + 1) < tools.length ? `step_${ti + 1}` : null), "tool": tn });
       }
     }
     graphObj = { "agentRunCostMicroUsd": agentCost, "compileCostMicroUsd": compileCost, "entryNodeId": "step_0", "id": wfId, minBreakevenRuns, nodes, "requiredBindings": Array.from(reqBindings), "sourceRunIds": verifiedUnique, taskFamily, "version": 1, "workflowRunCostMicroUsd": workflowCost };
@@ -569,12 +557,10 @@ export const planWorkflowCompileForSurface = (db: LogicDatabase, args: Readonly<
     (errors).push("Workflow graph has zero nodes.");
   }
   for (const nd of rawNodes) {
-    {
-      const nk = String((nd.kind ?? ""));
-      const emitsRoute = !(((nd.onTrue) === undefined)) || !(((nd.onFalse) === undefined)) || !(((nd.branches) === undefined));
-      if ((nk === "GENERATE") && emitsRoute) {
-        (errors).push(`GENERATE node ${String(nd.id)} cannot emit control-flow routes.`);
-      }
+    const nk = String((nd.kind ?? ""));
+    const emitsRoute = !(((nd.onTrue) === undefined)) || !(((nd.onFalse) === undefined)) || !(((nd.branches) === undefined));
+    if ((nk === "GENERATE") && emitsRoute) {
+      (errors).push(`GENERATE node ${String(nd.id)} cannot emit control-flow routes.`);
     }
   }
   if (Array.isArray(args.availableBindings)) {

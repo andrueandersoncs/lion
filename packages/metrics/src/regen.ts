@@ -24,22 +24,14 @@ const SPEC_TARGET_RE = /"target"\s*:\s*"([^"]+)"/;
 
 export const extractSpecTarget = (raw: string): string | undefined => {
   try {
-    {
-      const parsed = JSON.parse(raw) as { readonly target?: unknown };
-      if (((typeof parsed.target) === "string") && (parsed.target.length > 0)) {
-        {
-          return parsed.target;
-        }
-      }
+    const parsed = JSON.parse(raw) as { readonly target?: unknown };
+    if (((typeof parsed.target) === "string") && (parsed.target.length > 0)) {
+      return parsed.target;
     }
   } catch (_err) {
-    {
-      const match = SPEC_TARGET_RE.exec(raw);
-      if ((match !== null) && (match[1] !== undefined) && (match[1].length > 0)) {
-        {
-          return match[1];
-        }
-      }
+    const match = SPEC_TARGET_RE.exec(raw);
+    if ((match !== null) && (match[1] !== undefined) && (match[1].length > 0)) {
+      return match[1];
     }
   }
   return undefined;
@@ -49,13 +41,9 @@ export const generatedPathsOf = (root: string): ReadonlySet<string> => {
   const out = new Set<string>(STATIC_GENERATED_FILES);
   out.add(SPEC_TARGETS_MANIFEST_FILE);
   for (const absPath of listSpecFilesRecursive(root)) {
-    {
-      const target = extractSpecTarget(readFileSync(absPath, "utf8"));
-      if (target !== undefined) {
-        {
-          out.add(target);
-        }
-      }
+    const target = extractSpecTarget(readFileSync(absPath, "utf8"));
+    if (target !== undefined) {
+      out.add(target);
     }
   }
   return out;
@@ -71,16 +59,10 @@ export const classifyConflicts = (conflictedFiles: readonly string[], generatedT
   const generated = [] as string[];
   const handwritten = [] as string[];
   for (const file of conflictedFiles) {
-    {
-      if (isGeneratedPath(file, generatedTargets)) {
-        {
-          generated.push(file);
-        }
-      } else {
-        {
-          handwritten.push(file);
-        }
-      }
+    if (isGeneratedPath(file, generatedTargets)) {
+      generated.push(file);
+    } else {
+      handwritten.push(file);
     }
   }
   return { generated, handwritten };
@@ -89,35 +71,25 @@ export const classifyConflicts = (conflictedFiles: readonly string[], generatedT
 export const snapshotFileHashes = (root: string, files: readonly string[] = HISTORY_OUTPUT_FILES): ReadonlyMap<string, string> => {
   const hashes = new Map<string, string>();
   for (const file of files) {
-    {
-      const full = join(root, file);
-      if (!(existsSync(full))) {
-        {
-          hashes.set(file, "");
-          continue;
-        }
-      }
-      const digest = ((createHash("sha256")).update(readFileSync(full))).digest("hex");
-      hashes.set(file, digest);
+    const full = join(root, file);
+    if (!(existsSync(full))) {
+      hashes.set(file, "");
+      continue;
     }
+    const digest = ((createHash("sha256")).update(readFileSync(full))).digest("hex");
+    hashes.set(file, digest);
   }
   return hashes;
 };
 
 export const shouldRetryHistoryWrite = (beforeHashes: ReadonlyMap<string, string>, afterHashes: ReadonlyMap<string, string>, exitCode: number): boolean => {
   if (exitCode === 0) {
-    {
-      return false;
-    }
+    return false;
   }
   const keys = new Set([...(beforeHashes.keys()), ...(afterHashes.keys())]);
   for (const key of keys) {
-    {
-      if (beforeHashes.get(key) !== afterHashes.get(key)) {
-        {
-          return true;
-        }
-      }
+    if (beforeHashes.get(key) !== afterHashes.get(key)) {
+      return true;
     }
   }
   return false;
@@ -138,15 +110,11 @@ export const resolveSemanticStageConflictInRepo = (repoRoot: string, filePath: s
   const ours = readGitStage(repoRoot, `:2:${filePath}`, effectiveEnv);
   const theirs = readGitStage(repoRoot, `:3:${filePath}`, effectiveEnv);
   if ((ours === undefined) || (theirs === undefined)) {
-    {
-      return { "error": `Missing :2: or :3: git stage for ${filePath}.`, "resolved": false };
-    }
+    return { "error": `Missing :2: or :3: git stage for ${filePath}.`, "resolved": false };
   }
   const result = mergeFn(base, ours, theirs);
   if (!(result.ok)) {
-    {
-      return { "error": result.reason, "resolved": false };
-    }
+    return { "error": result.reason, "resolved": false };
   }
   writeFileSync(join(repoRoot, filePath), result.merged, "utf8");
   const staged = spawnSync("git", ["add", filePath], { "cwd": repoRoot, "env": effectiveEnv, "stdio": "inherit" });
@@ -171,25 +139,17 @@ export const resolveFrictionConflictsInRepo = (repoRoot: string, conflicted: rea
   const failed = [] as { readonly error: string; readonly path: string }[];
   const resolvedSet = new Set<string>();
   for (const file of conflicted) {
-    {
-      const rule = findSemanticMergeRule(file);
-      if (rule === undefined) {
-        {
-          continue;
-        }
-      }
-      const effectiveMerge = isFrictionLedgerPath(file) ? mergeFn : rule.merge;
-      const outcome = resolveSemanticStageConflictInRepo(repoRoot, file, effectiveMerge, env);
-      if (outcome.resolved) {
-        {
-          resolved.push(file);
-          resolvedSet.add(file);
-        }
-      } else {
-        {
-          failed.push({ "error": (outcome.error ?? "unknown error"), "path": file });
-        }
-      }
+    const rule = findSemanticMergeRule(file);
+    if (rule === undefined) {
+      continue;
+    }
+    const effectiveMerge = isFrictionLedgerPath(file) ? mergeFn : rule.merge;
+    const outcome = resolveSemanticStageConflictInRepo(repoRoot, file, effectiveMerge, env);
+    if (outcome.resolved) {
+      resolved.push(file);
+      resolvedSet.add(file);
+    } else {
+      failed.push({ "error": (outcome.error ?? "unknown error"), "path": file });
     }
   }
   return { failed, "remaining": conflicted.filter(((file) => !(resolvedSet.has(file)))), resolved };

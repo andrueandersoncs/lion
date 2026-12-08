@@ -45,10 +45,8 @@ export const runHole = (name: unknown, expected?: unknown, meta?: unknown) => {
   return Effect.gen(function* () {
   const envOpt = yield* Effect.serviceOption(LionEnvironmentService);
   if (Option.isSome(envOpt) && (envOpt.value.holes !== undefined)) {
-    {
-      const collector = envOpt.value.holes;
-      return collector.recordRuntimeHole(name, expected, meta, envOpt.value);
-    }
+    const collector = envOpt.value.holes;
+    return collector.recordRuntimeHole(name, expected, meta, envOpt.value);
   }
   return yield* logicError(`Unfilled hole "${label}"${expPart}${metaPart}.`);
 });
@@ -67,10 +65,9 @@ export const createContractMock = (spec: unknown) => {
   const out = {  } as Record<string, unknown>;
   out["_state"] = takes(0, (() => Effect.sync((() => state))));
   for (const entry of Object.entries(methods)) {
-    {
-      const mName = entry[0];
-      const mSpec = entry[1];
-      out[mName] = (...args: unknown[]) => Effect.gen(function* () {
+    const mName = entry[0];
+    const mSpec = entry[1];
+    out[mName] = (...args: unknown[]) => Effect.gen(function* () {
   const prev = state;
   const reqFn = specProp(mSpec, "requires");
   if (reqFn !== undefined) {
@@ -92,7 +89,6 @@ export const createContractMock = (spec: unknown) => {
   }
   return res;
 });
-    }
   }
   return Effect.succeed(out);
 };

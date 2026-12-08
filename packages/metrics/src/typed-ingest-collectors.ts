@@ -40,27 +40,21 @@ export const summarizeCollectorIngestReport = (report: IngestionReport, allowRej
 /** Normalizes Lion friction_lesson fact programs ([begin, [fact, [friction_lesson, ...]]]) or plain-JSON friction lesson records from policy/friction.json and policy/friction/*.json without throwing. */
 const extractFrictionRecordsFromDoc = (parsed: unknown): readonly Record<string, unknown>[] => {
   if (Array.isArray(parsed)) {
-    {
-      if ((parsed.length > 0) && (parsed[0] === "begin")) {
-        {
-          const out: Record<string, unknown>[] = [];
-          for (const stmt of parsed.slice(1)) {
-            {
-              if (!(Array.isArray(stmt)) || (stmt[0] !== "fact")) {
-                continue;
-              }
-              for (const atom of stmt.slice(1)) {
-                if (Array.isArray(atom) && (atom[0] === "friction_lesson") && (atom.length > 5) && ((typeof atom[1]) === "string")) {
-                  out.push({ "category": atom[3], "id": atom[1], "source": atom[2], "status": atom[4], "surface": atom[5] });
-                }
-              }
-            }
+    if ((parsed.length > 0) && (parsed[0] === "begin")) {
+      const out: Record<string, unknown>[] = [];
+      for (const stmt of parsed.slice(1)) {
+        if (!(Array.isArray(stmt)) || (stmt[0] !== "fact")) {
+          continue;
+        }
+        for (const atom of stmt.slice(1)) {
+          if (Array.isArray(atom) && (atom[0] === "friction_lesson") && (atom.length > 5) && ((typeof atom[1]) === "string")) {
+            out.push({ "category": atom[3], "id": atom[1], "source": atom[2], "status": atom[4], "surface": atom[5] });
           }
-          return out;
         }
       }
-      return parsed.filter(((item) => (item !== null) && ((typeof item) === "object") && !(Array.isArray(item)))) as readonly Record<string, unknown>[];
+      return out;
     }
+    return parsed.filter(((item) => (item !== null) && ((typeof item) === "object") && !(Array.isArray(item)))) as readonly Record<string, unknown>[];
   }
   if ((parsed === null) || ((typeof parsed) !== "object")) {
     return [];
@@ -81,15 +75,13 @@ export const ingestResearchInboxWithLion = (repoRoot: string, rawInboxJson: stri
   const sourceText = rawInboxJson !== undefined ? rawInboxJson : (existsSync(inboxPath) ? readFileSync(inboxPath, "utf8") : "{\"items\":[]}");
   let itemsJson = "[]";
   try {
-    {
-      const parsed = JSON.parse(sourceText) as unknown;
-      if (Array.isArray(parsed)) {
-        itemsJson = JSON.stringify(parsed);
-      } else if ((parsed !== null) && ((typeof parsed) === "object") && Array.isArray(((parsed as Record<string, unknown>)).items)) {
-        itemsJson = JSON.stringify(((parsed as Record<string, unknown>)).items);
-      } else {
-        itemsJson = sourceText;
-      }
+    const parsed = JSON.parse(sourceText) as unknown;
+    if (Array.isArray(parsed)) {
+      itemsJson = JSON.stringify(parsed);
+    } else if ((parsed !== null) && ((typeof parsed) === "object") && Array.isArray(((parsed as Record<string, unknown>)).items)) {
+      itemsJson = JSON.stringify(((parsed as Record<string, unknown>)).items);
+    } else {
+      itemsJson = sourceText;
     }
   } catch (parseErr) {
     itemsJson = sourceText;
@@ -107,32 +99,28 @@ export const ingestFrictionLedgersWithLion = (repoRoot: string, allowRejects = t
   const sources: IngestionSourceSpec[] = [];
   const files: Record<string, string> = {  };
   if (existsSync(legacyFrictionPath)) {
-    {
-      const legacyRaw = readFileSync(legacyFrictionPath, "utf8");
-      let legacyRecords: readonly Record<string, unknown>[] = [];
-      try {
-        legacyRecords = extractFrictionRecordsFromDoc(JSON.parse(legacyRaw));
-      } catch (err) {
-        legacyRecords = [];
-      }
-      files["policy/friction.json"] = JSON.stringify(legacyRecords);
-      sources.push({ "format": "json", "path": "policy/friction.json", "reader": "policy-friction-collector" });
+    const legacyRaw = readFileSync(legacyFrictionPath, "utf8");
+    let legacyRecords: readonly Record<string, unknown>[] = [];
+    try {
+      legacyRecords = extractFrictionRecordsFromDoc(JSON.parse(legacyRaw));
+    } catch (err) {
+      legacyRecords = [];
     }
+    files["policy/friction.json"] = JSON.stringify(legacyRecords);
+    sources.push({ "format": "json", "path": "policy/friction.json", "reader": "policy-friction-collector" });
   }
   if (existsSync(frictionDir)) {
     for (const entry of ((readdirSync(frictionDir)).filter(((f) => f.endsWith(".json")))).sort()) {
-      {
-        const relPath = `policy/friction/${entry}`;
-        const raw = readFileSync(join(frictionDir, entry), "utf8");
-        let records: readonly Record<string, unknown>[] = [];
-        try {
-          records = extractFrictionRecordsFromDoc(JSON.parse(raw));
-        } catch (err) {
-          records = [];
-        }
-        files[relPath] = JSON.stringify(records);
-        sources.push({ "format": "json", "path": relPath, "reader": "policy-friction-collector" });
+      const relPath = `policy/friction/${entry}`;
+      const raw = readFileSync(join(frictionDir, entry), "utf8");
+      let records: readonly Record<string, unknown>[] = [];
+      try {
+        records = extractFrictionRecordsFromDoc(JSON.parse(raw));
+      } catch (err) {
+        records = [];
       }
+      files[relPath] = JSON.stringify(records);
+      sources.push({ "format": "json", "path": relPath, "reader": "policy-friction-collector" });
     }
   }
   const manifest: IngestionManifest = { "columns": ["id", "source", "category", "status", "surface"], "key": ["id"], "relation": "policy_friction_record", "requiredColumns": ["id"], sources };
@@ -146,15 +134,11 @@ export const exportAndVerifyProjectOssie = (session: { readonly database: LogicD
   const importedFormCount = Array.isArray(imported.program) ? imported.program.length : 0;
   const writtenFiles: string[] = [];
   if (outputDir !== undefined) {
-    {
-      mkdirSync(outputDir, { "recursive": true });
-      for (const file of OSSIE_EXPORT_FILES) {
-        {
-          const targetPath = join(outputDir, file);
-          writeFileSync(targetPath, bundle[file], "utf8");
-          writtenFiles.push(targetPath);
-        }
-      }
+    mkdirSync(outputDir, { "recursive": true });
+    for (const file of OSSIE_EXPORT_FILES) {
+      const targetPath = join(outputDir, file);
+      writeFileSync(targetPath, bundle[file], "utf8");
+      writtenFiles.push(targetPath);
     }
   }
   return { bundle, importedFormCount, "ok": (((bundle["semantic_model.yaml"]).length > 0) && (importedFormCount > 0)), outputDir, writtenFiles };

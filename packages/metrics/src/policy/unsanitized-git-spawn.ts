@@ -26,17 +26,15 @@ const walkTsFiles = (dir: string, out: string[]): void => {
     return;
   }
   for (const entry of readdirSync(dir, { "withFileTypes": true })) {
-    {
-      const name = entry.name;
-      if ((name === "node_modules") || (name === "dist") || name.startsWith(".")) {
-        continue;
-      }
-      const full = join(dir, name);
-      if (entry.isDirectory()) {
-        walkTsFiles(full, out);
-      } else if (entry.isFile() && (name.endsWith(".ts") || name.endsWith(".tsx")) && !(name.endsWith(".d.ts"))) {
-        out.push(full);
-      }
+    const name = entry.name;
+    if ((name === "node_modules") || (name === "dist") || name.startsWith(".")) {
+      continue;
+    }
+    const full = join(dir, name);
+    if (entry.isDirectory()) {
+      walkTsFiles(full, out);
+    } else if (entry.isFile() && (name.endsWith(".ts") || name.endsWith(".tsx")) && !(name.endsWith(".d.ts"))) {
+      out.push(full);
     }
   }
 };
@@ -62,90 +60,70 @@ export const auditGitSpawnsInSource = (relPath: string, sourceText: string): rea
   const results = [] as GitSpawnAudit[];
   const stack = [sf] as Node[];
   while (stack.length > 0) {
-    {
-      const node = stack.pop();
-      if (node === undefined) {
-        continue;
-      }
-      if (isCallExpression(node)) {
-        {
-          const expr = node.expression;
-          const calleeName = isIdentifier(expr) ? expr.text : (isPropertyAccessExpression(expr) ? expr.name.text : "");
-          const arg0 = node.arguments[0];
-          if (SPAWN_CALLEES.has(calleeName) && (arg0 !== undefined) && isStringLiteral(arg0) && (arg0.text === "git")) {
-            {
-              const arg1 = node.arguments[1];
-              let isRepoInit = false;
-              if ((arg1 !== undefined) && isArrayLiteralExpression(arg1)) {
-                {
-                  const firstElem = arg1.elements[0];
-                  if ((firstElem !== undefined) && isStringLiteral(firstElem) && REPO_INIT_SUBCOMMANDS.has(firstElem.text)) {
-                    isRepoInit = true;
-                  }
+    const node = stack.pop();
+    if (node === undefined) {
+      continue;
+    }
+    if (isCallExpression(node)) {
+      const expr = node.expression;
+      const calleeName = isIdentifier(expr) ? expr.text : (isPropertyAccessExpression(expr) ? expr.name.text : "");
+      const arg0 = node.arguments[0];
+      if (SPAWN_CALLEES.has(calleeName) && (arg0 !== undefined) && isStringLiteral(arg0) && (arg0.text === "git")) {
+        const arg1 = node.arguments[1];
+        let isRepoInit = false;
+        if ((arg1 !== undefined) && isArrayLiteralExpression(arg1)) {
+          const firstElem = arg1.elements[0];
+          if ((firstElem !== undefined) && isStringLiteral(firstElem) && REPO_INIT_SUBCOMMANDS.has(firstElem.text)) {
+            isRepoInit = true;
+          }
+        }
+        const arg2 = node.arguments[2];
+        let isDynamicCwd = false;
+        let hasEnv = false;
+        let envSpreadsRawProcessEnv = false;
+        if ((arg2 !== undefined) && isObjectLiteralExpression(arg2)) {
+          for (const prop of arg2.properties) {
+            if (isSpreadAssignment(prop)) {
+              hasEnv = true;
+              continue;
+            }
+            if (isShorthandPropertyAssignment(prop)) {
+              const pName = prop.name.text;
+              if (pName === "env") {
+                hasEnv = true;
+              }
+              if (pName === "cwd") {
+                isDynamicCwd = true;
+              }
+              continue;
+            }
+            if (isPropertyAssignment(prop)) {
+              const pNode = prop.name;
+              const pName = isIdentifier(pNode) || isStringLiteral(pNode) ? pNode.text : "";
+              if (pName === "env") {
+                hasEnv = true;
+                if (isRawProcessEnvExpr(prop.initializer)) {
+                  envSpreadsRawProcessEnv = true;
                 }
               }
-              const arg2 = node.arguments[2];
-              let isDynamicCwd = false;
-              let hasEnv = false;
-              let envSpreadsRawProcessEnv = false;
-              if ((arg2 !== undefined) && isObjectLiteralExpression(arg2)) {
-                for (const prop of arg2.properties) {
-                  {
-                    if (isSpreadAssignment(prop)) {
-                      {
-                        hasEnv = true;
-                        continue;
-                      }
-                    }
-                    if (isShorthandPropertyAssignment(prop)) {
-                      {
-                        const pName = prop.name.text;
-                        if (pName === "env") {
-                          hasEnv = true;
-                        }
-                        if (pName === "cwd") {
-                          isDynamicCwd = true;
-                        }
-                        continue;
-                      }
-                    }
-                    if (isPropertyAssignment(prop)) {
-                      {
-                        const pNode = prop.name;
-                        const pName = isIdentifier(pNode) || isStringLiteral(pNode) ? pNode.text : "";
-                        if (pName === "env") {
-                          {
-                            hasEnv = true;
-                            if (isRawProcessEnvExpr(prop.initializer)) {
-                              envSpreadsRawProcessEnv = true;
-                            }
-                          }
-                        }
-                        if (pName === "cwd") {
-                          {
-                            const init = prop.initializer;
-                            if (!((isIdentifier(init) && (init.text === "REPOSITORY")))) {
-                              isDynamicCwd = true;
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
+              if (pName === "cwd") {
+                const init = prop.initializer;
+                if (!((isIdentifier(init) && (init.text === "REPOSITORY")))) {
+                  isDynamicCwd = true;
                 }
               }
-              const pos = sf.getLineAndCharacterOfPosition(node.getStart(sf));
-              const line = pos.line + 1;
-              const safe = gitSpawnEnvSafe(isDynamicCwd, isRepoInit, hasEnv, envSpreadsRawProcessEnv);
-              results.push({ "file": relPath, line, safe });
             }
           }
         }
+        const pos = sf.getLineAndCharacterOfPosition(node.getStart(sf));
+        const line = pos.line + 1;
+        const safe = gitSpawnEnvSafe(isDynamicCwd, isRepoInit, hasEnv, envSpreadsRawProcessEnv);
+        results.push({ "file": relPath, line, safe });
       }
-      forEachChild(node, ((child: Node) => {
+    }
+    forEachChild(node, ((child: Node) => {
   stack.push(child);
 }));
-    }
   }
   return results;
 };
@@ -157,15 +135,13 @@ export const collectUnsanitizedGitSpawnAtoms = (repoRoot: string): readonly unkn
   files.sort();
   const atoms = [] as unknown[];
   for (const absPath of files) {
-    {
-      const relPath = (relative(repoRoot, absPath)).replaceAll("\\", "/");
-      const text = readFileSync(absPath, "utf8");
-      if (!(text.includes("\"git\""))) {
-        continue;
-      }
-      for (const audit of auditGitSpawnsInSource(relPath, text)) {
-        atoms.push(["git_spawn_env", ["quote", audit.file], audit.line, audit.safe]);
-      }
+    const relPath = (relative(repoRoot, absPath)).replaceAll("\\", "/");
+    const text = readFileSync(absPath, "utf8");
+    if (!(text.includes("\"git\""))) {
+      continue;
+    }
+    for (const audit of auditGitSpawnsInSource(relPath, text)) {
+      atoms.push(["git_spawn_env", ["quote", audit.file], audit.line, audit.safe]);
     }
   }
   return atoms;

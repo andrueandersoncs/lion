@@ -32,11 +32,9 @@ const legacyFnv64V1 = (text: string): string => {
   let h1 = 2_166_136_261;
   let h2 = 3_735_928_559;
   for (let i = 0; i < text.length; i += 1) {
-    {
-      const ch = text.charCodeAt(i);
-      h1 = ((h1 * 131) + ch) % 4_294_967_291;
-      h2 = ((h2 * 137) + (ch + i)) % 4_294_967_279;
-    }
+    const ch = text.charCodeAt(i);
+    h1 = ((h1 * 131) + ch) % 4_294_967_291;
+    h2 = ((h2 * 137) + (ch + i)) % 4_294_967_279;
   }
   const p1 = (h1.toString(16)).padStart(8, "0");
   const p2 = (h2.toString(16)).padStart(8, "0");
@@ -59,19 +57,15 @@ const generateCandidates = (domains: readonly unknown[], limit: number): readonl
   const out = [] as Array<readonly unknown[]>;
   const cap = limit > 0 ? limit : 20;
   for (let i = 0; i < cap; i += 1) {
-    {
-      const tuple = [] as unknown[];
-      let rem = i;
-      for (let d = 0; d < arity; d += 1) {
-        {
-          const pool = pools[d] ?? SAMPLE_INTS;
-          const len = pool.length;
-          tuple.push(pool[(rem % len)]);
-          rem = Math.floor((rem / len));
-        }
-      }
-      out.push(tuple);
+    const tuple = [] as unknown[];
+    let rem = i;
+    for (let d = 0; d < arity; d += 1) {
+      const pool = pools[d] ?? SAMPLE_INTS;
+      const len = pool.length;
+      tuple.push(pool[(rem % len)]);
+      rem = Math.floor((rem / len));
     }
+    out.push(tuple);
   }
   return out;
 };
@@ -100,10 +94,8 @@ const mentionsTypePredicate = (expr: unknown): boolean => {
   let found = false;
   walkLionAst(expr, ((node) => {
   if (found || (((typeof node) === "string") && TYPE_PREDICATES.has(node))) {
-    {
-      found = true;
-      return false;
-    }
+    found = true;
+    return false;
   }
 }), { "trackScope": false });
   return found;
@@ -192,14 +184,10 @@ const runFuzzCases = (fn: unknown, requiresFn: unknown, ensuresFn: unknown, samp
   let discarded = 0;
   for (const args of samples) {
     if (requiresFn !== undefined) {
-      {
-        const reqRes = yield* Effect.result(call(requiresFn, ...(args)));
-        if ((reqRes._tag === "Failure") || !(reqRes.success)) {
-          {
-            discarded += 1;
-            continue;
-          }
-        }
+      const reqRes = yield* Effect.result(call(requiresFn, ...(args)));
+      if ((reqRes._tag === "Failure") || !(reqRes.success)) {
+        discarded += 1;
+        continue;
       }
     }
     tested += 1;
@@ -208,11 +196,9 @@ const runFuzzCases = (fn: unknown, requiresFn: unknown, ensuresFn: unknown, samp
       return { "failed": true, tested, discarded, "counterexample": { args, "error": String(outRes.failure) } };
     }
     if (ensuresFn !== undefined) {
-      {
-        const ensRes = yield* Effect.result(call(ensuresFn, ...(args), outRes.success));
-        if ((ensRes._tag === "Failure") || !(ensRes.success)) {
-          return { "failed": true, tested, discarded, "counterexample": { args, "output": outRes.success } };
-        }
+      const ensRes = yield* Effect.result(call(ensuresFn, ...(args), outRes.success));
+      if ((ensRes._tag === "Failure") || !(ensRes.success)) {
+        return { "failed": true, tested, discarded, "counterexample": { args, "output": outRes.success } };
       }
     }
   }
@@ -263,17 +249,13 @@ export const verifyFunction = (database: LogicDatabase, spec: unknown) =>
   let discarded = 0;
   const nRuns = solved.proved ? cfg.crossCount : cfg.fuzzCount;
   if (!(skipExec) && !(hasFailure) && (spec.fn !== undefined) && (nRuns > 0)) {
-    {
-      const fuzz = yield* runFuzzCases(spec.fn, spec.requires, spec.ensures, generateCandidates(cfg.domains, nRuns));
-      tested = fuzz.tested;
-      discarded = fuzz.discarded;
-      if (fuzz.failed) {
-        {
-          hasFailure = true;
-          counterexample = fuzz.counterexample;
-          foundBy = solved.proved ? "cross-check-prover-bug" : "fuzzer";
-        }
-      }
+    const fuzz = yield* runFuzzCases(spec.fn, spec.requires, spec.ensures, generateCandidates(cfg.domains, nRuns));
+    tested = fuzz.tested;
+    discarded = fuzz.discarded;
+    if (fuzz.failed) {
+      hasFailure = true;
+      counterexample = fuzz.counterexample;
+      foundBy = solved.proved ? "cross-check-prover-bug" : "fuzzer";
     }
   }
   return buildVerifySummary(cfg.name, hasFailure, cfg.hasHole, cfg.hasAssumed, cfg.allowAssumed, solved.proved, foundBy, tested, discarded, counterexample, solved.proof);
@@ -310,13 +292,11 @@ export const verifyReleaseCertificate = (certificate: unknown, artifactText?: st
   verifyReleaseCertArtifactHash(certificate, artifactText, failures);
   let checked = 0;
   for (const entry of certificate.entries as readonly Record<string, unknown>[]) {
-    {
-      checked += 1;
-      const eName = (typeof entry.name) === "string" ? entry.name : entry;
-      if ((entry.verdict === "proven") && (entry.proof !== undefined) && (entry.proof !== null)) {
-        if (!(verifyProof(entry.proof))) {
-          failures.push(proofSpecMsg("proof/verify", "replay", String(eName)));
-        }
+    checked += 1;
+    const eName = (typeof entry.name) === "string" ? entry.name : entry;
+    if ((entry.verdict === "proven") && (entry.proof !== undefined) && (entry.proof !== null)) {
+      if (!(verifyProof(entry.proof))) {
+        failures.push(proofSpecMsg("proof/verify", "replay", String(eName)));
       }
     }
   }

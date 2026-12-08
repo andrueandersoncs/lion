@@ -283,61 +283,51 @@ export const computeUnreachedMass = (map: ReachMapLike, productionFiles: readonl
   let unreachedLines = 0;
   let unreachedSymbols = 0;
   for (const item of productionFiles) {
-    {
-      const normPath = normalizeRepoRelPath(item.path);
-      if (normPath.length === 0) {
-        continue;
-      }
-      if (isTestFilePath(normPath)) {
-        {
-          testSet.add(normPath);
-          continue;
-        }
-      }
-      if (seenProd.has(normPath)) {
-        continue;
-      }
-      seenProd.add(normPath);
-      const comp = item.component ?? inferComponentName(normPath);
-      const rawText = item.text ?? "";
-      const lineCount = item.lines ?? (rawText.length === 0 ? 0 : (rawText.split(/\r?\n/)).length);
-      const symCount = item.symbols ?? countTopLevelSymbols(rawText);
-      const isReached = reachedSet.has(normPath);
-      let acc = byComp.get(comp);
-      if (acc === undefined) {
-        {
-          acc = { "totalFiles": 0, "totalLines": 0, "totalSymbols": 0, "unreachedFiles": 0, "unreachedLines": 0, "unreachedSymbols": 0, "unreachedPaths": ([] as string[]) };
-          byComp.set(comp, acc);
-        }
-      }
-      acc.totalFiles = acc.totalFiles + 1;
-      acc.totalLines = acc.totalLines + lineCount;
-      acc.totalSymbols = acc.totalSymbols + symCount;
-      totalFiles += 1;
-      totalLines += lineCount;
-      totalSymbols += symCount;
-      if (isReached) {
-        reachedProdFiles += 1;
-      } else {
-        {
-          acc.unreachedFiles = acc.unreachedFiles + 1;
-          acc.unreachedLines = acc.unreachedLines + lineCount;
-          acc.unreachedSymbols = acc.unreachedSymbols + symCount;
-          acc.unreachedPaths.push(normPath);
-          unreachedLines += lineCount;
-          unreachedSymbols += symCount;
-        }
-      }
+    const normPath = normalizeRepoRelPath(item.path);
+    if (normPath.length === 0) {
+      continue;
+    }
+    if (isTestFilePath(normPath)) {
+      testSet.add(normPath);
+      continue;
+    }
+    if (seenProd.has(normPath)) {
+      continue;
+    }
+    seenProd.add(normPath);
+    const comp = item.component ?? inferComponentName(normPath);
+    const rawText = item.text ?? "";
+    const lineCount = item.lines ?? (rawText.length === 0 ? 0 : (rawText.split(/\r?\n/)).length);
+    const symCount = item.symbols ?? countTopLevelSymbols(rawText);
+    const isReached = reachedSet.has(normPath);
+    let acc = byComp.get(comp);
+    if (acc === undefined) {
+      acc = { "totalFiles": 0, "totalLines": 0, "totalSymbols": 0, "unreachedFiles": 0, "unreachedLines": 0, "unreachedSymbols": 0, "unreachedPaths": ([] as string[]) };
+      byComp.set(comp, acc);
+    }
+    acc.totalFiles = acc.totalFiles + 1;
+    acc.totalLines = acc.totalLines + lineCount;
+    acc.totalSymbols = acc.totalSymbols + symCount;
+    totalFiles += 1;
+    totalLines += lineCount;
+    totalSymbols += symCount;
+    if (isReached) {
+      reachedProdFiles += 1;
+    } else {
+      acc.unreachedFiles = acc.unreachedFiles + 1;
+      acc.unreachedLines = acc.unreachedLines + lineCount;
+      acc.unreachedSymbols = acc.unreachedSymbols + symCount;
+      acc.unreachedPaths.push(normPath);
+      unreachedLines += lineCount;
+      unreachedSymbols += symCount;
     }
   }
   const components = [] as ComponentMassSummary[];
   for (const pair of byComp.entries()) {
-    {
-      const compName = pair[0];
-      const acc = pair[1];
-      acc.unreachedPaths.sort();
-      components.push({ "component": compName, "totalMass": { "files": acc.totalFiles, "lines": acc.totalLines, "symbols": acc.totalSymbols }, "unreachedMass": { "files": acc.unreachedFiles, "lines": acc.unreachedLines, "symbols": acc.unreachedSymbols }, "unreachedPaths": acc.unreachedPaths });
-    }
+    const compName = pair[0];
+    const acc = pair[1];
+    acc.unreachedPaths.sort();
+    components.push({ "component": compName, "totalMass": { "files": acc.totalFiles, "lines": acc.totalLines, "symbols": acc.totalSymbols }, "unreachedMass": { "files": acc.unreachedFiles, "lines": acc.unreachedLines, "symbols": acc.unreachedSymbols }, "unreachedPaths": acc.unreachedPaths });
   }
   components.sort(((a, b) => (b.unreachedMass.files - a.unreachedMass.files) || (b.unreachedMass.lines - a.unreachedMass.lines) || a.component.localeCompare(b.component)));
   const unreachedFileCount = computeUnreachedFileCount(totalFiles, reachedProdFiles);
@@ -399,33 +389,23 @@ export const loadReadTraceSnapshots = (repoRoot: string): readonly ReadTraceSnap
   const files = ((readdirSync(tracesDir)).filter(((f) => f.endsWith(".jsonl")))).sort();
   for (const file of files) {
     try {
-      {
-        const lines = (readFileSync(join(tracesDir, file), "utf8")).split(/\r?\n/);
-        for (const line of lines) {
-          {
-            const trimmed = line.trim();
-            if (trimmed.length === 0) {
-              continue;
-            }
-            try {
-              {
-                const parsed = JSON.parse(trimmed) as Partial<ReadTraceSnapshot>;
-                if ((parsed.kind === "snapshot") && ((typeof parsed.at) === "number") && Array.isArray(parsed.patch) && Array.isArray(parsed.read) && Array.isArray(parsed.predicted)) {
-                  snapshots.push((parsed as ReadTraceSnapshot));
-                }
-              }
-            } catch (parseErr) {
-              {
-
-              }
-            }
+      const lines = (readFileSync(join(tracesDir, file), "utf8")).split(/\r?\n/);
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (trimmed.length === 0) {
+          continue;
+        }
+        try {
+          const parsed = JSON.parse(trimmed) as Partial<ReadTraceSnapshot>;
+          if ((parsed.kind === "snapshot") && ((typeof parsed.at) === "number") && Array.isArray(parsed.patch) && Array.isArray(parsed.read) && Array.isArray(parsed.predicted)) {
+            snapshots.push((parsed as ReadTraceSnapshot));
           }
+        } catch (parseErr) {
+
         }
       }
     } catch (readErr) {
-      {
 
-      }
     }
   }
   snapshots.sort(((a, b) => (a.at - b.at) || a.sessionId.localeCompare(b.sessionId)));
@@ -443,55 +423,45 @@ export const predictReadTraceClosure = (changedFiles: readonly string[], importE
   }
   let set = reasonsMap.get(norm);
   if (set === undefined) {
-    {
-      set = new Set<string>();
-      reasonsMap.set(norm, set);
-    }
+    set = new Set<string>();
+    reasonsMap.set(norm, set);
   }
   set.add(reason);
 };
   for (const cf of changedFiles) {
-    {
-      const norm = normalizeRepoRelPath(cf);
-      if (norm.length === 0) {
-        continue;
-      }
-      changedSet.add(norm);
-      addReason(norm, "changed");
+    const norm = normalizeRepoRelPath(cf);
+    if (norm.length === 0) {
+      continue;
     }
+    changedSet.add(norm);
+    addReason(norm, "changed");
   }
   for (const edge of importEdges) {
-    {
-      const fromNorm = normalizeRepoRelPath(edge.from);
-      const toNorm = normalizeRepoRelPath(edge.to);
-      if (changedSet.has(fromNorm)) {
-        addReason(toNorm, `hop-out:${fromNorm}`);
-      }
-      if (changedSet.has(toNorm)) {
-        addReason(fromNorm, `hop-in:${toNorm}`);
-      }
+    const fromNorm = normalizeRepoRelPath(edge.from);
+    const toNorm = normalizeRepoRelPath(edge.to);
+    if (changedSet.has(fromNorm)) {
+      addReason(toNorm, `hop-out:${fromNorm}`);
+    }
+    if (changedSet.has(toNorm)) {
+      addReason(fromNorm, `hop-in:${toNorm}`);
     }
   }
   const baseFiles = [...(reasonsMap.keys())];
   for (const f of baseFiles) {
-    {
-      const specPath = specMap[f];
-      if ((specPath !== undefined) && (specPath.length > 0)) {
-        addReason(specPath, `spec:${f}`);
-      }
+    const specPath = specMap[f];
+    if ((specPath !== undefined) && (specPath.length > 0)) {
+      addReason(specPath, `spec:${f}`);
     }
   }
   const sortedPaths = ([...(reasonsMap.keys())]).sort();
   const entries = [] as PredictedContextEntry[];
   let totalTokens = 0;
   for (const p of sortedPaths) {
-    {
-      const rs = ([...((reasonsMap.get(p) ?? new Set<string>()))]).sort();
-      const bytes = fileBytes[p] ?? 0;
-      const tokens = bytes <= 0 ? 0 : Math.ceil((bytes / 4));
-      totalTokens += tokens;
-      entries.push({ bytes, "path": p, "reasons": rs, tokens });
-    }
+    const rs = ([...((reasonsMap.get(p) ?? new Set<string>()))]).sort();
+    const bytes = fileBytes[p] ?? 0;
+    const tokens = bytes <= 0 ? 0 : Math.ceil((bytes / 4));
+    totalTokens += tokens;
+    entries.push({ bytes, "path": p, "reasons": rs, tokens });
   }
   return { "changed": ([...(changedSet)]).sort(), entries, "predicted": sortedPaths, totalTokens };
 };
@@ -520,13 +490,11 @@ export const calibrateReadTrace = (snapshot: ReadTraceSnapshot, laterDefects: re
   let hasLaterPassingRun = false;
   for (const run of laterRuns) {
     if (isStrictlyAfterSnapshot(run.at, snapshot.at) && run.files.some(((f) => patchSet.has(normalizeRepoRelPath(f))))) {
-      {
-        matchingRunIds.push(run.id);
-        if (run.passed) {
-          hasLaterPassingRun = true;
-        } else {
-          hasLaterFailingRun = true;
-        }
+      matchingRunIds.push(run.id);
+      if (run.passed) {
+        hasLaterPassingRun = true;
+      } else {
+        hasLaterFailingRun = true;
       }
     }
   }

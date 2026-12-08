@@ -60,10 +60,8 @@ export const computeNumericStats = (nums: readonly number[]): NumericSummaryStat
   const mean = sum / sorted.length;
   let sqDiff = 0;
   for (const v of sorted) {
-    {
-      const d = v - mean;
-      sqDiff += (d * d);
-    }
+    const d = v - mean;
+    sqDiff += (d * d);
   }
   const std = Math.sqrt((sqDiff / sorted.length));
   return { "avg": roundMetric(mean), "max": (sorted[(sorted.length - 1)] ?? 0), "min": (sorted[0] ?? 0), "q25": sortedQuantile(sorted, 0.25), "q50": sortedQuantile(sorted, 0.5), "q75": sortedQuantile(sorted, 0.75), "std": roundMetric(std) };
@@ -98,20 +96,18 @@ export const profileSingleColumn = (columnName: string, colIndex: number, rows: 
   const texts = [] as string[];
   let allNumeric = true;
   for (const row of rows) {
-    {
-      const v = row[colIndex];
-      if ((v === null) || (v === undefined)) {
-        nullCount += 1;
+    const v = row[colIndex];
+    if ((v === null) || (v === undefined)) {
+      nullCount += 1;
+    } else {
+      colType = mergeColumnTypeName(colType, inferScalarTypeName(v));
+      distinct.add(canonicalDistinctKey(v));
+      const n = extractNumericValue(v);
+      if (n !== undefined) {
+        nums.push(n);
       } else {
-        colType = mergeColumnTypeName(colType, inferScalarTypeName(v));
-        distinct.add(canonicalDistinctKey(v));
-        const n = extractNumericValue(v);
-        if (n !== undefined) {
-          nums.push(n);
-        } else {
-          allNumeric = false;
-          texts.push(((typeof v) === "string" ? v : String(v)));
-        }
+        allNumeric = false;
+        texts.push(((typeof v) === "string" ? v : String(v)));
       }
     }
   }
@@ -160,29 +156,27 @@ export const summarizeDatabase = (store: LogicDatabase, options?: SummarizeDatab
   }
   const profiles = [] as SummarizeColumnProfile[];
   for (const name of selected) {
-    {
-      const rel = store.relations.get(name);
-      if (rel === undefined) {
-        continue;
+    const rel = store.relations.get(name);
+    if (rel === undefined) {
+      continue;
+    }
+    const cols = rel.columns;
+    let rows = [] as (readonly unknown[])[];
+    if (useDerived) {
+      const vars = cols.map(((_c, i) => `?c${i}`));
+      const found = yield* run(["query", [name, ...(vars)]], stdlib, { "database": store });
+      if (Array.isArray(found)) {
+        rows = found.map(((rec) => vars.map(((v) => ((rec as Record<string, unknown>))[v.slice(1)]))));
       }
-      const cols = rel.columns;
-      let rows = [] as (readonly unknown[])[];
-      if (useDerived) {
-        const vars = cols.map(((_c, i) => `?c${i}`));
-        const found = yield* run(["query", [name, ...(vars)]], stdlib, { "database": store });
-        if (Array.isArray(found)) {
-          rows = found.map(((rec) => vars.map(((v) => ((rec as Record<string, unknown>))[v.slice(1)]))));
-        }
-      } else {
-        const factSet = store.facts.get(name);
-        if (factSet !== undefined) {
-          rows = [...(factSet.values())];
-        }
+    } else {
+      const factSet = store.facts.get(name);
+      if (factSet !== undefined) {
+        rows = [...(factSet.values())];
       }
-      const relProfiles = summarizeRows(cols, rows, name);
-      for (const p of relProfiles) {
-        profiles.push(p);
-      }
+    }
+    const relProfiles = summarizeRows(cols, rows, name);
+    for (const p of relProfiles) {
+      profiles.push(p);
     }
   }
   return profiles;
@@ -200,15 +194,13 @@ export const summarizeTextFile = (text: string, ext: string, sourceName?: string
   if ((lowerExt === ".jsonl") || (lowerExt === ".ndjson")) {
     const recs = [] as Record<string, unknown>[];
     for (const line of text.split(/\r?\n/)) {
-      {
-        const trimmed = line.trim();
-        if (trimmed.length === 0) {
-          continue;
-        }
-        const obj = JSON.parse(trimmed);
-        if (((typeof obj) === "object") && (obj !== null) && !(Array.isArray(obj))) {
-          recs.push((obj as Record<string, unknown>));
-        }
+      const trimmed = line.trim();
+      if (trimmed.length === 0) {
+        continue;
+      }
+      const obj = JSON.parse(trimmed);
+      if (((typeof obj) === "object") && (obj !== null) && !(Array.isArray(obj))) {
+        recs.push((obj as Record<string, unknown>));
       }
     }
     return summarizeRecords(recs, sourceName);

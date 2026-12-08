@@ -108,45 +108,43 @@ export const acquireSharedMergeLockBlocking = (options: AcquireSharedMergeLockOp
   let attempt = 0;
   let released = false;
   while (true) {
-    {
-      try {
-        writeFileSync(lockPath, JSON.stringify({ holder, "pid": process.pid, "startedAtMs": Date.now() }), { "encoding": "utf8", "flag": "wx" });
-        return { "acquired": true, "holderPid": process.pid, lockPath, "release": (() => {
+    try {
+      writeFileSync(lockPath, JSON.stringify({ holder, "pid": process.pid, "startedAtMs": Date.now() }), { "encoding": "utf8", "flag": "wx" });
+      return { "acquired": true, "holderPid": process.pid, lockPath, "release": (() => {
   if (released) {
     return;
   }
   released = true;
   return releaseOwnedSharedMergeLock(lockPath);
 }), "waitedMs": (Date.now() - startMs) };
-      } catch (err) {
-        const code = ((err as { readonly code?: string } | undefined))?.code;
-        if (code !== "EEXIST") {
-          throw err;
-        }
+    } catch (err) {
+      const code = ((err as { readonly code?: string } | undefined))?.code;
+      if (code !== "EEXIST") {
+        throw err;
       }
-      const info = inspectSharedMergeLock(lockPath);
-      const nowMs = Date.now();
-      const waitedMs = nowMs - startMs;
-      const ageMs = (info.startedAtMs !== undefined) && (info.startedAtMs > 0) ? Math.max(0, (nowMs - info.startedAtMs)) : staleMs;
-      const action = decideSharedMergeLockWaitAction(info.exists, info.alive, ageMs, staleMs, waitedMs, waitMs);
-      if (action === "reclaim_stale") {
-        try {
-          unlinkSync(lockPath);
-        } catch (unlinkErr) {
-          undefined;
-        }
-        attempt += 1;
-        continue;
+    }
+    const info = inspectSharedMergeLock(lockPath);
+    const nowMs = Date.now();
+    const waitedMs = nowMs - startMs;
+    const ageMs = (info.startedAtMs !== undefined) && (info.startedAtMs > 0) ? Math.max(0, (nowMs - info.startedAtMs)) : staleMs;
+    const action = decideSharedMergeLockWaitAction(info.exists, info.alive, ageMs, staleMs, waitedMs, waitMs);
+    if (action === "reclaim_stale") {
+      try {
+        unlinkSync(lockPath);
+      } catch (unlinkErr) {
+        undefined;
       }
-      if (action === "timeout_busy") {
-        return { "acquired": false, "holderPid": info.pid, lockPath, "release": (() => undefined), waitedMs };
-      }
-      if (action === "wait") {
-        const remaining = Math.max(1, (waitMs - waitedMs));
-        const baseSlice = (options.pollMs !== undefined) && (options.pollMs > 0) ? options.pollMs : computeWriteLockWaitMs(attempt, 0);
-        sleepSyncMs(Math.min(remaining, baseSlice));
-        attempt += 1;
-      }
+      attempt += 1;
+      continue;
+    }
+    if (action === "timeout_busy") {
+      return { "acquired": false, "holderPid": info.pid, lockPath, "release": (() => undefined), waitedMs };
+    }
+    if (action === "wait") {
+      const remaining = Math.max(1, (waitMs - waitedMs));
+      const baseSlice = (options.pollMs !== undefined) && (options.pollMs > 0) ? options.pollMs : computeWriteLockWaitMs(attempt, 0);
+      sleepSyncMs(Math.min(remaining, baseSlice));
+      attempt += 1;
     }
   }
 };

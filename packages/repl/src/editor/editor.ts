@@ -52,19 +52,13 @@ const isAbortError = (error: unknown): boolean =>
 const createEl = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, attrs?: Readonly<Record<string, string>>): HTMLElementTagNameMap[K] => {
   const el = document.createElement(tag);
   if (className) {
-    {
-      el.className = className;
-    }
+    el.className = className;
   }
   if (attrs) {
-    {
-      for (const __item0 of Object.entries(attrs)) {
-        {
-          const k = __item0[0];
-          const v = __item0[1];
-          el.setAttribute(k, v);
-        }
-      }
+    for (const __item0 of Object.entries(attrs)) {
+      const k = __item0[0];
+      const v = __item0[1];
+      el.setAttribute(k, v);
     }
   }
   return el;
@@ -112,9 +106,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   let prevMutationOpen = false;
   const showToast = (message: string, tone: ReplToastState["tone"] = "ok") => {
   if (toastTimer !== null) {
-    {
-      window.clearTimeout(toastTimer);
-    }
+    window.clearTimeout(toastTimer);
   }
   toastSeq += 1;
   toastState = { "id": String(toastSeq), message, tone };
@@ -127,23 +119,17 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
 };
   const handleError = (error: unknown) => {
   if (isAbortError(error)) {
-    {
-      return;
-    }
+    return;
   }
   if (error instanceof MissingJevApiKeyError) {
-    {
-      openJevKeyDialog(true);
-      return;
-    }
+    openJevKeyDialog(true);
+    return;
   }
   const msg = error instanceof Error ? error.message : String(error);
   if (msg === "EXTERNAL_CHANGE") {
-    {
-      conflictOpen = true;
-      render();
-      return;
-    }
+    conflictOpen = true;
+    render();
+    return;
   }
   return showToast(msg, "error");
 };
@@ -156,10 +142,8 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
 };
   const guardDestructive = (action: () => unknown) => {
   if (!(editor.snapshot.dirty)) {
-    {
-      (Promise.resolve(action())).catch(handleError);
-      return;
-    }
+    (Promise.resolve(action())).catch(handleError);
+    return;
   }
   pendingDestructiveAction = action;
   unsavedOpen = true;
@@ -167,16 +151,12 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
 };
   const saveDocument = async (overwrite = false): Promise<boolean> => {
   try {
-    {
-      const outcome = await editor.save(overwrite);
-      showToast((outcome === "download" ? "Downloaded Lion JSON" : "Saved document"), "ok");
-      return true;
-    }
+    const outcome = await editor.save(overwrite);
+    showToast((outcome === "download" ? "Downloaded Lion JSON" : "Saved document"), "ok");
+    return true;
   } catch (error) {
-    {
-      handleError(error);
-      return false;
-    }
+    handleError(error);
+    return false;
   }
 };
   const runCurrentRevision = async () => {
@@ -184,20 +164,14 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   proofTraceStep = 0;
   evalExpanded = true;
   try {
-    {
-      await editor.runEvaluation("explicit");
-    }
+    await editor.runEvaluation("explicit");
   } catch (error) {
-    {
-      if (error instanceof MissingJevApiKeyError) {
-        {
-          pendingEvaluation = () => editor.runEvaluation("explicit");
-          openJevKeyDialog(true);
-          return;
-        }
-      }
-      throw error;
+    if (error instanceof MissingJevApiKeyError) {
+      pendingEvaluation = () => editor.runEvaluation("explicit");
+      openJevKeyDialog(true);
+      return;
     }
+    throw error;
   }
 };
   const runNodeExpression = async (node: IndexedSemanticNode) => {
@@ -205,54 +179,36 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   proofTraceStep = 0;
   evalExpanded = true;
   try {
-    {
-      await editor.runExpression(node);
-    }
+    await editor.runExpression(node);
   } catch (error) {
-    {
-      if (error instanceof MissingJevApiKeyError) {
-        {
-          pendingEvaluation = () => editor.runExpression(node);
-          openJevKeyDialog(true);
-          return;
-        }
-      }
-      throw error;
+    if (error instanceof MissingJevApiKeyError) {
+      pendingEvaluation = () => editor.runExpression(node);
+      openJevKeyDialog(true);
+      return;
     }
+    throw error;
   }
 };
   const openMutationDialog = (mode: "insert" | "replace", nodeId?: string) => {
   const targetId = nodeId ?? editor.selectedId;
   if (targetId && (targetId !== editor.selectedId)) {
-    {
-      editor.setSelectedId(targetId);
-    }
+    editor.setSelectedId(targetId);
   }
   const node = editor.selectedNode;
   if (!(node)) {
-    {
-      return;
-    }
+    return;
   }
   let source = "null";
   let needsPropertyKey = false;
   try {
-    {
-      const currentVal = valueAtPath(editor.snapshot.sourceText, node.path);
-      if (mode === "replace") {
-        {
-          source = JSON.stringify(currentVal, null, 2);
-        }
-      } else {
-        {
-          needsPropertyKey = !(Array.isArray(currentVal));
-        }
-      }
+    const currentVal = valueAtPath(editor.snapshot.sourceText, node.path);
+    if (mode === "replace") {
+      source = JSON.stringify(currentVal, null, 2);
+    } else {
+      needsPropertyKey = !(Array.isArray(currentVal));
     }
   } catch (_err) {
-    {
-      source = "null";
-    }
+    source = "null";
   }
   mutation = { "key": "", mode, needsPropertyKey, source };
   mutationError = null;
@@ -261,124 +217,84 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   const submitMutation = () => {
   const node = editor.selectedNode;
   if (!((mutation && node))) {
-    {
-      return;
-    }
+    return;
   }
   let parsed: unknown;
   try {
-    {
-      parsed = JSON.parse(mutation.source);
-    }
+    parsed = JSON.parse(mutation.source);
   } catch (err) {
-    {
-      mutationError = err instanceof Error ? err.message : "Invalid JSON expression.";
-      render();
-      return;
-    }
+    mutationError = err instanceof Error ? err.message : "Invalid JSON expression.";
+    render();
+    return;
   }
   try {
-    {
-      if (mutation.mode === "replace") {
-        {
-          editor.applyIntent({ "path": node.path, "type": "replace", "value": parsed });
-        }
-      } else if (mutation.needsPropertyKey) {
-        {
-          const propKey = mutation.key.trim();
-          if (!(propKey)) {
-            {
-              mutationError = "Enter a property name for the new record field.";
-              render();
-              return;
-            }
-          }
-          editor.applyIntent({ "key": propKey, "parentPath": node.path, "type": "insert", "value": parsed });
-        }
-      } else {
-        {
-          editor.applyIntent({ "index": node.children.length, "parentPath": node.path, "type": "insert", "value": parsed });
-        }
+    if (mutation.mode === "replace") {
+      editor.applyIntent({ "path": node.path, "type": "replace", "value": parsed });
+    } else if (mutation.needsPropertyKey) {
+      const propKey = mutation.key.trim();
+      if (!(propKey)) {
+        mutationError = "Enter a property name for the new record field.";
+        render();
+        return;
       }
-      mutation = null;
-      mutationError = null;
-      render();
+      editor.applyIntent({ "key": propKey, "parentPath": node.path, "type": "insert", "value": parsed });
+    } else {
+      editor.applyIntent({ "index": node.children.length, "parentPath": node.path, "type": "insert", "value": parsed });
     }
+    mutation = null;
+    mutationError = null;
+    render();
   } catch (err) {
-    {
-      mutationError = err instanceof Error ? err.message : String(err);
-      render();
-    }
+    mutationError = err instanceof Error ? err.message : String(err);
+    render();
   }
 };
   const deleteSelected = () => {
   const node = editor.selectedNode;
   if (!(node?.parentId)) {
-    {
-      deleteOpen = false;
-      render();
-      return;
-    }
+    deleteOpen = false;
+    render();
+    return;
   }
   try {
-    {
-      editor.applyIntent({ "path": node.path, "type": "remove" });
-      editor.setSelectedId(node.parentId);
-      deleteOpen = false;
-      render();
-    }
+    editor.applyIntent({ "path": node.path, "type": "remove" });
+    editor.setSelectedId(node.parentId);
+    deleteOpen = false;
+    render();
   } catch (err) {
-    {
-      handleError(err);
-    }
+    handleError(err);
   }
 };
   const reorderNode = (id: string, direction: -1 | 1) => {
   const gp = editor.graphProjection;
   const node = gp?.nodes.find(((n) => n.id === id));
   if (!(node?.parentId)) {
-    {
-      return;
-    }
+    return;
   }
   const parent = gp?.nodes.find(((n) => n.id === node.parentId));
   if (!(parent)) {
-    {
-      return;
-    }
+    return;
   }
   const nextIndex = Math.max(0, Math.min((parent.children.length - 1), (node.order + direction)));
   if (nextIndex === node.order) {
-    {
-      return;
-    }
+    return;
   }
   try {
-    {
-      editor.applyIntent({ "index": nextIndex, "path": node.path, "targetParentPath": parent.path, "type": "move" });
-    }
+    editor.applyIntent({ "index": nextIndex, "path": node.path, "targetParentPath": parent.path, "type": "move" });
   } catch (err) {
-    {
-      handleError(err);
-    }
+    handleError(err);
   }
 };
   const wrapInQuote = (id: string) => {
   const node = editor.graphProjection?.nodes.find(((n) => n.id === id));
   if (!(node)) {
-    {
-      return;
-    }
+    return;
   }
   try {
-    {
-      const currentVal = valueAtPath(editor.snapshot.sourceText, node.path);
-      editor.applyIntent({ "path": node.path, "type": "replace", "value": ["quote", currentVal] });
-    }
+    const currentVal = valueAtPath(editor.snapshot.sourceText, node.path);
+    editor.applyIntent({ "path": node.path, "type": "replace", "value": ["quote", currentVal] });
   } catch (err) {
-    {
-      handleError(err);
-    }
+    handleError(err);
   }
 };
   const getPaletteCommands = (): readonly PaletteCommandItem[] => {
@@ -449,10 +365,8 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   switch (act.type) {
     case "ontology-field":
       if (act.field) {
-        {
-          serverPanel = { ...(serverPanel), "ontology": { ...(serverPanel.ontology), [act.field]: String((value ?? "")) } };
-          render();
-        }
+        serverPanel = { ...(serverPanel), "ontology": { ...(serverPanel.ontology), [act.field]: String((value ?? "")) } };
+        render();
       }
       return true;
     case "ontology-join-path":
@@ -460,9 +374,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
         const from = (serverPanel.ontology.joinFrom.trim() || liveServer.snapshot?.relations[0]?.name) || "";
         const to = (serverPanel.ontology.joinTo.trim() || liveServer.snapshot?.relations[1]?.name) || "";
         if (from && to) {
-          {
-            (liveServer.findJoinPathOnServer(from, to)).catch(handleError);
-          }
+          (liveServer.findJoinPathOnServer(from, to)).catch(handleError);
         }
         return true;
       }
@@ -497,9 +409,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   const bAction = act.action as "delete" | "fork" | "merge";
   const name = bAction === "fork" ? serverPanel.newBranchName.trim() : liveServer.branch;
   if (name) {
-    {
-      (liveServer.branchAction(bAction, name)).catch(handleError);
-    }
+    (liveServer.branchAction(bAction, name)).catch(handleError);
   }
 }), "server-check": (() => {
   return (liveServer.checkOnServer(editor.snapshot.sourceText)).catch(handleError);
@@ -510,9 +420,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   return ((liveServer.commitOnServer(editor.snapshot.sourceText)).then((() => showToast("Committed to server", "ok")))).catch(handleError);
 }), "server-config": ((act, value) => {
   if (act.field) {
-    {
-      liveServer.setConfig({ [act.field]: String((value ?? "")) });
-    }
+    liveServer.setConfig({ [act.field]: String((value ?? "")) });
   }
 }), "server-connect": (() => {
   return (liveServer.connect()).catch(handleError);
@@ -532,13 +440,9 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   return showToast("Loaded Ontology demo", "ok");
 }), "server-panel-field": ((act, value) => {
   if (act.field === "newBranchName") {
-    {
-      serverPanel = { ...(serverPanel), "newBranchName": String((value ?? "")) };
-    }
+    serverPanel = { ...(serverPanel), "newBranchName": String((value ?? "")) };
   } else if (act.field === "peerUrl") {
-    {
-      serverPanel = { ...(serverPanel), "peerUrl": String((value ?? "")) };
-    }
+    serverPanel = { ...(serverPanel), "peerUrl": String((value ?? "")) };
   }
   return render();
 }), "server-switch-branch": ((_, value) => {
@@ -559,15 +463,11 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
 }) };
   const handleServerAction = (act: ActionPayload, value: unknown): boolean => {
   if (handleOntologyAction(act, value)) {
-    {
-      return true;
-    }
+    return true;
   }
   const handler = serverHandlers[act.type];
   if (!(handler)) {
-    {
-      return false;
-    }
+    return false;
   }
   handler(act, value);
   return true;
@@ -598,13 +498,11 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
     case "unsaved-save":
       ((saveDocument()).then(((ok) => {
   if (ok) {
-    {
-      const nextAction = pendingDestructiveAction;
-      unsavedOpen = false;
-      pendingDestructiveAction = null;
-      render();
-      return (nextAction)?.();
-    }
+    const nextAction = pendingDestructiveAction;
+    unsavedOpen = false;
+    pendingDestructiveAction = null;
+    render();
+    return (nextAction)?.();
   }
 }))).catch(handleError);
       return true;
@@ -627,10 +525,8 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
     case "conflict-overwrite":
       ((saveDocument(true)).then(((ok) => {
   if (ok) {
-    {
-      conflictOpen = false;
-      render();
-    }
+    conflictOpen = false;
+    render();
   }
 }))).catch(handleError);
       return true;
@@ -661,11 +557,9 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
 }), "jev-key-save": (() => {
   const trimmed = jevKeyInput.trim();
   if (!(trimmed)) {
-    {
-      jevKeyError = "Paste a TypeSafe API key to continue.";
-      render();
-      return;
-    }
+    jevKeyError = "Paste a TypeSafe API key to continue.";
+    render();
+    return;
   }
   editor.setJevApiKey(trimmed);
   const queued = pendingEvaluation;
@@ -676,9 +570,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   pendingEvaluation = null;
   render();
   if (shouldRun) {
-    {
-      ((queued ? queued() : runCurrentRevision())).catch(handleError);
-    }
+    ((queued ? queued() : runCurrentRevision())).catch(handleError);
   }
 }), "mutation-close": (() => {
   mutation = null;
@@ -686,26 +578,20 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   return render();
 }), "mutation-key": ((_, value) => {
   if (mutation) {
-    {
-      mutation = { ...(mutation), "key": String((value ?? "")) };
-    }
+    mutation = { ...(mutation), "key": String((value ?? "")) };
   }
 }), "mutation-source": ((_, value) => {
   if (mutation) {
-    {
-      mutation = { ...(mutation), "source": String((value ?? "")) };
-      mutationError = null;
-    }
+    mutation = { ...(mutation), "source": String((value ?? "")) };
+    mutationError = null;
   }
 }), "mutation-submit": (() => {
   return submitMutation();
 }), "mutation-template": ((action) => {
   if (mutation && (action.source !== undefined)) {
-    {
-      mutation = { ...(mutation), "source": action.source };
-      mutationError = null;
-      render();
-    }
+    mutation = { ...(mutation), "source": action.source };
+    mutationError = null;
+    render();
   }
 }), "palette-close": (() => {
   paletteOpen = false;
@@ -730,20 +616,16 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   const ptr = action.pointer ?? "";
   const target = editor.projection.nodes.find(((n) => n.pointer === ptr));
   if (target) {
-    {
-      editor.setSelectedId(target.id);
-      showToast(`Selected hole at ${ptr || "/"}`, "ok");
-    }
+    editor.setSelectedId(target.id);
+    showToast(`Selected hole at ${ptr || "/"}`, "ok");
   }
 }), "hole-fill": ((action) => {
   const ptr = action.pointer ?? "";
   const lit = action.source ?? "null";
   const updated = fillHoleAtPointer(editor.snapshot.sourceText, ptr, lit);
   if (updated) {
-    {
-      editor.replaceSource(updated);
-      showToast(`Filled hole at ${ptr || "/"} with ${lit}`, "ok");
-    }
+    editor.replaceSource(updated);
+    showToast(`Filled hole at ${ptr || "/"} with ${lit}`, "ok");
   }
 }), "proof-trace-step": ((action) => {
   proofTraceStep = action.step ?? 0;
@@ -753,38 +635,28 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
 }) };
   const handleUiAction = (action: unknown, value?: unknown) => {
   if (!(isActionPayload(action))) {
-    {
-      return;
-    }
+    return;
   }
   if (action.type === "dynamic-doc-close") {
-    {
-      dynamicDocOpen = false;
-      render();
-      return;
-    }
+    dynamicDocOpen = false;
+    render();
+    return;
   }
   if (action.type === "dynamic-doc-commit") {
-    {
-      editor.replaceSource(dynamicDocState.snapshot.lionSource);
-      dynamicDocOpen = false;
-      render();
-      (runCurrentRevision()).catch(handleError);
-      showToast(`Loaded ${dynamicDocState.snapshot.committedCount} enriched facts into Lion`, "ok");
-      return;
-    }
+    editor.replaceSource(dynamicDocState.snapshot.lionSource);
+    dynamicDocOpen = false;
+    render();
+    (runCurrentRevision()).catch(handleError);
+    showToast(`Loaded ${dynamicDocState.snapshot.committedCount} enriched facts into Lion`, "ok");
+    return;
   }
   if (action.type.startsWith("dynamic-doc-")) {
-    {
-      dynamicDocState = reduceDynamicDocAction(dynamicDocState, { ...(action), value });
-      render();
-      return;
-    }
+    dynamicDocState = reduceDynamicDocAction(dynamicDocState, { ...(action), value });
+    render();
+    return;
   }
   if (handleServerAction(action, value) || handleConfirmDialogAction(action)) {
-    {
-      return;
-    }
+    return;
   }
   return (uiActionHandlers[action.type])?.(action, value);
 };
@@ -821,14 +693,13 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   proofsTrigger.textContent = "Inspectors";
   const proofsMenu = createEl("div", "lion-ui-menu repl-proofs-menu", { "aria-label": "Proof and Moldable Inspector Demos", "id": "repl-proofs-menu", "popover": "auto", "role": "menu" });
   for (const preset of [...(PROOF_DEMO_PRESETS), ...(MOLDABLE_DEMO_PRESETS), ...(TYPED_HOLE_DEMO_PRESETS)]) {
-    {
-      const item = createEl("button", "lion-ui-menu-item repl-proof-menu-item", { "role": "menuitem", "type": "button" });
-      const lbl = createEl("span", "repl-proof-menu-title");
-      lbl.textContent = preset.label;
-      const desc = createEl("span", "repl-proof-menu-desc");
-      desc.textContent = preset.description;
-      item.append(lbl, desc);
-      item.addEventListener("click", (() => {
+    const item = createEl("button", "lion-ui-menu-item repl-proof-menu-item", { "role": "menuitem", "type": "button" });
+    const lbl = createEl("span", "repl-proof-menu-title");
+    lbl.textContent = preset.label;
+    const desc = createEl("span", "repl-proof-menu-desc");
+    desc.textContent = preset.description;
+    item.append(lbl, desc);
+    item.addEventListener("click", (() => {
   editor.replaceSource(preset.source);
   if (preset.id.startsWith("holes-")) {
     editor.setHolePreview(true);
@@ -836,8 +707,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   ((proofsMenu as HTMLElement & { hidePopover?: () => void })).hidePopover();
   return showToast(`Loaded ${preset.label}`, "ok");
 }));
-      proofsMenu.append(item);
-    }
+    proofsMenu.append(item);
   }
   proofsWrap.append(proofsTrigger, proofsMenu);
   const jevBtn = createEl("button", "repl-btn repl-btn-outline", { "type": "button" });
@@ -893,9 +763,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   fileInput.addEventListener("change", (() => {
   const file = fileInput.files?.[0];
   if (file) {
-    {
-      (editor.loadFile(file)).catch(handleError);
-    }
+    (editor.loadFile(file)).catch(handleError);
   }
   fileInput.value = "";
 }));
@@ -903,9 +771,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   return guardDestructive((async () => {
   const opened = await editor.openFile();
   if (!(opened)) {
-    {
-      fileInput.click();
-    }
+    fileInput.click();
   }
 }));
 };
@@ -921,33 +787,23 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   const revealSearchMatch = (direction: -1 | 1 = 1) => {
   const gp = editor.graphProjection;
   if (!(gp)) {
-    {
-      return;
-    }
+    return;
   }
   const matches = searchProjection(gp, searchQuery);
   if (matches.length === 0) {
-    {
-      searchActiveIndex = -1;
-      searchStatus.textContent = searchQuery.trim() ? "0 matches" : "";
-      return;
-    }
+    searchActiveIndex = -1;
+    searchStatus.textContent = searchQuery.trim() ? "0 matches" : "";
+    return;
   }
   if ((searchActiveIndex < 0) || (searchActiveIndex >= matches.length)) {
-    {
-      searchActiveIndex = direction === 1 ? 0 : (matches.length - 1);
-    }
+    searchActiveIndex = direction === 1 ? 0 : (matches.length - 1);
   } else {
-    {
-      searchActiveIndex = ((searchActiveIndex + direction) + matches.length) % matches.length;
-    }
+    searchActiveIndex = ((searchActiveIndex + direction) + matches.length) % matches.length;
   }
   const target = matches[searchActiveIndex];
   if (target) {
-    {
-      editor.setSelectedId(target.id);
-      searchStatus.textContent = `${searchActiveIndex + 1} / ${matches.length}`;
-    }
+    editor.setSelectedId(target.id);
+    searchStatus.textContent = `${searchActiveIndex + 1} / ${matches.length}`;
   }
 };
   searchInput.addEventListener("input", (() => {
@@ -959,14 +815,10 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
 }));
   searchInput.addEventListener("keydown", ((event) => {
   if (event.key === "Enter") {
-    {
-      event.preventDefault();
-      revealSearchMatch((event.shiftKey ? -1 : 1));
-    }
+    event.preventDefault();
+    revealSearchMatch((event.shiftKey ? -1 : 1));
   } else if (event.key === "Escape") {
-    {
-      searchInput.blur();
-    }
+    searchInput.blur();
   }
 }));
   const breadcrumbsNav = createEl("nav", "selection-breadcrumbs", { "aria-label": "Selection path" });
@@ -980,33 +832,23 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   const overlaysHost = createEl("div", "repl-overlays-host");
   overlaysHost.addEventListener("keydown", ((event) => {
   if (!(paletteOpen) || (event.key !== "Enter")) {
-    {
-      return;
-    }
+    return;
   }
   const target = event.target as HTMLElement | null;
   if (target?.classList.contains("lion-ui-palette-input")) {
-    {
-      event.preventDefault();
-      const q = (paletteQuery.trim()).toLowerCase();
-      const match = (getPaletteCommands()).find(((cmd) => {
+    event.preventDefault();
+    const q = (paletteQuery.trim()).toLowerCase();
+    const match = (getPaletteCommands()).find(((cmd) => {
   if (cmd.disabledReason) {
-    {
-      return false;
-    }
+    return false;
   }
   if (!(q)) {
-    {
-      return true;
-    }
+    return true;
   }
   return ((`${cmd.label} ${cmd.group}`).toLowerCase()).includes(q);
 }));
-      if (match) {
-        {
-          executePaletteCommand(match.id);
-        }
-      }
+    if (match) {
+      executePaletteCommand(match.id);
     }
   }
 }));
@@ -1014,9 +856,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   root.replaceChildren(mainEl);
   const hostBridge = createBrowserHostBridge({ "onDispatch": ((action) => {
   if ((typeof action) !== "string") {
-    {
-      return;
-    }
+    return;
   }
   switch (action) {
     case "shortcut:palette":
@@ -1055,33 +895,21 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   return frag.append(b);
 };
   if (ed.snapshot.dirty) {
-    {
-      addBadge("Unsaved", "repl-badge-secondary");
-    }
+    addBadge("Unsaved", "repl-badge-secondary");
   }
   if (ed.projection.status === "invalid-json") {
-    {
-      addBadge("Invalid JSON", "repl-badge-destructive");
-    }
+    addBadge("Invalid JSON", "repl-badge-destructive");
   }
   if (ed.projection.status === "invalid-lion") {
-    {
-      addBadge("Invalid Lion", "repl-badge-destructive");
-    }
+    addBadge("Invalid Lion", "repl-badge-destructive");
   }
   if (ed.holePreview) {
-    {
-      addBadge("Hole Preview · Opt-in", "repl-badge-secondary");
-    }
+    addBadge("Hole Preview · Opt-in", "repl-badge-secondary");
   }
   if (ed.graphStale) {
-    {
-      addBadge(`Graph at r${ed.graphProjection?.revision ?? "—"}`, "repl-badge-outline");
-    }
+    addBadge(`Graph at r${ed.graphProjection?.revision ?? "—"}`, "repl-badge-outline");
   } else if (ed.projection.status === "valid") {
-    {
-      addBadge(`Current r${ed.snapshot.revision}`, "repl-badge-outline document-revision");
-    }
+    addBadge(`Current r${ed.snapshot.revision}`, "repl-badge-outline document-revision");
   }
   return statusWrap.replaceChildren(frag);
 };
@@ -1090,37 +918,29 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   const gp = ed.graphProjection;
   const node = ed.selectedNode;
   if (!((gp && node))) {
-    {
-      breadcrumbsNav.replaceChildren();
-      return;
-    }
+    breadcrumbsNav.replaceChildren();
+    return;
   }
   const byId = new Map(gp.nodes.map(((n) => [n.id, n])));
   const chain: IndexedSemanticNode[] = [] as IndexedSemanticNode[];
   let cur: IndexedSemanticNode | undefined = node;
   while (cur) {
-    {
-      chain.unshift(cur);
-      cur = cur.parentId ? byId.get(cur.parentId) : undefined;
-    }
+    chain.unshift(cur);
+    cur = cur.parentId ? byId.get(cur.parentId) : undefined;
   }
   const frag = document.createDocumentFragment();
   for (const __item1 of chain.entries()) {
-    {
-      const idx = __item1[0];
-      const item = __item1[1];
-      if (idx > 0) {
-        {
-          const sep = createEl("span", "breadcrumb-sep", { "aria-hidden": "true" });
-          sep.textContent = "›";
-          frag.append(sep);
-        }
-      }
-      const btn = createEl("button", "breadcrumb-btn", { "title": (pathToPointer(item.path) || "/"), "type": "button" });
-      btn.textContent = item.label;
-      btn.addEventListener("click", (() => editor.setSelectedId(item.id)));
-      frag.append(btn);
+    const idx = __item1[0];
+    const item = __item1[1];
+    if (idx > 0) {
+      const sep = createEl("span", "breadcrumb-sep", { "aria-hidden": "true" });
+      sep.textContent = "›";
+      frag.append(sep);
     }
+    const btn = createEl("button", "breadcrumb-btn", { "title": (pathToPointer(item.path) || "/"), "type": "button" });
+    btn.textContent = item.label;
+    btn.addEventListener("click", (() => editor.setSelectedId(item.id)));
+    frag.append(btn);
   }
   return breadcrumbsNav.replaceChildren(frag);
 };
@@ -1129,10 +949,8 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   const __d2 = ed;
   const evaluation = __d2.evaluation;
   if (evaluation.status === "idle") {
-    {
-      evalDockHost.replaceChildren();
-      return;
-    }
+    evalDockHost.replaceChildren();
+    return;
   }
   const targetLabel = evaluation.target ? `${evaluation.target.label} · ${evaluation.target.pointer || "/"}` : `Revision ${evaluation.revision ?? "—"}`;
   const toggleLabel = `${evalExpanded ? "Hide" : "Show"} evaluation output: ${evaluation.status}`;
@@ -1152,11 +970,9 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   statusBadge.textContent = evaluation.status;
   meta.append(dot, strong, statusBadge);
   if (evaluation.stale) {
-    {
-      const staleBadge = createEl("span", "repl-badge repl-badge-secondary");
-      staleBadge.textContent = "Stale";
-      meta.append(staleBadge);
-    }
+    const staleBadge = createEl("span", "repl-badge repl-badge-secondary");
+    staleBadge.textContent = "Stale";
+    meta.append(staleBadge);
   }
   const preview = createEl("span", "evaluation-dock-preview");
   preview.textContent = targetLabel;
@@ -1169,67 +985,51 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   copyBtn.textContent = "⧉";
   copyBtn.addEventListener("click", (() => {
   if (!(copyValue)) {
-    {
-      return;
-    }
+    return;
   }
   return ((navigator.clipboard?.writeText(copyValue)).then((() => showToast("Result copied", "ok")))).catch((() => showToast("Could not copy the result", "error")));
 }));
   header.append(summaryBtn, copyBtn);
   section.append(header);
   if (evalExpanded) {
-    {
-      renderUi(buildEvaluationBodyUi(ed, proofTraceStep, moldableViewId), evalBodyHost, { "onAction": handleUiAction, "theme": "light" });
-      section.append(evalBodyHost);
-    }
+    renderUi(buildEvaluationBodyUi(ed, proofTraceStep, moldableViewId), evalBodyHost, { "onAction": handleUiAction, "theme": "light" });
+    section.append(evalBodyHost);
   }
   return evalDockHost.replaceChildren(section);
 };
   const renderStageIsland = (ed: ReturnType<typeof editor.getState>) => {
   if (rexCanvasOpen) {
-    {
-      const rc = rexCanvas.getState();
-      renderUi(buildRexCanvasIslandUi(rc), graphIslandHost, { "onAction": handleUiAction, "theme": "dark" });
-      const rexEl = graphIslandHost.querySelector("lion-rex-canvas") as LionRexCanvasElement | null;
-      if (rexEl) {
-        {
-          rexEl.setState({ "apiRevision": rc.apiRevision, ...((rc.bridgeUrl ? { "bridgeUrl": rc.bridgeUrl } : {  })), ...((rexParams.token ? { "bridgeToken": rexParams.token } : {  })), "connected": rc.connected, "edges": rc.edges, "onFocusBlock": (sessionId, blockId) => {
+    const rc = rexCanvas.getState();
+    renderUi(buildRexCanvasIslandUi(rc), graphIslandHost, { "onAction": handleUiAction, "theme": "dark" });
+    const rexEl = graphIslandHost.querySelector("lion-rex-canvas") as LionRexCanvasElement | null;
+    if (rexEl) {
+      rexEl.setState({ "apiRevision": rc.apiRevision, ...((rc.bridgeUrl ? { "bridgeUrl": rc.bridgeUrl } : {  })), ...((rexParams.token ? { "bridgeToken": rexParams.token } : {  })), "connected": rc.connected, "edges": rc.edges, "onFocusBlock": (sessionId, blockId) => {
   return ((rexCanvas.focusBlock(sessionId, blockId)).then((() => showToast(`Focused ${blockId} in Rex`, "ok")))).catch(handleError);
 }, "onLayoutChange": (tiles) => {
   return (rexCanvas.persistLayout(tiles)).catch(handleError);
 }, "onSendWrite": (sessionId, blockId, text, approved) => rexCanvas.sendWrite(sessionId, blockId, text, approved), "activeHostId": rc.activeHostId, "attentionNeeded": rc.attentionNeeded, "hostFilter": rc.hostFilter, "hostSwitchError": rc.hostSwitchError, "hosts": rc.hosts, "onHostFilterChange": (hostFilter) => rexCanvas.setHostFilter(hostFilter), "onSwitchHost": (serverOrHostId) => rexCanvas.switchHost(serverOrHostId), "revision": rc.revision, "tier": rc.tier, "tiles": rc.tiles });
-        }
-      }
-      return;
     }
+    return;
   }
   renderUi(buildGraphIslandUi(ed.graphStale), graphIslandHost, { "theme": "light" });
   const graphEl = graphIslandHost.querySelector("lion-semantic-graph") as LionSemanticGraphElement | null;
   if (graphEl && ed.graphProjection) {
-    {
-      graphEl.graphState = { "layout": editor.layout, narrow, "onConstraint": ((msg) => showToast(msg, "warn")), "onDelete": ((id) => {
+    graphEl.graphState = { "layout": editor.layout, narrow, "onConstraint": ((msg) => showToast(msg, "warn")), "onDelete": ((id) => {
   editor.setSelectedId(id);
   deleteOpen = true;
   return render();
 }), "onEdit": ((id) => openMutationDialog("replace", id)), "onInsert": ((id) => openMutationDialog("insert", id)), "onIntent": ((intent) => {
   try {
-    {
-      editor.applyIntent(intent);
-    }
+    editor.applyIntent(intent);
   } catch (err) {
-    {
-      handleError(err);
-    }
+    handleError(err);
   }
 }), "onReorder": reorderNode, "onRun": ((id) => {
   const target = ed.graphProjection?.nodes.find(((n) => n.id === id));
   if (target) {
-    {
-      (runNodeExpression(target)).catch(handleError);
-    }
+    (runNodeExpression(target)).catch(handleError);
   }
 }), "onSelect": ((id) => editor.setSelectedId(id)), "onWrap": wrapInQuote, "projection": ed.graphProjection, "selectedId": ed.selectedId, "stale": ed.graphStale };
-    }
   }
 };
   const render = () => {
@@ -1258,13 +1058,9 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   editor.setExtraBindings((ls.snapshot ? ls.snapshot.relations.map(((r) => r.name)) : []));
   const diagNode = buildDiagnosticsUi(ed);
   if (diagNode) {
-    {
-      renderUi(diagNode, diagnosticsHost, { "onAction": handleUiAction, "theme": "light" });
-    }
+    renderUi(diagNode, diagnosticsHost, { "onAction": handleUiAction, "theme": "light" });
   } else {
-    {
-      diagnosticsHost.replaceChildren();
-    }
+    diagnosticsHost.replaceChildren();
   }
   renderBreadcrumbs();
   renderStageIsland(ed);
@@ -1272,18 +1068,14 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   srStatus.textContent = ed.graphStale ? "Graph is stale; mutations and evaluation are paused." : `Graph current at revision ${ed.snapshot.revision}.`;
   renderUi(buildReplOverlaysUi({ conflictOpen, deleteOpen, "dynamicDoc": dynamicDocState, dynamicDocOpen, "editor": ed, jevKeyError, jevKeyInput, jevKeyOpen, "liveServer": ls, mutation, mutationError, "paletteCommands": getPaletteCommands(), paletteOpen, paletteQuery, proofTraceStep, runAfterJevKey, serverOpen, serverPanel, "toast": toastState, unsavedOpen }), overlaysHost, { "onAction": handleUiAction, "theme": "light" });
   if (paletteOpen && !(prevPaletteOpen)) {
-    {
-      const palInput: HTMLInputElement | null = overlaysHost.querySelector(".lion-ui-palette-input") as HTMLInputElement | null;
-      palInput?.focus();
-    }
+    const palInput: HTMLInputElement | null = overlaysHost.querySelector(".lion-ui-palette-input") as HTMLInputElement | null;
+    palInput?.focus();
   }
   prevPaletteOpen = paletteOpen;
   const mutOpen = mutation !== null;
   if (mutOpen && !(prevMutationOpen)) {
-    {
-      const mutArea: HTMLTextAreaElement | null = overlaysHost.querySelector("dialog.expression-dialog textarea") as HTMLTextAreaElement | null;
-      mutArea?.focus();
-    }
+    const mutArea: HTMLTextAreaElement | null = overlaysHost.querySelector("dialog.expression-dialog textarea") as HTMLTextAreaElement | null;
+    mutArea?.focus();
   }
   prevMutationOpen = mutOpen;
 };
@@ -1298,9 +1090,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   render();
   return { "dispose": (() => {
   if (toastTimer !== null) {
-    {
-      window.clearTimeout(toastTimer);
-    }
+    window.clearTimeout(toastTimer);
   }
   mediaQuery?.removeEventListener("change", onMediaChange);
   unsubEditor();

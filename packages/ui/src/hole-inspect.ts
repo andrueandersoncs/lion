@@ -18,12 +18,8 @@ export interface HoleInspectorUiOptions {
 const node = (kind: UiNode["$ui"], props: UiProps, ...children: readonly (UiChild | null | undefined)[]): UiNode => {
   const clean: UiChild[] = [] as UiChild[];
   for (const child of children) {
-    {
-      if ((child !== null) && (child !== undefined)) {
-        {
-          clean.push(child);
-        }
-      }
+    if ((child !== null) && (child !== undefined)) {
+      clean.push(child);
     }
   }
   return { "$ui": kind, "children": clean, props } as UiNode;
