@@ -6,15 +6,15 @@
    "source",
    [
     "quote",
-    "lion-host-weif-20261208"
+    "lion-host-weif-20261208-v2"
    ],
    [
     "quote",
-    "research/sources/lion-host-weif-20261208.txt"
+    "research/sources/lion-host-weif-20261208-v2.txt"
    ],
    [
     "quote",
-    "Lion Ergodis host audit (commit 0d3a27ce, @lionlang/core 0.27.0)"
+    "Lion Ergodis host audit v2 (commit cc2307ba9, @lionlang/core 0.27.0)"
    ],
    [
     "quote",
@@ -26,22 +26,22 @@
    ],
    [
     "quote",
-    20261208153000
+    20261208161600
    ]
   ],
   [
    "source",
    [
     "quote",
-    "lion-probes-weif-20261208"
+    "lion-probes-weif-20261208-v2"
    ],
    [
     "quote",
-    "research/sources/lion-probes-weif-20261208.txt"
+    "research/sources/lion-probes-weif-20261208-v2.txt"
    ],
    [
     "quote",
-    "Lion Ergodis formal proof suite (weif-formal-proofs.json)"
+    "Lion Ergodis formal proof suite v2 (weif-formal-proofs.json)"
    ],
    [
     "quote",
@@ -53,7 +53,7 @@
    ],
    [
     "quote",
-    20261208153100
+    20261208161630
    ]
   ],
   [
@@ -64,7 +64,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208"
+    "lion-host-weif-20261208-v2"
    ],
    [
     "quote",
@@ -97,7 +97,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208"
+    "lion-host-weif-20261208-v2"
    ],
    [
     "quote",
@@ -130,17 +130,17 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208"
+    "lion-host-weif-20261208-v2"
    ],
    [
     "quote",
-    "core_logic_ts_files=99"
+    "core_logic_kernel_files=33"
    ],
    [
     "quote",
     {
-     "counted": "weif core logic ts files",
-     "n": 99
+     "counted": "weif core logic kernel files",
+     "n": 33
     }
    ]
   ],
@@ -163,7 +163,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208"
+    "lion-host-weif-20261208-v2"
    ],
    [
     "quote",
@@ -196,7 +196,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208"
+    "lion-host-weif-20261208-v2"
    ],
    [
     "quote",
@@ -229,7 +229,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208"
+    "lion-host-weif-20261208-v2"
    ],
    [
     "quote",
@@ -258,11 +258,77 @@
    "claim",
    [
     "quote",
+    "weif-l6b"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "core_verify_ts_solver_imports=3"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif core verify ts solver imports",
+     "n": 3
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l6b"
+   ],
+   [
+    "quote",
+    "Section 1, Core Solver & Proof Kernel Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l6c"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "core_envelope_ts_solver_imports=2"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif core envelope ts solver imports",
+     "n": 2
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l6c"
+   ],
+   [
+    "quote",
+    "Section 1, Core Solver & Proof Kernel Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
     "weif-l7"
    ],
    [
     "quote",
-    "lion-host-weif-20261208"
+    "lion-host-weif-20261208-v2"
    ],
    [
     "quote",
@@ -295,7 +361,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208"
+    "lion-host-weif-20261208-v2"
    ],
    [
     "quote",
@@ -328,7 +394,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208"
+    "lion-host-weif-20261208-v2"
    ],
    [
     "quote",
@@ -362,7 +428,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208"
+    "lion-host-weif-20261208-v2"
    ],
    [
     "quote",
@@ -395,7 +461,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208"
+    "lion-host-weif-20261208-v2"
    ],
    [
     "quote",
@@ -428,16 +494,16 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208"
+    "lion-host-weif-20261208-v2"
    ],
    [
     "quote",
-    "has_first_witness_projection_early_stop=false"
+    "has_present_head_pruning_and_early_stop=false"
    ],
    [
     "quote",
     {
-     "lion": "per-rule first-witness early-stop for projected-out join variables in set-semantic Datalog and closure checking",
+     "lion": "present-head subtree pruning and first-witness projection early-stop in set-semantic Datalog and closure checking",
      "has": false
     }
    ]
@@ -450,7 +516,7 @@
    ],
    [
     "quote",
-    "Section 2, Join Early-Stop Audit"
+    "Section 2, Present-Head Pruning Audit"
    ]
   ],
   [
@@ -461,7 +527,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208"
+    "lion-host-weif-20261208-v2"
    ],
    [
     "quote",
@@ -494,7 +560,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208"
+    "lion-host-weif-20261208-v2"
    ],
    [
     "quote",
@@ -527,7 +593,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208"
+    "lion-host-weif-20261208-v2"
    ],
    [
     "quote",
@@ -560,7 +626,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208"
+    "lion-host-weif-20261208-v2"
    ],
    [
     "quote",
@@ -593,11 +659,11 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208"
+    "lion-host-weif-20261208-v2"
    ],
    [
     "quote",
-    "has_prepare_once_budget_surface_and_symmetry_compiler=false"
+    "has_prepare_once_budget_surface_compiler=false"
    ],
    [
     "quote",
@@ -622,44 +688,11 @@
    "claim",
    [
     "quote",
-    "weif-l18"
-   ],
-   [
-    "quote",
-    "lion-host-weif-20261208"
-   ],
-   [
-    "quote",
-    "has_prepare_once_budget_surface_and_symmetry_compiler=false"
-   ],
-   [
-    "quote",
-    {
-     "lion": "checked finite-group symmetry, orbit, and observational quotient compilation before search",
-     "has": false
-    }
-   ]
-  ],
-  [
-   "located",
-   [
-    "quote",
-    "weif-l18"
-   ],
-   [
-    "quote",
-    "Section 3, Symmetry Compiler Audit"
-   ]
-  ],
-  [
-   "claim",
-   [
-    "quote",
     "weif-l19"
    ],
    [
     "quote",
-    "lion-host-weif-20261208"
+    "lion-host-weif-20261208-v2"
    ],
    [
     "quote",
@@ -692,7 +725,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208"
+    "lion-host-weif-20261208-v2"
    ],
    [
     "quote",
@@ -725,7 +758,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208"
+    "lion-host-weif-20261208-v2"
    ],
    [
     "quote",
@@ -758,7 +791,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208"
+    "lion-host-weif-20261208-v2"
    ],
    [
     "quote",
@@ -791,7 +824,7 @@
    ],
    [
     "quote",
-    "lion-probes-weif-20261208"
+    "lion-probes-weif-20261208-v2"
    ],
    [
     "quote",
@@ -824,7 +857,7 @@
    ],
    [
     "quote",
-    "lion-probes-weif-20261208"
+    "lion-probes-weif-20261208-v2"
    ],
    [
     "quote",
@@ -857,7 +890,7 @@
    ],
    [
     "quote",
-    "lion-probes-weif-20261208"
+    "lion-probes-weif-20261208-v2"
    ],
    [
     "quote",
@@ -890,17 +923,17 @@
    ],
    [
     "quote",
-    "lion-probes-weif-20261208"
+    "lion-probes-weif-20261208-v2"
    ],
    [
     "quote",
-    "\"early_stop_work_ratio_min\": 16,"
+    "\"present_head_pruning_saved_min\": 128,"
    ],
    [
     "quote",
     {
-     "counted": "weif early stop work ratio min",
-     "n": 16
+     "counted": "weif present head pruning saved min",
+     "n": 128
     }
    ]
   ],
@@ -923,17 +956,17 @@
    ],
    [
     "quote",
-    "lion-probes-weif-20261208"
+    "lion-probes-weif-20261208-v2"
    ],
    [
     "quote",
-    "\"early_stop_work_ratio_max\": 1024,"
+    "\"present_head_pruning_saved_max\": 768,"
    ],
    [
     "quote",
     {
-     "counted": "weif early stop work ratio max",
-     "n": 1024
+     "counted": "weif present head pruning saved max",
+     "n": 768
     }
    ]
   ],
@@ -952,11 +985,77 @@
    "claim",
    [
     "quote",
+    "weif-l27b"
+   ],
+   [
+    "quote",
+    "lion-probes-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "\"gf2_checker_cell_budget_min\": 1928,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif gf2 checker cell budget min",
+     "n": 1928
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l27b"
+   ],
+   [
+    "quote",
+    "weif-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l27c"
+   ],
+   [
+    "quote",
+    "lion-probes-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "\"gf2_checker_cell_budget_max\": 7688,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif gf2 checker cell budget max",
+     "n": 7688
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l27c"
+   ],
+   [
+    "quote",
+    "weif-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
     "weif-l28"
    ],
    [
     "quote",
-    "lion-probes-weif-20261208"
+    "lion-probes-weif-20261208-v2"
    ],
    [
     "quote",
@@ -989,7 +1088,7 @@
    ],
    [
     "quote",
-    "lion-probes-weif-20261208"
+    "lion-probes-weif-20261208-v2"
    ],
    [
     "quote",
@@ -1022,17 +1121,17 @@
    ],
    [
     "quote",
-    "lion-probes-weif-20261208"
+    "lion-probes-weif-20261208-v2"
    ],
    [
     "quote",
-    "\"valid_safety_proofs_count\": 4,"
+    "\"valid_safety_proofs_count\": 6,"
    ],
    [
     "quote",
     {
      "counted": "weif valid safety proofs count",
-     "n": 4
+     "n": 6
     }
    ]
   ],
@@ -1055,17 +1154,17 @@
    ],
    [
     "quote",
-    "lion-probes-weif-20261208"
+    "lion-probes-weif-20261208-v2"
    ],
    [
     "quote",
-    "\"injected_receipt_forgery_bmc_depth\": 1,"
+    "\"injected_receipt_forgery_bmc_depth\": 2,"
    ],
    [
     "quote",
     {
      "counted": "weif bmc forgery violation depth",
-     "n": 1
+     "n": 2
     }
    ]
   ],
@@ -1088,7 +1187,7 @@
    ],
    [
     "quote",
-    "lion-probes-weif-20261208"
+    "lion-probes-weif-20261208-v2"
    ],
    [
     "quote",
@@ -1121,11 +1220,11 @@
    ],
    [
     "quote",
-    "lion-probes-weif-20261208"
+    "lion-probes-weif-20261208-v2"
    ],
    [
     "quote",
-    "\"proto_injected_spurious_unsupported_count\": 1"
+    "\"proto_injected_spurious_unsupported_count\": 1,"
    ],
    [
     "quote",
@@ -1140,6 +1239,39 @@
    [
     "quote",
     "weif-l33"
+   ],
+   [
+    "quote",
+    "weif-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l34"
+   ],
+   [
+    "quote",
+    "lion-probes-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "\"proto_injected_cyclic_rank_unsupported_count\": 2"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif proto injected cyclic rank unsupported",
+     "n": 2
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l34"
    ],
    [
     "quote",

@@ -39,7 +39,7 @@
               ["string/includes", "sSrc", "solveSmt"],
               ["string/includes", "eSrc", "verifyProofEnvelope"],
               ["string/includes", "xSrc", "whyGoal"],
-              ["string/includes", "cSrc", "check-certificate"]
+              ["string/includes", "cSrc", "checkCertificateFile"]
             ]
           ]
         ]
@@ -106,7 +106,7 @@
   {
     "id": "cap-weif-first-witness-projection-early-stop",
     "run": "what-ergodis-is-for-ergodis",
-    "feature": "per-rule first-witness early-stop for projected-out join variables in set-semantic Datalog and closure checking",
+    "feature": "present-head subtree pruning and first-witness projection early-stop in set-semantic Datalog and closure checking",
     "program": [
       "begin",
       ["define", "cFiles", ["repo/files", "packages/core/src/logic/compile.ts"]],
@@ -125,7 +125,8 @@
             ["define", "mSrc", ["repo/read", "packages/core/src/logic/model.ts"]],
             [
               "or",
-              ["string/includes", "cSrc", "firstWitness"],
+              ["string/includes", "cSrc", "pruneLevel"],
+              ["string/includes", "cSrc", "presentHeadPrune"],
               ["string/includes", "mSrc", "stopOnFirstWitness"]
             ]
           ]
@@ -261,36 +262,6 @@
         [
           "else",
           ["string/includes", ["repo/read", "packages/core/src/logic/solver.ts"], "budgetSurface"]
-        ]
-      ]
-    ]
-  },
-  {
-    "id": "cap-weif-symmetry-quotient-compilation",
-    "run": "what-ergodis-is-for-ergodis",
-    "feature": "checked finite-group symmetry, orbit, and observational quotient compilation before search",
-    "program": [
-      "begin",
-      ["define", "sFiles", ["repo/files", "packages/core/src/logic/solver.ts"]],
-      ["define", "cFiles", ["repo/files", "packages/core/src/logic/compile.ts"]],
-      [
-        "cond",
-        [
-          ["or", ["=", ["array/length", "sFiles"], 0], ["=", ["array/length", "cFiles"], 0]],
-          false
-        ],
-        [
-          "else",
-          [
-            "begin",
-            ["define", "sSrc", ["repo/read", "packages/core/src/logic/solver.ts"]],
-            ["define", "cSrc", ["repo/read", "packages/core/src/logic/compile.ts"]],
-            [
-              "or",
-              ["string/includes", "sSrc", "quotientCompile"],
-              ["string/includes", "cSrc", "orbitReduction"]
-            ]
-          ]
         ]
       ]
     ]

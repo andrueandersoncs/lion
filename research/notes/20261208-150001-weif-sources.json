@@ -65,6 +65,62 @@
       "published": 20261207
     },
     {
+      "id": "weif-ergodis-shape-classifier",
+      "url": "https://raw.githubusercontent.com/tavisrudd/ergodis/main/docs/ergodis-shape-classifier.md",
+      "title": "The Ergodis Shape Classifier (C1-C6 / N1-N5)",
+      "publisher": "Tavis Rudd (Ergodis)",
+      "kind": "primary",
+      "published": 20261207
+    },
+    {
+      "id": "weif-src-verify-lib",
+      "url": "https://raw.githubusercontent.com/tavisrudd/ergodis/main/crates/verify/src/lib.rs",
+      "title": "Ergodis Verifier Crate Root & Implementation Identity (crates/verify/src/lib.rs)",
+      "publisher": "Tavis Rudd (Ergodis)",
+      "kind": "primary",
+      "published": 20261207
+    },
+    {
+      "id": "weif-src-ranked",
+      "url": "https://raw.githubusercontent.com/tavisrudd/ergodis/main/crates/verify/src/ranked.rs",
+      "title": "Ergodis Ranked Support-Searching Checker (crates/verify/src/ranked.rs)",
+      "publisher": "Tavis Rudd (Ergodis)",
+      "kind": "primary",
+      "published": 20261207
+    },
+    {
+      "id": "weif-src-ranked-completeness",
+      "url": "https://raw.githubusercontent.com/tavisrudd/ergodis/main/crates/verify/src/ranked_completeness.rs",
+      "title": "Ergodis Closed-World Completeness & Present-Head Pruning (crates/verify/src/ranked_completeness.rs)",
+      "publisher": "Tavis Rudd (Ergodis)",
+      "kind": "primary",
+      "published": 20261207
+    },
+    {
+      "id": "weif-src-binary-composition",
+      "url": "https://raw.githubusercontent.com/tavisrudd/ergodis/main/crates/verify/src/binary_composition.rs",
+      "title": "Ergodis Bounded GF(2) Restriction Checker (crates/verify/src/binary_composition.rs)",
+      "publisher": "Tavis Rudd (Ergodis)",
+      "kind": "primary",
+      "published": 20261207
+    },
+    {
+      "id": "weif-src-admission",
+      "url": "https://raw.githubusercontent.com/tavisrudd/ergodis/main/src/admission.rs",
+      "title": "Ergodis Scoped Admission & Candidate Identity (src/admission.rs)",
+      "publisher": "Tavis Rudd (Ergodis)",
+      "kind": "primary",
+      "published": 20261207
+    },
+    {
+      "id": "weif-src-check-verifier-deps",
+      "url": "https://raw.githubusercontent.com/tavisrudd/ergodis/main/scripts/check-verifier-dependencies.py",
+      "title": "Ergodis Verifier Dependency Boundary Gate (scripts/check-verifier-dependencies.py)",
+      "publisher": "Tavis Rudd (Ergodis)",
+      "kind": "primary",
+      "published": 20261207
+    },
+    {
       "id": "weif-souffle-provenance",
       "url": "https://souffle-lang.github.io/provenance",
       "title": "Soufflé Provenance Documentation",
@@ -105,14 +161,6 @@
       "published": 20260101
     },
     {
-      "id": "weif-z3-readme",
-      "url": "https://raw.githubusercontent.com/Z3Prover/z3/master/README.md",
-      "title": "Z3 Theorem Prover README",
-      "publisher": "Microsoft Research (Z3)",
-      "kind": "primary",
-      "published": 20260101
-    },
-    {
       "id": "weif-tiger-style",
       "url": "https://raw.githubusercontent.com/tigerbeetle/tigerbeetle/main/docs/TIGER_STYLE.md",
       "title": "TigerStyle: TigerBeetle Coding Style and Engineering Design",
@@ -145,9 +193,9 @@
     },
     {
       "id": "weif-s3",
-      "source": "weif-ergodis-verification",
-      "where": "Version and compatibility boundary",
-      "quote": "A verification record carries two identities. `checker` is the verifier package's; `contract` is `ergodis-contract`'s, computed the same way over that package's own sources under its own domain separator.",
+      "source": "weif-src-verify-lib",
+      "where": "crates/verify/src/lib.rs, HASHED_SOURCES & sources_are_complete",
+      "quote": "/// Every source file of this package, with the bytes each contributes to the\n/// implementation identity. `implementation_identity` hashes them in this\n/// order and `sources_are_complete` fails when `src/` holds a module the list\n/// does not name.",
       "says": {
         "covers": "solver-free verifier boundary with contract and checker implementation-identity digests",
         "by": "ranked support plus whole-model closed-world Datalog verification in a solver-free verifier",
@@ -156,9 +204,9 @@
     },
     {
       "id": "weif-s4",
-      "source": "weif-ergodis-verification",
-      "where": "Crates and validation",
-      "quote": "The verifier itself has no search mode, campaign, origin policy, filesystem, transport, plugin loader or solver dependency.",
+      "source": "weif-src-check-verifier-deps",
+      "where": "scripts/check-verifier-dependencies.py",
+      "quote": "if forbidden.intersection(packages[item][\"name\"] for item in reachable): raise SystemExit(\"solver, host or scheduling dependency leaked into verifier\")",
       "says": {
         "covers": "solver-free verifier boundary with contract and checker implementation-identity digests",
         "by": "ranked support plus whole-model closed-world Datalog verification in a solver-free verifier",
@@ -222,24 +270,23 @@
     },
     {
       "id": "weif-s10",
-      "source": "weif-z3-readme",
-      "where": "Pull Request & Push Workflows",
-      "quote": "Pulse Native Checker Build",
+      "source": "weif-src-ranked-completeness",
+      "where": "crates/verify/src/ranked_completeness.rs, unclosed",
+      "quote": "A match up to it fixes the head\n/// tuple and every completion of the deeper atoms yields that same tuple, so a\n/// present head closes the whole subtree and it is skipped; an absent one still\n/// descends, because the rule is unclosed only if some completion exists.",
       "says": {
-        "covers": "solver-free verifier boundary with contract and checker implementation-identity digests",
-        "by": "ranked support plus whole-model closed-world Datalog verification in a solver-free verifier",
+        "covers": "present-head subtree pruning and first-witness projection early-stop in set-semantic Datalog and closure checking",
+        "by": "present-head subtree pruning in closed-world Datalog checking and first-witness smaller-bucket support probing",
         "is": true
       }
     },
     {
       "id": "weif-s11",
-      "source": "weif-ergodis-datalog-certs",
-      "where": "Datalog certificates, ranked checking",
-      "quote": "The compact checker limits the tuple-row and rank arrays to 1 GiB before creating its relation store; that limit does not cover indexes or total process memory.",
+      "source": "weif-src-ranked",
+      "where": "crates/verify/src/ranked.rs, module doc",
+      "quote": "for a tuple of rank `r` it\n//! enumerates, through join indexes, the body matches of every rule with that\n//! head, and accepts the first\n//! whose premises all have rank below `r`.",
       "says": {
-        "covers": "per-rule first-witness early-stop for projected-out join variables in set-semantic Datalog and closure checking",
-        "by": "per-rule first-witness early-stop for projected-out join variables",
-        "is": true
+        "adopted": "present-head subtree pruning in closed-world Datalog checking and first-witness smaller-bucket support probing",
+        "in": "Ergodis"
       }
     },
     {
@@ -249,15 +296,15 @@
       "quote": "Round blocks can return a different row order because they sort within a rank; the certified tuple set and ranks agree.",
       "says": {
         "covers": "weif-c-early-stop-vs-zset-multiplicity-and-least-why",
-        "by": "per-rule first-witness early-stop for projected-out join variables",
+        "by": "present-head subtree pruning in closed-world Datalog checking and first-witness smaller-bucket support probing",
         "is": false
       }
     },
     {
       "id": "weif-s13",
-      "source": "weif-ergodis-admission",
-      "where": "Authority boundary & Run mode",
-      "quote": "The serialized `AdmissionReceipt` is evidence, not an authority token. `replay_admission` reruns the finite checker and compares the complete receipt; there is no `Deserialize` implementation for `Admission`.",
+      "source": "weif-src-binary-composition",
+      "where": "crates/verify/src/binary_composition.rs, VerificationRecord",
+      "quote": "/// Portable evidence, never a capability. Replay independently checks every\n/// binding and mints a fresh opaque `VerifiedRestriction` only on success.",
       "says": {
         "covers": "non-deserializable in-process admission tokens separating ProofGenerating exact solves from RestrictedOnly heuristics",
         "by": "non-deserializable in-process admission tokens and counterexample-guided CEGAR loops",
@@ -320,9 +367,9 @@
     },
     {
       "id": "weif-s19",
-      "source": "weif-ergodis-performance",
-      "where": "Section 4 & Section 13",
-      "quote": "Each such loop has a test that enters it repeatedly after setup and counts zero allocations.",
+      "source": "weif-src-ranked-completeness",
+      "where": "crates/verify/src/ranked_completeness.rs, prepared_traversal_allocates_nothing",
+      "quote": "let (_, allocations) = ergodis_test_alloc::counted(|| {",
       "says": {
         "covers": "predicted negative-control benchmark tier and zero-allocation hot-loop regression gates",
         "by": "kept-baseline A/B instruction-counter gating, A/A noise checks, and predicted negative-control suites",
@@ -368,19 +415,18 @@
       "quote": "Prepare-once, query-many budget surfaces",
       "says": {
         "covers": "prepare-once query-many parametric multi-budget surface compilation",
-        "by": "prepare-once parametric budget surfaces and checked symmetry/quotient compilation",
+        "by": "prepare-once parametric multi-budget surface compilation gated by shape-crossover classification",
         "is": true
       }
     },
     {
       "id": "weif-s24",
-      "source": "weif-primary-source",
-      "where": "How Ergodis compares to other tools",
-      "quote": "Compiles symmetries, spans & quotients up front",
+      "source": "weif-ergodis-shape-classifier",
+      "where": "Section 1, Favorable structure",
+      "quote": "An instance is *ergodis-shaped* when all of C1 through C3 hold and at least two of C4 through C6 hold.",
       "says": {
-        "covers": "checked finite-group symmetry, orbit, and observational quotient compilation before search",
-        "by": "prepare-once parametric budget surfaces and checked symmetry/quotient compilation",
-        "is": true
+        "adopted": "prepare-once parametric multi-budget surface compilation gated by shape-crossover classification",
+        "in": "Ergodis"
       }
     },
     {
@@ -389,7 +435,7 @@
       "where": "Performance highlights",
       "quote": "Precedence DAG schedule | 63 tasks | 0.020 ms | OR-Tools CP-SAT interval model (48.0 ms) | 2,439x",
       "says": {
-        "result": "prepare-once parametric budget surfaces and checked symmetry/quotient compilation",
+        "result": "prepare-once parametric multi-budget surface compilation gated by shape-crossover classification",
         "measure": "precedence DAG schedule 63 tasks vs OR-Tools CP-SAT",
         "bound": "exact",
         "times": 2439
@@ -401,7 +447,7 @@
       "where": "Performance highlights",
       "quote": "Capacitated repair batching | 100,000 requests | 0.0037 ms | HiGHS 1.8.0 MILP (1.85 ms) | 507x",
       "says": {
-        "result": "prepare-once parametric budget surfaces and checked symmetry/quotient compilation",
+        "result": "prepare-once parametric multi-budget surface compilation gated by shape-crossover classification",
         "measure": "capacitated repair batching 100k requests vs HiGHS MILP",
         "bound": "exact",
         "times": 507
@@ -414,7 +460,7 @@
       "quote": "On problems lacking reusable multi-budget structure (e.g., a 36-task contended DAG, 111.6 ms vs. CP-SAT's 48.1 ms), general CP-SAT wins.",
       "says": {
         "covers": "weif-c-unstructured-and-contended-crossover-losses",
-        "by": "prepare-once parametric budget surfaces and checked symmetry/quotient compilation",
+        "by": "prepare-once parametric multi-budget surface compilation gated by shape-crossover classification",
         "is": false
       }
     },
@@ -425,7 +471,7 @@
       "quote": "Thus HiGHS can solve linear programming (LP) problems, convex quadratic programming (QP) problems, and mixed integer programming (MIP) problems.",
       "says": {
         "covers": "weif-c-unstructured-and-contended-crossover-losses",
-        "by": "prepare-once parametric budget surfaces and checked symmetry/quotient compilation",
+        "by": "prepare-once parametric multi-budget surface compilation gated by shape-crossover classification",
         "is": false
       }
     },
@@ -436,18 +482,18 @@
       "quote": "By default, searching for one solution will return the first solution found if the model has no objective, or the optimal solution if the model has an objective.",
       "says": {
         "covers": "weif-c-unstructured-and-contended-crossover-losses",
-        "by": "prepare-once parametric budget surfaces and checked symmetry/quotient compilation",
+        "by": "prepare-once parametric multi-budget surface compilation gated by shape-crossover classification",
         "is": false
       }
     },
     {
       "id": "weif-s30",
-      "source": "weif-ergodis-agent-guide",
-      "where": "Section 6, Common agent pitfalls",
-      "quote": "Symmetry and quotient reductions preserve existence and optimal values, not solution multiplicities.",
+      "source": "weif-ergodis-shape-classifier",
+      "where": "Section 2, N3",
+      "quote": "One bounded meet-in-the-middle counting candidate refused all eight sixty-item ladder rows at its half-sum entry bound and was reverted.",
       "says": {
-        "covers": "weif-c-quotient-destroys-solution-multiplicity",
-        "by": "prepare-once parametric budget surfaces and checked symmetry/quotient compilation",
+        "covers": "weif-c-budget-surface-width-scales-with-numeric-magnitude",
+        "by": "prepare-once parametric multi-budget surface compilation gated by shape-crossover classification",
         "is": false
       }
     },
@@ -496,9 +542,9 @@
     },
     {
       "id": "weif-s35",
-      "source": "weif-ergodis-verification",
-      "where": "Binding, records and trusted execution",
-      "quote": "Mathematical authority from dense decoding, an unchecked digest, a certification flag or a serialized record alone.",
+      "source": "weif-src-admission",
+      "where": "src/admission.rs, module doc",
+      "quote": "Training labels, origin, and serialized proof\n//! status have no authority. An admission is an opaque, in-memory capability;\n//! restoring its receipt reruns the checker.",
       "says": {
         "covers": "weif-c-unverified-shortcut-breaks-exact-soundness",
         "by": "unverified heuristic shortcuts and serialized receipts without replay",
@@ -556,7 +602,7 @@
       "quote": "Kissat is a \"keep it simple and clean bare metal SAT solver\" written in C.",
       "says": {
         "covers": "weif-c-unstructured-and-contended-crossover-losses",
-        "by": "prepare-once parametric budget surfaces and checked symmetry/quotient compilation",
+        "by": "prepare-once parametric multi-budget surface compilation gated by shape-crossover classification",
         "is": false
       }
     }

@@ -18,16 +18,17 @@ const PROOF_MODULE_EXPORT_RE =
 const KINDED_KEY_RE = /"([a-z-]+)":\s*(?:\(proof\)|verify|check)/g;
 const PROOF_SOLVER_IMPORT_RE =
   /from\s+"@\/logic\/(?:solver|smt|model|compile)"/g;
+const VERIFIER_SOLVER_IMPORT_RE =
+  /from\s+"@\/logic\/(?:proof|solver|smt|model|compile)"/g;
 const WHOLE_MODEL_CLOSURE_RE =
   /closed_world|ranked_completeness|wholeModelClosure|verifyDatalogClosure/i;
 const IMPL_IDENTITY_RE =
   /implementation_identity|checkerIdentity|contractIdentity/i;
 const OPAQUE_ADMISSION_RE =
   /ProofGenerating|RestrictedOnly|VerifiedRestriction|AdmissionReceipt/i;
-const FIRST_WITNESS_EARLY_STOP_RE =
-  /firstWitness|earlyStop|stopOnFirstWitness/i;
-const SYMMETRY_OR_SURFACE_RE =
-  /PrecedenceSurface|automorphism|quotientCompile|budgetSurface|orbitReduction/i;
+const PRESENT_HEAD_PRUNING_RE =
+  /pruneLevel|presentHeadPrune|firstWitness|stopOnFirstWitness/i;
+const BUDGET_SURFACE_RE = /PrecedenceSurface|budgetSurface|prepareMultiBudget/i;
 const DENSE_CERT_CODEC_RE =
   /denseCertificate|roundBlocks|preparedEncoding|encodePrepared/i;
 const HARDWARE_COUNTER_RE =
@@ -37,7 +38,7 @@ const NEGATIVE_CONTROL_RE = /negativeControl|predictedLoss|negative_control/i;
 const ZERO_ALLOC_TEST_RE =
   /zeroAlloc|contextual_allocations|assertZeroAllocations/i;
 const CORE_NATIVE_DAEMON_RE =
-  /ergodis|agpl|node:child_process|node:net|net\.createServer|\bffi\b|wasm-bindgen/i;
+  /ergodis|agpl|node:child_process|node:net|net\.createServer|Bun\.spawn|bun:ffi|process\.dlopen|\bffi\b|wasm-bindgen/i;
 const EXACT_BIGINT_RE = /BigInt|0n|1n|bigint/;
 const CORE_PKG_LICENSE_RE = /"license":\s*"([^"]+)"/;
 
@@ -52,6 +53,10 @@ const coreLogicFiles = readdirSync(join(REPO, "packages/core/src/logic"), {
 })
   .map((f) => String(f))
   .filter((f) => f.endsWith(".ts"));
+
+const coreLogicKernelFiles = coreLogicFiles.filter((f) =>
+  f.endsWith("-kernel.ts")
+);
 
 const workspacePackages = readdirSync(join(REPO, "packages"), {
   withFileTypes: true,
@@ -70,6 +75,8 @@ const envelopeSrc = readText("packages/core/src/logic/envelope.ts");
 const verifySrc = readText("packages/core/src/logic/verify.ts");
 const compileSrc = readText("packages/core/src/logic/compile.ts");
 const modelSrc = readText("packages/core/src/logic/model.ts");
+const weightsSrc = readText("packages/core/src/logic/weights.ts");
+const sandboxSrc = readText("packages/core/src/evaluation/sandbox.ts");
 const columnarSrc = readText("packages/core/src/logic/columnar-block-codec.ts");
 const exactSrc = readText("packages/core/src/numbers/exact.ts");
 const corePkgJson = readText("packages/core/package.json");
@@ -88,9 +95,31 @@ const kindedVerifiersCount = [...kindedSlice.matchAll(KINDED_KEY_RE)].length;
 const proofSolverImportsCount = [
   ...proofLogicSrc.matchAll(PROOF_SOLVER_IMPORT_RE),
 ].length;
+const verifySolverImportsCount = [
+  ...verifySrc.matchAll(VERIFIER_SOLVER_IMPORT_RE),
+].length;
+const envelopeSolverImportsCount = [
+  ...envelopeSrc.matchAll(VERIFIER_SOLVER_IMPORT_RE),
+].length;
 
 const coreLicenseMatch = CORE_PKG_LICENSE_RE.exec(corePkgJson);
 const coreLicense = coreLicenseMatch ? coreLicenseMatch[1] : "unknown";
+
+const proofTsIsSpecGenerated = proofLogicSrc.startsWith(
+  "// Generated from specs/proof.lion.json"
+);
+const proofTsHasWeakMapCapability = proofLogicSrc.includes(
+  "const provedGoals = new WeakMap"
+);
+const coreHasExecutionMeter = sandboxSrc.includes(
+  "export class ExecutionMeter"
+);
+const coreHasZsetWeightsEngine =
+  weightsSrc.includes("stageOf") &&
+  weightsSrc.includes("export interface Entry");
+const modelHasFirstOnlySolverStep = modelSrc.includes(
+  "firstOnly || (step.keeps.length === 0)"
+);
 
 const hasExactBigIntNumbers = EXACT_BIGINT_RE.test(exactSrc);
 const hasInMemoryDatalogSmtProofKernel =
@@ -99,7 +128,7 @@ const hasInMemoryDatalogSmtProofKernel =
   satSrc.includes("checkRupCertificate") &&
   explainSrc.includes("whyGoal") &&
   envelopeSrc.includes("verifyProofEnvelope") &&
-  cliAstCmdsSrc.includes("check-certificate");
+  cliAstCmdsSrc.includes("checkCertificateFile");
 
 const hasWholeModelDatalogClosureCert = WHOLE_MODEL_CLOSURE_RE.test(
   `${proofLogicSrc}\n${verifySrc}\n${envelopeSrc}\n${explainSrc}`
@@ -108,14 +137,17 @@ const hasContractCheckerImplIdentity = IMPL_IDENTITY_RE.test(
   `${proofLogicSrc}\n${verifySrc}\n${envelopeSrc}`
 );
 const hasSolverFreeVerifierPackage =
-  workspacePackages.includes("verify") || proofSolverImportsCount === 0;
+  workspacePackages.includes("verify") ||
+  (proofSolverImportsCount === 0 &&
+    verifySolverImportsCount === 0 &&
+    envelopeSolverImportsCount === 0);
 const hasOpaqueAdmissionAndCegar = OPAQUE_ADMISSION_RE.test(
   `${proofLogicSrc}\n${verifySrc}\n${evolutionSrc}\n${metaOptSrc}`
 );
-const hasFirstWitnessEarlyStop = FIRST_WITNESS_EARLY_STOP_RE.test(
+const hasPresentHeadPruningAndEarlyStop = PRESENT_HEAD_PRUNING_RE.test(
   `${compileSrc}\n${modelSrc}`
 );
-const hasBudgetSurfaceAndSymmetryCompiler = SYMMETRY_OR_SURFACE_RE.test(
+const hasPrepareOnceBudgetSurface = BUDGET_SURFACE_RE.test(
   `${solverSrc}\n${smtSrc}\n${compileSrc}`
 );
 const hasProllyColumnarBlockCodec = columnarSrc.includes("isColumnarBlockV2");
@@ -151,25 +183,33 @@ const lines = [
   `workspace_packages=${workspacePackages.join(",")}`,
   `core_non_test_ts_files=${coreSrcFiles.length}`,
   `core_logic_ts_files=${coreLogicFiles.length}`,
+  `core_logic_kernel_files=${coreLogicKernelFiles.length}`,
   `core_license=${coreLicense}`,
   `core_proof_module_primitives=${proofPrimitivesCount}`,
   `core_kinded_proof_verifiers=${kindedVerifiersCount}`,
+  `core_proof_ts_is_spec_generated=${proofTsIsSpecGenerated}`,
+  `core_proof_ts_has_weakmap_capability=${proofTsHasWeakMapCapability}`,
   `core_proof_ts_solver_imports=${proofSolverImportsCount}`,
+  `core_verify_ts_solver_imports=${verifySolverImportsCount}`,
+  `core_envelope_ts_solver_imports=${envelopeSolverImportsCount}`,
   `core_has_exact_bigint_numbers=${hasExactBigIntNumbers}`,
+  `core_has_execution_meter=${coreHasExecutionMeter}`,
+  `core_has_zset_weights_engine=${coreHasZsetWeightsEngine}`,
   `core_has_in_memory_datalog_smt_proof_kernel=${hasInMemoryDatalogSmtProofKernel}`,
   `core_has_solver_free_verifier_package=${hasSolverFreeVerifierPackage}`,
   `core_native_daemon_or_agpl_files=${coreNativeOrAgplFiles.length}`,
   "",
-  "2. DATALOG CLOSURE, PROJECTION EARLY-STOP & BINARY CODEC AUDIT",
+  "2. DATALOG CLOSURE, PRESENT-HEAD PRUNING & BINARY CODEC AUDIT",
+  `core_model_ts_has_first_only_solver_step=${modelHasFirstOnlySolverStep}`,
   `has_whole_model_datalog_closure_certificate=${hasWholeModelDatalogClosureCert}`,
   `has_contract_and_checker_implementation_identity=${hasContractCheckerImplIdentity}`,
-  `has_first_witness_projection_early_stop=${hasFirstWitnessEarlyStop}`,
+  `has_present_head_pruning_and_early_stop=${hasPresentHeadPruningAndEarlyStop}`,
   `has_prolly_columnar_block_codec=${hasProllyColumnarBlockCodec}`,
   `has_prepared_binary_datalog_and_dense_cert_codec=${hasPreparedBinaryDatalogAndDenseCert}`,
   "",
-  "3. SCOPED ADMISSION, CEGAR & STRUCTURE COMPILATION AUDIT",
+  "3. SCOPED ADMISSION, CEGAR & BUDGET SURFACE AUDIT",
   `has_opaque_admission_and_cegar_verifier_loop=${hasOpaqueAdmissionAndCegar}`,
-  `has_prepare_once_budget_surface_and_symmetry_compiler=${hasBudgetSurfaceAndSymmetryCompiler}`,
+  `has_prepare_once_budget_surface_compiler=${hasPrepareOnceBudgetSurface}`,
   "",
   "4. BENCHMARKING & PERFORMANCE ENGINEERING AUDIT",
   `has_paired_alternating_ab_and_student_t=${hasPairedAlternatingAbAndStudentT}`,
