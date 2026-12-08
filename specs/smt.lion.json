@@ -25,7 +25,9 @@
         "checkArrayAtomBinding",
         "checkAxiomMembership",
         "clauseKey",
+        "isDisequalityConstraint",
         "isFalseConstantConstraint",
+        "isLinearDisequalityViolated",
         "isValidDpllTLemmaShape"
       ]
     },
@@ -122,6 +124,7 @@
         "constant",
         "fromNumber",
         "solve",
+        "times",
         "toNumber",
         "variable"
       ],
@@ -143,18 +146,24 @@
     {
       "from": "@/logic/terms",
       "names": [
+        "buildOf",
         "DeferredCall",
         "getOrSet",
         "isPlainObject",
         "LogicForm",
-        "LogicVariable"
+        "LogicVariable",
+        "nameOf",
+        "schemaOf"
       ]
     },
     {
       "from": "@/numbers/exact",
       "names": [
+        "add",
         "compare",
+        "multiply",
         "negate",
+        "ONE",
         "ZERO"
       ],
       "typeNames": [
@@ -181,7 +190,7 @@
     "private:ArrayWriteTerm": "{\n  readonly array: unknown;\n  readonly index: unknown;\n  readonly readOp: \"object/get\" | \"select\";\n  readonly term: readonly unknown[];\n  readonly value: unknown;\n  readonly writeOp: \"object/set\" | \"store\";\n}",
     "private:ArrayReadSite": "{\n  readonly readIndex: unknown;\n  readonly readOp: \"object/get\" | \"select\";\n}",
     "private:AssertedLiteral": "{\n  readonly atom: TheoryAtom;\n  readonly effOp: CmpOp;\n  readonly satLit: number;\n}",
-    "private:LinearEntry": "{\n  readonly constraint: Constraint;\n  readonly satLit: number;\n}",
+    "private:LinearEntry": "{\n  readonly atom?: TheoryAtom;\n  readonly constraint: Constraint;\n  readonly satLit: number;\n}",
     "private:DpllTState": "{\n  readonly arrayTerms: Map<string, \"object/get\" | \"select\">;\n  readonly axioms: readonly ForallAxiom[];\n  readonly constructors: ReadonlySet<string>;\n  readonly ctx: SmtEncodeContext;\n  eprComplete: boolean;\n  readonly extUsed: Set<string>;\n  readonly lemmas: DpllTLemma[];\n  readonly rawFormula: unknown;\n  readonly seenInstances: Set<string>;\n  readonly varSorts: ReadonlyMap<string, Sort>;\n}",
     "private:ForallAxiom": "{\n  readonly body: unknown;\n  readonly triggers?: readonly unknown[];\n  readonly vars: readonly string[];\n}"
   },
@@ -193,7 +202,7 @@
       "name": "MAX_DPLLT_ROUNDS",
       "export": false,
       "runtimeOnly": true,
-      "value": 128
+      "value": 512
     },
     {
       "name": "MAX_ARRAY_AXIOMS",
@@ -456,6 +465,56 @@
                             "ctx",
                             "bv"
                           ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "isBoolEquality",
+                      "cmp",
+                      [
+                        "index",
+                        "node",
+                        1
+                      ],
+                      [
+                        "index",
+                        "node",
+                        2
+                      ]
+                    ],
+                    [
+                      "begin",
+                      [
+                        "return",
+                        [
+                          "encodeSmtNode",
+                          [
+                            "array/make",
+                            [
+                              "if",
+                              [
+                                "=",
+                                "cmp",
+                                "="
+                              ],
+                              "iff",
+                              "xor"
+                            ],
+                            [
+                              "index",
+                              "node",
+                              1
+                            ],
+                            [
+                              "index",
+                              "node",
+                              2
+                            ]
+                          ],
+                          "ctx"
                         ]
                       ]
                     ]
@@ -803,6 +862,134 @@
             ],
             [
               "undefined"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isFormulaCompound",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "expr",
+          "unknown"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          ".call",
+          [
+            "global",
+            "Array"
+          ],
+          "isArray",
+          "expr"
+        ],
+        [
+          "and",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "expr",
+              "length"
+            ],
+            0
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "typeof",
+                [
+                  "index",
+                  "expr",
+                  0
+                ]
+              ],
+              "string"
+            ],
+            [
+              "isFormulaHead",
+              [
+                "index",
+                "expr",
+                0
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isBoolEquality",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "cmp",
+          "CmpOp"
+        ],
+        [
+          "lhs",
+          "unknown"
+        ],
+        [
+          "rhs",
+          "unknown"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "or",
+          [
+            "=",
+            "cmp",
+            "="
+          ],
+          [
+            "=",
+            "cmp",
+            "!="
+          ]
+        ],
+        [
+          "and",
+          [
+            "or",
+            [
+              "isFormulaCompound",
+              "lhs"
+            ],
+            [
+              "=",
+              [
+                "typeof",
+                "lhs"
+              ],
+              "boolean"
+            ]
+          ],
+          [
+            "or",
+            [
+              "isFormulaCompound",
+              "rhs"
+            ],
+            [
+              "=",
+              [
+                "typeof",
+                "rhs"
+              ],
+              "boolean"
             ]
           ]
         ]
@@ -6016,6 +6203,15 @@
                   "object/spread",
                   [
                     "kv",
+                    "atom",
+                    [
+                      ".",
+                      "item",
+                      "atom"
+                    ]
+                  ],
+                  [
+                    "kv",
                     "constraint",
                     "c"
                   ],
@@ -6742,6 +6938,1330 @@
       ]
     },
     {
+      "name": "evalLinearAtModel",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "constraint",
+          "Constraint"
+        ],
+        [
+          "solution",
+          "ReadonlyMap<string, Rational>"
+        ]
+      ],
+      "returns": "Rational",
+      "body": [
+        "begin",
+        [
+          "let",
+          "total",
+          [
+            ".",
+            [
+              ".",
+              "constraint",
+              "linear"
+            ],
+            "constant"
+          ],
+          "Rational"
+        ],
+        [
+          "for-of",
+          [
+            "v",
+            "coeff"
+          ],
+          [
+            ".",
+            [
+              ".",
+              "constraint",
+              "linear"
+            ],
+            "coefficients"
+          ],
+          [
+            "assign",
+            "total",
+            "=",
+            [
+              "add",
+              "total",
+              [
+                "multiply",
+                "coeff",
+                [
+                  "??",
+                  [
+                    ".call",
+                    "solution",
+                    "get",
+                    "v"
+                  ],
+                  "ZERO"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "total"
+        ]
+      ]
+    },
+    {
+      "name": "emitDisequalityTrichotomyLemma",
+      "doc": "Emits a certified DPLL(T) trichotomy splitting lemma `[-(e.satLit), (lhs < rhs), (lhs > rhs)]` when a convex linear model satisfies `lhs = rhs` while `lhs != rhs` is asserted.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "entry",
+          "LinearEntry"
+        ],
+        [
+          "sorts",
+          "ReadonlyMap<string, Sort>"
+        ],
+        [
+          "state",
+          "DpllTState"
+        ]
+      ],
+      "returns": "DpllTLemma | undefined",
+      "body": [
+        "begin",
+        [
+          "define",
+          "atom",
+          [
+            ".",
+            "entry",
+            "atom"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "atom",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ltLit",
+          [
+            "internAtom",
+            [
+              ".",
+              "state",
+              "ctx"
+            ],
+            "<",
+            [
+              ".",
+              "atom",
+              "lhs"
+            ],
+            [
+              ".",
+              "atom",
+              "rhs"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "gtLit",
+          [
+            "internAtom",
+            [
+              ".",
+              "state",
+              "ctx"
+            ],
+            ">",
+            [
+              ".",
+              "atom",
+              "lhs"
+            ],
+            [
+              ".",
+              "atom",
+              "rhs"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "lin",
+          [
+            ".",
+            [
+              ".",
+              "entry",
+              "constraint"
+            ],
+            "linear"
+          ]
+        ],
+        [
+          "define",
+          "ge",
+          [
+            "object/spread",
+            [
+              "kv",
+              "linear",
+              "lin"
+            ],
+            [
+              "kv",
+              "relation",
+              [
+                "as",
+                ">=",
+                "const"
+              ]
+            ]
+          ],
+          "Constraint"
+        ],
+        [
+          "define",
+          "le",
+          [
+            "object/spread",
+            [
+              "kv",
+              "linear",
+              [
+                "times",
+                "lin",
+                [
+                  "negate",
+                  "ONE"
+                ]
+              ]
+            ],
+            [
+              "kv",
+              "relation",
+              [
+                "as",
+                ">=",
+                "const"
+              ]
+            ]
+          ],
+          "Constraint"
+        ],
+        [
+          "define",
+          "cert",
+          [
+            "certifyUnsatLinear",
+            [
+              "array/make",
+              [
+                ".",
+                "entry",
+                "constraint"
+              ],
+              "ge",
+              "le"
+            ],
+            "sorts"
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "certificate",
+              "cert"
+            ],
+            [
+              "kv",
+              "clause",
+              [
+                "array/make",
+                [
+                  "number/negate",
+                  [
+                    ".",
+                    "entry",
+                    "satLit"
+                  ]
+                ],
+                "ltLit",
+                "gtLit"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isIntegerSchema",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "schema",
+          "unknown"
+        ],
+        [
+          "seen",
+          "Set<unknown>",
+          [
+            "new",
+            "Set"
+          ]
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            ".call",
+            "seen",
+            "has",
+            "schema"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              "nameOf",
+              "schema"
+            ],
+            "value/integer?"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              true
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "seen",
+          "add",
+          "schema"
+        ],
+        [
+          "define",
+          "built",
+          [
+            "buildOf",
+            "schema"
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "built",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "=",
+              [
+                "nameOf",
+                [
+                  ".",
+                  "built",
+                  "by"
+                ]
+              ],
+              "schema/allOf"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                [
+                  ".",
+                  "built",
+                  "args"
+                ],
+                "some",
+                [
+                  "lambda",
+                  [
+                    "part"
+                  ],
+                  [
+                    "isIntegerSchema",
+                    "part",
+                    "seen"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "named",
+          [
+            "schemaOf",
+            "schema"
+          ]
+        ],
+        [
+          "return",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "named",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "isIntegerSchema",
+              [
+                ".",
+                "named",
+                "definition"
+              ],
+              "seen"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectGuardInfo",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "node",
+          "unknown"
+        ],
+        [
+          "sorts",
+          "Record<string, \"integer\" | \"real\">"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              "instanceof",
+              "node",
+              "LogicForm"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              true
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "node",
+              "form"
+            ],
+            "and"
+          ],
+          [
+            "begin",
+            [
+              "let",
+              "allPlain",
+              true
+            ],
+            [
+              "for-of",
+              "part",
+              [
+                ".",
+                "node",
+                "parts"
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "collectGuardInfo",
+                    "part",
+                    "sorts"
+                  ]
+                ],
+                [
+                  "assign",
+                  "allPlain",
+                  "=",
+                  false
+                ]
+              ]
+            ],
+            [
+              "return",
+              "allPlain"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "=",
+              [
+                ".",
+                "node",
+                "form"
+              ],
+              "schema/fits?"
+            ],
+            [
+              "instanceof",
+              [
+                "index",
+                [
+                  ".",
+                  "node",
+                  "parts"
+                ],
+                0
+              ],
+              "LogicVariable"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "schema",
+              [
+                "index",
+                [
+                  ".",
+                  "node",
+                  "parts"
+                ],
+                1
+              ]
+            ],
+            [
+              "assign",
+              [
+                "index",
+                "sorts",
+                [
+                  ".",
+                  [
+                    "as",
+                    [
+                      "index",
+                      [
+                        ".",
+                        "node",
+                        "parts"
+                      ],
+                      0
+                    ],
+                    "LogicVariable"
+                  ],
+                  "name"
+                ]
+              ],
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "isIntegerSchema",
+                    "schema"
+                  ],
+                  "integer"
+                ],
+                [
+                  "else",
+                  "real"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "sn",
+              [
+                "nameOf",
+                "schema"
+              ]
+            ],
+            [
+              "return",
+              [
+                "or",
+                [
+                  "=",
+                  "sn",
+                  "value/integer?"
+                ],
+                [
+                  "=",
+                  "sn",
+                  "value/number?"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          true
+        ]
+      ]
+    },
+    {
+      "name": "buildSmtInputFromGuards",
+      "doc": "Converts a symbolic `LogicForm` body and its `schema/fits?` guard nodes into a canonical `solveSmt` input plus `exactPureSmt` soundness flag (shared by `bmc.ts` and `proof.ts`).",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "body",
+          "unknown"
+        ],
+        [
+          "guardNodes",
+          "readonly unknown[]"
+        ]
+      ],
+      "returns": "{ readonly exactPureSmt: boolean; readonly smtInput: unknown }",
+      "body": [
+        "begin",
+        [
+          "define",
+          "smtVars",
+          [
+            "object/spread"
+          ],
+          "Record<string, \"integer\" | \"real\">"
+        ],
+        [
+          "let",
+          "plainGuards",
+          true
+        ],
+        [
+          "for-of",
+          "g",
+          "guardNodes",
+          [
+            "if",
+            [
+              "not",
+              [
+                "collectGuardInfo",
+                "g",
+                "smtVars"
+              ]
+            ],
+            [
+              "assign",
+              "plainGuards",
+              "=",
+              false
+            ]
+          ]
+        ],
+        [
+          "define",
+          "smtFormula",
+          [
+            "logicFormToSmtExpr",
+            "body"
+          ]
+        ],
+        [
+          "define",
+          "smtInput",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Object"
+                    ],
+                    "keys",
+                    "smtVars"
+                  ],
+                  "length"
+                ],
+                0
+              ],
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "formula",
+                  "smtFormula"
+                ],
+                [
+                  "kv",
+                  "vars",
+                  "smtVars"
+                ]
+              ]
+            ],
+            [
+              "else",
+              "smtFormula"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "exactPureSmt",
+              [
+                "and",
+                "plainGuards",
+                [
+                  "isPureInterpretedSmtExpr",
+                  "smtFormula"
+                ]
+              ]
+            ],
+            [
+              "kv",
+              "smtInput",
+              "smtInput"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isPureSmtArithTerm",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "node",
+          "unknown"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            [
+              "typeof",
+              "node"
+            ],
+            "number"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isFinite",
+                "node"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              "typeof",
+              "node"
+            ],
+            "string"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              true
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "node"
+              ]
+            ],
+            [
+              "or",
+              [
+                "number/lessThan",
+                [
+                  ".",
+                  "node",
+                  "length"
+                ],
+                2
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "typeof",
+                    [
+                      "index",
+                      "node",
+                      0
+                    ]
+                  ],
+                  "string"
+                ]
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
+        ],
+        [
+          "define",
+          "head",
+          [
+            "index",
+            "node",
+            0
+          ]
+        ],
+        [
+          "define",
+          "args",
+          [
+            ".call",
+            "node",
+            "slice",
+            1
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              "head",
+              "+"
+            ],
+            [
+              "or",
+              [
+                "=",
+                "head",
+                "number/add"
+              ],
+              [
+                "or",
+                [
+                  "=",
+                  "head",
+                  "-"
+                ],
+                [
+                  "=",
+                  "head",
+                  "number/subtract"
+                ]
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "args",
+                "every",
+                "isPureSmtArithTerm"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              "head",
+              "*"
+            ],
+            [
+              "=",
+              "head",
+              "number/multiply"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "and",
+                [
+                  ".call",
+                  "args",
+                  "every",
+                  "isPureSmtArithTerm"
+                ],
+                [
+                  "number/lessThanOrEqualTo",
+                  [
+                    ".",
+                    [
+                      ".call",
+                      "args",
+                      "filter",
+                      [
+                        "lambda",
+                        [
+                          "a"
+                        ],
+                        [
+                          "not",
+                          [
+                            "=",
+                            [
+                              "typeof",
+                              "a"
+                            ],
+                            "number"
+                          ]
+                        ]
+                      ]
+                    ],
+                    "length"
+                  ],
+                  1
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          false
+        ]
+      ]
+    },
+    {
+      "name": "isPureInterpretedSmtExpr",
+      "doc": "Returns true iff an SMT formula uses only exact interpreted boolean operators, linear arithmetic comparisons, and boolean biconditionals/xors (no uninterpreted calls, nonlinear products, Datalog predicates, or quantifiers), so SAT counterexamples from `solveSmt` are sound without fallback.",
+      "params": [
+        [
+          "node",
+          "unknown"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            [
+              "typeof",
+              "node"
+            ],
+            "boolean"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              true
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "node"
+              ]
+            ],
+            [
+              "or",
+              [
+                "=",
+                [
+                  ".",
+                  "node",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "typeof",
+                    [
+                      "index",
+                      "node",
+                      0
+                    ]
+                  ],
+                  "string"
+                ]
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
+        ],
+        [
+          "define",
+          "head",
+          [
+            "index",
+            "node",
+            0
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "BOOL_OPS",
+            "has",
+            "head"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                [
+                  ".call",
+                  "node",
+                  "slice",
+                  1
+                ],
+                "every",
+                "isPureInterpretedSmtExpr"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cmp",
+          [
+            "normalizeComparisonOp",
+            "head"
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              "cmp",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "node",
+                  "length"
+                ],
+                3
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "isPureSmtArithTerm",
+              [
+                "index",
+                "node",
+                1
+              ]
+            ],
+            [
+              "isPureSmtArithTerm",
+              [
+                "index",
+                "node",
+                2
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              true
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "and",
+            [
+              "or",
+              [
+                "=",
+                "cmp",
+                "="
+              ],
+              [
+                "=",
+                "cmp",
+                "!="
+              ]
+            ],
+            [
+              "and",
+              [
+                "isPureInterpretedSmtExpr",
+                [
+                  "index",
+                  "node",
+                  1
+                ]
+              ],
+              [
+                "isPureInterpretedSmtExpr",
+                [
+                  "index",
+                  "node",
+                  2
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "findViolatedDisequalityLemma",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "diseqEntries",
+          "readonly LinearEntry[]"
+        ],
+        [
+          "arithSolution",
+          "ReadonlyMap<string, Rational>"
+        ],
+        [
+          "sorts",
+          "ReadonlyMap<string, Sort>"
+        ],
+        [
+          "state",
+          "DpllTState"
+        ]
+      ],
+      "returns": "DpllTLemma | undefined",
+      "body": [
+        "begin",
+        [
+          "for-of",
+          "de",
+          "diseqEntries",
+          [
+            "if",
+            [
+              "isLinearDisequalityViolated",
+              [
+                "compare",
+                [
+                  "evalLinearAtModel",
+                  [
+                    ".",
+                    "de",
+                    "constraint"
+                  ],
+                  "arithSolution"
+                ],
+                "ZERO"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "splitLemma",
+                [
+                  "emitDisequalityTrichotomyLemma",
+                  "de",
+                  "sorts",
+                  "state"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "=",
+                    "splitLemma",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "return",
+                    "splitLemma"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
+      ]
+    },
+    {
       "name": "checkTheoryConjunction",
       "export": false,
       "runtimeOnly": true,
@@ -6883,10 +8403,67 @@
         ],
         [
           "define",
-          "linearConstraints",
+          "convexEntries",
           [
             ".call",
             "linearEntries",
+            "filter",
+            [
+              "lambda",
+              [
+                "e"
+              ],
+              [
+                "not",
+                [
+                  "isDisequalityConstraint",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "e",
+                      "constraint"
+                    ],
+                    "relation"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "diseqEntries",
+          [
+            ".call",
+            "linearEntries",
+            "filter",
+            [
+              "lambda",
+              [
+                "e"
+              ],
+              [
+                "isDisequalityConstraint",
+                [
+                  ".",
+                  [
+                    ".",
+                    "e",
+                    "constraint"
+                  ],
+                  "relation"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "convexConstraints",
+          [
+            ".call",
+            "convexEntries",
             "map",
             [
               "lambda",
@@ -6914,7 +8491,7 @@
                   "number/greaterThan",
                   [
                     ".",
-                    "linearConstraints",
+                    "convexConstraints",
                     "length"
                   ],
                   0
@@ -6922,7 +8499,7 @@
               ],
               [
                 "solve",
-                "linearConstraints",
+                "convexConstraints",
                 "sorts"
               ]
             ],
@@ -6930,7 +8507,7 @@
               "else",
               [
                 "new",
-                "Map"
+                "Map<string, Rational>"
               ]
             ]
           ]
@@ -6951,7 +8528,7 @@
               "core",
               [
                 "shrinkLinearCore",
-                "linearEntries",
+                "convexEntries",
                 "sorts"
               ]
             ],
@@ -7029,13 +8606,68 @@
         ],
         [
           "define",
+          "diseqConflict",
+          [
+            "cond",
+            [
+              "hasAnyArith",
+              [
+                "findViolatedDisequalityLemma",
+                "diseqEntries",
+                "arithSolution",
+                "sorts",
+                "state"
+              ]
+            ],
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "diseqConflict",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "conflict",
+                  "diseqConflict"
+                ],
+                [
+                  "kv",
+                  "ok",
+                  false
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "conflict",
           [
             "??",
             [
               "checkEufAndNelsonOppen",
               "eufLits",
-              "linearEntries",
+              "convexEntries",
               "sorts",
               "nelsonOppenVars",
               "arithExprs",

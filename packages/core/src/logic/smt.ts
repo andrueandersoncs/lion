@@ -8,7 +8,7 @@
 
 import { Effect } from "effect";
 import { checksProof, refuteCases } from "@/logic/certificate";
-import { checkAdtAtomBinding, checkArrayAtomBinding, checkAxiomMembership, clauseKey, isFalseConstantConstraint, isValidDpllTLemmaShape } from "@/logic/dpll-t-kernel";
+import { checkAdtAtomBinding, checkArrayAtomBinding, checkAxiomMembership, clauseKey, isDisequalityConstraint, isFalseConstantConstraint, isLinearDisequalityViolated, isValidDpllTLemmaShape } from "@/logic/dpll-t-kernel";
 import { appTermId, checkCongruenceCertificate, type CongruenceCertificate, EGraph, exprToPatternTerm, type PatternTerm, type RewriteRule } from "@/logic/euf";
 import { type NumberSym, numberSym, polyAdd, polyMul, polySub } from "@/logic/polynomial";
 import { evaluateCmp } from "@/logic/polynomial-ops";
@@ -17,10 +17,10 @@ import { type BoolEncodeContext, type BoolEncodeHooks, checkRupCertificate, enco
 import { arenaNextSize, isValidRlimit, nextRlimitUsed, rlimitExceeded } from "@/logic/smt-arena-kernel";
 import { blastBvPredicate, type BvContext, checkAdtAxiomCertificate, checkAdtEqualities, decodeBvModel, isBvExpr, isBvPredicate, isValidBvWidth, skolemizeFormula } from "@/logic/smt-theories";
 import { checkArrayAxiomCertificate as checkArrayAxiomKernel, checkArrayExtCertificate as checkArrayExtKernel, checkForallInstCertificate as checkForallInstKernel, substituteBoundVars } from "@/logic/smt-theory-kernel";
-import { constant, type Constraint, fromNumber, type Relation, solve, type Sort, toNumber, variable } from "@/logic/solver";
+import { constant, type Constraint, fromNumber, type Relation, solve, type Sort, times, toNumber, variable } from "@/logic/solver";
 import { checkSosCertificate as checkSosKernel, isEvenSquareMonomial, sosConstantProvesUnsat, sosNormOp } from "@/logic/sos-kernel";
-import { DeferredCall, getOrSet, isPlainObject, LogicForm, LogicVariable } from "@/logic/terms";
-import { compare, negate, type Rational, ZERO } from "@/numbers/exact";
+import { buildOf, DeferredCall, getOrSet, isPlainObject, LogicForm, LogicVariable, nameOf, schemaOf } from "@/logic/terms";
+import { add, compare, multiply, negate, ONE, type Rational, ZERO } from "@/numbers/exact";
 import type { EvaluationError } from "@/types/evaluation";
 
 export interface SosCertificate {
@@ -125,6 +125,7 @@ interface AssertedLiteral {
 }
 
 interface LinearEntry {
+  readonly atom?: TheoryAtom;
   readonly constraint: Constraint;
   readonly satLit: number;
 }
@@ -150,7 +151,7 @@ interface ForallAxiom {
 
 type CmpOp = "=" | "!=" | "<" | "<=" | ">" | ">=";
 
-const MAX_DPLLT_ROUNDS = 128;
+const MAX_DPLLT_ROUNDS = 512;
 
 const MAX_ARRAY_AXIOMS = 64;
 
@@ -167,6 +168,12 @@ const pairKey = (a: string, b: string): string =>
 
 const isFormulaHead = (head: string): boolean =>
   BOOL_OPS.has(head) || (normalizeComparisonOp(head) !== undefined);
+
+const isFormulaCompound = (expr: unknown): boolean =>
+  Array.isArray(expr) && ((expr.length > 0) && (((typeof expr[0]) === "string") && isFormulaHead(expr[0])));
+
+const isBoolEquality = (cmp: CmpOp, lhs: unknown, rhs: unknown): boolean =>
+  ((cmp === "=") || (cmp === "!=")) && ((isFormulaCompound(lhs) || ((typeof lhs) === "boolean")) && (isFormulaCompound(rhs) || ((typeof rhs) === "boolean")));
 
 const internAtom = (ctx: SmtEncodeContext, op: CmpOp, lhs: unknown, rhs: unknown): number =>
   getOrSet(ctx.atomByKey, JSON.stringify([op, lhs, rhs]), (() => {
@@ -633,7 +640,7 @@ const collectArithAndEuf = (asserted: readonly AssertedLiteral[]): | { readonly 
     }
     const c = polyToConstraint(diff, item.effOp);
     if (c !== undefined) {
-      linearEntries.push({ "constraint": c, "satLit": item.satLit });
+      linearEntries.push({ "atom": item.atom, "constraint": c, "satLit": item.satLit });
       if (isArithRelation(item.effOp, lhs, rhs)) {
         hasAnyArith = true;
         for (const v of c.linear.coefficients.keys()) {
@@ -699,6 +706,136 @@ const checkArrayExtensionality = (eufLits: readonly AssertedLiteral[], state: Dp
   return undefined;
 };
 
+const evalLinearAtModel = (constraint: Constraint, solution: ReadonlyMap<string, Rational>): Rational => {
+  let total: Rational = constraint.linear.constant;
+  for (const [v, coeff] of constraint.linear.coefficients) {
+    total = add(total, multiply(coeff, (solution.get(v) ?? ZERO)));
+  }
+  return total;
+};
+
+/** Emits a certified DPLL(T) trichotomy splitting lemma `[-(e.satLit), (lhs < rhs), (lhs > rhs)]` when a convex linear model satisfies `lhs = rhs` while `lhs != rhs` is asserted. */
+const emitDisequalityTrichotomyLemma = (entry: LinearEntry, sorts: ReadonlyMap<string, Sort>, state: DpllTState): DpllTLemma | undefined => {
+  const atom = entry.atom;
+  if (atom === undefined) {
+    return undefined;
+  }
+  const ltLit = internAtom(state.ctx, "<", atom.lhs, atom.rhs);
+  const gtLit = internAtom(state.ctx, ">", atom.lhs, atom.rhs);
+  const lin = entry.constraint.linear;
+  const ge: Constraint = { "linear": lin, "relation": ">=" as const };
+  const le: Constraint = { "linear": times(lin, negate(ONE)), "relation": ">=" as const };
+  const cert = certifyUnsatLinear([entry.constraint, ge, le], sorts);
+  return { "certificate": cert, "clause": [-(entry.satLit), ltLit, gtLit] };
+};
+
+const isIntegerSchema = (schema: unknown, seen: Set<unknown> = new Set()): boolean => {
+  if (seen.has(schema)) {
+    return false;
+  }
+  if (nameOf(schema) === "value/integer?") {
+    return true;
+  }
+  seen.add(schema);
+  const built = buildOf(schema);
+  if ((built !== undefined) && (nameOf(built.by) === "schema/allOf")) {
+    return built.args.some(((part) => isIntegerSchema(part, seen)));
+  }
+  const named = schemaOf(schema);
+  return (named !== undefined) && isIntegerSchema(named.definition, seen);
+};
+
+const collectGuardInfo = (node: unknown, sorts: Record<string, "integer" | "real">): boolean => {
+  if (!((node instanceof LogicForm))) {
+    return true;
+  }
+  if (node.form === "and") {
+    let allPlain = true;
+    for (const part of node.parts) {
+      if (!(collectGuardInfo(part, sorts))) {
+        allPlain = false;
+      }
+    }
+    return allPlain;
+  }
+  if ((node.form === "schema/fits?") && (node.parts[0] instanceof LogicVariable)) {
+    const schema = node.parts[1];
+    sorts[((node.parts[0] as LogicVariable)).name] = isIntegerSchema(schema) ? "integer" : "real";
+    const sn = nameOf(schema);
+    return (sn === "value/integer?") || (sn === "value/number?");
+  }
+  return true;
+};
+
+/** Converts a symbolic `LogicForm` body and its `schema/fits?` guard nodes into a canonical `solveSmt` input plus `exactPureSmt` soundness flag (shared by `bmc.ts` and `proof.ts`). */
+export const buildSmtInputFromGuards = (body: unknown, guardNodes: readonly unknown[]): { readonly exactPureSmt: boolean; readonly smtInput: unknown } => {
+  const smtVars: Record<string, "integer" | "real"> = {  };
+  let plainGuards = true;
+  for (const g of guardNodes) {
+    if (!(collectGuardInfo(g, smtVars))) {
+      plainGuards = false;
+    }
+  }
+  const smtFormula = logicFormToSmtExpr(body);
+  const smtInput = (Object.keys(smtVars)).length > 0 ? { "formula": smtFormula, "vars": smtVars } : smtFormula;
+  return { "exactPureSmt": plainGuards && isPureInterpretedSmtExpr(smtFormula), smtInput };
+};
+
+const isPureSmtArithTerm = (node: unknown): boolean => {
+  if ((typeof node) === "number") {
+    return Number.isFinite(node);
+  }
+  if ((typeof node) === "string") {
+    return true;
+  }
+  if (!(Array.isArray(node)) || ((node.length < 2) || ((typeof node[0]) !== "string"))) {
+    return false;
+  }
+  const head = node[0];
+  const args = node.slice(1);
+  if ((head === "+") || ((head === "number/add") || ((head === "-") || (head === "number/subtract")))) {
+    return args.every(isPureSmtArithTerm);
+  }
+  if ((head === "*") || (head === "number/multiply")) {
+    return args.every(isPureSmtArithTerm) && ((args.filter(((a) => (typeof a) !== "number"))).length <= 1);
+  }
+  return false;
+};
+
+/** Returns true iff an SMT formula uses only exact interpreted boolean operators, linear arithmetic comparisons, and boolean biconditionals/xors (no uninterpreted calls, nonlinear products, Datalog predicates, or quantifiers), so SAT counterexamples from `solveSmt` are sound without fallback. */
+export const isPureInterpretedSmtExpr = (node: unknown): boolean => {
+  if ((typeof node) === "boolean") {
+    return true;
+  }
+  if (!(Array.isArray(node)) || ((node.length === 0) || ((typeof node[0]) !== "string"))) {
+    return false;
+  }
+  const head = node[0];
+  if (BOOL_OPS.has(head)) {
+    return (node.slice(1)).every(isPureInterpretedSmtExpr);
+  }
+  const cmp = normalizeComparisonOp(head);
+  if ((cmp === undefined) || (node.length !== 3)) {
+    return false;
+  }
+  if (isPureSmtArithTerm(node[1]) && isPureSmtArithTerm(node[2])) {
+    return true;
+  }
+  return ((cmp === "=") || (cmp === "!=")) && (isPureInterpretedSmtExpr(node[1]) && isPureInterpretedSmtExpr(node[2]));
+};
+
+const findViolatedDisequalityLemma = (diseqEntries: readonly LinearEntry[], arithSolution: ReadonlyMap<string, Rational>, sorts: ReadonlyMap<string, Sort>, state: DpllTState): DpllTLemma | undefined => {
+  for (const de of diseqEntries) {
+    if (isLinearDisequalityViolated(compare(evalLinearAtModel(de.constraint, arithSolution), ZERO))) {
+      const splitLemma = emitDisequalityTrichotomyLemma(de, sorts, state);
+      if (splitLemma !== undefined) {
+        return splitLemma;
+      }
+    }
+  }
+  return undefined;
+};
+
 const checkTheoryConjunction = (asserted: readonly AssertedLiteral[], state: DpllTState): | { readonly conflict: DpllTLemma; readonly ok: false }
   | {
       readonly eufLits: readonly AssertedLiteral[];
@@ -719,14 +856,20 @@ const checkTheoryConjunction = (asserted: readonly AssertedLiteral[], state: Dpl
   for (const name of arithVars) {
     sorts.set(name, (state.varSorts.get(name) ?? "integer"));
   }
-  const linearConstraints = linearEntries.map(((e) => e.constraint));
-  const arithSolution = hasAnyArith && (linearConstraints.length > 0) ? solve(linearConstraints, sorts) : new Map();
+  const convexEntries = linearEntries.filter(((e) => !(isDisequalityConstraint(e.constraint.relation))));
+  const diseqEntries = linearEntries.filter(((e) => isDisequalityConstraint(e.constraint.relation)));
+  const convexConstraints = convexEntries.map(((e) => e.constraint));
+  const arithSolution = hasAnyArith && (convexConstraints.length > 0) ? solve(convexConstraints, sorts) : new Map<string, Rational>();
   if (arithSolution === undefined) {
-    const core = shrinkLinearCore(linearEntries, sorts);
+    const core = shrinkLinearCore(convexEntries, sorts);
     const cert = certifyUnsatLinear(core.map(((e) => e.constraint)), sorts);
     return { "conflict": { "certificate": cert, "clause": core.map(((e) => -(e.satLit))) }, "ok": false };
   }
-  const conflict = checkEufAndNelsonOppen(eufLits, linearEntries, sorts, nelsonOppenVars, arithExprs, state.ctx, extractUeqRules(state.axioms)) ?? checkArrayExtensionality(eufLits, state);
+  const diseqConflict = hasAnyArith ? findViolatedDisequalityLemma(diseqEntries, arithSolution, sorts, state) : undefined;
+  if (diseqConflict !== undefined) {
+    return { "conflict": diseqConflict, "ok": false };
+  }
+  const conflict = checkEufAndNelsonOppen(eufLits, convexEntries, sorts, nelsonOppenVars, arithExprs, state.ctx, extractUeqRules(state.axioms)) ?? checkArrayExtensionality(eufLits, state);
   if (conflict !== undefined) {
     return { conflict, "ok": false };
   }
@@ -1473,6 +1616,9 @@ const SMT_ENCODE_HOOKS: BoolEncodeHooks<SmtEncodeContext> = { "allowBooleanPrefi
   if ((cmp !== undefined) && (node.length === 3)) {
     if (((cmp === "=") || (cmp === "!=")) && (usesBvOperand(node[1], ctx) || usesBvOperand(node[2], ctx))) {
       return blastBvPredicate(cmp, node[1], node[2], ctx.bv);
+    }
+    if (isBoolEquality(cmp, node[1], node[2])) {
+      return encodeSmtNode([(cmp === "=" ? "iff" : "xor"), node[1], node[2]], ctx);
     }
     return Effect.succeed(internAtom(ctx, cmp, node[1], node[2]));
   }

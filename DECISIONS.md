@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 714 questions have been decided, 447 records explain them, and of what the records assert, 2278 hold when Lion is run, 0 are broken, 889 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 717 questions have been decided, 450 records explain them, and of what the records assert, 2289 hold when Lion is run, 0 are broken, 892 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -719,6 +719,9 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`mission-control-research-loop-resilience-design`](#mission-control-research-loop-resilience-design) | `unified-research-allowance-half-open-breaker-universal-backoff-and-non-swallowing-diagnostics` | [Unified Mission Control research allowance parity, self-recovering yield breaker, universal fast-crash backoff, and non-swallowing audit diagnostics](#mission-control-research-loop-resilience) |
 | 2026-12-07 | [`df-proof-envelopes-constrained-schema-and-ingest-design`](#df-proof-envelopes-constrained-schema-and-ingest-design) | `proof-envelopes-constrained-schema-and-ingest` | [Dogfood Ed25519 ProofEnvelope, lion check-certificate, lionProgramJsonSchema constrained decoding, and typed lion ingest/ossie](#df-proof-envelopes-constrained-schema-and-ingest) |
 | 2026-12-08 | [`continuous-consolidation-engine-design`](#continuous-consolidation-engine-design) | `continuous-zero-loss-consolidation-engine` | [Continuous Zero-Loss Consolidation Engine and Mission Control Redundancy Collapse](#continuous-consolidation-engine) |
+| 2026-12-08 | [`max-parallelism-lion-runner-design`](#max-parallelism-lion-runner-design) | `max-parallelism-lion-runner-ready` | [Enforce maximum parallelism, Lion Agent runner, and zero timeout in Mission Control and @lionlang/agent](#max-parallelism-lion-runner) |
+| 2026-12-08 | [`no-backwards-compatibility`](#no-backwards-compatibility) | `zero-backwards-compatibility-policy` | [Codify zero-backwards-compatibility rule in AGENTS.md, CLAUDE.md, and guidelines/designing-features.md](#no-backwards-compatibility) |
+| 2026-12-08 | [`unify-smt-disequality-and-proof-spine-design`](#unify-smt-disequality-and-proof-spine-design) | `lazy-disequality-dpll-t-and-cdcl-first-spine` | [Unify TLA+ and proof obligations onto CDCL DPLL(T) with lazy certified disequality splitting](#unify-smt-disequality-and-proof-spine) |
 | 2026-12-08 | [`command-surface-parsimony-design`](#command-surface-parsimony-design) | `command-surface-parsimony` | [Command Surface Parsimony, Audit Remediation, and Mission Control Governance](#command-surface-parsimony) |
 
 <a id="program-representation"></a>
@@ -18448,6 +18451,104 @@ Recorded 2026-12-08 in `history/notes/continuous-consolidation-engine.json`.
 - Holds when Lion is run: `consolidate-zero-click-conductor` is `supported`. "Mission Control's active Conductor automatically mines and drains bounded zero-click consolidation tasks traced to power-density-100 and zero-dead-surface goals."
 - Holds when Lion is run: `consolidate-mission-control-single-home` is `supported`. "Mission Control UI is consolidated to single-owner-per-concept with zero dead toggles, zero verbatim cross-tab table copies, zero ghost action columns, fixed tab fingerprints, and live Power Density visibility."
 - Holds when Lion is run: `consolidate-docs-and-blog` is `supported`. "AGENTS.md Goal #15, Mission Control guidelines, and a live website blog post document continuous zero-loss consolidation and Power Density hill-climbing."
+
+<a id="max-parallelism-lion-runner-design"></a>
+
+## max-parallelism-lion-runner-design
+
+Now: `max-parallelism-lion-runner-ready`.
+
+- 2026-12-08 `max-parallelism-lion-runner-design`: `max-parallelism-lion-runner-ready` over `keep-manual-worker-pool-config-controls`, `ui-only-dropdown-removal`: "Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited." (`max-parallelism-lion-runner.json`)
+
+<a id="max-parallelism-lion-runner"></a>
+
+### Enforce maximum parallelism, Lion Agent runner, and zero timeout in Mission Control and @lionlang/agent
+
+Recorded 2026-12-08 in `history/notes/max-parallelism-lion-runner.json`.
+
+**Context.** Live operator review of Mission Control caught that Worker Pool Configuration exposed useless Concurrency (1..4), Agent Runner (agy/lion), Timeout (0s..120m), and always-ON procedure/verify/auto-merge toggles (alongside Research Agent Runner on Researchers), while backend defaults throttled concurrency to 2, shouldAutoDrainWorkers blocked refilling spare slots whenever any worker wave process was running, and @lionlang/agent's createAgyModelAdapter + agy-transport silently enforced a hardcoded 300s per-turn kill timer.
+
+**Decision.** Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited.
+
+**Consequences.** Mission Control's Workers and Researchers tabs drop dead Concurrency, Agent Runner, Timeout, and always-ON worker quality toggles while preserving Model tier steering and the Auto-drain emergency pause; ops-kernel/ops-server/ops-entry/worker-entry/worker-cli default to 16-slot maximum parallelism with straggler-free headroom refill and locked Lion Agent + 0s timeout; @lionlang/agent's agy-session-kernel, models, agy-transport, dogfood-runner, and headless runner treat timeoutMs<=0 (default 0) as truly unlimited; zero-click-autonomy policy permanently blocks dead worker/research config selectors in app.lion.json; and modular Lion formal + TLA+ proofs verify slot conservation, straggler headroom utilization, storm prevention, and zero-timeout normalization.
+
+**Alternatives considered.**
+
+- Expand the Mission Control Concurrency (Slots) dropdown from 1..4 to 1..16 and keep the Agent Runner, Timeout, and quality toggles in the UI. Leaves dead configuration noise in Mission Control that operators never want to weaken, still blocks spare slot refill behind straggler worker waves (runningWorkerProcs <= 0), and leaves @lionlang/agent's hidden 300s per-turn agy-transport timeout active.
+- Remove only the UI dropdowns in app.lion.json without fixing backend straggler blocking, CLI defaults, or @lionlang/agent's 300s agy-transport timeout. Point fix: workers would still default to concurrency=2, stall behind single slow waves, and abort after 300s inside agy-transport even when configured for no timeout.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `max-parallelism-lion-runner-design`: `max-parallelism-lion-runner-ready`. "Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited."
+- Holds when Lion is run: rule `max-parallelism-lion-runner-invariant` holds. "Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited."
+- Holds when Lion is run: `max-parallelism-lion-runner-ready` is `supported`. "Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited."
+- Holds when Lion is run: `lion-agent-zero-timeout-ready` is `supported`. "Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited."
+- Holds when Lion is run: `mission-control-zero-dead-config-policy-ready` is `supported`. "Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited."
+
+<a id="no-backwards-compatibility"></a>
+
+## no-backwards-compatibility
+
+Now: `zero-backwards-compatibility-policy`.
+
+- 2026-12-08 `no-backwards-compatibility`: `zero-backwards-compatibility-policy` over `backwards-compatibility-shims-and-legacy-aliases`, `gradual-deprecation-dual-paths`: "NEVER allow backwards compatibility: delete legacy code, flags, aliases, re-exports, and superseded semantics outright instead of keeping compatibility shims" (`no-backwards-compatibility.json`)
+
+<a id="no-backwards-compatibility"></a>
+
+### Codify zero-backwards-compatibility rule in AGENTS.md, CLAUDE.md, and guidelines/designing-features.md
+
+Recorded 2026-12-08 in `history/notes/no-backwards-compatibility.json`.
+
+**Context.** Dangling legacy CLI flags such as --with-roadmap and --autonomy remained accepted in KNOWN_OPS_FLAGS for backwards compatibility after full autonomy became ON by default, illustrating how backwards-compatibility shims leave dead code, confusing redundant surfaces, and split semantics across the repository.
+
+**Decision.** NEVER allow backwards compatibility: delete legacy code, flags, aliases, re-exports, and superseded semantics outright instead of keeping compatibility shims. Codify Goal #16 in docs-model/repo/agents.json (generating AGENTS.md and CLAUDE.md under 200 lines) and a matching design rule in docs-model/repo/guidelines.json (generating guidelines/designing-features.md).
+
+**Consequences.** AGENTS.md Goal #16 and guidelines/designing-features.md forbid backwards-compatibility shims, deprecated flags, legacy aliases, and dual-path fallbacks, requiring atomic caller migration and immediate deletion of superseded paths.
+
+**Alternatives considered.**
+
+- Allow soft deprecation periods and backwards-compatibility aliases or fallback flags. Legacy flags, re-exports, and dual-path shims accumulate as dangling dead code, split semantics across callers, bloat the CLI/API surface, and undermine Lion's single-rule simplicity.
+- Hand-edit AGENTS.md without updating docs-model/repo/agents.json and guidelines/designing-features.md. AGENTS.md, CLAUDE.md, and guidelines/*.md are generated from docs-model/repo/ by bun run docs; hand edits are overwritten on regeneration and fail policy sync checks.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `no-backwards-compatibility`: `zero-backwards-compatibility-policy`. "NEVER allow backwards compatibility: delete legacy code, flags, aliases, re-exports, and superseded semantics outright instead of keeping compatibility shims"
+- Holds when Lion is run: rule `no-backwards-compatibility-guideline` holds. "AGENTS.md Goal #16 and guidelines/designing-features.md forbid backwards-compatibility shims, deprecated flags, legacy aliases, and dual-path fallbacks, requiring atomic caller migration and immediate deletion of superseded paths"
+- Holds when Lion is run: `no-backwards-compatibility-rule` is `enforced`. "Codify zero-backwards-compatibility rule in AGENTS.md, CLAUDE.md, and guidelines/designing-features.md"
+
+<a id="unify-smt-disequality-and-proof-spine-design"></a>
+
+## unify-smt-disequality-and-proof-spine-design
+
+Now: `lazy-disequality-dpll-t-and-cdcl-first-spine`.
+
+- 2026-12-08 `unify-smt-disequality-and-proof-spine-design`: `lazy-disequality-dpll-t-and-cdcl-first-spine` over `eager-2k-disequality-cases`, `dnf-symbolic-first-obligation-routing`: "solve convex linear constraints first in smt.ts and emit lazy certified trichotomy splitting lemmas only when a candidate model violates an asserted disequality" (`unify-smt-disequality-and-proof-spine.json`)
+
+<a id="unify-smt-disequality-and-proof-spine"></a>
+
+### Unify TLA+ and proof obligations onto CDCL DPLL(T) with lazy certified disequality splitting
+
+Recorded 2026-12-08 in `history/notes/unify-smt-disequality-and-proof-spine.json`.
+
+**Context.** In @lionlang/core, smt.ts checkTheoryConjunction passed every negated equality atom from inactive SAT disjuncts as a linear != constraint into solver.ts cases(), which eagerly splits 2^k branches and crashes at k >= 13 (> 4,096 cases), while bmc.ts dischargeObligation always ran the DNF symbolic prover before CDCL solveSmt.
+
+**Decision.** We will solve convex linear constraints first in smt.ts and emit lazy certified trichotomy splitting lemmas only when a candidate model violates an asserted disequality, short-circuit convex infeasibility before eager disequality splitting in solver.ts, route pure SMT verification obligations in bmc.ts through CDCL solveSmt before falling back to DNF symbolic execution and add SMT fallback for DNF overflow in proof.ts, and ship formal proofs, a full unsplit 10-var 8-action TLA+ safety invariant, property tests, and modular policy invariant policy/invariants/unified-smt-proof-spine.json.
+
+**Consequences.** Eliminates the 2^12 = 4,096 eager disequality case-split wall in @lionlang/core, allows multi-action TLA+ invariants (such as 10-variable, 8-action protocols) to discharge directly via CDCL DPLL(T) with zero new trusted certificate kinds, and enforces the invariant via policy/invariants/unified-smt-proof-spine.json and property-based tests.
+
+**Alternatives considered.**
+
+- Raise MOST_CASES above 4,096 or split multi-action TLA+ invariants manually. Leaves the exponential 2^k disequality blowup in smt.ts and solver.ts intact and forces every large TLA+ spec to work around DNF case-split ceilings.
+- Introduce a brand-new unverified trichotomy certificate kind. Expands the trusted verification kernel unnecessarily when certifying [lhs != rhs, lhs >= rhs, lhs <= rhs] produces a standard 2-branch Farkas linear certificate checked by the existing kernel.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unify-smt-disequality-and-proof-spine-design`: `lazy-disequality-dpll-t-and-cdcl-first-spine`. "solve convex linear constraints first in smt.ts and emit lazy certified trichotomy splitting lemmas only when a candidate model violates an asserted disequality"
+- Holds when Lion is run: rule `unify-smt-disequality-and-proof-spine-invariant` holds. "solve convex linear constraints first in smt.ts and emit lazy certified trichotomy splitting lemmas only when a candidate model violates an asserted disequality"
+- Holds when Lion is run: `lazy-disequality-dpll-t-splitting` is `supported`. "solve convex linear constraints first in smt.ts and emit lazy certified trichotomy splitting lemmas only when a candidate model violates an asserted disequality"
+- Holds when Lion is run: `solver-convex-fast-path` is `supported`. "short-circuit convex infeasibility before eager disequality splitting in solver.ts"
+- Holds when Lion is run: `cdcl-first-obligation-discharge` is `supported`. "route pure SMT verification obligations in bmc.ts through CDCL solveSmt before falling back to DNF symbolic execution and add SMT fallback for DNF overflow in proof.ts"
+- Holds when Lion is run: `unified-smt-formal-tla-and-policy` is `supported`. "ship formal proofs, a full unsplit 10-var 8-action TLA+ safety invariant, property tests, and modular policy invariant policy/invariants/unified-smt-proof-spine.json"
 
 <a id="command-surface-parsimony-design"></a>
 

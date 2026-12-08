@@ -101,6 +101,22 @@
       ]
     },
     {
+      "name": "FORBIDDEN_DEAD_CONFIG_CONTROL_IDS",
+      "export": true,
+      "runtimeOnly": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", "ops-w-conc"],
+        ["quote", "ops-w-runner"],
+        ["quote", "ops-w-timeout"],
+        ["quote", "ops-w-strict"],
+        ["quote", "ops-w-verify"],
+        ["quote", "ops-w-drain"],
+        ["quote", "ops-res-runner"]
+      ]
+    },
+    {
       "name": "REQUIRED_ZERO_CLICK_MARKERS",
       "export": false,
       "type": "readonly { readonly file: string; readonly label: string; readonly needle: string }[]",
@@ -112,8 +128,11 @@
         { "file": ["quote", "packages/metrics/src/ops-server-helpers.ts"], "label": ["quote", "conductor-wired"], "needle": ["quote", "reconcileOpsZeroClickAutonomyTick"] },
         { "file": ["quote", "packages/metrics/src/ops-server.ts"], "label": ["quote", "breaker-auto-reset"], "needle": ["quote", "resolveEffectiveAutoDrainFailures"] },
         { "file": ["quote", "packages/metrics/src/ops-server.ts"], "label": ["quote", "inbox-auto-dispatch"], "needle": ["quote", "shouldAutoDispatchInboxResearch"] },
+        { "file": ["quote", "packages/metrics/src/ops-server.ts"], "label": ["quote", "max-parallelism-drain"], "needle": ["quote", "shouldAutoDrainWorkersAtMaxParallelism"] },
         { "file": ["quote", "packages/metrics/ops/proofs/zero-click-autonomy.formal.lion.json"], "label": ["quote", "formal-proof"], "needle": ["quote", "zero_click:exhaustive_button_classification"] },
         { "file": ["quote", "packages/metrics/ops/proofs/zero-click-autonomy.tla.lion.json"], "label": ["quote", "tla-proof"], "needle": ["quote", "tla:zero_click_autonomy_refines"] },
+        { "file": ["quote", "packages/metrics/ops/proofs/max-parallelism-lion-runner.formal.lion.json"], "label": ["quote", "max-parallelism-formal"], "needle": ["quote", "max_parallelism:define_then_enumerate_pool_controls"] },
+        { "file": ["quote", "packages/metrics/ops/proofs/max-parallelism-lion-runner.tla.lion.json"], "label": ["quote", "max-parallelism-tla"], "needle": ["quote", "tla:max_parallelism_pool_refines"] },
         { "file": ["quote", "AGENTS.md"], "label": ["quote", "agents-zero-click"], "needle": ["quote", "Zero-Click"] }
       ]
     },
@@ -186,6 +205,60 @@
       ]
     },
     {
+      "name": "scanAppDeadConfigControls",
+      "export": false,
+      "params": [
+        ["node", "unknown"],
+        ["out", "string[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "node"],
+          [
+            "block",
+            [
+              "if",
+              ["and", ["or", ["=", ["index", "node", 0], ["quote", "ui/select"]], ["=", ["index", "node", 0], ["quote", "ui/toggle"]]], ["number/greaterThan", [".", "node", "length"], 1], ["=", ["typeof", ["index", "node", 1]], ["quote", "object"]], ["!=", ["index", "node", 1], null]],
+              [
+                "block",
+                ["define", "props", ["as", ["index", "node", 1], "Record<string, unknown>"]],
+                ["define", "rawId", ["index", "props", ["quote", "id"]]],
+                [
+                  "if",
+                  ["and", [".call", ["global", "Array"], "isArray", "rawId"], ["=", ["index", "rawId", 0], ["quote", "quote"]], ["=", ["typeof", ["index", "rawId", 1]], ["quote", "string"]]],
+                  [
+                    "block",
+                    ["define", "cid", ["as", ["index", "rawId", 1], "string"]],
+                    [
+                      "if",
+                      [".call", "FORBIDDEN_DEAD_CONFIG_CONTROL_IDS", "includes", "cid"],
+                      [".call", "out", "push", "cid"]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  ["and", ["=", ["index", "node", 0], ["quote", "ui/select"]], [".call", [".call", ["global", "JSON"], "stringify", ["??", ["index", "props", ["quote", "options"]], null]], "includes", ["quote", "\"agy\""]]],
+                  [".call", "out", "push", ["quote", "legacy-agy-runner-option"]]
+                ]
+              ]
+            ],
+            ["for-of", "child", "node", ["scanAppDeadConfigControls", "child", "out"]],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["and", ["=", ["typeof", "node"], ["quote", "object"]], ["!=", "node", null]],
+          ["for-of", "val", [".call", ["global", "Object"], "values", ["as", "node", "Record<string, unknown>"]], ["scanAppDeadConfigControls", "val", "out"]]
+        ]
+      ]
+    },
+    {
       "name": "collectZeroClickAutonomyAtoms",
       "export": true,
       "doc": "Audits packages/metrics/ops/app.lion.json AST for zero operational-chore ui/button controls and verifies all zero-click autonomy Conductor wiring markers.",
@@ -225,6 +298,23 @@
                       [".call", "seenBad", "add", "actType"],
                       [".call", "atoms", "push", ["array/make", ["quote", "zero_click_autonomy_problem"], ["array/make", ["quote", "quote"], ["quote", "packages/metrics/ops/app.lion.json"]], ["array/make", ["quote", "quote"], ["quote", "forbidden-chore-button"]], ["array/make", ["quote", "quote"], ["template", ["quote", "manual ui/button action \""], "actType", ["quote", "\" ("], "cls", ["quote", ") must run autonomously without clicking"]]]]]
                     ]
+                  ]
+                ]
+              ],
+              ["define", "deadControls", ["as", ["array/make"], "string[]"]],
+              ["scanAppDeadConfigControls", "parsed", "deadControls"],
+              ["define", "seenDead", ["new", "Set<string>"]],
+              [
+                "for-of",
+                "dc",
+                "deadControls",
+                [
+                  "if",
+                  ["not", [".call", "seenDead", "has", "dc"]],
+                  [
+                    "block",
+                    [".call", "seenDead", "add", "dc"],
+                    [".call", "atoms", "push", ["array/make", ["quote", "zero_click_autonomy_problem"], ["array/make", ["quote", "quote"], ["quote", "packages/metrics/ops/app.lion.json"]], ["array/make", ["quote", "quote"], ["quote", "forbidden-dead-config-control"]], ["array/make", ["quote", "quote"], ["template", ["quote", "dead operational config control \""], "dc", ["quote", "\" violates always-max-parallelism + Lion Agent runner + zero-timeout policy"]]]]]
                   ]
                 ]
               ]

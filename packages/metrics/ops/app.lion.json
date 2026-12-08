@@ -19647,147 +19647,39 @@
                 [
                   "auto_drain",
                   [
-                    "string/concat",
-                    [
-                      "quote",
-                      "Auto-drain ON — automatically launches bounded worker waves (up to "
-                    ],
-                    [
-                      "object/get",
-                      "d",
-                      [
-                        "quote",
-                        "workerConcurrency"
-                      ],
-                      [
-                        "quote",
-                        "2"
-                      ]
-                    ],
-                    [
-                      "quote",
-                      " slot(s)) whenever claimable tasks exist, with WIP checkpoints and auto-merge."
-                    ]
+                    "quote",
+                    "Auto-drain ON — maximum parallelism (up to 16 slots, dynamic headroom refill) · Lion Agent (@lionlang/agent) · No timeout · Strict procedure, verification gate + self-repair, and auto-merge always ON."
                   ]
                 ],
                 [
                   "else",
                   [
                     "quote",
-                    "Auto-drain PAUSED — re-enable Auto-drain open queue to resume autonomous worker waves."
+                    "Auto-drain PAUSED — re-enable Auto-drain open queue to resume maximum-parallelism Lion Agent worker waves."
                   ]
                 ]
               ],
               "title": [
                 "quote",
-                "Worker Pool Configuration"
+                "Worker Pool"
               ]
             },
             [
-              "ui/grid",
+              "ui/row",
               {
-                "columns": 2,
+                "align": [
+                  "quote",
+                  "end"
+                ],
                 "gap": [
                   "quote",
                   "md"
                 ],
                 "id": [
                   "quote",
-                  "ops-worker-form-grid"
+                  "ops-worker-submit-row"
                 ]
               },
-              [
-                "ui/select",
-                {
-                  "id": [
-                    "quote",
-                    "ops-w-conc"
-                  ],
-                  "label": [
-                    "quote",
-                    "Concurrency (Slots)"
-                  ],
-                  "onChange": {
-                    "field": [
-                      "quote",
-                      "workerConcurrency"
-                    ],
-                    "type": [
-                      "quote",
-                      "update-draft"
-                    ]
-                  },
-                  "options": [
-                    "array/make",
-                    [
-                      "quote",
-                      "1"
-                    ],
-                    [
-                      "quote",
-                      "2"
-                    ],
-                    [
-                      "quote",
-                      "3"
-                    ],
-                    [
-                      "quote",
-                      "4"
-                    ]
-                  ],
-                  "value": [
-                    "object/get",
-                    "d",
-                    [
-                      "quote",
-                      "workerConcurrency"
-                    ]
-                  ]
-                }
-              ],
-              [
-                "ui/select",
-                {
-                  "id": [
-                    "quote",
-                    "ops-w-runner"
-                  ],
-                  "label": [
-                    "quote",
-                    "Agent Runner"
-                  ],
-                  "onChange": {
-                    "field": [
-                      "quote",
-                      "workerRunner"
-                    ],
-                    "type": [
-                      "quote",
-                      "update-draft"
-                    ]
-                  },
-                  "options": [
-                    "array/make",
-                    [
-                      "quote",
-                      "agy"
-                    ],
-                    [
-                      "quote",
-                      "lion"
-                    ]
-                  ],
-                  "value": [
-                    "object/get",
-                    "d",
-                    [
-                      "quote",
-                      "workerRunner"
-                    ]
-                  ]
-                }
-              ],
               [
                 "ui/select",
                 {
@@ -19866,218 +19758,6 @@
                   ]
                 }
               ],
-              [
-                "ui/select",
-                {
-                  "id": [
-                    "quote",
-                    "ops-w-timeout"
-                  ],
-                  "label": [
-                    "quote",
-                    "Timeout (0 = unlimited)"
-                  ],
-                  "onChange": {
-                    "field": [
-                      "quote",
-                      "workerTimeoutSec"
-                    ],
-                    "type": [
-                      "quote",
-                      "update-draft"
-                    ]
-                  },
-                  "options": [
-                    "array/make",
-                    {
-                      "label": [
-                        "quote",
-                        "No timeout (0s)"
-                      ],
-                      "value": [
-                        "quote",
-                        "0"
-                      ]
-                    },
-                    {
-                      "label": [
-                        "quote",
-                        "30m (1800s)"
-                      ],
-                      "value": [
-                        "quote",
-                        "1800"
-                      ]
-                    },
-                    {
-                      "label": [
-                        "quote",
-                        "60m (3600s)"
-                      ],
-                      "value": [
-                        "quote",
-                        "3600"
-                      ]
-                    },
-                    {
-                      "label": [
-                        "quote",
-                        "90m (5400s)"
-                      ],
-                      "value": [
-                        "quote",
-                        "5400"
-                      ]
-                    },
-                    {
-                      "label": [
-                        "quote",
-                        "120m (7200s)"
-                      ],
-                      "value": [
-                        "quote",
-                        "7200"
-                      ]
-                    }
-                  ],
-                  "value": [
-                    "object/get",
-                    "d",
-                    [
-                      "quote",
-                      "workerTimeoutSec"
-                    ],
-                    [
-                      "quote",
-                      "0"
-                    ]
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/row",
-              {
-                "gap": [
-                  "quote",
-                  "md"
-                ],
-                "id": [
-                  "quote",
-                  "ops-worker-toggles"
-                ]
-              },
-              [
-                "ui/toggle",
-                {
-                  "checked": [
-                    "object/get",
-                    "d",
-                    [
-                      "quote",
-                      "workerStrictProcedure"
-                    ]
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-w-strict"
-                  ],
-                  "label": [
-                    "quote",
-                    "Strict procedure"
-                  ],
-                  "onChange": {
-                    "field": [
-                      "quote",
-                      "workerStrictProcedure"
-                    ],
-                    "type": [
-                      "quote",
-                      "update-draft"
-                    ]
-                  }
-                }
-              ],
-              [
-                "ui/toggle",
-                {
-                  "checked": [
-                    "object/get",
-                    "d",
-                    [
-                      "quote",
-                      "workerVerifyGate"
-                    ],
-                    true
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-w-verify"
-                  ],
-                  "label": [
-                    "quote",
-                    "Verification gate + self-repair"
-                  ],
-                  "onChange": {
-                    "field": [
-                      "quote",
-                      "workerVerifyGate"
-                    ],
-                    "type": [
-                      "quote",
-                      "update-draft"
-                    ]
-                  }
-                }
-              ],
-              [
-                "ui/toggle",
-                {
-                  "checked": [
-                    "object/get",
-                    "d",
-                    [
-                      "quote",
-                      "workerDrainMerge"
-                    ]
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-w-drain"
-                  ],
-                  "label": [
-                    "quote",
-                    "Auto-merge on pass"
-                  ],
-                  "onChange": {
-                    "field": [
-                      "quote",
-                      "workerDrainMerge"
-                    ],
-                    "type": [
-                      "quote",
-                      "update-draft"
-                    ]
-                  }
-                }
-              ]
-            ],
-            [
-              "ui/row",
-              {
-                "align": [
-                  "quote",
-                  "center"
-                ],
-                "gap": [
-                  "quote",
-                  "md"
-                ],
-                "id": [
-                  "quote",
-                  "ops-worker-submit-row"
-                ]
-              },
               [
                 "ui/toggle",
                 {
@@ -23856,7 +23536,7 @@
             [
               "ui/grid",
               {
-                "columns": 3,
+                "columns": 2,
                 "gap": [
                   "quote",
                   "md"
@@ -23866,52 +23546,6 @@
                   "ops-res-runner-config"
                 ]
               },
-              [
-                "ui/select",
-                {
-                  "id": [
-                    "quote",
-                    "ops-res-runner"
-                  ],
-                  "label": [
-                    "quote",
-                    "Research Agent Runner"
-                  ],
-                  "onChange": {
-                    "field": [
-                      "quote",
-                      "researchRunner"
-                    ],
-                    "type": [
-                      "quote",
-                      "update-draft"
-                    ]
-                  },
-                  "options": [
-                    "array/make",
-                    [
-                      "quote",
-                      "agy"
-                    ],
-                    [
-                      "quote",
-                      "lion"
-                    ]
-                  ],
-                  "value": [
-                    "object/get",
-                    "d",
-                    [
-                      "quote",
-                      "researchRunner"
-                    ],
-                    [
-                      "quote",
-                      "agy"
-                    ]
-                  ]
-                }
-              ],
               [
                 "ui/select",
                 {
@@ -32885,8 +32519,26 @@
           "cons_sp",
           [
             "cond",
-            [["=", "cons", null], null],
-            ["else", ["object/get", "cons", ["quote", "surfaceParsimony"], null]]
+            [
+              [
+                "=",
+                "cons",
+                null
+              ],
+              null
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "cons",
+                [
+                  "quote",
+                  "surfaceParsimony"
+                ],
+                null
+              ]
+            ]
           ]
         ],
         [
@@ -32894,8 +32546,26 @@
           "cons_sp_pct",
           [
             "cond",
-            [["=", "cons_sp", null], 100],
-            ["else", ["object/get", "cons_sp", ["quote", "parsimonyPct"], 100]]
+            [
+              [
+                "=",
+                "cons_sp",
+                null
+              ],
+              100
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "cons_sp",
+                [
+                  "quote",
+                  "parsimonyPct"
+                ],
+                100
+              ]
+            ]
           ]
         ],
         [
@@ -32903,8 +32573,26 @@
           "cons_sp_ra",
           [
             "cond",
-            [["=", "cons_sp", null], 0],
-            ["else", ["object/get", "cons_sp", ["quote", "rootScriptsActual"], 0]]
+            [
+              [
+                "=",
+                "cons_sp",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "cons_sp",
+                [
+                  "quote",
+                  "rootScriptsActual"
+                ],
+                0
+              ]
+            ]
           ]
         ],
         [
@@ -32912,8 +32600,26 @@
           "cons_sp_rn",
           [
             "cond",
-            [["=", "cons_sp", null], 0],
-            ["else", ["object/get", "cons_sp", ["quote", "rootScriptsExplicitlyNeeded"], 0]]
+            [
+              [
+                "=",
+                "cons_sp",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "cons_sp",
+                [
+                  "quote",
+                  "rootScriptsExplicitlyNeeded"
+                ],
+                0
+              ]
+            ]
           ]
         ],
         [
@@ -32921,8 +32627,26 @@
           "cons_sp_ca",
           [
             "cond",
-            [["=", "cons_sp", null], 0],
-            ["else", ["object/get", "cons_sp", ["quote", "cliCommandsActual"], 0]]
+            [
+              [
+                "=",
+                "cons_sp",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "cons_sp",
+                [
+                  "quote",
+                  "cliCommandsActual"
+                ],
+                0
+              ]
+            ]
           ]
         ],
         [
@@ -32930,8 +32654,26 @@
           "cons_sp_cn",
           [
             "cond",
-            [["=", "cons_sp", null], 0],
-            ["else", ["object/get", "cons_sp", ["quote", "cliCommandsExplicitlyNeeded"], 0]]
+            [
+              [
+                "=",
+                "cons_sp",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "cons_sp",
+                [
+                  "quote",
+                  "cliCommandsExplicitlyNeeded"
+                ],
+                0
+              ]
+            ]
           ]
         ],
         [
@@ -32939,8 +32681,26 @@
           "cons_sp_unj",
           [
             "cond",
-            [["=", "cons_sp", null], 0],
-            ["else", ["object/get", "cons_sp", ["quote", "unjustifiedTotalCount"], 0]]
+            [
+              [
+                "=",
+                "cons_sp",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "cons_sp",
+                [
+                  "quote",
+                  "unjustifiedTotalCount"
+                ],
+                0
+              ]
+            ]
           ]
         ],
         [
@@ -32948,8 +32708,26 @@
           "cons_sp_def",
           [
             "cond",
-            [["=", "cons_sp", null], 0],
-            ["else", ["object/get", "cons_sp", ["quote", "defectCount"], 0]]
+            [
+              [
+                "=",
+                "cons_sp",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "cons_sp",
+                [
+                  "quote",
+                  "defectCount"
+                ],
+                0
+              ]
+            ]
           ]
         ],
         [
@@ -33236,31 +33014,111 @@
                   {
                     "caption": [
                       "string/concat",
-                      ["quote", "Root "],
-                      ["number/toString", "cons_sp_ra"],
-                      ["quote", "/"],
-                      ["number/toString", "cons_sp_rn"],
-                      ["quote", " · CLI "],
-                      ["number/toString", "cons_sp_ca"],
-                      ["quote", "/"],
-                      ["number/toString", "cons_sp_cn"],
-                      ["quote", " · "],
-                      ["number/toString", "cons_sp_unj"],
-                      ["quote", " excess · "],
-                      ["number/toString", "cons_sp_def"],
-                      ["quote", " defects"]
+                      [
+                        "quote",
+                        "Root "
+                      ],
+                      [
+                        "number/toString",
+                        "cons_sp_ra"
+                      ],
+                      [
+                        "quote",
+                        "/"
+                      ],
+                      [
+                        "number/toString",
+                        "cons_sp_rn"
+                      ],
+                      [
+                        "quote",
+                        " · CLI "
+                      ],
+                      [
+                        "number/toString",
+                        "cons_sp_ca"
+                      ],
+                      [
+                        "quote",
+                        "/"
+                      ],
+                      [
+                        "number/toString",
+                        "cons_sp_cn"
+                      ],
+                      [
+                        "quote",
+                        " · "
+                      ],
+                      [
+                        "number/toString",
+                        "cons_sp_unj"
+                      ],
+                      [
+                        "quote",
+                        " excess · "
+                      ],
+                      [
+                        "number/toString",
+                        "cons_sp_def"
+                      ],
+                      [
+                        "quote",
+                        " defects"
+                      ]
                     ],
-                    "id": ["quote", "ops-cons-kpi-parsimony"],
-                    "label": ["quote", "Surface Parsimony"],
+                    "id": [
+                      "quote",
+                      "ops-cons-kpi-parsimony"
+                    ],
+                    "label": [
+                      "quote",
+                      "Surface Parsimony"
+                    ],
                     "tone": [
                       "cond",
-                      [["and", ["=", "cons_sp_pct", 100], ["=", "cons_sp_unj", 0], ["=", "cons_sp_def", 0]], ["quote", "ok"]],
-                      ["else", ["quote", "error"]]
+                      [
+                        [
+                          "and",
+                          [
+                            "=",
+                            "cons_sp_pct",
+                            100
+                          ],
+                          [
+                            "=",
+                            "cons_sp_unj",
+                            0
+                          ],
+                          [
+                            "=",
+                            "cons_sp_def",
+                            0
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "ok"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "quote",
+                          "error"
+                        ]
+                      ]
                     ],
                     "value": [
                       "string/concat",
-                      ["number/toString", "cons_sp_pct"],
-                      ["quote", "%"]
+                      [
+                        "number/toString",
+                        "cons_sp_pct"
+                      ],
+                      [
+                        "quote",
+                        "%"
+                      ]
                     ]
                   }
                 ]

@@ -125,6 +125,12 @@
         "quote",
         "180s"
       ]
+    },
+    {
+      "name": "MAX_WORKER_CONCURRENCY",
+      "export": true,
+      "type": "number",
+      "value": 16
     }
   ],
   "functions": [
@@ -4645,6 +4651,42 @@
                       ".",
                       "req",
                       "seedMemoryForms"
+                    ],
+                    "timeoutMs": [
+                      "if",
+                      [
+                        "and",
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "req",
+                            "timeoutSeconds"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "req",
+                            "timeoutSeconds"
+                          ],
+                          0
+                        ]
+                      ],
+                      [
+                        "number/multiply",
+                        [
+                          ".",
+                          "req",
+                          "timeoutSeconds"
+                        ],
+                        1000
+                      ],
+                      0
                     ]
                   }
                 ]

@@ -81,6 +81,21 @@
         [["and", "persistent", "hasConvId"], ["quote", "resume"]],
         ["else", ["quote", "full"]]
       ]
+    },
+    {
+      "name": "normalizeAgyTurnTimeoutMs",
+      "export": true,
+      "doc": "Normalizes an Agy model turn timeout in milliseconds: <= 0 disables timeouts (returns 0 = unlimited), while positive explicit timeouts are floored at 10000ms.",
+      "params": [
+        ["rawTimeoutMs", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "rawTimeoutMs", 0], 0],
+        [["number/lessThan", "rawTimeoutMs", 10000], 10000],
+        ["else", "rawTimeoutMs"]
+      ]
     }
   ],
   "theorems": [
@@ -204,6 +219,52 @@
             ["schema/fits?", "?conv", "value/boolean?"],
             ["or", ["not", "?pers"], ["and", ["not", "?alive"], ["not", "?conv"]]],
             ["not", ["=", ["selectAgyFormatRepairMode", "?pers", "?alive", "?conv"], ["quote", "full"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "normalizeAgyTurnTimeoutMs maps all non-positive values to 0 (unlimited)",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?ms"],
+          [
+            "and",
+            ["schema/fits?", "?ms", "value/integer?"],
+            ["number/lessThanOrEqualTo", "?ms", 0],
+            ["not", ["=", ["normalizeAgyTurnTimeoutMs", "?ms"], 0]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "normalizeAgyTurnTimeoutMs floors positive explicit timeouts at 10000ms and is idempotent",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?ms"],
+          [
+            "and",
+            ["schema/fits?", "?ms", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                ["number/greaterThan", "?ms", 0],
+                ["number/lessThan", ["normalizeAgyTurnTimeoutMs", "?ms"], 10000]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  ["normalizeAgyTurnTimeoutMs", ["normalizeAgyTurnTimeoutMs", "?ms"]],
+                  ["normalizeAgyTurnTimeoutMs", "?ms"]
+                ]
+              ]
+            ]
           ]
         ]
       ]

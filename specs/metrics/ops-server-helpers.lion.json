@@ -56,11 +56,13 @@
         "DEFAULT_AUTO_DRAIN_FAST_FAIL_MS",
         "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES",
         "dismissOpsToast",
+        "isLockedOpsDraftField",
         "isSafeOpsDocRelPath",
         "nextAutoDrainFastFailureStreak",
         "shouldEvictManagedProc",
         "shouldTripAutoDrainCircuitBreaker",
-        "validateInboxUrl"
+        "validateInboxUrl",
+        "WORKER_STARTUP_GRACE_MS"
       ]
     },
     {
@@ -199,7 +201,7 @@
     }
   ],
   "interfaces": {
-    "ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  startedAt: string;\n  status: \"exited\" | \"running\" | \"stopped\";\n}",
+    "ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  requestedSlots?: number | undefined;\n  startedAt: string;\n  startedAtMs?: number | undefined;\n  status: \"exited\" | \"running\" | \"stopped\";\n}",
     "OpsManagedSpawnContext": "{\n  readonly broadcastUi: () => unknown;\n  readonly buildCurrentSnapshot: () => Promise<OpsSnapshot>;\n  readonly getLatestSnap: () => OpsSnapshot;\n  readonly nextProcId: (kind: ManagedProcRecord[\"kind\"]) => string;\n  readonly onProcessExit?: ((rec: ManagedProcRecord, elapsedMs: number) => void) | undefined;\n  readonly procs: ManagedProcRecord[];\n  readonly repoRoot: string;\n  readonly reportSubagent: (id: string, state: \"completed\" | \"error\" | \"inferring\", label: string) => void;\n  readonly setLatestSnap: (snap: OpsSnapshot) => void;\n  readonly snapshotProcs: () => readonly OpsManagedProcess[];\n  readonly sseClients: ReadonlyMap<ServerResponse, OpsUiState[\"activeTab\"]>;\n}",
     "OpsQueueInboxActionContext": "{\n  readonly drafts: OpsUiState[\"drafts\"];\n  readonly repoRoot: string;\n  readonly storePath: string | undefined;\n}",
     "OpsHttpApiRouteContext": "{\n  readonly broadcastUi: (tab?: OpsUiState[\"activeTab\"]) => UiNode | undefined;\n  readonly buildCurrentSnapshot: () => Promise<OpsSnapshot>;\n  readonly getRev: () => number;\n  readonly getUiState: () => OpsUiState;\n  readonly handleAction: (action: Record<string, unknown>, value: unknown) => Promise<string>;\n  readonly renderForTab: (tab: OpsUiState[\"activeTab\"]) => UiNode;\n  readonly repoRoot: string;\n  readonly setLatestSnap: (snap: OpsSnapshot) => void;\n  readonly setToast: (message: string, tone: \"error\" | \"ok\") => void;\n  readonly sseClients: Map<ServerResponse, OpsUiState[\"activeTab\"]>;\n  readonly storePath?: string | undefined;\n}",
@@ -234,6 +236,13 @@
         [
           "args",
           "readonly string[]"
+        ],
+        [
+          "requestedSlots",
+          "number | undefined",
+          [
+            "undefined"
+          ]
         ]
       ],
       "returns": "ManagedProcRecord",
@@ -342,6 +351,7 @@
                 "child",
                 "pid"
               ],
+              "requestedSlots": "requestedSlots",
               "startedAt": [
                 ".call",
                 [
@@ -349,6 +359,14 @@
                   "Date"
                 ],
                 "toISOString"
+              ],
+              "startedAtMs": [
+                ".call",
+                [
+                  "global",
+                  "Date"
+                ],
+                "now"
               ],
               "status": [
                 "quote",
@@ -889,8 +907,36 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["if", ["!=", [".", "rec", "kind"], ["quote", "worker"]], ["return", { "autonomy": "autonomy" }]],
-        ["return", ["applyOpsManagedExitCircuitBreaker", "autonomy", "rec", "elapsedMs"]]
+        [
+          "if",
+          [
+            "!=",
+            [
+              ".",
+              "rec",
+              "kind"
+            ],
+            [
+              "quote",
+              "worker"
+            ]
+          ],
+          [
+            "return",
+            {
+              "autonomy": "autonomy"
+            }
+          ]
+        ],
+        [
+          "return",
+          [
+            "applyOpsManagedExitCircuitBreaker",
+            "autonomy",
+            "rec",
+            "elapsedMs"
+          ]
+        ]
       ]
     },
     {
@@ -898,55 +944,582 @@
       "export": true,
       "doc": "Updates Mission Control's fast-crash circuit breaker across all managed autonomous loops (worker, research, scout, merge-queue): resets streak on clean or sustained runs, increments on fast crashes, records last diagnostic line + timestamp, and surfaces a single toast when tripping.",
       "params": [
-        ["autonomy", "OpsAutonomyState"],
-        ["rec", "ManagedProcRecord"],
-        ["elapsedMs", "number"],
-        ["nowMs", "number", [".call", ["global", "Date"], "now"]]
+        [
+          "autonomy",
+          "OpsAutonomyState"
+        ],
+        [
+          "rec",
+          "ManagedProcRecord"
+        ],
+        [
+          "elapsedMs",
+          "number"
+        ],
+        [
+          "nowMs",
+          "number",
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
+        ]
       ],
       "returns": "{ readonly autonomy: OpsAutonomyState; readonly toast?: { readonly message: string; readonly tone: \"error\" } | undefined }",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "kind", [".", "rec", "kind"]],
-        ["if", ["and", ["!=", "kind", ["quote", "worker"]], ["!=", "kind", ["quote", "research"]], ["!=", "kind", ["quote", "scout"]], ["!=", "kind", ["quote", "merge-queue"]]], ["return", { "autonomy": "autonomy" }]],
-        ["define", "code", ["??", [".", "rec", "exitCode"], 1]],
-        ["define", "tailLines", [".call", [".", "rec", "logLines"], "filter", ["lambda", ["l"], ["and", ["not", [".call", "l", "startsWith", ["quote", "[started]"]]], ["not", [".call", "l", "startsWith", ["quote", "[exited"]]]]]]],
-        ["define", "lastLine", ["??", ["index", "tailLines", ["number/subtract", [".", "tailLines", "length"], 1]], ["template", "kind", ["quote", " exited code "], "code"]]],
         [
-          "if",
-          ["=", "kind", ["quote", "worker"]],
+          "define",
+          "kind",
           [
-            "block",
-            ["define", "prevFails", ["??", [".", "autonomy", "autoDrainFastFailures"], 0]],
-            ["define", "nextFails", ["nextAutoDrainFastFailureStreak", "prevFails", "code", "elapsedMs", "DEFAULT_AUTO_DRAIN_FAST_FAIL_MS"]],
-            ["define", "tripped", ["shouldTripAutoDrainCircuitBreaker", "nextFails", "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES"]],
-            ["define", "crashSummary", ["cond", [["number/greaterThan", "nextFails", 0], [".call", "lastLine", "slice", 0, 220]], ["else", ["quote", ""]]]],
-            ["define", "nextAuto", ["object/spread", "autonomy", { "autoDrainCircuitTripped": "tripped", "autoDrainFastFailures": "nextFails", "autoDrainLastCrash": "crashSummary", "autoDrainWorkers": ["if", "tripped", false, [".", "autonomy", "autoDrainWorkers"]] }]],
-            ["if", "tripped", ["return", { "autonomy": "nextAuto", "toast": { "message": ["template", ["quote", "Auto-drain circuit breaker tripped after "], "nextFails", ["quote", " fast worker crashes: "], "crashSummary"], "tone": ["quote", "error"] } }]],
-            ["return", { "autonomy": "nextAuto" }]
+            ".",
+            "rec",
+            "kind"
           ]
         ],
         [
           "if",
-          ["or", ["=", "kind", ["quote", "research"]], ["=", "kind", ["quote", "scout"]]],
           [
-            "block",
-            ["define", "prevFails", ["??", [".", "autonomy", "researchFastFailures"], 0]],
-            ["define", "nextFails", ["nextAutoDrainFastFailureStreak", "prevFails", "code", "elapsedMs", "DEFAULT_AUTO_DRAIN_FAST_FAIL_MS"]],
-            ["define", "tripped", ["shouldTripAutoDrainCircuitBreaker", "nextFails", "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES"]],
-            ["define", "crashSummary", ["cond", [["number/greaterThan", "nextFails", 0], [".call", "lastLine", "slice", 0, 220]], ["else", ["quote", ""]]]],
-            ["define", "nextAuto", ["object/spread", "autonomy", { "lastResearchCrashAtMs": ["cond", [["number/greaterThan", "nextFails", 0], "nowMs"], ["else", 0]], "researchCircuitTripped": "tripped", "researchFastFailures": "nextFails", "researchLastCrash": "crashSummary" }]],
-            ["if", "tripped", ["return", { "autonomy": "nextAuto", "toast": { "message": ["template", ["quote", "Research loop paused for 5m auto-recovery after "], "nextFails", ["quote", " fast failures: "], "crashSummary"], "tone": ["quote", "error"] } }]],
-            ["return", { "autonomy": "nextAuto" }]
+            "and",
+            [
+              "!=",
+              "kind",
+              [
+                "quote",
+                "worker"
+              ]
+            ],
+            [
+              "!=",
+              "kind",
+              [
+                "quote",
+                "research"
+              ]
+            ],
+            [
+              "!=",
+              "kind",
+              [
+                "quote",
+                "scout"
+              ]
+            ],
+            [
+              "!=",
+              "kind",
+              [
+                "quote",
+                "merge-queue"
+              ]
+            ]
+          ],
+          [
+            "return",
+            {
+              "autonomy": "autonomy"
+            }
           ]
         ],
-        ["define", "prevMergeFails", ["??", [".", "autonomy", "mergeFastFailures"], 0]],
-        ["define", "nextMergeFails", ["nextAutoDrainFastFailureStreak", "prevMergeFails", "code", "elapsedMs", "DEFAULT_AUTO_DRAIN_FAST_FAIL_MS"]],
-        ["define", "mergeTripped", ["shouldTripAutoDrainCircuitBreaker", "nextMergeFails", "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES"]],
-        ["define", "mergeSummary", ["cond", [["number/greaterThan", "nextMergeFails", 0], [".call", "lastLine", "slice", 0, 220]], ["else", ["quote", ""]]]],
-        ["define", "nextMergeAuto", ["object/spread", "autonomy", { "lastMergeCrashAtMs": ["cond", [["number/greaterThan", "nextMergeFails", 0], "nowMs"], ["else", 0]], "mergeCircuitTripped": "mergeTripped", "mergeFastFailures": "nextMergeFails", "mergeLastCrash": "mergeSummary" }]],
-        ["if", "mergeTripped", ["return", { "autonomy": "nextMergeAuto", "toast": { "message": ["template", ["quote", "Merge-queue loop paused for 5m auto-recovery after "], "nextMergeFails", ["quote", " fast failures: "], "mergeSummary"], "tone": ["quote", "error"] } }]],
-        ["return", { "autonomy": "nextMergeAuto" }]
+        [
+          "define",
+          "code",
+          [
+            "??",
+            [
+              ".",
+              "rec",
+              "exitCode"
+            ],
+            1
+          ]
+        ],
+        [
+          "define",
+          "tailLines",
+          [
+            ".call",
+            [
+              ".",
+              "rec",
+              "logLines"
+            ],
+            "filter",
+            [
+              "lambda",
+              [
+                "l"
+              ],
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    ".call",
+                    "l",
+                    "startsWith",
+                    [
+                      "quote",
+                      "[started]"
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "l",
+                    "startsWith",
+                    [
+                      "quote",
+                      "[exited"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "lastLine",
+          [
+            "??",
+            [
+              "index",
+              "tailLines",
+              [
+                "number/subtract",
+                [
+                  ".",
+                  "tailLines",
+                  "length"
+                ],
+                1
+              ]
+            ],
+            [
+              "template",
+              "kind",
+              [
+                "quote",
+                " exited code "
+              ],
+              "code"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "kind",
+            [
+              "quote",
+              "worker"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "prevFails",
+              [
+                "??",
+                [
+                  ".",
+                  "autonomy",
+                  "autoDrainFastFailures"
+                ],
+                0
+              ]
+            ],
+            [
+              "define",
+              "nextFails",
+              [
+                "nextAutoDrainFastFailureStreak",
+                "prevFails",
+                "code",
+                "elapsedMs",
+                "DEFAULT_AUTO_DRAIN_FAST_FAIL_MS"
+              ]
+            ],
+            [
+              "define",
+              "tripped",
+              [
+                "shouldTripAutoDrainCircuitBreaker",
+                "nextFails",
+                "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES"
+              ]
+            ],
+            [
+              "define",
+              "crashSummary",
+              [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    "nextFails",
+                    0
+                  ],
+                  [
+                    ".call",
+                    "lastLine",
+                    "slice",
+                    0,
+                    220
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "nextAuto",
+              [
+                "object/spread",
+                "autonomy",
+                {
+                  "autoDrainCircuitTripped": "tripped",
+                  "autoDrainFastFailures": "nextFails",
+                  "autoDrainLastCrash": "crashSummary",
+                  "autoDrainWorkers": [
+                    "if",
+                    "tripped",
+                    false,
+                    [
+                      ".",
+                      "autonomy",
+                      "autoDrainWorkers"
+                    ]
+                  ]
+                }
+              ]
+            ],
+            [
+              "if",
+              "tripped",
+              [
+                "return",
+                {
+                  "autonomy": "nextAuto",
+                  "toast": {
+                    "message": [
+                      "template",
+                      [
+                        "quote",
+                        "Auto-drain circuit breaker tripped after "
+                      ],
+                      "nextFails",
+                      [
+                        "quote",
+                        " fast worker crashes: "
+                      ],
+                      "crashSummary"
+                    ],
+                    "tone": [
+                      "quote",
+                      "error"
+                    ]
+                  }
+                }
+              ]
+            ],
+            [
+              "return",
+              {
+                "autonomy": "nextAuto"
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              "kind",
+              [
+                "quote",
+                "research"
+              ]
+            ],
+            [
+              "=",
+              "kind",
+              [
+                "quote",
+                "scout"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "prevFails",
+              [
+                "??",
+                [
+                  ".",
+                  "autonomy",
+                  "researchFastFailures"
+                ],
+                0
+              ]
+            ],
+            [
+              "define",
+              "nextFails",
+              [
+                "nextAutoDrainFastFailureStreak",
+                "prevFails",
+                "code",
+                "elapsedMs",
+                "DEFAULT_AUTO_DRAIN_FAST_FAIL_MS"
+              ]
+            ],
+            [
+              "define",
+              "tripped",
+              [
+                "shouldTripAutoDrainCircuitBreaker",
+                "nextFails",
+                "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES"
+              ]
+            ],
+            [
+              "define",
+              "crashSummary",
+              [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    "nextFails",
+                    0
+                  ],
+                  [
+                    ".call",
+                    "lastLine",
+                    "slice",
+                    0,
+                    220
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "nextAuto",
+              [
+                "object/spread",
+                "autonomy",
+                {
+                  "lastResearchCrashAtMs": [
+                    "cond",
+                    [
+                      [
+                        "number/greaterThan",
+                        "nextFails",
+                        0
+                      ],
+                      "nowMs"
+                    ],
+                    [
+                      "else",
+                      0
+                    ]
+                  ],
+                  "researchCircuitTripped": "tripped",
+                  "researchFastFailures": "nextFails",
+                  "researchLastCrash": "crashSummary"
+                }
+              ]
+            ],
+            [
+              "if",
+              "tripped",
+              [
+                "return",
+                {
+                  "autonomy": "nextAuto",
+                  "toast": {
+                    "message": [
+                      "template",
+                      [
+                        "quote",
+                        "Research loop paused for 5m auto-recovery after "
+                      ],
+                      "nextFails",
+                      [
+                        "quote",
+                        " fast failures: "
+                      ],
+                      "crashSummary"
+                    ],
+                    "tone": [
+                      "quote",
+                      "error"
+                    ]
+                  }
+                }
+              ]
+            ],
+            [
+              "return",
+              {
+                "autonomy": "nextAuto"
+              }
+            ]
+          ]
+        ],
+        [
+          "define",
+          "prevMergeFails",
+          [
+            "??",
+            [
+              ".",
+              "autonomy",
+              "mergeFastFailures"
+            ],
+            0
+          ]
+        ],
+        [
+          "define",
+          "nextMergeFails",
+          [
+            "nextAutoDrainFastFailureStreak",
+            "prevMergeFails",
+            "code",
+            "elapsedMs",
+            "DEFAULT_AUTO_DRAIN_FAST_FAIL_MS"
+          ]
+        ],
+        [
+          "define",
+          "mergeTripped",
+          [
+            "shouldTripAutoDrainCircuitBreaker",
+            "nextMergeFails",
+            "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES"
+          ]
+        ],
+        [
+          "define",
+          "mergeSummary",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                "nextMergeFails",
+                0
+              ],
+              [
+                ".call",
+                "lastLine",
+                "slice",
+                0,
+                220
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                ""
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "nextMergeAuto",
+          [
+            "object/spread",
+            "autonomy",
+            {
+              "lastMergeCrashAtMs": [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    "nextMergeFails",
+                    0
+                  ],
+                  "nowMs"
+                ],
+                [
+                  "else",
+                  0
+                ]
+              ],
+              "mergeCircuitTripped": "mergeTripped",
+              "mergeFastFailures": "nextMergeFails",
+              "mergeLastCrash": "mergeSummary"
+            }
+          ]
+        ],
+        [
+          "if",
+          "mergeTripped",
+          [
+            "return",
+            {
+              "autonomy": "nextMergeAuto",
+              "toast": {
+                "message": [
+                  "template",
+                  [
+                    "quote",
+                    "Merge-queue loop paused for 5m auto-recovery after "
+                  ],
+                  "nextMergeFails",
+                  [
+                    "quote",
+                    " fast failures: "
+                  ],
+                  "mergeSummary"
+                ],
+                "tone": [
+                  "quote",
+                  "error"
+                ]
+              }
+            }
+          ]
+        ],
+        [
+          "return",
+          {
+            "autonomy": "nextMergeAuto"
+          }
+        ]
       ]
     },
     {
@@ -5677,19 +6250,63 @@
           "try",
           [
             "block",
-            ["define", "wdRes", ["reconcileZombieResearchRuns", "repoRoot", "storePath"]],
+            [
+              "define",
+              "wdRes",
+              [
+                "reconcileZombieResearchRuns",
+                "repoRoot",
+                "storePath"
+              ]
+            ],
             [
               "if",
-              ["or", ["number/greaterThan", [".", [".", "wdRes", "recoveredRuns"], "length"], 0], ["number/greaterThan", [".", [".", "wdRes", "prunedWorktrees"], "length"], 0]],
+              [
+                "or",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "wdRes",
+                      "recoveredRuns"
+                    ],
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "wdRes",
+                      "prunedWorktrees"
+                    ],
+                    "length"
+                  ],
+                  0
+                ]
+              ],
               [
                 "block",
-                ["clearOpsBranchCache"],
-                ["set!", "changed", true]
+                [
+                  "clearOpsBranchCache"
+                ],
+                [
+                  "set!",
+                  "changed",
+                  true
+                ]
               ]
             ]
           ],
           "_wdErr",
-          ["undefined"]
+          [
+            "undefined"
+          ]
         ],
         [
           "define",
@@ -8155,6 +8772,24 @@
               ]
             ],
             [
+              "if",
+              [
+                "isLockedOpsDraftField",
+                "field"
+              ],
+              [
+                "return",
+                {
+                  "handled": true,
+                  "message": [
+                    "quote",
+                    "Locked invariant: maximum parallelism, Lion Agent runner, and no timeout are always enforced."
+                  ],
+                  "uiState": "uiState"
+                }
+              ]
+            ],
+            [
               "define",
               "nextDrafts",
               [
@@ -9296,12 +9931,80 @@
               "if",
               [
                 "or",
-                ["number/greaterThan", [".", [".", "zc", "enqueuedVelocityTasks"], "length"], 0],
-                ["number/greaterThan", [".", [".", "zc", "enqueuedGoalTasks"], "length"], 0],
-                ["number/greaterThan", [".", [".", "zc", "enqueuedOrphanBranches"], "length"], 0],
-                ["number/greaterThan", [".", [".", "zc", "prunedBranches"], "length"], 0],
-                ["number/greaterThan", [".", "zc", "prunedMergeItems"], 0],
-                ["number/greaterThan", [".", [".", "zc", "capturedQaVideos"], "length"], 0]
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "zc",
+                      "enqueuedVelocityTasks"
+                    ],
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "zc",
+                      "enqueuedGoalTasks"
+                    ],
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "zc",
+                      "enqueuedOrphanBranches"
+                    ],
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "zc",
+                      "prunedBranches"
+                    ],
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "zc",
+                    "prunedMergeItems"
+                  ],
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "zc",
+                      "capturedQaVideos"
+                    ],
+                    "length"
+                  ],
+                  0
+                ]
               ],
               [
                 "set!",
@@ -9563,6 +10266,208 @@
         ],
         [
           "return"
+        ]
+      ]
+    },
+    {
+      "name": "computePendingStartupWorkerSlots",
+      "export": true,
+      "doc": "Sums requestedSlots of running managed worker processes still inside startup grace whose PID has not yet appeared in liveWorkers heartbeats, preventing double-spawns during boot without straggler blocking.",
+      "params": [
+        [
+          "procs",
+          "readonly ManagedProcRecord[]"
+        ],
+        [
+          "liveWorkers",
+          "readonly OpsSnapshot[\"liveWorkers\"][number][]"
+        ],
+        [
+          "nowMs",
+          "number"
+        ],
+        [
+          "graceMs",
+          "number",
+          "WORKER_STARTUP_GRACE_MS"
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "alivePids",
+          [
+            "new",
+            "Set<number>"
+          ]
+        ],
+        [
+          "for-of",
+          "w",
+          "liveWorkers",
+          [
+            "if",
+            [
+              "and",
+              [
+                ".",
+                "w",
+                "alive"
+              ],
+              [
+                "!=",
+                [
+                  ".",
+                  "w",
+                  "pid"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "alivePids",
+              "add",
+              [
+                ".",
+                "w",
+                "pid"
+              ]
+            ]
+          ]
+        ],
+        [
+          "let",
+          "pending",
+          0,
+          "number"
+        ],
+        [
+          "for-of",
+          "p",
+          "procs",
+          [
+            "begin",
+            [
+              "if",
+              [
+                "or",
+                [
+                  "!=",
+                  [
+                    ".",
+                    "p",
+                    "status"
+                  ],
+                  [
+                    "quote",
+                    "running"
+                  ]
+                ],
+                [
+                  "!=",
+                  [
+                    ".",
+                    "p",
+                    "kind"
+                  ],
+                  [
+                    "quote",
+                    "worker"
+                  ]
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
+              "ageMs",
+              [
+                "number/subtract",
+                "nowMs",
+                [
+                  "??",
+                  [
+                    ".",
+                    "p",
+                    "startedAtMs"
+                  ],
+                  0
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "ageMs",
+                  0
+                ],
+                [
+                  "number/lessThan",
+                  "ageMs",
+                  "graceMs"
+                ],
+                [
+                  "or",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "p",
+                      "pid"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      ".call",
+                      "alivePids",
+                      "has",
+                      [
+                        ".",
+                        "p",
+                        "pid"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "set!",
+                "pending",
+                [
+                  "number/add",
+                  "pending",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "p",
+                      "requestedSlots"
+                    ],
+                    1
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "pending"
         ]
       ]
     }

@@ -11,7 +11,7 @@ import { Effect } from "effect";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
 import { pruneMergedResearchBranches, pruneStaleTempWorktrees, resolveMergeLockDir } from "./merge-queue-recovery.ts";
-import { classifyRejectedMergeItem, DEFAULT_AUTO_DRAIN_FAST_FAIL_MS, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, dismissOpsToast, isSafeOpsDocRelPath, nextAutoDrainFastFailureStreak, shouldEvictManagedProc, shouldTripAutoDrainCircuitBreaker, validateInboxUrl } from "./ops-kernel.ts";
+import { classifyRejectedMergeItem, DEFAULT_AUTO_DRAIN_FAST_FAIL_MS, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, dismissOpsToast, isLockedOpsDraftField, isSafeOpsDocRelPath, nextAutoDrainFastFailureStreak, shouldEvictManagedProc, shouldTripAutoDrainCircuitBreaker, validateInboxUrl, WORKER_STARTUP_GRACE_MS } from "./ops-kernel.ts";
 import { clearOpsBranchCache, type OpsManagedProcess, type OpsSnapshot, type OpsWorkerBranchDetail, readResearchInbox } from "./ops-snapshot.ts";
 import { archiveWorkerRunReportFiles, type OpsAutonomyState, type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, sendOpsJson as sendJson, sendOpsStaticAsset, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
 import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
@@ -36,7 +36,9 @@ export interface ManagedProcRecord {
   kind: "digest" | "merge-queue" | "research" | "scout" | "worker";
   logLines: string[];
   pid: number | undefined;
+  requestedSlots?: number | undefined;
   startedAt: string;
+  startedAtMs?: number | undefined;
   status: "exited" | "running" | "stopped";
 }
 
@@ -90,11 +92,11 @@ export interface OpsShutdownContext {
 const LAST_TEMP_WT_HYGIENE_MS: Map<string, number> = new Map<string, number>();
 
 /** Spawns one supervised Mission Control child process (`bun <args>`) with clean git env, bounded ring-buffer log tailing, OSC 7501 status reporting, and throttled SSE broadcasts. */
-export const spawnOpsManagedProcess = (ctx: OpsManagedSpawnContext, kind: ManagedProcRecord["kind"], args: readonly string[]): ManagedProcRecord => {
+export const spawnOpsManagedProcess = (ctx: OpsManagedSpawnContext, kind: ManagedProcRecord["kind"], args: readonly string[], requestedSlots: number | undefined = undefined): ManagedProcRecord => {
   const id = ctx.nextProcId(kind);
   const cmdText = `bun ${args.join(" ")}`;
   const child = spawn("bun", [...(args)], { "cwd": ctx.repoRoot, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "pipe"] });
-  const rec = { child, "command": cmdText, "exitCode": null, id, kind, "logLines": [`[started] ${cmdText}`], "pid": child.pid, "startedAt": (new Date()).toISOString(), "status": "running" } as ManagedProcRecord;
+  const rec = { child, "command": cmdText, "exitCode": null, id, kind, "logLines": [`[started] ${cmdText}`], "pid": child.pid, requestedSlots, "startedAt": (new Date()).toISOString(), "startedAtMs": Date.now(), "status": "running" } as ManagedProcRecord;
   ctx.procs.unshift(rec);
   trimManagedProcs(ctx.procs, 20);
   ctx.reportSubagent(id, "inferring", cmdText);
@@ -791,6 +793,9 @@ export const applyOpsUiLocalAction = (uiState: OpsUiState, type: string, value: 
   }
   if (type === "update-draft") {
     const field = String((action["field"] ?? ""));
+    if (isLockedOpsDraftField(field)) {
+      return { "handled": true, "message": "Locked invariant: maximum parallelism, Lion Agent runner, and no timeout are always enforced.", uiState };
+    }
     const nextDrafts = { ...(uiState.drafts) } as Record<string, unknown>;
     nextDrafts[field] = value;
     return { "handled": true, "message": "Updated draft", "uiState": { ...(uiState), "drafts": (nextDrafts as unknown) as OpsUiState["drafts"] } };
@@ -940,4 +945,27 @@ export const shutdownOpsServerResources = async (ctx: OpsShutdownContext): Promi
   ctx.server.closeAllConnections();
   await new Promise<void>(((resolve: () => void) => ctx.server.close((() => resolve()))));
   return;
+};
+
+/** Sums requestedSlots of running managed worker processes still inside startup grace whose PID has not yet appeared in liveWorkers heartbeats, preventing double-spawns during boot without straggler blocking. */
+export const computePendingStartupWorkerSlots = (procs: readonly ManagedProcRecord[], liveWorkers: readonly OpsSnapshot["liveWorkers"][number][], nowMs: number, graceMs: number = WORKER_STARTUP_GRACE_MS): number => {
+  const alivePids = new Set<number>();
+  for (const w of liveWorkers) {
+    if (w.alive && (w.pid !== undefined)) {
+      alivePids.add(w.pid);
+    }
+  }
+  let pending: number = 0;
+  for (const p of procs) {
+    {
+      if ((p.status !== "running") || (p.kind !== "worker")) {
+        continue;
+      }
+      const ageMs = nowMs - (p.startedAtMs ?? 0);
+      if ((ageMs >= 0) && (ageMs < graceMs) && ((p.pid === undefined) || !(alivePids.has(p.pid)))) {
+        pending += (p.requestedSlots ?? 1);
+      }
+    }
+  }
+  return pending;
 };

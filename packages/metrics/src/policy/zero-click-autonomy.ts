@@ -13,7 +13,9 @@ export const FORBIDDEN_CHORE_BUTTON_ACTIONS: readonly string[] = ["archive-run",
 
 export const ALLOWED_UI_BUTTON_ACTIONS: readonly string[] = ["add-inbox-lead", "add-user-principle", "adopt-user-principle", "approve-brief", "approve-child", "approve-proposal", "approve-qa", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "clear-toast", "demote-guardrail", "deny-child", "dismiss-user-principle", "enqueue-task", "expedite-task", "fail-qa", "goal-feedback", "post-board", "record-intent-signal", "reject-proposal", "release-task", "remove-inbox-lead", "select-live-worker", "select-process", "select-qa-item", "select-research-run", "select-run", "set-page", "set-page-size", "set-tab", "stop-process", "take-conductor", "toggle-user-principle", "unexpedite-task", "upsert-goal"];
 
-const REQUIRED_ZERO_CLICK_MARKERS: readonly { readonly file: string; readonly label: string; readonly needle: string }[] = [{ "file": "packages/metrics/src/post-landing-closure.ts", "label": "post-done-vel-retrigger", "needle": "shouldAutoRequeueVelocityBottleneck" }, { "file": "packages/metrics/src/ops-zero-click-autonomy.ts", "label": "zero-click-conductor", "needle": "reconcileOpsZeroClickAutonomyTick" }, { "file": "packages/metrics/src/ops-server-helpers.ts", "label": "conductor-wired", "needle": "reconcileOpsZeroClickAutonomyTick" }, { "file": "packages/metrics/src/ops-server.ts", "label": "breaker-auto-reset", "needle": "resolveEffectiveAutoDrainFailures" }, { "file": "packages/metrics/src/ops-server.ts", "label": "inbox-auto-dispatch", "needle": "shouldAutoDispatchInboxResearch" }, { "file": "packages/metrics/ops/proofs/zero-click-autonomy.formal.lion.json", "label": "formal-proof", "needle": "zero_click:exhaustive_button_classification" }, { "file": "packages/metrics/ops/proofs/zero-click-autonomy.tla.lion.json", "label": "tla-proof", "needle": "tla:zero_click_autonomy_refines" }, { "file": "AGENTS.md", "label": "agents-zero-click", "needle": "Zero-Click" }];
+export const FORBIDDEN_DEAD_CONFIG_CONTROL_IDS: readonly string[] = ["ops-w-conc", "ops-w-runner", "ops-w-timeout", "ops-w-strict", "ops-w-verify", "ops-w-drain", "ops-res-runner"];
+
+const REQUIRED_ZERO_CLICK_MARKERS: readonly { readonly file: string; readonly label: string; readonly needle: string }[] = [{ "file": "packages/metrics/src/post-landing-closure.ts", "label": "post-done-vel-retrigger", "needle": "shouldAutoRequeueVelocityBottleneck" }, { "file": "packages/metrics/src/ops-zero-click-autonomy.ts", "label": "zero-click-conductor", "needle": "reconcileOpsZeroClickAutonomyTick" }, { "file": "packages/metrics/src/ops-server-helpers.ts", "label": "conductor-wired", "needle": "reconcileOpsZeroClickAutonomyTick" }, { "file": "packages/metrics/src/ops-server.ts", "label": "breaker-auto-reset", "needle": "resolveEffectiveAutoDrainFailures" }, { "file": "packages/metrics/src/ops-server.ts", "label": "inbox-auto-dispatch", "needle": "shouldAutoDispatchInboxResearch" }, { "file": "packages/metrics/src/ops-server.ts", "label": "max-parallelism-drain", "needle": "shouldAutoDrainWorkersAtMaxParallelism" }, { "file": "packages/metrics/ops/proofs/zero-click-autonomy.formal.lion.json", "label": "formal-proof", "needle": "zero_click:exhaustive_button_classification" }, { "file": "packages/metrics/ops/proofs/zero-click-autonomy.tla.lion.json", "label": "tla-proof", "needle": "tla:zero_click_autonomy_refines" }, { "file": "packages/metrics/ops/proofs/max-parallelism-lion-runner.formal.lion.json", "label": "max-parallelism-formal", "needle": "max_parallelism:define_then_enumerate_pool_controls" }, { "file": "packages/metrics/ops/proofs/max-parallelism-lion-runner.tla.lion.json", "label": "max-parallelism-tla", "needle": "tla:max_parallelism_pool_refines" }, { "file": "AGENTS.md", "label": "agents-zero-click", "needle": "Zero-Click" }];
 
 const scanAppUiButtonActions = (node: unknown, out: string[]): void => {
   if (Array.isArray(node)) {
@@ -43,6 +45,39 @@ const scanAppUiButtonActions = (node: unknown, out: string[]): void => {
   }
 };
 
+const scanAppDeadConfigControls = (node: unknown, out: string[]): void => {
+  if (Array.isArray(node)) {
+    {
+      if (((node[0] === "ui/select") || (node[0] === "ui/toggle")) && (node.length > 1) && ((typeof node[1]) === "object") && (node[1] !== null)) {
+        {
+          const props = node[1] as Record<string, unknown>;
+          const rawId = props["id"];
+          if (Array.isArray(rawId) && (rawId[0] === "quote") && ((typeof rawId[1]) === "string")) {
+            {
+              const cid = rawId[1] as string;
+              if (FORBIDDEN_DEAD_CONFIG_CONTROL_IDS.includes(cid)) {
+                out.push(cid);
+              }
+            }
+          }
+          if ((node[0] === "ui/select") && (JSON.stringify((props["options"] ?? null))).includes("\"agy\"")) {
+            out.push("legacy-agy-runner-option");
+          }
+        }
+      }
+      for (const child of node) {
+        scanAppDeadConfigControls(child, out);
+      }
+      return;
+    }
+  }
+  if (((typeof node) === "object") && (node !== null)) {
+    for (const val of Object.values((node as Record<string, unknown>))) {
+      scanAppDeadConfigControls(val, out);
+    }
+  }
+};
+
 /** Audits packages/metrics/ops/app.lion.json AST for zero operational-chore ui/button controls and verifies all zero-click autonomy Conductor wiring markers. */
 export const collectZeroClickAutonomyAtoms = (repoRoot: string): readonly unknown[] => {
   const atoms = [] as unknown[];
@@ -65,6 +100,17 @@ export const collectZeroClickAutonomyAtoms = (repoRoot: string): readonly unknow
                 seenBad.add(actType);
                 atoms.push(["zero_click_autonomy_problem", ["quote", "packages/metrics/ops/app.lion.json"], ["quote", "forbidden-chore-button"], ["quote", `manual ui/button action "${actType}" (${cls}) must run autonomously without clicking`]]);
               }
+            }
+          }
+        }
+        const deadControls = [] as string[];
+        scanAppDeadConfigControls(parsed, deadControls);
+        const seenDead = new Set<string>();
+        for (const dc of deadControls) {
+          if (!(seenDead.has(dc))) {
+            {
+              seenDead.add(dc);
+              atoms.push(["zero_click_autonomy_problem", ["quote", "packages/metrics/ops/app.lion.json"], ["quote", "forbidden-dead-config-control"], ["quote", `dead operational config control "${dc}" violates always-max-parallelism + Lion Agent runner + zero-timeout policy`]]);
             }
           }
         }

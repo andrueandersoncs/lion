@@ -14,7 +14,7 @@ import { z } from "zod";
 import { clipAgyPrompt, estimateMessagesTokens, extractEncryptedReasoning, extractUsage, formatAgyDeltaPromptBody, formatResourceMeterLine, normalizeMaxOutputTokens, parseAgyStructuredTurn, runWithRetry, toAgentToolCall, toError, toModelPrompt } from "./model-helpers.ts";
 import { type AtifTrajectoryDiff as AtifTrajectoryDiffSpec, type RecordedModelTurn as RecordedModelTurnSpec, type RecordingModelAdapter as RecordingModelAdapterSpec, ReplayDriftError as ReplayDriftErrorImpl, type ReplayModelAdapter as ReplayModelAdapterSpec, type ReplayModelAdapterOptions as ReplayModelAdapterOptionsSpec } from "./replay.ts";
 import { type AgentAutoCompactMode, type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, type AgentToolCall, estimateTokens, type ModelAdapter } from "./runtime.ts";
-import { selectAgyFormatRepairMode, selectAgySessionAction, shouldIncludeAgyJsonSchema } from "./agy-session-kernel.ts";
+import { normalizeAgyTurnTimeoutMs, selectAgyFormatRepairMode, selectAgySessionAction, shouldIncludeAgyJsonSchema } from "./agy-session-kernel.ts";
 import { createAgySubprocessRunner } from "./agy-transport.ts";
 import { lionProgramJsonSchema, type LionProgramJsonSchemaOptions } from "@lionlang/core/logic/json-schema";
 import { normalizeConstrainedSchemaDialect, providerSupportsConstrainedLionSchema, resolveConstrainedLionSchemaMode } from "./constrained-schema-kernel.ts";
@@ -22,7 +22,7 @@ import { DEFAULT_TOOL_CATALOG } from "./context-helpers.ts";
 
 export { computeBackoffMs, formatResourceMeterLine, isEncryptedReasoningTrace, isRetryableSubqError, parseAgyStructuredTurn, toModelMessages, toModelPrompt } from "./model-helpers.ts";
 export { atifToRecordedTurns, computeRequestFingerprint, createRecordingModelAdapter, createReplayModelAdapter, diffAtifTrajectories, extractRecordedTurnsFromJournal } from "./replay.ts";
-export { computeAgyUsageDelta } from "./agy-session-kernel.ts";
+export { computeAgyUsageDelta, normalizeAgyTurnTimeoutMs } from "./agy-session-kernel.ts";
 
 export interface AgentTierProfile {
   readonly autoCompactMode: AgentAutoCompactMode;
@@ -599,7 +599,8 @@ export const createAgyModelAdapter = (options: AgyCliModelAdapterOptions = {  })
   const agyBin = (options.agyBin ?? process.env.LION_AGENT_BIN) ?? defaultBin;
   const modelId = options.modelId ?? AGY_DEFAULT_MODEL_ID;
   const effort = options.effort;
-  const timeoutMs = Math.max(10_000, Math.floor((options.timeoutMs ?? 300_000)));
+  const rawTimeoutMs = (options.timeoutMs !== undefined) && Number.isFinite(options.timeoutMs) ? Math.floor(options.timeoutMs) : 0;
+  const timeoutMs = normalizeAgyTurnTimeoutMs(rawTimeoutMs);
   const enableShell = options.enableShellExec !== false;
   const persistent = options.persistent !== false;
   const resolvedSchema = options.jsonSchema === false ? undefined : (options.jsonSchema ?? AGY_LION_TURN_JSON_SCHEMA);

@@ -18,6 +18,9 @@
  * - [prove] shouldAdvanceWorkClock never spins repeatedly once an unchanged expired signature is clocked (proved: true, proof/valid?: true)
  * - [prove] shouldAutoDrainWorkers never triggers when disabled, empty, overlapping, saturated by external workers, or inside cooldown (proved: true, proof/valid?: true)
  * - [prove] computeAutoDrainSlots always yields slots in [0, 16], never exceeds claimableCount or target headroom, and returns 0 when saturated or empty (proved: true, proof/valid?: true)
+ * - [prove] shouldAutoDrainWorkersAtMaxParallelism permits straggler-free headroom refill while never exceeding cap or firing when disabled, empty, saturated, or inside cooldown (proved: true, proof/valid?: true)
+ * - [prove] computeAutoDrainSlotsForMaxParallelism always stays in [0, 16], never exceeds claimableCount, and preserves alive + pending + slots <= max(alive + pending, cap) (proved: true, proof/valid?: true)
+ * - [prove] isLockedOpsDraftField locks workerConcurrency, workerRunner, workerTimeoutSec, and researchRunner while allowing workerModel (proved: true, proof/valid?: true)
  * - [prove] classifyRejectedMergeItem never returns retry_resolve for deleted, 0-ahead, superseded, unmanaged, or non-rejected rows (proved: true, proof/valid?: true)
  * - [prove] canAcquireConductorLease never steals an active unexpired lease held by another live PID unless forceTake is true (proved: true, proof/valid?: true)
  * - [prove] shouldRunConductorAutonomy never runs autonomy on passive mirrors or non-conductors (proved: true, proof/valid?: true)
@@ -82,6 +85,12 @@ export const HOT_RELOAD_EXIT_CODE: number = 75;
 export const DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES: number = 3;
 
 export const DEFAULT_AUTO_DRAIN_FAST_FAIL_MS: number = 15_000;
+
+export const MAX_AUTO_WORKER_CONCURRENCY: number = 16;
+
+export const WORKER_STARTUP_GRACE_MS: number = 45_000;
+
+export const LOCKED_OPS_DRAFT_FIELDS: readonly string[] = ["workerConcurrency", "workerRunner", "workerTimeoutSec", "researchRunner"];
 
 /** Clamps the Mission Control HTTP port into [1024, 65535], defaulting non-positive values to 3040. */
 export const clampOpsPort = (port: number): number => {
@@ -639,3 +648,22 @@ export const pruneExpiredOpsToasts = (existing: readonly OpsToastItem[], nowMs: 
   const ts = Object.hasOwn(item, "createdAtMs") ? (item).createdAtMs : 0;
   return (ts <= 0) || ((nowMs - ts) < ttlMs);
 }));
+
+/** Returns true iff a Mission Control draft field is locked to invariant defaults (max parallelism, Lion Agent runner, no timeout) and cannot be downgraded via update-draft. */
+export const isLockedOpsDraftField = (field: string): boolean =>
+  (LOCKED_OPS_DRAFT_FIELDS).includes(field);
+
+/** Combines live heartbeating workers with freshly spawned startup-grace reserved slots so Mission Control refills spare parallelism immediately without oversubscribing before heartbeats land. */
+const computeEffectiveActiveWorkerSlots = (aliveLiveWorkers: number, pendingStartupSlots: number): number =>
+  (aliveLiveWorkers < 0 ? 0 : aliveLiveWorkers) + (pendingStartupSlots < 0 ? 0 : pendingStartupSlots);
+
+/** Fail-closed straggler-free headroom refill guard for maximum-parallelism worker dispatch: spawns additional slots whenever enabled, claimableCount > 0, runningWorkerProcs < capped maxParallelism, effective occupied slots (alive + pendingStartup) < capped maxParallelism, and cooldown elapsed. */
+export const shouldAutoDrainWorkersAtMaxParallelism = (enabled: boolean, claimableCount: number, runningWorkerProcs: number, aliveLiveWorkers: number, pendingStartupSlots: number, maxParallelism: number, elapsedMs: number, cooldownMs: number): boolean => {
+  const cap = clampAutoWorkerCount(maxParallelism);
+  const occupied = computeEffectiveActiveWorkerSlots(aliveLiveWorkers, pendingStartupSlots);
+  return enabled && (claimableCount > 0) && (cap >= 1) && (runningWorkerProcs >= 0) && (runningWorkerProcs < cap) && (occupied < cap) && (cooldownMs >= 0) && (elapsedMs >= cooldownMs);
+};
+
+/** Computes the exact number of additional parallel worker slots in [0, 16] to spawn for claimable tasks above effective occupied slots (alive + pendingStartup). */
+export const computeAutoDrainSlotsForMaxParallelism = (claimableCount: number, aliveLiveWorkers: number, pendingStartupSlots: number, maxParallelism: number): number =>
+  computeAutoDrainSlots(claimableCount, computeEffectiveActiveWorkerSlots(aliveLiveWorkers, pendingStartupSlots), maxParallelism);

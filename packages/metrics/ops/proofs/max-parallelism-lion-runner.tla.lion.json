@@ -1,0 +1,301 @@
+[
+  "begin",
+  [
+    "define",
+    "p_mp_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "alive"], 0],
+            ["=", ["object/get", "s", "pending"], 0],
+            ["=", ["object/get", "s", "runningProcs"], 0],
+            ["=", ["object/get", "s", "legacyRunnerSpawns"], 0],
+            ["=", ["object/get", "s", "timedOutTurns"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "alive"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "pending"], 0],
+            ["number/lessThanOrEqualTo", ["number/add", ["object/get", "s", "alive"], ["object/get", "s", "pending"]], 16],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "runningProcs"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "runningProcs"], 16],
+            ["=", ["object/get", "s", "legacyRunnerSpawns"], 0],
+            ["=", ["object/get", "s", "timedOutTurns"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["number/lessThan", ["number/add", ["object/get", "s", "alive"], ["object/get", "s", "pending"]], 16],
+              ["number/lessThan", ["object/get", "s", "runningProcs"], 16],
+              ["=", ["object/get", "s2", "alive"], ["object/get", "s", "alive"]],
+              ["=", ["object/get", "s2", "pending"], ["number/add", ["object/get", "s", "pending"], 1]],
+              ["=", ["object/get", "s2", "runningProcs"], ["number/add", ["object/get", "s", "runningProcs"], 1]],
+              ["=", ["object/get", "s2", "legacyRunnerSpawns"], 0],
+              ["=", ["object/get", "s2", "timedOutTurns"], 0]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s", "pending"], 0],
+              ["=", ["object/get", "s2", "alive"], ["number/add", ["object/get", "s", "alive"], 1]],
+              ["=", ["object/get", "s2", "pending"], ["number/subtract", ["object/get", "s", "pending"], 1]],
+              ["=", ["object/get", "s2", "runningProcs"], ["object/get", "s", "runningProcs"]],
+              ["=", ["object/get", "s2", "legacyRunnerSpawns"], 0],
+              ["=", ["object/get", "s2", "timedOutTurns"], 0]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s", "alive"], 0],
+              ["number/greaterThan", ["object/get", "s", "runningProcs"], 0],
+              ["=", ["object/get", "s2", "alive"], ["number/subtract", ["object/get", "s", "alive"], 1]],
+              ["=", ["object/get", "s2", "pending"], ["object/get", "s", "pending"]],
+              ["=", ["object/get", "s2", "runningProcs"], ["number/subtract", ["object/get", "s", "runningProcs"], 1]],
+              ["=", ["object/get", "s2", "legacyRunnerSpawns"], 0],
+              ["=", ["object/get", "s2", "timedOutTurns"], 0]
+            ]
+          ]
+        ],
+        "vars": {
+          "alive": "value/integer?",
+          "legacyRunnerSpawns": "value/integer?",
+          "pending": "value/integer?",
+          "runningProcs": "value/integer?",
+          "timedOutTurns": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_no_pending_reservation_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "alive"], 12],
+            ["=", ["object/get", "s", "untrackedPending"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["number/lessThan", ["object/get", "s", "alive"], 16],
+            ["=", ["object/get", "s2", "alive"], ["object/get", "s", "alive"]],
+            ["=", ["object/get", "s2", "untrackedPending"], ["number/add", ["object/get", "s", "untrackedPending"], 4]]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/lessThanOrEqualTo", ["number/add", ["object/get", "s", "alive"], ["object/get", "s", "untrackedPending"]], 16]
+        ],
+        "vars": {
+          "alive": "value/integer?",
+          "untrackedPending": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_straggler_block_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "runningProcs"], 1],
+            ["=", ["object/get", "s", "alive"], 1],
+            ["=", ["object/get", "s", "claimable"], 0],
+            ["=", ["object/get", "s", "starved"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "runningProcs"], 1],
+            ["=", ["object/get", "s", "claimable"], 0],
+            ["=", ["object/get", "s2", "runningProcs"], 1],
+            ["=", ["object/get", "s2", "alive"], 1],
+            ["=", ["object/get", "s2", "claimable"], 5],
+            ["=", ["object/get", "s2", "starved"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "starved"], 0]
+        ],
+        "vars": {
+          "alive": "value/integer?",
+          "claimable": "value/integer?",
+          "runningProcs": "value/integer?",
+          "starved": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "mp_liveness_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          [
+            "and",
+            ["=", "action", ["quote", "refill_headroom"]],
+            ["number/greaterThan", ["object/get", "s", "claimable"], 0],
+            ["number/lessThan", ["number/add", ["object/get", "s", "alive"], ["object/get", "s", "pending"]], 3]
+          ],
+          {
+            "alive": ["object/get", "s", "alive"],
+            "claimable": ["number/subtract", ["object/get", "s", "claimable"], 1],
+            "pending": ["number/add", ["object/get", "s", "pending"], 1]
+          }
+        ],
+        [
+          [
+            "and",
+            ["=", "action", ["quote", "register_heartbeat"]],
+            ["number/greaterThan", ["object/get", "s", "pending"], 0]
+          ],
+          {
+            "alive": ["number/add", ["object/get", "s", "alive"], 1],
+            "claimable": ["object/get", "s", "claimable"],
+            "pending": ["number/subtract", ["object/get", "s", "pending"], 1]
+          }
+        ],
+        [
+          [
+            "and",
+            ["=", "action", ["quote", "complete_worker"]],
+            ["number/greaterThan", ["object/get", "s", "alive"], 0]
+          ],
+          {
+            "alive": ["number/subtract", ["object/get", "s", "alive"], 1],
+            "claimable": ["object/get", "s", "claimable"],
+            "pending": ["object/get", "s", "pending"]
+          }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_mp_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", ["quote", "stutter"], ["quote", "refill_headroom"], ["quote", "register_heartbeat"], ["quote", "complete_worker"]],
+        "init": ["array/make", { "alive": 1, "claimable": 2, "pending": 0 }],
+        "p": ["lambda", ["s"], ["and", ["=", ["object/get", "s", "alive"], 1], ["=", ["object/get", "s", "claimable"], 2]]],
+        "q": ["lambda", ["s"], ["and", ["=", ["object/get", "s", "claimable"], 0], ["=", ["object/get", "s", "pending"], 0], ["=", ["object/get", "s", "alive"], 0]]],
+        "step": "mp_liveness_step",
+        "wf": ["array/make", ["quote", "refill_headroom"], ["quote", "register_heartbeat"], ["quote", "complete_worker"]]
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_mp_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["lambda", ["a"], ["=", ["object/get", "a", "remaining"], 3]],
+          "step": [
+            "lambda",
+            ["a", "a2"],
+            [
+              "or",
+              ["=", ["object/get", "a2", "remaining"], ["object/get", "a", "remaining"]],
+              ["and", ["number/greaterThan", ["object/get", "a", "remaining"], 0], ["=", ["object/get", "a2", "remaining"], ["number/subtract", ["object/get", "a", "remaining"], 1]]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", ["quote", "stutter"], ["quote", "refill_headroom"], ["quote", "register_heartbeat"], ["quote", "complete_worker"]],
+          "init": ["array/make", { "alive": 1, "claimable": 2, "pending": 0 }],
+          "step": "mp_liveness_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          {
+            "remaining": ["number/add", ["object/get", "s", "claimable"], ["number/add", ["object/get", "s", "pending"], ["object/get", "s", "alive"]]]
+          }
+        ],
+        "maxStates": 64
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "Headroom-filling parallel worker pool preserves alive + pending <= 16, runningProcs <= 16, 0 legacy agy runner spawns, and 0 per-turn timeouts"],
+      "holds": ["object/get", "p_mp_safety", "proved"],
+      "kind": ["quote", "proof/invariant"],
+      "name": ["quote", "tla:max_parallelism_slot_safety"],
+      "valid": ["proof/valid?", "p_mp_safety"]
+    },
+    {
+      "detail": ["quote", "Injected-bug negative BMC catches missing pendingStartupSlots reservation oversubscribing past 16 slots"],
+      "holds": ["boolean/not", ["object/get", "p_buggy_no_pending_reservation_bmc", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:missing_pending_reservation_oversubscription_bmc"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_no_pending_reservation_bmc", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "Injected-bug negative BMC catches legacy runningProcs <= 0 straggler blocking starving claimable tasks"],
+      "holds": ["boolean/not", ["object/get", "p_buggy_straggler_block_bmc", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:straggler_blocking_starvation_bmc"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_straggler_block_bmc", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "Under weak fairness a straggler-active pool refills headroom for queued claimable tasks and drains to empty"],
+      "holds": ["object/get", "p_mp_liveness", "holds"],
+      "kind": ["quote", "proof/liveness"],
+      "name": ["quote", "tla:max_parallelism_straggler_refill_liveness"],
+      "valid": ["proof/valid?", "p_mp_liveness"]
+    },
+    {
+      "detail": ["quote", "Concrete headroom-filling (claimable, pending, alive) worker pool refines abstract monotonic work-conserving queue"],
+      "holds": ["object/get", "p_mp_refines", "refines"],
+      "kind": ["quote", "proof/refines"],
+      "name": ["quote", "tla:max_parallelism_pool_refines"],
+      "valid": ["proof/valid?", "p_mp_refines"]
+    }
+  ]
+]

@@ -253,7 +253,9 @@ describe("Unified @lionlang/agent runner across workers, evals, Mission Control,
     expect(skillEvalSrc).not.toContain('spawn("claude"');
     expect(jazEvalSrc).not.toContain('spawn("claude"');
     expect(jazEvalSrc).not.toContain("../../agent/src/");
-    expect(opsAppSrc).toContain('"researchRunner"');
+    expect(opsAppSrc).not.toContain('"ops-w-runner"');
+    expect(opsAppSrc).not.toContain('"ops-res-runner"');
+    expect(opsAppSrc).toContain("Lion Agent");
 
     const parsedQ = parseRunnerArgs([
       "quarantined-extract",
