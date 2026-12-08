@@ -6,8 +6,8 @@
  */
 
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
@@ -158,6 +158,15 @@ export interface BuildResearchPageOptions {
   readonly verification?: PublicArtifactVerificationBadge | undefined;
 }
 
+export interface DeclarativeResearchStepPartition {
+  readonly batchable: boolean;
+  readonly factAtoms: readonly unknown[];
+  readonly invariants: readonly unknown[];
+  readonly relations: readonly unknown[];
+  readonly rules: readonly unknown[];
+  readonly schemas: readonly unknown[];
+}
+
 export type RunStatusBucket = "analysis" | "built" | "roadmap";
 
 const STEP_TS_RE = /^(\d{8}-\d{6})-(.+)$/;
@@ -235,17 +244,13 @@ export const compareResearchStepFiles = (a: string, b: string): number => {
 };
 
 const replayResearchDatabase = async (repository: string): Promise<{
-  readonly db: LogicDatabase;
   readonly liveReport: LiveCapabilityProbeReport;
+  readonly snapshot: ResearchModelSnapshot;
   readonly stepCount: number;
 }> => {
   const stepsDir = join(repository, "research/steps");
   const stepFiles = ((readdirSync(stepsDir)).filter(((file) => file.endsWith(".json") && !(file.endsWith(".src.json"))))).sort(compareResearchStepFiles);
-  const db = new LogicDatabase();
-  for (const file of stepFiles) {
-    const program = JSON.parse(readFileSync(join(stepsDir, file), "utf8")) as unknown;
-    await Effect.runPromise(run((program as never), stdlib, { "database": db }));
-  }
+  const stepSources = stepFiles.map(((file) => ({ file, "raw": readFileSync(join(stepsDir, file), "utf8") })));
   const liveReport = await evaluateLiveCapabilityProbes(repository);
   if (liveReport.failedCount > 0) {
     const details = ((liveReport.results.filter(((r) => !(r.ok)))).map(((r) => `${r.file}::${r.id}: ${r.error ?? "failed"}`))).join("; ");
@@ -254,9 +259,23 @@ const replayResearchDatabase = async (repository: string): Promise<{
   if ((liveReport.duplicateFeatures.length > 0) || (liveReport.duplicateIds.length > 0)) {
     throw new Error(`Duplicate live capability probes found (features: ${liveReport.duplicateFeatures.join(", ") || "none"}; ids: ${liveReport.duplicateIds.join(", ") || "none"}).`);
   }
+  const cacheDisabled = process.env.LION_NO_RESEARCH_SNAPSHOT_CACHE === "1";
+  const cacheKey = computeResearchSnapshotCacheKey(stepSources, liveReport);
+  const cachePath = resolveResearchSnapshotCachePath(repository);
+  if (!(cacheDisabled)) {
+    const cached = readResearchSnapshotCache(cachePath, cacheKey);
+    if (cached !== undefined) {
+      return { liveReport, "snapshot": cached, "stepCount": stepFiles.length };
+    }
+  }
+  const programs = stepSources.map(((s) => JSON.parse(s.raw) as unknown));
   const liveProgram = buildLiveProbesStepProgram(liveReport);
-  await Effect.runPromise(run((liveProgram as never), stdlib, { "database": db }));
-  return { db, liveReport, "stepCount": stepFiles.length };
+  const db = await replayResearchSteps(programs, liveProgram);
+  const snapshot = await queryModelSnapshot(db);
+  if (!(cacheDisabled)) {
+    writeResearchSnapshotCache(cachePath, cacheKey, snapshot);
+  }
+  return { liveReport, snapshot, "stepCount": stepFiles.length };
 };
 
 const queryModelSnapshot = (db: LogicDatabase): Promise<ResearchModelSnapshot> =>
@@ -459,9 +478,15 @@ const loadRunEntry = (runsDir: string, slug: string, readmeEntry: | {
 };
 
 export const loadResearchCorpus = async (repository: string): Promise<ResearchCorpus> => {
-  const { db, liveReport, stepCount } = await replayResearchDatabase(repository);
-  const snapshot = await queryModelSnapshot(db);
-  const { candidates, candidatesByRun, toBuildSet, verdictById } = buildCandidateIndex(snapshot);
+  const __res = await replayResearchDatabase(repository);
+  const liveReport = __res.liveReport;
+  const snapshot = __res.snapshot;
+  const stepCount = __res.stepCount;
+  const __idx = buildCandidateIndex(snapshot);
+  const candidates = __idx.candidates;
+  const candidatesByRun = __idx.candidatesByRun;
+  const toBuildSet = __idx.toBuildSet;
+  const verdictById = __idx.verdictById;
   const liveProbesByRun = new Map<string, number>();
   for (const probe of liveReport.results) {
     if (probe.ok) {
@@ -472,7 +497,7 @@ export const loadResearchCorpus = async (repository: string): Promise<ResearchCo
   const runsDir = join(repository, "research/runs");
   const runSlugs = (((readdirSync(runsDir, { "withFileTypes": true })).filter(((entry) => entry.isDirectory()))).map(((entry) => entry.name))).sort(compareResearchStepFiles);
   const rawRuns = runSlugs.map(((slug) => loadRunEntry(runsDir, slug, readmeTable.get(slug), (candidatesByRun.get(slug) ?? []), (liveProbesByRun.get(slug) ?? 0))));
-  rawRuns.sort(((a, b) => {
+  const _sorted = rawRuns.sort(((a, b) => {
   const dateCmp = b.date.localeCompare(a.date);
   if (dateCmp !== 0) {
     return dateCmp;
@@ -480,7 +505,7 @@ export const loadResearchCorpus = async (repository: string): Promise<ResearchCo
   const stepCmp = extractFirstStepNumber(b.steps) - extractFirstStepNumber(a.steps);
   return stepCmp === 0 ? a.id.localeCompare(b.id) : stepCmp;
 }));
-  const runs: ResearchRunEntry[] = rawRuns.map(((entry, idx) => ({ ...(entry), "sortOrder": idx })));
+  const runs: ResearchRunEntry[] = _sorted.map(((entry, idx) => ({ ...(entry), "sortOrder": idx })));
   const uniqueBuilt = (([...(verdictById.values())]).filter(((v) => v === "Lion does this already"))).length;
   const uniqueDeferred = (([...(verdictById.values())]).filter(isDeferredVerdict)).length;
   return { candidates, "claimCount": snapshot.claimCount, "contradictionCount": snapshot.contradictionRows.length, "liveProbeCount": liveReport.validCount, runs, "sourceCount": snapshot.sourceCount, stepCount, "totalBuiltCandidates": uniqueBuilt, "totalDeferredCandidates": uniqueDeferred, "totalToBuildCandidates": toBuildSet.size, "totalUniqueCandidates": snapshot.allCandidates.length };
@@ -550,6 +575,155 @@ export const buildResearchArtifactOutputs = (options: BuildResearchPageOptions, 
     out.push({ "content": shard.content, "path": join(shardsDir, shard.filename) });
   }
   return out;
+};
+
+const containsWasHead = (node: unknown): boolean => {
+  if (!(Array.isArray(node))) {
+    return false;
+  }
+  if (node[0] === "was") {
+    return true;
+  }
+  for (const item of node) {
+    if (containsWasHead(item)) {
+      return true;
+    }
+  }
+  return false;
+};
+
+/** Partitions declarative research step programs into schemas, relations, rules, merged facts, and invariants so replay avoids O(N^2) per-step invariant re-evaluation. */
+export const partitionDeclarativeResearchSteps = (programs: readonly unknown[]): DeclarativeResearchStepPartition => {
+  const schemas: unknown[] = [];
+  const relations: unknown[] = [];
+  const rules: unknown[] = [];
+  const invariants: unknown[] = [];
+  const factAtoms: unknown[] = [];
+  const nonBatchable: DeclarativeResearchStepPartition = { "batchable": false, "factAtoms": [], "invariants": [], "relations": [], "rules": [], "schemas": [] };
+  for (const program of programs) {
+    const forms = Array.isArray(program) && (program[0] === "begin") ? program.slice(1) : [program];
+    for (const form of forms) {
+      if ((typeof form) === "string") {
+        continue;
+      }
+      if (!(Array.isArray(form))) {
+        return nonBatchable;
+      }
+      const head = form[0];
+      if (head === "schema") {
+        schemas.push(form);
+      } else if (head === "relation") {
+        relations.push(form);
+      } else if (head === "rule") {
+        rules.push(form);
+      } else if (head === "invariant") {
+        if (containsWasHead(form)) {
+          return nonBatchable;
+        }
+        invariants.push(form);
+      } else if (head === "fact") {
+        for (let i = 1; i < form.length; i += 1) {
+          factAtoms.push(form[i]);
+        }
+      } else {
+        return nonBatchable;
+      }
+    }
+  }
+  return { "batchable": true, factAtoms, invariants, relations, rules, schemas };
+};
+
+/** Computes a deterministic SHA-256 cache key covering sorted research step sources and freshly evaluated live capability probe results. */
+export const computeResearchSnapshotCacheKey = (stepSources: readonly { readonly file: string; readonly raw: string }[], liveReport: LiveCapabilityProbeReport): string => {
+  const hash = createHash("sha256");
+  hash.update("lion-research-snapshot-v1\n");
+  for (const step of stepSources) {
+    hash.update(`step:${step.file}\n${step.raw}\n`);
+  }
+  for (const res of liveReport.results) {
+    hash.update(`probe:${res.id}|${res.feature}|${String(res.has)}|${String(res.ok)}|${res.run}\n`);
+  }
+  return hash.digest("hex");
+};
+
+/** Resolves the shared content-addressed research snapshot cache path under the enclosing git common dir (shared across detached merge-queue worktrees) or .cache outside git. */
+export const resolveResearchSnapshotCachePath = (repository: string): string => {
+  const dotGit = join(repository, ".git");
+  try {
+    if (existsSync(dotGit)) {
+      let gitDir = dotGit;
+      if ((statSync(dotGit)).isFile()) {
+        const raw = (readFileSync(dotGit, "utf8")).trim();
+        if (raw.startsWith("gitdir:")) {
+          gitDir = resolve(repository, (raw.slice(7)).trim());
+        }
+      }
+      let commonDir = gitDir;
+      const commonFile = join(gitDir, "commondir");
+      if (existsSync(commonFile)) {
+        const relCommon = (readFileSync(commonFile, "utf8")).trim();
+        if (relCommon.length > 0) {
+          commonDir = resolve(gitDir, relCommon);
+        }
+      }
+      return join(commonDir, "lion-research-snapshot-cache.json");
+    }
+  } catch (_err) {
+    undefined;
+  }
+  return join(repository, ".cache/research-snapshot-cache.json");
+};
+
+const readResearchSnapshotCache = (cachePath: string, cacheKey: string): ResearchModelSnapshot | undefined => {
+  if (!(existsSync(cachePath))) {
+    return undefined;
+  }
+  try {
+    const parsed = JSON.parse(readFileSync(cachePath, "utf8")) as { readonly key?: unknown; readonly snapshot?: unknown; readonly version?: unknown };
+    if ((parsed.version === 1) && (parsed.key === cacheKey) && ((typeof parsed.snapshot) === "object") && (parsed.snapshot !== null)) {
+      return parsed.snapshot as ResearchModelSnapshot;
+    }
+  } catch (_err) {
+    undefined;
+  }
+  return undefined;
+};
+
+const writeResearchSnapshotCache = (cachePath: string, cacheKey: string, snapshot: ResearchModelSnapshot): void => {
+  try {
+    mkdirSync(dirname(cachePath), { "recursive": true });
+    const tmpPath = `${cachePath}.${process.pid}.${Date.now()}.tmp`;
+    writeFileSync(tmpPath, JSON.stringify({ "key": cacheKey, snapshot, "version": 1 }), "utf8");
+    renameSync(tmpPath, cachePath);
+  } catch (_err) {
+    undefined;
+  }
+};
+
+/** Replays ordered research step programs and live capability probe facts into a LogicDatabase, batching purely declarative steps for fast single-pass invariant verification with automatic sequential fallback. */
+export const replayResearchSteps = async (programs: readonly unknown[], liveProgram: readonly unknown[]): Promise<LogicDatabase> => {
+  const db = new LogicDatabase();
+  const partition = partitionDeclarativeResearchSteps(programs);
+  const liveFacts = Array.isArray(liveProgram) && (liveProgram[0] === "begin") && Array.isArray(liveProgram[1]) && (liveProgram[1][0] === "fact") ? liveProgram[1].slice(1) : [];
+  if (partition.batchable) {
+    const preamble = [...(partition.schemas), ...(partition.relations), ...(partition.rules)];
+    if (preamble.length > 0) {
+      await Effect.runPromise(run((["begin", ...(preamble)] as never), stdlib, { "database": db }));
+    }
+    const allFacts = [...(partition.factAtoms), ...(liveFacts)];
+    if (allFacts.length > 0) {
+      await Effect.runPromise(run((["fact", ...(allFacts)] as never), stdlib, { "database": db }));
+    }
+    if (partition.invariants.length > 0) {
+      await Effect.runPromise(run((["begin", ...(partition.invariants)] as never), stdlib, { "database": db }));
+    }
+    return db;
+  }
+  for (const program of programs) {
+    await Effect.runPromise(run((program as never), stdlib, { "database": db }));
+  }
+  await Effect.runPromise(run((liveProgram as never), stdlib, { "database": db }));
+  return db;
 };
 
 const WHITESPACE_RE = /\s+/g;

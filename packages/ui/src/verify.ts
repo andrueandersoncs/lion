@@ -7,7 +7,7 @@
 
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { readJson } from "@lionlang/core/evaluation/reading";
-import { LogicDatabase } from "@lionlang/core/logic/database";
+import { copyOf, LogicDatabase } from "@lionlang/core/logic/database";
 import { createProofEnvelope, generateSigningKeyPair, type ProofEnvelope, type SigningKeyPair } from "@lionlang/core/logic/envelope";
 import { verifyProof } from "@lionlang/core/logic/proof";
 import { stdlib } from "@lionlang/core/modules";
@@ -444,6 +444,8 @@ const COLLAPSE_WS_RE = /\s+/g;
 const CONTAINER_BODY_SPECS: readonly { readonly bodyClass: string; readonly kind: string; readonly rootClass: string }[] = [{ "bodyClass": ".lion-ui-card-body", "kind": "card", "rootClass": ".lion-ui-card" }, { "bodyClass": ".lion-ui-tabs-panel", "kind": "tabs", "rootClass": ".lion-ui-tabs" }, { "bodyClass": ".lion-ui-section-body", "kind": "section", "rootClass": ".lion-ui-section" }, { "bodyClass": ".lion-ui-accordion-body", "kind": "accordion", "rootClass": ".lion-ui-accordion" }, { "bodyClass": ".lion-ui-dialog-body", "kind": "dialog", "rootClass": ".lion-ui-dialog" }, { "bodyClass": ".lion-ui-alert-body", "kind": "alert", "rootClass": ".lion-ui-alert" }, { "bodyClass": ".lion-ui-popover", "kind": "popover", "rootClass": ".lion-ui-popover" }];
 
 const REQUIRED_LAYOUT_GAP_CLASSES: readonly string[] = [".gap-xs", ".gap-sm", ".gap-md", ".gap-lg"];
+
+const BASE_UI_UX_DATALOG_CACHE = { "db": (undefined as LogicDatabase | undefined), "env": (undefined as Record<string, unknown> | undefined) };
 
 export const parseHexColor = (hex: string): readonly [number, number, number] | null => {
   const trimmed = hex.trim();
@@ -1096,13 +1098,20 @@ const assembleVerificationResult = (parts: {
 
 export const verifyUiUx = (spec: UiUxSpec, options: VerifyUiUxOptions = {  }): Effect.Effect<UiUxVerificationResult, unknown> =>
   Effect.gen(function* () {
-  const db = new LogicDatabase();
-  const env = { ...(stdlib), ...(makeUiBindings()) };
+  const env = BASE_UI_UX_DATALOG_CACHE.env ?? { ...(stdlib), ...(makeUiBindings()) };
+  if (BASE_UI_UX_DATALOG_CACHE.env === undefined) {
+    BASE_UI_UX_DATALOG_CACHE.env = env;
+  }
+  const db = yield* getBaseUiUxDatalogShell(env);
   const __d13 = lowerSpecToFacts(spec);
   const contrastChecks = __d13.contrastChecks;
   const facts = __d13.facts;
   const unverifiedBoundaries = __d13.unverifiedBoundaries;
-  yield* run(buildDatalogProgram(facts, (spec.customRules ?? [])), env, { "database": db });
+  const customRules = spec.customRules ?? [];
+  const deltaForms = [...((facts.length > 0 ? [["fact", ...(quoteFactAtoms(facts))]] : [])), ...(customRules)];
+  if (deltaForms.length > 0) {
+    yield* run(["begin", ...(deltaForms)], env, { "database": db });
+  }
   const violations = yield* queryViolationsWithWhy(db, env);
   const waivedViolations = yield* queryWaivedViolations(db, env);
   const layoutProof = spec.layout === undefined ? undefined : (yield* verifySymbolicLayout(spec.layout, spec.tokens.minTouchTarget, env));
@@ -1382,4 +1391,16 @@ export const verifyUiStylesheet = (css: string): Effect.Effect<StylesheetVerific
     }
   }
   return { "passed": (violations.length === 0), "rulesChecked": parsed.length, violations };
+});
+
+const getBaseUiUxDatalogShell = (env: Record<string, unknown>): Effect.Effect<LogicDatabase, unknown> =>
+  Effect.gen(function* () {
+  if (BASE_UI_UX_DATALOG_CACHE.db === undefined) {
+    {
+      const seed = new LogicDatabase();
+      yield* run(buildDatalogProgram([], []), env, { "database": seed });
+      BASE_UI_UX_DATALOG_CACHE.db = seed;
+    }
+  }
+  return copyOf((BASE_UI_UX_DATALOG_CACHE.db as LogicDatabase), [], "shell");
 });

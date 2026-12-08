@@ -4278,45 +4278,111 @@
         "map",
         [
           "lambda",
-          [["atom", "unknown"]],
+          [
+            [
+              "atom",
+              "unknown"
+            ]
+          ],
           [
             "cond",
             [
               [
                 "and",
-                [".call", ["global", "Array"], "isArray", "atom"],
-                ["number/greaterThan", [".", "atom", "length"], 0]
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "isArray",
+                  "atom"
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "atom",
+                    "length"
+                  ],
+                  0
+                ]
               ],
               [
                 "array/make",
-                ["index", "atom", 0],
+                [
+                  "index",
+                  "atom",
+                  0
+                ],
                 [
                   "spread",
                   [
                     ".call",
-                    [".call", "atom", "slice", 1],
+                    [
+                      ".call",
+                      "atom",
+                      "slice",
+                      1
+                    ],
                     "map",
                     [
                       "lambda",
-                      [["v", "unknown"]],
+                      [
+                        [
+                          "v",
+                          "unknown"
+                        ]
+                      ],
                       [
                         "cond",
-                        [["=", ["typeof", "v"], ["quote", "string"]], ["array/make", ["quote", "quote"], "v"]],
-                        ["else", "v"]
+                        [
+                          [
+                            "=",
+                            [
+                              "typeof",
+                              "v"
+                            ],
+                            [
+                              "quote",
+                              "string"
+                            ]
+                          ],
+                          [
+                            "array/make",
+                            [
+                              "quote",
+                              "quote"
+                            ],
+                            "v"
+                          ]
+                        ],
+                        [
+                          "else",
+                          "v"
+                        ]
                       ]
                     ]
                   ]
                 ]
               ]
             ],
-            ["else", "atom"]
+            [
+              "else",
+              "atom"
+            ]
           ]
         ]
       ],
       "doc": "Quotes all string arguments inside Datalog fact atoms so arbitrary UI labels (such as proof/smt, number/add, or stdlib identifiers) remain inert data instead of resolving as Lion functions.",
       "export": false,
       "name": "quoteFactAtoms",
-      "params": [["atoms", "readonly unknown[]"]],
+      "params": [
+        [
+          "atoms",
+          "readonly unknown[]"
+        ]
+      ],
       "returns": "readonly unknown[]",
       "runtimeOnly": true
     },
@@ -11744,30 +11810,78 @@
       "runtimeOnly": true
     },
     {
+      "name": "verifyUiUx",
+      "export": true,
+      "params": [
+        [
+          "spec",
+          "UiUxSpec"
+        ],
+        [
+          "options",
+          "VerifyUiUxOptions = {  }"
+        ]
+      ],
+      "returns": "Effect.Effect<UiUxVerificationResult, unknown>",
+      "runtimeOnly": true,
       "body": [
         "effect/gen",
         [
           "define",
-          "db",
+          "env",
           [
-            "new",
-            "LogicDatabase"
+            "??",
+            [
+              ".",
+              "BASE_UI_UX_DATALOG_CACHE",
+              "env"
+            ],
+            [
+              "object/spread",
+              [
+                "...",
+                "stdlib"
+              ],
+              [
+                "...",
+                [
+                  "makeUiBindings"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "BASE_UI_UX_DATALOG_CACHE",
+              "env"
+            ],
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "set!",
+            [
+              ".",
+              "BASE_UI_UX_DATALOG_CACHE",
+              "env"
+            ],
+            "env"
           ]
         ],
         [
           "define",
-          "env",
+          "db",
           [
-            "object/spread",
+            "yield*",
             [
-              "...",
-              "stdlib"
-            ],
-            [
-              "...",
-              [
-                "makeUiBindings"
-              ]
+              "getBaseUiUxDatalogShell",
+              "env"
             ]
           ]
         ],
@@ -11807,28 +11921,102 @@
           ]
         ],
         [
-          "yield*",
+          "define",
+          "customRules",
           [
-            "run",
+            "??",
             [
-              "buildDatalogProgram",
-              "facts",
+              ".",
+              "spec",
+              "customRules"
+            ],
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "deltaForms",
+          [
+            "array/make",
+            [
+              "spread",
               [
-                "??",
+                "cond",
                 [
-                  ".",
-                  "spec",
-                  "customRules"
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "facts",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "fact"
+                      ],
+                      [
+                        "spread",
+                        [
+                          "quoteFactAtoms",
+                          "facts"
+                        ]
+                      ]
+                    ]
+                  ]
                 ],
                 [
-                  "array/make"
+                  "else",
+                  [
+                    "array/make"
+                  ]
                 ]
               ]
             ],
-            "env",
-            {
-              "database": "db"
-            }
+            [
+              "spread",
+              "customRules"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "deltaForms",
+              "length"
+            ],
+            0
+          ],
+          [
+            "yield*",
+            [
+              "run",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "begin"
+                ],
+                [
+                  "spread",
+                  "deltaForms"
+                ]
+              ],
+              "env",
+              {
+                "database": "db"
+              }
+            ]
           ]
         ],
         [
@@ -12085,22 +12273,7 @@
             }
           ]
         ]
-      ],
-      "export": true,
-      "name": "verifyUiUx",
-      "params": [
-        [
-          "spec",
-          "UiUxSpec"
-        ],
-        [
-          "options",
-          "VerifyUiUxOptions",
-          {}
-        ]
-      ],
-      "returns": "Effect.Effect<UiUxVerificationResult, unknown>",
-      "runtimeOnly": true
+      ]
     },
     {
       "body": [
@@ -13316,15 +13489,48 @@
     {
       "body": [
         "or",
-        ["=", "part", "cls"],
-        [".call", "part", "endsWith", ["template", ["quote", " "], "cls"]],
-        ["=", "part", ["template", ["quote", "dialog"], "cls"]]
+        [
+          "=",
+          "part",
+          "cls"
+        ],
+        [
+          ".call",
+          "part",
+          "endsWith",
+          [
+            "template",
+            [
+              "quote",
+              " "
+            ],
+            "cls"
+          ]
+        ],
+        [
+          "=",
+          "part",
+          [
+            "template",
+            [
+              "quote",
+              "dialog"
+            ],
+            "cls"
+          ]
+        ]
       ],
       "export": false,
       "name": "matchesSelectorClass",
       "params": [
-        ["part", "string"],
-        ["cls", "string"]
+        [
+          "part",
+          "string"
+        ],
+        [
+          "cls",
+          "string"
+        ]
       ],
       "returns": "boolean",
       "runtimeOnly": true
@@ -13339,16 +13545,38 @@
             "??",
             [
               "??",
-              [".call", "decls", "get", ["quote", "row-gap"]],
-              [".call", "decls", "get", ["quote", "gap"]]
+              [
+                ".call",
+                "decls",
+                "get",
+                [
+                  "quote",
+                  "row-gap"
+                ]
+              ],
+              [
+                ".call",
+                "decls",
+                "get",
+                [
+                  "quote",
+                  "gap"
+                ]
+              ]
             ],
-            ["quote", ""]
+            [
+              "quote",
+              ""
+            ]
           ]
         ],
         [
           "cond",
           [
-            ["not", "raw"],
+            [
+              "not",
+              "raw"
+            ],
             false
           ],
           [
@@ -13362,16 +13590,44 @@
                   "??",
                   [
                     "index",
-                    [".call", [".call", "raw", "trim"], "split", "COLLAPSE_WS_RE"],
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        "raw",
+                        "trim"
+                      ],
+                      "split",
+                      "COLLAPSE_WS_RE"
+                    ],
                     0
                   ],
-                  ["quote", ""]
+                  [
+                    "quote",
+                    ""
+                  ]
                 ]
               ],
               [
                 "and",
-                ["number/greaterThan", [".", "firstToken", "length"], 0],
-                ["not", [".call", "ZERO_LENGTH_RE", "test", "firstToken"]]
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "firstToken",
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "ZERO_LENGTH_RE",
+                    "test",
+                    "firstToken"
+                  ]
+                ]
               ]
             ]
           ]
@@ -13380,7 +13636,10 @@
       "export": false,
       "name": "hasPositiveVerticalGap",
       "params": [
-        ["decls", "ReadonlyMap<string, string>"]
+        [
+          "decls",
+          "ReadonlyMap<string, string>"
+        ]
       ],
       "returns": "boolean",
       "runtimeOnly": true
@@ -13393,29 +13652,93 @@
           "parts",
           [
             ".call",
-            [".call", "sel", "split", ["quote", ","]],
+            [
+              ".call",
+              "sel",
+              "split",
+              [
+                "quote",
+                ","
+              ]
+            ],
             "map",
-            ["lambda", [["p", ""]], [".call", "p", "trim"]]
+            [
+              "lambda",
+              [
+                [
+                  "p",
+                  ""
+                ]
+              ],
+              [
+                ".call",
+                "p",
+                "trim"
+              ]
+            ]
           ]
         ],
         [
           "define",
           "display",
-          ["??", [".call", "decls", "get", ["quote", "display"]], ["quote", ""]]
+          [
+            "??",
+            [
+              ".call",
+              "decls",
+              "get",
+              [
+                "quote",
+                "display"
+              ]
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
         ],
         [
           "define",
           "dir",
-          ["??", [".call", "decls", "get", ["quote", "flex-direction"]], ["quote", ""]]
+          [
+            "??",
+            [
+              ".call",
+              "decls",
+              "get",
+              [
+                "quote",
+                "flex-direction"
+              ]
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
         ],
         [
           "define",
           "isSpacedColumn",
           [
             "and",
-            [".call", "FLEX_DISPLAY_RE", "test", "display"],
-            [".call", "COLUMN_DIR_RE", "test", "dir"],
-            ["hasPositiveVerticalGap", "decls"]
+            [
+              ".call",
+              "FLEX_DISPLAY_RE",
+              "test",
+              "display"
+            ],
+            [
+              ".call",
+              "COLUMN_DIR_RE",
+              "test",
+              "dir"
+            ],
+            [
+              "hasPositiveVerticalGap",
+              "decls"
+            ]
           ]
         ],
         [
@@ -13430,7 +13753,24 @@
                 ".call",
                 "parts",
                 "some",
-                ["lambda", [["p", ""]], ["matchesSelectorClass", "p", [".", "spec", "rootClass"]]]
+                [
+                  "lambda",
+                  [
+                    [
+                      "p",
+                      ""
+                    ]
+                  ],
+                  [
+                    "matchesSelectorClass",
+                    "p",
+                    [
+                      ".",
+                      "spec",
+                      "rootClass"
+                    ]
+                  ]
+                ]
               ],
               [
                 "begin",
@@ -13440,9 +13780,20 @@
                   "push",
                   [
                     "array/make",
-                    ["quote", "css_container_root"],
-                    [".", "spec", "kind"],
-                    [".", "spec", "bodyClass"]
+                    [
+                      "quote",
+                      "css_container_root"
+                    ],
+                    [
+                      ".",
+                      "spec",
+                      "kind"
+                    ],
+                    [
+                      ".",
+                      "spec",
+                      "bodyClass"
+                    ]
                   ]
                 ]
               ]
@@ -13456,7 +13807,24 @@
                   ".call",
                   "parts",
                   "some",
-                  ["lambda", [["p", ""]], ["matchesSelectorClass", "p", [".", "spec", "bodyClass"]]]
+                  [
+                    "lambda",
+                    [
+                      [
+                        "p",
+                        ""
+                      ]
+                    ],
+                    [
+                      "matchesSelectorClass",
+                      "p",
+                      [
+                        ".",
+                        "spec",
+                        "bodyClass"
+                      ]
+                    ]
+                  ]
                 ]
               ],
               [
@@ -13467,8 +13835,15 @@
                   "push",
                   [
                     "array/make",
-                    ["quote", "css_container_body_spaced"],
-                    [".", "spec", "kind"]
+                    [
+                      "quote",
+                      "css_container_body_spaced"
+                    ],
+                    [
+                      ".",
+                      "spec",
+                      "kind"
+                    ]
                   ]
                 ]
               ]
@@ -13479,9 +13854,18 @@
       "export": false,
       "name": "lowerContainerBodyCssFacts",
       "params": [
-        ["sel", "string"],
-        ["decls", "ReadonlyMap<string, string>"],
-        ["facts", "unknown[]"]
+        [
+          "sel",
+          "string"
+        ],
+        [
+          "decls",
+          "ReadonlyMap<string, string>"
+        ],
+        [
+          "facts",
+          "unknown[]"
+        ]
       ],
       "returns": "void",
       "runtimeOnly": true
@@ -13494,9 +13878,30 @@
           "parts",
           [
             ".call",
-            [".call", "sel", "split", ["quote", ","]],
+            [
+              ".call",
+              "sel",
+              "split",
+              [
+                "quote",
+                ","
+              ]
+            ],
             "map",
-            ["lambda", [["p", "string"]], [".call", "p", "trim"]]
+            [
+              "lambda",
+              [
+                [
+                  "p",
+                  "string"
+                ]
+              ],
+              [
+                ".call",
+                "p",
+                "trim"
+              ]
+            ]
           ]
         ],
         [
@@ -13508,12 +13913,30 @@
             "some",
             [
               "lambda",
-              [["p", "string"]],
+              [
+                [
+                  "p",
+                  "string"
+                ]
+              ],
               [
                 ".call",
                 "REQUIRED_LAYOUT_GAP_CLASSES",
                 "some",
-                ["lambda", [["cls", "string"]], ["matchesSelectorClass", "p", "cls"]]
+                [
+                  "lambda",
+                  [
+                    [
+                      "cls",
+                      "string"
+                    ]
+                  ],
+                  [
+                    "matchesSelectorClass",
+                    "p",
+                    "cls"
+                  ]
+                ]
               ]
             ]
           ]
@@ -13525,12 +13948,27 @@
             "for-of",
             "reqCls",
             "REQUIRED_LAYOUT_GAP_CLASSES",
-            [".call", "facts", "push", ["array/make", ["quote", "css_gap_token_required"], "reqCls"]]
+            [
+              ".call",
+              "facts",
+              "push",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "css_gap_token_required"
+                ],
+                "reqCls"
+              ]
+            ]
           ]
         ],
         [
           "if",
-          ["hasPositiveVerticalGap", "decls"],
+          [
+            "hasPositiveVerticalGap",
+            "decls"
+          ],
           [
             "for-of",
             "reqCls",
@@ -13541,9 +13979,34 @@
                 ".call",
                 "parts",
                 "some",
-                ["lambda", [["p", "string"]], ["matchesSelectorClass", "p", "reqCls"]]
+                [
+                  "lambda",
+                  [
+                    [
+                      "p",
+                      "string"
+                    ]
+                  ],
+                  [
+                    "matchesSelectorClass",
+                    "p",
+                    "reqCls"
+                  ]
+                ]
               ],
-              [".call", "facts", "push", ["array/make", ["quote", "css_gap_token_defined"], "reqCls"]]
+              [
+                ".call",
+                "facts",
+                "push",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "css_gap_token_defined"
+                  ],
+                  "reqCls"
+                ]
+              ]
             ]
           ]
         ]
@@ -13551,9 +14014,18 @@
       "export": false,
       "name": "lowerLayoutGapCssFacts",
       "params": [
-        ["sel", "string"],
-        ["decls", "ReadonlyMap<string, string>"],
-        ["facts", "unknown[]"]
+        [
+          "sel",
+          "string"
+        ],
+        [
+          "decls",
+          "ReadonlyMap<string, string>"
+        ],
+        [
+          "facts",
+          "unknown[]"
+        ]
       ],
       "returns": "void",
       "runtimeOnly": true
@@ -13967,19 +14439,70 @@
           "ovx",
           [
             ".call",
-            [".", "rule", "decls"],
+            [
+              ".",
+              "rule",
+              "decls"
+            ],
             "get",
-            ["quote", "overflow-x"]
+            [
+              "quote",
+              "overflow-x"
+            ]
           ]
         ],
         [
           "if",
           [
             "and",
-            ["not", ["=", "ovx", ["undefined"]]],
-            [".call", "OVERFLOW_SCROLL_RE", "test", "ovx"],
-            ["not", [".call", [".", "rule", "decls"], "has", ["quote", "height"]]],
-            ["not", [".call", [".", "rule", "decls"], "has", ["quote", "min-height"]]]
+            [
+              "not",
+              [
+                "=",
+                "ovx",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "OVERFLOW_SCROLL_RE",
+              "test",
+              "ovx"
+            ],
+            [
+              "not",
+              [
+                ".call",
+                [
+                  ".",
+                  "rule",
+                  "decls"
+                ],
+                "has",
+                [
+                  "quote",
+                  "height"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                ".call",
+                [
+                  ".",
+                  "rule",
+                  "decls"
+                ],
+                "has",
+                [
+                  "quote",
+                  "min-height"
+                ]
+              ]
+            ]
           ],
           [
             "block",
@@ -13988,8 +14511,23 @@
               "fs",
               [
                 "??",
-                [".call", [".", "rule", "decls"], "get", ["quote", "flex-shrink"]],
-                ["quote", ""]
+                [
+                  ".call",
+                  [
+                    ".",
+                    "rule",
+                    "decls"
+                  ],
+                  "get",
+                  [
+                    "quote",
+                    "flex-shrink"
+                  ]
+                ],
+                [
+                  "quote",
+                  ""
+                ]
               ]
             ],
             [
@@ -13998,12 +14536,26 @@
               "push",
               [
                 "array/make",
-                ["quote", "css_overflow_x_scroll"],
+                [
+                  "quote",
+                  "css_overflow_x_scroll"
+                ],
                 "sel",
                 [
                   "cond",
-                  [[".call", "FLEX_SHRINK_ZERO_RE", "test", "fs"], 1],
-                  ["else", 0]
+                  [
+                    [
+                      ".call",
+                      "FLEX_SHRINK_ZERO_RE",
+                      "test",
+                      "fs"
+                    ],
+                    1
+                  ],
+                  [
+                    "else",
+                    0
+                  ]
                 ]
               ]
             ]
@@ -14271,33 +14823,101 @@
         ],
         [
           "array/make",
-          ["quote", "relation"],
-          ["quote", "css_container_root"],
-          ["array/make", ["quote", "kind"], ["quote", "body_sel"]]
+          [
+            "quote",
+            "relation"
+          ],
+          [
+            "quote",
+            "css_container_root"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "kind"
+            ],
+            [
+              "quote",
+              "body_sel"
+            ]
+          ]
         ],
         [
           "array/make",
-          ["quote", "relation"],
-          ["quote", "css_container_body_spaced"],
-          ["array/make", ["quote", "kind"]]
+          [
+            "quote",
+            "relation"
+          ],
+          [
+            "quote",
+            "css_container_body_spaced"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "kind"
+            ]
+          ]
         ],
         [
           "array/make",
-          ["quote", "relation"],
-          ["quote", "css_overflow_x_scroll"],
-          ["array/make", ["quote", "sel"], ["quote", "non_shrinking"]]
+          [
+            "quote",
+            "relation"
+          ],
+          [
+            "quote",
+            "css_overflow_x_scroll"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "sel"
+            ],
+            [
+              "quote",
+              "non_shrinking"
+            ]
+          ]
         ],
         [
           "array/make",
-          ["quote", "relation"],
-          ["quote", "css_gap_token_required"],
-          ["array/make", ["quote", "sel"]]
+          [
+            "quote",
+            "relation"
+          ],
+          [
+            "quote",
+            "css_gap_token_required"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "sel"
+            ]
+          ]
         ],
         [
           "array/make",
-          ["quote", "relation"],
-          ["quote", "css_gap_token_defined"],
-          ["array/make", ["quote", "sel"]]
+          [
+            "quote",
+            "relation"
+          ],
+          [
+            "quote",
+            "css_gap_token_defined"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "sel"
+            ]
+          ]
         ],
         [
           "array/make",
@@ -14780,41 +15400,155 @@
         ],
         [
           "array/make",
-          ["quote", "rule"],
+          [
+            "quote",
+            "rule"
+          ],
           [
             "array/make",
-            ["quote", "css_violation"],
-            ["quote", "css/missing-container-body-gap"],
-            ["quote", "?body_sel"],
-            ["quote", "Multi-child container body omits display: flex; flex-direction: column; gap (> 0), causing stacked siblings (such as action buttons below form fields) to touch with 0px vertical spacing"]
+            [
+              "quote",
+              "css_violation"
+            ],
+            [
+              "quote",
+              "css/missing-container-body-gap"
+            ],
+            [
+              "quote",
+              "?body_sel"
+            ],
+            [
+              "quote",
+              "Multi-child container body omits display: flex; flex-direction: column; gap (> 0), causing stacked siblings (such as action buttons below form fields) to touch with 0px vertical spacing"
+            ]
           ],
-          ["array/make", ["quote", "css_container_root"], ["quote", "?kind"], ["quote", "?body_sel"]],
-          ["array/make", ["quote", "not"], ["array/make", ["quote", "css_container_body_spaced"], ["quote", "?kind"]]]
+          [
+            "array/make",
+            [
+              "quote",
+              "css_container_root"
+            ],
+            [
+              "quote",
+              "?kind"
+            ],
+            [
+              "quote",
+              "?body_sel"
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "not"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "css_container_body_spaced"
+              ],
+              [
+                "quote",
+                "?kind"
+              ]
+            ]
+          ]
         ],
         [
           "array/make",
-          ["quote", "rule"],
+          [
+            "quote",
+            "rule"
+          ],
           [
             "array/make",
-            ["quote", "css_violation"],
-            ["quote", "css/shrinkable-overflow-scroll-box"],
-            ["quote", "?sel"],
-            ["quote", "Rule sets overflow-x: auto|scroll without flex-shrink: 0, allowing flex-column stacks to collapse it to border height (e.g. 2px)"]
+            [
+              "quote",
+              "css_violation"
+            ],
+            [
+              "quote",
+              "css/shrinkable-overflow-scroll-box"
+            ],
+            [
+              "quote",
+              "?sel"
+            ],
+            [
+              "quote",
+              "Rule sets overflow-x: auto|scroll without flex-shrink: 0, allowing flex-column stacks to collapse it to border height (e.g. 2px)"
+            ]
           ],
-          ["array/make", ["quote", "css_overflow_x_scroll"], ["quote", "?sel"], 0]
+          [
+            "array/make",
+            [
+              "quote",
+              "css_overflow_x_scroll"
+            ],
+            [
+              "quote",
+              "?sel"
+            ],
+            0
+          ]
         ],
         [
           "array/make",
-          ["quote", "rule"],
+          [
+            "quote",
+            "rule"
+          ],
           [
             "array/make",
-            ["quote", "css_violation"],
-            ["quote", "css/missing-layout-gap-token"],
-            ["quote", "?sel"],
-            ["quote", "Stylesheet defines .gap-* scale utilities but omits a positive gap declaration for this required layout token, causing 0px sibling collisions"]
+            [
+              "quote",
+              "css_violation"
+            ],
+            [
+              "quote",
+              "css/missing-layout-gap-token"
+            ],
+            [
+              "quote",
+              "?sel"
+            ],
+            [
+              "quote",
+              "Stylesheet defines .gap-* scale utilities but omits a positive gap declaration for this required layout token, causing 0px sibling collisions"
+            ]
           ],
-          ["array/make", ["quote", "css_gap_token_required"], ["quote", "?sel"]],
-          ["array/make", ["quote", "not"], ["array/make", ["quote", "css_gap_token_defined"], ["quote", "?sel"]]]
+          [
+            "array/make",
+            [
+              "quote",
+              "css_gap_token_required"
+            ],
+            [
+              "quote",
+              "?sel"
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "not"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "css_gap_token_defined"
+              ],
+              [
+                "quote",
+                "?sel"
+              ]
+            ]
+          ]
         ]
       ],
       "export": false,
@@ -15079,6 +15813,96 @@
       ],
       "returns": "Effect.Effect<StylesheetVerificationResult, unknown>",
       "runtimeOnly": true
+    },
+    {
+      "name": "getBaseUiUxDatalogShell",
+      "export": false,
+      "params": [
+        [
+          "env",
+          "Record<string, unknown>"
+        ]
+      ],
+      "returns": "Effect.Effect<LogicDatabase, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "BASE_UI_UX_DATALOG_CACHE",
+              "db"
+            ],
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "seed",
+              [
+                "new",
+                "LogicDatabase"
+              ]
+            ],
+            [
+              "yield*",
+              [
+                "run",
+                [
+                  "buildDatalogProgram",
+                  [
+                    "array/make"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
+                "env",
+                {
+                  "database": "seed"
+                }
+              ]
+            ],
+            [
+              "set!",
+              [
+                ".",
+                "BASE_UI_UX_DATALOG_CACHE",
+                "db"
+              ],
+              "seed"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "copyOf",
+            [
+              "as",
+              [
+                ".",
+                "BASE_UI_UX_DATALOG_CACHE",
+                "db"
+              ],
+              "LogicDatabase"
+            ],
+            [
+              "array/make"
+            ],
+            [
+              "quote",
+              "shell"
+            ]
+          ]
+        ]
+      ]
     }
   ],
   "module": "ui-verify",
@@ -15101,6 +15925,7 @@
     {
       "from": "@lionlang/core/logic/database",
       "names": [
+        "copyOf",
         "LogicDatabase"
       ]
     },
@@ -16627,13 +17452,104 @@
       "type": "readonly { readonly bodyClass: string; readonly kind: string; readonly rootClass: string }[]",
       "value": [
         "array/make",
-        { "bodyClass": ["quote", ".lion-ui-card-body"], "kind": ["quote", "card"], "rootClass": ["quote", ".lion-ui-card"] },
-        { "bodyClass": ["quote", ".lion-ui-tabs-panel"], "kind": ["quote", "tabs"], "rootClass": ["quote", ".lion-ui-tabs"] },
-        { "bodyClass": ["quote", ".lion-ui-section-body"], "kind": ["quote", "section"], "rootClass": ["quote", ".lion-ui-section"] },
-        { "bodyClass": ["quote", ".lion-ui-accordion-body"], "kind": ["quote", "accordion"], "rootClass": ["quote", ".lion-ui-accordion"] },
-        { "bodyClass": ["quote", ".lion-ui-dialog-body"], "kind": ["quote", "dialog"], "rootClass": ["quote", ".lion-ui-dialog"] },
-        { "bodyClass": ["quote", ".lion-ui-alert-body"], "kind": ["quote", "alert"], "rootClass": ["quote", ".lion-ui-alert"] },
-        { "bodyClass": ["quote", ".lion-ui-popover"], "kind": ["quote", "popover"], "rootClass": ["quote", ".lion-ui-popover"] }
+        {
+          "bodyClass": [
+            "quote",
+            ".lion-ui-card-body"
+          ],
+          "kind": [
+            "quote",
+            "card"
+          ],
+          "rootClass": [
+            "quote",
+            ".lion-ui-card"
+          ]
+        },
+        {
+          "bodyClass": [
+            "quote",
+            ".lion-ui-tabs-panel"
+          ],
+          "kind": [
+            "quote",
+            "tabs"
+          ],
+          "rootClass": [
+            "quote",
+            ".lion-ui-tabs"
+          ]
+        },
+        {
+          "bodyClass": [
+            "quote",
+            ".lion-ui-section-body"
+          ],
+          "kind": [
+            "quote",
+            "section"
+          ],
+          "rootClass": [
+            "quote",
+            ".lion-ui-section"
+          ]
+        },
+        {
+          "bodyClass": [
+            "quote",
+            ".lion-ui-accordion-body"
+          ],
+          "kind": [
+            "quote",
+            "accordion"
+          ],
+          "rootClass": [
+            "quote",
+            ".lion-ui-accordion"
+          ]
+        },
+        {
+          "bodyClass": [
+            "quote",
+            ".lion-ui-dialog-body"
+          ],
+          "kind": [
+            "quote",
+            "dialog"
+          ],
+          "rootClass": [
+            "quote",
+            ".lion-ui-dialog"
+          ]
+        },
+        {
+          "bodyClass": [
+            "quote",
+            ".lion-ui-alert-body"
+          ],
+          "kind": [
+            "quote",
+            "alert"
+          ],
+          "rootClass": [
+            "quote",
+            ".lion-ui-alert"
+          ]
+        },
+        {
+          "bodyClass": [
+            "quote",
+            ".lion-ui-popover"
+          ],
+          "kind": [
+            "quote",
+            "popover"
+          ],
+          "rootClass": [
+            "quote",
+            ".lion-ui-popover"
+          ]
+        }
       ]
     },
     {
@@ -16643,11 +17559,44 @@
       "type": "readonly string[]",
       "value": [
         "array/make",
-        ["quote", ".gap-xs"],
-        ["quote", ".gap-sm"],
-        ["quote", ".gap-md"],
-        ["quote", ".gap-lg"]
+        [
+          "quote",
+          ".gap-xs"
+        ],
+        [
+          "quote",
+          ".gap-sm"
+        ],
+        [
+          "quote",
+          ".gap-md"
+        ],
+        [
+          "quote",
+          ".gap-lg"
+        ]
       ]
+    },
+    {
+      "export": false,
+      "name": "BASE_UI_UX_DATALOG_CACHE",
+      "runtimeOnly": true,
+      "value": {
+        "db": [
+          "as",
+          [
+            "undefined"
+          ],
+          "LogicDatabase | undefined"
+        ],
+        "env": [
+          "as",
+          [
+            "undefined"
+          ],
+          "Record<string, unknown> | undefined"
+        ]
+      }
     }
   ]
 }

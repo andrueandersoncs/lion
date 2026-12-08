@@ -14,14 +14,20 @@
       "from": "node:fs",
       "names": [
         "existsSync",
+        "mkdirSync",
         "readdirSync",
-        "readFileSync"
+        "readFileSync",
+        "renameSync",
+        "statSync",
+        "writeFileSync"
       ]
     },
     {
       "from": "node:path",
       "names": [
-        "join"
+        "dirname",
+        "join",
+        "resolve"
       ]
     },
     {
@@ -113,7 +119,8 @@
     "ResearchRunShard": "{\n  readonly bytes: number;\n  readonly content: string;\n  readonly filename: string;\n  readonly id: string;\n  readonly sha256: string;\n}",
     "ResearchShardBundle": "{\n  readonly manifestJson: string;\n  readonly shards: readonly ResearchRunShard[];\n}",
     "ResearchArtifactOutput": "{\n  readonly content: string;\n  readonly path: string;\n}",
-    "BuildResearchPageOptions": "{\n  readonly corpus: ResearchCorpus;\n  readonly css: string;\n  readonly program: readonly unknown[];\n  readonly shardBaseUrl?: string | undefined;\n  readonly verification?: PublicArtifactVerificationBadge | undefined;\n}"
+    "BuildResearchPageOptions": "{\n  readonly corpus: ResearchCorpus;\n  readonly css: string;\n  readonly program: readonly unknown[];\n  readonly shardBaseUrl?: string | undefined;\n  readonly verification?: PublicArtifactVerificationBadge | undefined;\n}",
+    "DeclarativeResearchStepPartition": "{\n  readonly batchable: boolean;\n  readonly factAtoms: readonly unknown[];\n  readonly invariants: readonly unknown[];\n  readonly relations: readonly unknown[];\n  readonly rules: readonly unknown[];\n  readonly schemas: readonly unknown[];\n}"
   },
   "constants": [
     {
@@ -932,7 +939,7 @@
           "string"
         ]
       ],
-      "returns": "Promise<{\n  readonly db: LogicDatabase;\n  readonly liveReport: LiveCapabilityProbeReport;\n  readonly stepCount: number;\n}>",
+      "returns": "Promise<{\n  readonly liveReport: LiveCapabilityProbeReport;\n  readonly snapshot: ResearchModelSnapshot;\n  readonly stepCount: number;\n}>",
       "runtimeOnly": true,
       "body": [
         "begin",
@@ -999,29 +1006,19 @@
         ],
         [
           "define",
-          "db",
+          "stepSources",
           [
-            "new",
-            "LogicDatabase"
-          ]
-        ],
-        [
-          "for-of",
-          "file",
-          "stepFiles",
-          [
-            "define",
-            "program",
+            ".call",
+            "stepFiles",
+            "map",
             [
-              "as",
+              "lambda",
               [
-                ".call",
-                [
-                  "global",
-                  "JSON"
-                ],
-                "parse",
-                [
+                "file"
+              ],
+              {
+                "file": "file",
+                "raw": [
                   "ts/call",
                   "readFileSync",
                   [
@@ -1035,29 +1032,7 @@
                     "utf8"
                   ]
                 ]
-              ],
-              "unknown"
-            ]
-          ],
-          [
-            "ts/await",
-            [
-              ".call",
-              "Effect",
-              "runPromise",
-              [
-                "ts/call",
-                "run",
-                [
-                  "as",
-                  "program",
-                  "never"
-                ],
-                "stdlib",
-                {
-                  "database": "db"
-                }
-              ]
+              }
             ]
           ]
         ],
@@ -1222,67 +1197,180 @@
             ]
           ],
           [
+            "throw",
+            [
+              "new",
+              "Error",
+              [
+                "template",
+                [
+                  "quote",
+                  "Duplicate live capability probes found (features: "
+                ],
+                [
+                  "or",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "liveReport",
+                      "duplicateFeatures"
+                    ],
+                    "join",
+                    [
+                      "quote",
+                      ", "
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "none"
+                  ]
+                ],
+                [
+                  "quote",
+                  "; ids: "
+                ],
+                [
+                  "or",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "liveReport",
+                      "duplicateIds"
+                    ],
+                    "join",
+                    [
+                      "quote",
+                      ", "
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "none"
+                  ]
+                ],
+                [
+                  "quote",
+                  ")."
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cacheDisabled",
+          [
+            "=",
+            [
+              ".",
+              [
+                ".",
+                [
+                  "global",
+                  "process"
+                ],
+                "env"
+              ],
+              "LION_NO_RESEARCH_SNAPSHOT_CACHE"
+            ],
+            [
+              "quote",
+              "1"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cacheKey",
+          [
+            "ts/call",
+            "computeResearchSnapshotCacheKey",
+            "stepSources",
+            "liveReport"
+          ]
+        ],
+        [
+          "define",
+          "cachePath",
+          [
+            "ts/call",
+            "resolveResearchSnapshotCachePath",
+            "repository"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            "cacheDisabled"
+          ],
+          [
             "begin",
             [
-              "throw",
+              "define",
+              "cached",
               [
-                "new",
-                "Error",
+                "ts/call",
+                "readResearchSnapshotCache",
+                "cachePath",
+                "cacheKey"
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                "cached",
                 [
-                  "template",
-                  [
-                    "quote",
-                    "Duplicate live capability probes found (features: "
-                  ],
-                  [
-                    "or",
-                    [
-                      ".call",
-                      [
-                        ".",
-                        "liveReport",
-                        "duplicateFeatures"
-                      ],
-                      "join",
-                      [
-                        "quote",
-                        ", "
-                      ]
-                    ],
-                    [
-                      "quote",
-                      "none"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "; ids: "
-                  ],
-                  [
-                    "or",
-                    [
-                      ".call",
-                      [
-                        ".",
-                        "liveReport",
-                        "duplicateIds"
-                      ],
-                      "join",
-                      [
-                        "quote",
-                        ", "
-                      ]
-                    ],
-                    [
-                      "quote",
-                      "none"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    ")."
-                  ]
+                  "undefined"
                 ]
+              ],
+              [
+                "return",
+                {
+                  "liveReport": "liveReport",
+                  "snapshot": "cached",
+                  "stepCount": [
+                    ".",
+                    "stepFiles",
+                    "length"
+                  ]
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "programs",
+          [
+            ".call",
+            "stepSources",
+            "map",
+            [
+              "lambda",
+              [
+                "s"
+              ],
+              [
+                "as",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "JSON"
+                  ],
+                  "parse",
+                  [
+                    ".",
+                    "s",
+                    "raw"
+                  ]
+                ],
+                "unknown"
               ]
             ]
           ]
@@ -1297,31 +1385,49 @@
           ]
         ],
         [
-          "ts/await",
+          "define",
+          "db",
           [
-            ".call",
-            "Effect",
-            "runPromise",
+            "ts/await",
             [
               "ts/call",
-              "run",
-              [
-                "as",
-                "liveProgram",
-                "never"
-              ],
-              "stdlib",
-              {
-                "database": "db"
-              }
+              "replayResearchSteps",
+              "programs",
+              "liveProgram"
             ]
+          ]
+        ],
+        [
+          "define",
+          "snapshot",
+          [
+            "ts/await",
+            [
+              "ts/call",
+              "queryModelSnapshot",
+              "db"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            "cacheDisabled"
+          ],
+          [
+            "ts/call",
+            "writeResearchSnapshotCache",
+            "cachePath",
+            "cacheKey",
+            "snapshot"
           ]
         ],
         [
           "return",
           {
-            "db": "db",
             "liveReport": "liveReport",
+            "snapshot": "snapshot",
             "stepCount": [
               ".",
               "stepFiles",
@@ -4523,13 +4629,8 @@
       "body": [
         "begin",
         [
-          "define-destr",
-          "{ db, liveReport, stepCount }",
-          [
-            "db",
-            "liveReport",
-            "stepCount"
-          ],
+          "define",
+          "__res",
           [
             "ts/await",
             [
@@ -4541,29 +4642,74 @@
         ],
         [
           "define",
-          "snapshot",
+          "liveReport",
           [
-            "ts/await",
-            [
-              "ts/call",
-              "queryModelSnapshot",
-              "db"
-            ]
+            ".",
+            "__res",
+            "liveReport"
           ]
         ],
         [
-          "define-destr",
-          "{ candidates, candidatesByRun, toBuildSet, verdictById }",
+          "define",
+          "snapshot",
           [
-            "candidates",
-            "candidatesByRun",
-            "toBuildSet",
-            "verdictById"
-          ],
+            ".",
+            "__res",
+            "snapshot"
+          ]
+        ],
+        [
+          "define",
+          "stepCount",
+          [
+            ".",
+            "__res",
+            "stepCount"
+          ]
+        ],
+        [
+          "define",
+          "__idx",
           [
             "ts/call",
             "buildCandidateIndex",
             "snapshot"
+          ]
+        ],
+        [
+          "define",
+          "candidates",
+          [
+            ".",
+            "__idx",
+            "candidates"
+          ]
+        ],
+        [
+          "define",
+          "candidatesByRun",
+          [
+            ".",
+            "__idx",
+            "candidatesByRun"
+          ]
+        ],
+        [
+          "define",
+          "toBuildSet",
+          [
+            ".",
+            "__idx",
+            "toBuildSet"
+          ]
+        ],
+        [
+          "define",
+          "verdictById",
+          [
+            ".",
+            "__idx",
+            "verdictById"
           ]
         ],
         [
@@ -4590,34 +4736,31 @@
               "ok"
             ],
             [
-              "begin",
+              ".call",
+              "liveProbesByRun",
+              "set",
               [
-                ".call",
-                "liveProbesByRun",
-                "set",
+                ".",
+                "probe",
+                "run"
+              ],
+              [
+                "number/add",
                 [
-                  ".",
-                  "probe",
-                  "run"
-                ],
-                [
-                  "number/add",
+                  "??",
                   [
-                    "??",
+                    ".call",
+                    "liveProbesByRun",
+                    "get",
                     [
-                      ".call",
-                      "liveProbesByRun",
-                      "get",
-                      [
-                        ".",
-                        "probe",
-                        "run"
-                      ]
-                    ],
-                    0
+                      ".",
+                      "probe",
+                      "run"
+                    ]
                   ],
-                  1
-                ]
+                  0
+                ],
+                1
               ]
             ]
           ]
@@ -4757,106 +4900,104 @@
           ]
         ],
         [
-          ".call",
-          "rawRuns",
-          "sort",
+          "define",
+          "_sorted",
           [
-            "lambda",
+            ".call",
+            "rawRuns",
+            "sort",
             [
-              "a",
-              "b"
-            ],
-            [
-              "begin",
+              "lambda",
               [
-                "define",
-                "dateCmp",
-                [
-                  ".call",
-                  [
-                    ".",
-                    "b",
-                    "date"
-                  ],
-                  "localeCompare",
-                  [
-                    ".",
-                    "a",
-                    "date"
-                  ]
-                ]
+                "a",
+                "b"
               ],
               [
-                "if",
+                "begin",
                 [
-                  "not",
+                  "define",
+                  "dateCmp",
                   [
-                    "=",
-                    "dateCmp",
-                    0
+                    ".call",
+                    [
+                      ".",
+                      "b",
+                      "date"
+                    ],
+                    "localeCompare",
+                    [
+                      ".",
+                      "a",
+                      "date"
+                    ]
                   ]
                 ],
                 [
-                  "begin",
+                  "if",
+                  [
+                    "!=",
+                    "dateCmp",
+                    0
+                  ],
                   [
                     "return",
                     "dateCmp"
                   ]
-                ]
-              ],
-              [
-                "define",
-                "stepCmp",
+                ],
                 [
-                  "number/subtract",
+                  "define",
+                  "stepCmp",
                   [
-                    "ts/call",
-                    "extractFirstStepNumber",
+                    "number/subtract",
                     [
-                      ".",
-                      "b",
-                      "steps"
-                    ]
-                  ],
-                  [
-                    "ts/call",
-                    "extractFirstStepNumber",
-                    [
-                      ".",
-                      "a",
-                      "steps"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "return",
-                [
-                  "cond",
-                  [
-                    [
-                      "=",
-                      "stepCmp",
-                      0
-                    ],
-                    [
-                      ".call",
-                      [
-                        ".",
-                        "a",
-                        "id"
-                      ],
-                      "localeCompare",
+                      "ts/call",
+                      "extractFirstStepNumber",
                       [
                         ".",
                         "b",
-                        "id"
+                        "steps"
+                      ]
+                    ],
+                    [
+                      "ts/call",
+                      "extractFirstStepNumber",
+                      [
+                        ".",
+                        "a",
+                        "steps"
                       ]
                     ]
-                  ],
+                  ]
+                ],
+                [
+                  "return",
                   [
-                    "else",
-                    "stepCmp"
+                    "cond",
+                    [
+                      [
+                        "=",
+                        "stepCmp",
+                        0
+                      ],
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "a",
+                          "id"
+                        ],
+                        "localeCompare",
+                        [
+                          ".",
+                          "b",
+                          "id"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      "stepCmp"
+                    ]
                   ]
                 ]
               ]
@@ -4868,7 +5009,7 @@
           "runs",
           [
             ".call",
-            "rawRuns",
+            "_sorted",
             "map",
             [
               "lambda",
@@ -17434,6 +17575,1388 @@
         [
           "return",
           "out"
+        ]
+      ]
+    },
+    {
+      "name": "containsWasHead",
+      "export": false,
+      "params": [
+        [
+          "node",
+          "unknown"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              "node"
+            ]
+          ],
+          [
+            "return",
+            false
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              "index",
+              "node",
+              0
+            ],
+            [
+              "quote",
+              "was"
+            ]
+          ],
+          [
+            "return",
+            true
+          ]
+        ],
+        [
+          "for-of",
+          "item",
+          "node",
+          [
+            "if",
+            [
+              "ts/call",
+              "containsWasHead",
+              "item"
+            ],
+            [
+              "return",
+              true
+            ]
+          ]
+        ],
+        [
+          "return",
+          false
+        ]
+      ]
+    },
+    {
+      "name": "partitionDeclarativeResearchSteps",
+      "export": true,
+      "doc": "Partitions declarative research step programs into schemas, relations, rules, merged facts, and invariants so replay avoids O(N^2) per-step invariant re-evaluation.",
+      "params": [
+        [
+          "programs",
+          "readonly unknown[]"
+        ]
+      ],
+      "returns": "DeclarativeResearchStepPartition",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "schemas",
+          [
+            "array/make"
+          ],
+          "unknown[]"
+        ],
+        [
+          "define",
+          "relations",
+          [
+            "array/make"
+          ],
+          "unknown[]"
+        ],
+        [
+          "define",
+          "rules",
+          [
+            "array/make"
+          ],
+          "unknown[]"
+        ],
+        [
+          "define",
+          "invariants",
+          [
+            "array/make"
+          ],
+          "unknown[]"
+        ],
+        [
+          "define",
+          "factAtoms",
+          [
+            "array/make"
+          ],
+          "unknown[]"
+        ],
+        [
+          "define",
+          "nonBatchable",
+          {
+            "batchable": false,
+            "factAtoms": [
+              "array/make"
+            ],
+            "invariants": [
+              "array/make"
+            ],
+            "relations": [
+              "array/make"
+            ],
+            "rules": [
+              "array/make"
+            ],
+            "schemas": [
+              "array/make"
+            ]
+          },
+          "DeclarativeResearchStepPartition"
+        ],
+        [
+          "for-of",
+          "program",
+          "programs",
+          [
+            "define",
+            "forms",
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Array"
+                    ],
+                    "isArray",
+                    "program"
+                  ],
+                  [
+                    "=",
+                    [
+                      "index",
+                      "program",
+                      0
+                    ],
+                    [
+                      "quote",
+                      "begin"
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "program",
+                  "slice",
+                  1
+                ]
+              ],
+              [
+                "else",
+                [
+                  "array/make",
+                  "program"
+                ]
+              ]
+            ]
+          ],
+          [
+            "for-of",
+            "form",
+            "forms",
+            [
+              "if",
+              [
+                "=",
+                [
+                  "typeof",
+                  "form"
+                ],
+                [
+                  "quote",
+                  "string"
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "isArray",
+                  "form"
+                ]
+              ],
+              [
+                "return",
+                "nonBatchable"
+              ]
+            ],
+            [
+              "define",
+              "head",
+              [
+                "index",
+                "form",
+                0
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "head",
+                [
+                  "quote",
+                  "schema"
+                ]
+              ],
+              [
+                ".call",
+                "schemas",
+                "push",
+                "form"
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "head",
+                  [
+                    "quote",
+                    "relation"
+                  ]
+                ],
+                [
+                  ".call",
+                  "relations",
+                  "push",
+                  "form"
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    "head",
+                    [
+                      "quote",
+                      "rule"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "rules",
+                    "push",
+                    "form"
+                  ],
+                  [
+                    "if",
+                    [
+                      "=",
+                      "head",
+                      [
+                        "quote",
+                        "invariant"
+                      ]
+                    ],
+                    [
+                      "begin",
+                      [
+                        "if",
+                        [
+                          "ts/call",
+                          "containsWasHead",
+                          "form"
+                        ],
+                        [
+                          "return",
+                          "nonBatchable"
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "invariants",
+                        "push",
+                        "form"
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "=",
+                        "head",
+                        [
+                          "quote",
+                          "fact"
+                        ]
+                      ],
+                      [
+                        "for-range",
+                        "i",
+                        1,
+                        [
+                          ".",
+                          "form",
+                          "length"
+                        ],
+                        [
+                          ".call",
+                          "factAtoms",
+                          "push",
+                          [
+                            "index",
+                            "form",
+                            "i"
+                          ]
+                        ]
+                      ],
+                      [
+                        "return",
+                        "nonBatchable"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "batchable": true,
+            "factAtoms": "factAtoms",
+            "invariants": "invariants",
+            "relations": "relations",
+            "rules": "rules",
+            "schemas": "schemas"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "computeResearchSnapshotCacheKey",
+      "export": true,
+      "doc": "Computes a deterministic SHA-256 cache key covering sorted research step sources and freshly evaluated live capability probe results.",
+      "params": [
+        [
+          "stepSources",
+          "readonly { readonly file: string; readonly raw: string }[]"
+        ],
+        [
+          "liveReport",
+          "LiveCapabilityProbeReport"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "hash",
+          [
+            "ts/call",
+            "createHash",
+            [
+              "quote",
+              "sha256"
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "hash",
+          "update",
+          [
+            "quote",
+            "lion-research-snapshot-v1\n"
+          ]
+        ],
+        [
+          "for-of",
+          "step",
+          "stepSources",
+          [
+            ".call",
+            "hash",
+            "update",
+            [
+              "template",
+              [
+                "quote",
+                "step:"
+              ],
+              [
+                ".",
+                "step",
+                "file"
+              ],
+              [
+                "quote",
+                "\n"
+              ],
+              [
+                ".",
+                "step",
+                "raw"
+              ],
+              [
+                "quote",
+                "\n"
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "res",
+          [
+            ".",
+            "liveReport",
+            "results"
+          ],
+          [
+            ".call",
+            "hash",
+            "update",
+            [
+              "template",
+              [
+                "quote",
+                "probe:"
+              ],
+              [
+                ".",
+                "res",
+                "id"
+              ],
+              [
+                "quote",
+                "|"
+              ],
+              [
+                ".",
+                "res",
+                "feature"
+              ],
+              [
+                "quote",
+                "|"
+              ],
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  ".",
+                  "res",
+                  "has"
+                ]
+              ],
+              [
+                "quote",
+                "|"
+              ],
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  ".",
+                  "res",
+                  "ok"
+                ]
+              ],
+              [
+                "quote",
+                "|"
+              ],
+              [
+                ".",
+                "res",
+                "run"
+              ],
+              [
+                "quote",
+                "\n"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "hash",
+            "digest",
+            [
+              "quote",
+              "hex"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "resolveResearchSnapshotCachePath",
+      "export": true,
+      "doc": "Resolves the shared content-addressed research snapshot cache path under the enclosing git common dir (shared across detached merge-queue worktrees) or .cache outside git.",
+      "params": [
+        [
+          "repository",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "dotGit",
+          [
+            "ts/call",
+            "join",
+            "repository",
+            [
+              "quote",
+              ".git"
+            ]
+          ]
+        ],
+        [
+          "try",
+          [
+            "begin",
+            [
+              "if",
+              [
+                "ts/call",
+                "existsSync",
+                "dotGit"
+              ],
+              [
+                "begin",
+                [
+                  "let",
+                  "gitDir",
+                  "dotGit"
+                ],
+                [
+                  "if",
+                  [
+                    ".call",
+                    [
+                      "ts/call",
+                      "statSync",
+                      "dotGit"
+                    ],
+                    "isFile"
+                  ],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "raw",
+                      [
+                        ".call",
+                        [
+                          "ts/call",
+                          "readFileSync",
+                          "dotGit",
+                          [
+                            "quote",
+                            "utf8"
+                          ]
+                        ],
+                        "trim"
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        ".call",
+                        "raw",
+                        "startsWith",
+                        [
+                          "quote",
+                          "gitdir:"
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "gitDir",
+                        [
+                          "ts/call",
+                          "resolve",
+                          "repository",
+                          [
+                            ".call",
+                            [
+                              ".call",
+                              "raw",
+                              "slice",
+                              7
+                            ],
+                            "trim"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "let",
+                  "commonDir",
+                  "gitDir"
+                ],
+                [
+                  "define",
+                  "commonFile",
+                  [
+                    "ts/call",
+                    "join",
+                    "gitDir",
+                    [
+                      "quote",
+                      "commondir"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "ts/call",
+                    "existsSync",
+                    "commonFile"
+                  ],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "relCommon",
+                      [
+                        ".call",
+                        [
+                          "ts/call",
+                          "readFileSync",
+                          "commonFile",
+                          [
+                            "quote",
+                            "utf8"
+                          ]
+                        ],
+                        "trim"
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "number/greaterThan",
+                        [
+                          ".",
+                          "relCommon",
+                          "length"
+                        ],
+                        0
+                      ],
+                      [
+                        "set!",
+                        "commonDir",
+                        [
+                          "ts/call",
+                          "resolve",
+                          "gitDir",
+                          "relCommon"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "ts/call",
+                    "join",
+                    "commonDir",
+                    [
+                      "quote",
+                      "lion-research-snapshot-cache.json"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "_err",
+          [
+            "begin",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "ts/call",
+            "join",
+            "repository",
+            [
+              "quote",
+              ".cache/research-snapshot-cache.json"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "readResearchSnapshotCache",
+      "export": false,
+      "params": [
+        [
+          "cachePath",
+          "string"
+        ],
+        [
+          "cacheKey",
+          "string"
+        ]
+      ],
+      "returns": "ResearchModelSnapshot | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              "ts/call",
+              "existsSync",
+              "cachePath"
+            ]
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "try",
+          [
+            "begin",
+            [
+              "define",
+              "parsed",
+              [
+                "as",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "JSON"
+                  ],
+                  "parse",
+                  [
+                    "ts/call",
+                    "readFileSync",
+                    "cachePath",
+                    [
+                      "quote",
+                      "utf8"
+                    ]
+                  ]
+                ],
+                "{ readonly key?: unknown; readonly snapshot?: unknown; readonly version?: unknown }"
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "=",
+                  [
+                    ".",
+                    "parsed",
+                    "version"
+                  ],
+                  1
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    "parsed",
+                    "key"
+                  ],
+                  "cacheKey"
+                ],
+                [
+                  "=",
+                  [
+                    "typeof",
+                    [
+                      ".",
+                      "parsed",
+                      "snapshot"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "object"
+                  ]
+                ],
+                [
+                  "!=",
+                  [
+                    ".",
+                    "parsed",
+                    "snapshot"
+                  ],
+                  null
+                ]
+              ],
+              [
+                "return",
+                [
+                  "as",
+                  [
+                    ".",
+                    "parsed",
+                    "snapshot"
+                  ],
+                  "ResearchModelSnapshot"
+                ]
+              ]
+            ]
+          ],
+          "_err",
+          [
+            "begin",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "writeResearchSnapshotCache",
+      "export": false,
+      "params": [
+        [
+          "cachePath",
+          "string"
+        ],
+        [
+          "cacheKey",
+          "string"
+        ],
+        [
+          "snapshot",
+          "ResearchModelSnapshot"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "try",
+        [
+          "begin",
+          [
+            "ts/call",
+            "mkdirSync",
+            [
+              "ts/call",
+              "dirname",
+              "cachePath"
+            ],
+            {
+              "recursive": true
+            }
+          ],
+          [
+            "define",
+            "tmpPath",
+            [
+              "template",
+              "cachePath",
+              [
+                "quote",
+                "."
+              ],
+              [
+                ".",
+                [
+                  "global",
+                  "process"
+                ],
+                "pid"
+              ],
+              [
+                "quote",
+                "."
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Date"
+                ],
+                "now"
+              ],
+              [
+                "quote",
+                ".tmp"
+              ]
+            ]
+          ],
+          [
+            "ts/call",
+            "writeFileSync",
+            "tmpPath",
+            [
+              ".call",
+              [
+                "global",
+                "JSON"
+              ],
+              "stringify",
+              {
+                "key": "cacheKey",
+                "snapshot": "snapshot",
+                "version": 1
+              }
+            ],
+            [
+              "quote",
+              "utf8"
+            ]
+          ],
+          [
+            "ts/call",
+            "renameSync",
+            "tmpPath",
+            "cachePath"
+          ]
+        ],
+        "_err",
+        [
+          "begin",
+          [
+            "undefined"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "replayResearchSteps",
+      "export": true,
+      "async": true,
+      "doc": "Replays ordered research step programs and live capability probe facts into a LogicDatabase, batching purely declarative steps for fast single-pass invariant verification with automatic sequential fallback.",
+      "params": [
+        [
+          "programs",
+          "readonly unknown[]"
+        ],
+        [
+          "liveProgram",
+          "readonly unknown[]"
+        ]
+      ],
+      "returns": "Promise<LogicDatabase>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "db",
+          [
+            "new",
+            "LogicDatabase"
+          ]
+        ],
+        [
+          "define",
+          "partition",
+          [
+            "ts/call",
+            "partitionDeclarativeResearchSteps",
+            "programs"
+          ]
+        ],
+        [
+          "define",
+          "liveFacts",
+          [
+            "cond",
+            [
+              [
+                "and",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "isArray",
+                  "liveProgram"
+                ],
+                [
+                  "=",
+                  [
+                    "index",
+                    "liveProgram",
+                    0
+                  ],
+                  [
+                    "quote",
+                    "begin"
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "isArray",
+                  [
+                    "index",
+                    "liveProgram",
+                    1
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "index",
+                    [
+                      "index",
+                      "liveProgram",
+                      1
+                    ],
+                    0
+                  ],
+                  [
+                    "quote",
+                    "fact"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                [
+                  "index",
+                  "liveProgram",
+                  1
+                ],
+                "slice",
+                1
+              ]
+            ],
+            [
+              "else",
+              [
+                "array/make"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".",
+            "partition",
+            "batchable"
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "preamble",
+              [
+                "array/make",
+                [
+                  "spread",
+                  [
+                    ".",
+                    "partition",
+                    "schemas"
+                  ]
+                ],
+                [
+                  "spread",
+                  [
+                    ".",
+                    "partition",
+                    "relations"
+                  ]
+                ],
+                [
+                  "spread",
+                  [
+                    ".",
+                    "partition",
+                    "rules"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "preamble",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "Effect",
+                  "runPromise",
+                  [
+                    "ts/call",
+                    "run",
+                    [
+                      "as",
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "begin"
+                        ],
+                        [
+                          "spread",
+                          "preamble"
+                        ]
+                      ],
+                      "never"
+                    ],
+                    "stdlib",
+                    {
+                      "database": "db"
+                    }
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "allFacts",
+              [
+                "array/make",
+                [
+                  "spread",
+                  [
+                    ".",
+                    "partition",
+                    "factAtoms"
+                  ]
+                ],
+                [
+                  "spread",
+                  "liveFacts"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "allFacts",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "Effect",
+                  "runPromise",
+                  [
+                    "ts/call",
+                    "run",
+                    [
+                      "as",
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "fact"
+                        ],
+                        [
+                          "spread",
+                          "allFacts"
+                        ]
+                      ],
+                      "never"
+                    ],
+                    "stdlib",
+                    {
+                      "database": "db"
+                    }
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  [
+                    ".",
+                    "partition",
+                    "invariants"
+                  ],
+                  "length"
+                ],
+                0
+              ],
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "Effect",
+                  "runPromise",
+                  [
+                    "ts/call",
+                    "run",
+                    [
+                      "as",
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "begin"
+                        ],
+                        [
+                          "spread",
+                          [
+                            ".",
+                            "partition",
+                            "invariants"
+                          ]
+                        ]
+                      ],
+                      "never"
+                    ],
+                    "stdlib",
+                    {
+                      "database": "db"
+                    }
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              "db"
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "program",
+          "programs",
+          [
+            "ts/await",
+            [
+              ".call",
+              "Effect",
+              "runPromise",
+              [
+                "ts/call",
+                "run",
+                [
+                  "as",
+                  "program",
+                  "never"
+                ],
+                "stdlib",
+                {
+                  "database": "db"
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "ts/await",
+          [
+            ".call",
+            "Effect",
+            "runPromise",
+            [
+              "ts/call",
+              "run",
+              [
+                "as",
+                "liveProgram",
+                "never"
+              ],
+              "stdlib",
+              {
+                "database": "db"
+              }
+            ]
+          ]
+        ],
+        [
+          "return",
+          "db"
         ]
       ]
     }

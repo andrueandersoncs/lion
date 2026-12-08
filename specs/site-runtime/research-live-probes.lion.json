@@ -323,12 +323,66 @@
         [
           "out",
           "string[]"
+        ],
+        [
+          "dirCache",
+          "Map<string, readonly string[]> | undefined"
         ]
       ],
       "returns": "void",
       "runtimeOnly": true,
       "body": [
         "begin",
+        [
+          "if",
+          [
+            "!=",
+            "dirCache",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "cached",
+              [
+                ".call",
+                "dirCache",
+                "get",
+                "dir"
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                "cached",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "for-of",
+                  "item",
+                  "cached",
+                  [
+                    ".call",
+                    "out",
+                    "push",
+                    "item"
+                  ]
+                ],
+                [
+                  "return"
+                ]
+              ]
+            ]
+          ]
+        ],
         [
           "if",
           [
@@ -341,6 +395,25 @@
           ],
           [
             "begin",
+            [
+              "if",
+              [
+                "!=",
+                "dirCache",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".call",
+                "dirCache",
+                "set",
+                "dir",
+                [
+                  "array/make"
+                ]
+              ]
+            ],
             [
               "return"
             ]
@@ -365,9 +438,8 @@
           [
             "begin",
             [
-              ".call",
-              "out",
-              "push",
+              "define",
+              "rel",
               [
                 ".call",
                 [
@@ -388,9 +460,43 @@
               ]
             ],
             [
+              "if",
+              [
+                "!=",
+                "dirCache",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".call",
+                "dirCache",
+                "set",
+                "dir",
+                [
+                  "array/make",
+                  "rel"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "out",
+              "push",
+              "rel"
+            ],
+            [
               "return"
             ]
           ]
+        ],
+        [
+          "define",
+          "localOut",
+          [
+            "array/make"
+          ],
+          "string[]"
         ],
         [
           "for-of",
@@ -416,10 +522,7 @@
               ]
             ],
             [
-              "begin",
-              [
-                "continue"
-              ]
+              "continue"
             ]
           ],
           [
@@ -444,14 +547,12 @@
               "isDirectory"
             ],
             [
-              "begin",
-              [
-                "ts/call",
-                "walkFiles",
-                "root",
-                "next",
-                "out"
-              ]
+              "ts/call",
+              "walkFiles",
+              "root",
+              "next",
+              "localOut",
+              "dirCache"
             ],
             [
               "if",
@@ -461,32 +562,57 @@
                 "isFile"
               ],
               [
-                "begin",
+                ".call",
+                "localOut",
+                "push",
                 [
                   ".call",
-                  "out",
-                  "push",
                   [
-                    ".call",
-                    [
-                      "ts/call",
-                      "relative",
-                      "root",
-                      "next"
-                    ],
-                    "replaceAll",
-                    [
-                      "quote",
-                      "\\"
-                    ],
-                    [
-                      "quote",
-                      "/"
-                    ]
+                    "ts/call",
+                    "relative",
+                    "root",
+                    "next"
+                  ],
+                  "replaceAll",
+                  [
+                    "quote",
+                    "\\"
+                  ],
+                  [
+                    "quote",
+                    "/"
                   ]
                 ]
               ]
             ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "!=",
+            "dirCache",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            ".call",
+            "dirCache",
+            "set",
+            "dir",
+            "localOut"
+          ]
+        ],
+        [
+          "for-of",
+          "item",
+          "localOut",
+          [
+            ".call",
+            "out",
+            "push",
+            "item"
           ]
         ]
       ]
@@ -502,12 +628,57 @@
         [
           "pattern",
           "string"
+        ],
+        [
+          "dirCache",
+          "Map<string, readonly string[]> | undefined"
+        ],
+        [
+          "globCache",
+          "Map<string, readonly string[]> | undefined"
         ]
       ],
-      "returns": "string[]",
+      "returns": "readonly string[]",
       "runtimeOnly": true,
       "body": [
         "begin",
+        [
+          "if",
+          [
+            "!=",
+            "globCache",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "hit",
+              [
+                ".call",
+                "globCache",
+                "get",
+                "pattern"
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                "hit",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "return",
+                "hit"
+              ]
+            ]
+          ]
+        ],
         [
           "define",
           "cleaned",
@@ -562,10 +733,33 @@
               [
                 "begin",
                 [
-                  "return",
+                  "define",
+                  "empty",
                   [
                     "array/make"
+                  ],
+                  "readonly string[]"
+                ],
+                [
+                  "if",
+                  [
+                    "!=",
+                    "globCache",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "globCache",
+                    "set",
+                    "pattern",
+                    "empty"
                   ]
+                ],
+                [
+                  "return",
+                  "empty"
                 ]
               ]
             ],
@@ -582,15 +776,34 @@
               "walkFiles",
               "repository",
               "abs",
-              "out"
+              "out",
+              "dirCache"
+            ],
+            [
+              ".call",
+              "out",
+              "sort"
+            ],
+            [
+              "if",
+              [
+                "!=",
+                "globCache",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".call",
+                "globCache",
+                "set",
+                "pattern",
+                "out"
+              ]
             ],
             [
               "return",
-              [
-                ".call",
-                "out",
-                "sort"
-              ]
+              "out"
             ]
           ]
         ],
@@ -628,10 +841,7 @@
               "part"
             ],
             [
-              "begin",
-              [
-                "break"
-              ]
+              "break"
             ]
           ],
           [
@@ -702,10 +912,33 @@
           [
             "begin",
             [
-              "return",
+              "define",
+              "empty",
               [
                 "array/make"
+              ],
+              "readonly string[]"
+            ],
+            [
+              "if",
+              [
+                "!=",
+                "globCache",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".call",
+                "globCache",
+                "set",
+                "pattern",
+                "empty"
               ]
+            ],
+            [
+              "return",
+              "empty"
             ]
           ]
         ],
@@ -722,7 +955,8 @@
           "walkFiles",
           "repository",
           "absBase",
-          "all"
+          "all",
+          "dirCache"
         ],
         [
           "define",
@@ -734,7 +968,8 @@
           ]
         ],
         [
-          "return",
+          "define",
+          "matched",
           [
             ".call",
             [
@@ -756,6 +991,27 @@
             ],
             "sort"
           ]
+        ],
+        [
+          "if",
+          [
+            "!=",
+            "globCache",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            ".call",
+            "globCache",
+            "set",
+            "pattern",
+            "matched"
+          ]
+        ],
+        [
+          "return",
+          "matched"
         ]
       ]
     },
@@ -1209,7 +1465,39 @@
           "readCache",
           [
             "new",
-            "Map<string, string>"
+            "Map<string, string | null>"
+          ]
+        ],
+        [
+          "define",
+          "exportsCache",
+          [
+            "new",
+            "Map<string, readonly string[]>"
+          ]
+        ],
+        [
+          "define",
+          "jsonCache",
+          [
+            "new",
+            "Map<string, unknown>"
+          ]
+        ],
+        [
+          "define",
+          "dirWalkCache",
+          [
+            "new",
+            "Map<string, readonly string[]>"
+          ]
+        ],
+        [
+          "define",
+          "globResultCache",
+          [
+            "new",
+            "Map<string, readonly string[]>"
           ]
         ],
         [
@@ -1238,20 +1526,30 @@
               [
                 "if",
                 [
-                  "not",
+                  "!=",
+                  "cached",
                   [
-                    "=",
-                    "cached",
-                    [
-                      "undefined"
-                    ]
+                    "undefined"
                   ]
                 ],
                 [
-                  "begin",
+                  "return",
                   [
-                    "return",
-                    "cached"
+                    "cond",
+                    [
+                      [
+                        "=",
+                        "cached",
+                        null
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "else",
+                      "cached"
+                    ]
                   ]
                 ]
               ],
@@ -1293,6 +1591,13 @@
                 ],
                 [
                   "begin",
+                  [
+                    ".call",
+                    "readCache",
+                    "set",
+                    "relPath",
+                    null
+                  ],
                   [
                     "return",
                     [
@@ -1391,6 +1696,35 @@
                     "begin",
                     [
                       "define",
+                      "cached",
+                      [
+                        ".call",
+                        "exportsCache",
+                        "get",
+                        "relPath"
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "!=",
+                        "cached",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "return",
+                        [
+                          ".call",
+                          "Effect",
+                          "succeed",
+                          "cached"
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
                       "text",
                       [
                         "ts/call",
@@ -1408,23 +1742,36 @@
                         ]
                       ],
                       [
-                        "begin",
+                        "return",
                         [
-                          "return",
+                          "ts/call",
+                          "logicError",
                           [
-                            "ts/call",
-                            "logicError",
+                            "template",
                             [
-                              "template",
-                              [
-                                "quote",
-                                "repo/exports: file not found: "
-                              ],
-                              "relPath"
-                            ]
+                              "quote",
+                              "repo/exports: file not found: "
+                            ],
+                            "relPath"
                           ]
                         ]
                       ]
+                    ],
+                    [
+                      "define",
+                      "parsed",
+                      [
+                        "ts/call",
+                        "extractExportsFromSource",
+                        "text"
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "exportsCache",
+                      "set",
+                      "relPath",
+                      "parsed"
                     ],
                     [
                       "return",
@@ -1432,11 +1779,7 @@
                         ".call",
                         "Effect",
                         "succeed",
-                        [
-                          "ts/call",
-                          "extractExportsFromSource",
-                          "text"
-                        ]
+                        "parsed"
                       ]
                     ]
                   ]
@@ -1466,7 +1809,9 @@
                     "ts/call",
                     "listRepoFiles",
                     "repository",
-                    "pattern"
+                    "pattern",
+                    "dirWalkCache",
+                    "globResultCache"
                   ]
                 ]
               ]
@@ -1573,11 +1918,8 @@
                           -1
                         ],
                         [
-                          "begin",
-                          [
-                            "return",
-                            false
-                          ]
+                          "return",
+                          false
                         ]
                       ],
                       [
@@ -1624,6 +1966,29 @@
                   [
                     "begin",
                     [
+                      "if",
+                      [
+                        ".call",
+                        "jsonCache",
+                        "has",
+                        "relPath"
+                      ],
+                      [
+                        "return",
+                        [
+                          ".call",
+                          "Effect",
+                          "succeed",
+                          [
+                            ".call",
+                            "jsonCache",
+                            "get",
+                            "relPath"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
                       "define",
                       "text",
                       [
@@ -1642,20 +2007,17 @@
                         ]
                       ],
                       [
-                        "begin",
+                        "return",
                         [
-                          "return",
+                          "ts/call",
+                          "logicError",
                           [
-                            "ts/call",
-                            "logicError",
+                            "template",
                             [
-                              "template",
-                              [
-                                "quote",
-                                "repo/json: file not found: "
-                              ],
-                              "relPath"
-                            ]
+                              "quote",
+                              "repo/json: file not found: "
+                            ],
+                            "relPath"
                           ]
                         ]
                       ]
@@ -1665,28 +2027,42 @@
                       [
                         "begin",
                         [
+                          "define",
+                          "parsed",
+                          [
+                            "as",
+                            [
+                              ".call",
+                              [
+                                "global",
+                                "JSON"
+                              ],
+                              "parse",
+                              "text"
+                            ],
+                            "unknown"
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "jsonCache",
+                          "set",
+                          "relPath",
+                          "parsed"
+                        ],
+                        [
                           "return",
                           [
                             ".call",
                             "Effect",
                             "succeed",
-                            [
-                              "as",
-                              [
-                                ".call",
-                                [
-                                  "global",
-                                  "JSON"
-                                ],
-                                "parse",
-                                "text"
-                              ],
-                              "unknown"
-                            ]
+                            "parsed"
                           ]
                         ]
                       ],
-                      "err",
+                      [
+                        "err"
+                      ],
                       [
                         "begin",
                         [
@@ -1762,20 +2138,17 @@
                         ]
                       ],
                       [
-                        "begin",
+                        "return",
                         [
-                          "return",
+                          "ts/call",
+                          "logicError",
                           [
-                            "ts/call",
-                            "logicError",
+                            "template",
                             [
-                              "template",
-                              [
-                                "quote",
-                                "repo/read: file not found: "
-                              ],
-                              "relPath"
-                            ]
+                              "quote",
+                              "repo/read: file not found: "
+                            ],
+                            "relPath"
                           ]
                         ]
                       ]

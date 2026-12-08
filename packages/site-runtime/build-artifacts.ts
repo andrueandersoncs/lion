@@ -633,6 +633,9 @@ const buildPlaygroundHtml = (
 };
 
 const checkOnly = process.argv.includes("--check");
+if (process.argv.includes("--no-cache")) {
+  process.env.LION_NO_RESEARCH_SNAPSHOT_CACHE = "1";
+}
 const uiCss = readFileSync(UI_STYLES_PATH, "utf8");
 
 // Dynamically synchronize packages/examples/capability-atlas.json with live
@@ -808,18 +811,20 @@ if (!checkOnly) {
 }
 
 for (const out of outputs) {
+  let existing = "";
+  let hasExisting = false;
+  try {
+    existing = readFileSync(out.path, "utf8");
+    hasExisting = true;
+  } catch {
+    existing = "";
+  }
   if (checkOnly) {
-    let existing = "";
-    try {
-      existing = readFileSync(out.path, "utf8");
-    } catch {
-      existing = "";
-    }
-    if (existing !== out.content) {
+    if (!hasExisting || existing !== out.content) {
       console.error(`STALE artifact output: ${out.path}`);
       stale += 1;
     }
-  } else {
+  } else if (!hasExisting || existing !== out.content) {
     writeFileSync(out.path, out.content, "utf8");
     console.log(
       `Wrote ${out.path} (${Math.round(Buffer.byteLength(out.content, "utf8") / 1024)} KB)`
