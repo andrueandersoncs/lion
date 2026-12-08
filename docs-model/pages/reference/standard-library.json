@@ -5093,6 +5093,10 @@
                       "value": "Checks stuttering-invariant refinement mapping a concrete state machine to an abstract specification, supporting both explicit finite-state BFS (with replayable certificates) and unbounded symbolic SMT refinement (`concrete.vars`)."
                     },
                     {
+                      "label": "`proof/bisim`",
+                      "value": "Verifies relational bisimulation (`R <= Phi(R)`) and single-step coalgebra morphisms (`morphism` / `fmap` + `unfold` or `observe` + `step`) in explicit finite-state and unbounded symbolic SMT modes, closing one-way `proof/refines` stuttering blindness while enforcing pure callbacks and emitting zero-solver `proof/valid?` kernel certificates."
+                    },
+                    {
                       "label": "`proof/invariant`",
                       "value": "Proves TLAPS-style inductive invariants (initiation, consecution, optional safety, two-state `actionProperty`, and `enabled` deadlock freedom) over unbounded symbolic state spaces, with named `actions`/`invariant` attribution, automated `k`-induction, and frame-based IC3/PDR + Farkas interpolation (`strengthen: true`)."
                     },
