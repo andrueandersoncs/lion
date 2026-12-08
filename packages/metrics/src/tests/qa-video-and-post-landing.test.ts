@@ -1,6 +1,12 @@
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { renderUiToHtml } from "@lionlang/ui/ssr";
 import { Effect, Schema } from "effect";
@@ -12,7 +18,11 @@ import {
   isDerivedPostLandingTaskId,
   runPostLandingClosureOnSession,
 } from "../post-landing-closure.ts";
-import { captureQaVideoForTask } from "../qa-video-capture.ts";
+import {
+  captureQaVideoForTask,
+  resolveLocalQaStaticTarget,
+  resolveStaticQaContentType,
+} from "../qa-video-capture.ts";
 import {
   clampHttpByteRangeEnd,
   clampHttpByteRangeStart,
@@ -258,6 +268,109 @@ describe("ui/media, QA video capture, and loop-free post-landing closure", () =>
           } finally {
             handle.close();
           }
+        } finally {
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 1 } }
+  );
+
+  it.prop(
+    "resolveStaticQaContentType maps static web assets and resolveLocalQaStaticTarget roots docs/ files safely",
+    { slug: slugArb },
+    ({ slug }) => {
+      expect(resolveStaticQaContentType(`${slug}.html`)).toBe(
+        "text/html; charset=utf-8"
+      );
+      expect(resolveStaticQaContentType(`${slug}.js`)).toBe(
+        "application/javascript; charset=utf-8"
+      );
+      expect(resolveStaticQaContentType(`${slug}.css`)).toBe(
+        "text/css; charset=utf-8"
+      );
+      expect(resolveStaticQaContentType(`${slug}.svg`)).toBe("image/svg+xml");
+      expect(resolveStaticQaContentType(`${slug}.bin`)).toBe(
+        "application/octet-stream"
+      );
+
+      const tmp = mkdtempSync(join(tmpdir(), `lion-qastatic-${slug}-`));
+      try {
+        const docsNested = join(tmp, "docs", "blog");
+        mkdirSync(docsNested, { recursive: true });
+        const blogFile = join(docsNested, `${slug}.html`);
+        writeFileSync(blogFile, "<!doctype html><h1>ok</h1>", "utf8");
+        const resolvedDocs = resolveLocalQaStaticTarget(
+          tmp,
+          `file://${blogFile}`
+        );
+        expect(resolvedDocs).toEqual({
+          relEntry: `blog/${slug}.html`,
+          serveRoot: resolve(tmp, "docs"),
+        });
+
+        const standalone = join(tmp, `${slug}.html`);
+        writeFileSync(standalone, "<!doctype html><h1>ok</h1>", "utf8");
+        const resolvedStandalone = resolveLocalQaStaticTarget(
+          tmp,
+          `file://${standalone}`
+        );
+        expect(resolvedStandalone).toEqual({
+          relEntry: `${slug}.html`,
+          serveRoot: resolve(tmp),
+        });
+
+        expect(
+          resolveLocalQaStaticTarget(tmp, `file://${join(tmp, "missing.html")}`)
+        ).toBeUndefined();
+        expect(
+          resolveLocalQaStaticTarget(tmp, "https://example.com/index.html")
+        ).toBeUndefined();
+      } finally {
+        rmSync(tmp, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 12 } }
+  );
+
+  it.effect.prop(
+    "captureQaVideoForTask serves file:// ES-module pages over loopback HTTP with zero CORS console errors and zero decorative pulse-dot oracle violations",
+    { slug: slugArb },
+    ({ slug }) =>
+      Effect.promise(async () => {
+        const tmp = mkdtempSync(join(tmpdir(), `lion-qaesm-${slug}-`));
+        const storePath = join(tmp, "lion-project.sqlite");
+        const docsDir = join(tmp, "docs");
+        mkdirSync(docsDir, { recursive: true });
+        writeFileSync(
+          join(docsDir, "app.js"),
+          `document.getElementById("status").textContent = "module-ok-${slug}";\n`,
+          "utf8"
+        );
+        const indexPath = join(docsDir, "index.html");
+        writeFileSync(
+          indexPath,
+          `<!doctype html><html><head><style>
+.pulse-dot { position: relative; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; }
+.pulse-dot::after { position: absolute; inset: 0; content: ""; border-radius: 50%; background: #f59e0b; transform: scale(2.5); }
+</style><script type="module" src="app.js?v=${slug}"></script></head><body><main><span class="pulse-dot" aria-hidden="true"></span><h1 id="status">pending</h1></main></body></html>`,
+          "utf8"
+        );
+        try {
+          const res = await captureQaVideoForTask(undefined, {
+            commitSha: "c8927328",
+            epoch: 1,
+            repoRoot: tmp,
+            storePath,
+            surface: "docs",
+            targetUrl: `file://${indexPath}`,
+            taskId: `esm-${slug}`,
+          });
+          expect(res.consoleErrors).toEqual([]);
+          expect(res.pageErrors).toEqual([]);
+          expect(res.oracleViolations).toBe(0);
+          expect(res.oraclePassed).toBe(true);
+          expect(res.passed).toBe(true);
+          expect(res.fixTaskId).toBeUndefined();
         } finally {
           rmSync(tmp, { force: true, recursive: true });
         }

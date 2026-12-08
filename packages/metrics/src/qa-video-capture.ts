@@ -5,8 +5,10 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { fileURLToPath } from "node:url";
 import { BROWSER_SNAPSHOT_SCRIPT } from "@lionlang/ui/oracle";
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { shouldTriggerQaFixTask } from "./ops-autonomy-kernel.ts";
@@ -65,6 +67,11 @@ interface PlaywrightModuleLike {
   readonly chromium: {
     readonly launch: (opts: Record<string, unknown>) => Promise<PlaywrightBrowserLike>;
   };
+}
+
+interface LocalQaFileServerHandle {
+  readonly close: () => Promise<void>;
+  readonly targetHttpUrl: string;
 }
 
 export const resolveSharedQaMediaDir = (repoRoot: string, storePath?: string | undefined): string =>
@@ -141,8 +148,20 @@ export const captureQaVideoForTask = async (session: LionRuntimeSession | undefi
   let videoFile: string | undefined;
   let posterFile: string | undefined;
   let browser: PlaywrightBrowserLike | undefined;
+  let localServer: LocalQaFileServerHandle | undefined;
+  let navigationUrl = targetUrl;
   try {
     {
+      if (targetUrl.startsWith("file://")) {
+        {
+          localServer = await startLocalFileQaServer(options.repoRoot, targetUrl);
+          if (localServer !== undefined) {
+            {
+              navigationUrl = localServer.targetHttpUrl;
+            }
+          }
+        }
+      }
       const pw = ((await import("playwright")) as unknown) as PlaywrightModuleLike;
       browser = await pw.chromium.launch({ "headless": true });
       const extraHeaders: Record<string, string> = {  } as Record<string, string>;
@@ -164,9 +183,9 @@ export const captureQaVideoForTask = async (session: LionRuntimeSession | undefi
       page.on("pageerror", ((err: unknown) => {
   return pageErrors.push(((err instanceof Error ? err.message : String(err))).slice(0, 240));
 }));
-      const resp = await page.goto(targetUrl, { "timeout": 20_000, "waitUntil": "domcontentloaded" });
+      const resp = await page.goto(navigationUrl, { "timeout": 20_000, "waitUntil": "domcontentloaded" });
       const status = (resp?.status)?.() ?? 200;
-      if (targetUrl.startsWith("http") && (status >= 400)) {
+      if (navigationUrl.startsWith("http") && (status >= 400)) {
         {
           pageErrors.push(`HTTP ${status} loading ${targetUrl}`);
         }
@@ -241,6 +260,19 @@ export const captureQaVideoForTask = async (session: LionRuntimeSession | undefi
           }
         }
       }
+      if (localServer !== undefined) {
+        {
+          try {
+            {
+              await localServer.close();
+            }
+          } catch (_srvCloseErr) {
+            {
+              undefined;
+            }
+          }
+        }
+      }
       try {
         {
           rmSync(tempVidDir, { "force": true, "recursive": true });
@@ -283,4 +315,162 @@ export const captureQaVideoForTask = async (session: LionRuntimeSession | undefi
     }
   }
   return { consoleErrors, fixTaskId, oraclePassed, oracleViolations, pageErrors, passed, posterFile, summary, targetUrl, videoFile };
+};
+
+export const resolveStaticQaContentType = (filePath: string): string => {
+  const ext = (extname(filePath)).toLowerCase();
+  if ((ext === ".html") || (ext === ".htm")) {
+    {
+      return "text/html; charset=utf-8";
+    }
+  }
+  if ((ext === ".js") || (ext === ".mjs")) {
+    {
+      return "application/javascript; charset=utf-8";
+    }
+  }
+  if (ext === ".css") {
+    {
+      return "text/css; charset=utf-8";
+    }
+  }
+  if (ext === ".json") {
+    {
+      return "application/json; charset=utf-8";
+    }
+  }
+  if (ext === ".svg") {
+    {
+      return "image/svg+xml";
+    }
+  }
+  if (ext === ".png") {
+    {
+      return "image/png";
+    }
+  }
+  if (ext === ".webp") {
+    {
+      return "image/webp";
+    }
+  }
+  if ((ext === ".jpg") || (ext === ".jpeg")) {
+    {
+      return "image/jpeg";
+    }
+  }
+  if (ext === ".ico") {
+    {
+      return "image/x-icon";
+    }
+  }
+  if (ext === ".woff2") {
+    {
+      return "font/woff2";
+    }
+  }
+  if ((ext === ".txt") || (ext === ".md")) {
+    {
+      return "text/plain; charset=utf-8";
+    }
+  }
+  return "application/octet-stream";
+};
+
+export const resolveLocalQaStaticTarget = (repoRoot: string, fileUrl: string): { readonly relEntry: string; readonly serveRoot: string } | undefined => {
+  let localPath: string;
+  try {
+    {
+      localPath = fileURLToPath(fileUrl);
+    }
+  } catch (_urlErr) {
+    {
+      return undefined;
+    }
+  }
+  const absFile = resolve(localPath);
+  if (!(existsSync(absFile)) || (statSync(absFile)).isDirectory()) {
+    {
+      return undefined;
+    }
+  }
+  const docsRoot = resolve(repoRoot, "docs");
+  const docsPrefix = `${docsRoot}${sep}`;
+  if (absFile.startsWith(docsPrefix)) {
+    {
+      const relEntry = ((relative(docsRoot, absFile)).split(sep)).join("/");
+      return { relEntry, "serveRoot": docsRoot };
+    }
+  }
+  return { "relEntry": basename(absFile), "serveRoot": dirname(absFile) };
+};
+
+const startLocalFileQaServer = async (repoRoot: string, fileUrl: string): Promise<LocalQaFileServerHandle | undefined> => {
+  const resolved = resolveLocalQaStaticTarget(repoRoot, fileUrl);
+  if (resolved === undefined) {
+    {
+      return undefined;
+    }
+  }
+  const rootPrefix = `${resolved.serveRoot}${sep}`;
+  const server: Server = createServer(((req: IncomingMessage, res: ServerResponse) => {
+  const rawUrl = req.url ?? "/";
+  const qIdx = rawUrl.indexOf("?");
+  const rawPath = qIdx >= 0 ? rawUrl.slice(0, qIdx) : rawUrl;
+  let decoded = rawPath;
+  try {
+    {
+      decoded = decodeURIComponent(rawPath);
+    }
+  } catch (_decErr) {
+    {
+      res.writeHead(400);
+      res.end("Bad Request");
+      return;
+    }
+  }
+  let trimmed = decoded;
+  while (trimmed.startsWith("/")) {
+    {
+      trimmed = trimmed.slice(1);
+    }
+  }
+  const relReq = trimmed.length > 0 ? trimmed : resolved.relEntry;
+  const candidate = resolve(resolved.serveRoot, relReq);
+  const insideRoot = (candidate === resolved.serveRoot) || candidate.startsWith(rootPrefix);
+  if (!(insideRoot)) {
+    {
+      res.writeHead(403);
+      res.end("Forbidden");
+      return;
+    }
+  }
+  if (!(existsSync(candidate)) || (statSync(candidate)).isDirectory()) {
+    {
+      res.writeHead(404);
+      res.end("Not Found");
+      return;
+    }
+  }
+  res.writeHead(200, { "content-type": resolveStaticQaContentType(candidate) });
+  return res.end(readFileSync(candidate));
+}));
+  const port = await (new Promise(((resolvePort: (value: number) => void, rejectPort: (reason?: unknown) => void) => {
+  server.once("error", rejectPort);
+  return server.listen(0, "127.0.0.1", (() => {
+  const addr = server.address();
+  if (((addr !== null) && ((typeof addr) === "object")) && ((typeof addr.port) === "number")) {
+    {
+      resolvePort(addr.port);
+    }
+  } else {
+    {
+      rejectPort(new Error("Failed to bind ephemeral loopback port for QA static server"));
+    }
+  }
+}));
+})) as Promise<number>);
+  return { "close": (() => new Promise(((resolveClose: () => void) => {
+  return server.close((() => resolveClose()));
+})) as Promise<void>), "targetHttpUrl": `http://127.0.0.1:${port}/${resolved.relEntry}` };
 };
