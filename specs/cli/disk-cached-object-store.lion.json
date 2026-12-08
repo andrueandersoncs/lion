@@ -1,0 +1,897 @@
+{
+  "module": "cli-disk-cached-object-store",
+  "target": "packages/cli/src/disk-cached-object-store.ts",
+  "tier": "compiled-module",
+  "description": "Non-authoritative local disk read-through cache ObjectStore with SIEVE scan-resistant eviction, active-read pinning, per-tenant fair weighted eviction, single-flight miss coalescing, aligned range-block caching, and decayed _warmset.json prewarming backed by verified storage-kernel bounds.",
+  "imports": [
+    {
+      "from": "node:crypto",
+      "names": ["createHash", "randomUUID"]
+    },
+    {
+      "from": "node:fs/promises",
+      "names": ["mkdir", "readFile", "rename", "unlink", "writeFile"]
+    },
+    {
+      "from": "node:path",
+      "names": ["dirname", "join", "resolve"]
+    },
+    {
+      "from": "@lionlang/core/errors/evaluation",
+      "names": ["ConflictError", "LogicError"]
+    },
+    {
+      "from": "@lionlang/core/logic/object-store",
+      "names": ["readObjectRange", "sliceByteRange"],
+      "typeNames": ["ObjectStore"]
+    },
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "./s3-object-store.ts",
+      "fromSpec": "specs/cli/s3-object-store.lion.json",
+      "names": [
+        "alignedRangeBlocks",
+        "defaultShouldCacheKey",
+        "defaultTenantFromKey",
+        "DiskCacheIndex",
+        "diskRangeBlockKey",
+        "errorCode",
+        "mergeWarmSetEntries",
+        "toLogicError"
+      ],
+      "typeNames": ["AlignedRangeBlock", "WarmSetEntry"]
+    },
+    {
+      "from": "./storage-kernel.ts",
+      "fromSpec": "specs/cli/storage-kernel.lion.json",
+      "names": [
+        "canCacheObjectBytes",
+        "canPrewarmEntry",
+        "clampBlockSliceEnd",
+        "clampBlockSliceStart",
+        "clampDiskCacheMaxBytes",
+        "clampRangeBlockBytes",
+        "needsCacheEviction"
+      ]
+    }
+  ],
+  "interfaces": {
+    "DiskCachedObjectStoreOptions": "{\n  /** Backing authoritative `ObjectStore`. */\n  readonly backing: ObjectStore;\n  /** Local cache directory (non-authoritative; safe to wipe at any time). */\n  readonly cacheDir: string;\n  /** Maximum cached bytes on local disk (default 256 MiB). */\n  readonly maxBytes?: number;\n  /** Aligned block size in bytes for cached `getRange` reads (default 1 MiB). */\n  readonly rangeBlockBytes?: number;\n  /** Predicate deciding whether an object key is immutable/safe to cache locally. */\n  readonly shouldCache?: (key: string) => boolean;\n  /** Optional tenant classifier for per-tenant fair weighted eviction. */\n  readonly tenantFromKey?: (key: string) => string;\n  /** Relative eviction share weights per tenant (default 1.0). */\n  readonly tenantWeights?: Readonly<Record<string, number>>;\n  /** Exponential decay factor applied when persisting `_warmset.json` (default 0.5). */\n  readonly warmSetDecay?: number;\n}",
+    "WarmSetRecord": "{\n  readonly entries: readonly WarmSetEntry[];\n  readonly savedAtMs: number;\n}"
+  },
+  "constants": [
+    {
+      "name": "DEFAULT_DISK_CACHE_MAX_BYTES",
+      "export": false,
+      "type": "number",
+      "value": 268435456
+    },
+    {
+      "name": "DEFAULT_RANGE_BLOCK_BYTES",
+      "export": false,
+      "type": "number",
+      "value": 1048576
+    },
+    {
+      "name": "WARM_SET_FILE",
+      "export": false,
+      "type": "string",
+      "value": ["quote", "_warmset.json"]
+    }
+  ],
+  "functions": [],
+  "classes": [
+    {
+      "name": "DiskCachedObjectStore",
+      "doc": "Non-authoritative local disk read-through cache in front of any `ObjectStore`.",
+      "implements": "ObjectStore",
+      "fields": [
+        { "name": "backing", "modifiers": "readonly", "type": "ObjectStore" },
+        { "name": "cacheDir", "modifiers": "readonly", "type": "string" },
+        { "name": "maxBytes", "modifiers": "readonly", "type": "number" },
+        { "name": "rangeBlockBytes", "modifiers": "readonly", "type": "number" },
+        { "name": "shouldCache", "modifiers": "private readonly", "type": "(key: string) => boolean" },
+        { "name": "tenantFromKey", "modifiers": "private readonly", "type": "(key: string) => string" },
+        { "name": "warmSetDecay", "modifiers": "private readonly", "type": "number" },
+        { "name": "index", "modifiers": "private readonly", "type": "DiskCacheIndex" },
+        { "name": "inflight", "modifiers": "private readonly", "init": ["new", "Map<string, Promise<Uint8Array | undefined>>"] },
+        { "name": "_coalesced", "modifiers": "private", "init": 0 },
+        { "name": "_hits", "modifiers": "private", "init": 0 },
+        { "name": "_misses", "modifiers": "private", "init": 0 }
+      ],
+      "methods": [
+        {
+          "kind": "constructor",
+          "name": "constructor",
+          "params": [["options", "DiskCachedObjectStoreOptions"]],
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            ["set-prop!", "this", "backing", [".", "options", "backing"]],
+            ["set-prop!", "this", "cacheDir", ["resolve", [".", "options", "cacheDir"]]],
+            ["set-prop!", "this", "maxBytes", ["clampDiskCacheMaxBytes", [".call", ["global", "Math"], "floor", ["??", [".", "options", "maxBytes"], "DEFAULT_DISK_CACHE_MAX_BYTES"]]]],
+            ["set-prop!", "this", "rangeBlockBytes", ["clampRangeBlockBytes", [".call", ["global", "Math"], "floor", ["??", [".", "options", "rangeBlockBytes"], "DEFAULT_RANGE_BLOCK_BYTES"]]]],
+            ["set-prop!", "this", "shouldCache", ["??", [".", "options", "shouldCache"], "defaultShouldCacheKey"]],
+            ["set-prop!", "this", "tenantFromKey", ["??", [".", "options", "tenantFromKey"], "defaultTenantFromKey"]],
+            ["set-prop!", "this", "warmSetDecay", ["??", [".", "options", "warmSetDecay"], 0.5]],
+            ["set-prop!", "this", "index", ["new", "DiskCacheIndex", ["??", [".", "options", "tenantWeights"], {}]]]
+          ]
+        },
+        {
+          "name": "diskPathForKey",
+          "modifiers": "private",
+          "params": [["key", "string"]],
+          "returns": "string",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            ["define", "digest", [".call", [".call", ["createHash", ["quote", "sha256"]], "update", "key", ["quote", "utf8"]], "digest", ["quote", "hex"]]],
+            ["return", ["join", [".", "this", "cacheDir"], ["quote", "objects"], [".call", "digest", "slice", 0, 2], ["template", "digest", ["quote", ".bin"]]]]
+          ]
+        },
+        {
+          "name": "stats",
+          "params": [],
+          "returns": "{ readonly bytesUsed: number; readonly coalesced: number; readonly entries: number; readonly evictions: number; readonly hits: number; readonly misses: number }",
+          "runtimeOnly": true,
+          "body": [
+            "return",
+            {
+              "bytesUsed": [".", [".", "this", "index"], "bytesUsed"],
+              "coalesced": [".", "this", "_coalesced"],
+              "entries": [".", [".", [".", "this", "index"], "entries"], "size"],
+              "evictions": [".", [".", "this", "index"], "evictions"],
+              "hits": [".", "this", "_hits"],
+              "misses": [".", "this", "_misses"]
+            }
+          ]
+        },
+        {
+          "name": "pin",
+          "params": [["key", "string"]],
+          "returns": "void",
+          "runtimeOnly": true,
+          "body": [".call", [".", "this", "index"], "pin", "key"]
+        },
+        {
+          "name": "unpin",
+          "params": [["key", "string"]],
+          "returns": "void",
+          "runtimeOnly": true,
+          "body": [".call", [".", "this", "index"], "unpin", "key"]
+        },
+        {
+          "name": "evictOne",
+          "modifiers": "private",
+          "async": true,
+          "params": [],
+          "returns": "Promise<boolean>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            ["define", "victim", [".call", [".", "this", "index"], "evictVictim"]],
+            ["if", ["=", "victim", ["undefined"]], ["return", false]],
+            [
+              "try",
+              ["ts/await", ["unlink", [".", "victim", "filePath"]]],
+              "err",
+              ["begin"]
+            ],
+            ["return", true]
+          ]
+        },
+        {
+          "name": "writeCacheFile",
+          "modifiers": "private",
+          "async": true,
+          "params": [
+            ["key", "string"],
+            ["data", "Uint8Array"]
+          ],
+          "returns": "Promise<void>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            ["if", ["not", ["canCacheObjectBytes", [".", "data", "byteLength"], [".", "this", "maxBytes"]]], ["return"]],
+            ["if", [".call", [".", [".", "this", "index"], "entries"], "has", "key"], [".call", [".", "this", "index"], "removeEntry", "key"]],
+            [
+              "while",
+              ["needsCacheEviction", [".", [".", "this", "index"], "bytesUsed"], [".", "data", "byteLength"], [".", "this", "maxBytes"]],
+              ["if", ["not", ["ts/await", [".call", "this", "evictOne"]]], ["return"]]
+            ],
+            ["define", "filePath", [".call", "this", "diskPathForKey", "key"]],
+            ["ts/await", ["mkdir", ["dirname", "filePath"], { "recursive": true }]],
+            ["define", "tmp", ["template", "filePath", ["quote", "."], ["randomUUID"], ["quote", ".tmp"]]],
+            ["ts/await", ["writeFile", "tmp", "data"]],
+            ["ts/await", ["rename", "tmp", "filePath"]],
+            [
+              ".call",
+              [".", "this", "index"],
+              "putEntry",
+              {
+                "filePath": "filePath",
+                "hits": 1,
+                "key": "key",
+                "sizeBytes": [".", "data", "byteLength"],
+                "tenant": [".call", "this", "tenantFromKey", "key"],
+                "visited": false
+              }
+            ]
+          ]
+        },
+        {
+          "name": "readCachedKey",
+          "modifiers": "private",
+          "async": true,
+          "params": [["key", "string"]],
+          "returns": "Promise<Uint8Array | undefined>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            ["define", "entry", [".call", [".", [".", "this", "index"], "entries"], "get", "key"]],
+            ["if", ["=", "entry", ["undefined"]], ["return", ["undefined"]]],
+            [
+              "try",
+              [
+                "block",
+                ["define", "buf", ["ts/await", ["readFile", [".", "entry", "filePath"]]]],
+                ["set-prop!", "entry", "visited", true],
+                ["set-prop!", "entry", "hits", ["number/add", [".", "entry", "hits"], 1]],
+                ["set-prop!", "this", "_hits", ["number/add", [".", "this", "_hits"], 1]],
+                ["return", ["new", "Uint8Array", [".", "buf", "buffer"], [".", "buf", "byteOffset"], [".", "buf", "byteLength"]]]
+              ],
+              "error",
+              [
+                "block",
+                [
+                  "if",
+                  ["=", ["errorCode", "error"], ["quote", "ENOENT"]],
+                  [
+                    "block",
+                    [".call", [".", "this", "index"], "removeEntry", "key"],
+                    ["return", ["undefined"]]
+                  ]
+                ],
+                ["throw", "error"]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "singleFlight",
+          "modifiers": "private",
+          "doc": "Coalesces concurrent cold misses for `flightKey` into one backing fetch.",
+          "params": [
+            ["flightKey", "string"],
+            ["load", "() => Promise<Uint8Array | undefined>"]
+          ],
+          "returns": "Effect.Effect<Uint8Array | undefined, LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            ["define", "existing", [".call", [".", "this", "inflight"], "get", "flightKey"]],
+            [
+              "if",
+              ["not", ["=", "existing", ["undefined"]]],
+              [
+                "block",
+                ["set-prop!", "this", "_coalesced", ["number/add", [".", "this", "_coalesced"], 1]],
+                [
+                  "return",
+                  [
+                    ".call",
+                    "Effect",
+                    "tryPromise",
+                    {
+                      "catch": [
+                        "lambda",
+                        [["error", "unknown"]],
+                        [
+                          "cond",
+                          [["instanceof", "error", "LogicError"], "error"],
+                          ["else", ["toLogicError", ["template", ["quote", "DiskCachedObjectStore(\""], "flightKey", ["quote", "\")"]], "error"]]
+                        ]
+                      ],
+                      "try": [
+                        "ts/async-lambda",
+                        [],
+                        [
+                          "begin",
+                          ["define", "data", ["ts/await", "existing"]],
+                          ["return", ["cond", [["=", "data", ["undefined"]], ["undefined"]], ["else", ["new", "Uint8Array", "data"]]]]
+                        ]
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "promise",
+              [
+                ".call",
+                ["ts/call", "load"],
+                "finally",
+                ["lambda", [], [".call", [".", "this", "inflight"], "delete", "flightKey"]]
+              ]
+            ],
+            [".call", [".", "this", "inflight"], "set", "flightKey", "promise"],
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "tryPromise",
+                {
+                  "catch": [
+                    "lambda",
+                    [["error", "unknown"]],
+                    [
+                      "cond",
+                      [["instanceof", "error", "LogicError"], "error"],
+                      ["else", ["toLogicError", ["template", ["quote", "DiskCachedObjectStore(\""], "flightKey", ["quote", "\")"]], "error"]]
+                    ]
+                  ],
+                  "try": [
+                    "ts/async-lambda",
+                    [],
+                    [
+                      "begin",
+                      ["define", "data", ["ts/await", "promise"]],
+                      ["return", ["cond", [["=", "data", ["undefined"]], ["undefined"]], ["else", ["new", "Uint8Array", "data"]]]]
+                    ]
+                  ]
+                }
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "get",
+          "params": [["path", "string"]],
+          "returns": "Effect.Effect<Uint8Array | undefined, LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                ["if", ["not", [".call", "this", "shouldCache", "path"]], ["return", ["yield*", [".call", [".", "this", "backing"], "get", "path"]]]],
+                [".call", "this", "pin", "path"],
+                [
+                  "try-finally",
+                  [
+                    "block",
+                    [
+                      "define",
+                      "cached",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "Effect",
+                          "tryPromise",
+                          {
+                            "catch": ["lambda", [["error", "unknown"]], ["toLogicError", ["template", ["quote", "DiskCachedObjectStore.read(\""], "path", ["quote", "\")"]], "error"]],
+                            "try": ["lambda", [], [".call", "this", "readCachedKey", "path"]]
+                          }
+                        ]
+                      ]
+                    ],
+                    ["if", ["not", ["=", "cached", ["undefined"]]], ["return", "cached"]],
+                    [
+                      "return",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "this",
+                          "singleFlight",
+                          ["template", ["quote", "get:"], "path"],
+                          [
+                            "ts/async-lambda",
+                            [],
+                            [
+                              "begin",
+                              ["define", "raced", ["ts/await", [".call", "this", "readCachedKey", "path"]]],
+                              ["if", ["not", ["=", "raced", ["undefined"]]], ["return", "raced"]],
+                              ["set-prop!", "this", "_misses", ["number/add", [".", "this", "_misses"], 1]],
+                              ["define", "fresh", ["ts/await", [".call", "Effect", "runPromise", [".call", [".", "this", "backing"], "get", "path"]]]],
+                              ["if", ["not", ["=", "fresh", ["undefined"]]], ["ts/await", [".call", "this", "writeCacheFile", "path", "fresh"]]],
+                              ["return", "fresh"]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  ["block", [".call", "this", "unpin", "path"]]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "readRangeBlock",
+          "modifiers": "private",
+          "params": [
+            ["path", "string"],
+            ["blk", "AlignedRangeBlock"]
+          ],
+          "returns": "Effect.Effect<Uint8Array | undefined, LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                ["define", "blockKey", ["diskRangeBlockKey", "path", [".", "this", "rangeBlockBytes"], [".", "blk", "blockIndex"]]],
+                [".call", "this", "pin", "blockKey"],
+                [
+                  "try-finally",
+                  [
+                    "block",
+                    [
+                      "define",
+                      "cached",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "Effect",
+                          "tryPromise",
+                          {
+                            "catch": ["lambda", [["error", "unknown"]], ["toLogicError", ["template", ["quote", "DiskCachedObjectStore.read(\""], "blockKey", ["quote", "\")"]], "error"]],
+                            "try": ["lambda", [], [".call", "this", "readCachedKey", "blockKey"]]
+                          }
+                        ]
+                      ]
+                    ],
+                    ["if", ["not", ["=", "cached", ["undefined"]]], ["return", "cached"]],
+                    [
+                      "return",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "this",
+                          "singleFlight",
+                          ["template", ["quote", "blk:"], "blockKey"],
+                          [
+                            "ts/async-lambda",
+                            [],
+                            [
+                              "begin",
+                              ["define", "raced", ["ts/await", [".call", "this", "readCachedKey", "blockKey"]]],
+                              ["if", ["not", ["=", "raced", ["undefined"]]], ["return", "raced"]],
+                              ["set-prop!", "this", "_misses", ["number/add", [".", "this", "_misses"], 1]],
+                              ["define", "fetched", ["ts/await", [".call", "Effect", "runPromise", ["readObjectRange", [".", "this", "backing"], "path", [".", "blk", "blockStart"], [".", "blk", "blockEnd"]]]]],
+                              ["if", ["not", ["=", "fetched", ["undefined"]]], ["ts/await", [".call", "this", "writeCacheFile", "blockKey", "fetched"]]],
+                              ["return", "fetched"]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  ["block", [".call", "this", "unpin", "blockKey"]]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "readAlignedBlocks",
+          "modifiers": "private",
+          "params": [
+            ["path", "string"],
+            ["lo", "number"],
+            ["hi", "number"]
+          ],
+          "returns": "Effect.Effect<Uint8Array | undefined, LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                ["define", "blocks", ["alignedRangeBlocks", "lo", "hi", [".", "this", "rangeBlockBytes"]]],
+                ["define", "chunks", ["as", ["array/make"], "Uint8Array[]"]],
+                ["let", "totalLen", 0],
+                [
+                  "for-of",
+                  "blk",
+                  "blocks",
+                  [
+                    "block",
+                    ["define", "blockBytes", ["yield*", [".call", "this", "readRangeBlock", "path", "blk"]]],
+                    ["if", ["=", "blockBytes", ["undefined"]], ["return", ["undefined"]]],
+                    ["define", "sliceStart", ["clampBlockSliceStart", "lo", [".", "blk", "blockStart"]]],
+                    ["define", "sliceEnd", ["clampBlockSliceEnd", [".", "blockBytes", "byteLength"], "hi", [".", "blk", "blockStart"]]],
+                    [
+                      "if",
+                      ["number/greaterThan", "sliceEnd", "sliceStart"],
+                      [
+                        "block",
+                        ["define", "part", [".call", "blockBytes", "subarray", "sliceStart", "sliceEnd"]],
+                        ["array/push!", "chunks", "part"],
+                        ["set!", "totalLen", ["number/add", "totalLen", [".", "part", "byteLength"]]]
+                      ]
+                    ],
+                    ["if", ["number/lessThan", [".", "blockBytes", "byteLength"], ["number/subtract", [".", "blk", "blockEnd"], [".", "blk", "blockStart"]]], ["break"]]
+                  ]
+                ],
+                ["define", "merged", ["new", "Uint8Array", "totalLen"]],
+                ["let", "offset", 0],
+                [
+                  "for-of",
+                  "c",
+                  "chunks",
+                  [
+                    "block",
+                    [".call", "merged", "set", "c", "offset"],
+                    ["set!", "offset", ["number/add", "offset", [".", "c", "byteLength"]]]
+                  ]
+                ],
+                ["return", "merged"]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "getRange",
+          "params": [
+            ["path", "string"],
+            ["start", "number"],
+            ["end?", "number"]
+          ],
+          "returns": "Effect.Effect<Uint8Array | undefined, LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                ["yield*", ["sliceByteRange", ["new", "Uint8Array", 0], "start", "end"]],
+                ["if", ["not", [".call", "this", "shouldCache", "path"]], ["return", ["yield*", ["readObjectRange", [".", "this", "backing"], "path", "start", "end"]]]],
+                [
+                  "define",
+                  "cachedFull",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "tryPromise",
+                      {
+                        "catch": ["lambda", [["error", "unknown"]], ["toLogicError", ["template", ["quote", "DiskCachedObjectStore.read(\""], "path", ["quote", "\")"]], "error"]],
+                        "try": ["lambda", [], [".call", "this", "readCachedKey", "path"]]
+                      }
+                    ]
+                  ]
+                ],
+                ["if", ["not", ["=", "cachedFull", ["undefined"]]], ["return", ["yield*", ["sliceByteRange", "cachedFull", "start", "end"]]]],
+                [
+                  "if",
+                  ["or", ["number/lessThan", "start", 0], ["=", "end", ["undefined"]]],
+                  [
+                    "return",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "this",
+                        "singleFlight",
+                        ["template", ["quote", "range:"], "path", ["quote", ":"], "start", ["quote", ":"], ["??", "end", ["quote", "eof"]]],
+                        ["lambda", [], [".call", "Effect", "runPromise", ["readObjectRange", [".", "this", "backing"], "path", "start", "end"]]]
+                      ]
+                    ]
+                  ]
+                ],
+                ["define", "lo", [".call", ["global", "Math"], "floor", "start"]],
+                ["define", "hi", [".call", ["global", "Math"], "floor", "end"]],
+                [
+                  "if",
+                  ["number/lessThanOrEqualTo", "hi", "lo"],
+                  [
+                    "block",
+                    ["define", "probe", ["yield*", ["readObjectRange", [".", "this", "backing"], "path", "lo", "lo"]]],
+                    ["return", ["cond", [["=", "probe", ["undefined"]], ["undefined"]], ["else", ["new", "Uint8Array", 0]]]]
+                  ]
+                ],
+                ["return", ["yield*", [".call", "this", "readAlignedBlocks", "path", "lo", "hi"]]]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "put",
+          "params": [
+            ["path", "string"],
+            ["data", "Uint8Array"]
+          ],
+          "returns": "Effect.Effect<void, LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                ["yield*", [".call", [".", "this", "backing"], "put", "path", "data"]],
+                [
+                  "if",
+                  [".call", "this", "shouldCache", "path"],
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "tryPromise",
+                      {
+                        "catch": ["lambda", [["error", "unknown"]], ["toLogicError", ["template", ["quote", "DiskCachedObjectStore.putCache(\""], "path", ["quote", "\")"]], "error"]],
+                        "try": ["lambda", [], [".call", "this", "writeCacheFile", "path", "data"]]
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "putIfNotExists",
+          "params": [
+            ["path", "string"],
+            ["data", "Uint8Array"]
+          ],
+          "returns": "Effect.Effect<void, ConflictError | LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                ["yield*", [".call", [".", "this", "backing"], "putIfNotExists", "path", "data"]],
+                [
+                  "if",
+                  [".call", "this", "shouldCache", "path"],
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "tryPromise",
+                      {
+                        "catch": ["lambda", [["error", "unknown"]], ["toLogicError", ["template", ["quote", "DiskCachedObjectStore.putIfNotExistsCache(\""], "path", ["quote", "\")"]], "error"]],
+                        "try": ["lambda", [], [".call", "this", "writeCacheFile", "path", "data"]]
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "list",
+          "params": [["prefix", "string"]],
+          "returns": "Effect.Effect<readonly string[], LogicError>",
+          "runtimeOnly": true,
+          "body": [".call", [".", "this", "backing"], "list", "prefix"]
+        },
+        {
+          "name": "delete",
+          "params": [["path", "string"]],
+          "returns": "Effect.Effect<void, LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                ["yield*", [".call", [".", "this", "backing"], "delete", "path"]],
+                ["define", "removed", [".call", [".", "this", "index"], "removeEntry", "path"]],
+                [
+                  "if",
+                  ["not", ["=", "removed", ["undefined"]]],
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "tryPromise",
+                      {
+                        "catch": ["lambda", [["error", "unknown"]], ["toLogicError", ["template", ["quote", "DiskCachedObjectStore.deleteCache(\""], "path", ["quote", "\")"]], "error"]],
+                        "try": [
+                          "ts/async-lambda",
+                          [],
+                          [
+                            "begin",
+                            [
+                              "try",
+                              ["ts/await", ["unlink", [".", "removed", "filePath"]]],
+                              "error",
+                              ["if", ["not", ["=", ["errorCode", "error"], ["quote", "ENOENT"]]], ["throw", "error"]]
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "stat",
+          "params": [["path", "string"]],
+          "returns": "Effect.Effect<{ readonly modifiedAtMs: number; readonly size: number } | undefined, LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "cond",
+            [["=", [".", [".", "this", "backing"], "stat"], ["undefined"]], [".call", "Effect", "succeed", ["undefined"]]],
+            ["else", [".call", [".", "this", "backing"], "stat", "path"]]
+          ]
+        },
+        {
+          "name": "saveWarmSet",
+          "doc": "Persists decayed hit scores into `_warmset.json` for fast restart prewarming.",
+          "params": [["maxEntries", "number", 1024]],
+          "returns": "Effect.Effect<number, LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "tryPromise",
+                {
+                  "catch": ["lambda", [["error", "unknown"]], ["toLogicError", ["quote", "DiskCachedObjectStore.saveWarmSet()"], "error"]],
+                  "try": [
+                    "ts/async-lambda",
+                    [],
+                    [
+                      "begin",
+                      ["ts/await", ["mkdir", [".", "this", "cacheDir"], { "recursive": true }]],
+                      ["define", "warmPath", ["join", [".", "this", "cacheDir"], "WARM_SET_FILE"]],
+                      ["let", "previous", ["as", ["array/make"], "readonly WarmSetEntry[]"]],
+                      [
+                        "try",
+                        [
+                          "block",
+                          ["define", "prev", ["as", [".call", ["global", "JSON"], "parse", ["ts/await", ["readFile", "warmPath", ["quote", "utf8"]]]], "WarmSetRecord"]],
+                          ["set!", "previous", ["??", [".", "prev", "entries"], ["array/make"]]]
+                        ],
+                        "err",
+                        ["begin"]
+                      ],
+                      [
+                        "define",
+                        "entries",
+                        [
+                          "mergeWarmSetEntries",
+                          "previous",
+                          ["array/make", ["spread", [".call", [".", [".", "this", "index"], "entries"], "values"]]],
+                          [".", "this", "warmSetDecay"],
+                          "maxEntries"
+                        ]
+                      ],
+                      ["define", "tmp", ["template", "warmPath", ["quote", "."], ["randomUUID"], ["quote", ".tmp"]]],
+                      ["ts/await", ["writeFile", "tmp", [".call", ["global", "JSON"], "stringify", { "entries": "entries", "savedAtMs": [".call", ["global", "Date"], "now"] }], ["quote", "utf8"]]],
+                      ["ts/await", ["rename", "tmp", "warmPath"]],
+                      ["return", [".", "entries", "length"]]
+                    ]
+                  ]
+                }
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "prewarm",
+          "doc": "Pre-populates local disk cache from `_warmset.json` within `budgetBytes`.",
+          "params": [["budgetBytes", "number", [".call", ["global", "Math"], "floor", ["number/multiply", [".", "this", "maxBytes"], 0.5]]]],
+          "returns": "Effect.Effect<{ readonly bytesLoaded: number; readonly keysLoaded: number }, LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                ["define", "warmPath", ["join", [".", "this", "cacheDir"], "WARM_SET_FILE"]],
+                [
+                  "define",
+                  "raw",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "tryPromise",
+                      {
+                        "catch": ["lambda", [["error", "unknown"]], ["toLogicError", ["quote", "DiskCachedObjectStore.prewarm(read)"], "error"]],
+                        "try": [
+                          "ts/async-lambda",
+                          [],
+                          [
+                            "begin",
+                            [
+                              "try",
+                              ["return", ["ts/await", ["readFile", "warmPath", ["quote", "utf8"]]]],
+                              "error",
+                              [
+                                "block",
+                                ["if", ["=", ["errorCode", "error"], ["quote", "ENOENT"]], ["return", ["undefined"]]],
+                                ["throw", "error"]
+                              ]
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ],
+                ["if", ["=", "raw", ["undefined"]], ["return", { "bytesLoaded": 0, "keysLoaded": 0 }]],
+                ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", "raw"], "WarmSetRecord"]],
+                ["let", "bytesLoaded", 0],
+                ["let", "keysLoaded", 0],
+                [
+                  "for-of",
+                  "item",
+                  ["??", [".", "parsed", "entries"], ["array/make"]],
+                  [
+                    "block",
+                    ["if", ["number/greaterThanOrEqualTo", "bytesLoaded", "budgetBytes"], ["break"]],
+                    ["if", ["not", [".call", "this", "shouldCache", [".", "item", "key"]]], ["continue"]],
+                    ["define", "data", ["yield*", [".call", [".", "this", "backing"], "get", [".", "item", "key"]]]],
+                    ["if", ["=", "data", ["undefined"]], ["continue"]],
+                    ["if", ["not", ["canPrewarmEntry", "bytesLoaded", [".", "data", "byteLength"], "budgetBytes"]], ["continue"]],
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "Effect",
+                        "tryPromise",
+                        {
+                          "catch": ["lambda", [["error", "unknown"]], ["toLogicError", ["template", ["quote", "DiskCachedObjectStore.prewarm(\""], [".", "item", "key"], ["quote", "\")"]], "error"]],
+                          "try": ["lambda", [], [".call", "this", "writeCacheFile", [".", "item", "key"], "data"]]
+                        }
+                      ]
+                    ],
+                    ["set!", "bytesLoaded", ["number/add", "bytesLoaded", [".", "data", "byteLength"]]],
+                    ["set!", "keysLoaded", ["number/add", "keysLoaded", 1]]
+                  ]
+                ],
+                ["return", { "bytesLoaded": "bytesLoaded", "keysLoaded": "keysLoaded" }]
+              ]
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "theorems": []
+}

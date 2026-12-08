@@ -1,0 +1,365 @@
+{
+  "module": "cli-storage-kernel",
+  "target": "packages/cli/src/storage-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified pure byte-range clamping, disk-cache budget/eviction/prewarm gating, aligned block slice bounds, and fail-closed S3 CAS probe kernel for @lionlang/cli storage adapters.",
+  "constants": [
+    {
+      "name": "MIN_DISK_CACHE_MAX_BYTES",
+      "export": true,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "name": "MIN_RANGE_BLOCK_BYTES",
+      "export": true,
+      "type": "number",
+      "value": 64
+    }
+  ],
+  "functions": [
+    {
+      "name": "clampRangeStart",
+      "export": true,
+      "doc": "Clamps an integer byte-range start offset (supporting negative suffix offsets) into [0, size].",
+      "params": [
+        ["size", "number"],
+        ["start", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          ["number/lessThan", "start", 0],
+          [
+            "cond",
+            [["number/lessThan", ["number/add", "size", "start"], 0], 0],
+            ["else", ["number/add", "size", "start"]]
+          ]
+        ],
+        [["number/greaterThan", "start", "size"], "size"],
+        ["else", "start"]
+      ]
+    },
+    {
+      "name": "clampRangeEnd",
+      "export": true,
+      "doc": "Clamps an optional integer byte-range end offset into [lo, size].",
+      "params": [
+        ["size", "number"],
+        ["lo", "number"],
+        ["hasEnd", "boolean"],
+        ["end", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["not", "hasEnd"], "size"],
+        [["number/lessThan", "end", "lo"], "lo"],
+        [["number/greaterThan", "end", "size"], "size"],
+        ["else", "end"]
+      ]
+    },
+    {
+      "name": "clampDiskCacheMaxBytes",
+      "export": true,
+      "doc": "Clamps local disk cache capacity to at least MIN_DISK_CACHE_MAX_BYTES (1024 bytes).",
+      "params": [["maxBytes", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "maxBytes", "MIN_DISK_CACHE_MAX_BYTES"], "MIN_DISK_CACHE_MAX_BYTES"],
+        ["else", "maxBytes"]
+      ]
+    },
+    {
+      "name": "clampRangeBlockBytes",
+      "export": true,
+      "doc": "Clamps aligned range block size to at least MIN_RANGE_BLOCK_BYTES (64 bytes).",
+      "params": [["blockBytes", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "blockBytes", "MIN_RANGE_BLOCK_BYTES"], "MIN_RANGE_BLOCK_BYTES"],
+        ["else", "blockBytes"]
+      ]
+    },
+    {
+      "name": "canCacheObjectBytes",
+      "export": true,
+      "doc": "Returns true iff an object of size dataLen fits inside the disk cache capacity maxBytes.",
+      "params": [
+        ["dataLen", "number"],
+        ["maxBytes", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "dataLen", 0],
+        ["number/lessThanOrEqualTo", "dataLen", "maxBytes"]
+      ]
+    },
+    {
+      "name": "needsCacheEviction",
+      "export": true,
+      "doc": "Returns true iff admitting dataLen bytes would exceed maxBytes given current bytesUsed.",
+      "params": [
+        ["bytesUsed", "number"],
+        ["dataLen", "number"],
+        ["maxBytes", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "number/greaterThan",
+        ["number/add", "bytesUsed", "dataLen"],
+        "maxBytes"
+      ]
+    },
+    {
+      "name": "canPrewarmEntry",
+      "export": true,
+      "doc": "Returns true iff prewarming an entry of size dataLen stays within budgetBytes.",
+      "params": [
+        ["bytesLoaded", "number"],
+        ["dataLen", "number"],
+        ["budgetBytes", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "bytesLoaded", 0],
+        ["number/greaterThanOrEqualTo", "dataLen", 0],
+        ["number/lessThanOrEqualTo", ["number/add", "bytesLoaded", "dataLen"], "budgetBytes"]
+      ]
+    },
+    {
+      "name": "clampBlockSliceStart",
+      "export": true,
+      "doc": "Computes the non-negative local start offset inside a cached aligned range block.",
+      "params": [
+        ["lo", "number"],
+        ["blockStart", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", ["number/subtract", "lo", "blockStart"], 0], 0],
+        ["else", ["number/subtract", "lo", "blockStart"]]
+      ]
+    },
+    {
+      "name": "clampBlockSliceEnd",
+      "export": true,
+      "doc": "Computes the local end offset inside a cached aligned range block bounded by blockLen.",
+      "params": [
+        ["blockLen", "number"],
+        ["hi", "number"],
+        ["blockStart", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/greaterThan", ["number/subtract", "hi", "blockStart"], "blockLen"], "blockLen"],
+        ["else", ["number/subtract", "hi", "blockStart"]]
+      ]
+    },
+    {
+      "name": "shouldProbeS3Cas",
+      "export": true,
+      "doc": "Returns true iff openStoreFromSpec must probe S3 If-None-Match: * conditional writes.",
+      "params": [
+        ["isS3", "boolean"],
+        ["isReplica", "boolean"],
+        ["skipCasProbe", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "isS3",
+        ["not", "isReplica"],
+        ["not", "skipCasProbe"]
+      ]
+    },
+    {
+      "name": "isS3CasProbeAccepted",
+      "export": true,
+      "doc": "Fail-closed S3 conditional-write gate: accepts iff conditional writes are supported or single-writer fallback is explicitly enabled.",
+      "params": [
+        ["probeSupported", "boolean"],
+        ["allowSingleWriterFallback", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        "probeSupported",
+        "allowSingleWriterFallback"
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "clampRangeStart always stays within [0, size] for every non-negative size",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?size", "?start"],
+          [
+            "and",
+            ["schema/fits?", "?size", "value/integer?"],
+            ["schema/fits?", "?start", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?size", 0],
+            [
+              "or",
+              ["number/lessThan", ["clampRangeStart", "?size", "?start"], 0],
+              ["number/greaterThan", ["clampRangeStart", "?size", "?start"], "?size"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampRangeEnd always stays within [lo, size] whenever 0 <= lo <= size",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?size", "?lo", "?hasEnd", "?end"],
+          [
+            "and",
+            ["schema/fits?", "?size", "value/integer?"],
+            ["schema/fits?", "?lo", "value/integer?"],
+            ["in", "?hasEnd", ["quote", [true, false]]],
+            ["schema/fits?", "?end", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?lo", 0],
+            ["number/lessThanOrEqualTo", "?lo", "?size"],
+            [
+              "or",
+              ["number/lessThan", ["clampRangeEnd", "?size", "?lo", "?hasEnd", "?end"], "?lo"],
+              ["number/greaterThan", ["clampRangeEnd", "?size", "?lo", "?hasEnd", "?end"], "?size"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampDiskCacheMaxBytes is always at least 1024 and idempotent",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampDiskCacheMaxBytes", "?n"], 1024],
+              [
+                "not",
+                [
+                  "=",
+                  ["clampDiskCacheMaxBytes", ["clampDiskCacheMaxBytes", "?n"]],
+                  ["clampDiskCacheMaxBytes", "?n"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampRangeBlockBytes is always at least 64 and idempotent",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampRangeBlockBytes", "?n"], 64],
+              [
+                "not",
+                [
+                  "=",
+                  ["clampRangeBlockBytes", ["clampRangeBlockBytes", "?n"]],
+                  ["clampRangeBlockBytes", "?n"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "canPrewarmEntry never allows bytesLoaded + dataLen to exceed budgetBytes",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?loaded", "?len", "?budget"],
+          [
+            "and",
+            ["schema/fits?", "?loaded", "value/integer?"],
+            ["schema/fits?", "?len", "value/integer?"],
+            ["schema/fits?", "?budget", "value/integer?"],
+            ["=", ["canPrewarmEntry", "?loaded", "?len", "?budget"], true],
+            ["number/greaterThan", ["number/add", "?loaded", "?len"], "?budget"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampBlockSliceStart is non-negative and clampBlockSliceEnd never exceeds blockLen",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?lo", "?hi", "?bs", "?blen"],
+          [
+            "and",
+            ["schema/fits?", "?lo", "value/integer?"],
+            ["schema/fits?", "?hi", "value/integer?"],
+            ["schema/fits?", "?bs", "value/integer?"],
+            ["schema/fits?", "?blen", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampBlockSliceStart", "?lo", "?bs"], 0],
+              ["number/greaterThan", ["clampBlockSliceEnd", "?blen", "?hi", "?bs"], "?blen"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldProbeS3Cas never probes replicas, non-S3 stores, or skipped probes",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?s3", "?rep", "?skip"],
+          [
+            "and",
+            ["in", "?s3", ["quote", [true, false]]],
+            ["in", "?rep", ["quote", [true, false]]],
+            ["in", "?skip", ["quote", [true, false]]],
+            [
+              "or",
+              ["=", "?s3", false],
+              ["=", "?rep", true],
+              ["=", "?skip", true]
+            ],
+            ["=", ["shouldProbeS3Cas", "?s3", "?rep", "?skip"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isS3CasProbeAccepted fails closed when probeSupported and allowSingleWriterFallback are both false",
+      "goal": ["=", ["isS3CasProbeAccepted", false, false], false]
+    }
+  ]
+}
