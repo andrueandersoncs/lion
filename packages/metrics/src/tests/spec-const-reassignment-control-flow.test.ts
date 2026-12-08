@@ -711,4 +711,359 @@ describe("walkConstReassignments control-flow coverage (try finally, cond tests,
     },
     OPTIONS
   );
+
+  it.prop(
+    "while, for-of, for-await, for-range, and effect/gen-self bodies track sequential define/let declarations without leaking scope",
+    {
+      constSlug: safeIdentArb,
+      fnSlug: safeIdentArb,
+      initVal: intArb,
+      localSlug: safeIdentArb,
+      modSlug: safeIdentArb,
+      nextVal: intArb,
+    },
+    ({ constSlug, fnSlug, initVal, localSlug, modSlug, nextVal }) => {
+      const outerConst = `c_${constSlug}`;
+      const localConst = `lc_${localSlug}`;
+      const destrConst = `dc_${localSlug}`;
+      const fnName = `fn_${fnSlug}`;
+
+      const wrapBody = (
+        kind:
+          | "while"
+          | "for-of"
+          | "for-await"
+          | "for-range"
+          | "effect/gen-self",
+        stmts: readonly unknown[]
+      ): readonly unknown[] => {
+        if (kind === "while") {
+          return ["while", true, ...stmts];
+        }
+        if (kind === "for-of" || kind === "for-await") {
+          return [kind, "item", ["array/make", initVal], ...stmts];
+        }
+        if (kind === "for-range") {
+          return ["for-range", "idx", 0, 2, ...stmts];
+        }
+        return ["effect/gen-self", "selfCtx", ...stmts];
+      };
+
+      const kinds = [
+        "while",
+        "for-of",
+        "for-await",
+        "for-range",
+        "effect/gen-self",
+      ] as const;
+
+      for (const kind of kinds) {
+        // 1. Sequential define and define-destr in direct body catch subsequent set!
+        const seqDefineBad = wrapBody(kind, [
+          ["define", localConst, initVal],
+          ["set!", localConst, nextVal],
+          [
+            "define-destr",
+            `[${destrConst}]`,
+            [destrConst],
+            ["array/make", initVal],
+          ],
+          ["set!", destrConst, nextVal],
+        ]);
+        const seqDefineErrs = findConstReassignments(seqDefineBad, "test");
+        expect(seqDefineErrs.length).toBe(2);
+        expect(
+          seqDefineErrs.some((e) =>
+            e.includes(`cannot reassign immutable const "${localConst}"`)
+          )
+        ).toBe(true);
+        expect(
+          seqDefineErrs.some((e) =>
+            e.includes(`cannot reassign immutable const "${destrConst}"`)
+          )
+        ).toBe(true);
+
+        // 2. Sequential let / let-decl shadows outerConst for subsequent statements in the body
+        const seqLetShadowOk = [
+          "begin",
+          ["define", outerConst, initVal],
+          wrapBody(kind, [
+            ["let", outerConst, initVal],
+            ["set!", outerConst, nextVal],
+          ]),
+          wrapBody(kind, [
+            ["let-decl", outerConst, "number"],
+            ["set!", outerConst, nextVal],
+          ]),
+        ];
+        expect(findConstReassignments(seqLetShadowOk, "test")).toEqual([]);
+
+        // 3. Reassignment before let, inside let RHS, or after the form is still caught (no leakage)
+        const noLeakAndOrderBad = [
+          "begin",
+          ["define", outerConst, initVal],
+          wrapBody(kind, [
+            ["set!", outerConst, nextVal],
+            [
+              "let",
+              outerConst,
+              ["begin", ["set!", outerConst, nextVal], initVal],
+            ],
+            ["set!", outerConst, nextVal],
+          ]),
+          ["set!", outerConst, nextVal],
+        ];
+        const orderErrs = findConstReassignments(noLeakAndOrderBad, "test");
+        expect(orderErrs.length).toBe(3);
+        for (const e of orderErrs) {
+          expect(e).toContain(
+            `cannot reassign immutable const "${outerConst}"`
+          );
+        }
+      }
+
+      // 4. Header expressions (while cond, for-of/for-await iterable, for-range bounds, effect/gen-self self)
+      //    are walked in outer scope even when body or loop var shadows outerConst
+      const headerBad = [
+        "begin",
+        ["define", outerConst, initVal],
+        [
+          "while",
+          ["begin", ["set!", outerConst, nextVal], false],
+          ["let", outerConst, initVal],
+          ["set!", outerConst, nextVal],
+        ],
+        [
+          "for-of",
+          outerConst,
+          ["begin", ["set!", outerConst, nextVal], ["array/make", initVal]],
+          ["set!", outerConst, nextVal],
+        ],
+        [
+          "for-range",
+          outerConst,
+          ["begin", ["set!", outerConst, nextVal], 0],
+          ["begin", ["set!", outerConst, nextVal], 2],
+          ["set!", outerConst, nextVal],
+        ],
+        [
+          "effect/gen-self",
+          ["begin", ["set!", outerConst, nextVal], "selfCtx"],
+          ["let", outerConst, initVal],
+          ["set!", outerConst, nextVal],
+        ],
+      ];
+      expect(findConstReassignments(headerBad, "test").length).toBe(5);
+
+      // 5. End-to-end validateSpecAst catches sequential define reassignment inside while/for-of/for-range/effect/gen-self
+      const badSpec: LionModuleSpec = {
+        ...makeBaseSpec(modSlug),
+        functions: [
+          {
+            body: [
+              "begin",
+              [
+                "while",
+                false,
+                ["define", localConst, initVal],
+                ["set!", localConst, nextVal],
+              ],
+              ["return", initVal],
+            ],
+            export: true,
+            name: fnName,
+            params: [],
+            returns: "number",
+            runtimeOnly: true,
+          },
+        ],
+      };
+      const specErrs = validateSpecAst(badSpec, new Map());
+      expect(
+        specErrs.some(
+          (e) =>
+            e.startsWith(`function ${fnName}:`) &&
+            e.includes(`cannot reassign immutable const "${localConst}"`)
+        )
+      ).toBe(true);
+    },
+    OPTIONS
+  );
+
+  it.prop(
+    "switch case labels (including label[0] and special-head label arrays) and case/default bodies track sequential define/let declarations without leaking across clauses",
+    {
+      constSlug: safeIdentArb,
+      fnSlug: safeIdentArb,
+      initVal: intArb,
+      localSlug: safeIdentArb,
+      modSlug: safeIdentArb,
+      nextVal: intArb,
+    },
+    ({ constSlug, fnSlug, initVal, localSlug, modSlug, nextVal }) => {
+      const outerConst = `c_${constSlug}`;
+      const localConst = `lc_${localSlug}`;
+      const defaultConst = `dc_${localSlug}`;
+      const fnName = `fn_${fnSlug}`;
+
+      // 1. switch case label[0] reassignment is caught, alongside discriminant and later labels
+      const labelZeroBad = [
+        "begin",
+        ["define", outerConst, initVal],
+        [
+          "switch",
+          ["begin", ["set!", outerConst, nextVal], initVal],
+          [
+            "case",
+            [
+              ["set!", outerConst, nextVal],
+              ["begin", ["set!", outerConst, nextVal], nextVal],
+            ],
+            ["break"],
+          ],
+          ["default", ["break"]],
+        ],
+      ];
+      const labelZeroErrs = findConstReassignments(labelZeroBad, "test");
+      expect(labelZeroErrs.length).toBe(3);
+      for (const e of labelZeroErrs) {
+        expect(e).toContain(`cannot reassign immutable const "${outerConst}"`);
+      }
+
+      // 2. Case label arrays whose label[0] is a SKIP_SPEC_HEADS or special-form string
+      //    still walk every label independently (no skipped labels, no cross-label shadowing, no false set!)
+      const specialLabelHeadsExpr = [
+        "begin",
+        ["define", outerConst, initVal],
+        [
+          "switch",
+          initVal,
+          // label[0] is "quote" (in SKIP_SPEC_HEADS), label[1] mutates outerConst -> must be caught
+          ["case", ["quote", ["set!", outerConst, nextVal]], ["break"]],
+          // label[0] is "begin", label[1] is let, label[2] mutates outerConst -> must NOT be shadowed across labels
+          [
+            "case",
+            ["begin", ["let", outerConst, 0], ["set!", outerConst, nextVal]],
+            ["break"],
+          ],
+          // three bare labels "set!", outerConst, nextVal -> must NOT falsely fire as ["set!", outerConst, nextVal]
+          ["case", ["set!", outerConst, nextVal], ["break"]],
+        ],
+      ];
+      const specialLabelErrs = findConstReassignments(
+        specialLabelHeadsExpr,
+        "test"
+      );
+      expect(specialLabelErrs.length).toBe(2);
+      for (const e of specialLabelErrs) {
+        expect(e).toContain(`cannot reassign immutable const "${outerConst}"`);
+      }
+
+      // 3. Sequential define/let in case and default bodies do not leak across clauses or after switch
+      const switchBodiesBad = [
+        "begin",
+        ["define", outerConst, initVal],
+        [
+          "switch",
+          initVal,
+          [
+            "case",
+            [initVal],
+            ["define", localConst, initVal],
+            ["set!", localConst, nextVal],
+            ["let", outerConst, initVal],
+            ["set!", outerConst, nextVal],
+            ["break"],
+          ],
+          [
+            "case",
+            [nextVal],
+            // outerConst let from previous case does NOT leak here
+            ["set!", outerConst, nextVal],
+            ["break"],
+          ],
+          [
+            "default",
+            ["define", defaultConst, initVal],
+            ["set!", defaultConst, nextVal],
+            ["let", outerConst, initVal],
+            ["set!", outerConst, nextVal],
+          ],
+        ],
+        // outerConst let from default does NOT leak after switch
+        ["set!", outerConst, nextVal],
+      ];
+      const switchBodyErrs = findConstReassignments(switchBodiesBad, "test");
+      expect(switchBodyErrs.length).toBe(4);
+      expect(
+        switchBodyErrs.filter((e) =>
+          e.includes(`cannot reassign immutable const "${localConst}"`)
+        ).length
+      ).toBe(1);
+      expect(
+        switchBodyErrs.filter((e) =>
+          e.includes(`cannot reassign immutable const "${defaultConst}"`)
+        ).length
+      ).toBe(1);
+      expect(
+        switchBodyErrs.filter((e) =>
+          e.includes(`cannot reassign immutable const "${outerConst}"`)
+        ).length
+      ).toBe(2);
+
+      // 4. End-to-end validateSpecAst catches module const reassignment in switch case label[0] and default body
+      const badSpec: LionModuleSpec = {
+        ...makeBaseSpec(modSlug),
+        constants: [
+          {
+            export: true,
+            name: outerConst,
+            runtimeOnly: true,
+            type: "number",
+            value: initVal,
+          },
+        ],
+        functions: [
+          {
+            body: [
+              "begin",
+              [
+                "switch",
+                initVal,
+                ["case", [["set!", outerConst, nextVal]], ["return", initVal]],
+                [
+                  "default",
+                  ["define", defaultConst, initVal],
+                  ["set!", defaultConst, nextVal],
+                  ["return", defaultConst],
+                ],
+              ],
+              ["return", initVal],
+            ],
+            export: true,
+            name: fnName,
+            params: [],
+            returns: "number",
+            runtimeOnly: true,
+          },
+        ],
+      };
+      const specErrs = validateSpecAst(badSpec, new Map());
+      expect(
+        specErrs.some(
+          (e) =>
+            e.startsWith(`function ${fnName}:`) &&
+            e.includes(`cannot reassign immutable const "${outerConst}"`)
+        )
+      ).toBe(true);
+      expect(
+        specErrs.some(
+          (e) =>
+            e.startsWith(`function ${fnName}:`) &&
+            e.includes(`cannot reassign immutable const "${defaultConst}"`)
+        )
+      ).toBe(true);
+    },
+    OPTIONS
+  );
 });
