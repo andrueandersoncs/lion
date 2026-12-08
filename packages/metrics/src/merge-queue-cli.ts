@@ -5,6 +5,9 @@
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] default merge-queue regen and validation pipelines split into exact labeled gate steps (proved: true, proof/valid?: true)
  * - [invariant] merge-queue phase/gate progress protocol preserves phase and step bounds with non-silent progress monotonicity (proved: true, proof/valid?: true)
+ * - [prove] external merge lock visibility predicate fails closed on absent, dead, self-owned, and non-positive PID locks (proved: true, proof/valid?: true)
+ * - [prove] external merge lock holder normalization, elapsed duration clamping, and duration formatting are total and non-negative (proved: true, proof/valid?: true)
+ * - [invariant] external merge lock banner visibility invariant matches isExternalMergeLockVisible and computeExternalMergeLockElapsedMs across lock lifecycle transitions (proved: true, proof/valid?: true)
  */
 
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
@@ -42,6 +45,15 @@ export { gitExec } from "./hot-reload.ts";
 export { advanceTargetRefCas, findCheckedOutBranchWorktree } from "./merge-queue-recovery.ts";
 export { extractFailureDiagnostic, formatRegenFailedReason, isCapabilityAtlasTriggerPath, shouldRunBatchRegen } from "./regen.ts";
 export { type ConflictResolveContext, formatMergeQueueProgressLine, type GitMergeCycleOptions, labelGateCommand, refreshResearchProbesAfterMerge, resolveGitSha, resolveHandwrittenMergeConflicts, runGatePipelineInDir, splitShellGateSteps } from "./merge-queue-cli-helpers.ts";
+
+export interface ExternalMergeQueueLockInfo {
+  readonly elapsedLabel: string;
+  readonly elapsedMs: number;
+  readonly holder: string;
+  readonly lockPath: string;
+  readonly pid: number;
+  readonly startedAtMs: number;
+}
 
 export interface GitMergeCycleReport {
   readonly closedReconciles?: readonly string[] | undefined;
@@ -163,7 +175,7 @@ const acquireMergeQueueLock = (lockPath: string, staleMs: number = MERGE_QUEUE_L
   mkdirSync(dirname(lockPath), { "recursive": true });
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      writeFileSync(lockPath, JSON.stringify({ "pid": process.pid, "startedAtMs": Date.now() }), { "encoding": "utf8", "flag": "wx" });
+      writeFileSync(lockPath, JSON.stringify({ "holder": "merge-queue", "pid": process.pid, "startedAtMs": Date.now() }), { "encoding": "utf8", "flag": "wx" });
       return true;
     } catch (err) {
       const errCode = ((err as { readonly code?: string } | undefined))?.code;
@@ -606,20 +618,74 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
   return { closedReconciles, "conflictResolutions": resolveStats.count, cycle, dryRun, enqueuedReconciles, "finalTargetSha": currentTargetSha, initialTargetSha, probesRefreshed, promotedTasks, prunedPhantoms, pushError, pushed, recoveredTesting, "skippedBusy": false, supersededMerged, targetBranch, prunedBranches };
 };
 
-/** Returns true when another live OS process currently holds the shared merge-queue PID lock (<storePath>.merge.lock), preventing cross-process reconciler races between batches and redundant Mission Control merge-queue spawns. */
-export const isExternalMergeQueueLockActive = (repoRoot: string = REPOSITORY, storePath: string | undefined = undefined): boolean => {
+/** Normalizes the holder label stored in <storePath>.merge.lock, falling back to 'merge-queue' when omitted or blank. */
+export const normalizeExternalMergeLockHolder = (rawHolder: string): string => {
+  const trimmed = (rawHolder).trim();
+  if ((trimmed).length > 0) {
+    return trimmed;
+  }
+  return "merge-queue";
+};
+
+/** Computes non-negative elapsed milliseconds since startedAtMs for an active external merge lock, clamping missing timestamps (<= 0) and clock skew (nowMs < startedAtMs) to 0. */
+export const computeExternalMergeLockElapsedMs = (startedAtMs: number, nowMs: number): number => {
+  if (startedAtMs <= 0) {
+    return 0;
+  }
+  if (nowMs <= startedAtMs) {
+    return 0;
+  }
+  return nowMs - startedAtMs;
+};
+
+/** Fail-closed visibility predicate for an external <storePath>.merge.lock holder: true iff the lock file exists, pid > 0, pid !== selfPid, and the OS process is alive. */
+export const isExternalMergeLockVisible = (lockExists: boolean, pid: number, selfPid: number, pidAlive: boolean): boolean =>
+  lockExists && (pid > 0) && (pid !== selfPid) && pidAlive;
+
+/** Formats a non-negative external merge lock elapsed duration in ms into a concise human-readable duration label (Ns, Nm Ns, or Nh Nm). */
+export const formatExternalMergeLockDuration = (elapsedMs: number): string => {
+  const safeMs = elapsedMs > 0 ? elapsedMs : 0;
+  const totalSec = Math.floor((safeMs / 1000));
+  if (totalSec < 60) {
+    return `${String(totalSec)}${"s"}`;
+  }
+  if (totalSec < 3600) {
+    const mins = Math.floor((totalSec / 60));
+    const remSec = totalSec - (mins * 60);
+    return `${String(mins)}${"m "}${String(remSec)}${"s"}`;
+  }
+  const hrs = Math.floor((totalSec / 3600));
+  const remMins = Math.floor(((totalSec - (hrs * 3600)) / 60));
+  return `${String(hrs)}${"h "}${String(remMins)}${"m"}`;
+};
+
+/** Reads the shared merge-queue PID lock (<storePath>.merge.lock) and returns holder metadata (holder name, PID, startedAtMs, elapsedMs, elapsedLabel, lockPath) iff another live OS process currently owns the lock. */
+export const readExternalMergeQueueLock = (repoRoot: string = REPOSITORY, storePath: string | undefined = undefined, nowMs: number = Date.now()): ExternalMergeQueueLockInfo | undefined => {
   const lockPath = `${resolveSharedProjectDbPath(repoRoot, storePath)}.merge.lock`;
   if (!(existsSync(lockPath))) {
-    return false;
+    return undefined;
   }
   try {
-    const parsed = JSON.parse(readFileSync(lockPath, "utf8")) as { readonly pid?: unknown };
-    const pid = (typeof parsed.pid) === "number" ? (parsed.pid as number) : -1;
-    return (pid > 0) && (pid !== process.pid) && isProcessAlive(pid);
+    const parsed = JSON.parse(readFileSync(lockPath, "utf8")) as { readonly holder?: unknown; readonly pid?: unknown; readonly startedAtMs?: unknown };
+    const rawPid = (typeof parsed.pid) === "number" ? (parsed.pid as number) : -1;
+    const pid = Number.isInteger(rawPid) ? rawPid : -1;
+    const alive = (pid > 0) && isProcessAlive(pid);
+    if (!(isExternalMergeLockVisible(true, pid, process.pid, alive))) {
+      return undefined;
+    }
+    const holder = normalizeExternalMergeLockHolder(((typeof parsed.holder) === "string" ? (parsed.holder as string) : ""));
+    const rawStart = (typeof parsed.startedAtMs) === "number" ? (parsed.startedAtMs as number) : 0;
+    const startedAtMs = Number.isFinite(rawStart) && (rawStart > 0) ? rawStart : 0;
+    const elapsedMs = computeExternalMergeLockElapsedMs(startedAtMs, nowMs);
+    return { "elapsedLabel": formatExternalMergeLockDuration(elapsedMs), elapsedMs, holder, lockPath, pid, startedAtMs };
   } catch (lockErr) {
-    return false;
+    return undefined;
   }
 };
+
+/** Returns true when another live OS process currently holds the shared merge-queue PID lock (<storePath>.merge.lock), preventing cross-process reconciler races between batches and redundant Mission Control merge-queue spawns. */
+export const isExternalMergeQueueLockActive = (repoRoot: string = REPOSITORY, storePath: string | undefined = undefined): boolean =>
+  readExternalMergeQueueLock(repoRoot, storePath) !== undefined;
 
 /** Single blessed reconciler for crashed testing/bisected merge items and orphaned merging tasks in a repository: skips writer acquisition on idle queues via a fast read-only probe, checks both live merge-queue compute slots and external merge PID locks before touching testing rows, and prunes stale worktrees safely. */
 export const reconcileMergeQueueInRepo = async (repoRoot: string = REPOSITORY, storePath: string | undefined = undefined, targetBranch = "main", slotDir: string | undefined = undefined, maxAttempts = 3): Promise<ReconcileStuckMergeResult> => {

@@ -28,7 +28,9 @@ import { collectGuardrailUtilityRows, type GuardrailUtilityRow } from "./worker-
 import { resolveGitCommonDir } from "./git-env.ts";
 import { auditMemorySurface, readCoordSnapshot } from "@lionlang/cli/runtime";
 import { dedupeActiveWorkers, dedupeManagedProcesses, type OpsLiveWorkerItem, type OpsManagedProcess } from "./ops-active-workers.ts";
+import { type ExternalMergeQueueLockInfo, readExternalMergeQueueLock } from "./merge-queue-cli.ts";
 
+export type { ExternalMergeQueueLockInfo } from "./merge-queue-cli.ts";
 export { dedupeActiveWorkers, dedupeManagedProcesses, type OpsLiveWorkerItem, type OpsManagedProcess, shouldReplaceLiveWorkerEntry, shouldReplaceManagedProcess } from "./ops-active-workers.ts";
 export { isLocalPidAlive } from "./hot-reload.ts";
 export { readResearchExplorerHtml } from "./research-self-review.ts";
@@ -170,6 +172,7 @@ export interface OpsSnapshot {
   readonly expediteMaxStreak?: number | undefined;
   readonly expediteStreak?: number | undefined;
   readonly expediteYielding?: boolean | undefined;
+  readonly externalMergeLock?: ExternalMergeQueueLockInfo | undefined;
   readonly fleetState?: LiveFleetStateSnapshot | undefined;
   readonly frictionEvents: readonly OpsFrictionItem[];
   readonly frontier: OpsFrontierSummary;
@@ -769,5 +772,5 @@ export const collectOpsSnapshot = async (options: {
       traceMemory = { ...(traceMemory), "avgCacheHitPct": cacheN > 0 ? (Math.round(((sumCache / cacheN) * 10)) / 10) : 0, "avgModelMs": latN > 0 ? Math.round((sumModel / latN)) : 0, "avgReconcileMs": latN > 0 ? Math.round((sumRec / latN)) : 0, "avgToolMs": latN > 0 ? Math.round((sumTool / latN)) : 0, "latencySampleCount": latN, "totalParallelReadCalls": sumCalls, "totalParallelReadWaves": sumWaves };
     }
   }
-  return { "alignment": alignmentSnapshot, autonomyData, boardPosts, branches, "budget": readResearchBudget(repoRoot), childApprovalDecisions, claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore, (tasks.filter(((t: OpsTaskItem) => (t.status === "done") || (t.status === "awaiting_qa") || (t.status === "quarantined")))).map(((t: OpsTaskItem) => t.id))), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, pendingChildApprovals, "processes": dedupedProcesses, "researchRuns": (readResearchRunReports(repoRoot, resolvedStore)).map(((r: OpsResearchRunReport) => r.ok && (r.phase !== "merged") && (r.phase !== "landed") && mergedBranchSet.has(r.branchName) && !(resBranchSet.has(r.branchName)) ? { ...(r), "landedOnMain": true, "merged": true, "phase": "merged" } : r)), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, workerRuns, "board": boardSnapshot, "conductor": readOpsConductorStatus(repoRoot, resolvedStore), "selfEval": loadOpsEvalStatus(repoRoot, resolvedStore), "dbHealth": readOpsDbHealth(repoRoot, resolvedStore, dbRevision), "expediteMaxStreak": DEFAULT_MAX_CONSECUTIVE_EXPEDITED, expediteStreak, expediteYielding };
+  return { "alignment": alignmentSnapshot, autonomyData, boardPosts, branches, "budget": readResearchBudget(repoRoot), childApprovalDecisions, claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore, (tasks.filter(((t: OpsTaskItem) => (t.status === "done") || (t.status === "awaiting_qa") || (t.status === "quarantined")))).map(((t: OpsTaskItem) => t.id))), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, pendingChildApprovals, "processes": dedupedProcesses, "researchRuns": (readResearchRunReports(repoRoot, resolvedStore)).map(((r: OpsResearchRunReport) => r.ok && (r.phase !== "merged") && (r.phase !== "landed") && mergedBranchSet.has(r.branchName) && !(resBranchSet.has(r.branchName)) ? { ...(r), "landedOnMain": true, "merged": true, "phase": "merged" } : r)), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, workerRuns, "board": boardSnapshot, "conductor": readOpsConductorStatus(repoRoot, resolvedStore), "selfEval": loadOpsEvalStatus(repoRoot, resolvedStore), "dbHealth": readOpsDbHealth(repoRoot, resolvedStore, dbRevision), "expediteMaxStreak": DEFAULT_MAX_CONSECUTIVE_EXPEDITED, expediteStreak, expediteYielding, "externalMergeLock": readExternalMergeQueueLock(repoRoot, resolvedStore) };
 };

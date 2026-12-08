@@ -24824,8 +24824,28 @@
                       "number/toString",
                       [
                         "cond",
-                        [["object/has?", "bd", ["quote", "runsToday"]], ["object/get", "bd", ["quote", "runsToday"]]],
-                        ["else", 0]
+                        [
+                          [
+                            "object/has?",
+                            "bd",
+                            [
+                              "quote",
+                              "runsToday"
+                            ]
+                          ],
+                          [
+                            "object/get",
+                            "bd",
+                            [
+                              "quote",
+                              "runsToday"
+                            ]
+                          ]
+                        ],
+                        [
+                          "else",
+                          0
+                        ]
                       ]
                     ],
                     [
@@ -24836,8 +24856,28 @@
                       "number/toString",
                       [
                         "cond",
-                        [["object/has?", "bd", ["quote", "dailyDeepDiveCap"]], ["object/get", "bd", ["quote", "dailyDeepDiveCap"]]],
-                        ["else", 2]
+                        [
+                          [
+                            "object/has?",
+                            "bd",
+                            [
+                              "quote",
+                              "dailyDeepDiveCap"
+                            ]
+                          ],
+                          [
+                            "object/get",
+                            "bd",
+                            [
+                              "quote",
+                              "dailyDeepDiveCap"
+                            ]
+                          ]
+                        ],
+                        [
+                          "else",
+                          2
+                        ]
                       ]
                     ],
                     [
@@ -24855,8 +24895,28 @@
                   ],
                   "max": [
                     "cond",
-                    [["object/has?", "bd", ["quote", "dailyDeepDiveCap"]], ["object/get", "bd", ["quote", "dailyDeepDiveCap"]]],
-                    ["else", 2]
+                    [
+                      [
+                        "object/has?",
+                        "bd",
+                        [
+                          "quote",
+                          "dailyDeepDiveCap"
+                        ]
+                      ],
+                      [
+                        "object/get",
+                        "bd",
+                        [
+                          "quote",
+                          "dailyDeepDiveCap"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      2
+                    ]
                   ],
                   "tone": [
                     "quote",
@@ -24864,8 +24924,28 @@
                   ],
                   "value": [
                     "cond",
-                    [["object/has?", "bd", ["quote", "runsToday"]], ["object/get", "bd", ["quote", "runsToday"]]],
-                    ["else", 0]
+                    [
+                      [
+                        "object/has?",
+                        "bd",
+                        [
+                          "quote",
+                          "runsToday"
+                        ]
+                      ],
+                      [
+                        "object/get",
+                        "bd",
+                        [
+                          "quote",
+                          "runsToday"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      0
+                    ]
                   ]
                 }
               ],
@@ -24878,8 +24958,28 @@
                       "number/toString",
                       [
                         "cond",
-                        [["object/has?", "bd", ["quote", "runsWeek"]], ["object/get", "bd", ["quote", "runsWeek"]]],
-                        ["else", 0]
+                        [
+                          [
+                            "object/has?",
+                            "bd",
+                            [
+                              "quote",
+                              "runsWeek"
+                            ]
+                          ],
+                          [
+                            "object/get",
+                            "bd",
+                            [
+                              "quote",
+                              "runsWeek"
+                            ]
+                          ]
+                        ],
+                        [
+                          "else",
+                          0
+                        ]
                       ]
                     ],
                     [
@@ -24890,8 +24990,28 @@
                       "number/toString",
                       [
                         "cond",
-                        [["object/has?", "bd", ["quote", "weeklyDeepDiveCap"]], ["object/get", "bd", ["quote", "weeklyDeepDiveCap"]]],
-                        ["else", 10]
+                        [
+                          [
+                            "object/has?",
+                            "bd",
+                            [
+                              "quote",
+                              "weeklyDeepDiveCap"
+                            ]
+                          ],
+                          [
+                            "object/get",
+                            "bd",
+                            [
+                              "quote",
+                              "weeklyDeepDiveCap"
+                            ]
+                          ]
+                        ],
+                        [
+                          "else",
+                          10
+                        ]
                       ]
                     ],
                     [
@@ -24909,8 +25029,28 @@
                   ],
                   "max": [
                     "cond",
-                    [["object/has?", "bd", ["quote", "weeklyDeepDiveCap"]], ["object/get", "bd", ["quote", "weeklyDeepDiveCap"]]],
-                    ["else", 10]
+                    [
+                      [
+                        "object/has?",
+                        "bd",
+                        [
+                          "quote",
+                          "weeklyDeepDiveCap"
+                        ]
+                      ],
+                      [
+                        "object/get",
+                        "bd",
+                        [
+                          "quote",
+                          "weeklyDeepDiveCap"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      10
+                    ]
                   ],
                   "tone": [
                     "quote",
@@ -24918,8 +25058,28 @@
                   ],
                   "value": [
                     "cond",
-                    [["object/has?", "bd", ["quote", "runsWeek"]], ["object/get", "bd", ["quote", "runsWeek"]]],
-                    ["else", 0]
+                    [
+                      [
+                        "object/has?",
+                        "bd",
+                        [
+                          "quote",
+                          "runsWeek"
+                        ]
+                      ],
+                      [
+                        "object/get",
+                        "bd",
+                        [
+                          "quote",
+                          "runsWeek"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      0
+                    ]
                   ]
                 }
               ]
@@ -26698,6 +26858,364 @@
         ],
         [
           "define",
+          "ext_lock",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "externalMergeLock"
+            ],
+            null
+          ]
+        ],
+        [
+          "define",
+          "ext_lock_active",
+          [
+            "and",
+            [
+              "!=",
+              "ext_lock",
+              null
+            ],
+            [
+              "number/greaterThan",
+              [
+                "object/get",
+                "ext_lock",
+                [
+                  "quote",
+                  "pid"
+                ],
+                0
+              ],
+              0
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ext_lock_holder",
+          [
+            "cond",
+            [
+              "ext_lock_active",
+              [
+                "object/get",
+                "ext_lock",
+                [
+                  "quote",
+                  "holder"
+                ],
+                [
+                  "quote",
+                  "merge-queue"
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                ""
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ext_lock_pid",
+          [
+            "cond",
+            [
+              "ext_lock_active",
+              [
+                "object/get",
+                "ext_lock",
+                [
+                  "quote",
+                  "pid"
+                ],
+                0
+              ]
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ext_lock_elapsed_ms",
+          [
+            "cond",
+            [
+              "ext_lock_active",
+              [
+                "object/get",
+                "ext_lock",
+                [
+                  "quote",
+                  "elapsedMs"
+                ],
+                0
+              ]
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ext_lock_elapsed_raw",
+          [
+            "cond",
+            [
+              "ext_lock_active",
+              [
+                "object/get",
+                "ext_lock",
+                [
+                  "quote",
+                  "elapsedLabel"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                ""
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ext_lock_elapsed",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                [
+                  "string/length",
+                  "ext_lock_elapsed_raw"
+                ],
+                0
+              ],
+              "ext_lock_elapsed_raw"
+            ],
+            [
+              "else",
+              [
+                "begin",
+                [
+                  "define",
+                  "safe_ms",
+                  [
+                    "cond",
+                    [
+                      [
+                        "number/greaterThan",
+                        "ext_lock_elapsed_ms",
+                        0
+                      ],
+                      "ext_lock_elapsed_ms"
+                    ],
+                    [
+                      "else",
+                      0
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "total_s",
+                  [
+                    "number/floor",
+                    [
+                      "number/divide",
+                      "safe_ms",
+                      1000
+                    ]
+                  ]
+                ],
+                [
+                  "cond",
+                  [
+                    [
+                      "number/lessThan",
+                      "total_s",
+                      60
+                    ],
+                    [
+                      "string/concat",
+                      [
+                        "number/toString",
+                        "total_s"
+                      ],
+                      [
+                        "quote",
+                        "s"
+                      ]
+                    ]
+                  ],
+                  [
+                    [
+                      "number/lessThan",
+                      "total_s",
+                      3600
+                    ],
+                    [
+                      "begin",
+                      [
+                        "define",
+                        "mins",
+                        [
+                          "number/floor",
+                          [
+                            "number/divide",
+                            "total_s",
+                            60
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "rem_s",
+                        [
+                          "number/subtract",
+                          "total_s",
+                          [
+                            "number/multiply",
+                            "mins",
+                            60
+                          ]
+                        ]
+                      ],
+                      [
+                        "string/concat",
+                        [
+                          "number/toString",
+                          "mins"
+                        ],
+                        [
+                          "quote",
+                          "m "
+                        ],
+                        [
+                          "number/toString",
+                          "rem_s"
+                        ],
+                        [
+                          "quote",
+                          "s"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "begin",
+                      [
+                        "define",
+                        "hrs",
+                        [
+                          "number/floor",
+                          [
+                            "number/divide",
+                            "total_s",
+                            3600
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "rem_m",
+                        [
+                          "number/floor",
+                          [
+                            "number/divide",
+                            [
+                              "number/subtract",
+                              "total_s",
+                              [
+                                "number/multiply",
+                                "hrs",
+                                3600
+                              ]
+                            ],
+                            60
+                          ]
+                        ]
+                      ],
+                      [
+                        "string/concat",
+                        [
+                          "number/toString",
+                          "hrs"
+                        ],
+                        [
+                          "quote",
+                          "h "
+                        ],
+                        [
+                          "number/toString",
+                          "rem_m"
+                        ],
+                        [
+                          "quote",
+                          "m"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ext_lock_path",
+          [
+            "cond",
+            [
+              "ext_lock_active",
+              [
+                "object/get",
+                "ext_lock",
+                [
+                  "quote",
+                  "lockPath"
+                ],
+                [
+                  "quote",
+                  ".git/lion-project.sqlite.merge.lock"
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                ""
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "is_active_merge_status",
           [
             "lambda",
@@ -27687,6 +28205,111 @@
                   "quote",
                   "Auto-landing"
                 ]
+              ],
+              [
+                "cond",
+                [
+                  "ext_lock_active",
+                  [
+                    "ui/badge",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-mq-external-lock-badge"
+                      ],
+                      "tone": [
+                        "quote",
+                        "warn"
+                      ]
+                    },
+                    [
+                      "string/concat",
+                      [
+                        "quote",
+                        "Serialized by "
+                      ],
+                      "ext_lock_holder",
+                      [
+                        "quote",
+                        " (PID "
+                      ],
+                      [
+                        "number/toString",
+                        "ext_lock_pid"
+                      ],
+                      [
+                        "quote",
+                        ", "
+                      ],
+                      "ext_lock_elapsed",
+                      [
+                        "quote",
+                        ")"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  null
+                ]
+              ]
+            ],
+            [
+              "cond",
+              [
+                "ext_lock_active",
+                [
+                  "ui/alert",
+                  {
+                    "id": [
+                      "quote",
+                      "ops-mq-external-lock-banner"
+                    ],
+                    "title": [
+                      "quote",
+                      "Background landing serialized by active merge lock"
+                    ],
+                    "tone": [
+                      "quote",
+                      "warn"
+                    ]
+                  },
+                  [
+                    "string/concat",
+                    [
+                      "quote",
+                      "External holder \""
+                    ],
+                    "ext_lock_holder",
+                    [
+                      "quote",
+                      "\" (PID "
+                    ],
+                    [
+                      "number/toString",
+                      "ext_lock_pid"
+                    ],
+                    [
+                      "quote",
+                      ", elapsed "
+                    ],
+                    "ext_lock_elapsed",
+                    [
+                      "quote",
+                      ") currently owns "
+                    ],
+                    "ext_lock_path",
+                    [
+                      "quote",
+                      ". Background landing is serialized until this holder releases the lock."
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "else",
+                null
               ]
             ],
             [
@@ -33736,7 +34359,24 @@
         [
           "define",
           "proofs",
-          "ops/proof_checks"
+          [
+            "find",
+            {
+              "detail": "?detail",
+              "holds": "?holds",
+              "kind": "?kind",
+              "name": "?name",
+              "valid": "?valid"
+            },
+            [
+              "ops/proof_check",
+              "?name",
+              "?kind",
+              "?holds",
+              "?valid",
+              "?detail"
+            ]
+          ]
         ],
         [
           "define",
@@ -35053,8 +35693,28 @@
                     "number/toString",
                     [
                       "cond",
-                      [["object/has?", "bd", ["quote", "runsToday"]], ["object/get", "bd", ["quote", "runsToday"]]],
-                      ["else", 0]
+                      [
+                        [
+                          "object/has?",
+                          "bd",
+                          [
+                            "quote",
+                            "runsToday"
+                          ]
+                        ],
+                        [
+                          "object/get",
+                          "bd",
+                          [
+                            "quote",
+                            "runsToday"
+                          ]
+                        ]
+                      ],
+                      [
+                        "else",
+                        0
+                      ]
                     ]
                   ],
                   [
@@ -35065,8 +35725,28 @@
                     "number/toString",
                     [
                       "cond",
-                      [["object/has?", "bd", ["quote", "dailyDeepDiveCap"]], ["object/get", "bd", ["quote", "dailyDeepDiveCap"]]],
-                      ["else", 2]
+                      [
+                        [
+                          "object/has?",
+                          "bd",
+                          [
+                            "quote",
+                            "dailyDeepDiveCap"
+                          ]
+                        ],
+                        [
+                          "object/get",
+                          "bd",
+                          [
+                            "quote",
+                            "dailyDeepDiveCap"
+                          ]
+                        ]
+                      ],
+                      [
+                        "else",
+                        2
+                      ]
                     ]
                   ]
                 ]
