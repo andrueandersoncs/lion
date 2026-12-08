@@ -73,13 +73,11 @@ export const extractExposedFilesFromModel = (modelJson: unknown): ReadonlyMap<st
     if (Array.isArray(form) && (form[0] === "fact")) {
       for (const atom of form.slice(1)) {
         if (Array.isArray(atom) && (atom[0] === "file_exposed") && (atom.length >= 3)) {
-          {
-            const comp = unwrapLionQuote(atom[1]);
-            const file = unwrapLionQuote(atom[2]);
-            const bucket = out.get(comp) ?? new Set<string>();
-            bucket.add(file);
-            out.set(comp, bucket);
-          }
+          const comp = unwrapLionQuote(atom[1]);
+          const file = unwrapLionQuote(atom[2]);
+          const bucket = out.get(comp) ?? new Set<string>();
+          bucket.add(file);
+          out.set(comp, bucket);
         }
       }
     }
@@ -111,23 +109,19 @@ export const detectComponentCycles = (files: readonly string[], importEdges: rea
   const adj = new Map<string, Set<string>>();
   const allComps = new Set<string>();
   for (const edge of importEdges) {
-    {
-      const u = edge[0];
-      const v = edge[1];
-      if (!(fileSet.has(u)) || !(fileSet.has(v))) {
-        continue;
-      }
-      const cu = componentOfFile(u);
-      const cv = componentOfFile(v);
-      if (cu !== cv) {
-        {
-          allComps.add(cu);
-          allComps.add(cv);
-          const bucket = adj.get(cu) ?? new Set<string>();
-          bucket.add(cv);
-          adj.set(cu, bucket);
-        }
-      }
+    const u = edge[0];
+    const v = edge[1];
+    if (!(fileSet.has(u)) || !(fileSet.has(v))) {
+      continue;
+    }
+    const cu = componentOfFile(u);
+    const cv = componentOfFile(v);
+    if (cu !== cv) {
+      allComps.add(cu);
+      allComps.add(cv);
+      const bucket = adj.get(cu) ?? new Set<string>();
+      bucket.add(cv);
+      adj.set(cu, bucket);
     }
   }
   let nextIdx: number = 0;
@@ -144,52 +138,40 @@ export const detectComponentCycles = (files: readonly string[], importEdges: rea
   onStack.add(v);
   const nb = adj.get(v);
   if (nb !== undefined) {
-    {
-      const sortedNb = (Array.from(nb)).sort();
-      for (const w of sortedNb) {
-        if (!(indexMap.has(w))) {
-          {
-            dfs(w);
-            const lv = lowMap.get(v) ?? 0;
-            const lw = lowMap.get(w) ?? 0;
-            if (lw < lv) {
-              lowMap.set(v, lw);
-            }
-          }
-        } else if (onStack.has(w)) {
-          {
-            const lv = lowMap.get(v) ?? 0;
-            const iw = indexMap.get(w) ?? 0;
-            if (iw < lv) {
-              lowMap.set(v, iw);
-            }
-          }
+    const sortedNb = (Array.from(nb)).sort();
+    for (const w of sortedNb) {
+      if (!(indexMap.has(w))) {
+        dfs(w);
+        const lv = lowMap.get(v) ?? 0;
+        const lw = lowMap.get(w) ?? 0;
+        if (lw < lv) {
+          lowMap.set(v, lw);
+        }
+      } else if (onStack.has(w)) {
+        const lv = lowMap.get(v) ?? 0;
+        const iw = indexMap.get(w) ?? 0;
+        if (iw < lv) {
+          lowMap.set(v, iw);
         }
       }
     }
   }
   if (lowMap.get(v) === indexMap.get(v)) {
-    {
-      const comp = [] as string[];
-      while (stack.length > 0) {
-        {
-          const w = stack.pop();
-          if (w === undefined) {
-            break;
-          }
-          onStack.delete(w);
-          comp.push(w);
-          if (w === v) {
-            break;
-          }
-        }
+    const comp = [] as string[];
+    while (stack.length > 0) {
+      const w = stack.pop();
+      if (w === undefined) {
+        break;
       }
-      if (comp.length >= 2) {
-        {
-          comp.sort();
-          sccs.push(comp);
-        }
+      onStack.delete(w);
+      comp.push(w);
+      if (w === v) {
+        break;
       }
+    }
+    if (comp.length >= 2) {
+      comp.sort();
+      sccs.push(comp);
     }
   }
 };
@@ -209,27 +191,21 @@ export const detectSurfaceViolations = (files: readonly string[], importEdges: r
   const seen = new Set<string>();
   const out = [] as SurfaceViolation[];
   for (const edge of importEdges) {
-    {
-      const srcFile = edge[0];
-      const tgtFile = edge[1];
-      if (!(fileSet.has(srcFile)) || !(fileSet.has(tgtFile))) {
-        continue;
-      }
-      const srcComp = componentOfFile(srcFile);
-      const tgtComp = componentOfFile(tgtFile);
-      const exposedSet = exposedByComp.get(tgtComp);
-      const hasExposes = (exposedSet !== undefined) && (exposedSet.size > 0);
-      const isExposed = (exposedSet !== undefined) && exposedSet.has(tgtFile);
-      if (isSurfaceViolation((srcComp === tgtComp), hasExposes, isExposed)) {
-        {
-          const key = `${srcFile}->${tgtFile}`;
-          if (!(seen.has(key))) {
-            {
-              seen.add(key);
-              out.push({ srcComp, srcFile, tgtComp, tgtFile });
-            }
-          }
-        }
+    const srcFile = edge[0];
+    const tgtFile = edge[1];
+    if (!(fileSet.has(srcFile)) || !(fileSet.has(tgtFile))) {
+      continue;
+    }
+    const srcComp = componentOfFile(srcFile);
+    const tgtComp = componentOfFile(tgtFile);
+    const exposedSet = exposedByComp.get(tgtComp);
+    const hasExposes = (exposedSet !== undefined) && (exposedSet.size > 0);
+    const isExposed = (exposedSet !== undefined) && exposedSet.has(tgtFile);
+    if (isSurfaceViolation((srcComp === tgtComp), hasExposes, isExposed)) {
+      const key = `${srcFile}->${tgtFile}`;
+      if (!(seen.has(key))) {
+        seen.add(key);
+        out.push({ srcComp, srcFile, tgtComp, tgtFile });
       }
     }
   }
@@ -250,40 +226,32 @@ export const detectGravityWells = (files: readonly string[], importEdges: readon
   const fileSet = new Set<string>(files);
   const extCallers = new Map<string, Set<string>>();
   for (const edge of importEdges) {
-    {
-      const u = edge[0];
-      const v = edge[1];
-      if (!(fileSet.has(u)) || !(fileSet.has(v))) {
-        continue;
-      }
-      const cu = componentOfFile(u);
-      const cv = componentOfFile(v);
-      if (cu !== cv) {
-        {
-          const bucket = extCallers.get(v) ?? new Set<string>();
-          bucket.add(cu);
-          extCallers.set(v, bucket);
-        }
-      }
+    const u = edge[0];
+    const v = edge[1];
+    if (!(fileSet.has(u)) || !(fileSet.has(v))) {
+      continue;
+    }
+    const cu = componentOfFile(u);
+    const cv = componentOfFile(v);
+    if (cu !== cv) {
+      const bucket = extCallers.get(v) ?? new Set<string>();
+      bucket.add(cu);
+      extCallers.set(v, bucket);
     }
   }
   const out = [] as GravityWellDiagnostic[];
   for (const entry of extCallers.entries()) {
-    {
-      const file = entry[0];
-      const callerSet = entry[1];
-      if (excludeIndexBarrels && file.endsWith("/index.ts")) {
-        continue;
-      }
-      const comp = componentOfFile(file);
-      const exposedSet = exposedByComp.get(comp);
-      const isExp = (exposedSet !== undefined) && exposedSet.has(file);
-      if (isGravityWell(callerSet.size, isExp, GRAVITY_WELL_FAN_IN)) {
-        {
-          const callers = (Array.from(callerSet)).sort();
-          out.push({ "callerCount": callers.length, callers, "component": comp, file });
-        }
-      }
+    const file = entry[0];
+    const callerSet = entry[1];
+    if (excludeIndexBarrels && file.endsWith("/index.ts")) {
+      continue;
+    }
+    const comp = componentOfFile(file);
+    const exposedSet = exposedByComp.get(comp);
+    const isExp = (exposedSet !== undefined) && exposedSet.has(file);
+    if (isGravityWell(callerSet.size, isExp, GRAVITY_WELL_FAN_IN)) {
+      const callers = (Array.from(callerSet)).sort();
+      out.push({ "callerCount": callers.length, callers, "component": comp, file });
     }
   }
   out.sort(((a, b) => a.callerCount !== b.callerCount ? (b.callerCount - a.callerCount) : a.file.localeCompare(b.file)));
@@ -302,20 +270,16 @@ const detectSplitClustersForComponent = (component: string, compFiles: readonly 
     deg.set(f, 0);
   }
   for (const edge of importEdges) {
-    {
-      const u = edge[0];
-      const v = edge[1];
-      if ((u === v) || !(fset.has(u)) || !(fset.has(v))) {
-        continue;
-      }
-      const key = u.localeCompare(v) < 0 ? `${u}\u0000${v}` : `${v}\u0000${u}`;
-      if (!(undir.has(key))) {
-        {
-          undir.add(key);
-          deg.set(u, ((deg.get(u) ?? 0) + 1));
-          deg.set(v, ((deg.get(v) ?? 0) + 1));
-        }
-      }
+    const u = edge[0];
+    const v = edge[1];
+    if ((u === v) || !(fset.has(u)) || !(fset.has(v))) {
+      continue;
+    }
+    const key = u.localeCompare(v) < 0 ? `${u}\u0000${v}` : `${v}\u0000${u}`;
+    if (!(undir.has(key))) {
+      undir.add(key);
+      deg.set(u, ((deg.get(u) ?? 0) + 1));
+      deg.set(v, ((deg.get(v) ?? 0) + 1));
     }
   }
   const m = undir.size;
@@ -327,89 +291,73 @@ const detectSplitClustersForComponent = (component: string, compFiles: readonly 
   const aVec = new Map<string, number>();
   const adj = new Map<string, Map<string, number>>();
   for (const f of sorted) {
-    {
-      comm.set(f, [f]);
-      aVec.set(f, ((deg.get(f) ?? 0) / twoM));
-      adj.set(f, new Map<string, number>());
-    }
+    comm.set(f, [f]);
+    aVec.set(f, ((deg.get(f) ?? 0) / twoM));
+    adj.set(f, new Map<string, number>());
   }
   for (const key of undir) {
-    {
-      const uv = key.split("\u0000");
-      const u = uv[0] as string;
-      const v = uv[1] as string;
-      const w = 1 / twoM;
-      ((adj.get(u) as Map<string, number>)).set(v, w);
-      ((adj.get(v) as Map<string, number>)).set(u, w);
-    }
+    const uv = key.split("\u0000");
+    const u = uv[0] as string;
+    const v = uv[1] as string;
+    const w = 1 / twoM;
+    ((adj.get(u) as Map<string, number>)).set(v, w);
+    ((adj.get(v) as Map<string, number>)).set(u, w);
   }
   const eps = 1e-12;
   while (true) {
-    {
-      let bestDq: number = 0;
-      let bestI: string = "";
-      let bestJ: string = "";
-      const keys = (Array.from(comm.keys())).sort();
-      for (const i of keys) {
-        {
-          const nb = adj.get(i);
-          if (nb === undefined) {
-            continue;
-          }
-          const ai = aVec.get(i) ?? 0;
-          for (const pair of nb.entries()) {
-            {
-              const j = pair[0];
-              const eij = pair[1];
-              if (i.localeCompare(j) >= 0) {
-                continue;
-              }
-              const aj = aVec.get(j) ?? 0;
-              const dq = cnmModularityDelta(eij, ai, aj);
-              if ((dq > (bestDq + eps)) || ((bestDq > eps) && (Math.abs((dq - bestDq)) <= eps) && ((i.localeCompare(bestI) < 0) || ((i === bestI) && (j.localeCompare(bestJ) < 0))))) {
-                {
-                  bestDq = dq;
-                  bestI = i;
-                  bestJ = j;
-                }
-              }
-            }
-          }
+    let bestDq: number = 0;
+    let bestI: string = "";
+    let bestJ: string = "";
+    const keys = (Array.from(comm.keys())).sort();
+    for (const i of keys) {
+      const nb = adj.get(i);
+      if (nb === undefined) {
+        continue;
+      }
+      const ai = aVec.get(i) ?? 0;
+      for (const pair of nb.entries()) {
+        const j = pair[0];
+        const eij = pair[1];
+        if (i.localeCompare(j) >= 0) {
+          continue;
+        }
+        const aj = aVec.get(j) ?? 0;
+        const dq = cnmModularityDelta(eij, ai, aj);
+        if ((dq > (bestDq + eps)) || ((bestDq > eps) && (Math.abs((dq - bestDq)) <= eps) && ((i.localeCompare(bestI) < 0) || ((i === bestI) && (j.localeCompare(bestJ) < 0))))) {
+          bestDq = dq;
+          bestI = i;
+          bestJ = j;
         }
       }
-      if ((bestDq <= eps) || (bestI.length === 0)) {
-        break;
-      }
-      const memI = comm.get(bestI) ?? ([] as string[]);
-      const memJ = comm.get(bestJ) ?? ([] as string[]);
-      const merged = ([...(memI), ...(memJ)]).sort();
-      comm.set(bestI, merged);
-      comm.delete(bestJ);
-      aVec.set(bestI, ((aVec.get(bestI) ?? 0) + (aVec.get(bestJ) ?? 0)));
-      aVec.delete(bestJ);
-      const nbI = adj.get(bestI) as Map<string, number>;
-      const nbJ = adj.get(bestJ) as Map<string, number>;
-      nbI.delete(bestJ);
-      for (const entry of nbJ.entries()) {
-        {
-          const k = entry[0];
-          const ejk = entry[1];
-          if (k === bestI) {
-            continue;
-          }
-          const sumW = (nbI.get(k) ?? 0) + ejk;
-          nbI.set(k, sumW);
-          const nbK = adj.get(k);
-          if (nbK !== undefined) {
-            {
-              nbK.delete(bestJ);
-              nbK.set(bestI, sumW);
-            }
-          }
-        }
-      }
-      adj.delete(bestJ);
     }
+    if ((bestDq <= eps) || (bestI.length === 0)) {
+      break;
+    }
+    const memI = comm.get(bestI) ?? ([] as string[]);
+    const memJ = comm.get(bestJ) ?? ([] as string[]);
+    const merged = ([...(memI), ...(memJ)]).sort();
+    comm.set(bestI, merged);
+    comm.delete(bestJ);
+    aVec.set(bestI, ((aVec.get(bestI) ?? 0) + (aVec.get(bestJ) ?? 0)));
+    aVec.delete(bestJ);
+    const nbI = adj.get(bestI) as Map<string, number>;
+    const nbJ = adj.get(bestJ) as Map<string, number>;
+    nbI.delete(bestJ);
+    for (const entry of nbJ.entries()) {
+      const k = entry[0];
+      const ejk = entry[1];
+      if (k === bestI) {
+        continue;
+      }
+      const sumW = (nbI.get(k) ?? 0) + ejk;
+      nbI.set(k, sumW);
+      const nbK = adj.get(k);
+      if (nbK !== undefined) {
+        nbK.delete(bestJ);
+        nbK.set(bestI, sumW);
+      }
+    }
+    adj.delete(bestJ);
   }
   const owner = new Map<string, string>();
   for (const entry of comm.entries()) {
@@ -419,31 +367,27 @@ const detectSplitClustersForComponent = (component: string, compFiles: readonly 
   }
   const internalEdges = new Map<string, number>();
   for (const key of undir) {
-    {
-      const uv = key.split("\u0000");
-      const ou = owner.get((uv[0] as string));
-      const ov = owner.get((uv[1] as string));
-      if ((ou !== undefined) && (ou === ov)) {
-        internalEdges.set(ou, ((internalEdges.get(ou) ?? 0) + 1));
-      }
+    const uv = key.split("\u0000");
+    const ou = owner.get((uv[0] as string));
+    const ov = owner.get((uv[1] as string));
+    if ((ou !== undefined) && (ou === ov)) {
+      internalEdges.set(ou, ((internalEdges.get(ou) ?? 0) + 1));
     }
   }
   let exactQ: number = 0;
   const clusters = [] as SplitClusterGroup[];
   for (const entry of comm.entries()) {
-    {
-      const cid = entry[0];
-      const members = entry[1];
-      let dc: number = 0;
-      for (const f of members) {
-        dc += (deg.get(f) ?? 0);
-      }
-      const lc = internalEdges.get(cid) ?? 0;
-      const ac = dc / twoM;
-      exactQ += ((lc / m) - (ac * ac));
-      if (members.length >= SPLIT_MIN_CLUSTER) {
-        clusters.push({ members, "size": members.length });
-      }
+    const cid = entry[0];
+    const members = entry[1];
+    let dc: number = 0;
+    for (const f of members) {
+      dc += (deg.get(f) ?? 0);
+    }
+    const lc = internalEdges.get(cid) ?? 0;
+    const ac = dc / twoM;
+    exactQ += ((lc / m) - (ac * ac));
+    if (members.length >= SPLIT_MIN_CLUSTER) {
+      clusters.push({ members, "size": members.length });
     }
   }
   const roundedQ = Math.round((exactQ * 10_000)) / 10_000;
@@ -458,22 +402,18 @@ const detectSplitClustersForComponent = (component: string, compFiles: readonly 
 export const detectSplitClusters = (files: readonly string[], importEdges: readonly (readonly [string, string])[]): readonly SplitClusterDiagnostic[] => {
   const filesByComp = new Map<string, string[]>();
   for (const f of files) {
-    {
-      const c = componentOfFile(f);
-      const bucket = filesByComp.get(c) ?? ([] as string[]);
-      bucket.push(f);
-      filesByComp.set(c, bucket);
-    }
+    const c = componentOfFile(f);
+    const bucket = filesByComp.get(c) ?? ([] as string[]);
+    bucket.push(f);
+    filesByComp.set(c, bucket);
   }
   const out = [] as SplitClusterDiagnostic[];
   const compNames = (Array.from(filesByComp.keys())).sort();
   for (const comp of compNames) {
-    {
-      const cfiles = filesByComp.get(comp) ?? ([] as string[]);
-      const diag = detectSplitClustersForComponent(comp, cfiles, importEdges);
-      if (diag !== undefined) {
-        out.push(diag);
-      }
+    const cfiles = filesByComp.get(comp) ?? ([] as string[]);
+    const diag = detectSplitClustersForComponent(comp, cfiles, importEdges);
+    if (diag !== undefined) {
+      out.push(diag);
     }
   }
   out.sort(((a, b) => a.modularityQ !== b.modularityQ ? (b.modularityQ - a.modularityQ) : a.component.localeCompare(b.component)));
@@ -487,11 +427,9 @@ export const analyzeComponentCohesion = (files: readonly string[], importEdges: 
   const unbaselinedSet = new Set<string>();
   for (const scc of componentCycles) {
     for (const comp of scc) {
-      {
-        inCycleSet.add(comp);
-        if (isUnbaselinedCycleMember(true, cycleBaseline.has(comp))) {
-          unbaselinedSet.add(comp);
-        }
+      inCycleSet.add(comp);
+      if (isUnbaselinedCycleMember(true, cycleBaseline.has(comp))) {
+        unbaselinedSet.add(comp);
       }
     }
   }

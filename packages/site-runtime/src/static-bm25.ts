@@ -29,10 +29,8 @@ export interface CompactStaticBm25Index {
 const accumulateTokenFreqs = (tokens: readonly string[], weight: number, tfMap: Map<string, number>): number => {
   let added = 0;
   for (const tok of tokens) {
-    {
-      tfMap.set(tok, ((tfMap.get(tok) ?? 0) + weight));
-      added += weight;
-    }
+    tfMap.set(tok, ((tfMap.get(tok) ?? 0) + weight));
+    added += weight;
   }
   return added;
 };
@@ -43,27 +41,23 @@ export const compileStaticDocsBm25Index = (entries: readonly StaticDocsSearchEnt
   const docLengths = [] as number[];
   let totalLen = 0;
   for (let i = 0; i < entries.length; i += 1) {
-    {
-      const entry = entries[i] as StaticDocsSearchEntry;
-      const tfMap = new Map<string, number>();
-      const titleTokens = tokenizeText(entry.t, IDENTIFIER_ANALYZER);
-      const docTokens = tokenizeText(entry.d, IDENTIFIER_ANALYZER);
-      const lenTitle = accumulateTokenFreqs(titleTokens, 2, tfMap);
-      const lenDoc = accumulateTokenFreqs(docTokens, 1, tfMap);
-      const docLen = lenTitle + lenDoc;
-      docLengths.push(docLen);
-      totalLen += docLen;
-      for (const pair of tfMap) {
-        {
-          const term = pair[0];
-          const tf = pair[1];
-          const existing = postingsMap.get(term);
-          if (existing === undefined) {
-            postingsMap.set(term, [[i, tf]]);
-          } else {
-            existing.push([i, tf]);
-          }
-        }
+    const entry = entries[i] as StaticDocsSearchEntry;
+    const tfMap = new Map<string, number>();
+    const titleTokens = tokenizeText(entry.t, IDENTIFIER_ANALYZER);
+    const docTokens = tokenizeText(entry.d, IDENTIFIER_ANALYZER);
+    const lenTitle = accumulateTokenFreqs(titleTokens, 2, tfMap);
+    const lenDoc = accumulateTokenFreqs(docTokens, 1, tfMap);
+    const docLen = lenTitle + lenDoc;
+    docLengths.push(docLen);
+    totalLen += docLen;
+    for (const pair of tfMap) {
+      const term = pair[0];
+      const tf = pair[1];
+      const existing = postingsMap.get(term);
+      if (existing === undefined) {
+        postingsMap.set(term, [[i, tf]]);
+      } else {
+        existing.push([i, tf]);
       }
     }
   }

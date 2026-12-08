@@ -90,20 +90,18 @@ export const renderRexEdgesSvgHtml = (edges: readonly RexCanvasEdgeView[], tiles
   }
   const parts = [] as string[];
   for (const edge of edges) {
-    {
-      const a = tileById.get(edge.from_tile);
-      const b = tileById.get(edge.to_tile);
-      if (!(a) || !(b)) {
-        continue;
-      }
-      const x1 = a.x + (a.w / 2);
-      const y1 = a.y + (a.h / 2);
-      const x2 = b.x + (b.w / 2);
-      const y2 = b.y + (b.h / 2);
-      const cx = (x1 + x2) / 2;
-      const ly = ((y1 + y2) / 2) - 6;
-      parts.push(`<path d="M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}" fill="none" stroke="rgba(167,139,250,0.55)" stroke-width="2" stroke-dasharray="5 4" />`, `<text x="${cx}" y="${ly}" fill="#c4b5fd" font-size="11" text-anchor="middle">${escapeCanvasHtml(edge.label)}</text>`);
+    const a = tileById.get(edge.from_tile);
+    const b = tileById.get(edge.to_tile);
+    if (!(a) || !(b)) {
+      continue;
     }
+    const x1 = a.x + (a.w / 2);
+    const y1 = a.y + (a.h / 2);
+    const x2 = b.x + (b.w / 2);
+    const y2 = b.y + (b.h / 2);
+    const cx = (x1 + x2) / 2;
+    const ly = ((y1 + y2) / 2) - 6;
+    parts.push(`<path d="M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}" fill="none" stroke="rgba(167,139,250,0.55)" stroke-width="2" stroke-dasharray="5 4" />`, `<text x="${cx}" y="${ly}" fill="#c4b5fd" font-size="11" text-anchor="middle">${escapeCanvasHtml(edge.label)}</text>`);
   }
   return parts.join("");
 };

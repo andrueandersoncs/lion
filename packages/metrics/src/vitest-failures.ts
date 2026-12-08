@@ -149,10 +149,8 @@ const collectSuiteFailures = (suite: VitestSuiteResultLike, maxLines: number, ro
 }));
   }
   if (suite.status === "failed") {
-    {
-      const { messages, replays } = extractMessageLinesAndReplays(((typeof suite.message) === "string" ? [suite.message] : []), maxLines);
-      return [{ file, messages, "name": "", replays }];
-    }
+    const { messages, replays } = extractMessageLinesAndReplays(((typeof suite.message) === "string" ? [suite.message] : []), maxLines);
+    return [{ file, messages, "name": "", replays }];
   }
   return [];
 };

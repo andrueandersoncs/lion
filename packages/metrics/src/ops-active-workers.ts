@@ -46,11 +46,9 @@ export const dedupeManagedProcesses = (processes: readonly OpsManagedProcess[]):
   const byId = new Map<string, OpsManagedProcess>();
   for (const p of processes) {
     if (p.id.length > 0) {
-      {
-        const ex = byId.get(p.id);
-        if ((ex === undefined) || shouldReplaceManagedProcess((p.status === "running"), (ex.status === "running"))) {
-          byId.set(p.id, p);
-        }
+      const ex = byId.get(p.id);
+      if ((ex === undefined) || shouldReplaceManagedProcess((p.status === "running"), (ex.status === "running"))) {
+        byId.set(p.id, p);
       }
     }
   }
@@ -81,11 +79,9 @@ export const dedupeActiveWorkers = (candidates: readonly OpsLiveWorkerItem[], ma
   const bestByTask = new Map<string, OpsLiveWorkerItem>();
   for (const c of candidates) {
     if (c.alive && (c.taskId.length > 0)) {
-      {
-        const ex = bestByTask.get(c.taskId);
-        if ((ex === undefined) || shouldReplaceLiveWorkerEntry(c.epoch, (c.source === "heartbeat"), c.updatedAtMs, (c.pid !== undefined), ex.epoch, (ex.source === "heartbeat"), ex.updatedAtMs, (ex.pid !== undefined))) {
-          bestByTask.set(c.taskId, c);
-        }
+      const ex = bestByTask.get(c.taskId);
+      if ((ex === undefined) || shouldReplaceLiveWorkerEntry(c.epoch, (c.source === "heartbeat"), c.updatedAtMs, (c.pid !== undefined), ex.epoch, (ex.source === "heartbeat"), ex.updatedAtMs, (ex.pid !== undefined))) {
+        bestByTask.set(c.taskId, c);
       }
     }
   }
@@ -103,12 +99,10 @@ export const dedupeActiveWorkers = (candidates: readonly OpsLiveWorkerItem[], ma
   const usedIds = new Set<string>();
   const out = [] as OpsLiveWorkerItem[];
   for (const w of deduped) {
-    {
-      const mid = w.pid !== undefined ? managedByPid.get(w.pid) : undefined;
-      const aid = resolveDistinctActiveWorkerId(w.agentId, w.pid, mid, ((agentCounts.get(w.agentId) ?? 0) > 1), usedIds);
-      usedIds.add(aid);
-      out.push(((aid === w.agentId) && (mid === undefined) ? w : { ...(w), "agentId": aid, "managedProcessId": mid }));
-    }
+    const mid = w.pid !== undefined ? managedByPid.get(w.pid) : undefined;
+    const aid = resolveDistinctActiveWorkerId(w.agentId, w.pid, mid, ((agentCounts.get(w.agentId) ?? 0) > 1), usedIds);
+    usedIds.add(aid);
+    out.push(((aid === w.agentId) && (mid === undefined) ? w : { ...(w), "agentId": aid, "managedProcessId": mid }));
   }
   out.sort(((a: OpsLiveWorkerItem, b: OpsLiveWorkerItem) => (`${a.agentId}:${a.taskId}`).localeCompare(`${b.agentId}:${b.taskId}`)));
   return out;

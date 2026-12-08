@@ -24,13 +24,11 @@ const walkDocsPageJsonFiles = (dir: string): string[] => {
   }
   const out = [] as string[];
   for (const entry of (readdirSync(dir, { "withFileTypes": true })).sort(((a, b) => a.name.localeCompare(b.name)))) {
-    {
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        out.push(...(walkDocsPageJsonFiles(full)));
-      } else if (entry.isFile() && entry.name.endsWith(".json")) {
-        out.push(full);
-      }
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...(walkDocsPageJsonFiles(full)));
+    } else if (entry.isFile() && entry.name.endsWith(".json")) {
+      out.push(full);
     }
   }
   return out;
@@ -40,25 +38,21 @@ const walkDocsPageJsonFiles = (dir: string): string[] => {
 export const extractAllowedBlogBlockKinds = (schemaSource: string): readonly string[] => {
   const seen = new Set<string>();
   try {
-    {
-      const parsed = JSON.parse(schemaSource) as unknown;
-      if (!(Array.isArray(parsed))) {
-        return DEFAULT_BLOG_BLOCK_KINDS;
-      }
-      for (const stmt of parsed.slice(1)) {
-        if (Array.isArray(stmt) && (stmt[0] === "schema") && (stmt[1] === "BlogBlockKind") && Array.isArray(stmt[2]) && (stmt[2][0] === "schema/anyOf")) {
-          for (const item of stmt[2].slice(1)) {
-            if (((typeof item) === "string") && (item !== "html")) {
-              (seen).add(item);
-            }
+    const parsed = JSON.parse(schemaSource) as unknown;
+    if (!(Array.isArray(parsed))) {
+      return DEFAULT_BLOG_BLOCK_KINDS;
+    }
+    for (const stmt of parsed.slice(1)) {
+      if (Array.isArray(stmt) && (stmt[0] === "schema") && (stmt[1] === "BlogBlockKind") && Array.isArray(stmt[2]) && (stmt[2][0] === "schema/anyOf")) {
+        for (const item of stmt[2].slice(1)) {
+          if (((typeof item) === "string") && (item !== "html")) {
+            (seen).add(item);
           }
         }
       }
     }
   } catch (_err) {
-    {
 
-    }
   }
   if (seen.size === 0) {
     return DEFAULT_BLOG_BLOCK_KINDS;
@@ -70,25 +64,21 @@ export const extractAllowedBlogBlockKinds = (schemaSource: string): readonly str
 export const findRawHtmlDocBlocks = (sourceText: string): readonly number[] => {
   const seqs = [] as number[];
   try {
-    {
-      const parsed = JSON.parse(sourceText) as unknown;
-      if (!(Array.isArray(parsed))) {
-        return seqs;
-      }
-      for (const stmt of parsed.slice(1)) {
-        if (Array.isArray(stmt) && (stmt[0] === "fact")) {
-          for (const fact of stmt.slice(1)) {
-            if (Array.isArray(fact) && (fact[0] === "doc_block") && (fact[3] === "html")) {
-              seqs.push(Number(fact[2]));
-            }
+    const parsed = JSON.parse(sourceText) as unknown;
+    if (!(Array.isArray(parsed))) {
+      return seqs;
+    }
+    for (const stmt of parsed.slice(1)) {
+      if (Array.isArray(stmt) && (stmt[0] === "fact")) {
+        for (const fact of stmt.slice(1)) {
+          if (Array.isArray(fact) && (fact[0] === "doc_block") && (fact[3] === "html")) {
+            seqs.push(Number(fact[2]));
           }
         }
       }
     }
   } catch (_err) {
-    {
 
-    }
   }
   return seqs.sort(((a, b) => a - b));
 };
@@ -99,58 +89,46 @@ export const findInvalidBlogBlocks = (sourceText: string, allowedKinds?: readonl
   allowedSet.delete("html");
   const findings = [] as InvalidBlogBlockFinding[];
   try {
-    {
-      const parsed = JSON.parse(sourceText) as unknown;
-      if (!(Array.isArray(parsed))) {
-        return findings;
-      }
-      for (const stmt of parsed.slice(1)) {
-        if (Array.isArray(stmt) && (stmt[0] === "fact")) {
-          for (const fact of stmt.slice(1)) {
-            if (Array.isArray(fact) && (fact[0] === "blog_post")) {
-              {
-                const rawSlug = fact[1];
-                const slug = ((typeof rawSlug) === "string") && (rawSlug.length > 0) ? rawSlug : "<unknown>";
-                const rawBlocks = fact[6];
-                let blocks = [] as unknown[];
-                if (Array.isArray(rawBlocks)) {
-                  if (rawBlocks[0] === "quote") {
-                    if (Array.isArray(rawBlocks[1])) {
-                      blocks = rawBlocks[1];
-                    }
-                  } else if (rawBlocks[0] === "array/make") {
-                    blocks = rawBlocks.slice(1);
-                  } else {
-                    blocks = rawBlocks;
-                  }
+    const parsed = JSON.parse(sourceText) as unknown;
+    if (!(Array.isArray(parsed))) {
+      return findings;
+    }
+    for (const stmt of parsed.slice(1)) {
+      if (Array.isArray(stmt) && (stmt[0] === "fact")) {
+        for (const fact of stmt.slice(1)) {
+          if (Array.isArray(fact) && (fact[0] === "blog_post")) {
+            const rawSlug = fact[1];
+            const slug = ((typeof rawSlug) === "string") && (rawSlug.length > 0) ? rawSlug : "<unknown>";
+            const rawBlocks = fact[6];
+            let blocks = [] as unknown[];
+            if (Array.isArray(rawBlocks)) {
+              if (rawBlocks[0] === "quote") {
+                if (Array.isArray(rawBlocks[1])) {
+                  blocks = rawBlocks[1];
                 }
-                for (let i = 0; i < blocks.length; i += 1) {
-                  {
-                    const block = blocks[i];
-                    if (((typeof block) !== "object") || (block === null) || Array.isArray(block)) {
-                      {
-                        findings.push({ "index": i, "kind": "<non-object>", "reason": "unknown", slug });
-                        continue;
-                      }
-                    }
-                    const rawKind = ((block as Record<string, unknown>)).kind;
-                    if ((typeof rawKind) !== "string") {
-                      {
-                        findings.push({ "index": i, "kind": "<missing>", "reason": "unknown", slug });
-                        continue;
-                      }
-                    }
-                    if (rawKind === "html") {
-                      {
-                        findings.push({ "index": i, "kind": "html", "reason": "retired-html", slug });
-                        continue;
-                      }
-                    }
-                    if (!((allowedSet).has(rawKind))) {
-                      findings.push({ "index": i, "kind": (rawKind.length > 0 ? rawKind : "<empty>"), "reason": "unknown", slug });
-                    }
-                  }
-                }
+              } else if (rawBlocks[0] === "array/make") {
+                blocks = rawBlocks.slice(1);
+              } else {
+                blocks = rawBlocks;
+              }
+            }
+            for (let i = 0; i < blocks.length; i += 1) {
+              const block = blocks[i];
+              if (((typeof block) !== "object") || (block === null) || Array.isArray(block)) {
+                findings.push({ "index": i, "kind": "<non-object>", "reason": "unknown", slug });
+                continue;
+              }
+              const rawKind = ((block as Record<string, unknown>)).kind;
+              if ((typeof rawKind) !== "string") {
+                findings.push({ "index": i, "kind": "<missing>", "reason": "unknown", slug });
+                continue;
+              }
+              if (rawKind === "html") {
+                findings.push({ "index": i, "kind": "html", "reason": "retired-html", slug });
+                continue;
+              }
+              if (!((allowedSet).has(rawKind))) {
+                findings.push({ "index": i, "kind": (rawKind.length > 0 ? rawKind : "<empty>"), "reason": "unknown", slug });
               }
             }
           }
@@ -158,9 +136,7 @@ export const findInvalidBlogBlocks = (sourceText: string, allowedKinds?: readonl
       }
     }
   } catch (_err) {
-    {
 
-    }
   }
   return findings;
 };
@@ -172,19 +148,15 @@ export const collectDocsModelDeclarativeUiAtoms = (repoRoot: string): readonly u
   const allowedBlogKinds = existsSync(schemaPath) ? extractAllowedBlogBlockKinds(readFileSync(schemaPath, "utf8")) : DEFAULT_BLOG_BLOCK_KINDS;
   const atoms = [] as unknown[];
   for (const absPath of walkDocsPageJsonFiles(pagesDir)) {
-    {
-      const relPath = (relative(repoRoot, absPath)).replaceAll("\\", "/");
-      for (const seq of findRawHtmlDocBlocks(readFileSync(absPath, "utf8"))) {
-        atoms.push(["docs_page_raw_html_block", ["quote", relPath], ["quote", String(seq)]]);
-      }
+    const relPath = (relative(repoRoot, absPath)).replaceAll("\\", "/");
+    for (const seq of findRawHtmlDocBlocks(readFileSync(absPath, "utf8"))) {
+      atoms.push(["docs_page_raw_html_block", ["quote", relPath], ["quote", String(seq)]]);
     }
   }
   for (const absPath of walkDocsPageJsonFiles(blogDir)) {
-    {
-      const relPath = (relative(repoRoot, absPath)).replaceAll("\\", "/");
-      for (const finding of findInvalidBlogBlocks(readFileSync(absPath, "utf8"), allowedBlogKinds)) {
-        atoms.push(["docs_blog_invalid_block", ["quote", relPath], ["quote", finding.slug], ["quote", String(finding.index)], ["quote", finding.reason], ["quote", finding.kind]]);
-      }
+    const relPath = (relative(repoRoot, absPath)).replaceAll("\\", "/");
+    for (const finding of findInvalidBlogBlocks(readFileSync(absPath, "utf8"), allowedBlogKinds)) {
+      atoms.push(["docs_blog_invalid_block", ["quote", relPath], ["quote", finding.slug], ["quote", String(finding.index)], ["quote", finding.reason], ["quote", finding.kind]]);
     }
   }
   return atoms;

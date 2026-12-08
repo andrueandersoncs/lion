@@ -199,33 +199,29 @@ const extractInlineTaskScopeLocks = (title: string): readonly SqliteScopeLock[] 
   const out = [] as SqliteScopeLock[];
   let cursor: number = 0;
   while (cursor < title.length) {
-    {
-      const start = title.indexOf("[scope:", cursor);
-      if (start < 0) {
-        break;
-      }
-      const end = title.indexOf("]", (start + 7));
-      if (end < 0) {
-        break;
-      }
-      const body = (title.slice((start + 7), end)).trim();
-      for (const part of body.split(",")) {
-        {
-          const t = part.trim();
-          if (t.length === 0) {
-            continue;
-          }
-          if (t.startsWith("read:")) {
-            out.push({ "mode": "read", "pathPrefix": t.slice(5) });
-          } else if (t.startsWith("write:")) {
-            out.push({ "mode": "write", "pathPrefix": t.slice(6) });
-          } else {
-            out.push({ "mode": "write", "pathPrefix": t });
-          }
-        }
-      }
-      cursor = end + 1;
+    const start = title.indexOf("[scope:", cursor);
+    if (start < 0) {
+      break;
     }
+    const end = title.indexOf("]", (start + 7));
+    if (end < 0) {
+      break;
+    }
+    const body = (title.slice((start + 7), end)).trim();
+    for (const part of body.split(",")) {
+      const t = part.trim();
+      if (t.length === 0) {
+        continue;
+      }
+      if (t.startsWith("read:")) {
+        out.push({ "mode": "read", "pathPrefix": t.slice(5) });
+      } else if (t.startsWith("write:")) {
+        out.push({ "mode": "write", "pathPrefix": t.slice(6) });
+      } else {
+        out.push({ "mode": "write", "pathPrefix": t });
+      }
+    }
+    cursor = end + 1;
   }
   return out;
 };
@@ -294,16 +290,14 @@ export const bootstrapSqliteQueueFromFacts = (storePath: string, facts: Readonly
     const blockRel = facts.get("work/blocks");
     if (blockRel !== undefined) {
       for (const row of blockRel.values()) {
-        {
-          const blocker = String((row[0] ?? ""));
-          const blocked = String((row[1] ?? ""));
-          if ((blocker.length > 0) && (blocked.length > 0)) {
-            const arr = blocksByTask.get(blocked) ?? ([] as string[]);
-            if (!(arr.includes(blocker))) {
-              arr.push(blocker);
-            }
-            blocksByTask.set(blocked, arr);
+        const blocker = String((row[0] ?? ""));
+        const blocked = String((row[1] ?? ""));
+        if ((blocker.length > 0) && (blocked.length > 0)) {
+          const arr = blocksByTask.get(blocked) ?? ([] as string[]);
+          if (!(arr.includes(blocker))) {
+            arr.push(blocker);
           }
+          blocksByTask.set(blocked, arr);
         }
       }
     }
@@ -311,13 +305,11 @@ export const bootstrapSqliteQueueFromFacts = (storePath: string, facts: Readonly
     const expRel = facts.get("work/task_expedite");
     if (expRel !== undefined) {
       for (const row of expRel.values()) {
-        {
-          const tid = String((row[0] ?? ""));
-          const act = Number((row[1] ?? 0));
-          const upd = Number((row[3] ?? 0));
-          if (tid.length > 0) {
-            expByTask.set(tid, { "active": act, "updatedAt": upd });
-          }
+        const tid = String((row[0] ?? ""));
+        const act = Number((row[1] ?? 0));
+        const upd = Number((row[3] ?? 0));
+        if (tid.length > 0) {
+          expByTask.set(tid, { "active": act, "updatedAt": upd });
         }
       }
     }
@@ -325,11 +317,9 @@ export const bootstrapSqliteQueueFromFacts = (storePath: string, facts: Readonly
     const provRel = facts.get("work/task_provenance");
     if (provRel !== undefined) {
       for (const row of provRel.values()) {
-        {
-          const tid = String((row[0] ?? ""));
-          if (tid.length > 0) {
-            provByTask.set(tid, row);
-          }
+        const tid = String((row[0] ?? ""));
+        if (tid.length > 0) {
+          provByTask.set(tid, row);
         }
       }
     }
@@ -337,15 +327,13 @@ export const bootstrapSqliteQueueFromFacts = (storePath: string, facts: Readonly
     const lockRel = facts.get("work/scope_lock");
     if (lockRel !== undefined) {
       for (const row of lockRel.values()) {
-        {
-          const tid = String((row[0] ?? ""));
-          const pfx = String((row[2] ?? ""));
-          const mode = String((row[3] ?? "write")) === "read" ? "read" : "write";
-          if ((tid.length > 0) && (pfx.length > 0)) {
-            const arr = locksByTask.get(tid) ?? ([] as SqliteScopeLock[]);
-            arr.push({ mode, "pathPrefix": pfx });
-            locksByTask.set(tid, arr);
-          }
+        const tid = String((row[0] ?? ""));
+        const pfx = String((row[2] ?? ""));
+        const mode = String((row[3] ?? "write")) === "read" ? "read" : "write";
+        if ((tid.length > 0) && (pfx.length > 0)) {
+          const arr = locksByTask.get(tid) ?? ([] as SqliteScopeLock[]);
+          arr.push({ mode, "pathPrefix": pfx });
+          locksByTask.set(tid, arr);
         }
       }
     }
@@ -353,13 +341,11 @@ export const bootstrapSqliteQueueFromFacts = (storePath: string, facts: Readonly
     const hbRel = facts.get("work/worker_heartbeat");
     if (hbRel !== undefined) {
       for (const row of hbRel.values()) {
-        {
-          const tid = String((row[1] ?? ""));
-          const ep = Number((row[2] ?? 0));
-          const prev = hbByTask.get(tid);
-          if ((tid.length > 0) && ((prev === undefined) || (ep >= prev.epoch))) {
-            hbByTask.set(tid, { "branch": String((row[4] ?? "")), "epoch": ep, "phase": String((row[5] ?? "running")), "pid": Number((row[3] ?? 0)), "updatedAt": Number((row[6] ?? 0)) });
-          }
+        const tid = String((row[1] ?? ""));
+        const ep = Number((row[2] ?? 0));
+        const prev = hbByTask.get(tid);
+        if ((tid.length > 0) && ((prev === undefined) || (ep >= prev.epoch))) {
+          hbByTask.set(tid, { "branch": String((row[4] ?? "")), "epoch": ep, "phase": String((row[5] ?? "running")), "pid": Number((row[3] ?? 0)), "updatedAt": Number((row[6] ?? 0)) });
         }
       }
     }
@@ -371,47 +357,41 @@ export const bootstrapSqliteQueueFromFacts = (storePath: string, facts: Readonly
       const taskRel = facts.get("work/task");
       if (taskRel !== undefined) {
         for (const row of taskRel.values()) {
-          {
-            const tid = String((row[0] ?? ""));
-            if (tid.length === 0) {
-              continue;
-            }
-            const exp = expByTask.get(tid);
-            const prov = provByTask.get(tid);
-            const deps = blocksByTask.get(tid) ?? [];
-            insTask.run(tid, String((row[1] ?? tid)), String((row[2] ?? "S")), String((row[3] ?? "open")), Number((row[4] ?? nowMs)), JSON.stringify(deps), ((exp !== undefined) && (exp.active === 1) ? 1 : 0), (exp !== undefined ? exp.updatedAt : 0), (prov !== undefined ? String((prov[1] ?? "human")) : "human"), (prov !== undefined ? String((prov[2] ?? tid)) : tid), (prov !== undefined ? String((prov[3] ?? "bootstrap")) : "bootstrap"), (prov !== undefined ? String((prov[4] ?? "")) : ""), (prov !== undefined ? String((prov[5] ?? "aligned-autonomy-100")) : "aligned-autonomy-100"), nowMs);
-            importedTasks += 1;
+          const tid = String((row[0] ?? ""));
+          if (tid.length === 0) {
+            continue;
           }
+          const exp = expByTask.get(tid);
+          const prov = provByTask.get(tid);
+          const deps = blocksByTask.get(tid) ?? [];
+          insTask.run(tid, String((row[1] ?? tid)), String((row[2] ?? "S")), String((row[3] ?? "open")), Number((row[4] ?? nowMs)), JSON.stringify(deps), ((exp !== undefined) && (exp.active === 1) ? 1 : 0), (exp !== undefined ? exp.updatedAt : 0), (prov !== undefined ? String((prov[1] ?? "human")) : "human"), (prov !== undefined ? String((prov[2] ?? tid)) : tid), (prov !== undefined ? String((prov[3] ?? "bootstrap")) : "bootstrap"), (prov !== undefined ? String((prov[4] ?? "")) : ""), (prov !== undefined ? String((prov[5] ?? "aligned-autonomy-100")) : "aligned-autonomy-100"), nowMs);
+          importedTasks += 1;
         }
       }
       const insLease = db.prepare("INSERT OR IGNORE INTO lion_work_leases (task_id, agent_id, epoch, expires_at_ms, branch, pid, phase, heartbeat_at_ms, scope_locks_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
       const leaseRel = facts.get("work/lease");
       if (leaseRel !== undefined) {
         for (const row of leaseRel.values()) {
-          {
-            const tid = String((row[0] ?? ""));
-            if (tid.length === 0) {
-              continue;
-            }
-            const hb = hbByTask.get(tid);
-            const locks = locksByTask.get(tid) ?? [];
-            insLease.run(tid, String((row[1] ?? "")), Math.max(Number((row[2] ?? 1)), (hb !== undefined ? hb.epoch : 0)), Number((row[3] ?? 0)), (hb !== undefined ? hb.branch : ""), (hb !== undefined ? hb.pid : 0), (hb !== undefined ? hb.phase : "running"), (hb !== undefined ? hb.updatedAt : 0), JSON.stringify(locks));
+          const tid = String((row[0] ?? ""));
+          if (tid.length === 0) {
+            continue;
           }
+          const hb = hbByTask.get(tid);
+          const locks = locksByTask.get(tid) ?? [];
+          insLease.run(tid, String((row[1] ?? "")), Math.max(Number((row[2] ?? 1)), (hb !== undefined ? hb.epoch : 0)), Number((row[3] ?? 0)), (hb !== undefined ? hb.branch : ""), (hb !== undefined ? hb.pid : 0), (hb !== undefined ? hb.phase : "running"), (hb !== undefined ? hb.updatedAt : 0), JSON.stringify(locks));
         }
       }
       const insMerge = db.prepare("INSERT OR IGNORE INTO lion_work_merge_items (item_id, task_id, branch, base_sha, head_sha, epoch, status, reason, updated_at_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
       const mergeRel = facts.get("work/merge_item");
       if (mergeRel !== undefined) {
         for (const row of mergeRel.values()) {
-          {
-            const itemId = String((row[0] ?? ""));
-            const br = String((row[1] ?? ""));
-            if (itemId.length === 0) {
-              continue;
-            }
-            insMerge.run(itemId, extractTaskIdFromSqliteMergeBranch(itemId, br), br, String((row[2] ?? "")), String((row[3] ?? "")), Number((row[4] ?? 1)), String((row[5] ?? "queued")), "", nowMs);
-            importedMergeItems += 1;
+          const itemId = String((row[0] ?? ""));
+          const br = String((row[1] ?? ""));
+          if (itemId.length === 0) {
+            continue;
           }
+          insMerge.run(itemId, extractTaskIdFromSqliteMergeBranch(itemId, br), br, String((row[2] ?? "")), String((row[3] ?? "")), Number((row[4] ?? 1)), String((row[5] ?? "queued")), "", nowMs);
+          importedMergeItems += 1;
         }
       }
       (db.prepare("INSERT OR REPLACE INTO lion_work_meta (key, value) VALUES ('journal_bootstrapped', '1')")).run();
@@ -469,10 +449,8 @@ export const claimNextSqliteWorkTask = (storePath: string, req: SqliteClaimReque
       const leaseByTask = new Map() as Map<string, Record<string, unknown>>;
       const activeLocks = [] as SqliteScopeLock[];
       for (const l of allLeases) {
-        {
-          const ltid = String(l.task_id);
-          leaseByTask.set(ltid, l);
-        }
+        const ltid = String(l.task_id);
+        leaseByTask.set(ltid, l);
       }
       for (const t of allTasks) {
         if (t.status === "claimed") {
@@ -488,27 +466,25 @@ export const claimNextSqliteWorkTask = (storePath: string, req: SqliteClaimReque
       const candidates = [] as { readonly createdAt: number; readonly expedited: boolean; readonly expeditedAt: number; readonly magnitude: string; readonly prevEpoch: number; readonly taskId: string; readonly title: string }[];
       let hasNormal: boolean = false;
       for (const t of allTasks) {
-        {
-          const tid = String(t.task_id);
-          if ((req.taskId !== undefined) && (tid !== req.taskId)) {
-            continue;
-          }
-          const st = String(t.status);
-          const l = leaseByTask.get(tid);
-          const leaseExp = (l === undefined) || (Number(l.expires_at_ms) <= req.nowMs);
-          if (!(isSqliteTaskClaimableStatus(st, leaseExp))) {
-            continue;
-          }
-          const deps = parseJsonStringArray(t.blocked_by_json);
-          if (deps.some(((d) => !(doneIds.has(d))))) {
-            continue;
-          }
-          const isExp = Number((t.expedited ?? 0)) === 1;
-          if (!(isExp)) {
-            hasNormal = true;
-          }
-          candidates.push({ "createdAt": Number((t.created_at_ms ?? 0)), "expedited": isExp, "expeditedAt": Number((t.expedited_at_ms ?? 0)), "magnitude": String((t.magnitude ?? "S")), "prevEpoch": (l !== undefined ? Number((l.epoch ?? 0)) : 0), "taskId": tid, "title": String((t.title ?? tid)) });
+        const tid = String(t.task_id);
+        if ((req.taskId !== undefined) && (tid !== req.taskId)) {
+          continue;
         }
+        const st = String(t.status);
+        const l = leaseByTask.get(tid);
+        const leaseExp = (l === undefined) || (Number(l.expires_at_ms) <= req.nowMs);
+        if (!(isSqliteTaskClaimableStatus(st, leaseExp))) {
+          continue;
+        }
+        const deps = parseJsonStringArray(t.blocked_by_json);
+        if (deps.some(((d) => !(doneIds.has(d))))) {
+          continue;
+        }
+        const isExp = Number((t.expedited ?? 0)) === 1;
+        if (!(isExp)) {
+          hasNormal = true;
+        }
+        candidates.push({ "createdAt": Number((t.created_at_ms ?? 0)), "expedited": isExp, "expeditedAt": Number((t.expedited_at_ms ?? 0)), "magnitude": String((t.magnitude ?? "S")), "prevEpoch": (l !== undefined ? Number((l.epoch ?? 0)) : 0), "taskId": tid, "title": String((t.title ?? tid)) });
       }
       const yieldExp = hasNormal && (curStreak >= DEFAULT_EXPEDITE_MAX_STREAK);
       candidates.sort(((a, b) => {
@@ -530,23 +506,21 @@ export const claimNextSqliteWorkTask = (storePath: string, req: SqliteClaimReque
 }));
       const baseLocks = req.scopeLocks ?? [];
       for (const cand of candidates) {
-        {
-          const candLocks = [...(baseLocks), ...(extractInlineTaskScopeLocks(cand.title))];
-          if ((candLocks.length > 0) && sqliteScopesConflict(candLocks, activeLocks)) {
-            continue;
-          }
-          const nextEp = nextSqliteClaimEpoch(cand.prevEpoch);
-          const ttl = req.ttlMs > 1 ? req.ttlMs : 1;
-          const expiresAt = req.nowMs + ttl;
-          const brPrefix = req.branchPrefix ?? "worker";
-          const branch = `${brPrefix}/${cand.taskId}-e${nextEp}`;
-          (db.prepare("UPDATE lion_work_tasks SET status = 'claimed', updated_at_ms = ? WHERE task_id = ?")).run(req.nowMs, cand.taskId);
-          (db.prepare("INSERT OR REPLACE INTO lion_work_leases (task_id, agent_id, epoch, expires_at_ms, branch, pid, phase, heartbeat_at_ms, scope_locks_json) VALUES (?, ?, ?, ?, ?, ?, 'running', ?, ?)")).run(cand.taskId, req.agentId, nextEp, expiresAt, branch, (req.pid ?? process.pid), req.nowMs, JSON.stringify(candLocks));
-          const nextStreak = cand.expedited ? ((curStreak > 0 ? curStreak : 0) + 1) : 0;
-          (db.prepare("INSERT OR REPLACE INTO lion_work_meta (key, value) VALUES ('expedite_streak', ?)")).run(String(nextStreak));
-          db.exec("COMMIT");
-          return { "agentId": req.agentId, "epoch": nextEp, "expiresAtMs": expiresAt, "magnitude": cand.magnitude, "revision": nextEp, "taskId": cand.taskId, "title": cand.title };
+        const candLocks = [...(baseLocks), ...(extractInlineTaskScopeLocks(cand.title))];
+        if ((candLocks.length > 0) && sqliteScopesConflict(candLocks, activeLocks)) {
+          continue;
         }
+        const nextEp = nextSqliteClaimEpoch(cand.prevEpoch);
+        const ttl = req.ttlMs > 1 ? req.ttlMs : 1;
+        const expiresAt = req.nowMs + ttl;
+        const brPrefix = req.branchPrefix ?? "worker";
+        const branch = `${brPrefix}/${cand.taskId}-e${nextEp}`;
+        (db.prepare("UPDATE lion_work_tasks SET status = 'claimed', updated_at_ms = ? WHERE task_id = ?")).run(req.nowMs, cand.taskId);
+        (db.prepare("INSERT OR REPLACE INTO lion_work_leases (task_id, agent_id, epoch, expires_at_ms, branch, pid, phase, heartbeat_at_ms, scope_locks_json) VALUES (?, ?, ?, ?, ?, ?, 'running', ?, ?)")).run(cand.taskId, req.agentId, nextEp, expiresAt, branch, (req.pid ?? process.pid), req.nowMs, JSON.stringify(candLocks));
+        const nextStreak = cand.expedited ? ((curStreak > 0 ? curStreak : 0) + 1) : 0;
+        (db.prepare("INSERT OR REPLACE INTO lion_work_meta (key, value) VALUES ('expedite_streak', ?)")).run(String(nextStreak));
+        db.exec("COMMIT");
+        return { "agentId": req.agentId, "epoch": nextEp, "expiresAtMs": expiresAt, "magnitude": cand.magnitude, "revision": nextEp, "taskId": cand.taskId, "title": cand.title };
       }
       db.exec("COMMIT");
       return undefined;
@@ -780,14 +754,12 @@ export const querySqliteQueueSnapshot = (storePath: string, nowMs: number = Date
       leaseByTask.set(String(l.task_id), l);
     }
     for (const t of rawTasks) {
-      {
-        const tid = String(t.task_id);
-        const st = String(t.status);
-        if (st === "done") {
-          doneIds.add(tid);
-        }
-        tasks.push({ "created_at": Number((t.created_at_ms ?? 0)), "id": tid, "magnitude": String((t.magnitude ?? "S")), "status": st, "title": String((t.title ?? tid)) });
+      const tid = String(t.task_id);
+      const st = String(t.status);
+      if (st === "done") {
+        doneIds.add(tid);
       }
+      tasks.push({ "created_at": Number((t.created_at_ms ?? 0)), "id": tid, "magnitude": String((t.magnitude ?? "S")), "status": st, "title": String((t.title ?? tid)) });
     }
     const claimable = [] as { readonly createdAt: number; readonly expedited: boolean; readonly expeditedAt?: number | undefined; readonly magnitude: string; readonly taskId: string; readonly title: string }[];
     const liveLeases = [] as Record<string, unknown>[];
@@ -796,30 +768,28 @@ export const querySqliteQueueSnapshot = (storePath: string, nowMs: number = Date
     const heartbeats = [] as Record<string, unknown>[];
     let hasNormal: boolean = false;
     for (const t of rawTasks) {
-      {
-        const tid = String(t.task_id);
-        const st = String(t.status);
-        const l = leaseByTask.get(tid);
-        const leaseExp = (l === undefined) || (Number(l.expires_at_ms) <= nowMs);
-        if ((st === "claimed") && (l !== undefined)) {
-          if (leaseExp) {
-            expiredLeases.push({ "agent_id": l.agent_id, "epoch": l.epoch, "task_id": tid });
-          } else {
-            liveLeases.push({ "agent_id": l.agent_id, "epoch": l.epoch, "task_id": tid });
-            for (const lk of parseJsonScopeLocks(l.scope_locks_json)) {
-              scopeLocks.push({ "agent_id": l.agent_id, "mode": lk.mode, "path_prefix": lk.pathPrefix, "task_id": tid });
-            }
+      const tid = String(t.task_id);
+      const st = String(t.status);
+      const l = leaseByTask.get(tid);
+      const leaseExp = (l === undefined) || (Number(l.expires_at_ms) <= nowMs);
+      if ((st === "claimed") && (l !== undefined)) {
+        if (leaseExp) {
+          expiredLeases.push({ "agent_id": l.agent_id, "epoch": l.epoch, "task_id": tid });
+        } else {
+          liveLeases.push({ "agent_id": l.agent_id, "epoch": l.epoch, "task_id": tid });
+          for (const lk of parseJsonScopeLocks(l.scope_locks_json)) {
+            scopeLocks.push({ "agent_id": l.agent_id, "mode": lk.mode, "path_prefix": lk.pathPrefix, "task_id": tid });
           }
         }
-        if (isSqliteTaskClaimableStatus(st, leaseExp)) {
-          const deps = parseJsonStringArray(t.blocked_by_json);
-          if (!(deps.some(((d) => !(doneIds.has(d)))))) {
-            const isExp = Number((t.expedited ?? 0)) === 1;
-            if (!(isExp)) {
-              hasNormal = true;
-            }
-            claimable.push({ "createdAt": Number((t.created_at_ms ?? 0)), "expedited": isExp, "expeditedAt": (isExp ? Number((t.expedited_at_ms ?? 0)) : undefined), "magnitude": String((t.magnitude ?? "S")), "taskId": tid, "title": String((t.title ?? tid)) });
+      }
+      if (isSqliteTaskClaimableStatus(st, leaseExp)) {
+        const deps = parseJsonStringArray(t.blocked_by_json);
+        if (!(deps.some(((d) => !(doneIds.has(d)))))) {
+          const isExp = Number((t.expedited ?? 0)) === 1;
+          if (!(isExp)) {
+            hasNormal = true;
           }
+          claimable.push({ "createdAt": Number((t.created_at_ms ?? 0)), "expedited": isExp, "expeditedAt": (isExp ? Number((t.expedited_at_ms ?? 0)) : undefined), "magnitude": String((t.magnitude ?? "S")), "taskId": tid, "title": String((t.title ?? tid)) });
         }
       }
     }

@@ -91,10 +91,8 @@ const lowerInputControl = (kind: "input" | "number" | "slider"): NodeLowerer =>
   const events = (action !== undefined) && ctx.onAction ? { "input": ((_ev: Event, el: Element) => {
   const raw = ((el as HTMLInputElement)).value;
   if (!(isNumeric)) {
-    {
-      (ctx.onAction)?.(action, raw);
-      return;
-    }
+    (ctx.onAction)?.(action, raw);
+    return;
   }
   const parsed = Number(raw);
   if (Number.isFinite(parsed)) {
@@ -125,13 +123,11 @@ const tableRowCells = (row: unknown, columnKeys: readonly string[]): readonly un
     return row;
   }
   if ((((typeof row) === "object") && (row !== null)) && !(isUiNode(row))) {
-    {
-      const rec = row as Record<string, unknown>;
-      if (Array.isArray(rec.cells)) {
-        return rec.cells as readonly unknown[];
-      }
-      return columnKeys.length > 0 ? columnKeys.map(((k) => rec[k])) : Object.values(rec);
+    const rec = row as Record<string, unknown>;
+    if (Array.isArray(rec.cells)) {
+      return rec.cells as readonly unknown[];
     }
+    return columnKeys.length > 0 ? columnKeys.map(((k) => rec[k])) : Object.values(rec);
   }
   return [row];
 };
@@ -164,15 +160,11 @@ const normalizePaginationSizes = (raw: unknown): readonly number[] => {
   }
   const out = [] as number[];
   for (const item of raw) {
-    {
-      const n = num(item, 0);
-      if (n > 0) {
-        {
-          const clamped = clampPageSize(n);
-          if (!(out.includes(clamped))) {
-            out.push(clamped);
-          }
-        }
+    const n = num(item, 0);
+    if (n > 0) {
+      const clamped = clampPageSize(n);
+      if (!(out.includes(clamped))) {
+        out.push(clamped);
       }
     }
   }
@@ -188,11 +180,9 @@ const dispatchPaginationAction = (ctx: LowerContext, baseAction: unknown, field:
     return;
   }
   if (((typeof baseAction) === "object") && (baseAction !== null) && !(Array.isArray(baseAction))) {
-    {
-      const payload = { ...((baseAction as Record<string, unknown>)), [field]: val };
-      (ctx.onAction)?.(payload, val);
-      return;
-    }
+    const payload = { ...((baseAction as Record<string, unknown>)), [field]: val };
+    (ctx.onAction)?.(payload, val);
+    return;
   }
   (ctx.onAction)?.(baseAction, val);
 };
@@ -331,14 +321,12 @@ const lowerProse: NodeLowerer = (node, ctx) => {
   const formatLine = (line: string) => inlineOn ? parseInlineProse(line) : [line];
   const listNode = listItems.length > 0 ? h((ordered ? "ol" : "ul"), { "className": "lion-ui-prose-list" }, listItems.map(((item) => {
   if (((typeof item) === "object") && ((item !== null) && !(isUiNode(item)))) {
-    {
-      const rec = item as Record<string, unknown>;
-      const itemEntry = str(rec.entry);
-      const itemId = str(rec.id);
-      const itemData = { ...(safeDataset(rec.data)), ...((itemEntry !== "" ? { "entry": itemEntry } : {  })) };
-      const hasItemData = (Object.keys(itemData)).length > 0;
-      return h("li", { "attrs": (itemId !== "" ? { "id": itemId } : undefined), "dataset": (hasItemData ? itemData : undefined) }, formatLine(str(rec.text)));
-    }
+    const rec = item as Record<string, unknown>;
+    const itemEntry = str(rec.entry);
+    const itemId = str(rec.id);
+    const itemData = { ...(safeDataset(rec.data)), ...((itemEntry !== "" ? { "entry": itemEntry } : {  })) };
+    const hasItemData = (Object.keys(itemData)).length > 0;
+    return h("li", { "attrs": (itemId !== "" ? { "id": itemId } : undefined), "dataset": (hasItemData ? itemData : undefined) }, formatLine(str(rec.text)));
   }
   return h("li", {  }, (isUiNode(item) ? lowerElement(item, ctx) : formatLine(str(item))));
 }))) : null;
@@ -390,10 +378,8 @@ const lowerSource: NodeLowerer = (node, ctx) => {
   const quote = str(node.props.quote);
   let bodyChildren: DomVChild[];
   if (quote && text.includes(quote)) {
-    {
-      const at = text.indexOf(quote);
-      bodyChildren = [text.slice(0, at), h("mark", { "className": "lion-ui-source-quote" }, quote), text.slice((at + quote.length))];
-    }
+    const at = text.indexOf(quote);
+    bodyChildren = [text.slice(0, at), h("mark", { "className": "lion-ui-source-quote" }, quote), text.slice((at + quote.length))];
   } else {
     bodyChildren = [(text || quote)];
   }

@@ -151,22 +151,20 @@ const syncWindowBlocksForHost = async (conductor: RexWorkspaceConductor, hostId:
   const allBlocks = layerBlocks.length > 0 ? layerBlocks : (w.blocks ?? []);
   let tileIndex = startIndex;
   for (const b of allBlocks) {
-    {
-      const rawBid = b.block_id ?? b.id;
-      if (!(rawBid)) {
-        continue;
-      }
-      const scopedBid = makeFederatedId(hostId, rawBid);
-      const label = b.label ?? rawBid.slice(-8);
-      const owner = b.owner ?? (label.startsWith("lion-") ? "lion" : "user");
-      await conductor.upsertBlock({ "id": scopedBid, "kind": (b.kind ?? "none"), label, "msg": (b.msg ?? ""), owner, "process": (b.process ?? "shell"), "pwd": (b.pwd ?? ""), "session_id": scopedSid, "status": (b.status ?? "idle"), "window_id": scopedWid });
-      const existingState = await conductor.getCanvasState();
-      const tileId = `tile:${scopedBid}`;
-      if (!(existingState.tiles.some(((t: RexCanvasTileFact) => t.id === tileId)))) {
-        await conductor.upsertCanvasTile({ "block_id": scopedBid, "group_id": hostId, "h": REX_HOST_TILE_HEIGHT, "id": tileId, "session_id": scopedSid, "tile_kind": "rex-terminal", "title": `${sessionLabel} / ${label}`, "w": REX_HOST_TILE_WIDTH, "x": hostClusterOriginX(hostIndex, tileIndex, REX_HOST_TILE_WIDTH), "y": hostClusterOriginY(tileIndex, REX_HOST_TILE_HEIGHT) });
-      }
-      tileIndex += 1;
+    const rawBid = b.block_id ?? b.id;
+    if (!(rawBid)) {
+      continue;
     }
+    const scopedBid = makeFederatedId(hostId, rawBid);
+    const label = b.label ?? rawBid.slice(-8);
+    const owner = b.owner ?? (label.startsWith("lion-") ? "lion" : "user");
+    await conductor.upsertBlock({ "id": scopedBid, "kind": (b.kind ?? "none"), label, "msg": (b.msg ?? ""), owner, "process": (b.process ?? "shell"), "pwd": (b.pwd ?? ""), "session_id": scopedSid, "status": (b.status ?? "idle"), "window_id": scopedWid });
+    const existingState = await conductor.getCanvasState();
+    const tileId = `tile:${scopedBid}`;
+    if (!(existingState.tiles.some(((t: RexCanvasTileFact) => t.id === tileId)))) {
+      await conductor.upsertCanvasTile({ "block_id": scopedBid, "group_id": hostId, "h": REX_HOST_TILE_HEIGHT, "id": tileId, "session_id": scopedSid, "tile_kind": "rex-terminal", "title": `${sessionLabel} / ${label}`, "w": REX_HOST_TILE_WIDTH, "x": hostClusterOriginX(hostIndex, tileIndex, REX_HOST_TILE_WIDTH), "y": hostClusterOriginY(tileIndex, REX_HOST_TILE_HEIGHT) });
+    }
+    tileIndex += 1;
   }
   return tileIndex;
 };
@@ -190,12 +188,10 @@ export const createRexFederationRegistry = (options: RexFederationRegistryOption
   const normId = normalizeRexHostId(rawServer);
   const existing = hostsMap.get(normId);
   if (existing) {
-    {
-      if (customLabel && (customLabel.length > 0)) {
-        existing.label = customLabel;
-      }
-      return existing;
+    if (customLabel && (customLabel.length > 0)) {
+      existing.label = customLabel;
     }
+    return existing;
   }
   const serverArg = normId === REX_LOCAL_HOST_ID ? REX_LOCAL_HOST_ID : rawServer.trim();
   const client = makeClientForServer(serverArg);
@@ -213,11 +209,9 @@ export const createRexFederationRegistry = (options: RexFederationRegistryOption
   const buildHostViews = (state: RexWorkspaceSnapshot) => {
   const views = [] as RexFederatedHostView[];
   for (const rec of hostsMap.values()) {
-    {
-      const attnCount = (state.attentionNeeded.filter(((a) => a.host_id === rec.id))).length;
-      const tileCount = (state.tiles.filter(((t) => (splitFederatedId(t.session_id)).hostId === rec.id))).length;
-      views.push({ "active": rec.id === activeHostId, "apiRevision": rec.apiRevision, "attentionCount": attnCount, "connected": rec.connected, "id": rec.id, "label": rec.label, "serverArg": rec.serverArg, "sessionsCount": rec.sessionsCount, "tier": rec.tier, tileCount, ...((rec.error ? { "error": rec.error } : {  })) });
-    }
+    const attnCount = (state.attentionNeeded.filter(((a) => a.host_id === rec.id))).length;
+    const tileCount = (state.tiles.filter(((t) => (splitFederatedId(t.session_id)).hostId === rec.id))).length;
+    views.push({ "active": rec.id === activeHostId, "apiRevision": rec.apiRevision, "attentionCount": attnCount, "connected": rec.connected, "id": rec.id, "label": rec.label, "serverArg": rec.serverArg, "sessionsCount": rec.sessionsCount, "tier": rec.tier, tileCount, ...((rec.error ? { "error": rec.error } : {  })) });
   }
   return views;
 };
@@ -226,45 +220,35 @@ export const createRexFederationRegistry = (options: RexFederationRegistryOption
   rec.apiRevision = ver.apiRevision;
   const sockOk = resolveHostEndpointReady(rec.id, options.dataEndpoint);
   try {
-    {
-      const listed = (await rec.client.listSessions()) as { readonly sessions?: readonly { readonly id?: string; readonly label?: string; readonly session_id?: string }[] };
-      const sessions = listed?.sessions ?? [];
-      rec.connected = true;
-      rec.error = undefined;
-      rec.sessionsCount = sessions.length;
-      const tier = chooseRexAttachmentTier((ver.apiRevision ?? 0), sockOk, REX_SUPPORTED_MIN_API_REV, REX_SUPPORTED_MAX_API_REV);
-      rec.tier = tier === "tier2-live" ? "tier2-live" : "tier1-documented";
-      let tileIndex = 0;
-      for (const s of sessions) {
-        {
-          const rawSid = s.session_id ?? s.id;
-          if (!(rawSid)) {
-            continue;
-          }
-          const scopedSid = makeFederatedId(rec.id, rawSid);
-          await conductor.upsertSession({ "host": rec.id, "id": scopedSid, "label": (s.label ?? rawSid) });
-          try {
-            {
-              const inspected = (await rec.client.inspectSession(rawSid)) as { readonly active_window_id?: string; readonly windows?: readonly { readonly blocks?: readonly { readonly block_id?: string; readonly id?: string; readonly kind?: string; readonly label?: string; readonly msg?: string; readonly owner?: "lion" | "user"; readonly process?: string; readonly pwd?: string; readonly status?: string }[]; readonly label?: string; readonly layers?: readonly { readonly blocks?: readonly { readonly block_id?: string; readonly id?: string; readonly kind?: string; readonly label?: string; readonly msg?: string; readonly owner?: "lion" | "user"; readonly process?: string; readonly pwd?: string; readonly status?: string }[] }[]; readonly window_id?: string }[] };
-              for (const w of inspected.windows ?? []) {
-                tileIndex = await syncWindowBlocksForHost(conductor, rec.id, hostIndex, scopedSid, (s.label ?? rawSid), w, inspected.active_window_id, tileIndex);
-              }
-            }
-          } catch (_err) {
-            {
-
-            }
-          }
+    const listed = (await rec.client.listSessions()) as { readonly sessions?: readonly { readonly id?: string; readonly label?: string; readonly session_id?: string }[] };
+    const sessions = listed?.sessions ?? [];
+    rec.connected = true;
+    rec.error = undefined;
+    rec.sessionsCount = sessions.length;
+    const tier = chooseRexAttachmentTier((ver.apiRevision ?? 0), sockOk, REX_SUPPORTED_MIN_API_REV, REX_SUPPORTED_MAX_API_REV);
+    rec.tier = tier === "tier2-live" ? "tier2-live" : "tier1-documented";
+    let tileIndex = 0;
+    for (const s of sessions) {
+      const rawSid = s.session_id ?? s.id;
+      if (!(rawSid)) {
+        continue;
+      }
+      const scopedSid = makeFederatedId(rec.id, rawSid);
+      await conductor.upsertSession({ "host": rec.id, "id": scopedSid, "label": (s.label ?? rawSid) });
+      try {
+        const inspected = (await rec.client.inspectSession(rawSid)) as { readonly active_window_id?: string; readonly windows?: readonly { readonly blocks?: readonly { readonly block_id?: string; readonly id?: string; readonly kind?: string; readonly label?: string; readonly msg?: string; readonly owner?: "lion" | "user"; readonly process?: string; readonly pwd?: string; readonly status?: string }[]; readonly label?: string; readonly layers?: readonly { readonly blocks?: readonly { readonly block_id?: string; readonly id?: string; readonly kind?: string; readonly label?: string; readonly msg?: string; readonly owner?: "lion" | "user"; readonly process?: string; readonly pwd?: string; readonly status?: string }[] }[]; readonly window_id?: string }[] };
+        for (const w of inspected.windows ?? []) {
+          tileIndex = await syncWindowBlocksForHost(conductor, rec.id, hostIndex, scopedSid, (s.label ?? rawSid), w, inspected.active_window_id, tileIndex);
         }
+      } catch (_err) {
+
       }
     }
   } catch (err) {
-    {
-      rec.connected = false;
-      rec.tier = "tier1-documented";
-      rec.sessionsCount = 0;
-      rec.error = err instanceof Error ? err.message : String(err);
-    }
+    rec.connected = false;
+    rec.tier = "tier1-documented";
+    rec.sessionsCount = 0;
+    rec.error = err instanceof Error ? err.message : String(err);
   }
   await conductor.upsertHost({ "active": (rec.id === activeHostId), "api_revision": (rec.apiRevision ?? 0), "connected": rec.connected, "id": rec.id, "label": rec.label, "server_arg": rec.serverArg, "tier": rec.tier });
 };
@@ -277,32 +261,24 @@ export const createRexFederationRegistry = (options: RexFederationRegistryOption
     }
   }
   if (options.activeServer && isValidRexServerTarget(options.activeServer)) {
-    {
-      const activeTarget = options.activeServer as string;
-      const normActive = normalizeRexHostId(activeTarget);
-      if (canRegisterFederatedHost(hostsMap.size, hostsMap.has(normActive))) {
-        {
-          ensureHostEntry(activeTarget, undefined);
-          activeHostId = normActive;
-        }
-      }
+    const activeTarget = options.activeServer as string;
+    const normActive = normalizeRexHostId(activeTarget);
+    if (canRegisterFederatedHost(hostsMap.size, hostsMap.has(normActive))) {
+      ensureHostEntry(activeTarget, undefined);
+      activeHostId = normActive;
     }
   }
   const syncAllHosts = async () => {
   let hostIndex = 0;
   let totalSessions = 0;
   for (const rec of hostsMap.values()) {
-    {
-      await syncSingleHostRecord(rec, hostIndex);
-      totalSessions += rec.sessionsCount;
-      hostIndex += 1;
-    }
+    await syncSingleHostRecord(rec, hostIndex);
+    totalSessions += rec.sessionsCount;
+    hostIndex += 1;
   }
   if ((totalSessions === 0) && options.seedDemoIfNoServer) {
-    {
-      ensureHostEntry("ssh://prod-eu-1", "prod-eu-1");
-      await seedFederatedDemoWorkspace(conductor, options.cacheMirror);
-    }
+    ensureHostEntry("ssh://prod-eu-1", "prod-eu-1");
+    await seedFederatedDemoWorkspace(conductor, options.cacheMirror);
   }
   const activeRec = hostsMap.get(activeHostId) ?? (hostsMap.get(REX_LOCAL_HOST_ID) as RexHostRecord);
   const state = await conductor.getCanvasState();
@@ -310,28 +286,22 @@ export const createRexFederationRegistry = (options: RexFederationRegistryOption
 };
   return { "dispose": (() => {
   for (const rec of hostsMap.values()) {
-    {
-      if (rec.eventSub) {
-        rec.eventSub.stop();
-      }
-      rec.eventSub = null;
+    if (rec.eventSub) {
+      rec.eventSub.stop();
     }
+    rec.eventSub = null;
   }
 }), "getActiveHostId": (() => activeHostId), "getHostViews": buildHostViews, "registerAndSwitchHost": (async (serverArg: string, label: string | undefined) => {
   const trimmed = serverArg.trim();
   if (!(isValidRexServerTarget(trimmed))) {
-    {
-      const st = await conductor.getCanvasState();
-      return { activeHostId, "error": `Invalid --server target: ${serverArg}`, "hosts": buildHostViews(st), "ok": false };
-    }
+    const st = await conductor.getCanvasState();
+    return { activeHostId, "error": `Invalid --server target: ${serverArg}`, "hosts": buildHostViews(st), "ok": false };
   }
   const normId = normalizeRexHostId(trimmed);
   const already = hostsMap.has(normId);
   if (!(canRegisterFederatedHost(hostsMap.size, already))) {
-    {
-      const st = await conductor.getCanvasState();
-      return { activeHostId, "error": "Maximum federated host limit (16) reached", "hosts": buildHostViews(st), "ok": false };
-    }
+    const st = await conductor.getCanvasState();
+    return { activeHostId, "error": "Maximum federated host limit (16) reached", "hosts": buildHostViews(st), "ok": false };
   }
   const rec = ensureHostEntry(trimmed, label);
   activeHostId = rec.id;
@@ -344,25 +314,19 @@ export const createRexFederationRegistry = (options: RexFederationRegistryOption
   return { activeHostId, "hosts": views, "ok": true, ...((hostView ? { "host": hostView } : {  })) };
 }), "removeHost": (async (hostId: string) => {
   if (hostId === REX_LOCAL_HOST_ID) {
-    {
-      const st = await conductor.getCanvasState();
-      return { activeHostId, "error": "Cannot remove local Rex host", "hosts": buildHostViews(st), "ok": false };
-    }
+    const st = await conductor.getCanvasState();
+    return { activeHostId, "error": "Cannot remove local Rex host", "hosts": buildHostViews(st), "ok": false };
   }
   const existing = hostsMap.get(hostId);
   if (existing) {
-    {
-      if (existing.eventSub) {
-        existing.eventSub.stop();
-      }
-      hostsMap.delete(hostId);
+    if (existing.eventSub) {
+      existing.eventSub.stop();
     }
+    hostsMap.delete(hostId);
   }
   if (activeHostId === hostId) {
-    {
-      activeHostId = REX_LOCAL_HOST_ID;
-      await conductor.setActiveHost(REX_LOCAL_HOST_ID);
-    }
+    activeHostId = REX_LOCAL_HOST_ID;
+    await conductor.setActiveHost(REX_LOCAL_HOST_ID);
   }
   const state = await conductor.getCanvasState();
   return { activeHostId, "hosts": buildHostViews(state), "ok": true };

@@ -26,13 +26,11 @@ export const extractStaticRuntimeImports = (relPath: string, source: string): re
   const sf = createSourceFile(relPath, source, ScriptTarget.Latest, false, ScriptKind.TS);
   const out = [] as string[];
   for (const stmt of sf.statements) {
-    {
-      if (isImportDeclaration(stmt) && isStringLiteral(stmt.moduleSpecifier) && ((stmt.importClause ? stmt.importClause.isTypeOnly : false) !== true)) {
-        out.push(stmt.moduleSpecifier.text);
-      }
-      if (isExportDeclaration(stmt) && (stmt.moduleSpecifier !== undefined) && isStringLiteral(stmt.moduleSpecifier) && !(stmt.isTypeOnly)) {
-        out.push(stmt.moduleSpecifier.text);
-      }
+    if (isImportDeclaration(stmt) && isStringLiteral(stmt.moduleSpecifier) && ((stmt.importClause ? stmt.importClause.isTypeOnly : false) !== true)) {
+      out.push(stmt.moduleSpecifier.text);
+    }
+    if (isExportDeclaration(stmt) && (stmt.moduleSpecifier !== undefined) && isStringLiteral(stmt.moduleSpecifier) && !(stmt.isTypeOnly)) {
+      out.push(stmt.moduleSpecifier.text);
     }
   }
   return out;
@@ -46,10 +44,8 @@ const resolveRelativeTsPath = (repoRoot: string, fromRel: string, specifier: str
   const base = resolve(dirname(join(repoRoot, fromRel)), stripped);
   const candidates = [base, `${base}.ts`, join(base, "index.ts")];
   for (const cand of candidates) {
-    {
-      if (existsSync(cand)) {
-        return (relative(repoRoot, cand)).replaceAll("\\", "/");
-      }
+    if (existsSync(cand)) {
+      return (relative(repoRoot, cand)).replaceAll("\\", "/");
     }
   }
   const fallbackRel = (relative(repoRoot, base)).replaceAll("\\", "/");
@@ -67,66 +63,48 @@ export const auditExtractCliBootstrapClosure = (repoRoot: string, specTargets: R
   const seenHazards = new Set<string>();
   const hazards = [] as ExtractBootstrapHazard[];
   while (queue.length > 0) {
-    {
-      const cur = queue.shift();
-      if (cur === undefined) {
-        continue;
-      }
-      const abs = join(repoRoot, cur);
-      if (!(existsSync(abs))) {
-        continue;
-      }
-      const src = readFileSync(abs, "utf8");
-      const specs = extractStaticRuntimeImports(cur, src);
-      for (const specifier of specs) {
-        {
-          if ((specifier === "@lionlang/core") || specifier.startsWith("@lionlang/core/")) {
-            {
-              const key = `${cur}->${specifier}:core`;
-              if (!(seenHazards.has(key))) {
-                {
-                  seenHazards.add(key);
-                  hazards.push({ "fromFile": cur, "importedTarget": specifier, "kind": "core-package" });
-                }
-              }
-              continue;
-            }
-          }
-          const target = resolveRelativeTsPath(repoRoot, cur, specifier);
-          if (target === undefined) {
-            continue;
-          }
-          if (STAGE1_EXTRACTOR_MODULES.has(target)) {
-            {
-              const key = `${cur}->${target}:stage1`;
-              if (!(seenHazards.has(key))) {
-                {
-                  seenHazards.add(key);
-                  hazards.push({ "fromFile": cur, "importedTarget": target, "kind": "stage1-extractor" });
-                }
-              }
-              continue;
-            }
-          }
-          if (specTargets.has(target)) {
-            {
-              const key = `${cur}->${target}:spec`;
-              if (!(seenHazards.has(key))) {
-                {
-                  seenHazards.add(key);
-                  hazards.push({ "fromFile": cur, "importedTarget": target, "kind": "spec-target" });
-                }
-              }
-              continue;
-            }
-          }
-          if (!(visited.has(target))) {
-            {
-              visited.add(target);
-              queue.push(target);
-            }
-          }
+    const cur = queue.shift();
+    if (cur === undefined) {
+      continue;
+    }
+    const abs = join(repoRoot, cur);
+    if (!(existsSync(abs))) {
+      continue;
+    }
+    const src = readFileSync(abs, "utf8");
+    const specs = extractStaticRuntimeImports(cur, src);
+    for (const specifier of specs) {
+      if ((specifier === "@lionlang/core") || specifier.startsWith("@lionlang/core/")) {
+        const key = `${cur}->${specifier}:core`;
+        if (!(seenHazards.has(key))) {
+          seenHazards.add(key);
+          hazards.push({ "fromFile": cur, "importedTarget": specifier, "kind": "core-package" });
         }
+        continue;
+      }
+      const target = resolveRelativeTsPath(repoRoot, cur, specifier);
+      if (target === undefined) {
+        continue;
+      }
+      if (STAGE1_EXTRACTOR_MODULES.has(target)) {
+        const key = `${cur}->${target}:stage1`;
+        if (!(seenHazards.has(key))) {
+          seenHazards.add(key);
+          hazards.push({ "fromFile": cur, "importedTarget": target, "kind": "stage1-extractor" });
+        }
+        continue;
+      }
+      if (specTargets.has(target)) {
+        const key = `${cur}->${target}:spec`;
+        if (!(seenHazards.has(key))) {
+          seenHazards.add(key);
+          hazards.push({ "fromFile": cur, "importedTarget": target, "kind": "spec-target" });
+        }
+        continue;
+      }
+      if (!(visited.has(target))) {
+        visited.add(target);
+        queue.push(target);
       }
     }
   }

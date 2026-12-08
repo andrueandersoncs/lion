@@ -19,38 +19,28 @@ const main = Effect.gen(function* () {
   const singles = singlesOf((yield* runGrid(lion)));
   const cells = [] as PairCell[];
   for (const __item2 of pairsOf()) {
-    {
-      const outer = __item2[0];
-      const inner = __item2[1];
-      cells.push(...((yield* pairOf(lion, outer, inner))));
-    }
+    const outer = __item2[0];
+    const inner = __item2[1];
+    cells.push(...((yield* pairOf(lion, outer, inner))));
   }
   const summary = summarizePairs(cells, singles);
   const surprises = cells.filter(((cell) => isSurprise(cell, singles)));
   if (cliArgs.flag("json")) {
-    {
-      console.log(JSON.stringify({ summary, surprises }, null, 2));
-      return;
-    }
+    console.log(JSON.stringify({ summary, surprises }, null, 2));
+    return;
   }
   console.log(([`Pairs of the grid's rows: ${summary.pairs}, in ${summary.cells} cells`, `  same as plain code  ${summary.same}`, `  plain code fails    ${summary.absent}`, `  exceptions          ${summary.exceptions}`, `surprising pairs, grid: ${summary.surprises}`]).join("\n"));
   const byPair = new Map<string, PairCell[]>();
   for (const cell of surprises) {
-    {
-      const pair = `${cell.outer} of ${cell.inner}`;
-      byPair.set(pair, [...((byPair.get(pair) ?? [])), cell]);
-    }
+    const pair = `${cell.outer} of ${cell.inner}`;
+    byPair.set(pair, [...((byPair.get(pair) ?? [])), cell]);
   }
   for (const __item3 of byPair) {
-    {
-      const pair = __item3[0];
-      const found = __item3[1];
-      console.log(`\n${pair}`);
-      for (const cell of found) {
-        {
-          console.log(`  ${cell.position}: ${cell.verdict}, ${cell.detail ?? ""}`);
-        }
-      }
+    const pair = __item3[0];
+    const found = __item3[1];
+    console.log(`\n${pair}`);
+    for (const cell of found) {
+      console.log(`  ${cell.position}: ${cell.verdict}, ${cell.detail ?? ""}`);
     }
   }
 });

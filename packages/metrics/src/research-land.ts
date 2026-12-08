@@ -77,40 +77,32 @@ export const autoLandVerifiedResearchBranch = async (options: ResearchAutoLandOp
     return { "branchDeleted": false, "merged": false, "mergedSha": undefined, "mergeQueued": false };
   }
   try {
-    {
-      const mqId = `mq-res-${options.runId}`;
-      await withSharedQueueRetry(options.repoRoot, options.storePath, (async (h: SharedQueueSessionHandle) => await enqueueMergeItem(h.session, { "baseSha": options.baseSha, "branch": options.branchName, "epoch": 1, "headSha": options.commitSha, "id": mqId, "status": "queued" })));
-      mergeQueued = true;
-      if (options.onQueued !== undefined) {
-        options.onQueued();
-      }
-      process.stderr.write(`[research] 12/12 gates passed — auto-enqueued ${options.branchName} into speculative merge queue (${mqId}); landing onto ${options.targetBranch}...\n`);
-      if (options.landResearchBranch !== undefined) {
-        {
-          const customLand = await options.landResearchBranch({ "branchName": options.branchName, "repoRoot": options.repoRoot, "storePath": options.storePath, "targetBranch": options.targetBranch });
-          merged = customLand.merged === true;
-          mergedSha = customLand.mergedSha;
-          branchDeleted = customLand.branchDeleted === true;
-        }
+    const mqId = `mq-res-${options.runId}`;
+    await withSharedQueueRetry(options.repoRoot, options.storePath, (async (h: SharedQueueSessionHandle) => await enqueueMergeItem(h.session, { "baseSha": options.baseSha, "branch": options.branchName, "epoch": 1, "headSha": options.commitSha, "id": mqId, "status": "queued" })));
+    mergeQueued = true;
+    if (options.onQueued !== undefined) {
+      options.onQueued();
+    }
+    process.stderr.write(`[research] 12/12 gates passed — auto-enqueued ${options.branchName} into speculative merge queue (${mqId}); landing onto ${options.targetBranch}...\n`);
+    if (options.landResearchBranch !== undefined) {
+      const customLand = await options.landResearchBranch({ "branchName": options.branchName, "repoRoot": options.repoRoot, "storePath": options.storePath, "targetBranch": options.targetBranch });
+      merged = customLand.merged === true;
+      mergedSha = customLand.mergedSha;
+      branchDeleted = customLand.branchDeleted === true;
+    } else {
+      const skipDefaultVal = options.noDefaultMergeValidate !== undefined ? options.noDefaultMergeValidate : !(existsSync(join(options.repoRoot, "specs")));
+      const cycleRep = await runGitSpeculativeMergeCycle({ "autoResolveConflicts": true, "branches": [options.branchName], "drainAll": true, "noDefaultValidate": skipDefaultVal, "repoRoot": options.repoRoot, "storePath": options.storePath, "targetBranch": options.targetBranch, "useDb": true, "validateCmd": options.mergeValidateCmd });
+      if ((cycleRep.skippedBusy !== true) && cycleRep.cycle.merged.some(((m: typeof cycleRep.cycle.merged[number]) => m.branch === options.branchName))) {
+        merged = true;
+        mergedSha = cycleRep.finalTargetSha;
+        const prunedNow = pruneMergedResearchBranches(options.repoRoot, options.targetBranch);
+        const stillExists = (gitExec(options.repoRoot, ["rev-parse", "--verify", "--quiet", `refs/heads/${options.branchName}`])).ok;
+        branchDeleted = !(stillExists) || prunedNow.includes(options.branchName);
+        process.stderr.write(`[research] auto-merged ${options.branchName} onto ${options.targetBranch} at ${((mergedSha ?? "")).slice(0, 8)} (branchDeleted=${branchDeleted})\n`);
+      } else if (cycleRep.skippedBusy === true) {
+        process.stderr.write(`[research] merge-queue lock busy; ${options.branchName} stays queued for automatic drain onto ${options.targetBranch}\n`);
       } else {
-        {
-          const skipDefaultVal = options.noDefaultMergeValidate !== undefined ? options.noDefaultMergeValidate : !(existsSync(join(options.repoRoot, "specs")));
-          const cycleRep = await runGitSpeculativeMergeCycle({ "autoResolveConflicts": true, "branches": [options.branchName], "drainAll": true, "noDefaultValidate": skipDefaultVal, "repoRoot": options.repoRoot, "storePath": options.storePath, "targetBranch": options.targetBranch, "useDb": true, "validateCmd": options.mergeValidateCmd });
-          if ((cycleRep.skippedBusy !== true) && cycleRep.cycle.merged.some(((m: typeof cycleRep.cycle.merged[number]) => m.branch === options.branchName))) {
-            {
-              merged = true;
-              mergedSha = cycleRep.finalTargetSha;
-              const prunedNow = pruneMergedResearchBranches(options.repoRoot, options.targetBranch);
-              const stillExists = (gitExec(options.repoRoot, ["rev-parse", "--verify", "--quiet", `refs/heads/${options.branchName}`])).ok;
-              branchDeleted = !(stillExists) || prunedNow.includes(options.branchName);
-              process.stderr.write(`[research] auto-merged ${options.branchName} onto ${options.targetBranch} at ${((mergedSha ?? "")).slice(0, 8)} (branchDeleted=${branchDeleted})\n`);
-            }
-          } else if (cycleRep.skippedBusy === true) {
-            process.stderr.write(`[research] merge-queue lock busy; ${options.branchName} stays queued for automatic drain onto ${options.targetBranch}\n`);
-          } else {
-            process.stderr.write(`[research] auto-merge deferred for ${options.branchName} (remains queued in merge-queue for inspection/retry)\n`);
-          }
-        }
+        process.stderr.write(`[research] auto-merge deferred for ${options.branchName} (remains queued in merge-queue for inspection/retry)\n`);
       }
     }
   } catch (mqErr) {

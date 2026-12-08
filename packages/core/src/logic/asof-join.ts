@@ -208,10 +208,8 @@ export const asofJoinPartitions = (leftRows: AsofRowsLike, rightRows: AsofRowsLi
     const key = partitionKeyOf(tuple, leftPartitionCols);
     let bucket = leftParts.get(key);
     if (bucket === undefined) {
-      {
-        bucket = [] as IndexedTuple[];
-        leftParts.set(key, bucket);
-      }
+      bucket = [] as IndexedTuple[];
+      leftParts.set(key, bucket);
     }
     bucket.push({ "orderValue": tuple[leftOrderCol], "slot": leftRows.slotOf(tuple), tuple });
   }
@@ -222,10 +220,8 @@ export const asofJoinPartitions = (leftRows: AsofRowsLike, rightRows: AsofRowsLi
     }
     let bucket = rightParts.get(key);
     if (bucket === undefined) {
-      {
-        bucket = [] as IndexedTuple[];
-        rightParts.set(key, bucket);
-      }
+      bucket = [] as IndexedTuple[];
+      rightParts.set(key, bucket);
     }
     bucket.push({ "orderValue": tuple[rightOrderCol], "slot": rightRows.slotOf(tuple), tuple });
   }
@@ -276,11 +272,9 @@ const headAggregateOrderVar = (rule: CompiledRule): { readonly kind: "max" | "mi
     return { kind, "orderVar": inner.name };
   }
   if (((kind === "argMax") || (kind === "argMin")) && (inner instanceof DeferredCall) && (nameOf(inner.fn) === "array/make") && (inner.args.length === 2)) {
-    {
-      const keyArg = inner.args[0];
-      if (keyArg instanceof LogicVariable) {
-        return { "kind": (kind === "argMax" ? "max" : "min"), "orderVar": keyArg.name };
-      }
+    const keyArg = inner.args[0];
+    if (keyArg instanceof LogicVariable) {
+      return { "kind": (kind === "argMax" ? "max" : "min"), "orderVar": keyArg.name };
     }
   }
   return undefined;
@@ -316,13 +310,11 @@ const resolveAsofComparison = (cmp: DeferredCall, orderVar: string, v0: Readonly
     return { "leftOrderVar": rhs.name, "op": opName };
   }
   if ((rhs.name === orderVar) && v0.has(lhs.name) && !(v1.has(lhs.name))) {
-    {
-      const flipped = flipComparisonOp(opName);
-      if (flipped === undefined) {
-        return undefined;
-      }
-      return { "leftOrderVar": lhs.name, "op": flipped };
+    const flipped = flipComparisonOp(opName);
+    if (flipped === undefined) {
+      return undefined;
     }
+    return { "leftOrderVar": lhs.name, "op": flipped };
   }
   return undefined;
 };
@@ -333,10 +325,8 @@ export const sharedAsofPartitions = (v0: ReadonlyMap<string, number>, v1: Readon
   for (const [name, lCol] of v0) {
     const rCol = v1.get(name);
     if (rCol !== undefined) {
-      {
-        left.push(lCol);
-        right.push(rCol);
-      }
+      left.push(lCol);
+      right.push(rCol);
     }
   }
   return { left, right };

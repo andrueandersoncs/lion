@@ -109,16 +109,14 @@ export const resolveOpsAsyncVerifyHistoryPath = (repoRoot: string, storePath: st
 export const loadOpsAsyncVerifyHistory = (repoRoot: string, storePath: string | undefined = undefined): readonly OpsAsyncVerifyEntry[] => {
   const histPath = resolveOpsAsyncVerifyHistoryPath(repoRoot, storePath);
   try {
-    {
-      if (!(existsSync(histPath))) {
-        return [];
-      }
-      const parsed = JSON.parse(readFileSync(histPath, "utf8"));
-      if (Array.isArray(parsed)) {
-        return parsed as readonly OpsAsyncVerifyEntry[];
-      }
+    if (!(existsSync(histPath))) {
       return [];
     }
+    const parsed = JSON.parse(readFileSync(histPath, "utf8"));
+    if (Array.isArray(parsed)) {
+      return parsed as readonly OpsAsyncVerifyEntry[];
+    }
+    return [];
   } catch (_readErr) {
     return [];
   }
@@ -204,14 +202,12 @@ const runSingleAsyncVerifyCommand = async (cwd: string, command: string, args: r
   const child = spawn(command, [...(args)], { cwd, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "pipe"] });
   const finish = (ok: boolean, code: number) => {
   if (!(settled)) {
-    {
-      settled = true;
-      const rawOut = (chunks.join("")).trim();
-      const lines = (rawOut.split("\n")).filter(((l) => (l.trim()).length > 0));
-      const tail = (lines.slice(-8)).join(" | ");
-      const summary = ok ? "passed" : (tail.length > 0 ? tail.slice(0, 280) : `exited with code ${code}`);
-      resolve({ "durationMs": Math.max(0, (Date.now() - t0)), "exitCode": code, ok, summary });
-    }
+    settled = true;
+    const rawOut = (chunks.join("")).trim();
+    const lines = (rawOut.split("\n")).filter(((l) => (l.trim()).length > 0));
+    const tail = (lines.slice(-8)).join(" | ");
+    const summary = ok ? "passed" : (tail.length > 0 ? tail.slice(0, 280) : `exited with code ${code}`);
+    resolve({ "durationMs": Math.max(0, (Date.now() - t0)), "exitCode": code, ok, summary });
   }
 };
   const timer = setTimeout((() => {
@@ -259,33 +255,29 @@ export const enqueueAsyncVerifyFixTasks = async (repoRoot: string, storePath: st
   const activeIds = [] as string[];
   const allIds = new Set<string>();
   for (const r of rows) {
-    {
-      const rid = String((r["id"] ?? ""));
-      const rst = String((r["st"] ?? ""));
-      allIds.add(rid);
-      if ((rst === "open") || (rst === "claimed") || (rst === "merging")) {
-        activeIds.push(rid);
-      }
+    const rid = String((r["id"] ?? ""));
+    const rst = String((r["st"] ?? ""));
+    allIds.add(rid);
+    if ((rst === "open") || (rst === "claimed") || (rst === "merging")) {
+      activeIds.push(rid);
     }
   }
   for (const fc of failedChecks) {
-    {
-      const prefix = `fix-main-${fc.id}`;
-      const hasActive = activeIds.some(((aid) => (aid === prefix) || aid.startsWith(`${prefix}-`)));
-      if (!(shouldEnqueueAsyncVerifyFixTask(false, hasActive, enqueued.length, MAX_ASYNC_VERIFY_FIX_TASKS_PER_CYCLE))) {
-        continue;
-      }
-      const taskId = allIds.has(prefix) ? `${prefix}-${shortSha}` : prefix;
-      if (allIds.has(taskId)) {
-        continue;
-      }
-      const cleanSummary = (fc.summary.replace(/\s+/g, " ")).slice(0, 180);
-      const title = `Fix failing async main verification check (${fc.label} @ ${shortSha}): ${fc.command} — ${cleanSummary} [scope:write:${fc.scopeHint}]`;
-      await enqueueWorkTask(h.session, { "createdAtMs": Date.now(), "id": taskId, "magnitude": "M", "provenance": { "enqueuedBy": "ops-async-verify-conductor", "goalId": "main-async-verify-100", "originKind": "async_verify", "originRef": shortSha, "rationale": `Main-branch async verification check ${fc.id} failed at ${shortSha}: ${cleanSummary}` }, title });
-      allIds.add(taskId);
-      activeIds.push(taskId);
-      enqueued.push({ "checkId": fc.id, taskId });
+    const prefix = `fix-main-${fc.id}`;
+    const hasActive = activeIds.some(((aid) => (aid === prefix) || aid.startsWith(`${prefix}-`)));
+    if (!(shouldEnqueueAsyncVerifyFixTask(false, hasActive, enqueued.length, MAX_ASYNC_VERIFY_FIX_TASKS_PER_CYCLE))) {
+      continue;
     }
+    const taskId = allIds.has(prefix) ? `${prefix}-${shortSha}` : prefix;
+    if (allIds.has(taskId)) {
+      continue;
+    }
+    const cleanSummary = (fc.summary.replace(/\s+/g, " ")).slice(0, 180);
+    const title = `Fix failing async main verification check (${fc.label} @ ${shortSha}): ${fc.command} — ${cleanSummary} [scope:write:${fc.scopeHint}]`;
+    await enqueueWorkTask(h.session, { "createdAtMs": Date.now(), "id": taskId, "magnitude": "M", "provenance": { "enqueuedBy": "ops-async-verify-conductor", "goalId": "main-async-verify-100", "originKind": "async_verify", "originRef": shortSha, "rationale": `Main-branch async verification check ${fc.id} failed at ${shortSha}: ${cleanSummary}` }, title });
+    allIds.add(taskId);
+    activeIds.push(taskId);
+    enqueued.push({ "checkId": fc.id, taskId });
   }
 }));
   } catch (_enqErr) {
@@ -306,32 +298,24 @@ export const runOpsAsyncVerifyCycle = async (repoRoot: string, storePath: string
   let createdWt: boolean = false;
   const results = [] as OpsAsyncVerifyCheckResult[];
   try {
-    {
-      if (useWorktree && (mainSha.length > 0)) {
-        {
-          const wtDir = mkdtempSync(join(tmpdir(), "lion-async-verify-"));
-          const addRes = gitExec(repoRoot, ["-c", "core.hooksPath=/dev/null", "worktree", "add", "--detach", wtDir, mainSha]);
-          if (addRes.ok) {
-            {
-              runDir = wtDir;
-              createdWt = true;
-              if (existsSync(join(wtDir, "bun.lock"))) {
-                await ensureWorktreeDepsInstalledAsync(wtDir);
-              }
-            }
-          } else {
-            rmSync(wtDir, { "force": true, "recursive": true });
-          }
+    if (useWorktree && (mainSha.length > 0)) {
+      const wtDir = mkdtempSync(join(tmpdir(), "lion-async-verify-"));
+      const addRes = gitExec(repoRoot, ["-c", "core.hooksPath=/dev/null", "worktree", "add", "--detach", wtDir, mainSha]);
+      if (addRes.ok) {
+        runDir = wtDir;
+        createdWt = true;
+        if (existsSync(join(wtDir, "bun.lock"))) {
+          await ensureWorktreeDepsInstalledAsync(wtDir);
         }
+      } else {
+        rmSync(wtDir, { "force": true, "recursive": true });
       }
-      for (const chk of checks) {
-        {
-          const cmdStr = `${chk.command} ${chk.args.join(" ")}`;
-          const res = await runSingleAsyncVerifyCommand(runDir, chk.command, chk.args, chk.timeoutMs);
-          results.push({ "command": cmdStr, "durationMs": res.durationMs, "exitCode": res.exitCode, "id": chk.id, "label": chk.label, "ok": res.ok, "scopeHint": chk.scopeHint, "summary": res.summary });
-          recordIterationTimingSafe({ "branch": targetBranch, "detail": cmdStr, "durationMs": res.durationMs, "loopKind": "inner_loop", "ok": res.ok, "phase": `async_verify_${chk.id}`, "source": "ops-async-verify" }, { storePath });
-        }
-      }
+    }
+    for (const chk of checks) {
+      const cmdStr = `${chk.command} ${chk.args.join(" ")}`;
+      const res = await runSingleAsyncVerifyCommand(runDir, chk.command, chk.args, chk.timeoutMs);
+      results.push({ "command": cmdStr, "durationMs": res.durationMs, "exitCode": res.exitCode, "id": chk.id, "label": chk.label, "ok": res.ok, "scopeHint": chk.scopeHint, "summary": res.summary });
+      recordIterationTimingSafe({ "branch": targetBranch, "detail": cmdStr, "durationMs": res.durationMs, "loopKind": "inner_loop", "ok": res.ok, "phase": `async_verify_${chk.id}`, "source": "ops-async-verify" }, { storePath });
     }
   } catch (_runErr) {
     undefined;
@@ -356,13 +340,11 @@ export const runOpsAsyncVerifyCycle = async (repoRoot: string, storePath: string
   const entry = { "checkedAt": (new Date(finishedAtMs)).toISOString(), "checks": enrichedChecks, durationMs, "enqueuedTaskIds": enqueuedPairs.map(((ep) => ep.taskId)), failedCount, finishedAtMs, "healthPct": computeAsyncVerifyHealthPct(passedCount, totalCount), mainSha, ok, passedCount, startedAtMs, totalCount };
   recordIterationTimingSafe({ "branch": targetBranch, "detail": `${passedCount}/${totalCount} @ ${mainSha.slice(0, 8)}`, durationMs, "loopKind": "inner_loop", ok, "phase": "async_verify_total", "source": "ops-async-verify" }, { storePath });
   try {
-    {
-      const histPath = resolveOpsAsyncVerifyHistoryPath(repoRoot, storePath);
-      const prev = [...(loadOpsAsyncVerifyHistory(repoRoot, storePath))];
-      prev.push(entry);
-      const trimmed = prev.length > ASYNC_VERIFY_HISTORY_MAX_ENTRIES ? prev.slice((0 - ASYNC_VERIFY_HISTORY_MAX_ENTRIES)) : prev;
-      writeFileAtomic(histPath, `${JSON.stringify(trimmed, null, 2)}\n`);
-    }
+    const histPath = resolveOpsAsyncVerifyHistoryPath(repoRoot, storePath);
+    const prev = [...(loadOpsAsyncVerifyHistory(repoRoot, storePath))];
+    prev.push(entry);
+    const trimmed = prev.length > ASYNC_VERIFY_HISTORY_MAX_ENTRIES ? prev.slice((0 - ASYNC_VERIFY_HISTORY_MAX_ENTRIES)) : prev;
+    writeFileAtomic(histPath, `${JSON.stringify(trimmed, null, 2)}\n`);
   } catch (_saveErr) {
     undefined;
   }
@@ -381,10 +363,8 @@ export const maybeLaunchOpsAsyncVerify = <S>(ctx: OpsAsyncVerifyLaunchContext<S>
   }
   let bootAtMs: number = FIRST_TICK_ASYNC_VERIFY_BY_STORE.get(storeKey) ?? 0;
   if (bootAtMs === 0) {
-    {
-      bootAtMs = ctx.tickNowMs;
-      FIRST_TICK_ASYNC_VERIFY_BY_STORE.set(storeKey, bootAtMs);
-    }
+    bootAtMs = ctx.tickNowMs;
+    FIRST_TICK_ASYNC_VERIFY_BY_STORE.set(storeKey, bootAtMs);
   }
   if (!(shouldLaunchOpsAsyncVerify(ctx.repoRoot, ctx.storePath, ctx.intervalMin, false, ctx.tickNowMs, bootAtMs))) {
     return false;
@@ -392,13 +372,11 @@ export const maybeLaunchOpsAsyncVerify = <S>(ctx: OpsAsyncVerifyLaunchContext<S>
   IN_FLIGHT_ASYNC_VERIFY_BY_STORE.add(storeKey);
   (((runOpsAsyncVerifyCycle(ctx.repoRoot, ctx.storePath)).then((async (entry: OpsAsyncVerifyEntry) => {
   if (!(ctx.isClosed())) {
-    {
-      const toast = formatOpsAsyncVerifyToast(entry);
-      ctx.pushToast(toast.message, toast.tone);
-      const snap = await ctx.buildCurrentSnapshot();
-      ctx.setLatestSnap(snap);
-      ctx.broadcastUi();
-    }
+    const toast = formatOpsAsyncVerifyToast(entry);
+    ctx.pushToast(toast.message, toast.tone);
+    const snap = await ctx.buildCurrentSnapshot();
+    ctx.setLatestSnap(snap);
+    ctx.broadcastUi();
   }
 }))).catch((() => undefined))).finally((() => IN_FLIGHT_ASYNC_VERIFY_BY_STORE.delete(storeKey)));
   return true;

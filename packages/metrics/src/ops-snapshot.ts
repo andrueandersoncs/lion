@@ -215,24 +215,20 @@ export const clearOpsBranchCache = (): void => {
 const readGitRefSignature = (repoRoot: string): string => {
   let info: { readonly commonDir: string; readonly gitDir: string } | undefined = GIT_DIR_INFO_CACHE.get(repoRoot);
   if (info === undefined) {
-    {
-      const gdRes = gitExec(repoRoot, ["rev-parse", "--absolute-git-dir"]);
-      const gd = gdRes.ok && (gdRes.stdout.length > 0) ? gdRes.stdout : join(repoRoot, ".git");
-      const cd = resolveGitCommonDir(repoRoot) ?? gd;
-      info = { "commonDir": cd, "gitDir": gd };
-      GIT_DIR_INFO_CACHE.set(repoRoot, info);
-    }
+    const gdRes = gitExec(repoRoot, ["rev-parse", "--absolute-git-dir"]);
+    const gd = gdRes.ok && (gdRes.stdout.length > 0) ? gdRes.stdout : join(repoRoot, ".git");
+    const cd = resolveGitCommonDir(repoRoot) ?? gd;
+    info = { "commonDir": cd, "gitDir": gd };
+    GIT_DIR_INFO_CACHE.set(repoRoot, info);
   }
   const paths = [join(info.gitDir, "HEAD"), join(info.commonDir, "packed-refs"), join(info.commonDir, "refs/heads"), join(info.commonDir, "refs/heads/main"), join(info.commonDir, "refs/heads/worker"), join(info.commonDir, "refs/heads/research/auto")];
   const parts = [] as string[];
   for (const p of paths) {
     try {
-      {
-        const st = statSync(p);
-        parts.push(`${st.mtimeMs}:${st.size}`);
-        if (st.isFile() && (st.size <= 256)) {
-          parts.push((readFileSync(p, "utf8")).trim());
-        }
+      const st = statSync(p);
+      parts.push(`${st.mtimeMs}:${st.size}`);
+      if (st.isFile() && (st.size <= 256)) {
+        parts.push((readFileSync(p, "utf8")).trim());
       }
     } catch (stErr) {
       parts.push("-");
@@ -268,27 +264,21 @@ export const readOpsBranches = (repoRoot: string, tasks: readonly OpsTaskItem[] 
   const workerBranchDetails = [] as OpsWorkerBranchDetail[];
   if (res.ok) {
     for (const line of res.stdout.split("\n")) {
-      {
-        const b = line.trim();
-        if (b.startsWith("research/auto/")) {
-          {
-            const rd = inspectResearchBranchDetail(repoRoot, b, queuedBranches.has(b));
-            researchBranchDetails.push(rd);
-            if (rd.ahead > 0) {
-              researchBranches.push(b);
-            }
-          }
+      const b = line.trim();
+      if (b.startsWith("research/auto/")) {
+        const rd = inspectResearchBranchDetail(repoRoot, b, queuedBranches.has(b));
+        researchBranchDetails.push(rd);
+        if (rd.ahead > 0) {
+          researchBranches.push(b);
         }
-        if (b.startsWith("worker/")) {
-          {
-            workerBranches.push(b);
-            const cntRes = gitExec(repoRoot, ["rev-list", "--count", `main..${b}`]);
-            const parsedAhead = cntRes.ok ? Number.parseInt(cntRes.stdout.trim(), 10) : 0;
-            const ahead = Number.isFinite(parsedAhead) && (parsedAhead > 0) ? parsedAhead : 0;
-            const st = classifyWorkerBranchStatus(activeBranches.has(b), queuedBranches.has(b));
-            workerBranchDetails.push({ ahead, "branch": b, "status": st });
-          }
-        }
+      }
+      if (b.startsWith("worker/")) {
+        workerBranches.push(b);
+        const cntRes = gitExec(repoRoot, ["rev-list", "--count", `main..${b}`]);
+        const parsedAhead = cntRes.ok ? Number.parseInt(cntRes.stdout.trim(), 10) : 0;
+        const ahead = Number.isFinite(parsedAhead) && (parsedAhead > 0) ? parsedAhead : 0;
+        const st = classifyWorkerBranchStatus(activeBranches.has(b), queuedBranches.has(b));
+        workerBranchDetails.push({ ahead, "branch": b, "status": st });
       }
     }
   }
@@ -331,261 +321,219 @@ export const collectOpsSnapshot = async (options: {
   const ownedHandle = options.handle === undefined;
   const handle = options.handle !== undefined ? options.handle : (await openSharedQueueSession(repoRoot, resolvedStore, { "readOnly": true }));
   try {
+    if (!(ownedHandle)) {
+      await Effect.runPromise(handle.session.syncReplica());
+    }
+    const qSnap = await queryQueueStatus(handle.session, handle.storePath);
+    const blockRows = await queryRows(handle.session, ["query", ["work/blocks", "?blocker", "?blocked"]]);
+    const blockedTaskRows = await queryRows(handle.session, ["query", ["work/blocked", "?id"]]);
+    const telRows = await queryRows(handle.session, ["query", ["work/telemetry", "?run_id", "?agent", "?mag", "?turns", "?tokens", "?cost", "?afi", "?hfi", "?passed"]]);
+    const fricRows = await queryRows(handle.session, ["query", ["work/friction_event", "?id", "?agent", "?source", "?category", "?summary", "?turn"]]);
     {
-      if (!(ownedHandle)) {
-        await Effect.runPromise(handle.session.syncReplica());
-      }
-      const qSnap = await queryQueueStatus(handle.session, handle.storePath);
-      const blockRows = await queryRows(handle.session, ["query", ["work/blocks", "?blocker", "?blocked"]]);
-      const blockedTaskRows = await queryRows(handle.session, ["query", ["work/blocked", "?id"]]);
-      const telRows = await queryRows(handle.session, ["query", ["work/telemetry", "?run_id", "?agent", "?mag", "?turns", "?tokens", "?cost", "?afi", "?hfi", "?passed"]]);
-      const fricRows = await queryRows(handle.session, ["query", ["work/friction_event", "?id", "?agent", "?source", "?category", "?summary", "?turn"]]);
-      {
-        const sqHbSnap = querySqliteQueueSnapshot(resolvedStore, Date.now());
-        if (sqHbSnap.bootstrapped) {
-          for (const sqHb of sqHbSnap.heartbeats) {
-            hbRows.push(sqHb);
-          }
-        } else if (handle.session.database.relations.has("work/worker_heartbeat")) {
-          {
-            const rawHbs = await queryRows(handle.session, ["query", ["work/worker_heartbeat", "?agent", "?task", "?epoch", "?pid", "?branch", "?phase", "?updated_at"]]);
-            for (const hbr of rawHbs) {
-              hbRows.push(hbr);
-            }
-          }
+      const sqHbSnap = querySqliteQueueSnapshot(resolvedStore, Date.now());
+      if (sqHbSnap.bootstrapped) {
+        for (const sqHb of sqHbSnap.heartbeats) {
+          hbRows.push(sqHb);
+        }
+      } else if (handle.session.database.relations.has("work/worker_heartbeat")) {
+        const rawHbs = await queryRows(handle.session, ["query", ["work/worker_heartbeat", "?agent", "?task", "?epoch", "?pid", "?branch", "?phase", "?updated_at"]]);
+        for (const hbr of rawHbs) {
+          hbRows.push(hbr);
         }
       }
-      if (handle.session.database.relations.has("work/board_post")) {
-        {
-          const rawPosts = await queryBoardPosts(handle.session);
-          for (const bp of rawPosts) {
-            boardPosts.push(bp);
-          }
-        }
+    }
+    if (handle.session.database.relations.has("work/board_post")) {
+      const rawPosts = await queryBoardPosts(handle.session);
+      for (const bp of rawPosts) {
+        boardPosts.push(bp);
       }
-      if (handle.session.database.relations.has("work/stalled_task")) {
-        {
-          const rawStalled = await queryRows(handle.session, ["query", ["work/stalled_task", "?task_id", "?agent_id", "?epoch", "?reason"]]);
-          for (const sr of rawStalled) {
-            stalledTasks.push({ "agentId": String((sr["agent_id"] ?? "")), "epoch": Number((sr["epoch"] ?? 0)), "reason": String((sr["reason"] ?? "")), "taskId": String((sr["task_id"] ?? "")) });
-          }
-        }
+    }
+    if (handle.session.database.relations.has("work/stalled_task")) {
+      const rawStalled = await queryRows(handle.session, ["query", ["work/stalled_task", "?task_id", "?agent_id", "?epoch", "?reason"]]);
+      for (const sr of rawStalled) {
+        stalledTasks.push({ "agentId": String((sr["agent_id"] ?? "")), "epoch": Number((sr["epoch"] ?? 0)), "reason": String((sr["reason"] ?? "")), "taskId": String((sr["task_id"] ?? "")) });
       }
-      if (handle.session.database.relations.has("work/brief")) {
-        {
-          const rawBriefs = await queryWorkBriefs(handle.session);
-          for (const brf of rawBriefs) {
-            workBriefs.push(brf);
-          }
-        }
+    }
+    if (handle.session.database.relations.has("work/brief")) {
+      const rawBriefs = await queryWorkBriefs(handle.session);
+      for (const brf of rawBriefs) {
+        workBriefs.push(brf);
       }
-      if (handle.session.database.relations.has("work/verification_gate")) {
-        {
-          const rawGates = await queryVerificationGates(handle.session);
-          for (const vg of rawGates) {
-            verificationGates.push(vg);
-          }
-        }
+    }
+    if (handle.session.database.relations.has("work/verification_gate")) {
+      const rawGates = await queryVerificationGates(handle.session);
+      for (const vg of rawGates) {
+        verificationGates.push(vg);
       }
-      if (handle.session.database.relations.has("work/milestone")) {
-        {
-          const rawMs = await queryWorkMilestones(handle.session);
-          for (const ms of rawMs) {
-            milestones.push(ms);
-          }
-        }
+    }
+    if (handle.session.database.relations.has("work/milestone")) {
+      const rawMs = await queryWorkMilestones(handle.session);
+      for (const ms of rawMs) {
+        milestones.push(ms);
       }
-      if (handle.session.database.relations.has("work/child_approval_pending")) {
-        {
-          const rawPendingAppr = await queryPendingChildApprovals(handle.session);
-          for (const pa of rawPendingAppr) {
-            pendingChildApprovals.push(pa);
+    }
+    if (handle.session.database.relations.has("work/child_approval_pending")) {
+      const rawPendingAppr = await queryPendingChildApprovals(handle.session);
+      for (const pa of rawPendingAppr) {
+        pendingChildApprovals.push(pa);
+      }
+    }
+    if (handle.session.database.relations.has("work/child_approval_decision")) {
+      const rawApprDecs = await queryChildApprovalDecisions(handle.session);
+      for (const ad of rawApprDecs) {
+        childApprovalDecisions.push(ad);
+      }
+    }
+    try {
+      const memAudit = auditMemorySurface(handle.session.database);
+      const pendingProps = [] as OpsPendingProposalItem[];
+      const propRel = handle.session.database.facts.get("curation_proposal");
+      if (propRel !== undefined) {
+        for (const prow of propRel.values()) {
+          if ((prow[5] === "pending") && (pendingProps.length < 8)) {
+            pendingProps.push({ "id": String(prow[0]), "kind": String(prow[2]), "proposalKey": String(prow[1]), "status": "pending" });
           }
         }
       }
-      if (handle.session.database.relations.has("work/child_approval_decision")) {
-        {
-          const rawApprDecs = await queryChildApprovalDecisions(handle.session);
-          for (const ad of rawApprDecs) {
-            childApprovalDecisions.push(ad);
-          }
-        }
+      const utilRows = collectGuardrailUtilityRows(handle.session.database);
+      const flaggedCount = (utilRows.filter(((u) => u.autoFlagged && !(u.demoted)))).length;
+      const demotedCount = (utilRows.filter(((u) => u.demoted))).length;
+      traceMemory = { "attestationCount": Number((memAudit["attestationCount"] ?? 0)), "cleanPassCount": Number((memAudit["cleanPassCount"] ?? 0)), "compiledWorkflowCount": Number((memAudit["compiledWorkflowCount"] ?? 0)), "contaminatedPassCount": Number((memAudit["contaminatedPassCount"] ?? 0)), "guardrailCount": Number((memAudit["guardrailCount"] ?? 0)), "pendingProposalCount": Number((memAudit["pendingProposalCount"] ?? 0)), "pendingProposals": pendingProps, "proceduralCount": Number((memAudit["proceduralCount"] ?? 0)), "semanticCount": Number((memAudit["semanticCount"] ?? 0)), "traceCount": Number((memAudit["traceCount"] ?? 0)), "avgCacheHitPct": 0, "avgModelMs": 0, "avgReconcileMs": 0, "avgToolMs": 0, "demotedGuardrailCount": demotedCount, "flaggedDemoteCount": flaggedCount, "guardrailUtility": utilRows, "latencySampleCount": 0, "totalParallelReadCalls": 0, "totalParallelReadWaves": 0 };
+      boardSnapshot = collectOpsBoardFromSession(handle.session, handle.storePath);
+    } catch (tmErr) {
+      undefined;
+    }
+    const depsByTask = new Map<string, string[]>();
+    for (const br of blockRows) {
+      const blk = String((br["blocked"] ?? ""));
+      const dep = String((br["blocker"] ?? ""));
+      const arr = depsByTask.get(blk) ?? [];
+      if ((dep.length > 0) && !(arr.includes(dep))) {
+        arr.push(dep);
       }
-      try {
-        {
-          const memAudit = auditMemorySurface(handle.session.database);
-          const pendingProps = [] as OpsPendingProposalItem[];
-          const propRel = handle.session.database.facts.get("curation_proposal");
-          if (propRel !== undefined) {
-            for (const prow of propRel.values()) {
-              if ((prow[5] === "pending") && (pendingProps.length < 8)) {
-                pendingProps.push({ "id": String(prow[0]), "kind": String(prow[2]), "proposalKey": String(prow[1]), "status": "pending" });
-              }
-            }
-          }
-          const utilRows = collectGuardrailUtilityRows(handle.session.database);
-          const flaggedCount = (utilRows.filter(((u) => u.autoFlagged && !(u.demoted)))).length;
-          const demotedCount = (utilRows.filter(((u) => u.demoted))).length;
-          traceMemory = { "attestationCount": Number((memAudit["attestationCount"] ?? 0)), "cleanPassCount": Number((memAudit["cleanPassCount"] ?? 0)), "compiledWorkflowCount": Number((memAudit["compiledWorkflowCount"] ?? 0)), "contaminatedPassCount": Number((memAudit["contaminatedPassCount"] ?? 0)), "guardrailCount": Number((memAudit["guardrailCount"] ?? 0)), "pendingProposalCount": Number((memAudit["pendingProposalCount"] ?? 0)), "pendingProposals": pendingProps, "proceduralCount": Number((memAudit["proceduralCount"] ?? 0)), "semanticCount": Number((memAudit["semanticCount"] ?? 0)), "traceCount": Number((memAudit["traceCount"] ?? 0)), "avgCacheHitPct": 0, "avgModelMs": 0, "avgReconcileMs": 0, "avgToolMs": 0, "demotedGuardrailCount": demotedCount, "flaggedDemoteCount": flaggedCount, "guardrailUtility": utilRows, "latencySampleCount": 0, "totalParallelReadCalls": 0, "totalParallelReadWaves": 0 };
-          boardSnapshot = collectOpsBoardFromSession(handle.session, handle.storePath);
-        }
-      } catch (tmErr) {
-        undefined;
+      depsByTask.set(blk, arr);
+    }
+    const blockedSet = new Set<string>();
+    for (const b of blockedTaskRows) {
+      blockedSet.add(String((b["id"] ?? "")));
+    }
+    const claimableSet = new Set<string>();
+    const expState = await queryExpediteState(handle.session);
+    expediteStreak = expState.consecutiveExpedited;
+    const claimableOrderById = new Map<string, number>();
+    let claimableRankIdx = 0;
+    let hasNormalClaimable: boolean = false;
+    for (const c of qSnap.claimable) {
+      claimableRankIdx += 1;
+      if (c.expedited !== true) {
+        hasNormalClaimable = true;
       }
-      const depsByTask = new Map<string, string[]>();
-      for (const br of blockRows) {
-        {
-          const blk = String((br["blocked"] ?? ""));
-          const dep = String((br["blocker"] ?? ""));
-          const arr = depsByTask.get(blk) ?? [];
-          if ((dep.length > 0) && !(arr.includes(dep))) {
-            arr.push(dep);
-          }
-          depsByTask.set(blk, arr);
-        }
+      claimableSet.add(c.taskId);
+      claimableOrderById.set(c.taskId, claimableRankIdx);
+    }
+    expediteYielding = shouldYieldExpediteLane(expediteStreak, DEFAULT_MAX_CONSECUTIVE_EXPEDITED, hasNormalClaimable);
+    claimableCount = qSnap.claimable.length;
+    const leaseByTask = new Map<string, { readonly agent: string; readonly epoch: number }>();
+    for (const l of qSnap.liveLeases) {
+      leaseByTask.set(String((l["task_id"] ?? "")), { "agent": String((l["agent_id"] ?? "")), "epoch": Number((l["epoch"] ?? 0)) });
+    }
+    const expiredSet = new Set<string>();
+    for (const wt of await queryWallClockExpiredLeaseTaskIds(handle.session)) {
+      if (!(leaseByTask.has(wt))) {
+        expiredSet.add(wt);
       }
-      const blockedSet = new Set<string>();
-      for (const b of blockedTaskRows) {
-        blockedSet.add(String((b["id"] ?? "")));
-      }
-      const claimableSet = new Set<string>();
-      const expState = await queryExpediteState(handle.session);
-      expediteStreak = expState.consecutiveExpedited;
-      const claimableOrderById = new Map<string, number>();
-      let claimableRankIdx = 0;
-      let hasNormalClaimable: boolean = false;
-      for (const c of qSnap.claimable) {
-        {
-          claimableRankIdx += 1;
-          if (c.expedited !== true) {
-            hasNormalClaimable = true;
-          }
-          claimableSet.add(c.taskId);
-          claimableOrderById.set(c.taskId, claimableRankIdx);
-        }
-      }
-      expediteYielding = shouldYieldExpediteLane(expediteStreak, DEFAULT_MAX_CONSECUTIVE_EXPEDITED, hasNormalClaimable);
-      claimableCount = qSnap.claimable.length;
-      const leaseByTask = new Map<string, { readonly agent: string; readonly epoch: number }>();
-      for (const l of qSnap.liveLeases) {
-        leaseByTask.set(String((l["task_id"] ?? "")), { "agent": String((l["agent_id"] ?? "")), "epoch": Number((l["epoch"] ?? 0)) });
-      }
-      const expiredSet = new Set<string>();
-      for (const wt of await queryWallClockExpiredLeaseTaskIds(handle.session)) {
-        if (!(leaseByTask.has(wt))) {
-          expiredSet.add(wt);
-        }
-      }
-      const expiredLeaseByTask = new Map<string, { readonly agent: string; readonly epoch: number }>();
-      for (const el of qSnap.expiredLeases) {
-        {
-          const etid = String((el["task_id"] ?? ""));
-          expiredSet.add(etid);
-          expiredLeaseByTask.set(etid, { "agent": String((el["agent_id"] ?? "")), "epoch": Number((el["epoch"] ?? 0)) });
-        }
-      }
-      for (const t of qSnap.tasks) {
-        {
-          const tid = String((t["id"] ?? ""));
-          const st = String((t["status"] ?? "open"));
-          const liveLease = leaseByTask.get(tid);
-          const lease = liveLease ?? (st === "claimed" ? expiredLeaseByTask.get(tid) : undefined);
-          tasks.push({ "blockedBy": (depsByTask.get(tid) ?? []), "createdAt": Number((t["created_at"] ?? 0)), "hasExpiredLease": ((st === "claimed") && expiredSet.has(tid)), "id": tid, "isBlocked": blockedSet.has(tid), "isClaimable": claimableSet.has(tid), "leaseAgent": (lease !== undefined ? lease.agent : undefined), "leaseEpoch": (lease !== undefined ? lease.epoch : undefined), "magnitude": String((t["magnitude"] ?? "S")), "status": st, "qaSurface": (classifyTaskQaSurfacePreview(String((t["title"] ?? tid)), [])).surface, "requiresManualQa": (classifyTaskQaSurfacePreview(String((t["title"] ?? tid)), [])).requiresManualQa, "scheduleLane": workTaskLaneLabel(classifyWorkTaskLane(tid)), "expedited": expState.expeditedByTask.has(tid), "expeditedAt": (expState.expeditedByTask.get(tid))?.updatedAt, "scheduleOrder": claimableOrderById.get(tid), "title": String((t["title"] ?? tid)) });
-        }
-      }
-      tasks.sort(((a: OpsTaskItem, b: OpsTaskItem) => {
+    }
+    const expiredLeaseByTask = new Map<string, { readonly agent: string; readonly epoch: number }>();
+    for (const el of qSnap.expiredLeases) {
+      const etid = String((el["task_id"] ?? ""));
+      expiredSet.add(etid);
+      expiredLeaseByTask.set(etid, { "agent": String((el["agent_id"] ?? "")), "epoch": Number((el["epoch"] ?? 0)) });
+    }
+    for (const t of qSnap.tasks) {
+      const tid = String((t["id"] ?? ""));
+      const st = String((t["status"] ?? "open"));
+      const liveLease = leaseByTask.get(tid);
+      const lease = liveLease ?? (st === "claimed" ? expiredLeaseByTask.get(tid) : undefined);
+      tasks.push({ "blockedBy": (depsByTask.get(tid) ?? []), "createdAt": Number((t["created_at"] ?? 0)), "hasExpiredLease": ((st === "claimed") && expiredSet.has(tid)), "id": tid, "isBlocked": blockedSet.has(tid), "isClaimable": claimableSet.has(tid), "leaseAgent": (lease !== undefined ? lease.agent : undefined), "leaseEpoch": (lease !== undefined ? lease.epoch : undefined), "magnitude": String((t["magnitude"] ?? "S")), "status": st, "qaSurface": (classifyTaskQaSurfacePreview(String((t["title"] ?? tid)), [])).surface, "requiresManualQa": (classifyTaskQaSurfacePreview(String((t["title"] ?? tid)), [])).requiresManualQa, "scheduleLane": workTaskLaneLabel(classifyWorkTaskLane(tid)), "expedited": expState.expeditedByTask.has(tid), "expeditedAt": (expState.expeditedByTask.get(tid))?.updatedAt, "scheduleOrder": claimableOrderById.get(tid), "title": String((t["title"] ?? tid)) });
+    }
+    tasks.sort(((a: OpsTaskItem, b: OpsTaskItem) => {
   const ga = opsQueueDisplayGroup(a.status, a.isClaimable, a.hasExpiredLease);
   const gb = opsQueueDisplayGroup(b.status, b.isClaimable, b.hasExpiredLease);
   if (ga !== gb) {
     return ga - gb;
   }
   if (ga === 1) {
-    {
-      const oa = a.scheduleOrder ?? 1_000_000;
-      const ob = b.scheduleOrder ?? 1_000_000;
-      if (oa !== ob) {
-        return oa - ob;
-      }
+    const oa = a.scheduleOrder ?? 1_000_000;
+    const ob = b.scheduleOrder ?? 1_000_000;
+    if (oa !== ob) {
+      return oa - ob;
     }
   }
   return compareClaimableTasksFifo(a.createdAt, a.id, b.createdAt, b.id);
 }));
-      try {
-        alignmentSnapshot = await collectOpsAlignmentSnapshot(handle.session, tasks, workBriefs, childApprovalDecisions, repoRoot);
-      } catch (alErr) {
-        undefined;
-      }
-      try {
-        autonomyData = await collectOpsAutonomyData(handle.session, resolvedStore, { "agentFrictionCount": (fricRows.filter(((fr) => fr["source"] === "agent"))).length, "completedTasks": (tasks.filter(((t) => t.status === "done"))).length, "firstPassQaPct": (alignmentSnapshot !== undefined ? (alignmentSnapshot.firstPassQaPct ?? null) : null), "intentAlignmentPct": (alignmentSnapshot !== undefined ? (alignmentSnapshot.intentAlignmentPct ?? null) : null), "totalTasks": tasks.length }, repoRoot);
-      } catch (_autoErr) {
-        undefined;
-      }
-      for (const sl of qSnap.scopeLocks) {
-        scopeLocks.push({ "agentId": String((sl["agent_id"] ?? "")), "mode": String((sl["mode"] ?? "write")), "pathPrefix": String((sl["path_prefix"] ?? "")), "taskId": String((sl["task_id"] ?? "")) });
-      }
-      try {
-        const coordSnap = readCoordSnapshot(resolvedStore);
-        for (const cl of coordSnap.locks) {
-          if (!(scopeLocks.some(((ex) => (ex.agentId === cl.agentId) && (ex.pathPrefix === cl.path))))) {
-            scopeLocks.push({ "agentId": cl.agentId, "mode": cl.mode, "pathPrefix": cl.path, "taskId": (cl.taskId.length > 0 ? cl.taskId : `session:${cl.branch}`) });
-          }
+    try {
+      alignmentSnapshot = await collectOpsAlignmentSnapshot(handle.session, tasks, workBriefs, childApprovalDecisions, repoRoot);
+    } catch (alErr) {
+      undefined;
+    }
+    try {
+      autonomyData = await collectOpsAutonomyData(handle.session, resolvedStore, { "agentFrictionCount": (fricRows.filter(((fr) => fr["source"] === "agent"))).length, "completedTasks": (tasks.filter(((t) => t.status === "done"))).length, "firstPassQaPct": (alignmentSnapshot !== undefined ? (alignmentSnapshot.firstPassQaPct ?? null) : null), "intentAlignmentPct": (alignmentSnapshot !== undefined ? (alignmentSnapshot.intentAlignmentPct ?? null) : null), "totalTasks": tasks.length }, repoRoot);
+    } catch (_autoErr) {
+      undefined;
+    }
+    for (const sl of qSnap.scopeLocks) {
+      scopeLocks.push({ "agentId": String((sl["agent_id"] ?? "")), "mode": String((sl["mode"] ?? "write")), "pathPrefix": String((sl["path_prefix"] ?? "")), "taskId": String((sl["task_id"] ?? "")) });
+    }
+    try {
+      const coordSnap = readCoordSnapshot(resolvedStore);
+      for (const cl of coordSnap.locks) {
+        if (!(scopeLocks.some(((ex) => (ex.agentId === cl.agentId) && (ex.pathPrefix === cl.path))))) {
+          scopeLocks.push({ "agentId": cl.agentId, "mode": cl.mode, "pathPrefix": cl.path, "taskId": (cl.taskId.length > 0 ? cl.taskId : `session:${cl.branch}`) });
         }
-      } catch (_coordLockErr) {
-        {
+      }
+    } catch (_coordLockErr) {
 
+    }
+    const rejByBranch = new Map<string, { readonly conflictedFiles: readonly string[]; readonly reason: string }>();
+    if (handle.session.database.relations.has("work/merge_rejection")) {
+      const rejRows = await queryRows(handle.session, ["query", ["work/merge_rejection", "?branch", "?_iid", "?_ep", "?reason", "?cf", "?_ts"]]);
+      for (const rr of rejRows) {
+        const rbr = String((rr["branch"] ?? ""));
+        const rsn = String((rr["reason"] ?? ""));
+        const cfRaw = String((rr["cf"] ?? ""));
+        const cfs = (cfRaw.trim()).length > 0 ? ((cfRaw.split(",")).map(((p: string) => p.trim()))).filter(((p: string) => p.length > 0)) : [];
+        if (rbr.length > 0) {
+          rejByBranch.set(rbr, { "conflictedFiles": cfs, "reason": rsn });
         }
       }
-      const rejByBranch = new Map<string, { readonly conflictedFiles: readonly string[]; readonly reason: string }>();
-      if (handle.session.database.relations.has("work/merge_rejection")) {
-        {
-          const rejRows = await queryRows(handle.session, ["query", ["work/merge_rejection", "?branch", "?_iid", "?_ep", "?reason", "?cf", "?_ts"]]);
-          for (const rr of rejRows) {
-            {
-              const rbr = String((rr["branch"] ?? ""));
-              const rsn = String((rr["reason"] ?? ""));
-              const cfRaw = String((rr["cf"] ?? ""));
-              const cfs = (cfRaw.trim()).length > 0 ? ((cfRaw.split(",")).map(((p: string) => p.trim()))).filter(((p: string) => p.length > 0)) : [];
-              if (rbr.length > 0) {
-                rejByBranch.set(rbr, { "conflictedFiles": cfs, "reason": rsn });
-              }
-            }
-          }
-        }
-      }
-      const dedupMerge = dedupeMergeItemsByBranch(qSnap.mergeItems.map(((mi: Record<string, unknown>) => ({ "baseSha": String((mi["base_sha"] ?? "")), "branch": String((mi["branch"] ?? "")), "epoch": Number((mi["epoch"] ?? 0)), "headSha": String((mi["head_sha"] ?? "")), "id": String((mi["id"] ?? "")), "status": String((mi["status"] ?? "queued")) }))));
-      for (const mi of dedupMerge) {
-        {
-          const diag = mi.status === "rejected" ? rejByBranch.get(mi.branch) : undefined;
-          mergeItems.push({ "baseSha": mi.baseSha, "branch": mi.branch, "conflictedFiles": ((diag !== undefined) && (diag.conflictedFiles.length > 0) ? diag.conflictedFiles : undefined), "epoch": mi.epoch, "headSha": mi.headSha, "id": mi.id, "rejectionReason": ((diag !== undefined) && (diag.reason.length > 0) ? diag.reason : undefined), "status": mi.status });
-        }
-      }
-      for (const tr of telRows) {
-        telemetry.push({ "afi": Number((tr["afi"] ?? 0)), "agentId": String((tr["agent"] ?? "")), "costUsd": Number((tr["cost"] ?? 0)), "hfi": Number((tr["hfi"] ?? 0)), "magnitude": String((tr["mag"] ?? "S")), "passed": (tr["passed"] === true), "runId": String((tr["run_id"] ?? "")), "tokens": Number((tr["tokens"] ?? 0)), "turns": Number((tr["turns"] ?? 0)) });
-      }
-      for (const fr of fricRows) {
-        frictionEvents.push({ "agentId": String((fr["agent"] ?? "")), "category": String((fr["category"] ?? "")), "id": String((fr["id"] ?? "")), "source": String((fr["source"] ?? "agent")), "summary": String((fr["summary"] ?? "")), "turn": Number((fr["turn"] ?? 0)) });
-      }
-      if (ownedHandle) {
-        handle.close();
-      }
+    }
+    const dedupMerge = dedupeMergeItemsByBranch(qSnap.mergeItems.map(((mi: Record<string, unknown>) => ({ "baseSha": String((mi["base_sha"] ?? "")), "branch": String((mi["branch"] ?? "")), "epoch": Number((mi["epoch"] ?? 0)), "headSha": String((mi["head_sha"] ?? "")), "id": String((mi["id"] ?? "")), "status": String((mi["status"] ?? "queued")) }))));
+    for (const mi of dedupMerge) {
+      const diag = mi.status === "rejected" ? rejByBranch.get(mi.branch) : undefined;
+      mergeItems.push({ "baseSha": mi.baseSha, "branch": mi.branch, "conflictedFiles": ((diag !== undefined) && (diag.conflictedFiles.length > 0) ? diag.conflictedFiles : undefined), "epoch": mi.epoch, "headSha": mi.headSha, "id": mi.id, "rejectionReason": ((diag !== undefined) && (diag.reason.length > 0) ? diag.reason : undefined), "status": mi.status });
+    }
+    for (const tr of telRows) {
+      telemetry.push({ "afi": Number((tr["afi"] ?? 0)), "agentId": String((tr["agent"] ?? "")), "costUsd": Number((tr["cost"] ?? 0)), "hfi": Number((tr["hfi"] ?? 0)), "magnitude": String((tr["mag"] ?? "S")), "passed": (tr["passed"] === true), "runId": String((tr["run_id"] ?? "")), "tokens": Number((tr["tokens"] ?? 0)), "turns": Number((tr["turns"] ?? 0)) });
+    }
+    for (const fr of fricRows) {
+      frictionEvents.push({ "agentId": String((fr["agent"] ?? "")), "category": String((fr["category"] ?? "")), "id": String((fr["id"] ?? "")), "source": String((fr["source"] ?? "agent")), "summary": String((fr["summary"] ?? "")), "turn": Number((fr["turn"] ?? 0)) });
+    }
+    if (ownedHandle) {
+      handle.close();
     }
   } catch (err) {
-    {
-      if (ownedHandle) {
-        handle.close();
-      }
-      throw err;
+    if (ownedHandle) {
+      handle.close();
     }
+    throw err;
   }
   let roadmap: readonly RoadmapCandidateItem[] = options.cachedRoadmap ?? [];
   let roadmapLoaded: boolean = options.cachedRoadmap !== undefined;
   if (options.includeRoadmap === true) {
     try {
-      {
-        const rm = loadResearchRoadmap(repoRoot);
-        roadmap = rm.items;
-        roadmapLoaded = true;
-      }
+      const rm = loadResearchRoadmap(repoRoot);
+      roadmap = rm.items;
+      roadmapLoaded = true;
     } catch (rmErr) {
       undefined;
     }
@@ -594,10 +542,8 @@ export const collectOpsSnapshot = async (options: {
   const taskStatusById = new Map<string, string>();
   const taskExpiredById = new Map<string, boolean>();
   for (const ti of tasks) {
-    {
-      taskStatusById.set(ti.id, ti.status);
-      taskExpiredById.set(ti.id, ti.hasExpiredLease);
-    }
+    taskStatusById.set(ti.id, ti.status);
+    taskExpiredById.set(ti.id, ti.hasExpiredLease);
   }
   const workerAheadMap = new Map<string, number>();
   for (const bd of branches.workerBranchDetails ?? []) {
@@ -613,136 +559,106 @@ export const collectOpsSnapshot = async (options: {
   }
   const enrichedMergeItems = [] as OpsMergeItem[];
   for (const mi of mergeItems) {
-    {
-      const mbr = mi.branch;
-      let bExists: boolean = false;
-      let cAhead: number = 0;
-      if (workerAheadMap.has(mbr)) {
-        {
-          bExists = true;
-          cAhead = workerAheadMap.get(mbr) ?? 0;
-        }
-      } else if (resBranchSet.has(mbr)) {
-        {
-          bExists = true;
-          const cachedRes = extraAheadCache.get(mbr);
-          if (cachedRes !== undefined) {
-            cAhead = cachedRes.ahead;
-          } else {
-            {
-              const cntR = gitExec(repoRoot, ["rev-list", "--count", `main..${mbr}`]);
-              const pA = cntR.ok ? Number.parseInt(cntR.stdout.trim(), 10) : 0;
-              const aVal = Number.isFinite(pA) && (pA > 0) ? pA : 0;
-              extraAheadCache.set(mbr, { "ahead": aVal, "exists": true });
-              cAhead = aVal;
-            }
-          }
-        }
-      } else if (!(mbr.startsWith("worker/")) && !(mbr.startsWith("research/auto/")) && (mbr.length > 0)) {
-        {
-          const cachedEx = extraAheadCache.get(mbr);
-          if (cachedEx !== undefined) {
-            {
-              bExists = cachedEx.exists;
-              cAhead = cachedEx.ahead;
-            }
-          } else {
-            {
-              const exOk = (gitExec(repoRoot, ["rev-parse", "--verify", `refs/heads/${mbr}`])).ok;
-              let exAhead: number = 0;
-              if (exOk) {
-                {
-                  const cntE = gitExec(repoRoot, ["rev-list", "--count", `main..${mbr}`]);
-                  const pE = cntE.ok ? Number.parseInt(cntE.stdout.trim(), 10) : 0;
-                  exAhead = Number.isFinite(pE) && (pE > 0) ? pE : 0;
-                }
-              }
-              extraAheadCache.set(mbr, { "ahead": exAhead, "exists": exOk });
-              bExists = exOk;
-              cAhead = exAhead;
-            }
-          }
-        }
-      }
-      const superseded = (mi.status === "rejected") && mergedBranchSet.has(mbr);
-      let reason: string | undefined = undefined;
-      if (mi.status === "rejected") {
-        {
-          const tid = extractTaskIdFromMergeItem(mi.id, mbr);
-          const parentDone = (tid !== undefined) && (taskStatusById.get(tid) === "done");
-          if (superseded) {
-            reason = "Superseded — branch already landed on main";
-          } else if (bExists && (cAhead <= 0)) {
-            reason = "Already landed on main (0 commits ahead)";
-          } else if (!(bExists)) {
-            reason = parentDone ? "Already landed on main (branch deleted)" : (mbr.startsWith("worker/resolve-ok-") ? "Historical test fixture (branch deleted)" : "Branch deleted / superseded");
-          } else {
-            {
-              const frMatch = frictionEvents.find(((fr: OpsFrictionItem) => ((fr.category === "task-reopened") || (fr.category === "task-retrying")) && (fr.summary.includes(mbr) || ((tid !== undefined) && (fr.id === `fr-reopen-${tid}-e${mi.epoch}`)))));
-              if (frMatch !== undefined) {
-                {
-                  const cleanSum = frMatch.summary.replace(`:${mbr}`, "");
-                  reason = `${cleanSum} (+${cAhead} commit${(cAhead === 1 ? ")" : "s)")}`;
-                }
-              } else {
-                reason = `Merge/validation rejected (+${cAhead} commit${(cAhead === 1 ? ")" : "s)")}`;
-              }
-            }
-          }
-        }
+    const mbr = mi.branch;
+    let bExists: boolean = false;
+    let cAhead: number = 0;
+    if (workerAheadMap.has(mbr)) {
+      bExists = true;
+      cAhead = workerAheadMap.get(mbr) ?? 0;
+    } else if (resBranchSet.has(mbr)) {
+      bExists = true;
+      const cachedRes = extraAheadCache.get(mbr);
+      if (cachedRes !== undefined) {
+        cAhead = cachedRes.ahead;
       } else {
-        {
-          const defaultReason = defaultMergeItemDiagnosticReason(mi.status);
-          if (defaultReason.length > 0) {
-            reason = defaultReason;
-          }
+        const cntR = gitExec(repoRoot, ["rev-list", "--count", `main..${mbr}`]);
+        const pA = cntR.ok ? Number.parseInt(cntR.stdout.trim(), 10) : 0;
+        const aVal = Number.isFinite(pA) && (pA > 0) ? pA : 0;
+        extraAheadCache.set(mbr, { "ahead": aVal, "exists": true });
+        cAhead = aVal;
+      }
+    } else if (!(mbr.startsWith("worker/")) && !(mbr.startsWith("research/auto/")) && (mbr.length > 0)) {
+      const cachedEx = extraAheadCache.get(mbr);
+      if (cachedEx !== undefined) {
+        bExists = cachedEx.exists;
+        cAhead = cachedEx.ahead;
+      } else {
+        const exOk = (gitExec(repoRoot, ["rev-parse", "--verify", `refs/heads/${mbr}`])).ok;
+        let exAhead: number = 0;
+        if (exOk) {
+          const cntE = gitExec(repoRoot, ["rev-list", "--count", `main..${mbr}`]);
+          const pE = cntE.ok ? Number.parseInt(cntE.stdout.trim(), 10) : 0;
+          exAhead = Number.isFinite(pE) && (pE > 0) ? pE : 0;
+        }
+        extraAheadCache.set(mbr, { "ahead": exAhead, "exists": exOk });
+        bExists = exOk;
+        cAhead = exAhead;
+      }
+    }
+    const superseded = (mi.status === "rejected") && mergedBranchSet.has(mbr);
+    let reason: string | undefined = undefined;
+    if (mi.status === "rejected") {
+      const tid = extractTaskIdFromMergeItem(mi.id, mbr);
+      const parentDone = (tid !== undefined) && (taskStatusById.get(tid) === "done");
+      if (superseded) {
+        reason = "Superseded — branch already landed on main";
+      } else if (bExists && (cAhead <= 0)) {
+        reason = "Already landed on main (0 commits ahead)";
+      } else if (!(bExists)) {
+        reason = parentDone ? "Already landed on main (branch deleted)" : (mbr.startsWith("worker/resolve-ok-") ? "Historical test fixture (branch deleted)" : "Branch deleted / superseded");
+      } else {
+        const frMatch = frictionEvents.find(((fr: OpsFrictionItem) => ((fr.category === "task-reopened") || (fr.category === "task-retrying")) && (fr.summary.includes(mbr) || ((tid !== undefined) && (fr.id === `fr-reopen-${tid}-e${mi.epoch}`)))));
+        if (frMatch !== undefined) {
+          const cleanSum = frMatch.summary.replace(`:${mbr}`, "");
+          reason = `${cleanSum} (+${cAhead} commit${(cAhead === 1 ? ")" : "s)")}`;
+        } else {
+          reason = `Merge/validation rejected (+${cAhead} commit${(cAhead === 1 ? ")" : "s)")}`;
         }
       }
-      enrichedMergeItems.push({ "baseSha": mi.baseSha, "branch": mbr, "branchExists": bExists, "commitsAhead": cAhead, "conflictedFiles": mi.conflictedFiles, "epoch": mi.epoch, "headSha": mi.headSha, "id": mi.id, reason, "rejectionReason": mi.rejectionReason, "status": mi.status, "supersededByMerged": superseded });
+    } else {
+      const defaultReason = defaultMergeItemDiagnosticReason(mi.status);
+      if (defaultReason.length > 0) {
+        reason = defaultReason;
+      }
     }
+    enrichedMergeItems.push({ "baseSha": mi.baseSha, "branch": mbr, "branchExists": bExists, "commitsAhead": cAhead, "conflictedFiles": mi.conflictedFiles, "epoch": mi.epoch, "headSha": mi.headSha, "id": mi.id, reason, "rejectionReason": mi.rejectionReason, "status": mi.status, "supersededByMerged": superseded });
   }
   const rawLiveWorkers = [] as OpsLiveWorkerItem[];
   const deadHbEpochByTask = new Map<string, number>();
   const terminalHbEpochByTask = new Map<string, number>();
   for (const hbr of hbRows) {
-    {
-      const ph = String((hbr["phase"] ?? "stopped"));
-      const tid = String((hbr["task"] ?? ""));
-      const hbEpoch = Number((hbr["epoch"] ?? 1));
-      const rawPid = Number((hbr["pid"] ?? 0));
-      const pidOpt = rawPid > 0 ? rawPid : undefined;
-      const alive = pidOpt !== undefined ? isLocalPidAlive(pidOpt) : true;
-      if (!(alive) || (ph === "stopped")) {
-        if (hbEpoch > (terminalHbEpochByTask.get(tid) ?? -1)) {
-          terminalHbEpochByTask.set(tid, hbEpoch);
-        }
+    const ph = String((hbr["phase"] ?? "stopped"));
+    const tid = String((hbr["task"] ?? ""));
+    const hbEpoch = Number((hbr["epoch"] ?? 1));
+    const rawPid = Number((hbr["pid"] ?? 0));
+    const pidOpt = rawPid > 0 ? rawPid : undefined;
+    const alive = pidOpt !== undefined ? isLocalPidAlive(pidOpt) : true;
+    if (!(alive) || (ph === "stopped")) {
+      if (hbEpoch > (terminalHbEpochByTask.get(tid) ?? -1)) {
+        terminalHbEpochByTask.set(tid, hbEpoch);
       }
-      if (!(alive)) {
-        {
-          if (hbEpoch > (deadHbEpochByTask.get(tid) ?? -1)) {
-            deadHbEpochByTask.set(tid, hbEpoch);
-          }
-          continue;
-        }
-      }
-      if (ph === "stopped") {
-        continue;
-      }
-      const tst = taskStatusById.get(tid);
-      if ((tst === "done") || (tst === "awaiting_qa") || (taskExpiredById.get(tid) === true)) {
-        continue;
-      }
-      rawLiveWorkers.push({ "agentId": String((hbr["agent"] ?? "worker")), "alive": true, "branch": String((hbr["branch"] ?? "")), "epoch": hbEpoch, "logTail": readWorkerLogTail(repoRoot, tid, hbEpoch, 80, resolvedStore), "phase": ph, "pid": pidOpt, "source": "heartbeat", "taskId": tid, "updatedAtMs": Number((hbr["updated_at"] ?? 0)) });
     }
+    if (!(alive)) {
+      if (hbEpoch > (deadHbEpochByTask.get(tid) ?? -1)) {
+        deadHbEpochByTask.set(tid, hbEpoch);
+      }
+      continue;
+    }
+    if (ph === "stopped") {
+      continue;
+    }
+    const tst = taskStatusById.get(tid);
+    if ((tst === "done") || (tst === "awaiting_qa") || (taskExpiredById.get(tid) === true)) {
+      continue;
+    }
+    rawLiveWorkers.push({ "agentId": String((hbr["agent"] ?? "worker")), "alive": true, "branch": String((hbr["branch"] ?? "")), "epoch": hbEpoch, "logTail": readWorkerLogTail(repoRoot, tid, hbEpoch, 80, resolvedStore), "phase": ph, "pid": pidOpt, "source": "heartbeat", "taskId": tid, "updatedAtMs": Number((hbr["updated_at"] ?? 0)) });
   }
   const filteredLiveWorkers = rawLiveWorkers.filter(((w: OpsLiveWorkerItem) => w.epoch > (terminalHbEpochByTask.get(w.taskId) ?? -1)));
   for (const ti of tasks) {
     if ((ti.status === "claimed") && !(ti.hasExpiredLease) && (ti.leaseAgent !== undefined) && ((deadHbEpochByTask.get(ti.id) ?? -1) < (ti.leaseEpoch ?? 1))) {
-      {
-        const ep = ti.leaseEpoch ?? 1;
-        const matchedBranch = branches.workerBranches.find(((b: string) => b.includes(ti.id)));
-        filteredLiveWorkers.push({ "agentId": ti.leaseAgent, "alive": true, "branch": (matchedBranch ?? `worker/${ti.id}-e${ep}`), "epoch": ep, "logTail": readWorkerLogTail(repoRoot, ti.id, ep, 80, resolvedStore), "phase": "running", "pid": undefined, "source": "lease", "taskId": ti.id, "updatedAtMs": ti.createdAt });
-      }
+      const ep = ti.leaseEpoch ?? 1;
+      const matchedBranch = branches.workerBranches.find(((b: string) => b.includes(ti.id)));
+      filteredLiveWorkers.push({ "agentId": ti.leaseAgent, "alive": true, "branch": (matchedBranch ?? `worker/${ti.id}-e${ep}`), "epoch": ep, "logTail": readWorkerLogTail(repoRoot, ti.id, ep, 80, resolvedStore), "phase": "running", "pid": undefined, "source": "lease", "taskId": ti.id, "updatedAtMs": ti.createdAt });
     }
   }
   const dedupedProcesses = dedupeManagedProcesses((options.processes ?? []));
@@ -759,23 +675,17 @@ export const collectOpsSnapshot = async (options: {
     let sumWaves: number = 0;
     let sumCalls: number = 0;
     for (const wr of workerRuns) {
-      {
-        if (wr.agentLatency !== undefined) {
-          {
-            latN += 1;
-            sumModel += (wr.agentLatency.modelMs ?? 0);
-            sumTool += (wr.agentLatency.toolMs ?? 0);
-            sumRec += (wr.agentLatency.reconcileMs ?? 0);
-            sumWaves += (wr.agentLatency.parallelReadWaves ?? 0);
-            sumCalls += (wr.agentLatency.parallelReadCalls ?? 0);
-          }
-        }
-        if (((typeof wr.cacheHitPct) === "number") && (wr.cacheHitPct > 0)) {
-          {
-            cacheN += 1;
-            sumCache += wr.cacheHitPct;
-          }
-        }
+      if (wr.agentLatency !== undefined) {
+        latN += 1;
+        sumModel += (wr.agentLatency.modelMs ?? 0);
+        sumTool += (wr.agentLatency.toolMs ?? 0);
+        sumRec += (wr.agentLatency.reconcileMs ?? 0);
+        sumWaves += (wr.agentLatency.parallelReadWaves ?? 0);
+        sumCalls += (wr.agentLatency.parallelReadCalls ?? 0);
+      }
+      if (((typeof wr.cacheHitPct) === "number") && (wr.cacheHitPct > 0)) {
+        cacheN += 1;
+        sumCache += wr.cacheHitPct;
       }
     }
     if ((latN > 0) || (cacheN > 0)) {

@@ -16,21 +16,19 @@ export const collectUniversalPostLandingClosureAtoms = (repoRoot: string): reado
   const atoms = [] as unknown[];
   const root = resolve(repoRoot);
   for (const chk of REQUIRED_CLOSURE_CHECKS) {
-    {
-      const full = join(root, chk.file);
-      if (!(existsSync(full))) {
-        atoms.push(["universal_post_landing_closure_problem", ["quote", chk.file], ["quote", chk.label], ["quote", "required file is missing"]]);
-        continue;
+    const full = join(root, chk.file);
+    if (!(existsSync(full))) {
+      atoms.push(["universal_post_landing_closure_problem", ["quote", chk.file], ["quote", chk.label], ["quote", "required file is missing"]]);
+      continue;
+    }
+    const src = readFileSync(full, "utf8");
+    const has = src.includes(chk.needle);
+    if (chk.forbidden) {
+      if (has) {
+        atoms.push(["universal_post_landing_closure_problem", ["quote", chk.file], ["quote", chk.label], ["quote", `forbidden bypass pattern present: ${chk.needle}`]]);
       }
-      const src = readFileSync(full, "utf8");
-      const has = src.includes(chk.needle);
-      if (chk.forbidden) {
-        if (has) {
-          atoms.push(["universal_post_landing_closure_problem", ["quote", chk.file], ["quote", chk.label], ["quote", `forbidden bypass pattern present: ${chk.needle}`]]);
-        }
-      } else if (!(has)) {
-        atoms.push(["universal_post_landing_closure_problem", ["quote", chk.file], ["quote", chk.label], ["quote", `missing required marker "${chk.needle}"`]]);
-      }
+    } else if (!(has)) {
+      atoms.push(["universal_post_landing_closure_problem", ["quote", chk.file], ["quote", chk.label], ["quote", `missing required marker "${chk.needle}"`]]);
     }
   }
   return atoms;

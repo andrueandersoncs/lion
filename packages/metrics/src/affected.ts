@@ -133,19 +133,13 @@ export const packageFolder = (name: unknown = "core") =>
 
 export const readWorkingTreeEntry = (fullPath: string): string | undefined => {
   try {
-    {
-      const stat = lstatSync(fullPath);
-      if (stat.isSymbolicLink()) {
-        {
-          return readlinkSync(fullPath, "utf8");
-        }
-      }
-      return stat.isFile() ? readFileSync(fullPath, "utf8") : undefined;
+    const stat = lstatSync(fullPath);
+    if (stat.isSymbolicLink()) {
+      return readlinkSync(fullPath, "utf8");
     }
+    return stat.isFile() ? readFileSync(fullPath, "utf8") : undefined;
   } catch (_err) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
 };
 
@@ -195,16 +189,12 @@ const programOf = (map: ReachMap, changes: readonly Change[], mutations: readonl
 const grouped = (rows: readonly (readonly [string, string])[]) => {
   const groups: Record<string, string[]> = {  } as Record<string, string[]>;
   for (const __item1 of rows) {
-    {
-      const change = __item1[0];
-      const item = __item1[1];
-      groups[change] = [...((groups[change] ?? [])), item];
-    }
+    const change = __item1[0];
+    const item = __item1[1];
+    groups[change] = [...((groups[change] ?? [])), item];
   }
   for (const list of Object.values(groups)) {
-    {
-      list.sort();
-    }
+    list.sort();
   }
   return groups;
 };
@@ -212,9 +202,7 @@ const grouped = (rows: readonly (readonly [string, string])[]) => {
 export const pick = (lion: Lion, map: ReachMap, changes: readonly Change[], mutations: readonly Checked[], asMutations: readonly Checked[] = [], protections?: Protections, merges: readonly MergeSpec[] = []): Effect.Effect<Picked, string> =>
   (evaluate(lion, programOf(map, changes, mutations, asMutations, protections, merges))).pipe(Effect.flatMap(((outcome) => {
   if (!(outcome.ok)) {
-    {
-      return Effect.fail(outcome.error);
-    }
+    return Effect.fail(outcome.error);
   }
   const value = outcome.value as Record<
         string,
@@ -237,18 +225,12 @@ export const scopeMutationsToChangedPackages = <M extends { readonly package?: s
 } => {
   const pkgs = new Set<string>();
   for (const raw of changedFiles) {
-    {
-      const file = raw.replaceAll("\\", "/");
-      const parts = file.split("/");
-      if (file.startsWith("packages/") && parts[1]) {
-        {
-          pkgs.add(`packages/${parts[1]}`);
-        }
-      } else if (file.startsWith("specs/") && file.endsWith(".lion.json")) {
-        {
-          pkgs.add(((parts.length >= 3) && parts[1] ? `packages/${parts[1]}` : "packages/core"));
-        }
-      }
+    const file = raw.replaceAll("\\", "/");
+    const parts = file.split("/");
+    if (file.startsWith("packages/") && parts[1]) {
+      pkgs.add(`packages/${parts[1]}`);
+    } else if (file.startsWith("specs/") && file.endsWith(".lion.json")) {
+      pkgs.add(((parts.length >= 3) && parts[1] ? `packages/${parts[1]}` : "packages/core"));
     }
   }
   const inScope = mutations.filter(((m) => pkgs.has(packageFolder(m.package))));
@@ -275,17 +257,13 @@ const NON_RUNTIME_ROOT_SET = new Set(NON_RUNTIME_ROOT_FILES);
 export const READS_SCOPE_MAP: ReadonlyMap<string, readonly string[]> = ((() => {
   const out = new Map<string, string[]>();
   for (const row of factRowsOf("reads_scope")) {
-    {
-      const __d0 = row;
-      const test = __d0[0];
-      const scope = __d0[1];
-      if ((test !== undefined) && (scope !== undefined)) {
-        {
-          const list = out.get(test) ?? [];
-          list.push(scope);
-          out.set(test, list);
-        }
-      }
+    const __d0 = row;
+    const test = __d0[0];
+    const scope = __d0[1];
+    if ((test !== undefined) && (scope !== undefined)) {
+      const list = out.get(test) ?? [];
+      list.push(scope);
+      out.set(test, list);
     }
   }
   return out;

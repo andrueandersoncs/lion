@@ -119,12 +119,10 @@ const collectSsrAttrs = (vnode: HtmlVNode): string => {
   const parts = [] as string[];
   pushSsrCoreAttrs(vnode, parts);
   for (const entry of Object.entries((vnode.dataset ?? {  }))) {
-    {
-      const k = entry[0];
-      const v = entry[1];
-      if (v !== undefined) {
-        parts.push(`data-${camelToKebab(k)}="${escapeHtmlAttr(v)}"`);
-      }
+    const k = entry[0];
+    const v = entry[1];
+    if (v !== undefined) {
+      parts.push(`data-${camelToKebab(k)}="${escapeHtmlAttr(v)}"`);
     }
   }
   const styleText = serializeStyle(vnode.style);
@@ -132,14 +130,12 @@ const collectSsrAttrs = (vnode: HtmlVNode): string => {
     parts.push(`style="${escapeHtmlAttr(styleText)}"`);
   }
   for (const entry of Object.entries((vnode.attrs ?? {  }))) {
-    {
-      const k = entry[0];
-      const raw = entry[1];
-      if ((raw === undefined) || (raw === false)) {
-        continue;
-      }
-      parts.push((raw === true ? k : `${k}="${escapeHtmlAttr(String(raw))}"`));
+    const k = entry[0];
+    const raw = entry[1];
+    if ((raw === undefined) || (raw === false)) {
+      continue;
     }
+    parts.push((raw === true ? k : `${k}="${escapeHtmlAttr(String(raw))}"`));
   }
   return parts.length > 0 ? ` ${parts.join(" ")}` : "";
 };

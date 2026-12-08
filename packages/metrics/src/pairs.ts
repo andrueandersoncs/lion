@@ -31,24 +31,18 @@ const declared = (setup: readonly unknown[]): ReadonlySet<string> =>
 
 export const apart = (form: unknown, relations: ReadonlySet<string> = new Set()): unknown => {
   if ((typeof form) === "string") {
-    {
-      const variable = (form.startsWith("?") && (form !== X)) && (form !== "?_");
-      return variable || relations.has(form) ? `${form}_inner` : form;
-    }
+    const variable = (form.startsWith("?") && (form !== X)) && (form !== "?_");
+    return variable || relations.has(form) ? `${form}_inner` : form;
   }
   if (Array.isArray(form)) {
-    {
-      return form.map(((item) => apart(item, relations)));
-    }
+    return form.map(((item) => apart(item, relations)));
   }
   if (((typeof form) === "object") && (form !== null)) {
-    {
-      return Object.fromEntries((Object.entries(form)).map(((__p0) => {
+    return Object.fromEntries((Object.entries(form)).map(((__p0) => {
   const key = __p0[0];
   const item = __p0[1];
   return [key, apart(item, relations)];
 })));
-    }
   }
   return form;
 };
@@ -61,44 +55,28 @@ export const composed = (outer: Expression, inner: Expression): Expression => {
 
 const isPairData = (value: unknown): boolean => {
   if ((value === null) || ((typeof value) === "string")) {
-    {
-      return true;
-    }
+    return true;
   }
   if ((typeof value) === "boolean") {
-    {
-      return true;
-    }
+    return true;
   }
   if ((typeof value) === "number") {
-    {
-      return Number.isFinite(value);
-    }
+    return Number.isFinite(value);
   }
   if (Array.isArray(value)) {
-    {
-      return value.every(isData);
-    }
+    return value.every(isData);
   }
   if ((typeof value) !== "object") {
-    {
-      return false;
-    }
+    return false;
   }
   if (Object.getPrototypeOf(value) === Object.prototype) {
-    {
-      return (Object.values(value)).every(isData);
-    }
+    return (Object.values(value)).every(isData);
   }
   try {
-    {
-      const written = JSON.stringify(value);
-      return (written !== undefined) && (written !== "null");
-    }
+    const written = JSON.stringify(value);
+    return (written !== undefined) && (written !== "null");
   } catch (_err) {
-    {
-      return false;
-    }
+    return false;
   }
 };
 
@@ -110,9 +88,7 @@ export const singlesOf = (cells: readonly Cell[]): Singles =>
 
 export const isSurprise = (cell: PairCell, singles: Singles): boolean => {
   if (!(isException(cell))) {
-    {
-      return false;
-    }
+    return false;
   }
   return ([cell.outer, cell.inner]).every(((row) => {
   const verdict = singles.get(key(row, cell.position));
@@ -129,9 +105,7 @@ export const pairOf = (lion: Lion, outer: Expression, inner: Expression, world: 
   const v = __p0[1];
   return isData(v);
 })))) {
-    {
-      return POSITIONS.map(((position): PairCell => ({ ...(names), "expression": expression.name, "position": position.name, "verdict": "absent" })));
-    }
+    return POSITIONS.map(((position): PairCell => ({ ...(names), "expression": expression.name, "position": position.name, "verdict": "absent" })));
   }
   const cells = yield* Effect.forEach(POSITIONS, ((position) => cellOf(lion, expression, position, model, world)));
   return cells.map(((cell) => ({ ...(cell), ...(names) })));
@@ -140,15 +114,13 @@ export const pairOf = (lion: Lion, outer: Expression, inner: Expression, world: 
 export const pairsOf = (chosen?: readonly (readonly [string, string])[]): (readonly [Expression, Expression])[] => {
   const byName = new Map(EXPRESSIONS.map(((row) => [row.name, row])));
   if (chosen !== undefined) {
-    {
-      return chosen.flatMap(((__p0) => {
+    return chosen.flatMap(((__p0) => {
   const outer = __p0[0];
   const inner = __p0[1];
   const a = byName.get(outer);
   const b = byName.get(inner);
   return (a === undefined) || (b === undefined) ? [] : [([a, b] as const)];
 }));
-    }
   }
   return EXPRESSIONS.flatMap(((outer) => EXPRESSIONS.map(((inner) => [outer, inner] as const))));
 };

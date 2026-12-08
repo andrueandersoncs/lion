@@ -41,15 +41,13 @@ export const DEFAULT_FAST_WORKER_VALIDATE_CMD: string = "bun run extract --check
 /** Appends one timestamped progress line to .cache/worker-runs/<task>-e<epoch>.log so Mission Control can stream live logs for external workers. */
 export const appendWorkerLogLine = (logPath: string, line: string): void => {
   try {
-    {
-      const clean = line.trim();
-      if (clean.length === 0) {
-        return;
-      }
-      mkdirSync(dirname(logPath), { "recursive": true });
-      const ts = ((new Date()).toISOString()).slice(11, 19);
-      appendFileSync(logPath, `[${ts}] ${clean.slice(0, 280)}\n`, "utf8");
+    const clean = line.trim();
+    if (clean.length === 0) {
+      return;
     }
+    mkdirSync(dirname(logPath), { "recursive": true });
+    const ts = ((new Date()).toISOString()).slice(11, 19);
+    appendFileSync(logPath, `[${ts}] ${clean.slice(0, 280)}\n`, "utf8");
   } catch (logErr) {
     undefined;
   }
@@ -59,12 +57,10 @@ export const appendWorkerLogLine = (logPath: string, line: string): void => {
 export const sanitizeBranchSegment = (raw: string): string => {
   let out: string = "";
   for (let i = 0; i < raw.length; i += 1) {
-    {
-      const ch = raw.charAt(i);
-      const code = raw.charCodeAt(i);
-      const safe = ((code >= 97) && (code <= 122)) || ((code >= 65) && (code <= 90)) || ((code >= 48) && (code <= 57)) || (ch === "-") || (ch === "_");
-      out = `${out}${safe ? ch : "-"}`;
-    }
+    const ch = raw.charAt(i);
+    const code = raw.charCodeAt(i);
+    const safe = ((code >= 97) && (code <= 122)) || ((code >= 65) && (code <= 90)) || ((code >= 48) && (code <= 57)) || (ch === "-") || (ch === "_");
+    out = `${out}${safe ? ch : "-"}`;
   }
   return out.length > 0 ? out : "task";
 };
@@ -75,21 +71,17 @@ export const parsePorcelainZPaths = (rawStdout: string): readonly string[] => {
   const tokens = rawStdout.split("\u0000");
   let i: number = 0;
   while (i < tokens.length) {
-    {
-      const tok = tokens[i] ?? "";
-      if (tok.length > 3) {
-        {
-          const xy = tok.slice(0, 2);
-          const filePath = tok.slice(3);
-          if (filePath.length > 0) {
-            out.push(filePath);
-          }
-          const isRename = (xy.charAt(0) === "R") || (xy.charAt(0) === "C") || (xy.charAt(1) === "R") || (xy.charAt(1) === "C");
-          i += (isRename ? 2 : 1);
-        }
-      } else {
-        i += 1;
+    const tok = tokens[i] ?? "";
+    if (tok.length > 3) {
+      const xy = tok.slice(0, 2);
+      const filePath = tok.slice(3);
+      if (filePath.length > 0) {
+        out.push(filePath);
       }
+      const isRename = (xy.charAt(0) === "R") || (xy.charAt(0) === "C") || (xy.charAt(1) === "R") || (xy.charAt(1) === "C");
+      i += (isRename ? 2 : 1);
+    } else {
+      i += 1;
     }
   }
   return out;
@@ -101,11 +93,9 @@ export const collectChangedRepoPaths = (wtDir: string, baseSha: string): readonl
   const diffRes = gitInDir(wtDir, ["diff", "--name-only", baseSha]);
   if (diffRes.ok) {
     for (const rawLine of diffRes.stdout.split("\n")) {
-      {
-        const trimmed = rawLine.trim();
-        if (trimmed.length > 0) {
-          paths.add(trimmed);
-        }
+      const trimmed = rawLine.trim();
+      if (trimmed.length > 0) {
+        paths.add(trimmed);
       }
     }
   }
@@ -128,55 +118,45 @@ export const findPriorWipContext = (repoRoot: string, storePath: string, taskId:
   const sharedDir = resolveSharedWorkerRunsDir(repoRoot, storePath);
   let prev: number = currentEpoch - 1;
   while (prev >= 1) {
-    {
-      const cand = `worker/${seg}-e${prev}`;
-      const refRes = gitInDir(repoRoot, ["rev-parse", "--verify", "--quiet", `refs/heads/${cand}`]);
-      if (refRes.ok) {
-        {
-          const cntRes = gitInDir(repoRoot, ["rev-list", "--count", `${baseSha}..${cand}`]);
-          const ahead = cntRes.ok ? Number.parseInt(cntRes.stdout.trim(), 10) : 0;
-          if (Number.isFinite(ahead) && (ahead > 0)) {
-            {
-              let priorFiles: readonly string[] = [] as readonly string[];
-              let priorMissing: readonly string[] = [] as readonly string[];
-              let priorError: string | undefined = undefined;
-              const reportFile = `${seg}-e${prev}.json`;
-              const sharedReport = join(sharedDir, reportFile);
-              const legacyReport = join(repoRoot, ".cache/worker-runs", reportFile);
-              const priorReport = existsSync(sharedReport) ? sharedReport : legacyReport;
-              if (existsSync(priorReport)) {
-                try {
-                  {
-                    const raw = JSON.parse(readFileSync(priorReport, "utf8")) as Record<string, unknown>;
-                    if (Array.isArray(raw["changedFiles"])) {
-                      priorFiles = ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x)));
-                    }
-                    if (Array.isArray(raw["missingDeliverables"])) {
-                      priorMissing = ((raw["missingDeliverables"] as unknown[])).map(((x: unknown) => String(x)));
-                    }
-                    if (((typeof raw["error"]) === "string") && (((raw["error"] as string)).length > 0)) {
-                      priorError = ((raw["error"] as string)).slice(0, 260);
-                    }
-                  }
-                } catch (readErr) {
-                  undefined;
-                }
-              }
-              if (priorFiles.length === 0) {
-                {
-                  const dRes = gitInDir(repoRoot, ["diff", "--name-only", `${baseSha}...${cand}`]);
-                  if (dRes.ok) {
-                    priorFiles = ((dRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0));
-                  }
-                }
-              }
-              return { "branch": cand, "changedFiles": priorFiles, "missingDeliverables": priorMissing, priorError };
+    const cand = `worker/${seg}-e${prev}`;
+    const refRes = gitInDir(repoRoot, ["rev-parse", "--verify", "--quiet", `refs/heads/${cand}`]);
+    if (refRes.ok) {
+      const cntRes = gitInDir(repoRoot, ["rev-list", "--count", `${baseSha}..${cand}`]);
+      const ahead = cntRes.ok ? Number.parseInt(cntRes.stdout.trim(), 10) : 0;
+      if (Number.isFinite(ahead) && (ahead > 0)) {
+        let priorFiles: readonly string[] = [] as readonly string[];
+        let priorMissing: readonly string[] = [] as readonly string[];
+        let priorError: string | undefined = undefined;
+        const reportFile = `${seg}-e${prev}.json`;
+        const sharedReport = join(sharedDir, reportFile);
+        const legacyReport = join(repoRoot, ".cache/worker-runs", reportFile);
+        const priorReport = existsSync(sharedReport) ? sharedReport : legacyReport;
+        if (existsSync(priorReport)) {
+          try {
+            const raw = JSON.parse(readFileSync(priorReport, "utf8")) as Record<string, unknown>;
+            if (Array.isArray(raw["changedFiles"])) {
+              priorFiles = ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x)));
             }
+            if (Array.isArray(raw["missingDeliverables"])) {
+              priorMissing = ((raw["missingDeliverables"] as unknown[])).map(((x: unknown) => String(x)));
+            }
+            if (((typeof raw["error"]) === "string") && (((raw["error"] as string)).length > 0)) {
+              priorError = ((raw["error"] as string)).slice(0, 260);
+            }
+          } catch (readErr) {
+            undefined;
           }
         }
+        if (priorFiles.length === 0) {
+          const dRes = gitInDir(repoRoot, ["diff", "--name-only", `${baseSha}...${cand}`]);
+          if (dRes.ok) {
+            priorFiles = ((dRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0));
+          }
+        }
+        return { "branch": cand, "changedFiles": priorFiles, "missingDeliverables": priorMissing, priorError };
       }
-      prev -= 1;
     }
+    prev -= 1;
   }
   return undefined;
 };
@@ -276,15 +256,13 @@ export const emitDedupedWorkerHeartbeat = (state: { lastGate: string; suppressed
   const gateLabel = normalizeWorkerGateLabel(activeGate);
   const emitHb = shouldEmitWorkerHeartbeatLog(state.lastGate, gateLabel, state.suppressed, summaryEvery);
   if (emitHb) {
-    {
-      const supReport = state.lastGate === gateLabel ? state.suppressed : 0;
-      const hbLine = formatWorkerHeartbeatLogLine(agentId, taskId, gateLabel, supReport);
-      state.lastGate = gateLabel;
-      state.suppressed = nextHeartbeatSuppressedCount(true, state.suppressed);
-      appendWorkerLogLine(workerLogPath, hbLine);
-      process.stderr.write(`${hbLine}\n`);
-      return true;
-    }
+    const supReport = state.lastGate === gateLabel ? state.suppressed : 0;
+    const hbLine = formatWorkerHeartbeatLogLine(agentId, taskId, gateLabel, supReport);
+    state.lastGate = gateLabel;
+    state.suppressed = nextHeartbeatSuppressedCount(true, state.suppressed);
+    appendWorkerLogLine(workerLogPath, hbLine);
+    process.stderr.write(`${hbLine}\n`);
+    return true;
   }
   state.suppressed = nextHeartbeatSuppressedCount(false, state.suppressed);
   return false;
@@ -295,29 +273,25 @@ export const runWorkerValidateGatePipeline = async (wtDir: string, validateCmd: 
   const steps = splitShellGateSteps(validateCmd);
   const total = steps.length;
   for (let i = 0; i < total; i += 1) {
-    {
-      const step = steps[i] ?? "";
-      const gateName = labelGateCommand(step);
-      const stepNum = i + 1;
-      setActiveGate(`verify:${gateName}`);
-      const startLine = `[${agentId}] verify [${stepNum}/${total}] ${gateName} (running)`;
-      process.stderr.write(`${startLine}\n`);
-      appendWorkerLogLine(workerLogPath, startLine);
-      const t0 = Date.now();
-      const vRes = await execCmdAsync("sh", ["-c", step], wtDir);
-      const sec = Math.round(((Date.now() - t0) / 100)) / 10;
-      if (!(vRes.ok)) {
-        {
-          const failLine = `[${agentId}] verify [${stepNum}/${total}] ${gateName} (failed, ${sec}s)`;
-          process.stderr.write(`${failLine}\n`);
-          appendWorkerLogLine(workerLogPath, failLine);
-          return { "failedGate": gateName, "ok": false, "output": (`${vRes.stdout}\n${vRes.stderr}`).trim() };
-        }
-      }
-      const okLine = `[${agentId}] verify [${stepNum}/${total}] ${gateName} (ok, ${sec}s)`;
-      process.stderr.write(`${okLine}\n`);
-      appendWorkerLogLine(workerLogPath, okLine);
+    const step = steps[i] ?? "";
+    const gateName = labelGateCommand(step);
+    const stepNum = i + 1;
+    setActiveGate(`verify:${gateName}`);
+    const startLine = `[${agentId}] verify [${stepNum}/${total}] ${gateName} (running)`;
+    process.stderr.write(`${startLine}\n`);
+    appendWorkerLogLine(workerLogPath, startLine);
+    const t0 = Date.now();
+    const vRes = await execCmdAsync("sh", ["-c", step], wtDir);
+    const sec = Math.round(((Date.now() - t0) / 100)) / 10;
+    if (!(vRes.ok)) {
+      const failLine = `[${agentId}] verify [${stepNum}/${total}] ${gateName} (failed, ${sec}s)`;
+      process.stderr.write(`${failLine}\n`);
+      appendWorkerLogLine(workerLogPath, failLine);
+      return { "failedGate": gateName, "ok": false, "output": (`${vRes.stdout}\n${vRes.stderr}`).trim() };
     }
+    const okLine = `[${agentId}] verify [${stepNum}/${total}] ${gateName} (ok, ${sec}s)`;
+    process.stderr.write(`${okLine}\n`);
+    appendWorkerLogLine(workerLogPath, okLine);
   }
   return { "ok": true, "output": "" };
 };
@@ -468,16 +442,14 @@ export const findPriorWipContextAndMerge = (repoRoot: string, storePath: string,
 export const runWorktreeVerifyTail = async (cfg: { readonly agentId: string; readonly effectiveValidateCmd?: string | undefined; readonly isLionRepo: boolean; readonly isRealAgent: boolean; readonly noDefaultValidate: boolean; readonly noteFiles: readonly string[]; readonly testFiles: readonly string[]; readonly workerLogPath: string; readonly wtDir: string }, setActiveGate: (gate: string) => void): Promise<{ readonly diagnostic: string; readonly error?: string | undefined; readonly ok: boolean }> => {
   if (cfg.isRealAgent && cfg.isLionRepo && !(cfg.noDefaultValidate) && (cfg.noteFiles.length > 0)) {
     for (const nf of cfg.noteFiles) {
-      {
-        if (!(existsSync(join(cfg.wtDir, nf)))) {
-          continue;
-        }
-        const topic = nf.slice(14, (nf.length - 5));
-        setActiveGate(`verify:history-plan:${topic}`);
-        const pRes = await execCmdAsync("bun", ["run", "history", "plan", topic], cfg.wtDir);
-        if (!(pRes.ok)) {
-          return { "diagnostic": `\`bun run history plan ${topic}\` did not reach plan_complete:\n${(`${pRes.stdout}\n${pRes.stderr}`).slice(-1200)}`, "error": `history-plan-incomplete:${topic}`, "ok": false };
-        }
+      if (!(existsSync(join(cfg.wtDir, nf)))) {
+        continue;
+      }
+      const topic = nf.slice(14, (nf.length - 5));
+      setActiveGate(`verify:history-plan:${topic}`);
+      const pRes = await execCmdAsync("bun", ["run", "history", "plan", topic], cfg.wtDir);
+      if (!(pRes.ok)) {
+        return { "diagnostic": `\`bun run history plan ${topic}\` did not reach plan_complete:\n${(`${pRes.stdout}\n${pRes.stderr}`).slice(-1200)}`, "error": `history-plan-incomplete:${topic}`, "ok": false };
       }
     }
   }

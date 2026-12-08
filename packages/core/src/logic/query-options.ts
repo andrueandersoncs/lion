@@ -210,22 +210,18 @@ const parseRelationMetadata = (name: string, raw: Record<string, unknown>): Effe
     out.description = description;
   }
   if (synonyms !== undefined) {
-    {
-      const err = validateStringListOption(name, "synonyms", synonyms);
-      if (err !== undefined) {
-        return fail(err);
-      }
-      out.synonyms = synonyms as readonly string[];
+    const err = validateStringListOption(name, "synonyms", synonyms);
+    if (err !== undefined) {
+      return fail(err);
     }
+    out.synonyms = synonyms as readonly string[];
   }
   if (fulltext !== undefined) {
-    {
-      const err = validateStringListOption(name, "fulltext option", fulltext);
-      if (err !== undefined) {
-        return fail(err);
-      }
-      out.fulltext = fulltext as readonly string[];
+    const err = validateStringListOption(name, "fulltext option", fulltext);
+    if (err !== undefined) {
+      return fail(err);
     }
+    out.fulltext = fulltext as readonly string[];
   }
   if (certified !== undefined) {
     if ((typeof certified) !== "boolean") {
@@ -318,9 +314,7 @@ export const parseQueryOptions = (options: unknown, outputs: readonly string[] |
   const raw = yield* readOptions("query", options);
   const order = raw.order === undefined ? [] : (yield* parseOrder(raw.order, outputs));
   if ((raw.stats !== undefined) && ((typeof raw.stats) !== "boolean")) {
-    {
-      return yield* booleanOptionError("query", "stats", raw.stats);
-    }
+    return yield* booleanOptionError("query", "stats", raw.stats);
   }
   return { ...(raw.assert === undefined ? {} : { "assert": raw.assert as Assertion }), ...(raw.limit === undefined ? {} : { "limit": raw.limit as number }), ...(raw.offset === undefined ? {} : { "offset": raw.offset as number }), order, ...(raw.stats === undefined ? {} : { "stats": raw.stats as boolean }) };
 });
@@ -371,11 +365,9 @@ const selectTopK = (rows: readonly Record<string, unknown>[], k: number, cmp: (a
     if (heap.size < k) {
       heap.push(item);
     } else {
-      {
-        const top = heap.peek();
-        if ((top !== undefined) && (less(item, top) < 0)) {
-          heap.replaceTop(item);
-        }
+      const top = heap.peek();
+      if ((top !== undefined) && (less(item, top) < 0)) {
+        heap.replaceTop(item);
       }
     }
   }
