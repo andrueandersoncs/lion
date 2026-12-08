@@ -524,7 +524,7 @@ export const autoIntegratePendingResearchBranches = async (repoRoot: string, sto
         activeWtBr.add(normalizeBranchSlug(tk.id));
       }
     }
-    const wtPruned = pruneStaleTempWorktrees(repoRoot, "main", activeWtBr, isExternalMergeQueueLockActive(repoRoot, storePath));
+    const wtPruned = pruneStaleTempWorktrees(repoRoot, "main", activeWtBr, isExternalMergeQueueLockActive(repoRoot, storePath), undefined, undefined, undefined, 8);
     if ((wtPruned.prunedPaths.length > 0) || (wtPruned.prunedBranches.length > 0)) {
       clearOpsBranchCache();
       changed = true;

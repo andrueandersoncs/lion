@@ -15,6 +15,8 @@ import {
   isDatalogRpcEndpointUsable,
   isDatalogRpcRetryableError,
   isLoopbackRpcUrl,
+  isTrueWriterFenceError,
+  isWriterEpochFenceOnly,
   publishDatalogRpcEndpoint,
   shouldFallbackToDirectSqliteWriter,
   shouldKeepDetachedChildOnShutdown,
@@ -848,5 +850,72 @@ describe("Pure Lion Datalog single-writer RPC, zero shadow SQLite tables, and ze
       expect(pendingInGrace).toBe(Math.max(0, reqSlots - clampedAlive));
     },
     { arbitrary: { runs: 40 } }
+  );
+
+  it.effect.prop(
+    "local OCC ConflictError never triggers reopenWriter or bumps writerEpoch inside createDatalogRpcHost",
+    {
+      conflicts: Schema.Number.check(
+        Schema.isInt(),
+        Schema.isGreaterThanOrEqualTo(1),
+        Schema.isLessThanOrEqualTo(5)
+      ),
+      slug: slugArb,
+    },
+    ({ conflicts, slug }) =>
+      Effect.promise(async () => {
+        expect(isWriterEpochFenceOnly(true, true)).toBe(false);
+        expect(isWriterEpochFenceOnly(true, false)).toBe(false);
+        expect(isWriterEpochFenceOnly(false, true)).toBe(true);
+        expect(isWriterEpochFenceOnly(false, false)).toBe(false);
+        expect(
+          isTrueWriterFenceError(
+            new Error("ConflictError: expected revision 10, got 11")
+          )
+        ).toBe(false);
+        expect(
+          isTrueWriterFenceError(
+            new Error("Object store error (writer): epoch 42 fenced.")
+          )
+        ).toBe(true);
+
+        const tmp = mkdtempSync(join(tmpdir(), `lion-rpc-occ-${slug}-`));
+        const storePath = join(tmp, "project.sqlite");
+        let openCount = 0;
+        const host = await createDatalogRpcHost({
+          openDirectWriter: async () => {
+            openCount += 1;
+            return await openSharedQueueSession(tmp, storePath, {
+              forceDirect: true,
+              readOnly: false,
+            });
+          },
+          storePath,
+        });
+        try {
+          expect(openCount).toBe(1);
+          for (let i = 0; i < conflicts; i += 1) {
+            let caught = false;
+            try {
+              await host.runSerialized(async (h) => {
+                await Effect.runPromise(
+                  h.session.commit(["begin"], {
+                    expectedRevision: h.session.revision + 999,
+                  })
+                );
+              });
+            } catch {
+              caught = true;
+            }
+            expect(caught).toBe(true);
+          }
+          // Normal OCC ConflictErrors MUST NEVER trigger reopenWriter()!
+          expect(openCount).toBe(1);
+        } finally {
+          host.close();
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
   );
 });

@@ -8,6 +8,7 @@
  * - [prove] shouldKeepDetachedChildOnShutdown preserves running detached children exclusively during hot-reload and terminates all children on normal shutdown (exhaustive 8-state proof) (proved: true, proof/valid?: true)
  * - [prove] isLoopbackRpcUrl accepts explicit loopback hosts (127.0.0.1, localhost, [::1]) and rejects remote or non-HTTP URLs (proved: true, proof/valid?: true)
  * - [prove] shouldFallbackToDirectSqliteWriter refuses direct SQLite writer fallback whenever a live Mission Control Datalog RPC host endpoint is present (proved: true, proof/valid?: true)
+ * - [prove] isWriterEpochFenceOnly never treats local OCC ConflictError as an external writer-epoch fence (exhaustive 4-state proof) (proved: true, proof/valid?: true)
  */
 
 import { ConflictError } from "@lionlang/core/errors/evaluation";
@@ -95,6 +96,10 @@ export const isDatalogRpcEndpointUsable = (pid: number, selfPid: number, pidAliv
 export const shouldFallbackToDirectSqliteWriter = (liveRpcEndpointPresent: boolean): boolean =>
   !(liveRpcEndpointPresent);
 
+/** Distinguishes true external writer-epoch fences from local OCC ConflictError revision mismatches so normal OCC retries return HTTP 409 in <1ms without reloading the 150MB in-memory JournaledDatabase. */
+export const isWriterEpochFenceOnly = (isConflictErr: boolean, isFenceErr: boolean): boolean =>
+  !(isConflictErr) && isFenceErr;
+
 export const shouldKeepDetachedChildOnShutdown = (preserveTokenOnClose: boolean, isDetached: boolean, isRunning: boolean): boolean =>
   (preserveTokenOnClose && isDetached) && isRunning;
 
@@ -117,6 +122,15 @@ export const isDatalogRpcRetryableError = (err: unknown): boolean => {
   }
   const msg = err instanceof Error ? err.message : String(err);
   return (/SQLITE_BUSY|database is locked|ConflictError|expectedRevision|expected revision|ECONNREFUSED|ECONNRESET|fetch failed|AbortError|TimeoutError|operation was aborted|timed out|Datalog RPC host is busy/i).test(msg);
+};
+
+/** Returns true iff err is an actual external writer-epoch fence or manifest CAS failure (never a local OCC expectedRevision ConflictError). */
+export const isTrueWriterFenceError = (err: unknown): boolean => {
+  const tag = (err !== null) && ((typeof err) === "object") ? String((((err as { readonly _tag?: unknown }))._tag ?? "")) : "";
+  const msg = err instanceof Error ? err.message : String(err);
+  const isConflict = (err instanceof ConflictError) || (tag === "ConflictError") || (/ConflictError|expected revision|expectedRevision/i).test(msg);
+  const isFence = (msg.includes("epoch ") && msg.includes("fenced")) || (msg.includes("CAS update failed") && (msg.includes("manifest") || msg.includes("Manifest")));
+  return isWriterEpochFenceOnly(isConflict, isFence);
 };
 
 export const resolveDatalogRpcDiscoveryPath = (storePath: string): string =>
@@ -221,6 +235,9 @@ const readRpcRequestBody = (req: IncomingMessage): Promise<string> =>
 }));
 
 const sendWireJson = (res: ServerResponse, status: number, payload: unknown, corsOrigin: string | undefined): void => {
+  if (res.writableEnded || res.destroyed) {
+    return;
+  }
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("Cache-Control", "no-store");
@@ -270,7 +287,7 @@ export const createDatalogRpcHost = async (options: {
     try {
       return await fn(currentHandle);
     } catch (err) {
-      if (!(isObjectStoreFenceError(err))) {
+      if (!(isTrueWriterFenceError(err))) {
         throw err;
       }
       await reopenWriter();
@@ -328,6 +345,9 @@ export const createDatalogRpcHost = async (options: {
         };
       const decoded = await Effect.runPromise(decodeWire(parsed.program));
       const commitOut = await runSerialized((async (h) => {
+  if (res.writableEnded || res.destroyed || req.destroyed) {
+    return { "aborted": true, "ok": false, "relations": [], "result": null, "revision": h.session.revision };
+  }
   const commitOpts = (parsed.options !== undefined) && (parsed.options.expectedRevision !== undefined) ? { "expectedRevision": parsed.options.expectedRevision } : undefined;
   const resVal = await Effect.runPromise((commitOpts !== undefined ? h.session.commit(decoded, commitOpts) : h.session.commit(decoded)));
   return { "ok": true, "relations": Array.from(h.session.database.relations.keys()), "result": resVal, "revision": h.session.revision };

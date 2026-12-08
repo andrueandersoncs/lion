@@ -226,6 +226,30 @@
       ]
     },
     {
+      "name": "isWriterEpochFenceOnly",
+      "export": true,
+      "doc": "Distinguishes true external writer-epoch fences from local OCC ConflictError revision mismatches so normal OCC retries return HTTP 409 in <1ms without reloading the 150MB in-memory JournaledDatabase.",
+      "params": [
+        [
+          "isConflictErr",
+          "boolean"
+        ],
+        [
+          "isFenceErr",
+          "boolean"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "not",
+          "isConflictErr"
+        ],
+        "isFenceErr"
+      ]
+    },
+    {
       "body": [
         "and",
         [
@@ -543,6 +567,201 @@
       ],
       "returns": "boolean",
       "runtimeOnly": true
+    },
+    {
+      "name": "isTrueWriterFenceError",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Returns true iff err is an actual external writer-epoch fence or manifest CAS failure (never a local OCC expectedRevision ConflictError).",
+      "params": [
+        [
+          "err",
+          "unknown"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "define",
+          "tag",
+          [
+            "if",
+            [
+              "and",
+              [
+                "!=",
+                "err",
+                [
+                  "null"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "typeof",
+                  "err"
+                ],
+                [
+                  "quote",
+                  "object"
+                ]
+              ]
+            ],
+            [
+              "ts/call",
+              [
+                "global",
+                "String"
+              ],
+              [
+                "??",
+                [
+                  ".",
+                  [
+                    "as",
+                    "err",
+                    "{ readonly _tag?: unknown }"
+                  ],
+                  "_tag"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "define",
+          "msg",
+          [
+            "if",
+            [
+              "instanceof",
+              "err",
+              "Error"
+            ],
+            [
+              ".",
+              "err",
+              "message"
+            ],
+            [
+              "ts/call",
+              [
+                "global",
+                "String"
+              ],
+              "err"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "isConflict",
+          [
+            "or",
+            [
+              "instanceof",
+              "err",
+              "ConflictError"
+            ],
+            [
+              "=",
+              "tag",
+              [
+                "quote",
+                "ConflictError"
+              ]
+            ],
+            [
+              ".call",
+              [
+                "regex",
+                "ConflictError|expected revision|expectedRevision",
+                "i"
+              ],
+              "test",
+              "msg"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "isFence",
+          [
+            "or",
+            [
+              "and",
+              [
+                ".call",
+                "msg",
+                "includes",
+                [
+                  "quote",
+                  "epoch "
+                ]
+              ],
+              [
+                ".call",
+                "msg",
+                "includes",
+                [
+                  "quote",
+                  "fenced"
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                ".call",
+                "msg",
+                "includes",
+                [
+                  "quote",
+                  "CAS update failed"
+                ]
+              ],
+              [
+                "or",
+                [
+                  ".call",
+                  "msg",
+                  "includes",
+                  [
+                    "quote",
+                    "manifest"
+                  ]
+                ],
+                [
+                  ".call",
+                  "msg",
+                  "includes",
+                  [
+                    "quote",
+                    "Manifest"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "isWriterEpochFenceOnly",
+            "isConflict",
+            "isFence"
+          ]
+        ]
+      ]
     },
     {
       "body": [
@@ -1468,6 +1687,25 @@
       "body": [
         "begin",
         [
+          "if",
+          [
+            "or",
+            [
+              ".",
+              "res",
+              "writableEnded"
+            ],
+            [
+              ".",
+              "res",
+              "destroyed"
+            ]
+          ],
+          [
+            "return"
+          ]
+        ],
+        [
           "set-prop!",
           "res",
           "statusCode",
@@ -1839,7 +2077,7 @@
                         [
                           "not",
                           [
-                            "isObjectStoreFenceError",
+                            "isTrueWriterFenceError",
                             "err"
                           ]
                         ],
@@ -2491,6 +2729,49 @@
                               ],
                               [
                                 "begin",
+                                [
+                                  "if",
+                                  [
+                                    "or",
+                                    [
+                                      ".",
+                                      "res",
+                                      "writableEnded"
+                                    ],
+                                    [
+                                      ".",
+                                      "res",
+                                      "destroyed"
+                                    ],
+                                    [
+                                      ".",
+                                      "req",
+                                      "destroyed"
+                                    ]
+                                  ],
+                                  [
+                                    "return",
+                                    {
+                                      "aborted": true,
+                                      "ok": false,
+                                      "relations": [
+                                        "array/make"
+                                      ],
+                                      "result": [
+                                        "null"
+                                      ],
+                                      "revision": [
+                                        ".",
+                                        [
+                                          ".",
+                                          "h",
+                                          "session"
+                                        ],
+                                        "revision"
+                                      ]
+                                    }
+                                  ]
+                                ],
                                 [
                                   "define",
                                   "commitOpts",
@@ -5618,6 +5899,49 @@
             false
           ],
           true
+        ]
+      ]
+    },
+    {
+      "name": "isWriterEpochFenceOnly never treats local OCC ConflictError as an external writer-epoch fence (exhaustive 4-state proof)",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "isWriterEpochFenceOnly",
+            true,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isWriterEpochFenceOnly",
+            true,
+            false
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isWriterEpochFenceOnly",
+            false,
+            true
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isWriterEpochFenceOnly",
+            false,
+            false
+          ],
+          false
         ]
       ]
     }
