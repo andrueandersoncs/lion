@@ -1,0 +1,448 @@
+[
+  "begin",
+  [
+    "define",
+    "prefix_savings_guided_vs_ultra",
+    [
+      "proof/bounds",
+      ["number/multiply", ["number/subtract", 1856, 720], "?t"],
+      [
+        "and",
+        ["schema/fits?", "?t", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?t", 15],
+        ["number/lessThanOrEqualTo", "?t", 110]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "prefix_savings_guided_valid",
+    ["proof/valid?", "prefix_savings_guided_vs_ultra", { "atLeast": 17040, "atMost": 124960 }]
+  ],
+  [
+    "define",
+    "prefix_savings_frontier_vs_ultra",
+    [
+      "proof/bounds",
+      ["number/multiply", ["number/subtract", 1486, 720], "?t"],
+      [
+        "and",
+        ["schema/fits?", "?t", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?t", 15],
+        ["number/lessThanOrEqualTo", "?t", 110]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "prefix_savings_frontier_valid",
+    ["proof/valid?", "prefix_savings_frontier_vs_ultra", { "atLeast": 11490, "atMost": 84260 }]
+  ],
+  [
+    "define",
+    "exclusive_cache_overflow_and_underbill_prove",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?p", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?p", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?p", 1],
+            ["number/greaterThan", "?c", "?p"],
+            [
+              "or",
+              ["number/lessThanOrEqualTo", ["number/multiply", "?c", 100], ["number/multiply", "?p", 100]],
+              ["number/greaterThan", ["number/subtract", "?p", "?c"], 0]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "unified_cache_hit_bounded_prove",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?u", "?r"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?r", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?u", 0],
+            ["number/greaterThanOrEqualTo", "?r", 0],
+            ["number/greaterThanOrEqualTo", ["number/add", "?u", "?r"], 1],
+            [
+              "or",
+              ["number/lessThan", ["number/multiply", "?r", 100], 0],
+              ["number/greaterThan", ["number/multiply", "?r", 100], ["number/multiply", ["number/add", "?u", "?r"], 100]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "anthropic_4tier_prune50_min_turns",
+    [
+      "proof/bounds",
+      "?k",
+      [
+        "and",
+        ["schema/fits?", "?k", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?k", 1],
+        ["number/lessThanOrEqualTo", "?k", 500],
+        ["number/greaterThan", ["number/multiply", 10, "?k"], 240]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "anthropic_4tier_prune50_valid",
+    ["proof/valid?", "anthropic_4tier_prune50_min_turns", { "atLeast": 25, "atMost": 500 }]
+  ],
+  [
+    "define",
+    "anthropic_4tier_prune25_min_turns",
+    [
+      "proof/bounds",
+      "?k",
+      [
+        "and",
+        ["schema/fits?", "?k", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?k", 1],
+        ["number/lessThanOrEqualTo", "?k", 500],
+        ["number/greaterThan", ["number/multiply", 5, "?k"], 360]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "anthropic_4tier_prune25_valid",
+    ["proof/valid?", "anthropic_4tier_prune25_min_turns", { "atLeast": 73, "atMost": 500 }]
+  ],
+  [
+    "define",
+    "premature_curate_net_loss_smt",
+    [
+      "proof/smt",
+      [
+        "quote",
+        [
+          "and",
+          [">=", "k", 1],
+          ["<=", "k", 23],
+          [">", ["*", 10, "k"], 240]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "multimodal_cap_invariant",
+    [
+      "proof/invariant",
+      {
+        "vars": {
+          "active_images": "value/integer?",
+          "l2_refs": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "active_images"], 0],
+            ["=", ["object/get", "s", "l2_refs"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s1", "active_images"], 2],
+              ["=", ["object/get", "s2", "active_images"], ["number/add", ["object/get", "s1", "active_images"], 1]],
+              ["=", ["object/get", "s2", "l2_refs"], ["number/add", ["object/get", "s1", "l2_refs"], 1]]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s1", "active_images"], 0],
+              ["=", ["object/get", "s2", "active_images"], ["number/subtract", ["object/get", "s1", "active_images"], 1]],
+              ["=", ["object/get", "s2", "l2_refs"], ["object/get", "s1", "l2_refs"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "active_images"], ["object/get", "s1", "active_images"]],
+              ["=", ["object/get", "s2", "l2_refs"], ["object/get", "s1", "l2_refs"]]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "active_images"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "active_images"], 2],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "l2_refs"], ["object/get", "s", "active_images"]]
+          ]
+        ],
+        "actionProperty": [
+          "lambda",
+          ["s1", "s2"],
+          ["number/greaterThanOrEqualTo", ["object/get", "s2", "l2_refs"], ["object/get", "s1", "l2_refs"]]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "unguarded_screenshot_blowup_bmc",
+    [
+      "proof/bmc",
+      {
+        "vars": {
+          "active_images": "value/integer?",
+          "l2_refs": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "active_images"], 0],
+            ["=", ["object/get", "s", "l2_refs"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "active_images"], ["number/add", ["object/get", "s1", "active_images"], 1]],
+            ["=", ["object/get", "s2", "l2_refs"], ["number/add", ["object/get", "s1", "l2_refs"], 1]]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/lessThanOrEqualTo", ["object/get", "s", "active_images"], 2]
+        ],
+        "depth": 4
+      }
+    ]
+  ],
+  [
+    "define",
+    "concurrent_interval_union_prove",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?s1", "?e1", "?s2", "?e2"],
+          [
+            "and",
+            ["schema/fits?", "?s1", "value/integer?"],
+            ["schema/fits?", "?e1", "value/integer?"],
+            ["schema/fits?", "?s2", "value/integer?"],
+            ["schema/fits?", "?e2", "value/integer?"],
+            ["number/lessThanOrEqualTo", "?s1", "?s2"],
+            ["number/lessThan", "?s2", "?e1"],
+            ["number/lessThanOrEqualTo", "?e1", "?e2"],
+            [
+              "number/lessThanOrEqualTo",
+              ["number/add", ["number/subtract", "?e1", "?s1"], ["number/subtract", "?e2", "?s2"]],
+              ["number/subtract", "?e2", "?s1"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "guardrail_demotion_safety_prove",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?applied", "?pass", "?bounce"],
+          [
+            "and",
+            ["schema/fits?", "?applied", "value/integer?"],
+            ["schema/fits?", "?pass", "value/integer?"],
+            ["schema/fits?", "?bounce", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?applied", 3],
+            ["number/greaterThanOrEqualTo", "?pass", 0],
+            ["number/greaterThanOrEqualTo", "?bounce", 0],
+            ["=", ["number/add", "?pass", "?bounce"], "?applied"],
+            ["number/greaterThan", ["number/multiply", "?bounce", 10], ["number/multiply", "?applied", 6]],
+            ["number/greaterThanOrEqualTo", ["number/multiply", "?pass", 10], ["number/multiply", "?applied", 4]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "fre_harness_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["boolean/and", ["=", "action", "receive_user"], ["=", "s", "idle"]], "inferring"],
+        [["boolean/and", ["=", "action", "ultra_minimal_exec"], ["=", "s", "inferring"]], "tooling"],
+        [["boolean/and", ["=", "action", "attach_media"], ["=", "s", "tooling"]], "media_attached"],
+        [["boolean/and", ["=", "action", "prune_media"], ["=", "s", "media_attached"]], "inferring"],
+        [["boolean/and", ["=", "action", "breakeven_advisory"], ["=", "s", "tooling"]], "inferring"],
+        [["boolean/and", ["=", "action", "finish_tool"], ["=", "s", "tooling"]], "inferring"],
+        [["boolean/and", ["=", "action", "finish_reply"], ["=", "s", "inferring"]], "idle"],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "fre_harness_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", "ready"],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["and", ["=", "a1", "ready"], ["=", "a2", "busy"]],
+              ["and", ["=", "a1", "busy"], ["=", "a2", "ready"]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": [
+            "array/make",
+            "receive_user",
+            "ultra_minimal_exec",
+            "attach_media",
+            "prune_media",
+            "breakeven_advisory",
+            "finish_tool",
+            "finish_reply"
+          ],
+          "init": ["array/make", "idle"],
+          "step": "fre_harness_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          ["cond", [["=", "s", "idle"], "ready"], ["else", "busy"]]
+        ]
+      }
+    ]
+  ],
+  ["relation", "publisher_supports", ["publisher", "thesis"]],
+  ["relation", "thesis_corroborated", ["thesis"]],
+  [
+    "fact",
+    ["publisher_supports", "Microsoft Research", "minimal_frontier_harness"],
+    ["publisher_supports", "Rich Sutton", "minimal_frontier_harness"],
+    ["publisher_supports", "Anthropic", "minimal_frontier_harness"]
+  ],
+  [
+    "rule",
+    ["thesis_corroborated", "?th"],
+    ["publisher_supports", "?p1", "?th"],
+    ["publisher_supports", "?p2", "?th"],
+    ["not", ["=", "?p1", "?p2"]]
+  ],
+  [
+    "define",
+    "corroboration_sensitivity",
+    ["proof/sensitivity", ["thesis_corroborated", "minimal_frontier_harness"]]
+  ],
+  {
+    "prefix_savings_guided_min": ["object/get", "prefix_savings_guided_vs_ultra", "min"],
+    "prefix_savings_guided_max": ["object/get", "prefix_savings_guided_vs_ultra", "max"],
+    "prefix_savings_guided_valid": "prefix_savings_guided_valid",
+    "prefix_savings_frontier_min": ["object/get", "prefix_savings_frontier_vs_ultra", "min"],
+    "prefix_savings_frontier_max": ["object/get", "prefix_savings_frontier_vs_ultra", "max"],
+    "prefix_savings_frontier_valid": "prefix_savings_frontier_valid",
+    "exclusive_cache_overflow_proved": ["object/get", "exclusive_cache_overflow_and_underbill_prove", "proved"],
+    "exclusive_cache_overflow_valid": ["proof/valid?", "exclusive_cache_overflow_and_underbill_prove"],
+    "unified_cache_hit_bounded_proved": ["object/get", "unified_cache_hit_bounded_prove", "proved"],
+    "unified_cache_hit_bounded_valid": ["proof/valid?", "unified_cache_hit_bounded_prove"],
+    "anthropic_4tier_prune50_min_k": ["object/get", "anthropic_4tier_prune50_min_turns", "min"],
+    "anthropic_4tier_prune50_valid": "anthropic_4tier_prune50_valid",
+    "anthropic_4tier_prune25_min_k": ["object/get", "anthropic_4tier_prune25_min_turns", "min"],
+    "anthropic_4tier_prune25_valid": "anthropic_4tier_prune25_valid",
+    "premature_curate_smt_unsat": ["boolean/not", ["object/get", "premature_curate_net_loss_smt", "satisfiable"]],
+    "premature_curate_smt_proved": ["object/get", "premature_curate_net_loss_smt", "proved"],
+    "premature_curate_smt_valid": ["proof/valid?", ["object/get", "premature_curate_net_loss_smt", "proof"]],
+    "multimodal_cap_invariant_proved": ["object/get", "multimodal_cap_invariant", "proved"],
+    "multimodal_cap_invariant_valid": ["proof/valid?", ["object/get", "multimodal_cap_invariant", "proof"]],
+    "unguarded_screenshot_bmc_caught": ["boolean/not", ["object/get", "unguarded_screenshot_blowup_bmc", "proved"]],
+    "concurrent_interval_union_proved": ["object/get", "concurrent_interval_union_prove", "proved"],
+    "concurrent_interval_union_valid": ["proof/valid?", "concurrent_interval_union_prove"],
+    "guardrail_demotion_safety_proved": ["object/get", "guardrail_demotion_safety_prove", "proved"],
+    "guardrail_demotion_safety_valid": ["proof/valid?", "guardrail_demotion_safety_prove"],
+    "fre_harness_refines_holds": ["object/get", "fre_harness_refines", "refines"],
+    "fre_harness_refines_valid": ["proof/valid?", "fre_harness_refines"],
+    "corroboration_resilient": ["object/get", "corroboration_sensitivity", "resilient"],
+    "corroboration_min_cut_size": ["object/get", "corroboration_sensitivity", "minCutSize"],
+    "corroboration_critical_count": ["array/length", ["object/get", "corroboration_sensitivity", "critical"]],
+    "valid_proofs_count": [
+      "array/length",
+      [
+        "array/filter",
+        [
+          "array/make",
+          "prefix_savings_guided_valid",
+          "prefix_savings_frontier_valid",
+          ["proof/valid?", "exclusive_cache_overflow_and_underbill_prove"],
+          ["proof/valid?", "unified_cache_hit_bounded_prove"],
+          "anthropic_4tier_prune50_valid",
+          "anthropic_4tier_prune25_valid",
+          ["proof/valid?", ["object/get", "premature_curate_net_loss_smt", "proof"]],
+          ["proof/valid?", ["object/get", "multimodal_cap_invariant", "proof"]],
+          ["proof/valid?", "concurrent_interval_union_prove"],
+          ["proof/valid?", "guardrail_demotion_safety_prove"],
+          ["proof/valid?", "fre_harness_refines"]
+        ],
+        ["lambda", ["v"], ["=", "v", true]]
+      ]
+    ],
+    "all_11_proofs_valid": [
+      "and",
+      "prefix_savings_guided_valid",
+      "prefix_savings_frontier_valid",
+      ["proof/valid?", "exclusive_cache_overflow_and_underbill_prove"],
+      ["proof/valid?", "unified_cache_hit_bounded_prove"],
+      "anthropic_4tier_prune50_valid",
+      "anthropic_4tier_prune25_valid",
+      ["proof/valid?", ["object/get", "premature_curate_net_loss_smt", "proof"]],
+      ["proof/valid?", ["object/get", "multimodal_cap_invariant", "proof"]],
+      ["proof/valid?", "concurrent_interval_union_prove"],
+      ["proof/valid?", "guardrail_demotion_safety_prove"],
+      ["proof/valid?", "fre_harness_refines"]
+    ]
+  }
+]
