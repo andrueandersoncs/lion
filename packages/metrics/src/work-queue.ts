@@ -271,10 +271,15 @@ export const queryClaimableWork = async (session: LionRuntimeSession): Promise<r
   return out;
 };
 
-/** Atomically claims an open or lease-expired task with OCC fencing, strictly increasing epoch, TTL lease, and disjoint scope locks. */
+/** Atomically claims an open or lease-expired task using a single atomic snapshot read + OCC fencing, strictly increasing epoch, TTL lease, and disjoint scope locks. */
 export const claimWorkTask = async (session: LionRuntimeSession, req: WorkClaimRequest): Promise<WorkLeaseReceipt> => {
-  const baseRev = session.revision;
-  const taskRows = await queryRows(session, ["query", ["work/task", qStr(req.taskId), "?title", "?mag", "?status", "?created"]]);
+  const hasExpRel = session.database.relations.has("work/task_expedite");
+  const hasStreakRel = session.database.relations.has("work/expedite_streak");
+  const snapProg = ["array/make", ["query", ["work/task", qStr(req.taskId), "?title", "?mag", "?status", "?created"]], ["query", ["work/blocked", qStr(req.taskId)]], ["query", ["work/lease", qStr(req.taskId), "?agent", "?epoch", "?expires"]], ["query", ["work/scope_lock", qStr(req.taskId), "?agent", "?prefix", "?mode"]], (hasExpRel ? ["query", ["work/task_expedite", "?tid", "?active", "?reason", "?ts"]] : ["array/make"]), (hasStreakRel ? ["query", ["work/expedite_streak", qStr("global"), "?c", "?_ts"]] : ["array/make"])];
+  const snapRes = await Effect.runPromise(session.evalReadOnly(snapProg));
+  const baseRev = Number((snapRes.revision ?? session.revision));
+  const parts = Array.isArray(snapRes.value) ? (snapRes.value as readonly (readonly Record<string, unknown>[])[]) : ([] as readonly (readonly Record<string, unknown>[])[]);
+  const taskRows = parts[0] ?? [];
   const taskRow = taskRows[0];
   if (taskRow === undefined) {
     throw new Error(`Unknown work/task: ${req.taskId}`);
@@ -283,11 +288,11 @@ export const claimWorkTask = async (session: LionRuntimeSession, req: WorkClaimR
   if ((status !== "open") && (status !== "claimed")) {
     throw new Error(`Task ${req.taskId} is not claimable (status=${status})`);
   }
-  const blockedRows = await queryRows(session, ["query", ["work/blocked", qStr(req.taskId)]]);
+  const blockedRows = parts[1] ?? [];
   if (blockedRows.length > 0) {
     throw new Error(`Task ${req.taskId} is blocked by unfinished dependencies`);
   }
-  const leaseRows = await queryRows(session, ["query", ["work/lease", qStr(req.taskId), "?agent", "?epoch", "?expires"]]);
+  const leaseRows = parts[2] ?? [];
   const prevLease = leaseRows[0];
   let prevEpoch = 0;
   if (prevLease !== undefined) {
@@ -300,7 +305,7 @@ export const claimWorkTask = async (session: LionRuntimeSession, req: WorkClaimR
   }
   const epoch = nextLeaseEpoch(prevEpoch);
   const expiresAtMs = computeLeaseExpiry(req.nowMs, (req.ttlMs ?? DEFAULT_LEASE_TTL_MS));
-  const oldLocks = await queryRows(session, ["query", ["work/scope_lock", qStr(req.taskId), "?agent", "?prefix", "?mode"]]);
+  const oldLocks = parts[3] ?? [];
   const forms: unknown[] = [];
   for (const oldLock of oldLocks) {
     forms.push(["retract", ["work/scope_lock", qStr(req.taskId), qStr(String((oldLock.agent ?? ""))), qStr(String((oldLock.prefix ?? ""))), qStr(String((oldLock.mode ?? "")))]]);
@@ -309,12 +314,25 @@ export const claimWorkTask = async (session: LionRuntimeSession, req: WorkClaimR
   for (const lock of req.scopeLocks ?? []) {
     facts.push(["work/scope_lock", qStr(req.taskId), qStr(req.agentId), qStr(normalizeScopePath(lock.pathPrefix)), qStr(lock.mode)]);
   }
-  const expState = await queryExpediteState(session);
-  if ((expState.expeditedByTask.size > 0) || (expState.consecutiveExpedited > 0)) {
-    if (!(session.database.relations.has("work/expedite_streak"))) {
+  const expRows = parts[4] ?? [];
+  let activeExpCount: number = 0;
+  let taskIsExp: boolean = false;
+  for (const er of expRows) {
+    if (Number((er.active ?? 0)) === 1) {
+      activeExpCount += 1;
+      if (String((er.tid ?? "")) === req.taskId) {
+        taskIsExp = true;
+      }
+    }
+  }
+  const streakRows = parts[5] ?? [];
+  const streakRow = streakRows[0];
+  const consecutiveExpedited = streakRow !== undefined ? Math.max(0, Number((streakRow.c ?? 0))) : 0;
+  if ((activeExpCount > 0) || (consecutiveExpedited > 0)) {
+    if (!(hasStreakRel)) {
       forms.push(["relation", "work/expedite_streak", ["slot", "consecutive", "updated_at"], { "certified": true, "key": ["slot"] }]);
     }
-    facts.push(["work/expedite_streak", qStr("global"), nextExpediteStreak(expState.consecutiveExpedited, expState.expeditedByTask.has(req.taskId)), req.nowMs]);
+    facts.push(["work/expedite_streak", qStr("global"), nextExpediteStreak(consecutiveExpedited, taskIsExp), req.nowMs]);
   }
   forms.push(["fact", ...(facts)]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));

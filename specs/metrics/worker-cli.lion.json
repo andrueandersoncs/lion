@@ -128,6 +128,7 @@
         "clampWatchIntervalMs",
         "extractTaskScopeSpecs",
         "parseScopeSpecs",
+        "queryWallClockExpiredLeaseTaskIds",
         "sleepWatchMs",
         "withSharedQueueRetry as runWithSharedQueueRetry"
       ],
@@ -7462,47 +7463,100 @@
         [
           "if",
           [
-            "not",
+            "and",
             [
-              "=",
+              "!=",
               [
                 ".",
                 "options",
                 "advanceClock"
               ],
               false
+            ],
+            [
+              "!=",
+              [
+                ".",
+                "options",
+                "slotChild"
+              ],
+              true
             ]
           ],
           [
-            "ts/await",
+            "block",
             [
-              "withSharedQueueRetry",
-              "repoRoot",
-              "storePath",
+              "define",
+              "bootNowMs",
               [
-                "ts/async-lambda",
+                "??",
                 [
-                  "s"
+                  ".",
+                  "options",
+                  "clockNowMs"
                 ],
                 [
-                  "ts/await",
+                  ".call",
                   [
-                    "advanceWorkClock",
-                    "s",
+                    "global",
+                    "Date"
+                  ],
+                  "now"
+                ]
+              ]
+            ],
+            [
+              "ts/await",
+              [
+                "withSharedQueueRetry",
+                "repoRoot",
+                "storePath",
+                [
+                  "ts/async-lambda",
+                  [
+                    "s"
+                  ],
+                  [
+                    "begin",
                     [
-                      "??",
+                      "if",
                       [
-                        ".",
-                        "options",
-                        "clockNowMs"
+                        "or",
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "options",
+                            "clockNowMs"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            [
+                              "ts/await",
+                              [
+                                "queryWallClockExpiredLeaseTaskIds",
+                                "s",
+                                "bootNowMs"
+                              ]
+                            ],
+                            "size"
+                          ],
+                          0
+                        ]
                       ],
                       [
-                        ".call",
+                        "ts/await",
                         [
-                          "global",
-                          "Date"
-                        ],
-                        "now"
+                          "advanceWorkClock",
+                          "s",
+                          "bootNowMs"
+                        ]
                       ]
                     ]
                   ]

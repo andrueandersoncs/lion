@@ -124,8 +124,9 @@
         "getInProcessDatalogHost",
         "isDatalogRpcRetryableError",
         "migrateAndDropLegacySqliteWorkTables",
+        "shouldFallbackToDirectSqliteWriter",
         "tryCompactViaRemoteDatalogRpc",
-        "tryOpenRemoteDatalogSession"
+        "tryOpenRemoteDatalogSessionWithRetry"
       ]
     }
   ],
@@ -645,12 +646,18 @@
             ],
             [
               "define",
-              "remoteHandle",
+              "remoteRes",
               [
                 "ts/await",
                 [
-                  "tryOpenRemoteDatalogSession",
-                  "storePath"
+                  "tryOpenRemoteDatalogSessionWithRetry",
+                  "storePath",
+                  [
+                    "if",
+                    "readOnly",
+                    3,
+                    6
+                  ]
                 ]
               ]
             ],
@@ -658,14 +665,54 @@
               "if",
               [
                 "!=",
-                "remoteHandle",
+                [
+                  ".",
+                  "remoteRes",
+                  "handle"
+                ],
                 [
                   "undefined"
                 ]
               ],
               [
                 "return",
-                "remoteHandle"
+                [
+                  ".",
+                  "remoteRes",
+                  "handle"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "not",
+                  "readOnly"
+                ],
+                [
+                  "not",
+                  [
+                    "shouldFallbackToDirectSqliteWriter",
+                    [
+                      ".",
+                      "remoteRes",
+                      "endpointPresent"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "throw",
+                [
+                  "new",
+                  "Error",
+                  [
+                    "quote",
+                    "Live Mission Control Datalog RPC host is busy; refusing direct SQLite writer fallback"
+                  ]
+                ]
               ]
             ]
           ]
@@ -739,7 +786,7 @@
                         "compactEvery": [
                           "clampCompactEvery",
                           "readOnly",
-                          20
+                          200
                         ],
                         "objectStoreJournal": "journal",
                         "replica": "readOnly",
@@ -1004,8 +1051,9 @@
             [
               "ts/await",
               [
-                "tryOpenRemoteDatalogSession",
-                "storeKey"
+                "tryOpenRemoteDatalogSessionWithRetry",
+                "storeKey",
+                6
               ]
             ]
           ],
@@ -1013,7 +1061,11 @@
             "if",
             [
               "!=",
-              "remoteInit",
+              [
+                ".",
+                "remoteInit",
+                "handle"
+              ],
               [
                 "undefined"
               ]
@@ -1023,7 +1075,11 @@
               [
                 "let",
                 "remoteHandle",
-                "remoteInit"
+                [
+                  ".",
+                  "remoteInit",
+                  "handle"
+                ]
               ],
               [
                 "for-range",
@@ -1033,7 +1089,7 @@
                 [
                   "try",
                   [
-                    "begin",
+                    "block",
                     [
                       "define",
                       "rpcOut",
@@ -1057,7 +1113,7 @@
                   ],
                   "rpcErr",
                   [
-                    "begin",
+                    "block",
                     [
                       ".call",
                       "remoteHandle",
@@ -1125,29 +1181,94 @@
                       [
                         "ts/await",
                         [
-                          "tryOpenRemoteDatalogSession",
-                          "storeKey"
+                          "tryOpenRemoteDatalogSessionWithRetry",
+                          "storeKey",
+                          4
                         ]
                       ]
                     ],
                     [
                       "if",
                       [
-                        "=",
-                        "nextRemote",
+                        "!=",
+                        [
+                          ".",
+                          "nextRemote",
+                          "handle"
+                        ],
                         [
                           "undefined"
                         ]
                       ],
                       [
-                        "break"
+                        "block",
+                        [
+                          "set!",
+                          "remoteHandle",
+                          [
+                            ".",
+                            "nextRemote",
+                            "handle"
+                          ]
+                        ],
+                        [
+                          "continue"
+                        ]
                       ]
                     ],
                     [
-                      "set!",
-                      "remoteHandle",
-                      "nextRemote"
+                      "if",
+                      [
+                        "not",
+                        [
+                          "shouldFallbackToDirectSqliteWriter",
+                          [
+                            ".",
+                            "nextRemote",
+                            "endpointPresent"
+                          ]
+                        ]
+                      ],
+                      [
+                        "throw",
+                        [
+                          "new",
+                          "Error",
+                          [
+                            "quote",
+                            "Live Mission Control Datalog RPC host is busy; refusing direct SQLite writer fallback"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "break"
                     ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "shouldFallbackToDirectSqliteWriter",
+                  [
+                    ".",
+                    "remoteInit",
+                    "endpointPresent"
+                  ]
+                ]
+              ],
+              [
+                "throw",
+                [
+                  "new",
+                  "Error",
+                  [
+                    "quote",
+                    "Live Mission Control Datalog RPC host is busy; refusing direct SQLite writer fallback"
                   ]
                 ]
               ]

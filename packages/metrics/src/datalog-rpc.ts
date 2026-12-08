@@ -7,6 +7,7 @@
  * - [prove] isDatalogRpcEndpointUsable fails closed on non-positive PID, self-PID loops, dead processes, non-loopback URLs, and missing tokens (proved: true, proof/valid?: true)
  * - [prove] shouldKeepDetachedChildOnShutdown preserves running detached children exclusively during hot-reload and terminates all children on normal shutdown (exhaustive 8-state proof) (proved: true, proof/valid?: true)
  * - [prove] isLoopbackRpcUrl accepts explicit loopback hosts (127.0.0.1, localhost, [::1]) and rejects remote or non-HTTP URLs (proved: true, proof/valid?: true)
+ * - [prove] shouldFallbackToDirectSqliteWriter refuses direct SQLite writer fallback whenever a live Mission Control Datalog RPC host endpoint is present (proved: true, proof/valid?: true)
  */
 
 import { ConflictError } from "@lionlang/core/errors/evaluation";
@@ -90,6 +91,10 @@ export const shouldRunIsolatedSlotProcesses = (concurrency: number, isSlotChild:
 export const isDatalogRpcEndpointUsable = (pid: number, selfPid: number, pidAlive: boolean, isLoopback: boolean, hasToken: boolean): boolean =>
   ((((pid > 0) && (pid !== selfPid)) && pidAlive) && isLoopback) && hasToken;
 
+/** Fail-closed single-writer guard: permits direct local SQLite writer fallback iff no live Mission Control Datalog RPC host endpoint is currently published and alive. */
+export const shouldFallbackToDirectSqliteWriter = (liveRpcEndpointPresent: boolean): boolean =>
+  !(liveRpcEndpointPresent);
+
 export const shouldKeepDetachedChildOnShutdown = (preserveTokenOnClose: boolean, isDetached: boolean, isRunning: boolean): boolean =>
   (preserveTokenOnClose && isDetached) && isRunning;
 
@@ -111,7 +116,7 @@ export const isDatalogRpcRetryableError = (err: unknown): boolean => {
     return true;
   }
   const msg = err instanceof Error ? err.message : String(err);
-  return (/SQLITE_BUSY|database is locked|ConflictError|expectedRevision|expected revision|ECONNREFUSED|ECONNRESET|fetch failed|AbortError|TimeoutError|operation was aborted|timed out/i).test(msg);
+  return (/SQLITE_BUSY|database is locked|ConflictError|expectedRevision|expected revision|ECONNREFUSED|ECONNRESET|fetch failed|AbortError|TimeoutError|operation was aborted|timed out|Datalog RPC host is busy/i).test(msg);
 };
 
 export const resolveDatalogRpcDiscoveryPath = (storePath: string): string =>
@@ -480,6 +485,29 @@ export const tryOpenRemoteDatalogSession = async (storePath: string): Promise<Da
   } catch (_connErr) {
     return undefined;
   }
+};
+
+/** Attempts to connect to a live Mission Control Datalog RPC host with bounded jittered retries while the discovered host PID stays alive, reporting whether a live single-writer RPC endpoint is present so callers never fence a live host via direct SQLite fallback. */
+export const tryOpenRemoteDatalogSessionWithRetry = async (storePath: string, maxAttempts = 6): Promise<{ readonly endpointPresent: boolean; readonly handle: DatalogRpcSessionHandle | undefined }> => {
+  const firstEndpoint = discoverLiveDatalogRpcEndpoint(storePath);
+  if (firstEndpoint === undefined) {
+    return { "endpointPresent": false, "handle": undefined };
+  }
+  const attempts = Math.max(1, maxAttempts);
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const h = await tryOpenRemoteDatalogSession(storePath);
+    if (h !== undefined) {
+      return { "endpointPresent": true, "handle": h };
+    }
+    if (discoverLiveDatalogRpcEndpoint(storePath) === undefined) {
+      return { "endpointPresent": false, "handle": undefined };
+    }
+    if ((attempt + 1) < attempts) {
+      const delayMs = (40 + (attempt * 60)) + Math.floor((Math.random() * 40));
+      await new Promise<void>(((r: () => void) => setTimeout(r, delayMs)));
+    }
+  }
+  return { "endpointPresent": (discoverLiveDatalogRpcEndpoint(storePath) !== undefined), "handle": undefined };
 };
 
 export const tryCompactViaRemoteDatalogRpc = async (storePath: string): Promise<DatalogRpcCompactResult | undefined> => {
