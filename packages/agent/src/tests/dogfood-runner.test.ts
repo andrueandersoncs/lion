@@ -1005,4 +1005,61 @@ describe("@lionlang/agent Stage-4 dogfooding properties", () => {
       }),
     { arbitrary: { runs: 3 } }
   );
+
+  it.prop(
+    "parseAgyStructuredTurn preserves toolCalls containing embedded markdown code fences across raw JSON, anchored fences, and prose-wrapped JSON",
+    {
+      fenceLang: Arbitrary.schema(
+        Schema.Literals(["bash", "json", "text", "ts", ""])
+      ),
+      skillSlug: safeSegment,
+    },
+    ({ fenceLang, skillSlug }) => {
+      const mdContent = [
+        `# Skill ${skillSlug}`,
+        "",
+        `\`\`\`${fenceLang}`,
+        `bun run skills route "${skillSlug}"`,
+        `{"nested": "${skillSlug}"}`,
+        "```",
+      ].join("\n");
+      const rawJson = JSON.stringify({
+        thought: `Write SKILL.md for ${skillSlug}`,
+        toolCalls: [
+          {
+            args: { content: mdContent, path: `skills/${skillSlug}/SKILL.md` },
+            id: "c1",
+            tool: "write-file",
+          },
+          {
+            args: {
+              command: `wc -l skills/${skillSlug}/SKILL.md`,
+              timeout_s: 30,
+            },
+            id: "c2",
+            tool: "shell-exec",
+          },
+        ],
+      });
+
+      // 1. Direct raw JSON with embedded markdown code fences
+      const direct = parseAgyStructuredTurn(rawJson);
+      expect(direct.toolCalls?.length).toBe(2);
+      expect(direct.toolCalls?.[0]?.tool).toBe("write-file");
+      expect(direct.toolCalls?.[0]?.args.content).toBe(mdContent);
+
+      // 2. Top-level anchored ```json fence wrapping JSON that contains inner fences
+      const anchored = parseAgyStructuredTurn(`\`\`\`json\n${rawJson}\n\`\`\``);
+      expect(anchored.toolCalls?.length).toBe(2);
+      expect(anchored.toolCalls?.[0]?.args.content).toBe(mdContent);
+
+      // 3. Prose preamble/epilogue around raw JSON containing inner fences
+      const proseWrapped = parseAgyStructuredTurn(
+        `Applying edit now:\n${rawJson}\nDone.`
+      );
+      expect(proseWrapped.toolCalls?.length).toBe(2);
+      expect(proseWrapped.toolCalls?.[0]?.args.content).toBe(mdContent);
+    },
+    { arbitrary: { runs: 20 } }
+  );
 });

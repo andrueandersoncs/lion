@@ -1,0 +1,31 @@
+[
+  "begin",
+  [
+    "relation",
+    "worker_worktree_and_parser_safety_problem",
+    ["subject", "detail"],
+    {
+      "certified": true,
+      "description": "Live worker worktree pruning safety (owner PID + dirty-tree guard + claimed-task protection + self-repair wtDir guard) or JSON-first Agy turn parsing regressed",
+      "key": ["subject", "detail"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "worker-worktree-and-parser-safety",
+      "Maintain JSON-first parseAgyStructuredTurn in model-helpers.ts, dirty/live-owner-PID guards in ops-kernel.ts/worktree-lifecycle.ts/merge-queue-recovery.ts/ops-server-helpers.ts/worker-cli.ts, and verified formal/TLA+ proof shards ({subject}: {detail})"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "worker-worktree-and-parser-safety",
+      "?subject",
+      "?detail"
+    ],
+    ["worker_worktree_and_parser_safety_problem", "?subject", "?detail"]
+  ]
+]

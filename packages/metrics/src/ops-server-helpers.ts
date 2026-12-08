@@ -10,7 +10,7 @@ import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import { Effect } from "effect";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
-import { pruneMergedResearchBranches, pruneStaleTempWorktrees, resolveMergeLockDir } from "./merge-queue-recovery.ts";
+import { normalizeBranchSlug, pruneMergedResearchBranches, pruneStaleTempWorktrees, resolveMergeLockDir } from "./merge-queue-recovery.ts";
 import { classifyRejectedMergeItem, DEFAULT_AUTO_DRAIN_FAST_FAIL_MS, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, dismissOpsToast, isLockedOpsDraftField, isSafeOpsDocRelPath, nextAutoDrainFastFailureStreak, shouldEvictManagedProc, shouldTripAutoDrainCircuitBreaker, validateInboxUrl, WORKER_STARTUP_GRACE_MS } from "./ops-kernel.ts";
 import { clearOpsBranchCache, type OpsManagedProcess, type OpsSnapshot, type OpsWorkerBranchDetail, readResearchInbox } from "./ops-snapshot.ts";
 import { archiveWorkerRunReportFiles, type OpsAutonomyState, type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, sendOpsJson as sendJson, sendOpsStaticAsset, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
@@ -600,6 +600,11 @@ export const autoIntegratePendingResearchBranches = async (repoRoot: string, sto
       for (const lw of snap.liveWorkers ?? []) {
         if (lw.branch.length > 0) {
           activeWtBr.add(lw.branch);
+        }
+      }
+      for (const tk of snap.tasks ?? []) {
+        if ((tk.status === "claimed") || (tk.status === "merging")) {
+          activeWtBr.add(normalizeBranchSlug(tk.id));
         }
       }
       const mqLockPath = join(resolveMergeLockDir(repoRoot, storePath), "lion-merge-queue.lock");

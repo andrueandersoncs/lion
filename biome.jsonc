@@ -536,6 +536,7 @@
       "!packages/metrics/src/policy/vitest-shared-config.ts",
       "!packages/metrics/src/policy/wal-relation-arity-evolution.ts",
       "!packages/metrics/src/policy/worker-autonomy-guards.ts",
+      "!packages/metrics/src/policy/worker-worktree-and-parser-safety.ts",
       "!packages/metrics/src/policy/zero-click-autonomy.ts",
       "!packages/metrics/src/post-landing-closure.ts",
       "!packages/metrics/src/probe-ast.ts",

@@ -16,6 +16,7 @@ import { assertBranchIsolatedSafety, isResearchBranchCoveredByTarget, shouldPrun
 import { shouldPruneOrphanWorkerBranch } from "./worker-procedure-kernel.ts";
 import { tmpdir } from "node:os";
 import { canPruneTempWorktree, isActiveMergeItemStatus } from "./ops-kernel.ts";
+import { isWorktreeDirty, readWorktreeOwnerPid } from "./worktree-lifecycle.ts";
 
 export interface MergeQueueBranchState {
   readonly ahead: number;
@@ -727,7 +728,10 @@ export const pruneStaleTempWorktrees = (repoRoot: string, targetBranch = "main",
           ageMs = 0;
         }
       }
-      const hasActiveLease = ent.detached ? mergeLockActive : ((ent.branch.length > 0) && (activeBranches.has(ent.branch) || activeBranches.has(normalizeBranchSlug(ent.branch))));
+      const ownerPid = dirExists ? readWorktreeOwnerPid(ent.path) : undefined;
+      const ownerAlive = (ownerPid !== undefined) && isLocalPidAlive(ownerPid);
+      const hasActiveLease = ownerAlive || (ent.detached ? mergeLockActive : ((ent.branch.length > 0) && (activeBranches.has(ent.branch) || activeBranches.has(normalizeBranchSlug(ent.branch)))));
+      const dirty = dirExists && (!(hasActiveLease) && isWorktreeDirty(ent.path));
       let ahead: number = 0;
       let merged: boolean = false;
       if (!(ent.detached) && (ent.branch.length > 0)) {
@@ -737,7 +741,7 @@ export const pruneStaleTempWorktrees = (repoRoot: string, targetBranch = "main",
           merged = bSt.mergedIntoTarget;
         }
       }
-      if (!(canPruneTempWorktree(ent.path, tmpRoot, ent.detached, hasActiveLease, ahead, merged, ageMs, minAgeMs, dirExists))) {
+      if (!(canPruneTempWorktree(ent.path, tmpRoot, ent.detached, hasActiveLease, ahead, merged, ageMs, minAgeMs, dirExists, dirty))) {
         continue;
       }
       const rmRes = gitExec(repoRoot, ["worktree", "remove", "--force", ent.path]);

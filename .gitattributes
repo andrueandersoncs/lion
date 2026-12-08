@@ -558,6 +558,7 @@ packages/metrics/src/policy/unused-kernel-exports.ts merge=lion-generated
 packages/metrics/src/policy/vitest-shared-config.ts merge=lion-generated
 packages/metrics/src/policy/wal-relation-arity-evolution.ts merge=lion-generated
 packages/metrics/src/policy/worker-autonomy-guards.ts merge=lion-generated
+packages/metrics/src/policy/worker-worktree-and-parser-safety.ts merge=lion-generated
 packages/metrics/src/policy/zero-click-autonomy.ts merge=lion-generated
 packages/metrics/src/post-landing-closure.ts merge=lion-generated
 packages/metrics/src/probe-ast.ts merge=lion-generated

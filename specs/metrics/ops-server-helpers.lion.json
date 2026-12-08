@@ -44,6 +44,7 @@
     {
       "from": "./merge-queue-recovery.ts",
       "names": [
+        "normalizeBranchSlug",
         "pruneMergedResearchBranches",
         "pruneStaleTempWorktrees",
         "resolveMergeLockDir"
@@ -6434,6 +6435,64 @@
                     ".",
                     "lw",
                     "branch"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "tk",
+              [
+                "??",
+                [
+                  ".",
+                  "snap",
+                  "tasks"
+                ],
+                [
+                  "array/make"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "or",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "tk",
+                      "status"
+                    ],
+                    [
+                      "quote",
+                      "claimed"
+                    ]
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "tk",
+                      "status"
+                    ],
+                    [
+                      "quote",
+                      "merging"
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "activeWtBr",
+                  "add",
+                  [
+                    "normalizeBranchSlug",
+                    [
+                      ".",
+                      "tk",
+                      "id"
+                    ]
                   ]
                 ]
               ]

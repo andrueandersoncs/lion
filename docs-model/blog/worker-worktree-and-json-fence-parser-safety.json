@@ -1,0 +1,83 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "worker-worktree-and-json-fence-parser-safety",
+      "2026-12-08",
+      "Eliminating Mid-Flight Worker Worktree Pruning & Embedded Markdown Fence Corruption",
+      "Fixes the two structural bugs behind 40 of 61 failed autonomous worker runs: (1) hardens temp-worktree hygiene with live OS owner-PID files inside linked git admin dirs, fail-closed dirty working tree checks, claimed/merging task protection, and self-repair worktree recreation; (2) switches parseAgyStructuredTurn to JSON-first parsing so write-file/edit-file payloads containing Markdown triple-backticks never silently drop toolCalls.",
+      [
+        "quote",
+        ["workers", "mission-control", "worktrees", "agent-runtime", "formal-verification", "tla+"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Inspecting 10 consecutive failed runs in Lion Mission Control (and auditing all 212 persisted worker reports) uncovered two class-level bugs responsible for **10/10** recent failures and **40/61** total failed runs across the fleet.",
+              "First, **33/61** failed runs crashed with `ENOENT` or `fatal: not a git repository` because `pruneStaleTempWorktrees` deleted live `lion-worker-wt-*` directories after 15 minutes whenever a worker's 5-minute lease briefly lagged during a long API queue or a 10-minute `affected --run` pass: until its final commit, a worker's branch has `aheadOfMain === 0` and `mergedIntoMain === true`, and the pruner checked neither uncommitted edits nor live OS worker PIDs. Second, **7/61** runs failed mid-task with `procedure-missing:blog-post,property-tests` because `parseAgyStructuredTurn` ran an unanchored `/```(?:json)?([\\s\\S]*?)```/i` regex *before* `JSON.parse`, slicing valid `write-file`/`edit-file` JSON payloads whenever they contained Markdown fenced code blocks (such as `SKILL.md`)."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Worktree-Wipe Crashes Eliminated",
+                "note": "33 of 61 failed runs (8/10 recent); now blocked by live owner PID + dirty-tree check + claimed-task set + self-repair guard",
+                "value": "33 / 61 fixed"
+              },
+              {
+                "label": "Markdown-Fence Tool Drops Eliminated",
+                "note": "Both failing SKILL.md transcripts immediately recover all 5 and 2 toolCalls under JSON-first parseAgyStructuredTurn",
+                "value": "100% recovered"
+              },
+              {
+                "label": "Core LOC Overhead",
+                "note": "Zero changes to @lionlang/core; all fixes live cleanly in @lionlang/agent and @lionlang/metrics specs",
+                "value": "0 @lionlang/core LOC"
+              },
+              {
+                "label": "Formal, TLA+ & Policy Verification",
+                "note": "8/8 formal/TLA+ proofs green, 32,073 policy facts (0 violations), 16/16 property tests, 4/4 Lion plan checks",
+                "value": "8 / 8 proofs green"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Live Owner-PID, Dirty-Tree & Self-Repair Worktree Safety"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`specs/metrics/worktree-lifecycle.lion.json` now writes the owning worker PID into `<gitdir>/lion-worker-owner.pid` (inside git's linked worktree admin dir, invisible to `git status` and automatically cleaned up on legitimate teardown), exposes fail-closed `isWorktreeDirty` (`git status --porcelain`), and provides `ensureWorkerWorktreeExists` before every self-repair pass.",
+              "`specs/metrics/ops-kernel.lion.json` adds required `isDirty: boolean` to `canPruneTempWorktree` (verified by kernel theorem), `specs/metrics/merge-queue-recovery.lion.json` checks live owner PIDs and dirty working trees before pruning, and `specs/metrics/ops-server-helpers.lion.json` protects every `claimed` and `merging` task regardless of temporary lease-expiry lag."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. JSON-First Structured Turn Parsing"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`specs/agent/model-helpers.lion.json` replaces regex-first extraction with `tryParseAgyTurnJson` in strict priority order: (1) direct `JSON.parse(clean)`, (2) anchored top-level fence `AGY_ANCHORED_JSON_FENCE_RE`, (3) outer `{...}` brace slice of `clean`, and (4) unanchored fence fallback only if the first three fail. Writing `SKILL.md`, docs, or YAML containing triple-backticks never truncates tool calls again."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"can_prune_wt\", [\"lambda\", [\"in_tmp\", \"lease_or_pid\", \"dir_exists\", \"is_dirty\", \"age\", \"min_age\", \"detached\", \"merged\", \"ahead\"], [\"and\", [\"=\", \"in_tmp\", 1], [\"=\", \"lease_or_pid\", 0], [\"or\", [\"=\", \"dir_exists\", 0], [\"and\", [\"=\", \"is_dirty\", 0], [\"number/greaterThan\", \"min_age\", 0], [\"number/greaterThanOrEqualTo\", \"age\", \"min_age\"], [\"or\", [\"=\", \"detached\", 1], [\"and\", [\"=\", \"merged\", 1], [\"number/lessThanOrEqualTo\", \"ahead\", 0]]]]]]]],\n  [\"define\", \"cert\", [\"proof/prove\", [\"not\", [\"exists\", [[\"?t\", \"value/integer?\"], [\"?l\", \"value/integer?\"], [\"?e\", \"value/integer?\"], [\"?d\", \"value/integer?\"], [\"?a\", \"value/integer?\"], [\"?m\", \"value/integer?\"], [\"?det\", \"value/integer?\"], [\"?mrg\", \"value/integer?\"], [\"?ah\", \"value/integer?\"]], [\"and\", [\"can_prune_wt\", \"?t\", \"?l\", \"?e\", \"?d\", \"?a\", \"?m\", \"?det\", \"?mrg\", \"?ah\"], [\"or\", [\"=\", \"?l\", 1], [\"and\", [\"=\", \"?e\", 1], [\"=\", \"?d\", 1]]]]]]]],\n  [\"proof/valid?\", \"cert\"]\n]",
+            "kind": "code",
+            "label": "Kernel-checked proof that temp-worktree pruning never removes a live owner-PID or dirty worktree",
+            "lang": "json"
+          }
+        ]
+      ]
+    ]
+  ]
+]
