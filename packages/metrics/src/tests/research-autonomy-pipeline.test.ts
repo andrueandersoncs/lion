@@ -67,7 +67,7 @@ const git = (cwd: string, args: readonly string[]): string =>
     env: cleanGitEnv(),
   }).trim();
 
-const writeMinimalCharter = (repoDir: string, dailyCap = 2): void => {
+const writeMinimalCharter = (repoDir: string): void => {
   mkdirSync(join(repoDir, "research"), { recursive: true });
   writeFileSync(
     join(repoDir, "research/charter.json"),
@@ -94,11 +94,9 @@ const writeMinimalCharter = (repoDir: string, dailyCap = 2): void => {
         mode: "branch_isolated_auto_land",
         schedule: {
           branchPrefix: "research/auto/",
-          dailyDeepDiveCap: dailyCap,
           digestDir: "research/digests",
           mergeCommand: "bun run merge-queue --drain-all",
           minExplorePct: 25,
-          weeklyDeepDiveCap: 10,
         },
         version: 1,
       },
@@ -111,11 +109,9 @@ const writeMinimalCharter = (repoDir: string, dailyCap = 2): void => {
 
 describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", () => {
   it.prop(
-    "verified research-autonomy-kernel enforces freshness-bounded scheduling, disjoint inbox states, zombie liveness, and uncapped subscription execution",
+    "verified research-autonomy-kernel enforces freshness-bounded scheduling, disjoint inbox states, zombie liveness, and uncapped autonomous execution (zero USD or daily/weekly deep-dive caps)",
     {
       ageMs: intRange(-1000, 30_000_000),
-      diveCap: intRange(0, 4),
-      dives: intRange(0, 5),
       dSpent: intRange(0, 50_000),
       hasBranch: Schema.Boolean,
       hasRun: Schema.Boolean,
@@ -151,8 +147,6 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
     },
     ({
       ageMs,
-      diveCap,
-      dives,
       dSpent,
       hasBranch,
       hasRun,
@@ -187,9 +181,7 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
         running,
         ageMs,
         freshMs,
-        leads,
-        dives,
-        diveCap
+        leads
       );
       let expectedAction: "execute" | "none" | "scout" = "none";
       if (running <= 0) {
@@ -197,24 +189,20 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
           expectedAction = "execute";
         } else if (refresh) {
           expectedAction = "scout";
-        } else if (diveCap > 0 && dives >= diveCap) {
-          expectedAction = "none";
         } else if (leads > 0) {
           expectedAction = "execute";
         }
       }
       expect(action).toBe(expectedAction);
 
-      // Fresh harvest never deadlocks in scout-only mode when leads & daily cap remain.
+      // Fresh harvest never deadlocks in scout-only mode when leads remain (zero daily/weekly cap blocking).
       if (
         pending === 0 &&
         uncov > 0 &&
         running === 0 &&
         ageMs >= 0 &&
         ageMs < freshMs &&
-        leads > 0 &&
-        diveCap > 0 &&
-        dives < diveCap
+        leads > 0
       ) {
         expect(action).toBe("execute");
       }
@@ -287,13 +275,13 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
   );
 
   it.effect.prop(
-    "empty-inbox scheduler refreshes once on stale harvest, ingests latest-harvest.json into loadFrontierLocalData, then advances to execute and stops at daily cap",
+    "empty-inbox scheduler refreshes once on stale harvest, ingests latest-harvest.json into loadFrontierLocalData, and continues executing without daily/weekly deep-dive caps",
     { slug: slugArb },
     ({ slug }) =>
       Effect.promise(async () => {
         const tmp = mkdtempSync(join(tmpdir(), `lion-res-flow-${slug}-`));
         try {
-          writeMinimalCharter(tmp, 2);
+          writeMinimalCharter(tmp);
           const nowMs = Date.now();
           const budget = {
             dailyCapCents: 0,
@@ -365,9 +353,9 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
           expect(p2.args).toContain("packages/metrics/research-runner.ts");
           expect(p2.args).toContain("execute");
 
-          // 3. After hitting dailyDeepDiveCap (2 ledger entries today) -> none
+          // 3. Even after 5 deep dives today, autonomous research continues uncapped (zero daily/weekly cap)
           const ledgerPath = defaultResearchLedgerPath(tmp);
-          for (let i = 1; i <= 2; i += 1) {
+          for (let i = 1; i <= 5; i += 1) {
             recordResearchLedgerEntry(
               ledgerPath,
               {
@@ -386,7 +374,7 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
             );
           }
           const p3 = planOpsScheduledResearchAction({
-            budget: { ...budget, spentTodayCents: 400 },
+            budget: { ...budget, spentTodayCents: 1000 },
             inboxItems: [],
             nowMs,
             repoRoot: tmp,
@@ -395,8 +383,8 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
             runningResearch: 0,
             uncoveredNiches: 12,
           });
-          expect(p3.kind).toBe("none");
-          expect(p3.dailyDeepDivesToday).toBe(2);
+          expect(p3.kind).toBe("research");
+          expect(p3.dailyDeepDivesToday).toBe(5);
 
           // 4. Adding an inbox lead writes status "pending" and immediately dispatches with --lead-id
           const defaults = createDefaultOpsUiState();
@@ -455,9 +443,9 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
           expect(p4.args).toContain("--lead-id");
           expect(p4.args).toContain(added?.id ?? "");
 
-          // Finished merge-queued lead (legacy status "queued" WITH branchName, or "queued_merge") is NEVER re-dispatched
+          // Finished merge-queued lead (legacy status "queued" WITH branchName, or "queued_merge") is NEVER re-dispatched as a pending inbox lead
           const p5 = planOpsScheduledResearchAction({
-            budget: { ...budget, spentTodayCents: 400 },
+            budget: { ...budget, spentTodayCents: 1000 },
             inboxItems: [
               {
                 addedAt: new Date(nowMs).toISOString(),
@@ -488,8 +476,9 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
             runningResearch: 0,
             uncoveredNiches: 12,
           });
-          expect(p5.kind).toBe("none");
           expect(p5.pendingInboxCount).toBe(0);
+          expect(p5.leadId).toBeUndefined();
+          expect(p5.kind).toBe("research");
 
           // decideOpsScheduledResearchSpawn respects optional harvestAgeMs + pendingInboxLeadId
           const freshPlan = decideOpsScheduledResearchSpawn(
@@ -741,7 +730,7 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
           git(tmp, ["init", "-b", "main", repo]);
           git(repo, ["config", "user.email", "test@lion.dev"]);
           git(repo, ["config", "user.name", "Lion Test"]);
-          writeMinimalCharter(repo, 2);
+          writeMinimalCharter(repo);
           writeFileSync(
             join(repo, "research/inbox.json"),
             JSON.stringify(
@@ -835,7 +824,7 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
           rmSync(tmp, { force: true, recursive: true });
         }
 
-        // 2b. Policy invariant catches reintroduced USD spend caps in research/charter.json
+        // 2b. Policy invariant catches reintroduced USD spend caps and daily/weekly deep-dive caps in research/charter.json
         const badDir = mkdtempSync(join(tmpdir(), `lion-res-badcap-${slug}-`));
         try {
           mkdirSync(join(badDir, "research"), { recursive: true });
@@ -843,13 +832,15 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
             join(badDir, "research/charter.json"),
             JSON.stringify({
               budget: { dailyMaxCents: 1200, perRunMaxCents: 400 },
+              schedule: { dailyDeepDiveCap: 2, weeklyDeepDiveCap: 10 },
             }),
             "utf8"
           );
           const badAtoms = collectResearchAutonomyPipelineAtoms(badDir);
-          expect(JSON.stringify(badAtoms)).toContain(
-            "no-usd-spend-cap-charter-per-run"
-          );
+          const serializedBad = JSON.stringify(badAtoms);
+          expect(serializedBad).toContain("no-usd-spend-cap-charter-per-run");
+          expect(serializedBad).toContain("no-deep-dive-cap-charter-daily");
+          expect(serializedBad).toContain("no-deep-dive-cap-charter-weekly");
         } finally {
           rmSync(badDir, { force: true, recursive: true });
         }

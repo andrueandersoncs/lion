@@ -1,16 +1,16 @@
 // Generated from specs/metrics/research-autonomy-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Verified kernel for Mission Control's 24/7 autonomous research pipeline (subscription-uncapped): freshness-gated scout harvest vs deep-dive scheduling, disjoint inbox status lifecycle (pending vs running vs queued_merge), PID/staleness zombie run watchdog classification, and orphan research worktree cleanup.
+ * Verified kernel for Mission Control's 24/7 autonomous research pipeline (uncapped: zero USD spend caps and zero daily/weekly deep-dive caps): freshness-gated scout harvest vs deep-dive scheduling, disjoint inbox status lifecycle (pending vs running vs queued_merge), PID/staleness zombie run watchdog classification, and orphan research worktree cleanup.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] isResearchHarvestStale is always false for non-negative ages strictly below freshnessWindowMs (proved: true, proof/valid?: true)
  * - [prove] shouldRefreshResearchHarvest never triggers when inbox is pending, frontier is full, research is active, or harvest is fresh (proved: true, proof/valid?: true)
- * - [prove] selectScheduledResearchAction enforces zero overlap universally without USD spend caps (proved: true, proof/valid?: true)
- * - [prove] selectScheduledResearchAction deterministically advances fresh harvests with eligible leads to execute (zero harvest deadlock) (proved: true, proof/valid?: true)
- * - [prove] isInboxLeadPendingResearch and inboxStatusFromTerminalPhase partition active/retrying inbox leads cleanly from terminal merge-queued leads with zero failed status (proved: true, proof/valid?: true)
  * - [prove] classifyResearchRunLiveness and shouldPruneOrphanResearchWorktree distinguish live, terminal, dead-PID, and stale runs while failing closed on unmanaged, young, or active worktrees (proved: true, proof/valid?: true)
  * - [prove] canDispatchManagedResearchLoop universally blocks non-allow charter allowances, tripped fast-crash streaks, and unexpired crash-backoff windows (proved: true, proof/valid?: true)
  * - [prove] formatProcessDiagnosticOutput preserves stdout when stderr is empty, combines both when present, falls back only when both are blank, and respects maxChars (proved: true, proof/valid?: true)
+ * - [prove] isInboxLeadPendingResearch and inboxStatusFromTerminalPhase partition active/retrying inbox leads cleanly from terminal merge-queued leads with zero failed status (proved: true, proof/valid?: true)
+ * - [prove] selectScheduledResearchAction enforces zero overlap universally with zero USD spend or daily/weekly deep-dive caps (proved: true, proof/valid?: true)
+ * - [prove] selectScheduledResearchAction deterministically advances fresh harvests with eligible leads to execute without daily cap throttling (zero harvest deadlock) (proved: true, proof/valid?: true)
  */
 
 /** Default freshness window for .cache/research-scout/latest-harvest.json (6 hours) so stale harvests refresh automatically while fresh harvests advance directly into deep-dive execution. */
@@ -39,8 +39,8 @@ export const isResearchHarvestStale = (harvestAgeMs: number, freshnessWindowMs: 
 export const shouldRefreshResearchHarvest = (pendingInboxCount: number, uncoveredFrontierCount: number, runningResearchCount: number, harvestAgeMs: number, harvestFreshnessMs: number): boolean =>
   (pendingInboxCount <= 0) && (uncoveredFrontierCount > 0) && (runningResearchCount <= 0) && isResearchHarvestStale(harvestAgeMs, harvestFreshnessMs);
 
-/** Deterministically selects the next autonomous research action (execute | scout | none) without USD spend caps: enforces zero overlap, prioritizes pending human inbox leads, refreshes stale scout harvests once per freshness window, respects dailyDeepDiveCap for scheduled frontier runs, and advances directly into deep-dive execution once a fresh harvest or local lead exists. */
-export const selectScheduledResearchAction = (pendingInboxCount: number, uncoveredFrontierCount: number, runningResearchCount: number, harvestAgeMs: number, harvestFreshnessMs: number, eligibleLeadCount: number, dailyDeepDivesToday: number, dailyDeepDiveCap: number): "execute" | "none" | "scout" => {
+/** Deterministically selects the next autonomous research action (execute | scout | none) with zero USD spend or daily/weekly deep-dive caps: enforces zero overlap, prioritizes pending human inbox leads, refreshes stale scout harvests once per freshness window, and advances directly into deep-dive execution whenever a fresh harvest or local lead exists. */
+export const selectScheduledResearchAction = (pendingInboxCount: number, uncoveredFrontierCount: number, runningResearchCount: number, harvestAgeMs: number, harvestFreshnessMs: number, eligibleLeadCount: number): "execute" | "none" | "scout" => {
   if (runningResearchCount > 0) {
     return "none";
   }
@@ -49,9 +49,6 @@ export const selectScheduledResearchAction = (pendingInboxCount: number, uncover
   }
   if (shouldRefreshResearchHarvest(pendingInboxCount, uncoveredFrontierCount, runningResearchCount, harvestAgeMs, harvestFreshnessMs)) {
     return "scout";
-  }
-  if ((dailyDeepDiveCap > 0) && (dailyDeepDivesToday >= dailyDeepDiveCap)) {
-    return "none";
   }
   if (eligibleLeadCount > 0) {
     return "execute";
@@ -92,12 +89,6 @@ export const isTerminalResearchPhase = (phase: string): boolean => {
   return (norm === "merged") || (norm === "landed") || (norm === "staged") || (norm === "queued") || (norm === "queued_merge");
 };
 
-/** Returns true iff a persisted research run report is parked or terminal (either terminally landed/queued or parked in retrying awaiting its next round-robin turn) and no longer owns a live PID. */
-export const isInactiveResearchPhase = (phase: string): boolean => {
-  const norm = ((phase).trim()).toLowerCase();
-  return isTerminalResearchPhase(norm) || (norm === "retrying");
-};
-
 /** Classifies a persisted research run report into terminal, alive, or zombie: dead positive owner PIDs and stale legacy no-PID runs deterministically classify as zombie for watchdog recovery. */
 export const classifyResearchRunLiveness = (isTerminalPhase: boolean, ownerPid: number, pidAlive: boolean, ageMs: number, staleTimeoutMs: number): "alive" | "terminal" | "zombie" => {
   if (isTerminalPhase) {
@@ -136,4 +127,10 @@ export const formatProcessDiagnosticOutput = (stderr: string, stdout: string, fa
     return (combined).slice(0, maxChars);
   }
   return combined;
+};
+
+/** Returns true iff a persisted research run report is parked or terminal (either terminally landed/queued or parked in retrying awaiting its next round-robin turn) and no longer owns a live PID. */
+export const isInactiveResearchPhase = (phase: string): boolean => {
+  const norm = ((phase).trim()).toLowerCase();
+  return isTerminalResearchPhase(norm) || (norm === "retrying");
 };

@@ -1,0 +1,50 @@
+{
+  "alternatives": [
+    {
+      "option": "Raise dailyDeepDiveCap and weeklyDeepDiveCap in research/charter.json to larger arbitrary integers while keeping clampDailyDeepDiveCap",
+      "rejected": "Preserves a superseded human-review-queue bottleneck gate after research moved to zero-HITL 12-gate auto-landing, leaves a dead hardcoded <= 3 ceiling and unused weekly cap bar in Mission Control, and violates AGENTS.md Goal #16 (no backwards compatibility)."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Delete daily and weekly deep-dive caps outright with zero backwards compatibility",
+      "says": {
+        "area": "metrics",
+        "because": "Daily and weekly deep-dive caps were a vestige of pre-auto-land human review queues; autonomous research is already governed by zero-overlap concurrency, bounded turns per run, 12 mechanical quality gates, and self-recovering yield and fast-crash circuit breakers.",
+        "chose": "uncapped-autonomous-research-scheduling",
+        "decision": "remove-research-deep-dive-caps-design",
+        "over": [
+          "higher-arbitrary-daily-weekly-caps",
+          "keep-human-review-queue-clamp"
+        ]
+      }
+    },
+    {
+      "quote": "Autonomous research runs continuously on schedule whenever fresh or harvested frontier leads exist, bounded only by zero-overlap concurrency, per-run turn bounds, 12-gate quality checks, and self-recovering yield/crash circuit breakers",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "research-deep-dive-caps-removed",
+            "is": "supported"
+          }
+        ],
+        "rule": "no-daily-weekly-deep-dive-caps-invariant",
+        "statement": "Autonomous research has zero daily or weekly deep-dive run caps: research/charter.json omits dailyDeepDiveCap and weeklyDeepDiveCap, clampDailyDeepDiveCap is deleted from research-runner-kernel in favor of uncapped resolvePlannedResearchSlots, selectScheduledResearchAction removes dailyDeepDiveCap/dailyDeepDivesToday throttling, Mission Control replaces Daily/Weekly Deep Dives progress bars and header cap denominators with uncapped throughput counters, formal/TLA+ proofs verify uncapped zero-overlap scheduling, and policy/invariants/research-autonomy-pipeline forbids reintroducing daily or weekly deep-dive caps."
+      }
+    },
+    {
+      "quote": "Remove daily and weekly deep-dive caps from autonomous research and Mission Control",
+      "says": {
+        "area": "metrics",
+        "behavior": "research-deep-dive-caps-removed",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Autonomous research runs continuously on schedule whenever fresh or harvested frontier leads exist, bounded only by zero-overlap concurrency, per-run turn bounds, 12-gate quality checks, and self-recovering yield/crash circuit breakers, with modular policy enforcement blocking reintroduction of daily or weekly deep-dive caps.",
+  "context": "Mission Control displayed Daily Deep Dives (2/2) and Weekly Deep Dives (2/10) progress bars backed by dailyDeepDiveCap/weeklyDeepDiveCap in research/charter.json and a hardcoded <= 3 clampDailyDeepDiveCap gate originally introduced to avoid overwhelming human review queues. Because autonomous research now runs on subscription agy with zero-HITL 12-gate auto-landing and self-recovering circuit breakers, arbitrary daily/weekly run caps only stalled autonomous research unnecessarily.",
+  "decision": "Delete daily and weekly deep-dive caps outright with zero backwards compatibility: strip dailyDeepDiveCap and weeklyDeepDiveCap from research/charter.json, ResearchCharterSchedule, OpsResearchBudget, OpsScheduledResearchPlan, and ops-ui headers; delete clampDailyDeepDiveCap from specs/metrics/research-runner-kernel.lion.json and replace with uncapped resolvePlannedResearchSlots; simplify selectScheduledResearchAction in specs/metrics/research-autonomy-kernel.lion.json to drop daily cap parameters and throttling; replace Mission Control's Daily/Weekly Deep Dives progress bars and header /cap denominator in app.lion.json and tabs/researchers.lion.json with uncapped throughput metrics; update formal/TLA+ proofs in research-autonomy-pipeline.{formal,tla}.lion.json; expand policy-research-autonomy-pipeline to forbid reintroduced daily/weekly deep-dive caps; and update property tests, guidelines, and blog.",
+  "title": "Remove daily and weekly deep-dive caps from autonomous research and Mission Control"
+}

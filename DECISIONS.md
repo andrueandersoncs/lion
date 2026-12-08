@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 726 questions have been decided, 457 records explain them, and of what the records assert, 2323 hold when Lion is run, 0 are broken, 907 are stated but not checked by running Lion, and 64 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 727 questions have been decided, 458 records explain them, and of what the records assert, 2325 hold when Lion is run, 0 are broken, 908 are stated but not checked by running Lion, and 64 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -730,6 +730,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-08 | [`infinite-agent-retry-loop-design`](#infinite-agent-retry-loop-design) | `universal-infinite-wip-resuming-round-robin-retry-loop` | [Eliminate terminal failed and quarantined states with universal WIP-resuming continuous retry loops across Research, Workers, and Merge Queue](#infinite-agent-retry-loop) |
 | 2026-12-08 | [`async-verification-no-git-hooks-design`](#async-verification-no-git-hooks-design) | `zero-git-hooks-with-mission-control-async-verification` | [Remove git hooks and move full-repo checks into Mission Control Asynchronous Continuous Verification](#async-verification-no-git-hooks) |
 | 2026-12-08 | [`retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi-decision`](#retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi-decision) | `retire-retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi` | [Policy floor decision for policy-rule:living-arch-and-hook-hygiene:precommit-hook-unsafe-git-add](#retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi) |
+| 2026-12-08 | [`remove-research-deep-dive-caps-design`](#remove-research-deep-dive-caps-design) | `uncapped-autonomous-research-scheduling` | [Remove daily and weekly deep-dive caps from autonomous research and Mission Control](#remove-research-deep-dive-caps) |
 | 2026-12-08 | [`fast-code-and-tests-worker-reset`](#fast-code-and-tests-worker-reset) | `fast-code-and-tests-isolated-slot-workers` | [First-principles fast worker queue reset (Option A)](#first-principles-fast-worker-queue) |
 | 2026-12-08 | [`sqlite-operational-work-queue`](#sqlite-operational-work-queue) | `native-sqlite-operational-work-queue` | [First-principles fast worker queue reset (Option A)](#first-principles-fast-worker-queue) |
 
@@ -18825,6 +18826,36 @@ Recorded 2026-12-08 in `history/notes/retire-policy-rule-living-arch-and-hook-hy
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi-decision`: `retire-retire-policy-rule-living-arch-and-hook-hygiene-precommit-hook-unsafe-gi`. "We explicitly retire or adjust policy-rule:living-arch-and-hook-hygiene:precommit-hook-unsafe-git-add because: Permanently removed all .husky git hooks in favor of Mission Control Asynchronous Continuous Verification (async-verification-no-git-hooks)"
+
+<a id="remove-research-deep-dive-caps-design"></a>
+
+## remove-research-deep-dive-caps-design
+
+Now: `uncapped-autonomous-research-scheduling`.
+
+- 2026-12-08 `remove-research-deep-dive-caps-design`: `uncapped-autonomous-research-scheduling` over `higher-arbitrary-daily-weekly-caps`, `keep-human-review-queue-clamp`: "Delete daily and weekly deep-dive caps outright with zero backwards compatibility" (`remove-research-deep-dive-caps.json`)
+
+<a id="remove-research-deep-dive-caps"></a>
+
+### Remove daily and weekly deep-dive caps from autonomous research and Mission Control
+
+Recorded 2026-12-08 in `history/notes/remove-research-deep-dive-caps.json`.
+
+**Context.** Mission Control displayed Daily Deep Dives (2/2) and Weekly Deep Dives (2/10) progress bars backed by dailyDeepDiveCap/weeklyDeepDiveCap in research/charter.json and a hardcoded <= 3 clampDailyDeepDiveCap gate originally introduced to avoid overwhelming human review queues. Because autonomous research now runs on subscription agy with zero-HITL 12-gate auto-landing and self-recovering circuit breakers, arbitrary daily/weekly run caps only stalled autonomous research unnecessarily.
+
+**Decision.** Delete daily and weekly deep-dive caps outright with zero backwards compatibility: strip dailyDeepDiveCap and weeklyDeepDiveCap from research/charter.json, ResearchCharterSchedule, OpsResearchBudget, OpsScheduledResearchPlan, and ops-ui headers; delete clampDailyDeepDiveCap from specs/metrics/research-runner-kernel.lion.json and replace with uncapped resolvePlannedResearchSlots; simplify selectScheduledResearchAction in specs/metrics/research-autonomy-kernel.lion.json to drop daily cap parameters and throttling; replace Mission Control's Daily/Weekly Deep Dives progress bars and header /cap denominator in app.lion.json and tabs/researchers.lion.json with uncapped throughput metrics; update formal/TLA+ proofs in research-autonomy-pipeline.{formal,tla}.lion.json; expand policy-research-autonomy-pipeline to forbid reintroduced daily/weekly deep-dive caps; and update property tests, guidelines, and blog.
+
+**Consequences.** Autonomous research runs continuously on schedule whenever fresh or harvested frontier leads exist, bounded only by zero-overlap concurrency, per-run turn bounds, 12-gate quality checks, and self-recovering yield/crash circuit breakers, with modular policy enforcement blocking reintroduction of daily or weekly deep-dive caps.
+
+**Alternatives considered.**
+
+- Raise dailyDeepDiveCap and weeklyDeepDiveCap in research/charter.json to larger arbitrary integers while keeping clampDailyDeepDiveCap. Preserves a superseded human-review-queue bottleneck gate after research moved to zero-HITL 12-gate auto-landing, leaves a dead hardcoded <= 3 ceiling and unused weekly cap bar in Mission Control, and violates AGENTS.md Goal #16 (no backwards compatibility).
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `remove-research-deep-dive-caps-design`: `uncapped-autonomous-research-scheduling`. "Delete daily and weekly deep-dive caps outright with zero backwards compatibility"
+- Holds when Lion is run: rule `no-daily-weekly-deep-dive-caps-invariant` holds. "Autonomous research runs continuously on schedule whenever fresh or harvested frontier leads exist, bounded only by zero-overlap concurrency, per-run turn bounds, 12-gate quality checks, and self-recovering yield/crash circuit breakers"
+- Holds when Lion is run: `research-deep-dive-caps-removed` is `supported`. "Remove daily and weekly deep-dive caps from autonomous research and Mission Control"
 
 <a id="fast-code-and-tests-worker-reset"></a>
 

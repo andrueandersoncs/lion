@@ -6,7 +6,7 @@
     ["subject", "kind", "detail"],
     {
       "certified": true,
-      "description": "Mission Control autonomous research pipeline lost freshness-gated scheduling, scout lead ingestion, disjoint inbox states, zombie watchdog recovery, live budget enforcement, or formal/TLA+ proofs",
+      "description": "Mission Control autonomous research pipeline lost freshness-gated scheduling, scout lead ingestion, disjoint inbox states, zombie watchdog recovery, capless execution, or formal/TLA+ proofs",
       "key": ["subject", "kind", "detail"]
     }
   ],
@@ -15,7 +15,7 @@
     [
       "policy_hint",
       "research-autonomy-pipeline",
-      "Keep freshness-gated research scheduling, latest-harvest ingestion, disjoint pending/queued_merge inbox states, zombie watchdog recovery, live per-run budget enforcement, and formal/TLA+ proofs wired ({subject}: {detail})"
+      "Keep freshness-gated research scheduling, latest-harvest ingestion, disjoint pending/queued_merge inbox states, zombie watchdog recovery, capless autonomous execution (no USD or daily/weekly deep-dive caps), and formal/TLA+ proofs wired ({subject}: {detail})"
     ]
   ],
   [
