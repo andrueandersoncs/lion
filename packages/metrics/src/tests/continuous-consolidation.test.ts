@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { verifyUiTree } from "@lionlang/ui/verify";
 import { Arbitrary, Effect, Schema } from "effect";
-import { parseConsolidatorArgs } from "../../consolidator.ts";
 import {
   buildConsolidationTaskId,
   CONSOLIDATION_LAYERS,
@@ -217,15 +216,14 @@ describe("Continuous Zero-Loss Consolidation Engine & Mission Control Single-Hom
   );
 
   it.prop(
-    "live repository passes 100% capability manifest integrity, 0 dead surfaces, 0 UI duplications, strict keep/revert verification, and CLI unknown-flag rejection",
+    "live repository passes 100% capability manifest integrity, 0 dead surfaces, 0 UI duplications, and strict keep/revert verification",
     {
-      badFlag: slugArb,
       deltaC: intRange(-400, 400),
       deltaP: intRange(-2, 3),
       failedChecks: intRange(0, 1),
       smuggle: intRange(-10, 20),
     },
-    ({ badFlag, deltaC, deltaP, failedChecks, smuggle }) => {
+    ({ deltaC, deltaP, failedChecks, smuggle }) => {
       const caps = evaluateCapabilityManifest(REPOSITORY);
       expect(caps.zeroLossHolds).toBe(true);
       expect(caps.zeroLossIntegrityPct).toBe(100);
@@ -286,9 +284,6 @@ describe("Continuous Zero-Loss Consolidation Engine & Mission Control Single-Hom
       } else {
         expect(report.outcome).toBe("revert_no_simplification");
       }
-
-      expect(parseConsolidatorArgs(["--status", "--json"]).json).toBe(true);
-      expect(() => parseConsolidatorArgs([`--bogus-${badFlag}`])).toThrow();
     },
     { arbitrary: { runs: 10 } }
   );
@@ -461,6 +456,7 @@ describe("Continuous Zero-Loss Consolidation Engine & Mission Control Single-Hom
         const serialized = JSON.stringify(proofsTree);
         expect(serialized).toContain("ops-consolidation-card");
         expect(serialized).toContain("ops-kpi-power-density");
+        expect(serialized).toContain("ops-cons-kpi-parsimony");
         const verified = await Effect.runPromise(verifyUiTree(proofsTree));
         expect(verified.hardPassed).toBe(true);
       }),

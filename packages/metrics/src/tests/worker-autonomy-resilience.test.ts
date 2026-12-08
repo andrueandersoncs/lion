@@ -676,17 +676,16 @@ describe("autonomous worker, WAL, and merge-queue resilience", () => {
       );
 
       const autoOpts = parseOpsArgs([
-        "--autonomy",
         "--auto-workers",
         String(Math.max(1, clamped)),
         "--research-interval",
         "45",
       ]);
-      expect(autoOpts.autonomy).toBe(true);
       expect(autoOpts.autoWorkers).toBe(Math.max(1, clamped));
       expect(autoOpts.researchIntervalMin).toBe(45);
       expect(autoOpts.includeRoadmap).toBe(true);
       expect(autoOpts.unknownFlags).toEqual([]);
+      expect(parseOpsArgs(["--autonomy"]).unknownFlags).toContain("autonomy");
       expect(parseOpsArgs(["--worker-run", slug]).unknownFlags).toContain(
         "worker-run"
       );

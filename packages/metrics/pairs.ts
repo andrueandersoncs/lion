@@ -14,6 +14,7 @@ import { runMetricsCli } from "./src/report.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
 
 const main = Effect.gen(function* () {
+  const cliArgs = runMetricsCli({ "knownFlags": ["json"], "name": "pairs" }, process.argv.slice(2));
   const lion = yield* load(join(REPOSITORY, CORE));
   const singles = singlesOf((yield* runGrid(lion)));
   const cells = [] as PairCell[];
@@ -26,7 +27,6 @@ const main = Effect.gen(function* () {
   }
   const summary = summarizePairs(cells, singles);
   const surprises = cells.filter(((cell) => isSurprise(cell, singles)));
-  const cliArgs = runMetricsCli({ "knownFlags": ["json"], "name": "pairs" }, process.argv.slice(2));
   if (cliArgs.flag("json")) {
     {
       console.log(JSON.stringify({ summary, surprises }, null, 2));

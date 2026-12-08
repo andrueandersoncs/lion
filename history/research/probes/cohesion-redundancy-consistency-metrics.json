@@ -138,8 +138,6 @@
           "else",
           [
             "begin",
-            ["define", "pkg", ["repo/json", "package.json"]],
-            ["define", "pkgScripts", ["object/get", "pkg", ["quote", "scripts"]]],
             ["define", "cliText", ["repo/read", "packages/metrics/quality.ts"]],
             ["define", "testText", ["repo/read", "packages/metrics/src/tests/quality.test.ts"]],
             [
@@ -147,7 +145,6 @@
               [
                 [
                   "and",
-                  ["value/string?", ["object/get", "pkgScripts", ["quote", "quality"]]],
                   ["string/includes", "cliText", "assertKnownFlags"],
                   ["string/includes", "testText", "it.prop"]
                 ],

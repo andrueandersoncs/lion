@@ -101,6 +101,37 @@
         [
           "quote",
           {
+            "description": "Zero-echo structural JSON/Lion AST outline and patcher: pass outline=true for compact symbol/UI-node RFC 6902 pointers, or pass request (removeUiIds, replaceUi, setUiProps, specSetFunctions, specRemoveFunctions, specSetConstants, specRemoveConstants, specAddTheorems, specAddImports, ops) to patch Lion specs, UI apps, or JSON in memory.",
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "document": {
+                  "description": "Parsed JSON/Lion AST document to outline or patch."
+                },
+                "maxItems": {
+                  "description": "Maximum outline entries when outline=true (1..500).",
+                  "type": "integer"
+                },
+                "outline": {
+                  "description": "When true, return compact symbol/UI-node outline with RFC 6902 pointers.",
+                  "type": "boolean"
+                },
+                "request": {
+                  "description": "StructuralPatchRequest object (removeUiIds, replaceUi, setUiProps, specSetFunctions, specRemoveFunctions, specSetConstants, specRemoveConstants, specAddTheorems, specAddImports, ops).",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "document"
+              ],
+              "type": "object"
+            },
+            "name": "lion_patch"
+          }
+        ],
+        [
+          "quote",
+          {
             "description": "Evaluate a read-only Lion expression (query, find, why, proof/*, or assuming counterfactual) against the database or a named branch.",
             "inputSchema": {
               "additionalProperties": false,

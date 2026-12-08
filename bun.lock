@@ -140,7 +140,6 @@
       },
       "devDependencies": {
         "@axe-core/playwright": "^4.13.0",
-        "@biomejs/biome": "2.4.7",
         "@effect/vitest": "4.1.2",
         "@playwright/test": "^1.63.0",
         "@types/bun": "latest",

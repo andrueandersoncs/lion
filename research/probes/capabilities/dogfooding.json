@@ -208,8 +208,13 @@
     "id": "cap-df-lion-verify-tla-ci-gate",
     "program": [
       "begin",
-      ["define", "pkg", ["repo/read", "package.json"]],
-      ["string/includes", "pkg", "lion verify"]
+      ["define", "gates", ["repo/read", "packages/metrics/lion-gates.ts"]],
+      ["define", "ci", ["repo/read", ".github/workflows/ci.yml"]],
+      [
+        "and",
+        ["string/includes", "gates", "verify"],
+        ["string/includes", "ci", "policy"]
+      ]
     ],
     "run": "dogfooding"
   },
@@ -396,11 +401,11 @@
     "id": "cap-df-lion-fmt-check-verify-enforced",
     "program": [
       "begin",
-      ["define", "pkg", ["repo/read", "package.json"]],
+      ["define", "pol", ["repo/read", "packages/metrics/src/policy/lion-cli-gates.ts"]],
       ["define", "dm", ["repo/read", "packages/site-runtime/src/docs-model.ts"]],
       [
         "and",
-        ["string/includes", "pkg", "lion fmt"],
+        ["string/includes", "pol", "checkLionJsonFormatting"],
         ["not", ["string/includes", "dm", "CLI_CMD_RE"]]
       ]
     ],
@@ -527,8 +532,13 @@
     "id": "cap-df-autofix-in-repo-fix-and-workers",
     "program": [
       "begin",
-      ["define", "p", ["repo/read", "package.json"]],
-      ["string/includes", "p", "suggestFixes"]
+      ["define", "af", ["repo/read", "packages/metrics/src/lion-autofix.ts"]],
+      ["define", "wc", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
+      [
+        "and",
+        ["string/includes", "af", "suggestFixes"],
+        ["string/includes", "wc", "lion-autofix"]
+      ]
     ],
     "run": "dogfooding"
   },

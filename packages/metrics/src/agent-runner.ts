@@ -287,7 +287,7 @@ export const resolveRunnerKind = (raw: string | undefined): AgentRunnerKind => {
   if (raw === "cmd") {
     return "cmd";
   }
-  if ((raw === "agy") || (raw === "claude")) {
+  if (raw === "agy") {
     return "agy";
   }
   if (raw === "lion-agent") {

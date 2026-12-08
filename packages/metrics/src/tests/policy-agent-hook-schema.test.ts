@@ -133,7 +133,7 @@ describe("agent-hook-schema modular policy gate", () => {
           kind: "agent-hook-schema-problem",
           subject: ".agents/hooks.json",
         })
-      ).toContain("hooks install");
+      ).toContain("hook install");
     },
     { arbitrary: { runs: 6 } }
   );

@@ -15,7 +15,7 @@ import { Effect } from "effect";
 import type { AgentPhaseLatency, ModelAdapter } from "../../agent/src/runtime.ts";
 import { type AgentRunnerKind, clampHeartbeatMs, clampWorkerConcurrency, DEFAULT_WORKER_MODEL, MAX_WORKER_CONCURRENCY, runAgentPromptAsync } from "./agent-runner.ts";
 import { cleanGitEnv } from "./git-env.ts";
-import { ensureWorktreeDepsInstalledAsync, removeWorktreeCleanly } from "./worktree-lifecycle.ts";
+import { ensureWorkerWorktreeExists, ensureWorktreeDepsInstalledAsync, removeWorktreeCleanly, writeWorktreeOwnerPid } from "./worktree-lifecycle.ts";
 import { computeCodeFingerprint, tryAutoFastForwardCheckout, WORKER_WATCHED_PATHS } from "./hot-reload.ts";
 import { HOT_RELOAD_EXIT_CODE, shouldTriggerHotReload } from "./ops-kernel.ts";
 import { queryStaleObservations, recordFileObservation } from "./mcp-repo.ts";
@@ -217,6 +217,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
       return { agentId, branch, "epoch": receipt.epoch, "error": `worktree-add-failed:${addRes.stderr}`, "mergedQueued": false, "ok": false, "taskId": receipt.taskId, "turns": 0 };
     }
   }
+  writeWorktreeOwnerPid(wtDir);
   const wtEntry = { agentId, branch, "checkpointed": false, "epoch": receipt.epoch, "taskId": receipt.taskId, "workerLogPath": join(resolveSharedWorkerRunsDir(repoRoot, storePath), `${sanitizeBranchSegment(receipt.taskId)}-e${receipt.epoch}.log`), wtDir };
   if (activeWorktrees !== undefined) {
     activeWorktrees.set(branch, wtEntry);
@@ -511,6 +512,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
           activeGate = `self-repair:${selfRepairs}`;
           const repairDiag = gate.diagnostic.length > 0 ? gate.diagnostic : (errMsg ?? "verification failed");
           process.stderr.write(`[${agentId}] starting self-repair pass ${selfRepairs}/${maxRepairs} after ${errMsg ?? "failure"}\n`);
+          await ensureWorkerWorktreeExists(repoRoot, wtDir, branch, baseSha);
           const changedJsonFiles = changedFiles.filter(((p) => p.endsWith(".json")));
           const autofixSummary = changedJsonFiles.length > 0 ? remediateLionJsonFiles(wtDir, changedJsonFiles, { "dryRun": false, "write": true }) : undefined;
           const repairDiagWithAutofix = (autofixSummary !== undefined) && (autofixSummary.totalPatches > 0) ? `${repairDiag}\n\nAutomated RFC 6902 suggestFixes pre-pass:\n${formatAutofixSummary(autofixSummary)}` : repairDiag;

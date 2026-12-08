@@ -353,7 +353,7 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
           });
           expect(p2.kind).toBe("research");
           expect(p2.needsHarvest).toBe(false);
-          expect(p2.args).toContain("research-runner");
+          expect(p2.args).toContain("packages/metrics/research-runner.ts");
           expect(p2.args).toContain("execute");
 
           // 3. After hitting dailyDeepDiveCap (2 ledger entries today) -> none

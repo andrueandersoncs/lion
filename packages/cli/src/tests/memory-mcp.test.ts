@@ -473,7 +473,7 @@ describe("@lionlang/cli Stage-2 MCP trace-to-memory & lion memory CLI", () => {
             "bun",
             [
               BIN,
-              "trace",
+              "memory",
               "ingest",
               tracePath,
               "--database",

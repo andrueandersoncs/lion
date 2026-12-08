@@ -6,50 +6,87 @@
   "imports": [
     {
       "from": "node:child_process",
-      "names": ["spawn"]
+      "names": [
+        "spawn"
+      ]
     },
     {
       "from": "node:path",
-      "names": ["join"]
+      "names": [
+        "join"
+      ]
     },
     {
       "from": "effect",
-      "names": ["Effect"]
+      "names": [
+        "Effect"
+      ]
     },
     {
       "from": "./affected.ts",
-      "names": ["packageFolder", "pick"],
-      "typeNames": ["Change", "Reached", "ReachMap"]
+      "names": [
+        "packageFolder",
+        "pick"
+      ],
+      "typeNames": [
+        "Change",
+        "Reached",
+        "ReachMap"
+      ]
     },
     {
       "from": "./affected-check-scope.ts",
-      "names": ["medianNumber", "sumSeconds"]
+      "names": [
+        "medianNumber",
+        "sumSeconds"
+      ]
     },
     {
       "from": "./affected-planning.ts",
-      "names": ["selectRefreshTargets"],
-      "typeNames": ["AffectedCliOptions", "AffectedContext", "PickedCommandResult"]
+      "names": [
+        "STALE_REACH_MAP_RETRACE_CAP",
+        "selectBoundedRefreshTargets"
+      ],
+      "typeNames": [
+        "AffectedCliOptions",
+        "AffectedContext",
+        "PickedCommandResult"
+      ]
     },
     {
       "from": "./checkout.ts",
-      "names": ["copyWorkingTree", "removeCheckout"]
+      "names": [
+        "copyWorkingTree",
+        "removeCheckout"
+      ]
     },
     {
       "from": "./git-env.ts",
-      "names": ["cleanGitEnv"]
+      "names": [
+        "cleanGitEnv"
+      ]
     },
     {
       "from": "./lion.ts",
-      "names": ["load"]
+      "names": [
+        "load"
+      ]
     },
     {
       "from": "./mutation.ts",
-      "names": ["checkAll", "DEFAULT_TESTS"],
-      "typeNames": ["Mutation"]
+      "names": [
+        "checkAll",
+        "DEFAULT_TESTS"
+      ],
+      "typeNames": [
+        "Mutation"
+      ]
     },
     {
       "from": "./mutations.ts",
-      "names": ["MUTATIONS"]
+      "names": [
+        "MUTATIONS"
+      ]
     },
     {
       "from": "./reach.ts",
@@ -66,15 +103,22 @@
     },
     {
       "from": "./sources.ts",
-      "names": ["CORE", "REPOSITORY"]
+      "names": [
+        "CORE",
+        "REPOSITORY"
+      ]
     },
     {
       "from": "./spine-reach.ts",
-      "names": ["saveSpilledReachIndex"]
+      "names": [
+        "saveSpilledReachIndex"
+      ]
     },
     {
       "from": "./vitest-failures.ts",
-      "names": ["extractFailureHighlights"]
+      "names": [
+        "extractFailureHighlights"
+      ]
     }
   ],
   "interfaces": {
@@ -86,11 +130,26 @@
       "export": true,
       "doc": "Spawns a child process and resolves with combined output and exit status, optionally streaming live when unbuffered.",
       "params": [
-        ["program", "string"],
-        ["words", "readonly string[]"],
-        ["cwd", "string"],
-        ["buffered", "boolean"],
-        ["extraEnv?", "Readonly<Record<string, string>>"]
+        [
+          "program",
+          "string"
+        ],
+        [
+          "words",
+          "readonly string[]"
+        ],
+        [
+          "cwd",
+          "string"
+        ],
+        [
+          "buffered",
+          "boolean"
+        ],
+        [
+          "extraEnv?",
+          "Readonly<Record<string, string>>"
+        ]
       ],
       "returns": "Promise<{ readonly output: string; readonly status: number }>",
       "runtimeOnly": true,
@@ -103,22 +162,44 @@
             "Promise",
             [
               "lambda",
-              ["resolve"],
+              [
+                "resolve"
+              ],
               [
                 "begin",
                 [
                   "define",
                   "baseEnv",
-                  ["cleanGitEnv", [".", ["global", "process"], "env"]]
+                  [
+                    "cleanGitEnv",
+                    [
+                      ".",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "env"
+                    ]
+                  ]
                 ],
                 [
                   "define",
                   "env",
                   [
                     "if",
-                    ["=", "extraEnv", ["undefined"]],
+                    [
+                      "=",
+                      "extraEnv",
+                      [
+                        "undefined"
+                      ]
+                    ],
                     "baseEnv",
-                    ["object/spread", "baseEnv", "extraEnv"]
+                    [
+                      "object/spread",
+                      "baseEnv",
+                      "extraEnv"
+                    ]
                   ]
                 ],
                 [
@@ -127,41 +208,124 @@
                   [
                     "spawn",
                     "program",
-                    ["array/make", ["spread", "words"]],
+                    [
+                      "array/make",
+                      [
+                        "spread",
+                        "words"
+                      ]
+                    ],
                     {
                       "cwd": "cwd",
                       "env": "env",
                       "stdio": [
                         "array/make",
-                        ["quote", "ignore"],
-                        ["quote", "pipe"],
-                        ["quote", "pipe"]
+                        [
+                          "quote",
+                          "ignore"
+                        ],
+                        [
+                          "quote",
+                          "pipe"
+                        ],
+                        [
+                          "quote",
+                          "pipe"
+                        ]
                       ]
                     }
                   ]
                 ],
-                ["let", "output", ["quote", ""]],
+                [
+                  "let",
+                  "output",
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
                 [
                   "if",
-                  ["not", ["=", [".", "child", "stdout"], null]],
+                  [
+                    "not",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "child",
+                        "stdout"
+                      ],
+                      null
+                    ]
+                  ],
                   [
                     "stmt",
                     [
                       ".call",
-                      [".", "child", "stdout"],
+                      [
+                        ".",
+                        "child",
+                        "stdout"
+                      ],
                       "on",
-                      ["quote", "data"],
+                      [
+                        "quote",
+                        "data"
+                      ],
                       [
                         "lambda",
-                        [["chunk", "Buffer"]],
+                        [
+                          [
+                            "chunk",
+                            "Buffer"
+                          ]
+                        ],
                         [
                           "begin",
-                          ["define", "text", [".call", "chunk", "toString", ["quote", "utf8"]]],
-                          ["set!", "output", ["string/concat", "output", "text"]],
+                          [
+                            "define",
+                            "text",
+                            [
+                              ".call",
+                              "chunk",
+                              "toString",
+                              [
+                                "quote",
+                                "utf8"
+                              ]
+                            ]
+                          ],
+                          [
+                            "set!",
+                            "output",
+                            [
+                              "string/concat",
+                              "output",
+                              "text"
+                            ]
+                          ],
                           [
                             "if",
-                            ["not", "buffered"],
-                            ["stmt", [".call", [".", ["global", "process"], "stdout"], "write", "text"]]
+                            [
+                              "not",
+                              "buffered"
+                            ],
+                            [
+                              "stmt",
+                              [
+                                ".call",
+                                [
+                                  ".",
+                                  [
+                                    "global",
+                                    "process"
+                                  ],
+                                  "stdout"
+                                ],
+                                "write",
+                                "text"
+                              ]
+                            ]
                           ]
                         ]
                       ]
@@ -170,25 +334,86 @@
                 ],
                 [
                   "if",
-                  ["not", ["=", [".", "child", "stderr"], null]],
+                  [
+                    "not",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "child",
+                        "stderr"
+                      ],
+                      null
+                    ]
+                  ],
                   [
                     "stmt",
                     [
                       ".call",
-                      [".", "child", "stderr"],
+                      [
+                        ".",
+                        "child",
+                        "stderr"
+                      ],
                       "on",
-                      ["quote", "data"],
+                      [
+                        "quote",
+                        "data"
+                      ],
                       [
                         "lambda",
-                        [["chunk", "Buffer"]],
+                        [
+                          [
+                            "chunk",
+                            "Buffer"
+                          ]
+                        ],
                         [
                           "begin",
-                          ["define", "text", [".call", "chunk", "toString", ["quote", "utf8"]]],
-                          ["set!", "output", ["string/concat", "output", "text"]],
+                          [
+                            "define",
+                            "text",
+                            [
+                              ".call",
+                              "chunk",
+                              "toString",
+                              [
+                                "quote",
+                                "utf8"
+                              ]
+                            ]
+                          ],
+                          [
+                            "set!",
+                            "output",
+                            [
+                              "string/concat",
+                              "output",
+                              "text"
+                            ]
+                          ],
                           [
                             "if",
-                            ["not", "buffered"],
-                            ["stmt", [".call", [".", ["global", "process"], "stderr"], "write", "text"]]
+                            [
+                              "not",
+                              "buffered"
+                            ],
+                            [
+                              "stmt",
+                              [
+                                ".call",
+                                [
+                                  ".",
+                                  [
+                                    "global",
+                                    "process"
+                                  ],
+                                  "stderr"
+                                ],
+                                "write",
+                                "text"
+                              ]
+                            ]
                           ]
                         ]
                       ]
@@ -201,11 +426,29 @@
                     ".call",
                     "child",
                     "on",
-                    ["quote", "close"],
+                    [
+                      "quote",
+                      "close"
+                    ],
                     [
                       "lambda",
-                      [["code", "number | null"]],
-                      ["resolve", { "output": "output", "status": ["??", "code", 1] }]
+                      [
+                        [
+                          "code",
+                          "number | null"
+                        ]
+                      ],
+                      [
+                        "resolve",
+                        {
+                          "output": "output",
+                          "status": [
+                            "??",
+                            "code",
+                            1
+                          ]
+                        }
+                      ]
                     ]
                   ]
                 ],
@@ -215,20 +458,78 @@
                     ".call",
                     "child",
                     "on",
-                    ["quote", "error"],
+                    [
+                      "quote",
+                      "error"
+                    ],
                     [
                       "lambda",
-                      [["err", "Error"]],
+                      [
+                        [
+                          "err",
+                          "Error"
+                        ]
+                      ],
                       [
                         "begin",
-                        ["define", "text", ["template", [".", "err", "message"], ["quote", "\n"]]],
-                        ["set!", "output", ["string/concat", "output", "text"]],
+                        [
+                          "define",
+                          "text",
+                          [
+                            "template",
+                            [
+                              ".",
+                              "err",
+                              "message"
+                            ],
+                            [
+                              "quote",
+                              "\n"
+                            ]
+                          ]
+                        ],
+                        [
+                          "set!",
+                          "output",
+                          [
+                            "string/concat",
+                            "output",
+                            "text"
+                          ]
+                        ],
                         [
                           "if",
-                          ["not", "buffered"],
-                          ["stmt", [".call", [".", ["global", "process"], "stderr"], "write", "text"]]
+                          [
+                            "not",
+                            "buffered"
+                          ],
+                          [
+                            "stmt",
+                            [
+                              ".call",
+                              [
+                                ".",
+                                [
+                                  "global",
+                                  "process"
+                                ],
+                                "stderr"
+                              ],
+                              "write",
+                              "text"
+                            ]
+                          ]
                         ],
-                        ["stmt", ["resolve", { "output": "output", "status": 1 }]]
+                        [
+                          "stmt",
+                          [
+                            "resolve",
+                            {
+                              "output": "output",
+                              "status": 1
+                            }
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -245,8 +546,15 @@
       "async": true,
       "doc": "Verifies picking soundness against listed or scoped mutations.",
       "params": [
-        ["context", "AffectedContext"],
-        ["mutations", "readonly Mutation[]", "MUTATIONS"]
+        [
+          "context",
+          "AffectedContext"
+        ],
+        [
+          "mutations",
+          "readonly Mutation[]",
+          "MUTATIONS"
+        ]
       ],
       "returns": "Promise<void>",
       "runtimeOnly": true,
@@ -254,70 +562,273 @@
         "begin",
         [
           "if",
-          ["=", [".", "mutations", "length"], 0],
+          [
+            "=",
+            [
+              ".",
+              "mutations",
+              "length"
+            ],
+            0
+          ],
           [
             "block",
             [
               "stmt",
               [
                 ".call",
-                ["global", "console"],
+                [
+                  "global",
+                  "console"
+                ],
                 "log",
-                ["quote", "0 of 0 mutations in scope: picking is sound for every scoped mutation."]
+                [
+                  "quote",
+                  "0 of 0 mutations in scope: picking is sound for every scoped mutation."
+                ]
               ]
             ],
-            ["return"]
+            [
+              "return"
+            ]
           ]
         ],
-        ["define", "picked", ["ts/await", [".call", "context", "ask", ["array/make"], true]]],
-        ["define", "skipped", ["as", ["new", "Map"], "Map<string, string[]>"]],
+        [
+          "define",
+          "picked",
+          [
+            "ts/await",
+            [
+              ".call",
+              "context",
+              "ask",
+              [
+                "array/make"
+              ],
+              true
+            ]
+          ]
+        ],
+        [
+          "define",
+          "skipped",
+          [
+            "as",
+            [
+              "new",
+              "Map"
+            ],
+            "Map<string, string[]>"
+          ]
+        ],
         [
           "for-of",
           "pair",
-          [".", "picked", "unsound"],
-          ["define", "mutName", ["index", "pair", 0]],
-          ["define", "testName", ["index", "pair", 1]],
-          ["define", "prev", ["??", [".call", "skipped", "get", "mutName"], ["as", ["array/make"], "string[]"]]],
+          [
+            ".",
+            "picked",
+            "unsound"
+          ],
+          [
+            "define",
+            "mutName",
+            [
+              "index",
+              "pair",
+              0
+            ]
+          ],
+          [
+            "define",
+            "testName",
+            [
+              "index",
+              "pair",
+              1
+            ]
+          ],
+          [
+            "define",
+            "prev",
+            [
+              "??",
+              [
+                ".call",
+                "skipped",
+                "get",
+                "mutName"
+              ],
+              [
+                "as",
+                [
+                  "array/make"
+                ],
+                "string[]"
+              ]
+            ]
+          ],
           [
             "stmt",
-            [".call", "skipped", "set", "mutName", ["array/make", ["spread", "prev"], "testName"]]
+            [
+              ".call",
+              "skipped",
+              "set",
+              "mutName",
+              [
+                "array/make",
+                [
+                  "spread",
+                  "prev"
+                ],
+                "testName"
+              ]
+            ]
           ]
         ],
         [
           "stmt",
           [
             ".call",
-            ["global", "console"],
+            [
+              "global",
+              "console"
+            ],
             "log",
             [
               "template",
-              ["number/subtract", [".", [".", "context", "checked"], "length"], [".", "skipped", "size"]],
-              ["quote", " of "],
-              [".", [".", "context", "checked"], "length"],
-              ["quote", " mutations: every test they name is picked for their change."]
+              [
+                "number/subtract",
+                [
+                  ".",
+                  [
+                    ".",
+                    "context",
+                    "checked"
+                  ],
+                  "length"
+                ],
+                [
+                  ".",
+                  "skipped",
+                  "size"
+                ]
+              ],
+              [
+                "quote",
+                " of "
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  "context",
+                  "checked"
+                ],
+                "length"
+              ],
+              [
+                "quote",
+                " mutations: every test they name is picked for their change."
+              ]
             ]
           ]
         ],
-        ["define", "rerun", ["as", ["array/make"], "Mutation[]"]],
-        ["let", "unsound", 0],
+        [
+          "define",
+          "rerun",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "Mutation[]"
+          ]
+        ],
+        [
+          "let",
+          "unsound",
+          0
+        ],
         [
           "for-of",
           "mutation",
           "mutations",
-          ["define", "away", [".call", "skipped", "get", [".", "mutation", "name"]]],
-          ["if", ["=", "away", ["undefined"]], ["continue"]],
-          ["define", "folder", ["packageFolder", [".", "mutation", "package"]]],
+          [
+            "define",
+            "away",
+            [
+              ".call",
+              "skipped",
+              "get",
+              [
+                ".",
+                "mutation",
+                "name"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              "away",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "continue"
+            ]
+          ],
+          [
+            "define",
+            "folder",
+            [
+              "packageFolder",
+              [
+                ".",
+                "mutation",
+                "package"
+              ]
+            ]
+          ],
           [
             "define",
             "kept",
             [
               ".call",
-              ["??", [".", "mutation", "tests"], "DEFAULT_TESTS"],
+              [
+                "??",
+                [
+                  ".",
+                  "mutation",
+                  "tests"
+                ],
+                "DEFAULT_TESTS"
+              ],
               "filter",
               [
                 "lambda",
-                ["test"],
-                ["not", [".call", "away", "includes", ["template", "folder", ["quote", "/"], "test"]]]
+                [
+                  "test"
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "away",
+                    "includes",
+                    [
+                      "template",
+                      "folder",
+                      [
+                        "quote",
+                        "/"
+                      ],
+                      "test"
+                    ]
+                  ]
+                ]
               ]
             ]
           ],
@@ -325,42 +836,104 @@
             "stmt",
             [
               ".call",
-              ["global", "console"],
+              [
+                "global",
+                "console"
+              ],
               "log",
               [
                 "template",
-                ["quote", "SKIPS    "],
-                [".", "mutation", "name"],
-                ["quote", "\n         "],
-                [".call", "away", "join", ["quote", ", "]]
+                [
+                  "quote",
+                  "SKIPS    "
+                ],
+                [
+                  ".",
+                  "mutation",
+                  "name"
+                ],
+                [
+                  "quote",
+                  "\n         "
+                ],
+                [
+                  ".call",
+                  "away",
+                  "join",
+                  [
+                    "quote",
+                    ", "
+                  ]
+                ]
               ]
             ]
           ],
           [
             "if",
-            ["=", [".", "kept", "length"], 0],
+            [
+              "=",
+              [
+                ".",
+                "kept",
+                "length"
+              ],
+              0
+            ],
             [
               "block",
-              ["set!", "unsound", ["number/add", "unsound", 1]],
+              [
+                "set!",
+                "unsound",
+                [
+                  "number/add",
+                  "unsound",
+                  1
+                ]
+              ],
               [
                 "stmt",
                 [
                   ".call",
-                  ["global", "console"],
+                  [
+                    "global",
+                    "console"
+                  ],
                   "log",
-                  ["quote", "UNSOUND  picking keeps none of the tests it names"]
+                  [
+                    "quote",
+                    "UNSOUND  picking keeps none of the tests it names"
+                  ]
                 ]
               ]
             ],
             [
               "stmt",
-              [".call", "rerun", "push", ["object/spread", "mutation", { "tests": "kept" }]]
+              [
+                ".call",
+                "rerun",
+                "push",
+                [
+                  "object/spread",
+                  "mutation",
+                  {
+                    "tests": "kept"
+                  }
+                ]
+              ]
             ]
           ]
         ],
         [
           "if",
-          ["number/greaterThan", [".", "rerun", "length"], 0],
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "rerun",
+              "length"
+            ],
+            0
+          ],
           [
             "block",
             [
@@ -368,21 +941,52 @@
               "copies",
               [
                 ".call",
-                [".call", ["array/make", 0, 1], "slice", 0, [".", "rerun", "length"]],
+                [
+                  ".call",
+                  [
+                    "array/make",
+                    0,
+                    1
+                  ],
+                  "slice",
+                  0,
+                  [
+                    ".",
+                    "rerun",
+                    "length"
+                  ]
+                ],
                 "map",
                 [
                   "lambda",
-                  ["job"],
+                  [
+                    "job"
+                  ],
                   [
                     "copyWorkingTree",
                     [
                       "template",
-                      ["quote", "affected-"],
-                      [".", ["global", "process"], "pid"],
-                      ["quote", "-"],
+                      [
+                        "quote",
+                        "affected-"
+                      ],
+                      [
+                        ".",
+                        [
+                          "global",
+                          "process"
+                        ],
+                        "pid"
+                      ],
+                      [
+                        "quote",
+                        "-"
+                      ],
                       "job"
                     ],
-                    ["array/make"]
+                    [
+                      "array/make"
+                    ]
                   ]
                 ]
               ]
@@ -402,17 +1006,51 @@
                       "copies",
                       [
                         "lambda",
-                        ["mutation", "verdict"],
+                        [
+                          "mutation",
+                          "verdict"
+                        ],
                         [
                           ".call",
-                          ["global", "console"],
+                          [
+                            "global",
+                            "console"
+                          ],
                           "log",
                           [
                             "template",
-                            ["if", ["=", "verdict", ["quote", "caught"]], ["quote", "CAUGHT"], ["quote", "UNSOUND"]],
-                            ["quote", "  "],
-                            [".", "mutation", "name"],
-                            ["quote", ", by the tests picking keeps"]
+                            [
+                              "if",
+                              [
+                                "=",
+                                "verdict",
+                                [
+                                  "quote",
+                                  "caught"
+                                ]
+                              ],
+                              [
+                                "quote",
+                                "CAUGHT"
+                              ],
+                              [
+                                "quote",
+                                "UNSOUND"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "  "
+                            ],
+                            [
+                              ".",
+                              "mutation",
+                              "name"
+                            ],
+                            [
+                              "quote",
+                              ", by the tests picking keeps"
+                            ]
                           ]
                         ]
                       ]
@@ -431,14 +1069,41 @@
                         ".call",
                         "verdicts",
                         "filter",
-                        ["lambda", ["verdict"], ["not", ["=", "verdict", ["quote", "caught"]]]]
+                        [
+                          "lambda",
+                          [
+                            "verdict"
+                          ],
+                          [
+                            "not",
+                            [
+                              "=",
+                              "verdict",
+                              [
+                                "quote",
+                                "caught"
+                              ]
+                            ]
+                          ]
+                        ]
                       ],
                       "length"
                     ]
                   ]
                 ]
               ],
-              ["for-of", "copy", "copies", ["stmt", ["removeCheckout", "copy"]]]
+              [
+                "for-of",
+                "copy",
+                "copies",
+                [
+                  "stmt",
+                  [
+                    "removeCheckout",
+                    "copy"
+                  ]
+                ]
+              ]
             ]
           ]
         ],
@@ -446,25 +1111,62 @@
           "stmt",
           [
             ".call",
-            ["global", "console"],
+            [
+              "global",
+              "console"
+            ],
             "log",
             [
               "cond",
               [
-                ["=", "unsound", 0],
-                ["quote", "\nPicking is sound for every listed mutation: the tests it picks catch each one."]
+                [
+                  "=",
+                  "unsound",
+                  0
+                ],
+                [
+                  "quote",
+                  "\nPicking is sound for every listed mutation: the tests it picks catch each one."
+                ]
               ],
               [
                 "else",
-                ["template", ["quote", "\nPicking is not sound for "], "unsound", ["quote", " mutations."]]
+                [
+                  "template",
+                  [
+                    "quote",
+                    "\nPicking is not sound for "
+                  ],
+                  "unsound",
+                  [
+                    "quote",
+                    " mutations."
+                  ]
+                ]
               ]
             ]
           ]
         ],
         [
           "set!",
-          [".", ["global", "process"], "exitCode"],
-          ["if", ["=", "unsound", 0], 0, 1]
+          [
+            ".",
+            [
+              "global",
+              "process"
+            ],
+            "exitCode"
+          ],
+          [
+            "if",
+            [
+              "=",
+              "unsound",
+              0
+            ],
+            0,
+            1
+          ]
         ]
       ]
     },
@@ -474,9 +1176,18 @@
       "async": true,
       "doc": "Says what picking would have run for each of the last commits, beside everything.",
       "params": [
-        ["context", "AffectedContext"],
-        ["count", "string"],
-        ["deps", "AffectedModeDeps"]
+        [
+          "context",
+          "AffectedContext"
+        ],
+        [
+          "count",
+          "string"
+        ],
+        [
+          "deps",
+          "AffectedModeDeps"
+        ]
       ],
       "returns": "Promise<void>",
       "runtimeOnly": true,
@@ -489,10 +1200,22 @@
             ".call",
             "deps",
             "git",
-            ["quote", "log"],
-            ["quote", "--first-parent"],
-            ["quote", "--format=%H"],
-            ["quote", "-n"],
+            [
+              "quote",
+              "log"
+            ],
+            [
+              "quote",
+              "--first-parent"
+            ],
+            [
+              "quote",
+              "--format=%H"
+            ],
+            [
+              "quote",
+              "-n"
+            ],
             "count"
           ]
         ],
@@ -505,7 +1228,9 @@
             "map",
             [
               "lambda",
-              ["commit"],
+              [
+                "commit"
+              ],
               [
                 "begin",
                 [
@@ -515,9 +1240,22 @@
                     ".call",
                     "deps",
                     "git",
-                    ["quote", "diff"],
-                    ["quote", "--name-only"],
-                    ["template", "commit", ["quote", "^"]],
+                    [
+                      "quote",
+                      "diff"
+                    ],
+                    [
+                      "quote",
+                      "--name-only"
+                    ],
+                    [
+                      "template",
+                      "commit",
+                      [
+                        "quote",
+                        "^"
+                      ]
+                    ],
                     "commit"
                   ]
                 ],
@@ -529,9 +1267,24 @@
                     "changeOf",
                     "commit",
                     "files",
-                    ["template", "commit", ["quote", "^"]],
-                    [".", "context", "map"],
-                    [".", "context", "byFunctions"],
+                    [
+                      "template",
+                      "commit",
+                      [
+                        "quote",
+                        "^"
+                      ]
+                    ],
+                    [
+                      ".",
+                      "context",
+                      "map"
+                    ],
+                    [
+                      ".",
+                      "context",
+                      "byFunctions"
+                    ],
                     "commit"
                   ]
                 ]
@@ -539,8 +1292,35 @@
             ]
           ]
         ],
-        ["define", "picked", ["ts/await", [".call", "context", "ask", "changes"]]],
-        ["define", "all", ["sumSeconds", [".", [".", "context", "map"], "tests"]]],
+        [
+          "define",
+          "picked",
+          [
+            "ts/await",
+            [
+              ".call",
+              "context",
+              "ask",
+              "changes"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "all",
+          [
+            "sumSeconds",
+            [
+              ".",
+              [
+                ".",
+                "context",
+                "map"
+              ],
+              "tests"
+            ]
+          ]
+        ],
         [
           "define",
           "rows",
@@ -550,27 +1330,124 @@
             "map",
             [
               "lambda",
-              ["change"],
+              [
+                "change"
+              ],
               [
                 "begin",
                 [
                   "define",
                   "testNames",
-                  ["??", ["index", [".", "picked", "tests"], [".", "change", "id"]], ["as", ["array/make"], "readonly string[]"]]
+                  [
+                    "??",
+                    [
+                      "index",
+                      [
+                        ".",
+                        "picked",
+                        "tests"
+                      ],
+                      [
+                        ".",
+                        "change",
+                        "id"
+                      ]
+                    ],
+                    [
+                      "as",
+                      [
+                        "array/make"
+                      ],
+                      "readonly string[]"
+                    ]
+                  ]
                 ],
-                ["define", "tests", ["as", ["array/make"], "Reached[]"]],
+                [
+                  "define",
+                  "tests",
+                  [
+                    "as",
+                    [
+                      "array/make"
+                    ],
+                    "Reached[]"
+                  ]
+                ],
                 [
                   "for-of",
                   "t",
                   "testNames",
-                  ["define", "found", [".call", [".", "context", "byTest"], "get", "t"]],
-                  ["if", ["not", ["=", "found", ["undefined"]]], ["stmt", [".call", "tests", "push", "found"]]]
+                  [
+                    "define",
+                    "found",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "context",
+                        "byTest"
+                      ],
+                      "get",
+                      "t"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "not",
+                      [
+                        "=",
+                        "found",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    [
+                      "stmt",
+                      [
+                        ".call",
+                        "tests",
+                        "push",
+                        "found"
+                      ]
+                    ]
+                  ]
                 ],
-                ["define", "time", ["sumSeconds", "tests"]],
+                [
+                  "define",
+                  "time",
+                  [
+                    "sumSeconds",
+                    "tests"
+                  ]
+                ],
                 [
                   "define",
                   "muts",
-                  ["??", ["index", [".", "picked", "mutations"], [".", "change", "id"]], ["as", ["array/make"], "readonly string[]"]]
+                  [
+                    "??",
+                    [
+                      "index",
+                      [
+                        ".",
+                        "picked",
+                        "mutations"
+                      ],
+                      [
+                        ".",
+                        "change",
+                        "id"
+                      ]
+                    ],
+                    [
+                      "as",
+                      [
+                        "array/make"
+                      ],
+                      "readonly string[]"
+                    ]
+                  ]
                 ],
                 [
                   "return",
@@ -580,19 +1457,64 @@
                       ".",
                       [
                         ".call",
-                        [".", "context", "checked"],
+                        [
+                          ".",
+                          "context",
+                          "checked"
+                        ],
                         "filter",
-                        ["lambda", ["m"], [".call", [".", "change", "files"], "includes", [".", "m", "file"]]]
+                        [
+                          "lambda",
+                          [
+                            "m"
+                          ],
+                          [
+                            ".call",
+                            [
+                              ".",
+                              "change",
+                              "files"
+                            ],
+                            "includes",
+                            [
+                              ".",
+                              "m",
+                              "file"
+                            ]
+                          ]
+                        ]
                       ],
                       "length"
                     ],
-                    "mutations": [".", "muts", "length"],
+                    "mutations": [
+                      ".",
+                      "muts",
+                      "length"
+                    ],
                     "share": [
                       "cond",
-                      [["=", "all", 0], 0],
-                      ["else", ["number/divide", "time", "all"]]
+                      [
+                        [
+                          "=",
+                          "all",
+                          0
+                        ],
+                        0
+                      ],
+                      [
+                        "else",
+                        [
+                          "number/divide",
+                          "time",
+                          "all"
+                        ]
+                      ]
                     ],
-                    "tests": [".", "tests", "length"],
+                    "tests": [
+                      ".",
+                      "tests",
+                      "length"
+                    ],
                     "time": "time"
                   }
                 ]
@@ -604,9 +1526,15 @@
           "stmt",
           [
             ".call",
-            ["global", "console"],
+            [
+              "global",
+              "console"
+            ],
             "log",
-            ["quote", "commit   files  tests picked  seconds picked  mutations picked  in its files"]
+            [
+              "quote",
+              "commit   files  tests picked  seconds picked  mutations picked  in its files"
+            ]
           ]
         ],
         [
@@ -617,21 +1545,180 @@
             "stmt",
             [
               ".call",
-              ["global", "console"],
+              [
+                "global",
+                "console"
+              ],
               "log",
               [
                 "template",
-                [".call", [".", [".", "row", "change"], "id"], "slice", 0, 7],
-                ["quote", "  "],
-                [".call", ["ts/call", ["global", "String"], [".", [".", [".", "row", "change"], "files"], "length"]], "padStart", 5],
-                ["quote", "  "],
-                [".call", ["template", [".", "row", "tests"], ["quote", " of "], [".", [".", [".", "context", "map"], "tests"], "length"]], "padStart", 12],
-                ["quote", "  "],
-                [".call", ["template", [".call", ["global", "Math"], "round", [".", "row", "time"]], ["quote", " of "], [".call", ["global", "Math"], "round", "all"]], "padStart", 14],
-                ["quote", "  "],
-                [".call", ["template", [".", "row", "mutations"], ["quote", " of "], [".", [".", "context", "checked"], "length"]], "padStart", 16],
-                ["quote", "  "],
-                [".call", ["ts/call", ["global", "String"], [".", "row", "inFiles"]], "padStart", 12]
+                [
+                  ".call",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "row",
+                      "change"
+                    ],
+                    "id"
+                  ],
+                  "slice",
+                  0,
+                  7
+                ],
+                [
+                  "quote",
+                  "  "
+                ],
+                [
+                  ".call",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      ".",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "row",
+                          "change"
+                        ],
+                        "files"
+                      ],
+                      "length"
+                    ]
+                  ],
+                  "padStart",
+                  5
+                ],
+                [
+                  "quote",
+                  "  "
+                ],
+                [
+                  ".call",
+                  [
+                    "template",
+                    [
+                      ".",
+                      "row",
+                      "tests"
+                    ],
+                    [
+                      "quote",
+                      " of "
+                    ],
+                    [
+                      ".",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "context",
+                          "map"
+                        ],
+                        "tests"
+                      ],
+                      "length"
+                    ]
+                  ],
+                  "padStart",
+                  12
+                ],
+                [
+                  "quote",
+                  "  "
+                ],
+                [
+                  ".call",
+                  [
+                    "template",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Math"
+                      ],
+                      "round",
+                      [
+                        ".",
+                        "row",
+                        "time"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      " of "
+                    ],
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Math"
+                      ],
+                      "round",
+                      "all"
+                    ]
+                  ],
+                  "padStart",
+                  14
+                ],
+                [
+                  "quote",
+                  "  "
+                ],
+                [
+                  ".call",
+                  [
+                    "template",
+                    [
+                      ".",
+                      "row",
+                      "mutations"
+                    ],
+                    [
+                      "quote",
+                      " of "
+                    ],
+                    [
+                      ".",
+                      [
+                        ".",
+                        "context",
+                        "checked"
+                      ],
+                      "length"
+                    ]
+                  ],
+                  "padStart",
+                  16
+                ],
+                [
+                  "quote",
+                  "  "
+                ],
+                [
+                  ".call",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      ".",
+                      "row",
+                      "inFiles"
+                    ]
+                  ],
+                  "padStart",
+                  12
+                ]
               ]
             ]
           ]
@@ -640,24 +1727,97 @@
           "stmt",
           [
             ".call",
-            ["global", "console"],
+            [
+              "global",
+              "console"
+            ],
             "log",
             [
               "template",
-              ["quote", "\nMedian over "],
-              [".", "rows", "length"],
-              ["quote", " commits: "],
+              [
+                "quote",
+                "\nMedian over "
+              ],
+              [
+                ".",
+                "rows",
+                "length"
+              ],
+              [
+                "quote",
+                " commits: "
+              ],
               [
                 ".call",
-                ["global", "Math"],
+                [
+                  "global",
+                  "Math"
+                ],
                 "round",
-                ["number/multiply", ["medianNumber", [".call", "rows", "map", ["lambda", ["r"], [".", "r", "share"]]]], 100]
+                [
+                  "number/multiply",
+                  [
+                    "medianNumber",
+                    [
+                      ".call",
+                      "rows",
+                      "map",
+                      [
+                        "lambda",
+                        [
+                          "r"
+                        ],
+                        [
+                          ".",
+                          "r",
+                          "share"
+                        ]
+                      ]
+                    ]
+                  ],
+                  100
+                ]
               ],
-              ["quote", "% of the tests' time, "],
-              ["medianNumber", [".call", "rows", "map", ["lambda", ["r"], [".", "r", "mutations"]]]],
-              ["quote", " of "],
-              [".", [".", "context", "checked"], "length"],
-              ["quote", " mutations."]
+              [
+                "quote",
+                "% of the tests' time, "
+              ],
+              [
+                "medianNumber",
+                [
+                  ".call",
+                  "rows",
+                  "map",
+                  [
+                    "lambda",
+                    [
+                      "r"
+                    ],
+                    [
+                      ".",
+                      "r",
+                      "mutations"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "quote",
+                " of "
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  "context",
+                  "checked"
+                ],
+                "length"
+              ],
+              [
+                "quote",
+                " mutations."
+              ]
             ]
           ]
         ],
@@ -665,13 +1825,36 @@
           "stmt",
           [
             ".call",
-            ["global", "console"],
+            [
+              "global",
+              "console"
+            ],
             "log",
             [
               "template",
-              ["quote", "The map is of "],
-              [".call", [".", [".", "context", "map"], "commit"], "slice", 0, 7],
-              ["quote", ", so an older commit is judged by what its files reach now."]
+              [
+                "quote",
+                "The map is of "
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  [
+                    ".",
+                    "context",
+                    "map"
+                  ],
+                  "commit"
+                ],
+                "slice",
+                0,
+                7
+              ],
+              [
+                "quote",
+                ", so an older commit is judged by what its files reach now."
+              ]
             ]
           ]
         ]
@@ -682,8 +1865,14 @@
       "export": true,
       "doc": "Auto-traces untraced picked test files into the shared reach map and returns a PickedCommandResult.",
       "params": [
-        ["toAutoTrace", "readonly Reached[]"],
-        ["raw", "ReachMap"]
+        [
+          "toAutoTrace",
+          "readonly Reached[]"
+        ],
+        [
+          "raw",
+          "ReachMap"
+        ]
       ],
       "returns": "PickedCommandResult",
       "runtimeOnly": true,
@@ -692,23 +1881,62 @@
         [
           "define",
           "targets",
-          [".call", "toAutoTrace", "map", ["lambda", ["entry"], [".", "entry", "test"]]]
+          [
+            ".call",
+            "toAutoTrace",
+            "map",
+            [
+              "lambda",
+              [
+                "entry"
+              ],
+              [
+                ".",
+                "entry",
+                "test"
+              ]
+            ]
+          ]
         ],
         [
           "stmt",
           [
             ".call",
-            ["global", "console"],
+            [
+              "global",
+              "console"
+            ],
             "log",
             [
               "template",
-              ["quote", "Auto-tracing "],
-              [".", "targets", "length"],
-              ["quote", " untraced picked test file(s) into the shared reach map..."]
+              [
+                "quote",
+                "Auto-tracing "
+              ],
+              [
+                ".",
+                "targets",
+                "length"
+              ],
+              [
+                "quote",
+                " untraced picked test file(s) into the shared reach map..."
+              ]
             ]
           ]
         ],
-        ["define", "traceStarted", [".call", ["global", "performance"], "now"]],
+        [
+          "define",
+          "traceStarted",
+          [
+            ".call",
+            [
+              "global",
+              "performance"
+            ],
+            "now"
+          ]
+        ],
         [
           "define",
           "traced",
@@ -717,8 +1945,17 @@
             "REPOSITORY",
             "raw",
             "targets",
-            [".", ["global", "console"], "log"],
-            { "preserveCommit": true }
+            [
+              ".",
+              [
+                "global",
+                "console"
+              ],
+              "log"
+            ],
+            {
+              "preserveCommit": true
+            }
           ]
         ],
         [
@@ -728,29 +1965,98 @@
             "number/divide",
             [
               ".call",
-              ["global", "Math"],
+              [
+                "global",
+                "Math"
+              ],
               "round",
-              ["number/divide", ["number/subtract", [".call", ["global", "performance"], "now"], "traceStarted"], 100]
+              [
+                "number/divide",
+                [
+                  "number/subtract",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "performance"
+                    ],
+                    "now"
+                  ],
+                  "traceStarted"
+                ],
+                100
+              ]
             ],
             10
           ]
         ],
-        ["define", "isRefused", ["object/has?", "traced", ["quote", "refused"]]],
-        ["define", "passed", ["not", "isRefused"]],
+        [
+          "define",
+          "isRefused",
+          [
+            "object/has?",
+            "traced",
+            [
+              "quote",
+              "refused"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "passed",
+          [
+            "not",
+            "isRefused"
+          ]
+        ],
         [
           "define",
           "check",
           [
             "template",
-            ["quote", "auto-trace ("],
-            [".", "targets", "length"],
-            ["quote", " untraced test"],
+            [
+              "quote",
+              "auto-trace ("
+            ],
+            [
+              ".",
+              "targets",
+              "length"
+            ],
+            [
+              "quote",
+              " untraced test"
+            ],
             [
               "cond",
-              [["=", [".", "targets", "length"], 1], ["quote", ""]],
-              ["else", ["quote", "s"]]
+              [
+                [
+                  "=",
+                  [
+                    ".",
+                    "targets",
+                    "length"
+                  ],
+                  1
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ],
+              [
+                "else",
+                [
+                  "quote",
+                  "s"
+                ]
+              ]
             ],
-            ["quote", ")"]
+            [
+              "quote",
+              ")"
+            ]
           ]
         ],
         [
@@ -758,15 +2064,42 @@
           "isRefused",
           [
             "begin",
-            ["define", "refused", ["as", "traced", "{ readonly refused: string }"]],
-            ["define", "hl", ["extractFailureHighlights", [".", "refused", "refused"]]],
+            [
+              "define",
+              "refused",
+              [
+                "as",
+                "traced",
+                "{ readonly refused: string }"
+              ]
+            ],
+            [
+              "define",
+              "hl",
+              [
+                "extractFailureHighlights",
+                [
+                  ".",
+                  "refused",
+                  "refused"
+                ]
+              ]
+            ],
             [
               "return",
               {
                 "failure": {
                   "check": "check",
-                  "failedTests": [".", "hl", "failedTests"],
-                  "replays": [".", "hl", "replays"]
+                  "failedTests": [
+                    ".",
+                    "hl",
+                    "failedTests"
+                  ],
+                  "replays": [
+                    ".",
+                    "hl",
+                    "replays"
+                  ]
                 },
                 "timing": {
                   "cached": false,
@@ -797,9 +2130,18 @@
       "async": true,
       "doc": "Persists the spilled LsmSpine reach index eagerly when --spine is requested.",
       "params": [
-        ["map", "ReachMap"],
-        ["eagerSpine", "boolean"],
-        ["spineDir", "string"]
+        [
+          "map",
+          "ReachMap"
+        ],
+        [
+          "eagerSpine",
+          "boolean"
+        ],
+        [
+          "spineDir",
+          "string"
+        ]
       ],
       "returns": "Promise<string>",
       "runtimeOnly": true,
@@ -807,11 +2149,41 @@
         "begin",
         [
           "if",
-          ["not", "eagerSpine"],
-          ["return", ["quote", "LsmSpine index updates lazily on --spine"]]
+          [
+            "not",
+            "eagerSpine"
+          ],
+          [
+            "return",
+            [
+              "quote",
+              "LsmSpine index updates lazily on --spine"
+            ]
+          ]
         ],
-        ["stmt", ["ts/await", [".call", "Effect", "runPromise", ["saveSpilledReachIndex", "map", "spineDir"]]]],
-        ["return", ["quote", "persisted LsmSpine index in out/reach/spine/"]]
+        [
+          "stmt",
+          [
+            "ts/await",
+            [
+              ".call",
+              "Effect",
+              "runPromise",
+              [
+                "saveSpilledReachIndex",
+                "map",
+                "spineDir"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "quote",
+            "persisted LsmSpine index in out/reach/spine/"
+          ]
+        ]
       ]
     },
     {
@@ -820,22 +2192,51 @@
       "async": true,
       "doc": "Incrementally refreshes reach map entries touched by working-tree changes.",
       "params": [
-        ["options", "AffectedCliOptions"],
-        ["deps", "AffectedModeDeps"]
+        [
+          "options",
+          "AffectedCliOptions"
+        ],
+        [
+          "deps",
+          "AffectedModeDeps"
+        ]
       ],
       "returns": "Promise<void>",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "raw", ["readRawMap"]],
+        [
+          "define",
+          "raw",
+          [
+            "readRawMap"
+          ]
+        ],
         [
           "if",
-          ["=", "raw", ["undefined"]],
+          [
+            "=",
+            "raw",
+            [
+              "undefined"
+            ]
+          ],
           [
             "block",
             [
               "stmt",
-              [".call", ["global", "console"], "log", ["quote", "No existing reach map found; running full map."]]
+              [
+                ".call",
+                [
+                  "global",
+                  "console"
+                ],
+                "log",
+                [
+                  "quote",
+                  "No existing reach map found; running full map."
+                ]
+              ]
             ],
             [
               "define",
@@ -843,176 +2244,781 @@
               [
                 "mapReach",
                 "REPOSITORY",
-                [".", ["global", "console"], "log"],
-                { "resume": [".", "options", "resume"] }
+                [
+                  ".",
+                  [
+                    "global",
+                    "console"
+                  ],
+                  "log"
+                ],
+                {
+                  "resume": [
+                    ".",
+                    "options",
+                    "resume"
+                  ]
+                }
               ]
             ],
             [
               "if",
-              ["object/has?", "full", ["quote", "refused"]],
+              [
+                "object/has?",
+                "full",
+                [
+                  "quote",
+                  "refused"
+                ]
+              ],
               [
                 "block",
-                ["define", "refused", ["as", "full", "{ readonly refused: string }"]],
+                [
+                  "define",
+                  "refused",
+                  [
+                    "as",
+                    "full",
+                    "{ readonly refused: string }"
+                  ]
+                ],
                 [
                   "stmt",
-                  [".call", ["global", "console"], "error", ["template", ["quote", "\n"], [".", "refused", "refused"]]]
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "console"
+                    ],
+                    "error",
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "\n"
+                      ],
+                      [
+                        ".",
+                        "refused",
+                        "refused"
+                      ]
+                    ]
+                  ]
                 ],
-                ["set-prop!", ["global", "process"], "exitCode", 1],
-                ["return"]
+                [
+                  "set-prop!",
+                  [
+                    "global",
+                    "process"
+                  ],
+                  "exitCode",
+                  1
+                ],
+                [
+                  "return"
+                ]
               ]
             ],
-            ["define", "fullMap", ["as", "full", "ReachMap"]],
+            [
+              "define",
+              "fullMap",
+              [
+                "as",
+                "full",
+                "ReachMap"
+              ]
+            ],
             [
               "define",
               "spineNote",
-              ["ts/await", ["maybePersistSpine", "fullMap", [".", "options", "spine"], [".", "deps", "spineDir"]]]
+              [
+                "ts/await",
+                [
+                  "maybePersistSpine",
+                  "fullMap",
+                  [
+                    ".",
+                    "options",
+                    "spine"
+                  ],
+                  [
+                    ".",
+                    "deps",
+                    "spineDir"
+                  ]
+                ]
+              ]
             ],
             [
               "stmt",
               [
                 ".call",
-                ["global", "console"],
+                [
+                  "global",
+                  "console"
+                ],
                 "log",
                 [
                   "template",
-                  ["quote", "\nMapped "],
-                  [".", [".", "fullMap", "tests"], "length"],
-                  ["quote", " test files and checks at "],
-                  [".call", [".", "fullMap", "commit"], "slice", 0, 7],
-                  ["quote", ": "],
-                  [".call", ["global", "Math"], "round", ["sumSeconds", [".", "fullMap", "tests"]]],
-                  ["quote", " s in all ("],
+                  [
+                    "quote",
+                    "\nMapped "
+                  ],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "fullMap",
+                      "tests"
+                    ],
+                    "length"
+                  ],
+                  [
+                    "quote",
+                    " test files and checks at "
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "fullMap",
+                      "commit"
+                    ],
+                    "slice",
+                    0,
+                    7
+                  ],
+                  [
+                    "quote",
+                    ": "
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Math"
+                    ],
+                    "round",
+                    [
+                      "sumSeconds",
+                      [
+                        ".",
+                        "fullMap",
+                        "tests"
+                      ]
+                    ]
+                  ],
+                  [
+                    "quote",
+                    " s in all ("
+                  ],
                   "spineNote",
-                  ["quote", ")."]
+                  [
+                    "quote",
+                    ")."
+                  ]
                 ]
               ]
             ],
-            ["return"]
+            [
+              "return"
+            ]
           ]
         ],
-        ["define", "present", ["testFiles"]],
+        [
+          "define",
+          "present",
+          [
+            "testFiles"
+          ]
+        ],
         [
           "define",
           "mappedSet",
-          ["new", "Set", [".call", [".", "raw", "tests"], "map", ["lambda", ["t"], [".", "t", "test"]]]]
+          [
+            "new",
+            "Set",
+            [
+              ".call",
+              [
+                ".",
+                "raw",
+                "tests"
+              ],
+              "map",
+              [
+                "lambda",
+                [
+                  "t"
+                ],
+                [
+                  ".",
+                  "t",
+                  "test"
+                ]
+              ]
+            ]
+          ]
         ],
         [
           "define",
           "baseRef",
           [
             "??",
-            [".", "options", "against"],
+            [
+              ".",
+              "options",
+              "against"
+            ],
             [
               "cond",
               [
                 [
                   "and",
-                  ["number/greaterThan", [".", [".", "raw", "commit"], "length"], 0],
-                  ["not", ["=", ["filesAt", [".", "raw", "commit"]], ["undefined"]]]
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "raw",
+                        "commit"
+                      ],
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      [
+                        "filesAt",
+                        [
+                          ".",
+                          "raw",
+                          "commit"
+                        ]
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ]
                 ],
-                [".", "raw", "commit"]
+                [
+                  ".",
+                  "raw",
+                  "commit"
+                ]
               ],
-              ["else", ["quote", "HEAD"]]
+              [
+                "else",
+                [
+                  "quote",
+                  "HEAD"
+                ]
+              ]
             ]
           ]
         ],
-        ["define", "changed", [".call", "deps", "changedSince", "baseRef"]],
-        ["let", "pickedTests", ["as", ["array/make"], "readonly string[]"]],
+        [
+          "define",
+          "changed",
+          [
+            ".call",
+            "deps",
+            "changedSince",
+            "baseRef"
+          ]
+        ],
+        [
+          "let",
+          "pickedTests",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "readonly string[]"
+          ]
+        ],
         [
           "if",
-          ["number/greaterThan", [".", "changed", "length"], 0],
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "changed",
+              "length"
+            ],
+            0
+          ],
           [
             "block",
-            ["define", "fullMap", ["??", ["readMap"], "raw"]],
+            [
+              "define",
+              "fullMap",
+              [
+                "??",
+                [
+                  "readMap"
+                ],
+                "raw"
+              ]
+            ],
             [
               "define",
               "useFunctions",
               [
                 ".call",
-                [".", "fullMap", "tests"],
+                [
+                  ".",
+                  "fullMap",
+                  "tests"
+                ],
                 "some",
-                ["lambda", ["t"], ["not", ["=", [".", "t", "functions"], ["undefined"]]]]
+                [
+                  "lambda",
+                  [
+                    "t"
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "t",
+                        "functions"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ]
+                ]
               ]
             ],
             [
               "define",
               "change",
-              [".call", "deps", "changeOf", ["quote", "refresh"], "changed", "baseRef", "fullMap", "useFunctions"]
+              [
+                ".call",
+                "deps",
+                "changeOf",
+                [
+                  "quote",
+                  "refresh"
+                ],
+                "changed",
+                "baseRef",
+                "fullMap",
+                "useFunctions"
+              ]
             ],
-            ["define", "lion", ["ts/await", [".call", "Effect", "runPromise", ["load", ["join", "REPOSITORY", "CORE"]]]]],
+            [
+              "define",
+              "lion",
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "Effect",
+                  "runPromise",
+                  [
+                    "load",
+                    [
+                      "join",
+                      "REPOSITORY",
+                      "CORE"
+                    ]
+                  ]
+                ]
+              ]
+            ],
             [
               "define",
               "picked",
-              ["ts/await", [".call", "Effect", "runPromise", ["pick", "lion", "fullMap", ["array/make", "change"], ["array/make"]]]]
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "Effect",
+                  "runPromise",
+                  [
+                    "pick",
+                    "lion",
+                    "fullMap",
+                    [
+                      "array/make",
+                      "change"
+                    ],
+                    [
+                      "array/make"
+                    ]
+                  ]
+                ]
+              ]
             ],
-            ["set!", "pickedTests", ["??", [".", [".", "picked", "tests"], "refresh"], ["array/make"]]]
+            [
+              "set!",
+              "pickedTests",
+              [
+                "??",
+                [
+                  ".",
+                  [
+                    ".",
+                    "picked",
+                    "tests"
+                  ],
+                  "refresh"
+                ],
+                [
+                  "array/make"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "branchChanged",
+          [
+            ".call",
+            "deps",
+            "changedSince",
+            [
+              "quote",
+              "HEAD"
+            ]
           ]
         ],
         [
           "define",
           "refresh",
-          ["selectRefreshTargets", "present", "mappedSet", "changed", "pickedTests"]
-        ],
-        [
-          "stmt",
           [
-            ".call",
-            ["global", "console"],
-            "log",
+            "selectBoundedRefreshTargets",
+            "present",
+            "mappedSet",
+            "changed",
+            "pickedTests",
+            "branchChanged",
             [
-              "template",
-              ["quote", "Incremental reach map refresh since "],
-              [".call", "baseRef", "slice", 0, 7],
-              ["quote", ": "],
-              [".", "changed", "length"],
-              ["quote", " changed files, "],
-              [".", [".", "refresh", "targets"], "length"],
-              ["quote", " test files to re-trace ("],
-              [".", "refresh", "untracedCount"],
-              ["quote", " new)."]
+              ".",
+              "options",
+              "resume"
             ]
           ]
         ],
-        ["define", "merged", ["mapReachChanged", "REPOSITORY", "raw", [".", "refresh", "targets"]]],
         [
           "if",
-          ["object/has?", "merged", ["quote", "refused"]],
           [
-            "block",
-            ["define", "refused", ["as", "merged", "{ readonly refused: string }"]],
+            ".",
+            "refresh",
+            "staleCapped"
+          ],
+          [
+            "stmt",
             [
-              "stmt",
-              [".call", ["global", "console"], "error", ["template", ["quote", "\n"], [".", "refused", "refused"]]]
-            ],
-            ["set-prop!", ["global", "process"], "exitCode", 1],
-            ["return"]
+              ".call",
+              [
+                "global",
+                "console"
+              ],
+              "log",
+              [
+                "template",
+                [
+                  "quote",
+                  "Reach map baseline "
+                ],
+                [
+                  ".call",
+                  "baseRef",
+                  "slice",
+                  0,
+                  7
+                ],
+                [
+                  "quote",
+                  " is stale ("
+                ],
+                [
+                  ".",
+                  "refresh",
+                  "fullTargetCount"
+                ],
+                [
+                  "quote",
+                  " targets > cap "
+                ],
+                "STALE_REACH_MAP_RETRACE_CAP",
+                [
+                  "quote",
+                  "); bounding --map --changed to "
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "refresh",
+                    "targets"
+                  ],
+                  "length"
+                ],
+                [
+                  "quote",
+                  " untraced/working-tree test file(s) (pass --resume or --map for full repo re-trace)."
+                ]
+              ]
+            ]
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              [
+                "global",
+                "console"
+              ],
+              "log",
+              [
+                "template",
+                [
+                  "quote",
+                  "Incremental reach map refresh since "
+                ],
+                [
+                  ".call",
+                  "baseRef",
+                  "slice",
+                  0,
+                  7
+                ],
+                [
+                  "quote",
+                  ": "
+                ],
+                [
+                  ".",
+                  "changed",
+                  "length"
+                ],
+                [
+                  "quote",
+                  " changed files, "
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "refresh",
+                    "targets"
+                  ],
+                  "length"
+                ],
+                [
+                  "quote",
+                  " test files to re-trace ("
+                ],
+                [
+                  ".",
+                  "refresh",
+                  "untracedCount"
+                ],
+                [
+                  "quote",
+                  " new)."
+                ]
+              ]
+            ]
           ]
         ],
-        ["define", "mergedMap", ["as", "merged", "ReachMap"]],
+        [
+          "define",
+          "merged",
+          [
+            "mapReachChanged",
+            "REPOSITORY",
+            "raw",
+            [
+              ".",
+              "refresh",
+              "targets"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "object/has?",
+            "merged",
+            [
+              "quote",
+              "refused"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "refused",
+              [
+                "as",
+                "merged",
+                "{ readonly refused: string }"
+              ]
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                [
+                  "global",
+                  "console"
+                ],
+                "error",
+                [
+                  "template",
+                  [
+                    "quote",
+                    "\n"
+                  ],
+                  [
+                    ".",
+                    "refused",
+                    "refused"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "set-prop!",
+              [
+                "global",
+                "process"
+              ],
+              "exitCode",
+              1
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "mergedMap",
+          [
+            "as",
+            "merged",
+            "ReachMap"
+          ]
+        ],
         [
           "define",
           "spineNote",
-          ["ts/await", ["maybePersistSpine", "mergedMap", [".", "options", "spine"], [".", "deps", "spineDir"]]]
+          [
+            "ts/await",
+            [
+              "maybePersistSpine",
+              "mergedMap",
+              [
+                ".",
+                "options",
+                "spine"
+              ],
+              [
+                ".",
+                "deps",
+                "spineDir"
+              ]
+            ]
+          ]
         ],
         [
           "stmt",
           [
             ".call",
-            ["global", "console"],
+            [
+              "global",
+              "console"
+            ],
             "log",
             [
               "template",
-              ["quote", "\nIncrementally refreshed "],
-              [".", [".", "refresh", "targets"], "length"],
-              ["quote", " of "],
-              [".", [".", "mergedMap", "tests"], "length"],
-              ["quote", " test files and checks at "],
-              [".call", [".", "mergedMap", "commit"], "slice", 0, 7],
-              ["quote", ": "],
-              [".call", ["global", "Math"], "round", ["sumSeconds", [".", "mergedMap", "tests"]]],
-              ["quote", " s in all ("],
+              [
+                "quote",
+                "\nIncrementally refreshed "
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  "refresh",
+                  "targets"
+                ],
+                "length"
+              ],
+              [
+                "quote",
+                " of "
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  "mergedMap",
+                  "tests"
+                ],
+                "length"
+              ],
+              [
+                "quote",
+                " test files and checks at "
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "mergedMap",
+                  "commit"
+                ],
+                "slice",
+                0,
+                7
+              ],
+              [
+                "quote",
+                ": "
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "round",
+                [
+                  "sumSeconds",
+                  [
+                    ".",
+                    "mergedMap",
+                    "tests"
+                  ]
+                ]
+              ],
+              [
+                "quote",
+                " s in all ("
+              ],
               "spineNote",
-              ["quote", ")."]
+              [
+                "quote",
+                ")."
+              ]
             ]
           ]
         ]
@@ -1024,91 +3030,267 @@
       "async": true,
       "doc": "Refreshes targeted test files in the existing reach map.",
       "params": [
-        ["options", "AffectedCliOptions"],
-        ["rawOnly", "string"],
-        ["spineDir", "string"]
+        [
+          "options",
+          "AffectedCliOptions"
+        ],
+        [
+          "rawOnly",
+          "string"
+        ],
+        [
+          "spineDir",
+          "string"
+        ]
       ],
       "returns": "Promise<void>",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "raw", ["readRawMap"]],
         [
-          "if",
-          ["=", "raw", ["undefined"]],
+          "define",
+          "raw",
           [
-            "block",
-            [
-              "stmt",
-              [
-                ".call",
-                ["global", "console"],
-                "error",
-                ["quote", "Cannot use --map --only without an existing reach map. Run `bun run affected --map` once first."]
-              ]
-            ],
-            ["set-prop!", ["global", "process"], "exitCode", 1],
-            ["return"]
+            "readRawMap"
           ]
         ],
-        ["define", "present", ["testFiles"]],
-        ["define", "parsed", ["parseOnlyTargets", "rawOnly", "present"]],
         [
           "if",
-          ["number/greaterThan", [".", [".", "parsed", "unknown"], "length"], 0],
+          [
+            "=",
+            "raw",
+            [
+              "undefined"
+            ]
+          ],
           [
             "block",
             [
               "stmt",
               [
                 ".call",
-                ["global", "console"],
+                [
+                  "global",
+                  "console"
+                ],
                 "error",
                 [
-                  "template",
-                  ["quote", "Unknown or ambiguous test target(s) for --only: "],
-                  [".call", [".", "parsed", "unknown"], "join", ["quote", ", "]]
+                  "quote",
+                  "Cannot use --map --only without an existing reach map. Run `bun run affected --map` once first."
                 ]
               ]
             ],
-            ["set-prop!", ["global", "process"], "exitCode", 1],
-            ["return"]
+            [
+              "set-prop!",
+              [
+                "global",
+                "process"
+              ],
+              "exitCode",
+              1
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "present",
+          [
+            "testFiles"
+          ]
+        ],
+        [
+          "define",
+          "parsed",
+          [
+            "parseOnlyTargets",
+            "rawOnly",
+            "present"
           ]
         ],
         [
           "if",
-          ["=", [".", [".", "parsed", "matched"], "length"], 0],
+          [
+            "number/greaterThan",
+            [
+              ".",
+              [
+                ".",
+                "parsed",
+                "unknown"
+              ],
+              "length"
+            ],
+            0
+          ],
           [
             "block",
             [
               "stmt",
-              [".call", ["global", "console"], "error", ["quote", "Provide at least one test file path to --only."]]
+              [
+                ".call",
+                [
+                  "global",
+                  "console"
+                ],
+                "error",
+                [
+                  "template",
+                  [
+                    "quote",
+                    "Unknown or ambiguous test target(s) for --only: "
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "parsed",
+                      "unknown"
+                    ],
+                    "join",
+                    [
+                      "quote",
+                      ", "
+                    ]
+                  ]
+                ]
+              ]
             ],
-            ["set-prop!", ["global", "process"], "exitCode", 1],
-            ["return"]
+            [
+              "set-prop!",
+              [
+                "global",
+                "process"
+              ],
+              "exitCode",
+              1
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              [
+                ".",
+                "parsed",
+                "matched"
+              ],
+              "length"
+            ],
+            0
+          ],
+          [
+            "block",
+            [
+              "stmt",
+              [
+                ".call",
+                [
+                  "global",
+                  "console"
+                ],
+                "error",
+                [
+                  "quote",
+                  "Provide at least one test file path to --only."
+                ]
+              ]
+            ],
+            [
+              "set-prop!",
+              [
+                "global",
+                "process"
+              ],
+              "exitCode",
+              1
+            ],
+            [
+              "return"
+            ]
           ]
         ],
         [
           "stmt",
           [
             ".call",
-            ["global", "console"],
+            [
+              "global",
+              "console"
+            ],
             "log",
             [
               "template",
-              ["quote", "Targeted reach map refresh for "],
-              [".", [".", "parsed", "matched"], "length"],
-              ["quote", " test file(s) (preserving base commit "],
-              [".call", [".", "raw", "commit"], "slice", 0, 7],
-              ["quote", "):"]
+              [
+                "quote",
+                "Targeted reach map refresh for "
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  "parsed",
+                  "matched"
+                ],
+                "length"
+              ],
+              [
+                "quote",
+                " test file(s) (preserving base commit "
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "raw",
+                  "commit"
+                ],
+                "slice",
+                0,
+                7
+              ],
+              [
+                "quote",
+                "):"
+              ]
             ]
           ]
         ],
         [
           "for-of",
           "target",
-          [".", "parsed", "matched"],
-          ["stmt", [".call", ["global", "console"], "log", ["template", ["quote", "  "], "target"]]]
+          [
+            ".",
+            "parsed",
+            "matched"
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              [
+                "global",
+                "console"
+              ],
+              "log",
+              [
+                "template",
+                [
+                  "quote",
+                  "  "
+                ],
+                "target"
+              ]
+            ]
+          ]
         ],
         [
           "define",
@@ -1117,48 +3299,176 @@
             "mapReachChanged",
             "REPOSITORY",
             "raw",
-            [".", "parsed", "matched"],
-            [".", ["global", "console"], "log"],
-            { "preserveCommit": true }
+            [
+              ".",
+              "parsed",
+              "matched"
+            ],
+            [
+              ".",
+              [
+                "global",
+                "console"
+              ],
+              "log"
+            ],
+            {
+              "preserveCommit": true
+            }
           ]
         ],
         [
           "if",
-          ["object/has?", "merged", ["quote", "refused"]],
+          [
+            "object/has?",
+            "merged",
+            [
+              "quote",
+              "refused"
+            ]
+          ],
           [
             "block",
-            ["define", "refused", ["as", "merged", "{ readonly refused: string }"]],
+            [
+              "define",
+              "refused",
+              [
+                "as",
+                "merged",
+                "{ readonly refused: string }"
+              ]
+            ],
             [
               "stmt",
-              [".call", ["global", "console"], "error", ["template", ["quote", "\n"], [".", "refused", "refused"]]]
+              [
+                ".call",
+                [
+                  "global",
+                  "console"
+                ],
+                "error",
+                [
+                  "template",
+                  [
+                    "quote",
+                    "\n"
+                  ],
+                  [
+                    ".",
+                    "refused",
+                    "refused"
+                  ]
+                ]
+              ]
             ],
-            ["set-prop!", ["global", "process"], "exitCode", 1],
-            ["return"]
+            [
+              "set-prop!",
+              [
+                "global",
+                "process"
+              ],
+              "exitCode",
+              1
+            ],
+            [
+              "return"
+            ]
           ]
         ],
-        ["define", "mergedMap", ["as", "merged", "ReachMap"]],
+        [
+          "define",
+          "mergedMap",
+          [
+            "as",
+            "merged",
+            "ReachMap"
+          ]
+        ],
         [
           "define",
           "spineNote",
-          ["ts/await", ["maybePersistSpine", "mergedMap", [".", "options", "spine"], "spineDir"]]
+          [
+            "ts/await",
+            [
+              "maybePersistSpine",
+              "mergedMap",
+              [
+                ".",
+                "options",
+                "spine"
+              ],
+              "spineDir"
+            ]
+          ]
         ],
         [
           "stmt",
           [
             ".call",
-            ["global", "console"],
+            [
+              "global",
+              "console"
+            ],
             "log",
             [
               "template",
-              ["quote", "\nRefreshed "],
-              [".", [".", "parsed", "matched"], "length"],
-              ["quote", " targeted test file(s) in map at "],
-              [".call", [".", "mergedMap", "commit"], "slice", 0, 7],
-              ["quote", ": "],
-              [".call", ["global", "Math"], "round", ["sumSeconds", [".", "mergedMap", "tests"]]],
-              ["quote", " s in all ("],
+              [
+                "quote",
+                "\nRefreshed "
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  "parsed",
+                  "matched"
+                ],
+                "length"
+              ],
+              [
+                "quote",
+                " targeted test file(s) in map at "
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "mergedMap",
+                  "commit"
+                ],
+                "slice",
+                0,
+                7
+              ],
+              [
+                "quote",
+                ": "
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "round",
+                [
+                  "sumSeconds",
+                  [
+                    ".",
+                    "mergedMap",
+                    "tests"
+                  ]
+                ]
+              ],
+              [
+                "quote",
+                " s in all ("
+              ],
               "spineNote",
-              ["quote", ")."]
+              [
+                "quote",
+                ")."
+              ]
             ]
           ]
         ]
@@ -1170,70 +3480,180 @@
       "async": true,
       "doc": "Traces only present test files missing from the persisted reach map and union-merges them into the shared map.",
       "params": [
-        ["options", "AffectedCliOptions"],
-        ["spineDir", "string"]
+        [
+          "options",
+          "AffectedCliOptions"
+        ],
+        [
+          "spineDir",
+          "string"
+        ]
       ],
       "returns": "Promise<void>",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "raw", ["readRawMap"]],
         [
-          "if",
-          ["=", "raw", ["undefined"]],
+          "define",
+          "raw",
           [
-            "block",
-            [
-              "stmt",
-              [
-                ".call",
-                ["global", "console"],
-                "error",
-                ["quote", "Cannot use --map --untraced without an existing reach map. Run `bun run affected --map` once first."]
-              ]
-            ],
-            ["set-prop!", ["global", "process"], "exitCode", 1],
-            ["return"]
+            "readRawMap"
           ]
         ],
-        ["define", "untraced", ["findUntracedTests", "raw", ["testFiles"]]],
         [
           "if",
-          ["=", [".", "untraced", "length"], 0],
+          [
+            "=",
+            "raw",
+            [
+              "undefined"
+            ]
+          ],
           [
             "block",
             [
               "stmt",
               [
                 ".call",
-                ["global", "console"],
-                "log",
                 [
-                  "template",
-                  ["quote", "All present test files are already traced in the reach map (commit "],
-                  [".call", [".", "raw", "commit"], "slice", 0, 7],
-                  ["quote", ", "],
-                  [".", [".", "raw", "tests"], "length"],
-                  ["quote", " entries)."]
+                  "global",
+                  "console"
+                ],
+                "error",
+                [
+                  "quote",
+                  "Cannot use --map --untraced without an existing reach map. Run `bun run affected --map` once first."
                 ]
               ]
             ],
-            ["return"]
+            [
+              "set-prop!",
+              [
+                "global",
+                "process"
+              ],
+              "exitCode",
+              1
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "untraced",
+          [
+            "findUntracedTests",
+            "raw",
+            [
+              "testFiles"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "untraced",
+              "length"
+            ],
+            0
+          ],
+          [
+            "block",
+            [
+              "stmt",
+              [
+                ".call",
+                [
+                  "global",
+                  "console"
+                ],
+                "log",
+                [
+                  "template",
+                  [
+                    "quote",
+                    "All present test files are already traced in the reach map (commit "
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "raw",
+                      "commit"
+                    ],
+                    "slice",
+                    0,
+                    7
+                  ],
+                  [
+                    "quote",
+                    ", "
+                  ],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "raw",
+                      "tests"
+                    ],
+                    "length"
+                  ],
+                  [
+                    "quote",
+                    " entries)."
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return"
+            ]
           ]
         ],
         [
           "stmt",
           [
             ".call",
-            ["global", "console"],
+            [
+              "global",
+              "console"
+            ],
             "log",
             [
               "template",
-              ["quote", "Tracing "],
-              [".", "untraced", "length"],
-              ["quote", " untraced test file(s) into the shared reach map (preserving base commit "],
-              [".call", [".", "raw", "commit"], "slice", 0, 7],
-              ["quote", "):"]
+              [
+                "quote",
+                "Tracing "
+              ],
+              [
+                ".",
+                "untraced",
+                "length"
+              ],
+              [
+                "quote",
+                " untraced test file(s) into the shared reach map (preserving base commit "
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "raw",
+                  "commit"
+                ],
+                "slice",
+                0,
+                7
+              ],
+              [
+                "quote",
+                "):"
+              ]
             ]
           ]
         ],
@@ -1241,7 +3661,25 @@
           "for-of",
           "target",
           "untraced",
-          ["stmt", [".call", ["global", "console"], "log", ["template", ["quote", "  "], "target"]]]
+          [
+            "stmt",
+            [
+              ".call",
+              [
+                "global",
+                "console"
+              ],
+              "log",
+              [
+                "template",
+                [
+                  "quote",
+                  "  "
+                ],
+                "target"
+              ]
+            ]
+          ]
         ],
         [
           "define",
@@ -1251,47 +3689,167 @@
             "REPOSITORY",
             "raw",
             "untraced",
-            [".", ["global", "console"], "log"],
-            { "preserveCommit": true }
+            [
+              ".",
+              [
+                "global",
+                "console"
+              ],
+              "log"
+            ],
+            {
+              "preserveCommit": true
+            }
           ]
         ],
         [
           "if",
-          ["object/has?", "merged", ["quote", "refused"]],
+          [
+            "object/has?",
+            "merged",
+            [
+              "quote",
+              "refused"
+            ]
+          ],
           [
             "block",
-            ["define", "refused", ["as", "merged", "{ readonly refused: string }"]],
+            [
+              "define",
+              "refused",
+              [
+                "as",
+                "merged",
+                "{ readonly refused: string }"
+              ]
+            ],
             [
               "stmt",
-              [".call", ["global", "console"], "error", ["template", ["quote", "\n"], [".", "refused", "refused"]]]
+              [
+                ".call",
+                [
+                  "global",
+                  "console"
+                ],
+                "error",
+                [
+                  "template",
+                  [
+                    "quote",
+                    "\n"
+                  ],
+                  [
+                    ".",
+                    "refused",
+                    "refused"
+                  ]
+                ]
+              ]
             ],
-            ["set-prop!", ["global", "process"], "exitCode", 1],
-            ["return"]
+            [
+              "set-prop!",
+              [
+                "global",
+                "process"
+              ],
+              "exitCode",
+              1
+            ],
+            [
+              "return"
+            ]
           ]
         ],
-        ["define", "mergedMap", ["as", "merged", "ReachMap"]],
+        [
+          "define",
+          "mergedMap",
+          [
+            "as",
+            "merged",
+            "ReachMap"
+          ]
+        ],
         [
           "define",
           "spineNote",
-          ["ts/await", ["maybePersistSpine", "mergedMap", [".", "options", "spine"], "spineDir"]]
+          [
+            "ts/await",
+            [
+              "maybePersistSpine",
+              "mergedMap",
+              [
+                ".",
+                "options",
+                "spine"
+              ],
+              "spineDir"
+            ]
+          ]
         ],
         [
           "stmt",
           [
             ".call",
-            ["global", "console"],
+            [
+              "global",
+              "console"
+            ],
             "log",
             [
               "template",
-              ["quote", "\nTraced "],
-              [".", "untraced", "length"],
-              ["quote", " previously untraced test file(s) into map at "],
-              [".call", [".", "mergedMap", "commit"], "slice", 0, 7],
-              ["quote", ": "],
-              [".call", ["global", "Math"], "round", ["sumSeconds", [".", "mergedMap", "tests"]]],
-              ["quote", " s in all ("],
+              [
+                "quote",
+                "\nTraced "
+              ],
+              [
+                ".",
+                "untraced",
+                "length"
+              ],
+              [
+                "quote",
+                " previously untraced test file(s) into map at "
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "mergedMap",
+                  "commit"
+                ],
+                "slice",
+                0,
+                7
+              ],
+              [
+                "quote",
+                ": "
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "round",
+                [
+                  "sumSeconds",
+                  [
+                    ".",
+                    "mergedMap",
+                    "tests"
+                  ]
+                ]
+              ],
+              [
+                "quote",
+                " s in all ("
+              ],
               "spineNote",
-              ["quote", ")."]
+              [
+                "quote",
+                ")."
+              ]
             ]
           ]
         ]

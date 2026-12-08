@@ -29,15 +29,15 @@
     "program": [
       "begin",
       ["define", "rc", ["repo/read", "packages/cli/src/runtime-commands.ts"]],
-      ["define", "idx", ["repo/read", "packages/cli/src/index.ts"]],
+      ["define", "mc", ["repo/read", "packages/cli/src/memory-commands.ts"]],
       ["define", "cliSpecs", ["repo/files", "specs/cli"]],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "rc", ["quote", "Command.make(\"trace\""]],
-            ["string/includes", "idx", ["quote", "traceCommand"]],
+            ["string/includes", "rc", ["quote", "traceIngestCommand"]],
+            ["string/includes", "mc", ["quote", "traceIngestCommand"]],
             ["array/includes?", "cliSpecs", ["quote", "specs/cli/trace-ingest.lion.json"]]
           ],
           ["quote", "supported"]

@@ -21,7 +21,7 @@ import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression"
 import { createOsc7501Reporter, createOsc7577Reporter } from "@lionlang/rex/osc";
 import { Effect, Exit, Semaphore } from "effect";
 import { type AgentBoardAdapter, type BoardCommitResult, type BoardEvalResult, type BoardPostRequest, type BoardPostResult, type BoardSnapshot, type BoardSnapshotOptions, createSharedBoardSlot, runBoardCommitTool, runBoardEvalTool, runBoardPostTool, type SharedBoardSlot } from "./board.ts";
-import { computeEpochMemory, enrichContextMessages, type FrozenMemoryEpoch, omitUndefined, parseJsonIfString, type StoredReasoningRow, type StoredToolRequestRow, type StoredToolResultRow, tryParseJsonValue } from "./context-helpers.ts";
+import { computeEpochMemory, enrichContextMessages, executeLionPatchWorkspaceTool, type FrozenMemoryEpoch, omitUndefined, parseJsonIfString, type StoredReasoningRow, type StoredToolRequestRow, type StoredToolResultRow, tryParseJsonValue } from "./context-helpers.ts";
 import contractRefinementProgram from "./contract-refinement.json";
 import type { DiagnosticBundle } from "./diagnostics.ts";
 import { type AgentHook, type AtifTrajectoryExport, type BudgetPool, computeUsageCostUsd, createWorkloadGovernanceFacade, exportAtifTrajectory, type HookContext, type HookEffect, isFatalHarnessError, RecursionLimitError, renderStructuredInput, ReturnValidationError, runHooksForStage, type WorkloadDailyCapsUsd } from "./governance.ts";
@@ -743,6 +743,8 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
         const ops = rawEdits.map(((it: Record<string, unknown>) => ({ "newString": String(((it.newString ?? it["new-string"]) ?? "")), "oldString": String(((it.oldString ?? it["old-string"]) ?? "")) })));
         return Effect.map(options.workspace.multiEdit(String((args.path ?? "")), ops), ((updated: string) => capAndSpillOutput("multi-edit", updated)));
       }
+    case "lion-patch":
+      return executeLionPatchWorkspaceTool(options.workspace, args, capAndSpillOutput);
     case "write-file":
       return options.workspace.writeFile === undefined ? Effect.fail(new Error("write-file is not supported by the configured WorkspaceAdapter.")) : Effect.map(options.workspace.writeFile(String((args.path ?? "")), String((args.content ?? ""))), ((written) => capAndSpillOutput("write-file", written)));
     case "glob-files":

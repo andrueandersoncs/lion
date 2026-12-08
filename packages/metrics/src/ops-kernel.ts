@@ -44,7 +44,7 @@
  * - [prove] buildQaVerificationTarget produces actionable targets for UI/CLI/user-facing surfaces and clamps ports (proved: true, proof/valid?: true)
  * - [prove] shouldProposePrincipleFromMismatch triggers exclusively for wrong_intent and mental_model_gap (proved: true, proof/valid?: true)
  * - [prove] detectAlignmentEvalRegression never fires on unmeasured scores, below minVerdicts, or when both scores meet threshold (proved: true, proof/valid?: true)
- * - [prove] canPruneTempWorktree never prunes active leases, non-tmp paths, fresh directories, or unmerged worker branches ahead of main (proved: true, proof/valid?: true)
+ * - [prove] canPruneTempWorktree never prunes active leases, dirty working trees, non-tmp paths, fresh directories, or unmerged worker branches ahead of main (proved: true, proof/valid?: true)
  * - [prove] shouldSpawnOpsJazEval fails closed when an eval is in flight, suite is invalid, or model is not Gemini 4 Neon (proved: true, proof/valid?: true)
  * - [prove] normalizeOpsJazEvalSuite always returns trace-memory or meta-optimize (proved: true, proof/valid?: true)
  * - [prove] buildOpsJazEvalArgs always pins --provider agy and --stage-proposals (proved: true, proof/valid?: true)
@@ -195,25 +195,6 @@ export const computeAutoDrainSlots = (claimableCount: number, aliveLiveWorkers: 
   }
   return headroom;
 };
-
-/** Returns true iff a Mission Control draft field is locked to invariant defaults (max parallelism, Lion Agent runner, no timeout) and cannot be downgraded via update-draft. */
-export const isLockedOpsDraftField = (field: string): boolean =>
-  (LOCKED_OPS_DRAFT_FIELDS).includes(field);
-
-/** Combines live heartbeating workers with freshly spawned startup-grace reserved slots so Mission Control refills spare parallelism immediately without oversubscribing before heartbeats land. */
-const computeEffectiveActiveWorkerSlots = (aliveLiveWorkers: number, pendingStartupSlots: number): number =>
-  (aliveLiveWorkers < 0 ? 0 : aliveLiveWorkers) + (pendingStartupSlots < 0 ? 0 : pendingStartupSlots);
-
-/** Fail-closed straggler-free headroom refill guard for maximum-parallelism worker dispatch: spawns additional slots whenever enabled, claimableCount > 0, runningWorkerProcs < capped maxParallelism, effective occupied slots (alive + pendingStartup) < capped maxParallelism, and cooldown elapsed. */
-export const shouldAutoDrainWorkersAtMaxParallelism = (enabled: boolean, claimableCount: number, runningWorkerProcs: number, aliveLiveWorkers: number, pendingStartupSlots: number, maxParallelism: number, elapsedMs: number, cooldownMs: number): boolean => {
-  const cap = clampAutoWorkerCount(maxParallelism);
-  const occupied = computeEffectiveActiveWorkerSlots(aliveLiveWorkers, pendingStartupSlots);
-  return enabled && (claimableCount > 0) && (cap >= 1) && (runningWorkerProcs >= 0) && (runningWorkerProcs < cap) && (occupied < cap) && (cooldownMs >= 0) && (elapsedMs >= cooldownMs);
-};
-
-/** Computes the exact number of additional parallel worker slots in [0, 16] to spawn for claimable tasks above effective occupied slots (alive + pendingStartup). */
-export const computeAutoDrainSlotsForMaxParallelism = (claimableCount: number, aliveLiveWorkers: number, pendingStartupSlots: number, maxParallelism: number): number =>
-  computeAutoDrainSlots(claimableCount, computeEffectiveActiveWorkerSlots(aliveLiveWorkers, pendingStartupSlots), maxParallelism);
 
 /** Fail-closed disposition classifier for Mission Control merge-queue rows: returns retry_resolve iff status is rejected, branch is a managed worker/* or research/auto/* branch, branch still exists in git with commitsAhead > 0, and no sibling merge item for the same branch has already merged. */
 export const classifyRejectedMergeItem = (status: string, isManagedBranch: boolean, branchExists: boolean, commitsAhead: number, supersededByMerged: boolean): OpsRejectedMergeDisposition => {
@@ -442,9 +423,9 @@ export const shouldProposePrincipleFromMismatch = (mismatchKind: string): boolea
 export const detectAlignmentEvalRegression = (alignmentScorePct: number, firstPassQaPct: number, verdictCount: number, qaReviewCount: number, minVerdicts: number, thresholdPct: number): boolean =>
   (minVerdicts > 0) && (thresholdPct > 0) && (verdictCount >= minVerdicts) && (((alignmentScorePct >= 0) && (alignmentScorePct < thresholdPct)) || ((qaReviewCount >= minVerdicts) && (firstPassQaPct >= 0) && (firstPassQaPct < thresholdPct)));
 
-/** Fail-closed hygiene predicate for pruning orphaned Lion temporary worktrees strictly under tmpRoot matching lion-mq-*\/lion-worker-wt-*\/lion-res-wt-* prefixes: never prunes non-tmp paths, active leased worktrees, fresh directories below minAgeMs, or unmerged worker branches ahead of main. */
-export const canPruneTempWorktree = (wtPath: string, tmpRoot: string, isDetached: boolean, hasActiveLease: boolean, aheadOfMain: number, mergedIntoMain: boolean, ageMs: number, minAgeMs: number, dirExists: boolean): boolean =>
-  ((tmpRoot).length > 0) && (wtPath).startsWith(tmpRoot) && ((wtPath).includes("/lion-mq-wt-") || (wtPath).includes("/lion-mq-cas-") || (wtPath).includes("/lion-mq-resolve-") || (wtPath).includes("/lion-worker-wt-") || (wtPath).includes("/lion-res-wt-")) && !(hasActiveLease) && (!(dirExists) || ((minAgeMs > 0) && (ageMs >= minAgeMs) && (isDetached || (mergedIntoMain && (aheadOfMain <= 0)))));
+/** Fail-closed hygiene predicate for pruning orphaned Lion temporary worktrees strictly under tmpRoot matching lion-mq-*\/lion-worker-wt-*\/lion-res-wt-* prefixes: never prunes non-tmp paths, active leased or live-PID worktrees, dirty working trees with uncommitted edits, fresh directories below minAgeMs, or unmerged worker branches ahead of main. */
+export const canPruneTempWorktree = (wtPath: string, tmpRoot: string, isDetached: boolean, hasActiveLease: boolean, aheadOfMain: number, mergedIntoMain: boolean, ageMs: number, minAgeMs: number, dirExists: boolean, isDirty: boolean): boolean =>
+  ((tmpRoot).length > 0) && (wtPath).startsWith(tmpRoot) && ((wtPath).includes("/lion-mq-wt-") || (wtPath).includes("/lion-mq-cas-") || (wtPath).includes("/lion-mq-resolve-") || (wtPath).includes("/lion-worker-wt-") || (wtPath).includes("/lion-res-wt-")) && !(hasActiveLease) && (!(dirExists) || (!(isDirty) && (minAgeMs > 0) && (ageMs >= minAgeMs) && (isDetached || (mergedIntoMain && (aheadOfMain <= 0)))));
 
 /** Normalizes a Mission Control jaz-eval suite selector into the closed set {"meta-optimize", "trace-memory"}. */
 export const normalizeOpsJazEvalSuite = (raw: string): "meta-optimize" | "trace-memory" =>
@@ -456,7 +437,7 @@ export const shouldSpawnOpsJazEval = (inFlightCount: number, isValidSuite: boole
 
 /** Pure kernel builder for Mission Control `bun run jaz-eval --provider agy --stage-proposals` CLI arguments with optional isolated SQLite store path. */
 export const buildOpsJazEvalArgs = (suite: "meta-optimize" | "trace-memory", model: string, storePath = ""): readonly string[] => {
-  const baseArgs = ["run", "jaz-eval", "--suite", suite, "--provider", "agy", "--model", model, "--rounds", "1", "--stage-proposals"];
+  const baseArgs = ["run", "packages/metrics/jaz-eval.ts", "--suite", suite, "--provider", "agy", "--model", model, "--rounds", "1", "--stage-proposals"];
   const trimmedStore = (storePath).trim();
   if ((trimmedStore).length > 0) {
     return [...(baseArgs), "--store", trimmedStore];
@@ -566,7 +547,7 @@ const matchesPackageOrSpecPrefix = (p: string, pkgName: string): boolean => {
 
 /** Returns true iff normalized path p belongs to a visual UI package (ui, repl) or Mission Control visual UI files (app.lion.json, ops-ui). */
 const isVisualUiSurfacePath = (p: string): boolean =>
-  matchesPackageOrSpecPrefix(p, "ui") || matchesPackageOrSpecPrefix(p, "repl") || (p === "packages/metrics/ops/app.lion.json") || (p === "specs/metrics/ops-ui.lion.json") || (p === "packages/metrics/src/ops-ui.ts");
+  (matchesPackageOrSpecPrefix(p, "ui") || matchesPackageOrSpecPrefix(p, "repl") || (p === "packages/metrics/ops/app.lion.json") || (p === "specs/metrics/ops-ui.lion.json") || (p === "packages/metrics/src/ops-ui.ts")) || (p).startsWith("packages/metrics/ops/tabs/");
 
 const QA_SURFACE_PRIORITY_TABLE: Readonly<Record<string, number>> = {
   "cli": 2,
@@ -667,3 +648,22 @@ export const pruneExpiredOpsToasts = (existing: readonly OpsToastItem[], nowMs: 
   const ts = Object.hasOwn(item, "createdAtMs") ? (item).createdAtMs : 0;
   return (ts <= 0) || ((nowMs - ts) < ttlMs);
 }));
+
+/** Returns true iff a Mission Control draft field is locked to invariant defaults (max parallelism, Lion Agent runner, no timeout) and cannot be downgraded via update-draft. */
+export const isLockedOpsDraftField = (field: string): boolean =>
+  (LOCKED_OPS_DRAFT_FIELDS).includes(field);
+
+/** Combines live heartbeating workers with freshly spawned startup-grace reserved slots so Mission Control refills spare parallelism immediately without oversubscribing before heartbeats land. */
+const computeEffectiveActiveWorkerSlots = (aliveLiveWorkers: number, pendingStartupSlots: number): number =>
+  (aliveLiveWorkers < 0 ? 0 : aliveLiveWorkers) + (pendingStartupSlots < 0 ? 0 : pendingStartupSlots);
+
+/** Fail-closed straggler-free headroom refill guard for maximum-parallelism worker dispatch: spawns additional slots whenever enabled, claimableCount > 0, runningWorkerProcs < capped maxParallelism, effective occupied slots (alive + pendingStartup) < capped maxParallelism, and cooldown elapsed. */
+export const shouldAutoDrainWorkersAtMaxParallelism = (enabled: boolean, claimableCount: number, runningWorkerProcs: number, aliveLiveWorkers: number, pendingStartupSlots: number, maxParallelism: number, elapsedMs: number, cooldownMs: number): boolean => {
+  const cap = clampAutoWorkerCount(maxParallelism);
+  const occupied = computeEffectiveActiveWorkerSlots(aliveLiveWorkers, pendingStartupSlots);
+  return enabled && (claimableCount > 0) && (cap >= 1) && (runningWorkerProcs >= 0) && (runningWorkerProcs < cap) && (occupied < cap) && (cooldownMs >= 0) && (elapsedMs >= cooldownMs);
+};
+
+/** Computes the exact number of additional parallel worker slots in [0, 16] to spawn for claimable tasks above effective occupied slots (alive + pendingStartup). */
+export const computeAutoDrainSlotsForMaxParallelism = (claimableCount: number, aliveLiveWorkers: number, pendingStartupSlots: number, maxParallelism: number): number =>
+  computeAutoDrainSlots(claimableCount, computeEffectiveActiveWorkerSlots(aliveLiveWorkers, pendingStartupSlots), maxParallelism);
