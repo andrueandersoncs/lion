@@ -345,7 +345,7 @@ export const createDatalogRpcHost = async (options: {
         };
       const decoded = await Effect.runPromise(decodeWire(parsed.program));
       const commitOut = await runSerialized((async (h) => {
-  if (res.writableEnded || res.destroyed || req.destroyed) {
+  if (res.writableEnded || res.destroyed) {
     return { "aborted": true, "ok": false, "relations": [], "result": null, "revision": h.session.revision };
   }
   const commitOpts = (parsed.options !== undefined) && (parsed.options.expectedRevision !== undefined) ? { "expectedRevision": parsed.options.expectedRevision } : undefined;
