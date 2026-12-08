@@ -7,7 +7,7 @@
 
 import { spawn } from "node:child_process";
 import { timingSafeEqual } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
 import { classifyLoopbackHttpAdmission, isAllowedCorsOrigin, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isSameLoopbackOrigin, type LionRuntimeSession, parseCookieValue } from "@lionlang/cli/runtime";
@@ -26,8 +26,10 @@ import { REPOSITORY } from "./sources.ts";
 import { approveWorkBrief, decideWorkChildApproval, dismissMergeItem, postBoardMessage, requeueMergeItem } from "./work-queue.ts";
 import { formatOpsProofsBadge, isOpsProofsWarming, type OpsToastItem, shouldBroadcastTabUpdate } from "./ops-kernel.ts";
 import { computeCoreVerifierFingerprint, readCachedOpsProofProgram, runCachedOpsProofProgram } from "./ops-proof-cache.ts";
+import { loadOpsAppProgram } from "./ops-app-loader.ts";
 
 export interface OpsAutonomyState {
+  readonly asyncVerifyIntervalMin?: number | undefined;
   readonly autoDrainCircuitTripped?: boolean | undefined;
   readonly autoDrainFastFailures?: number | undefined;
   readonly autoDrainLastCrash?: string | undefined;
@@ -146,8 +148,6 @@ export interface OpsUiState {
 
 const UI_BINDINGS: Record<string, unknown> = makeUiBindings();
 
-const CACHED_LION_PROGRAMS: Map<string, { readonly mtimeMs: number; readonly program: unknown }> = new Map<string, { readonly mtimeMs: number; readonly program: unknown }>();
-
 const INFLIGHT_PROOF_RUNS: Map<string, Promise<readonly OpsProofCheckResult[]>> = new Map<string, Promise<readonly OpsProofCheckResult[]>>();
 
 export const OPS_INDEX_HTML: string = "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n  <title>Lion Mission Control</title>\n  <link rel=\"stylesheet\" href=\"/ui-styles.css\" />\n</head>\n<body>\n  <main id=\"lion-live-root\" data-api-base=\"/api/ops\" data-lion-tab-hash=\"1\" data-theme=\"light\"></main>\n  <script src=\"/ops-shell.js\" defer></script>\n</body>\n</html>\n";
@@ -159,24 +159,9 @@ const resolveLionProgramPath = (repoRoot: string, relPath: string): string => {
   return existsSync(localPath) ? localPath : join(REPOSITORY, relPath);
 };
 
-const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
-  const fullPath = resolveLionProgramPath(repoRoot, relPath);
-  const mtimeMs = existsSync(fullPath) ? (statSync(fullPath)).mtimeMs : 0;
-  const cached = CACHED_LION_PROGRAMS.get(fullPath);
-  if ((cached !== undefined) && (cached.mtimeMs === mtimeMs)) {
-    return cached.program;
-  }
-  const program = JSON.parse(readFileSync(fullPath, "utf8"));
-  if (CACHED_LION_PROGRAMS.size > 16) {
-    CACHED_LION_PROGRAMS.clear();
-  }
-  CACHED_LION_PROGRAMS.set(fullPath, { mtimeMs, program });
-  return program;
-};
-
 /** Returns the initial interactive form and tab state for Lion Mission Control. */
 export const createDefaultOpsUiState = (): OpsUiState =>
-  ({ "activeTab": "overview", "autonomy": { "autoDrainCircuitTripped": false, "autoDrainFastFailures": 0, "autoDrainLastCrash": "", "autoDrainWorkers": true, "autoLandBranches": true, "autoPushMain": true, "autoUpgradeOnCodeChange": true, "lastAutoDrainAtMs": 0, "lastAutoLandAtMs": 0, "lastMergeCrashAtMs": 0, "lastMergeSweepAtMs": 0, "lastResearchCrashAtMs": 0, "lastSelfEvalAtMs": 0, "lastSelfEvalHeadSha": "", "lastTriggeredAtMs": 0, "mergeCircuitTripped": false, "mergeFastFailures": 0, "mergeLastCrash": "", "mergeSweepIntervalMin": 0, "researchCircuitTripped": false, "researchFastFailures": 0, "researchIntervalMin": 60, "researchLastCrash": "", "selfEvalIntervalMin": 60 }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "principleStatement": "", "principleTitle": "", "qaMismatchKind": "wrong_intent", "qaNote": "", "queueFilter": "all", "researchModel": "gemini-4-neon-high", "researchRunner": "lion", "researchScheduleMin": "60", "roadmapRunFilter": "all", "selectedQaTaskId": "", "signalNote": "", "taskBlockedBy": "", "taskGoalId": "aligned-autonomy-100", "taskId": "", "taskMagnitude": "M", "taskOriginKind": "human", "taskOriginRef": "", "taskRationale": "", "taskTitle": "", "workerConcurrency": "16", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "lion", "workerStrictProcedure": true, "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false, "boardAuthor": "operator", "boardBody": "", "boardChannel": "general", "boardChannelFilter": "all", "boardClaimTopic": "", "boardEvalQuery": "[\"query\", [\"board/open_item\", \"?msg_id\", \"?channel\", \"?author\", \"?kind\", \"?body\", \"?task_id\"]]", "boardKind": "note", "boardMentions": "", "boardPath": "", "boardProofProgram": "", "boardReplyTo": "", "boardRequireProof": false, "boardTaskId": "" }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined, "toasts": [], "boardEvalResult": undefined, "pageSizes": {  }, "pages": {  } });
+  ({ "activeTab": "overview", "autonomy": { "asyncVerifyIntervalMin": 15, "autoDrainCircuitTripped": false, "autoDrainFastFailures": 0, "autoDrainLastCrash": "", "autoDrainWorkers": true, "autoLandBranches": true, "autoPushMain": true, "autoUpgradeOnCodeChange": true, "lastAutoDrainAtMs": 0, "lastAutoLandAtMs": 0, "lastMergeCrashAtMs": 0, "lastMergeSweepAtMs": 0, "lastResearchCrashAtMs": 0, "lastSelfEvalAtMs": 0, "lastSelfEvalHeadSha": "", "lastTriggeredAtMs": 0, "mergeCircuitTripped": false, "mergeFastFailures": 0, "mergeLastCrash": "", "mergeSweepIntervalMin": 0, "researchCircuitTripped": false, "researchFastFailures": 0, "researchIntervalMin": 60, "researchLastCrash": "", "selfEvalIntervalMin": 60 }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "principleStatement": "", "principleTitle": "", "qaMismatchKind": "wrong_intent", "qaNote": "", "queueFilter": "all", "researchModel": "gemini-4-neon-high", "researchRunner": "lion", "researchScheduleMin": "60", "roadmapRunFilter": "all", "selectedQaTaskId": "", "signalNote": "", "taskBlockedBy": "", "taskGoalId": "aligned-autonomy-100", "taskId": "", "taskMagnitude": "M", "taskOriginKind": "human", "taskOriginRef": "", "taskRationale": "", "taskTitle": "", "workerConcurrency": "16", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "lion", "workerStrictProcedure": false, "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false, "boardAuthor": "operator", "boardBody": "", "boardChannel": "general", "boardChannelFilter": "all", "boardClaimTopic": "", "boardEvalQuery": "[\"query\", [\"board/open_item\", \"?msg_id\", \"?channel\", \"?author\", \"?kind\", \"?body\", \"?task_id\"]]", "boardKind": "note", "boardMentions": "", "boardPath": "", "boardProofProgram": "", "boardReplyTo": "", "boardRequireProof": false, "boardTaskId": "" }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined, "toasts": [], "boardEvalResult": undefined, "pageSizes": {  }, "pages": {  } });
 
 /** Discovers Mission Control's root formal-spec.lion.json, tla-model.lion.json, and all modular proof shards under packages/metrics/ops/proofs/*.lion.json in deterministic sorted order so new proofs avoid append-only monolith contention. */
 export const discoverOpsProofPaths = (repoRoot: string = REPOSITORY): readonly string[] => {
@@ -292,7 +277,7 @@ export const runOpsFormalVerificationAsync = async (repoRoot: string = REPOSITOR
 
 /** Evaluates Lion Mission Control (packages/metrics/ops/app.lion.json) directly inside Lion's in-memory LogicDatabase + @lionlang/ui bindings over the live snapshot and formal proof verdicts. */
 export const buildOpsDashboardUi = (snap: OpsSnapshot, state: OpsUiState, proofChecks: readonly OpsProofCheckResult[] = [], repoRoot: string = REPOSITORY): UiNode => {
-  const appProg = loadLionProgram(repoRoot, "packages/metrics/ops/app.lion.json") as readonly unknown[];
+  const appProg = loadOpsAppProgram((existsSync(join(repoRoot, "packages/metrics/ops/app.lion.json")) ? repoRoot : REPOSITORY));
   const factStmts = [] as unknown[];
   for (const t of snap.tasks) {
     factStmts.push(["fact", ["ops/task", ["quote", t.id], ["quote", t.status], t.isBlocked, t.hasExpiredLease, (t.leaseAgent !== undefined)]]);
@@ -648,7 +633,7 @@ export const resolveOpsActionMeta = (actType: string, queryTab: OpsUiState["acti
 
 /** Builds CLI arguments for spawning a generic oldest-first FIFO Mission Control worker pool subprocess. */
 export const buildOpsWorkerCmdArgs = (d: OpsDraftState, conc: string, storePath: string | undefined): string[] => {
-  const cmdArgs = ["run", "worker", "--concurrency", conc, "--runner", "lion", "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (((d.workerModel ?? "")).endsWith("-xhigh") ? "xhigh" : (((d.workerModel ?? "")).endsWith("-medium") ? "medium" : (((d.workerModel ?? "")).endsWith("-low") ? "low" : (((d.workerModel ?? "")).endsWith("-high") ? "high" : (d.workerEffort ?? "high"))))), "--print-timeout", "0s"];
+  const cmdArgs = ["run", "packages/metrics/worker.ts", "--concurrency", conc, "--runner", "lion", "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (((d.workerModel ?? "")).endsWith("-xhigh") ? "xhigh" : (((d.workerModel ?? "")).endsWith("-medium") ? "medium" : (((d.workerModel ?? "")).endsWith("-low") ? "low" : (((d.workerModel ?? "")).endsWith("-high") ? "high" : (d.workerEffort ?? "high"))))), "--print-timeout", "0s"];
   if (storePath !== undefined) {
     cmdArgs.push("--store", storePath);
   }
@@ -671,7 +656,7 @@ export const buildOpsWorkerCmdArgs = (d: OpsDraftState, conc: string, storePath:
 
 /** Builds and validates CLI arguments for running or auto-resolving the speculative merge queue from Mission Control. */
 export const buildOpsMergeQueueArgs = (type: string, action: Record<string, unknown>, storePath: string | undefined, autoPushMain: boolean = false): readonly string[] => {
-  const mqArgs = ["run", "merge-queue", "--drain-all"];
+  const mqArgs = ["run", "packages/metrics/merge-queue.ts", "--drain-all"];
   if (storePath !== undefined) {
     mqArgs.push("--store", storePath);
   }
@@ -739,7 +724,7 @@ export const evaluateOpsRequestAdmission = (req: IncomingMessage, boundPort: num
 
 /** Builds bounded single-wave CLI arguments for Mission Control's generic oldest-first FIFO background worker drain loop. */
 export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storePath: string | undefined): string[] => {
-  const cmdArgs = ["run", "worker", "--concurrency", String(slots), "--once", "--runner", "lion", "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (((d.workerModel ?? "")).endsWith("-xhigh") ? "xhigh" : (((d.workerModel ?? "")).endsWith("-medium") ? "medium" : (((d.workerModel ?? "")).endsWith("-low") ? "low" : (((d.workerModel ?? "")).endsWith("-high") ? "high" : (d.workerEffort ?? "high"))))), "--print-timeout", "0s"];
+  const cmdArgs = ["run", "packages/metrics/worker.ts", "--concurrency", String(slots), "--once", "--runner", "lion", "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (((d.workerModel ?? "")).endsWith("-xhigh") ? "xhigh" : (((d.workerModel ?? "")).endsWith("-medium") ? "medium" : (((d.workerModel ?? "")).endsWith("-low") ? "low" : (((d.workerModel ?? "")).endsWith("-high") ? "high" : (d.workerEffort ?? "high"))))), "--print-timeout", "0s"];
   if (storePath !== undefined) {
     cmdArgs.push("--store", storePath);
   }
@@ -801,7 +786,7 @@ export const computeOpsTabFingerprint = (snap: OpsSnapshot, state: OpsUiState, p
   const cond = snap.conductor;
   const dbH = snap.dbHealth;
   const proofPassCount = (proofChecks.filter(((p) => p.holds && p.valid))).length;
-  const header = { "activeTab": tab, "autonomyIdx": (snap.autonomyData !== undefined ? snap.autonomyData.alignedAutonomyIndexPct : -1), "autonomyEvents": (snap.autonomyData !== undefined ? snap.autonomyData.agentEvents.length : 0), "autonomyGoals": (snap.autonomyData !== undefined ? snap.autonomyData.goals.length : 0), "autonomyQaMedia": (snap.autonomyData !== undefined ? snap.autonomyData.qaArtifacts.length : 0), "pages": state.pages, "pageSizes": state.pageSizes, "autonomy": { "autoDrainCircuitTripped": (state.autonomy.autoDrainCircuitTripped === true), "autoDrainFastFailures": (state.autonomy.autoDrainFastFailures ?? 0), "autoDrainWorkers": state.autonomy.autoDrainWorkers, "autoLandBranches": state.autonomy.autoLandBranches, "autoPushMain": state.autonomy.autoPushMain, "autoUpgradeOnCodeChange": state.autonomy.autoUpgradeOnCodeChange, "researchCircuitTripped": (state.autonomy.researchCircuitTripped === true), "researchFastFailures": (state.autonomy.researchFastFailures ?? 0), "researchIntervalMin": state.autonomy.researchIntervalMin, "yieldBreakerTripped": (snap.budget.yieldBreakerTripped === true) }, "claimable": snap.claimableCount, "conductor": (cond === undefined ? undefined : { "isConductor": cond.isConductor, "ownerAlive": cond.ownerAlive, "ownerPid": cond.ownerPid, "ownerPort": cond.ownerPort }), "dailyDeepDiveCap": (snap.budget.dailyDeepDiveCap ?? 2), "inboxQueued": (snap.inboxItems.filter(((i) => (i.status === "pending") || (i.status === "queued")))).length, "runsToday": (snap.budget.runsToday ?? 0), "liveAlive": (((snap.liveWorkers ?? [])).filter(((w) => w.alive))).length, "mergeOpen": (snap.mergeItems.filter(((m) => (m.status !== "merged") && (m.status !== "dismissed")))).length, "proofPass": proofPassCount, "proofTotal": proofChecks.length, "proofsBadge": formatOpsProofsBadge(proofPassCount, proofChecks.length), "proofsWarming": isOpsProofsWarming(proofChecks.length), "runningProcs": (snap.processes.filter(((p) => p.status === "running"))).length, "spentToday": snap.budget.spentTodayCents, "toast": state.toast, "toasts": state.toasts, "totalTasks": snap.tasks.length };
+  const header = { "activeTab": tab, "autonomyIdx": (snap.autonomyData !== undefined ? snap.autonomyData.alignedAutonomyIndexPct : -1), "autonomyEvents": (snap.autonomyData !== undefined ? snap.autonomyData.agentEvents.length : 0), "autonomyGoals": (snap.autonomyData !== undefined ? snap.autonomyData.goals.length : 0), "autonomyQaMedia": (snap.autonomyData !== undefined ? snap.autonomyData.qaArtifacts.length : 0), "pages": state.pages, "pageSizes": state.pageSizes, "autonomy": { "autoDrainCircuitTripped": (state.autonomy.autoDrainCircuitTripped === true), "autoDrainFastFailures": (state.autonomy.autoDrainFastFailures ?? 0), "autoDrainWorkers": state.autonomy.autoDrainWorkers, "autoLandBranches": state.autonomy.autoLandBranches, "autoPushMain": state.autonomy.autoPushMain, "autoUpgradeOnCodeChange": state.autonomy.autoUpgradeOnCodeChange, "researchCircuitTripped": (state.autonomy.researchCircuitTripped === true), "researchFastFailures": (state.autonomy.researchFastFailures ?? 0), "researchIntervalMin": state.autonomy.researchIntervalMin, "yieldBreakerTripped": (snap.budget.yieldBreakerTripped === true) }, "claimable": snap.claimableCount, "conductor": (cond === undefined ? undefined : { "isConductor": cond.isConductor, "ownerAlive": cond.ownerAlive, "ownerPid": cond.ownerPid, "ownerPort": cond.ownerPort }), "inboxQueued": (snap.inboxItems.filter(((i) => (i.status === "pending") || (i.status === "queued") || (i.status === "retrying")))).length, "runsToday": (snap.budget.runsToday ?? 0), "liveAlive": (((snap.liveWorkers ?? [])).filter(((w) => w.alive))).length, "mergeOpen": (snap.mergeItems.filter(((m) => (m.status !== "merged") && (m.status !== "dismissed")))).length, "proofPass": proofPassCount, "proofTotal": proofChecks.length, "proofsBadge": formatOpsProofsBadge(proofPassCount, proofChecks.length), "proofsWarming": isOpsProofsWarming(proofChecks.length), "runningProcs": (snap.processes.filter(((p) => p.status === "running"))).length, "spentToday": snap.budget.spentTodayCents, "toast": state.toast, "toasts": state.toasts, "totalTasks": snap.tasks.length };
   if (normTab === "proofs") {
     return JSON.stringify({ "consolidation": snap.autonomyData?.consolidation, "dbHealth": (dbH === undefined ? undefined : { "dbBytes": dbH.dbBytes, "lastCompactedAt": dbH.lastCompactedAt, "lastSavedBytes": dbH.lastSavedBytes, "needsCompact": dbH.needsCompact, "uncompactedRevisions": dbH.uncompactedRevisions, "walBytes": dbH.walBytes }), header, "proofSig": (proofChecks.map(((p) => `${p.name}:${p.holds}:${p.valid}`))).join("|"), "selfEval": snap.selfEval });
   }
@@ -878,7 +863,7 @@ export const computeDirtyOpsSseTabs = (sseClients: Map<ServerResponse, OpsUiStat
 /** Builds managed subprocess spawn arguments and operator message for Mission Control research/scout/digest actions. */
 export const buildOpsResearchSpawnSpec = (type: string, drafts: OpsUiState["drafts"], action: Record<string, unknown>, storePath: string | undefined): { readonly args: readonly string[]; readonly kind: "digest" | "research" | "scout"; readonly label: string; readonly openWorkersTab: boolean } | undefined => {
   if (type === "run-research-cycle") {
-    const rcArgs = ["run", "research-runner", "execute", "--runner", "lion", "--model", drafts.researchModel, "--print-timeout", "0s"];
+    const rcArgs = ["run", "packages/metrics/research-runner.ts", "execute", "--runner", "lion", "--model", drafts.researchModel, "--print-timeout", "0s"];
     if (storePath !== undefined) {
       rcArgs.push("--store", storePath);
     }
@@ -886,7 +871,7 @@ export const buildOpsResearchSpawnSpec = (type: string, drafts: OpsUiState["draf
   }
   if (type === "run-inbox-research") {
     const lid = String((action["leadId"] ?? ""));
-    const execArgs = ["run", "research-runner", "execute", "--runner", "lion", "--model", drafts.researchModel, "--print-timeout", "0s"];
+    const execArgs = ["run", "packages/metrics/research-runner.ts", "execute", "--runner", "lion", "--model", drafts.researchModel, "--print-timeout", "0s"];
     if (lid.length > 0) {
       execArgs.push("--lead-id", lid);
     }
@@ -896,10 +881,10 @@ export const buildOpsResearchSpawnSpec = (type: string, drafts: OpsUiState["draf
     return { "args": execArgs, "kind": "research", "label": `autonomous deep research for ${lid}`, "openWorkersTab": true };
   }
   if (type === "run-scout-harvest") {
-    return { "args": ["run", "research-scout", "harvest", "--limit", "5"], "kind": "scout", "label": "research scout harvest", "openWorkersTab": false };
+    return { "args": ["run", "packages/metrics/research-scout.ts", "harvest", "--limit", "5"], "kind": "scout", "label": "research scout harvest", "openWorkersTab": false };
   }
   if (type === "run-research-digest") {
-    return { "args": ["run", "research-runner", "digest", "--cadence", "daily"], "kind": "digest", "label": "daily research digest", "openWorkersTab": false };
+    return { "args": ["run", "packages/metrics/research-runner.ts", "digest", "--cadence", "daily"], "kind": "digest", "label": "daily research digest", "openWorkersTab": false };
   }
   return undefined;
 };

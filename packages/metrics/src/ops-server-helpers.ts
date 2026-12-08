@@ -10,7 +10,7 @@ import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import { Effect } from "effect";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
-import { pruneMergedResearchBranches, pruneStaleTempWorktrees, resolveMergeLockDir } from "./merge-queue-recovery.ts";
+import { normalizeBranchSlug, pruneMergedResearchBranches, pruneStaleTempWorktrees, resolveMergeLockDir } from "./merge-queue-recovery.ts";
 import { classifyRejectedMergeItem, DEFAULT_AUTO_DRAIN_FAST_FAIL_MS, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, dismissOpsToast, isLockedOpsDraftField, isSafeOpsDocRelPath, nextAutoDrainFastFailureStreak, shouldEvictManagedProc, shouldTripAutoDrainCircuitBreaker, validateInboxUrl, WORKER_STARTUP_GRACE_MS } from "./ops-kernel.ts";
 import { clearOpsBranchCache, type OpsManagedProcess, type OpsSnapshot, type OpsWorkerBranchDetail, readResearchInbox } from "./ops-snapshot.ts";
 import { archiveWorkerRunReportFiles, type OpsAutonomyState, type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, sendOpsJson as sendJson, sendOpsStaticAsset, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
@@ -602,6 +602,11 @@ export const autoIntegratePendingResearchBranches = async (repoRoot: string, sto
           activeWtBr.add(lw.branch);
         }
       }
+      for (const tk of snap.tasks ?? []) {
+        if ((tk.status === "claimed") || (tk.status === "merging")) {
+          activeWtBr.add(normalizeBranchSlug(tk.id));
+        }
+      }
       const mqLockPath = join(resolveMergeLockDir(repoRoot, storePath), "lion-merge-queue.lock");
       const wtPruned = pruneStaleTempWorktrees(repoRoot, "main", activeWtBr, existsSync(mqLockPath));
       if ((wtPruned.prunedPaths.length > 0) || (wtPruned.prunedBranches.length > 0)) {
@@ -830,7 +835,7 @@ export const buildOpsAutoLandSpawnArgs = (repoRoot: string, branchDetails: reado
       gitExec(repoRoot, ["branch", "-d", b.branch]);
     }
   }
-  const mqArgs = ["run", "merge-queue", "--drain-all", "--auto-resolve-conflicts"];
+  const mqArgs = ["run", "packages/metrics/merge-queue.ts", "--drain-all", "--auto-resolve-conflicts"];
   if (autoPushMain) {
     mqArgs.push("--auto-push");
   }

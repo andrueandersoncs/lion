@@ -44,7 +44,7 @@ export interface CachedQueryEntry {
 
 const RESEARCH = "history/research";
 
-const CACHE_VERSION = 5;
+const CACHE_VERSION = 6;
 
 export const MAX_REPORT_CACHE_ENTRIES = 16;
 
@@ -54,11 +54,9 @@ const CORE_SRC = "packages/core/src";
 
 const CORE_DIST = "packages/core/dist";
 
-const CLI_DIST = "packages/cli/dist";
-
 const HISTORY_SRC = "packages/history/src";
 
-const RUNTIME_INPUTS = [CORE_SRC, CORE_DIST, CLI_DIST] as const;
+const RUNTIME_INPUTS = [CORE_SRC, CORE_DIST] as const;
 
 const QUERY_CODE_INPUTS = [CORE_SRC, CORE_DIST, HISTORY_SRC] as const;
 
@@ -79,17 +77,8 @@ const SHARED_CACHE_SUBDIR = "lion-history-cache";
 export const isHistoryCacheDisabled = (): boolean =>
   process.env.LION_HISTORY_NO_CACHE === "1";
 
-export const probeInputPaths = (program: unknown, repository?: string): readonly string[] | undefined => {
+export const probeInputPaths = (program: unknown, repository?: string, builtPackages?: readonly string[]): readonly string[] | undefined => {
   const paths = new Set<string>(RUNTIME_INPUTS);
-  if (repository !== undefined) {
-    {
-      for (const pkg of discoverDistBuiltPackages(repository)) {
-        {
-          paths.add(`packages/${pkg}/dist`);
-        }
-      }
-    }
-  }
   for (const call of extractStaticRepoCalls(program)) {
     {
       if ((call.op === "repo/run") || (call.arg === undefined)) {
@@ -113,7 +102,62 @@ export const probeInputPaths = (program: unknown, repository?: string): readonly
       }
     }
   }
+  if (repository !== undefined) {
+    {
+      const builtPkgs = new Set<string>((builtPackages !== undefined ? builtPackages : discoverDistBuiltPackages(repository)));
+      for (const pkg of extractReferencedWorkspacePackages([...(paths)])) {
+        {
+          if (builtPkgs.has(pkg)) {
+            {
+              paths.add(`packages/${pkg}/dist`);
+            }
+          }
+        }
+      }
+    }
+  }
   return ([...(paths)]).sort();
+};
+
+/** Extracts the sorted workspace package names referenced by a probe's static repository paths so dist/ hashing is scoped strictly to packages the probe reads. */
+export const extractReferencedWorkspacePackages = (inputPaths: readonly string[]): readonly string[] => {
+  const pkgs = new Set<string>();
+  for (const p of inputPaths) {
+    {
+      const norm = p.replace(/^\.\//, "");
+      if (norm.startsWith("packages/")) {
+        {
+          const seg = (norm.split("/"))[1];
+          if (seg && (seg !== "*")) {
+            {
+              pkgs.add(seg);
+            }
+          }
+        }
+      }
+      if (norm.startsWith("specs/")) {
+        {
+          const parts = norm.split("/");
+          if (parts.length >= 3) {
+            {
+              const seg = parts[1];
+              if (seg && (seg !== "*")) {
+                {
+                  pkgs.add(seg);
+                }
+              }
+            }
+          }
+        }
+      }
+      if (norm.startsWith("docs/") || norm.startsWith("docs-model/")) {
+        {
+          pkgs.add("site-runtime");
+        }
+      }
+    }
+  }
+  return ([...(pkgs)]).sort();
 };
 
 export const shouldCacheProbeObservation = (observation: {
@@ -193,7 +237,14 @@ export const hashRepositoryPath = (repository: string, relPath: string, memo: Ma
 };
 
 export const probeFingerprint = (repository: string, probe: Probe, memo: Map<string, string>): string | undefined => {
-  const paths = probeInputPaths(probe.program, repository);
+  const builtKey = "__lion_built_packages__";
+  const cachedBuilt = memo.get(builtKey);
+  const builtList = cachedBuilt !== undefined ? (cachedBuilt.length === 0 ? [] : cachedBuilt.split(",")) : (() => {
+  const foundBuilt = discoverDistBuiltPackages(repository);
+  memo.set(builtKey, foundBuilt.join(","));
+  return foundBuilt;
+})();
+  const paths = probeInputPaths(probe.program, repository, builtList);
   if (paths === undefined) {
     {
       return undefined;

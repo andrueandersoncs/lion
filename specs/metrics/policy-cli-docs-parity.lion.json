@@ -13,89 +13,25 @@
       "names": ["join"]
     },
     {
-      "from": "typescript",
-      "names": [
-        "createSourceFile",
-        "forEachChild",
-        "isArrayLiteralExpression",
-        "isAsExpression",
-        "isIdentifier",
-        "isObjectLiteralExpression",
-        "isParenthesizedExpression",
-        "isPropertyAssignment",
-        "isStringLiteral",
-        "isVariableDeclaration",
-        "ScriptKind",
-        "ScriptTarget"
-      ],
-      "typeNames": ["Expression", "Node"]
+      "from": "../command-surface.ts",
+      "fromSpec": "specs/metrics/command-surface.lion.json",
+      "names": ["extractRegisteredCliSubcommands"]
     },
     {
       "from": "./types.ts",
       "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
     }
   ],
+  "reExports": [
+    {
+      "from": "../command-surface.ts",
+      "names": ["extractRegisteredCliSubcommands"]
+    }
+  ],
   "interfaces": {
     "CliSubcommandParity": "{\n  readonly documented: boolean;\n  readonly name: string;\n}"
   },
   "functions": [
-    {
-      "name": "extractRegisteredCliSubcommands",
-      "export": true,
-      "doc": "Extracts sorted subcommand names declared in CLI_SUBCOMMAND_REGISTRY from packages/cli/src/index.ts using the TypeScript compiler AST.",
-      "params": [["sourceText", "string"]],
-      "returns": "readonly string[]",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["define", "sf", ["createSourceFile", ["quote", "packages/cli/src/index.ts"], "sourceText", [".", "ScriptTarget", "Latest"], true, [".", "ScriptKind", "TS"]]],
-        ["define", "names", ["new", "Set<string>"]],
-        ["define", "stack", ["as", ["array/make", "sf"], "Node[]"]],
-        [
-          "while",
-          ["number/greaterThan", ["array/length", "stack"], 0],
-          [
-            "block",
-            ["define", "node", ["array/pop!", "stack"]],
-            ["if", ["value/undefined?", "node"], ["continue"]],
-            [
-              "if",
-              ["and", ["isVariableDeclaration", "node"], ["isIdentifier", [".", "node", "name"]], ["=", [".", [".", "node", "name"], "text"], ["quote", "CLI_SUBCOMMAND_REGISTRY"]], ["not", ["value/undefined?", [".", "node", "initializer"]]]],
-              [
-                "block",
-                ["let", "init", ["as", [".", "node", "initializer"], "Expression"]],
-                ["while", ["or", ["isAsExpression", "init"], ["isParenthesizedExpression", "init"]], ["set!", "init", [".", "init", "expression"]]],
-                [
-                  "if",
-                  ["isArrayLiteralExpression", "init"],
-                  [
-                    "for-of",
-                    "el",
-                    [".", "init", "elements"],
-                    [
-                      "if",
-                      ["isObjectLiteralExpression", "el"],
-                      [
-                        "for-of",
-                        "prop",
-                        [".", "el", "properties"],
-                        [
-                          "if",
-                          ["and", ["isPropertyAssignment", "prop"], ["or", ["isIdentifier", [".", "prop", "name"]], ["isStringLiteral", [".", "prop", "name"]]], ["=", [".", [".", "prop", "name"], "text"], ["quote", "name"]], ["isStringLiteral", [".", "prop", "initializer"]]],
-                          ["set/add!", "names", [".", [".", "prop", "initializer"], "text"]]
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            ["forEachChild", "node", ["lambda", [["child", "Node"]], ["begin", ["array/push!", "stack", "child"], ["return"]]]]
-          ]
-        ],
-        ["return", [".call", ["ts/call", ["global", "Array.from"], "names"], "sort"]]
-      ]
-    },
     {
       "name": "auditCliDocsParity",
       "export": true,

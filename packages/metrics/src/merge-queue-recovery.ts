@@ -11,11 +11,12 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, un
 import { dirname, join } from "node:path";
 import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
-import { completeMergedWorkTask, dismissMergeItem, enqueueMergeItem, extractTaskIdFromMergeItem, pruneOrphanMergeRejections, queryRows, reopenOrQuarantineWorkTask } from "./work-queue.ts";
+import { completeMergedWorkTask, dismissMergeItem, enqueueMergeItem, extractTaskIdFromMergeItem, pruneOrphanMergeRejections, queryRows, reopenWorkTaskForContinuousRetry } from "./work-queue.ts";
 import { assertBranchIsolatedSafety, isResearchBranchCoveredByTarget, shouldPruneMergedResearchBranch } from "./research-runner-kernel.ts";
 import { shouldPruneOrphanWorkerBranch } from "./worker-procedure-kernel.ts";
 import { tmpdir } from "node:os";
 import { canPruneTempWorktree, isActiveMergeItemStatus } from "./ops-kernel.ts";
+import { isWorktreeDirty, readWorktreeOwnerPid } from "./worktree-lifecycle.ts";
 
 export interface MergeQueueBranchState {
   readonly ahead: number;
@@ -337,7 +338,7 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
     await completeMergedWorkTask(h.session, tid);
   }
   for (const pt of phantomTasksToReopen) {
-    await reopenOrQuarantineWorkTask(h.session, { "agentId": "merge-queue-recovery", "epoch": pt.epoch, "reason": "phantom-branch-pruned", "taskId": pt.taskId });
+    await reopenWorkTaskForContinuousRetry(h.session, { "agentId": "merge-queue-recovery", "epoch": pt.epoch, "reason": "phantom-branch-pruned", "taskId": pt.taskId });
   }
   const prRes = await pruneOrphanMergeRejections(h.session);
   for (const pbr of prRes.pruned) {
@@ -727,7 +728,10 @@ export const pruneStaleTempWorktrees = (repoRoot: string, targetBranch = "main",
           ageMs = 0;
         }
       }
-      const hasActiveLease = ent.detached ? mergeLockActive : ((ent.branch.length > 0) && (activeBranches.has(ent.branch) || activeBranches.has(normalizeBranchSlug(ent.branch))));
+      const ownerPid = dirExists ? readWorktreeOwnerPid(ent.path) : undefined;
+      const ownerAlive = (ownerPid !== undefined) && isLocalPidAlive(ownerPid);
+      const hasActiveLease = ownerAlive || (ent.detached ? mergeLockActive : ((ent.branch.length > 0) && (activeBranches.has(ent.branch) || activeBranches.has(normalizeBranchSlug(ent.branch)))));
+      const dirty = dirExists && (!(hasActiveLease) && isWorktreeDirty(ent.path));
       let ahead: number = 0;
       let merged: boolean = false;
       if (!(ent.detached) && (ent.branch.length > 0)) {
@@ -737,7 +741,7 @@ export const pruneStaleTempWorktrees = (repoRoot: string, targetBranch = "main",
           merged = bSt.mergedIntoTarget;
         }
       }
-      if (!(canPruneTempWorktree(ent.path, tmpRoot, ent.detached, hasActiveLease, ahead, merged, ageMs, minAgeMs, dirExists))) {
+      if (!(canPruneTempWorktree(ent.path, tmpRoot, ent.detached, hasActiveLease, ahead, merged, ageMs, minAgeMs, dirExists, dirty))) {
         continue;
       }
       const rmRes = gitExec(repoRoot, ["worktree", "remove", "--force", ent.path]);

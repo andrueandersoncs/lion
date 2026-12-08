@@ -1,18 +1,18 @@
 // Generated from specs/metrics/research-runner-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Verified safety and scheduling kernel for branch-isolated nonstop research execution enforcing research/auto/* branch isolation, 12-gate verified auto-landing governance, daily caps, and budget/yield pause gates with self-recovering half-open cooldown.
+ * Verified safety and scheduling kernel for branch-isolated nonstop research execution enforcing research/auto/* branch isolation, 12-gate verified auto-landing governance, uncapped slot resolution, and yield pause gates with self-recovering half-open cooldown.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] classifyEmptyResearchTick exits 0 cleanly on allowed empty frontier while keeping charter allowance denials fail-closed (proved: true, proof/valid?: true)
  * - [prove] assertBranchIsolatedSafety enforces research/auto/* isolation and canAutoLandResearchBranch requires 12/12 gates (proved: true, proof/valid?: true)
  * - [prove] formatAutoBranchName yields a safety-verified branch for valid date+slug and rejects invalid inputs (proved: true, proof/valid?: true)
- * - [prove] clampDailyDeepDiveCap caps daily deep dives to [0, 3] and halts on budget denial (proved: true, proof/valid?: true)
  * - [prove] evaluateRunnerCycleAllowance treats non-positive spend caps as uncapped while enforcing explicit positive caps and yield circuit breaker (proved: true, proof/valid?: true)
  * - [prove] isResearchBranchCoveredByTarget never marks follow-up runs with report at merge-base or unlanded files as covered (proved: true, proof/valid?: true)
  * - [prove] shouldPruneMergedResearchBranch fails closed on unsafe branches, active worktrees, and unmerged research runs (proved: true, proof/valid?: true)
- * - [prove] selectResearchLandingPhase never reports merged or queued for failing runs and distinguishes merged, queued, and opt-out staged (proved: true, proof/valid?: true)
  * - [prove] resolveEffectiveResearchAllowance fails closed before cooldown/unknown-ts/clock-skew and self-recovers half-open once elapsed >= cooldownMs (proved: true, proof/valid?: true)
  * - [prove] resolveEffectiveResearchAllowance and computeYieldBreakerRemainingMs satisfy universal half-open cooldown soundness (proved: true, proof/valid?: true)
+ * - [prove] resolvePlannedResearchSlots honors any positive requested slot count without arbitrary cap clamping and halts on allowance denial (proved: true, proof/valid?: true)
+ * - [prove] selectResearchLandingPhase never reports merged, queued, or failed for incomplete runs and distinguishes retrying, merged, queued, and opt-out staged (proved: true, proof/valid?: true)
  */
 
 /** Default half-open self-recovery cooldown (60 minutes) after the trailing research yield circuit breaker trips. */
@@ -34,10 +34,10 @@ export const isResearchBranchCoveredByTarget = (isSafeResearchBranch: boolean, r
 export const shouldPruneMergedResearchBranch = (isSafeResearchBranch: boolean, hasActiveWorktree: boolean, isMergedIntoTarget: boolean, isCoveredOnTarget: boolean): boolean =>
   (isSafeResearchBranch === true) && (hasActiveWorktree === false) && ((isMergedIntoTarget === true) || (isCoveredOnTarget === true));
 
-/** Deterministically classifies the terminal lifecycle phase of an autonomous research run: failing runs always yield failed, verified merged runs yield merged, queued runs awaiting merge-queue drain yield queued, and explicit opt-out runs yield staged. */
-export const selectResearchLandingPhase = (ok: boolean, merged: boolean, mergeQueued: boolean): "failed" | "merged" | "queued" | "staged" => {
+/** Deterministically classifies the post-wave lifecycle phase of an autonomous research run: unfinished runs always checkpoint to retrying (never failed), verified merged runs yield merged, queued runs awaiting merge-queue drain yield queued, and explicit opt-out runs yield staged. */
+export const selectResearchLandingPhase = (ok: boolean, merged: boolean, mergeQueued: boolean): "merged" | "queued" | "retrying" | "staged" => {
   if (!(ok)) {
-    return "failed";
+    return "retrying";
   }
   if (merged) {
     return "merged";
@@ -56,20 +56,6 @@ export const formatAutoBranchName = (dateCompact: string, slug: string): string 
     return "";
   }
   return `${"research/auto/"}${cleanDate}${"-"}${cleanSlug}`;
-};
-
-/** Enforces the human review-queue bottleneck gate (1-3 deep dives/day, or 0 when budget is exhausted or requested/charter cap is non-positive). */
-export const clampDailyDeepDiveCap = (requested: number, charterCap: number, budgetAllowed: boolean): number => {
-  if (!(budgetAllowed) || (requested <= 0) || (charterCap <= 0)) {
-    return 0;
-  }
-  const r = Math.floor(requested);
-  const c = Math.floor(charterCap);
-  const m1 = r < c ? r : c;
-  if (m1 > 3) {
-    return 3;
-  }
-  return m1;
 };
 
 /** Deterministically checks optional positive USD spend caps (<= 0 means uncapped/subscription mode) and consecutive low-yield circuit-breaker conditions before scheduling deep dives. */
@@ -142,3 +128,7 @@ export const computeYieldBreakerRemainingMs = (rawAllowance: string, lastEntryAt
   }
   return 0;
 };
+
+/** Resolves requested batch slots for a research planning cycle with zero daily/weekly cap clamping: returns 0 when allowance denies execution or requested <= 0, otherwise floor(requested). */
+export const resolvePlannedResearchSlots = (requested: number, budgetAllowed: boolean): number =>
+  !(budgetAllowed) || (requested <= 0) ? 0 : Math.floor(requested);

@@ -50,7 +50,7 @@
         "extractTaskIdFromMergeItem",
         "pruneOrphanMergeRejections",
         "queryRows",
-        "reopenOrQuarantineWorkTask"
+        "reopenWorkTaskForContinuousRetry"
       ]
     },
     {
@@ -78,6 +78,13 @@
       "names": [
         "canPruneTempWorktree",
         "isActiveMergeItemStatus"
+      ]
+    },
+    {
+      "from": "./worktree-lifecycle.ts",
+      "names": [
+        "isWorktreeDirty",
+        "readWorktreeOwnerPid"
       ]
     }
   ],
@@ -2775,7 +2782,7 @@
                     [
                       "ts/await",
                       [
-                        "reopenOrQuarantineWorkTask",
+                        "reopenWorkTaskForContinuousRetry",
                         [
                           ".",
                           "h",
@@ -6372,54 +6379,118 @@
             ],
             [
               "define",
-              "hasActiveLease",
+              "ownerPid",
               [
                 "if",
+                "dirExists",
                 [
-                  ".",
-                  "ent",
-                  "detached"
+                  "readWorktreeOwnerPid",
+                  [
+                    ".",
+                    "ent",
+                    "path"
+                  ]
                 ],
-                "mergeLockActive",
                 [
-                  "and",
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "ownerAlive",
+              [
+                "and",
+                [
+                  "!=",
+                  "ownerPid",
                   [
-                    "number/greaterThan",
-                    [
-                      ".",
-                      [
-                        ".",
-                        "ent",
-                        "branch"
-                      ],
-                      "length"
-                    ],
-                    0
+                    "undefined"
+                  ]
+                ],
+                [
+                  "isLocalPidAlive",
+                  "ownerPid"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "hasActiveLease",
+              [
+                "or",
+                "ownerAlive",
+                [
+                  "if",
+                  [
+                    ".",
+                    "ent",
+                    "detached"
                   ],
+                  "mergeLockActive",
                   [
-                    "or",
+                    "and",
                     [
-                      ".call",
-                      "activeBranches",
-                      "has",
+                      "number/greaterThan",
                       [
                         ".",
-                        "ent",
-                        "branch"
-                      ]
+                        [
+                          ".",
+                          "ent",
+                          "branch"
+                        ],
+                        "length"
+                      ],
+                      0
                     ],
                     [
-                      ".call",
-                      "activeBranches",
-                      "has",
+                      "or",
                       [
-                        "normalizeBranchSlug",
+                        ".call",
+                        "activeBranches",
+                        "has",
                         [
                           ".",
                           "ent",
                           "branch"
                         ]
+                      ],
+                      [
+                        ".call",
+                        "activeBranches",
+                        "has",
+                        [
+                          "normalizeBranchSlug",
+                          [
+                            ".",
+                            "ent",
+                            "branch"
+                          ]
+                        ]
                       ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "dirty",
+              [
+                "and",
+                "dirExists",
+                [
+                  "and",
+                  [
+                    "not",
+                    "hasActiveLease"
+                  ],
+                  [
+                    "isWorktreeDirty",
+                    [
+                      ".",
+                      "ent",
+                      "path"
                     ]
                   ]
                 ]
@@ -6521,7 +6592,8 @@
                   "merged",
                   "ageMs",
                   "minAgeMs",
-                  "dirExists"
+                  "dirExists",
+                  "dirty"
                 ]
               ],
               [

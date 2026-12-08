@@ -4,36 +4,153 @@
     "case": "autonomous-fleet-hardening-followups-ready",
     "program": [
       "begin",
-      ["define", "wc", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
-      ["define", "mq", ["repo/read", "packages/metrics/src/merge-queue-cli.ts"]],
-      ["define", "wfl", ["repo/read", "packages/metrics/src/worker-fleet-live.ts"]],
-      ["define", "wq", ["repo/read", "packages/metrics/src/work-queue.ts"]],
-      ["define", "pwq", ["repo/read", "policy/work-queue.json"]],
-      ["define", "os", ["repo/read", "packages/metrics/src/ops-snapshot.ts"]],
-      ["define", "ok", ["repo/read", "packages/metrics/src/ops-kernel.ts"]],
-      ["define", "app", ["repo/read", "packages/metrics/ops/app.lion.json"]],
+      [
+        "define",
+        "wc",
+        [
+          "repo/read",
+          "packages/metrics/src/worker-cli.ts"
+        ]
+      ],
+      [
+        "define",
+        "mq",
+        [
+          "repo/read",
+          "packages/metrics/src/merge-queue-cli.ts"
+        ]
+      ],
+      [
+        "define",
+        "wfl",
+        [
+          "repo/read",
+          "packages/metrics/src/worker-fleet-live.ts"
+        ]
+      ],
+      [
+        "define",
+        "wq",
+        [
+          "repo/read",
+          "packages/metrics/src/work-queue.ts"
+        ]
+      ],
+      [
+        "define",
+        "pwq",
+        [
+          "repo/read",
+          "policy/work-queue.json"
+        ]
+      ],
+      [
+        "define",
+        "os",
+        [
+          "repo/read",
+          "packages/metrics/src/ops-snapshot.ts"
+        ]
+      ],
+      [
+        "define",
+        "ok",
+        [
+          "repo/read",
+          "packages/metrics/src/ops-kernel.ts"
+        ]
+      ],
+      [
+        "define",
+        "app",
+        [
+          "repo/read",
+          "packages/metrics/ops/tabs/queue.lion.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "wc", "bun run typecheck"],
-            ["string/includes", "mq", "bun run typecheck"],
-            ["string/includes", "wfl", "lion-worker-runs"],
-            ["string/includes", "pwq", "work/merge_rejection"],
-            ["string/includes", "wq", "dedupeMergeItemsByBranch"],
-            ["string/includes", "wq", "recordMergeRejection"],
-            ["string/includes", "wq", "dismissMergeItem"],
-            ["string/includes", "wq", "requeueMergeItem"],
-            ["string/includes", "os", "resolveSharedWorkerRunsDir"],
-            ["string/includes", "os", "work/merge_rejection"],
-            ["string/includes", "ok", "requeue-merge-item"],
-            ["string/includes", "ok", "dismiss-merge-item"],
-            ["string/includes", "app", "Auto-reconciling"]
+            [
+              "string/includes",
+              "wc",
+              "bun run typecheck"
+            ],
+            [
+              "string/includes",
+              "mq",
+              "bun run typecheck"
+            ],
+            [
+              "string/includes",
+              "wfl",
+              "lion-worker-runs"
+            ],
+            [
+              "string/includes",
+              "pwq",
+              "work/merge_rejection"
+            ],
+            [
+              "string/includes",
+              "wq",
+              "dedupeMergeItemsByBranch"
+            ],
+            [
+              "string/includes",
+              "wq",
+              "recordMergeRejection"
+            ],
+            [
+              "string/includes",
+              "wq",
+              "dismissMergeItem"
+            ],
+            [
+              "string/includes",
+              "wq",
+              "requeueMergeItem"
+            ],
+            [
+              "string/includes",
+              "os",
+              "resolveSharedWorkerRunsDir"
+            ],
+            [
+              "string/includes",
+              "os",
+              "work/merge_rejection"
+            ],
+            [
+              "string/includes",
+              "ok",
+              "requeue-merge-item"
+            ],
+            [
+              "string/includes",
+              "ok",
+              "dismiss-merge-item"
+            ],
+            [
+              "string/includes",
+              "app",
+              "Auto-reconciling"
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

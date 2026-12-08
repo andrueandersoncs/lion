@@ -4,27 +4,205 @@
     "case": "expedite-lane-starvation-free-aging",
     "program": [
       "begin",
-      ["define", "wq", ["repo/read", ["quote", "packages/metrics/src/work-queue.ts"]]],
-      ["define", "wqPolicy", ["repo/read", ["quote", "policy/work-queue.json"]]],
-      ["define", "qcli", ["repo/read", ["quote", "packages/metrics/src/queue-cli.ts"]]],
-      ["define", "snap", ["repo/read", ["quote", "packages/metrics/src/ops-snapshot.ts"]]],
-      ["define", "helpers", ["repo/read", ["quote", "packages/metrics/src/ops-server-helpers.ts"]]],
-      ["define", "app", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
+      [
+        "define",
+        "wq",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/work-queue.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "wqPolicy",
+        [
+          "repo/read",
+          [
+            "quote",
+            "policy/work-queue.json"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "qcli",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/queue-cli.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "snap",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/ops-snapshot.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "helpers",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/ops-server-helpers.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "app",
+        [
+          "string/concat",
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/app.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/board.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/overview.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/proofs.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/queue.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/researchers.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/workers.lion.json"
+            ]
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["repo/includes-tokens?", "wq", ["quote", ["shouldYieldExpediteLane", "nextExpediteStreak", "compareClaimableTasksWithExpedite", "expediteWorkTask", "unexpediteWorkTask"]]],
-            ["repo/includes-tokens?", "wqPolicy", ["quote", ["work/task_expedite", "work/expedite_streak"]]],
-            ["repo/includes-tokens?", "qcli", ["quote", ["expediteWorkTask", "unexpediteWorkTask"]]],
-            ["repo/includes-tokens?", "snap", ["quote", ["expediteStreak", "expediteYielding"]]],
-            ["repo/includes-tokens?", "helpers", ["quote", ["expedite-task", "unexpedite-task"]]],
-            ["repo/includes-tokens?", "app", ["quote", ["expedite-task", "unexpedite-task", "Expedited"]]]
+            [
+              "repo/includes-tokens?",
+              "wq",
+              [
+                "quote",
+                [
+                  "shouldYieldExpediteLane",
+                  "nextExpediteStreak",
+                  "compareClaimableTasksWithExpedite",
+                  "expediteWorkTask",
+                  "unexpediteWorkTask"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "wqPolicy",
+              [
+                "quote",
+                [
+                  "work/task_expedite",
+                  "work/expedite_streak"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "qcli",
+              [
+                "quote",
+                [
+                  "expediteWorkTask",
+                  "unexpediteWorkTask"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "snap",
+              [
+                "quote",
+                [
+                  "expediteStreak",
+                  "expediteYielding"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "helpers",
+              [
+                "quote",
+                [
+                  "expedite-task",
+                  "unexpedite-task"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "app",
+              [
+                "quote",
+                [
+                  "expedite-task",
+                  "unexpedite-task",
+                  "Expedited"
+                ]
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -33,25 +211,182 @@
     "case": "hot-reload-dist-freshness-and-auto-drain-breaker",
     "program": [
       "begin",
-      ["define", "hr", ["repo/read", ["quote", "packages/metrics/src/hot-reload.ts"]]],
-      ["define", "kern", ["repo/read", ["quote", "packages/metrics/src/ops-kernel.ts"]]],
-      ["define", "srv", ["repo/read", ["quote", "packages/metrics/src/ops-server.ts"]]],
-      ["define", "guards", ["repo/read", ["quote", "packages/metrics/src/policy/worker-autonomy-guards.ts"]]],
-      ["define", "app", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
+      [
+        "define",
+        "hr",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/hot-reload.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "kern",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/ops-kernel.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "srv",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/ops-server.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "guards",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/policy/worker-autonomy-guards.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "app",
+        [
+          "string/concat",
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/app.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/board.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/overview.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/proofs.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/queue.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/researchers.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/workers.lion.json"
+            ]
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["repo/includes-tokens?", "hr", ["quote", ["ensureFreshBuiltPackagesForHotReload", "refreshStaleBuiltPackages"]]],
-            ["repo/includes-tokens?", "kern", ["quote", ["isAutoDrainFastCrash", "nextAutoDrainFastFailureStreak", "shouldTripAutoDrainCircuitBreaker", "computeAutoDrainRetryCooldownMs"]]],
-            ["repo/includes-tokens?", "srv", ["quote", ["shouldTripAutoDrainCircuitBreaker", "computeAutoDrainRetryCooldownMs", "reset-auto-drain-breaker"]]],
-            ["repo/includes-tokens?", "guards", ["quote", ["ensureFreshBuiltPackagesForHotReload", "shouldTripAutoDrainCircuitBreaker", "shouldYieldExpediteLane"]]],
-            ["repo/includes-tokens?", "app", ["quote", ["reset-auto-drain-breaker"]]]
+            [
+              "repo/includes-tokens?",
+              "hr",
+              [
+                "quote",
+                [
+                  "ensureFreshBuiltPackagesForHotReload",
+                  "refreshStaleBuiltPackages"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "kern",
+              [
+                "quote",
+                [
+                  "isAutoDrainFastCrash",
+                  "nextAutoDrainFastFailureStreak",
+                  "shouldTripAutoDrainCircuitBreaker",
+                  "computeAutoDrainRetryCooldownMs"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "srv",
+              [
+                "quote",
+                [
+                  "shouldTripAutoDrainCircuitBreaker",
+                  "computeAutoDrainRetryCooldownMs",
+                  "reset-auto-drain-breaker"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "guards",
+              [
+                "quote",
+                [
+                  "ensureFreshBuiltPackagesForHotReload",
+                  "shouldTripAutoDrainCircuitBreaker",
+                  "shouldYieldExpediteLane"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "app",
+              [
+                "quote",
+                [
+                  "reset-auto-drain-breaker"
+                ]
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -60,19 +395,74 @@
     "case": "expedite-and-breaker-formal-tla-proofs",
     "program": [
       "begin",
-      ["define", "formal", ["repo/read", ["quote", "packages/metrics/ops/formal-spec.lion.json"]]],
-      ["define", "tla", ["repo/read", ["quote", "packages/metrics/ops/tla-model.lion.json"]]],
+      [
+        "define",
+        "formal",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/ops/formal-spec.lion.json"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "tla",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/ops/tla-model.lion.json"
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["repo/includes-tokens?", "formal", ["quote", ["expedite_lane_starvation_free_bound", "auto_drain_circuit_breaker_sound"]]],
-            ["repo/includes-tokens?", "tla", ["quote", ["expedite_bounded_aging_safety", "expedite_unbounded_starvation_bug_caught", "expedite_normal_fifo_liveness", "expedite_bounded_aging_refines", "auto_drain_breaker_bounds_crashes", "auto_drain_unbounded_crash_loop_bug_caught", "auto_drain_breaker_recovery_liveness", "auto_drain_breaker_refines"]]]
+            [
+              "repo/includes-tokens?",
+              "formal",
+              [
+                "quote",
+                [
+                  "expedite_lane_starvation_free_bound",
+                  "auto_drain_circuit_breaker_sound"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "tla",
+              [
+                "quote",
+                [
+                  "expedite_bounded_aging_safety",
+                  "expedite_unbounded_starvation_bug_caught",
+                  "expedite_normal_fifo_liveness",
+                  "expedite_bounded_aging_refines",
+                  "auto_drain_breaker_bounds_crashes",
+                  "auto_drain_unbounded_crash_loop_bug_caught",
+                  "auto_drain_breaker_recovery_liveness",
+                  "auto_drain_breaker_refines"
+                ]
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

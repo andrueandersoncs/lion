@@ -7,24 +7,258 @@
       "type": "readonly { readonly file: string; readonly label: string; readonly needle: string }[]",
       "value": [
         "array/make",
-        { "file": ["quote", "packages/metrics/src/research-ledger-kernel.ts"], "label": ["quote", "ledger-last-ts"], "needle": ["quote", "extractLastLedgerTimestampMs"] },
-        { "file": ["quote", "packages/metrics/src/research-runner-kernel.ts"], "label": ["quote", "yield-half-open"], "needle": ["quote", "resolveEffectiveResearchAllowance"] },
-        { "file": ["quote", "packages/metrics/src/research-runner-kernel.ts"], "label": ["quote", "yield-remaining"], "needle": ["quote", "computeYieldBreakerRemainingMs"] },
-        { "file": ["quote", "packages/metrics/src/research-autonomy-kernel.ts"], "label": ["quote", "allowance-allowed"], "needle": ["quote", "isResearchAllowanceAllowed"] },
-        { "file": ["quote", "packages/metrics/src/research-autonomy-kernel.ts"], "label": ["quote", "managed-research-dispatch"], "needle": ["quote", "canDispatchManagedResearchLoop"] },
-        { "file": ["quote", "packages/metrics/src/research-autonomy-kernel.ts"], "label": ["quote", "non-swallowing-diag"], "needle": ["quote", "formatProcessDiagnosticOutput"] },
-        { "file": ["quote", "packages/metrics/src/research-watchdog.ts"], "label": ["quote", "watchdog-allowance-parity"], "needle": ["quote", "isResearchAllowanceAllowed"] },
-        { "file": ["quote", "packages/metrics/src/research-execute.ts"], "label": ["quote", "execute-half-open"], "needle": ["quote", "resolveEffectiveResearchAllowance"] },
-        { "file": ["quote", "packages/metrics/src/research-execute.ts"], "label": ["quote", "execute-diag"], "needle": ["quote", "formatProcessDiagnosticOutput"] },
-        { "file": ["quote", "packages/metrics/src/ops-snapshot-readers.ts"], "label": ["quote", "budget-allowance"], "needle": ["quote", "yieldBreakerTripped"] },
-        { "file": ["quote", "packages/metrics/src/ops-zero-click-autonomy.ts"], "label": ["quote", "zero-click-research-gate"], "needle": ["quote", "evaluateOpsResearchDispatchGate"] },
-        { "file": ["quote", "packages/metrics/src/ops-server-helpers.ts"], "label": ["quote", "universal-exit-breaker"], "needle": ["quote", "applyOpsManagedExitCircuitBreaker"] },
-        { "file": ["quote", "packages/metrics/src/ops-server.ts"], "label": ["quote", "ops-server-research-gate"], "needle": ["quote", "evaluateOpsResearchDispatchGate"] },
-        { "file": ["quote", "packages/metrics/src/ops-server.ts"], "label": ["quote", "ops-server-exit-breaker"], "needle": ["quote", "applyOpsManagedExitCircuitBreaker"] },
-        { "file": ["quote", "packages/metrics/ops/app.lion.json"], "label": ["quote", "ops-ui-yield-breaker"], "needle": ["quote", "yieldBreakerTripped"] },
-        { "file": ["quote", "packages/metrics/ops/app.lion.json"], "label": ["quote", "ops-ui-crash-backoff"], "needle": ["quote", "researchCircuitTripped"] },
-        { "file": ["quote", "packages/metrics/ops/proofs/research-circuit-breaker-loop.formal.lion.json"], "label": ["quote", "formal-proof"], "needle": ["quote", "res_loop:comprehensiveness_all_classes_and_loops"] },
-        { "file": ["quote", "packages/metrics/ops/proofs/research-circuit-breaker-loop.tla.lion.json"], "label": ["quote", "tla-proof"], "needle": ["quote", "tla:research_loop_breaker_refines"] }
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/research-ledger-kernel.ts"
+          ],
+          "label": [
+            "quote",
+            "ledger-last-ts"
+          ],
+          "needle": [
+            "quote",
+            "extractLastLedgerTimestampMs"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/research-runner-kernel.ts"
+          ],
+          "label": [
+            "quote",
+            "yield-half-open"
+          ],
+          "needle": [
+            "quote",
+            "resolveEffectiveResearchAllowance"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/research-runner-kernel.ts"
+          ],
+          "label": [
+            "quote",
+            "yield-remaining"
+          ],
+          "needle": [
+            "quote",
+            "computeYieldBreakerRemainingMs"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/research-autonomy-kernel.ts"
+          ],
+          "label": [
+            "quote",
+            "allowance-allowed"
+          ],
+          "needle": [
+            "quote",
+            "isResearchAllowanceAllowed"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/research-autonomy-kernel.ts"
+          ],
+          "label": [
+            "quote",
+            "managed-research-dispatch"
+          ],
+          "needle": [
+            "quote",
+            "canDispatchManagedResearchLoop"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/research-autonomy-kernel.ts"
+          ],
+          "label": [
+            "quote",
+            "non-swallowing-diag"
+          ],
+          "needle": [
+            "quote",
+            "formatProcessDiagnosticOutput"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/research-watchdog.ts"
+          ],
+          "label": [
+            "quote",
+            "watchdog-allowance-parity"
+          ],
+          "needle": [
+            "quote",
+            "isResearchAllowanceAllowed"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/research-execute.ts"
+          ],
+          "label": [
+            "quote",
+            "execute-half-open"
+          ],
+          "needle": [
+            "quote",
+            "resolveEffectiveResearchAllowance"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/research-execute.ts"
+          ],
+          "label": [
+            "quote",
+            "execute-diag"
+          ],
+          "needle": [
+            "quote",
+            "formatProcessDiagnosticOutput"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/ops-snapshot-readers.ts"
+          ],
+          "label": [
+            "quote",
+            "budget-allowance"
+          ],
+          "needle": [
+            "quote",
+            "yieldBreakerTripped"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/ops-zero-click-autonomy.ts"
+          ],
+          "label": [
+            "quote",
+            "zero-click-research-gate"
+          ],
+          "needle": [
+            "quote",
+            "evaluateOpsResearchDispatchGate"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/ops-server-helpers.ts"
+          ],
+          "label": [
+            "quote",
+            "universal-exit-breaker"
+          ],
+          "needle": [
+            "quote",
+            "applyOpsManagedExitCircuitBreaker"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/ops-server.ts"
+          ],
+          "label": [
+            "quote",
+            "ops-server-research-gate"
+          ],
+          "needle": [
+            "quote",
+            "evaluateOpsResearchDispatchGate"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/ops-server.ts"
+          ],
+          "label": [
+            "quote",
+            "ops-server-exit-breaker"
+          ],
+          "needle": [
+            "quote",
+            "applyOpsManagedExitCircuitBreaker"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/ops/tabs/researchers.lion.json"
+          ],
+          "label": [
+            "quote",
+            "ops-ui-yield-breaker"
+          ],
+          "needle": [
+            "quote",
+            "yieldBreakerTripped"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/ops/tabs/researchers.lion.json"
+          ],
+          "label": [
+            "quote",
+            "ops-ui-crash-backoff"
+          ],
+          "needle": [
+            "quote",
+            "researchCircuitTripped"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/ops/proofs/research-circuit-breaker-loop.formal.lion.json"
+          ],
+          "label": [
+            "quote",
+            "formal-proof"
+          ],
+          "needle": [
+            "quote",
+            "res_loop:comprehensiveness_all_classes_and_loops"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/ops/proofs/research-circuit-breaker-loop.tla.lion.json"
+          ],
+          "label": [
+            "quote",
+            "tla-proof"
+          ],
+          "needle": [
+            "quote",
+            "tla:research_loop_breaker_refines"
+          ]
+        }
       ]
     },
     {
@@ -32,7 +266,11 @@
       "name": "SWALLOWED_STDERR_STDOUT_RE",
       "runtimeOnly": true,
       "type": "RegExp",
-      "value": ["regex", "\\.stderr\\s*\\?\\?\\s*[A-Za-z0-9_$.]+\\.stdout", ""]
+      "value": [
+        "regex",
+        "\\.stderr\\s*\\?\\?\\s*[A-Za-z0-9_$.]+\\.stdout",
+        ""
+      ]
     },
     {
       "afterFunctions": true,
@@ -41,20 +279,77 @@
       "runtimeOnly": true,
       "type": "PolicyExtensionSpec",
       "value": {
-        "collectAtoms": ["lambda", ["repoRoot"], ["collectResearchLoopResilienceAtoms", "repoRoot"]],
+        "collectAtoms": [
+          "lambda",
+          [
+            "repoRoot"
+          ],
+          [
+            "collectResearchLoopResilienceAtoms",
+            "repoRoot"
+          ]
+        ],
         "formatHint": [
           "lambda",
-          [["violation", "PolicyViolationHintInput"]],
+          [
+            [
+              "violation",
+              "PolicyViolationHintInput"
+            ]
+          ],
           [
             "cond",
             [
-              ["=", [".", "violation", "kind"], ["quote", "research-loop-resilience"]],
-              ["template", ["quote", "Keep Mission Control research loop resilience guards and non-swallowing diagnostics intact in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")."]]
+              [
+                "=",
+                [
+                  ".",
+                  "violation",
+                  "kind"
+                ],
+                [
+                  "quote",
+                  "research-loop-resilience"
+                ]
+              ],
+              [
+                "template",
+                [
+                  "quote",
+                  "Keep Mission Control research loop resilience guards and non-swallowing diagnostics intact in "
+                ],
+                [
+                  ".",
+                  "violation",
+                  "subject"
+                ],
+                [
+                  "quote",
+                  " ("
+                ],
+                [
+                  ".",
+                  "violation",
+                  "detail"
+                ],
+                [
+                  "quote",
+                  ")."
+                ]
+              ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ],
-        "name": ["quote", "research-loop-resilience"]
+        "name": [
+          "quote",
+          "research-loop-resilience"
+        ]
       }
     }
   ],
@@ -63,63 +358,384 @@
     {
       "body": [
         "begin",
-        ["define", "root", ["resolve", "repoRoot"]],
-        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "define",
+          "root",
+          [
+            "resolve",
+            "repoRoot"
+          ]
+        ],
+        [
+          "define",
+          "atoms",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "unknown[]"
+          ]
+        ],
         [
           "for-of",
           "chk",
           "REQUIRED_RESILIENCE_MARKERS",
           [
             "begin",
-            ["define", "full", ["join", "root", [".", "chk", "file"]]],
             [
-              "if",
-              ["not", ["existsSync", "full"]],
+              "define",
+              "full",
               [
-                "begin",
-                [".call", "atoms", "push", ["array/make", ["quote", "research_loop_resilience_problem"], ["array/make", ["quote", "quote"], [".", "chk", "file"]], ["array/make", ["quote", "quote"], [".", "chk", "label"]], ["array/make", ["quote", "quote"], ["quote", "required file is missing"]]]],
-                ["continue"]
+                "join",
+                "root",
+                [
+                  ".",
+                  "chk",
+                  "file"
+                ]
               ]
             ],
-            ["define", "src", ["readFileSync", "full", ["quote", "utf8"]]],
             [
               "if",
-              ["not", [".call", "src", "includes", [".", "chk", "needle"]]],
-              [".call", "atoms", "push", ["array/make", ["quote", "research_loop_resilience_problem"], ["array/make", ["quote", "quote"], [".", "chk", "file"]], ["array/make", ["quote", "quote"], [".", "chk", "label"]], ["array/make", ["quote", "quote"], ["template", ["quote", "missing required marker \""], [".", "chk", "needle"], ["quote", "\""]]]]]
+              [
+                "not",
+                [
+                  "existsSync",
+                  "full"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "atoms",
+                  "push",
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "research_loop_resilience_problem"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "quote"
+                      ],
+                      [
+                        ".",
+                        "chk",
+                        "file"
+                      ]
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "quote"
+                      ],
+                      [
+                        ".",
+                        "chk",
+                        "label"
+                      ]
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "quote"
+                      ],
+                      [
+                        "quote",
+                        "required file is missing"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "src",
+              [
+                "readFileSync",
+                "full",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".call",
+                  "src",
+                  "includes",
+                  [
+                    ".",
+                    "chk",
+                    "needle"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "atoms",
+                "push",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "research_loop_resilience_problem"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "quote"
+                    ],
+                    [
+                      ".",
+                      "chk",
+                      "file"
+                    ]
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "quote"
+                    ],
+                    [
+                      ".",
+                      "chk",
+                      "label"
+                    ]
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "quote"
+                    ],
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "missing required marker \""
+                      ],
+                      [
+                        ".",
+                        "chk",
+                        "needle"
+                      ],
+                      [
+                        "quote",
+                        "\""
+                      ]
+                    ]
+                  ]
+                ]
+              ]
             ]
           ]
         ],
-        ["define", "metricsSrcDir", ["join", "root", ["quote", "packages/metrics/src"]]],
+        [
+          "define",
+          "metricsSrcDir",
+          [
+            "join",
+            "root",
+            [
+              "quote",
+              "packages/metrics/src"
+            ]
+          ]
+        ],
         [
           "if",
-          ["existsSync", "metricsSrcDir"],
+          [
+            "existsSync",
+            "metricsSrcDir"
+          ],
           [
             "begin",
-            ["define", "entries", ["readdirSync", "metricsSrcDir", { "withFileTypes": true }]],
+            [
+              "define",
+              "entries",
+              [
+                "readdirSync",
+                "metricsSrcDir",
+                {
+                  "withFileTypes": true
+                }
+              ]
+            ],
             [
               "for-of",
               "entry",
               "entries",
               [
                 "begin",
-                ["if", ["or", ["not", [".call", "entry", "isFile"]], ["not", [".call", [".", "entry", "name"], "endsWith", ["quote", ".ts"]]], [".call", [".", "entry", "name"], "endsWith", ["quote", ".test.ts"]]], ["continue"]],
-                ["define", "relPath", ["template", ["quote", "packages/metrics/src/"], [".", "entry", "name"]]],
-                ["define", "content", ["readFileSync", ["join", "metricsSrcDir", [".", "entry", "name"]], ["quote", "utf8"]]],
                 [
                   "if",
-                  [".call", "SWALLOWED_STDERR_STDOUT_RE", "test", "content"],
-                  [".call", "atoms", "push", ["array/make", ["quote", "research_loop_resilience_problem"], ["array/make", ["quote", "quote"], "relPath"], ["array/make", ["quote", "quote"], ["quote", "swallowed-stdout-diagnostic"]], ["array/make", ["quote", "quote"], ["quote", "raw .stderr ?? .stdout swallows stdout when stderr is empty string; use formatProcessDiagnosticOutput"]]]]
+                  [
+                    "or",
+                    [
+                      "not",
+                      [
+                        ".call",
+                        "entry",
+                        "isFile"
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "entry",
+                          "name"
+                        ],
+                        "endsWith",
+                        [
+                          "quote",
+                          ".ts"
+                        ]
+                      ]
+                    ],
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "entry",
+                        "name"
+                      ],
+                      "endsWith",
+                      [
+                        "quote",
+                        ".test.ts"
+                      ]
+                    ]
+                  ],
+                  [
+                    "continue"
+                  ]
+                ],
+                [
+                  "define",
+                  "relPath",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "packages/metrics/src/"
+                    ],
+                    [
+                      ".",
+                      "entry",
+                      "name"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "content",
+                  [
+                    "readFileSync",
+                    [
+                      "join",
+                      "metricsSrcDir",
+                      [
+                        ".",
+                        "entry",
+                        "name"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "utf8"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    ".call",
+                    "SWALLOWED_STDERR_STDOUT_RE",
+                    "test",
+                    "content"
+                  ],
+                  [
+                    ".call",
+                    "atoms",
+                    "push",
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "research_loop_resilience_problem"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "quote"
+                        ],
+                        "relPath"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "quote"
+                        ],
+                        [
+                          "quote",
+                          "swallowed-stdout-diagnostic"
+                        ]
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "quote"
+                        ],
+                        [
+                          "quote",
+                          "raw .stderr ?? .stdout swallows stdout when stderr is empty string; use formatProcessDiagnosticOutput"
+                        ]
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", "atoms"]
+        [
+          "return",
+          "atoms"
+        ]
       ],
       "doc": "Collects policy_violation atoms for any missing research-loop resilience guard, proof shard, or raw stderr ?? stdout diagnostic pattern in packages/metrics/src/.",
       "export": true,
       "name": "collectResearchLoopResilienceAtoms",
-      "params": [["repoRoot", "string"]],
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ]
+      ],
       "returns": "readonly unknown[]",
       "runtimeOnly": true
     }
@@ -127,15 +743,25 @@
   "imports": [
     {
       "from": "node:fs",
-      "names": ["existsSync", "readdirSync", "readFileSync"]
+      "names": [
+        "existsSync",
+        "readdirSync",
+        "readFileSync"
+      ]
     },
     {
       "from": "node:path",
-      "names": ["join", "resolve"]
+      "names": [
+        "join",
+        "resolve"
+      ]
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": [
+        "PolicyExtensionSpec",
+        "PolicyViolationHintInput"
+      ]
     }
   ],
   "module": "policy-research-loop-resilience",

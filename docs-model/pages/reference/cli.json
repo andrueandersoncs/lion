@@ -24,10 +24,7 @@
           "name": "cli-section-1",
           "program": [
             "ui/prose",
-            [
-              "quote",
-              {}
-            ],
+            ["quote", {}],
             [
               "ui/prose",
               [
@@ -63,7 +60,7 @@
       [
         "quote",
         {
-          "code": "lion [--database <path>] [--read-only] [--bind <name=json>]... [--bind-file <name=path>]... [--eval <json>] [<file>...]",
+          "code": "lion [--database <path>] [--read-only] [--max-steps <n>] [--max-ms <ms>] [--bind <name=json>]... [--bind-file <name=path>]... [--eval <json>] [<file>...]",
           "lang": "shell"
         }
       ]
@@ -79,10 +76,7 @@
           "name": "cli-section-3",
           "program": [
             "ui/prose",
-            [
-              "quote",
-              {}
-            ],
+            ["quote", {}],
             [
               "ui/prose",
               [
@@ -99,10 +93,7 @@
               [
                 "quote",
                 {
-                  "columns": [
-                    "Argument or flag",
-                    "Meaning"
-                  ],
+                  "columns": ["Argument or flag", "Meaning"],
                   "rows": [
                     {
                       "cells": [
@@ -173,6 +164,13 @@
                         "Evaluate an incomplete Lion program containing typed holes (`func/hole`, `\"?\"`, or invalid subexpressions) via `@lionlang/core/evaluation/incomplete` (`runIncomplete`), returning partial values, captured lexical scope bindings, expected types, completion percentage, and fail-closed proof status."
                       ],
                       "entry": "--incomplete"
+                    },
+                    {
+                      "cells": [
+                        "`--max-steps <n>`, `--max-ms <ms>`",
+                        "Bound evaluation fuel (`maxSteps`) and wall-clock duration (`maxMs`) to prevent runaway execution."
+                      ],
+                      "entry": "--max-steps"
                     }
                   ],
                   "inline": true
@@ -219,10 +217,7 @@
           "name": "cli-section-5",
           "program": [
             "ui/prose",
-            [
-              "quote",
-              {}
-            ],
+            ["quote", {}],
             [
               "ui/prose",
               [
@@ -239,10 +234,7 @@
               [
                 "quote",
                 {
-                  "columns": [
-                    "Argument or flag",
-                    "Meaning"
-                  ],
+                  "columns": ["Argument or flag", "Meaning"],
                   "rows": [
                     {
                       "cells": [
@@ -303,10 +295,7 @@
           "name": "cli-section-7",
           "program": [
             "ui/prose",
-            [
-              "quote",
-              {}
-            ],
+            ["quote", {}],
             [
               "ui/prose",
               [
@@ -323,10 +312,7 @@
               [
                 "quote",
                 {
-                  "columns": [
-                    "Argument or flag",
-                    "Meaning"
-                  ],
+                  "columns": ["Argument or flag", "Meaning"],
                   "rows": [
                     {
                       "cells": [
@@ -415,10 +401,7 @@
           "name": "cli-section-9",
           "program": [
             "ui/prose",
-            [
-              "quote",
-              {}
-            ],
+            ["quote", {}],
             [
               "ui/prose",
               [
@@ -435,18 +418,10 @@
               [
                 "quote",
                 {
-                  "columns": [
-                    "Flag",
-                    "Default",
-                    "Meaning"
-                  ],
+                  "columns": ["Flag", "Default", "Meaning"],
                   "rows": [
                     {
-                      "cells": [
-                        "`--host`",
-                        "`127.0.0.1`",
-                        "Address to listen on."
-                      ],
+                      "cells": ["`--host`", "`127.0.0.1`", "Address to listen on."],
                       "entry": "--host"
                     },
                     {
@@ -486,7 +461,7 @@
       [
         "quote",
         {
-          "code": "lion serve [--host <address>] [--port <number>] [--store <spec>] [--replica] [--sync-ms <ms>]\n  [--multi-tenant] [--idle-ms <ms>] [--max-tenants <n>]\n  [--group-commit-ms <ms>] [--compact-every <n>]\n  [--peer <url>]... [--peer-sync-ms <ms>] [--auth-token <secret>]",
+          "code": "lion serve [--host <address>] [--port <number>] [--store <spec>] [--replica] [--sync-ms <ms>]\n  [--multi-tenant] [--idle-ms <ms>] [--max-tenants <n>]\n  [--group-commit-ms <ms>] [--compact-every <n>]\n  [--peer <url>]... [--peer-sync-ms <ms>] [--auth-token <secret>] [--operator-token <secret>]",
           "lang": "shell"
         }
       ]
@@ -502,10 +477,7 @@
           "name": "cli-section-11",
           "program": [
             "ui/prose",
-            [
-              "quote",
-              {}
-            ],
+            ["quote", {}],
             [
               "ui/prose",
               [
@@ -522,11 +494,7 @@
               [
                 "quote",
                 {
-                  "columns": [
-                    "Flag",
-                    "Default",
-                    "Meaning"
-                  ],
+                  "columns": ["Flag", "Default", "Meaning"],
                   "rows": [
                     {
                       "cells": [
@@ -618,6 +586,14 @@
                     },
                     {
                       "cells": [
+                        "`--operator-token <secret>`",
+                        "`$LION_MCP_OPERATOR_TOKEN`",
+                        "Enable operator-gated `lion_memory_approve` calls over `POST /v1/mcp` using constant-time `timingSafeEqual` verification."
+                      ],
+                      "entry": "lion serve --operator-token"
+                    },
+                    {
+                      "cells": [
                         "`--spill-threshold <n>`",
                         "`0`",
                         "Automatically spill any base relation reaching `n` facts into an out-of-core `LsmSpine` (0 disables)."
@@ -669,17 +645,14 @@
           "name": "cli-section-13",
           "program": [
             "ui/prose",
-            [
-              "quote",
-              {}
-            ],
+            ["quote", {}],
             [
               "ui/prose",
               [
                 "quote",
                 {
                   "text": [
-                    "Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing `lion_check`, `lion_eval`, `lion_commit`, `lion_inspect`, `lion_schema`, `lion_search` (`scope`: `ontology`, `content`, or `all`), `lion_describe`, `lion_answerable`, `lion_branch`, `lion_calm`, `lion_sync` (`extract`, `merge`, `prolly`, `pull`), `lion_compact`, `lion_facts_since_written` (reporting `facts_since_written` deltas, retracted/withdrawn/superseded citations, and cooldown-bypassing refresh triggers), six strict-schema tenant-partitioned trace-to-memory tools (`lion_trace_ingest`, `lion_memory_distill`, `lion_memory_query` with optional hybrid BM25 + RaBitQ ANN `semanticQuery`, operator-gated `lion_memory_approve` checked via `timingSafeEqual` (enabled via `--operator-token` or `$LION_MCP_OPERATOR_TOKEN`), `lion_memory_audit`, and `lion_workflow_compile`), plus three focused Superlogical Rex workspace tools: `lion_rex_status`, `lion_rex_attention`, and `lion_rex_propose_write` (enforcing Lion's `unsafe_rex_write` Datalog invariant with kernel-verified `why` provenance). Every tool schema sets `additionalProperties: false` and rejects unknown argument keys before dispatch with `InvalidArgumentsError`, serializes responses as compact JSON, and attaches explicit `data_not_instructions` untrusted-data framing to `lion_eval`, `lion_search`, `lion_describe`, `lion_memory_query`, and `lion_memory_audit` payloads."
+                    "Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing `lion_check`, `lion_patch` (zero-echo structural AST outline and patcher for Lion specs, UI apps, and JSON), `lion_eval`, `lion_commit`, `lion_inspect`, `lion_schema`, `lion_search` (`scope`: `ontology`, `content`, or `all`), `lion_describe`, `lion_answerable`, `lion_branch`, `lion_calm`, `lion_sync` (`extract`, `merge`, `prolly`, `pull`), `lion_compact`, `lion_facts_since_written` (reporting `facts_since_written` deltas, retracted/withdrawn/superseded citations, and cooldown-bypassing refresh triggers), six strict-schema tenant-partitioned trace-to-memory tools (`lion_trace_ingest`, `lion_memory_distill`, `lion_memory_query` with optional hybrid BM25 + RaBitQ ANN `semanticQuery`, operator-gated `lion_memory_approve` checked via `timingSafeEqual` (enabled via `--operator-token` or `$LION_MCP_OPERATOR_TOKEN`), `lion_memory_audit`, and `lion_workflow_compile`), plus three focused Superlogical Rex workspace tools: `lion_rex_status`, `lion_rex_attention`, and `lion_rex_propose_write` (enforcing Lion's `unsafe_rex_write` Datalog invariant with kernel-verified `why` provenance). Every tool schema sets `additionalProperties: false` and rejects unknown argument keys before dispatch with `InvalidArgumentsError`, serializes responses as compact JSON, and attaches explicit `data_not_instructions` untrusted-data framing to `lion_eval`, `lion_search`, `lion_describe`, `lion_memory_query`, and `lion_memory_audit` payloads."
                   ]
                 }
               ]
@@ -724,10 +697,7 @@
           "name": "cli-section-15",
           "program": [
             "ui/prose",
-            [
-              "quote",
-              {}
-            ],
+            ["quote", {}],
             [
               "ui/prose",
               [
@@ -763,7 +733,7 @@
       [
         "quote",
         {
-          "code": "lion schema [--mode <full|eval|query|commit>] [--database <path>]",
+          "code": "lion schema [--mode <full|query|mutation>] [--strict] [--database <path>]",
           "lang": "shell"
         }
       ]
@@ -779,10 +749,7 @@
           "name": "cli-section-17",
           "program": [
             "ui/prose",
-            [
-              "quote",
-              {}
-            ],
+            ["quote", {}],
             [
               "ui/prose",
               [
@@ -818,7 +785,7 @@
       [
         "quote",
         {
-          "code": "lion ossie export --database <path> --out <dir>\nlion ossie import --dir <dir> [--database <path>]",
+          "code": "lion ossie export --database <path> [--out-dir <dir>] [--model-name <name>]\nlion ossie import <source> [--database <path>]",
           "lang": "shell"
         }
       ]
@@ -834,10 +801,7 @@
           "name": "cli-section-19",
           "program": [
             "ui/prose",
-            [
-              "quote",
-              {}
-            ],
+            ["quote", {}],
             [
               "ui/prose",
               [
@@ -889,10 +853,7 @@
           "name": "cli-section-21",
           "program": [
             "ui/prose",
-            [
-              "quote",
-              {}
-            ],
+            ["quote", {}],
             [
               "ui/prose",
               [
@@ -948,13 +909,7 @@
       "cli",
       22,
       "code",
-      [
-        "quote",
-        {
-          "code": "lion worker > lion-worker.js",
-          "lang": "shell"
-        }
-      ]
+      ["quote", { "code": "lion worker > lion-worker.js", "lang": "shell" }]
     ],
     [
       "doc_block",
@@ -967,10 +922,7 @@
           "name": "cli-section-23",
           "program": [
             "ui/prose",
-            [
-              "quote",
-              {}
-            ],
+            ["quote", {}],
             [
               "ui/prose",
               [
@@ -987,10 +939,7 @@
               [
                 "quote",
                 {
-                  "columns": [
-                    "Message",
-                    "Meaning"
-                  ],
+                  "columns": ["Message", "Meaning"],
                   "rows": [
                     {
                       "cells": [
@@ -1050,10 +999,7 @@
           "name": "cli-section-25",
           "program": [
             "ui/prose",
-            [
-              "quote",
-              {}
-            ],
+            ["quote", {}],
             [
               "ui/prose",
               [
@@ -1105,10 +1051,7 @@
           "name": "cli-section-27",
           "program": [
             "ui/prose",
-            [
-              "quote",
-              {}
-            ],
+            ["quote", {}],
             [
               "ui/prose",
               [
@@ -1136,80 +1079,28 @@
               [
                 "quote",
                 {
-                  "columns": [
-                    "Command",
-                    "Meaning"
-                  ],
+                  "columns": ["Command", "Meaning"],
                   "rows": [
                     {
                       "cells": [
-                        "`lion view <file> [--level 0|1|2] [--select <spec>] [--proofs]`",
-                        "Progressive AST disclosure: level 0 prints a compact map with content hashes and dependency lists, level 1 prints interface signatures, level 2 prints full source (hiding `proof/*` forms unless `--proofs` is passed). Supports `slice:Name` dependency slices."
+                        "`lion ast <view|edit|done|abort|rename|move|find|refs|merge-file> ...`",
+                        "Grouped structural JSON-AST navigation, refactoring, and 3-way merge tools: `lion ast view <file> [--outline] [--max-items N] [--level 0|1|2] [--select <spec>] [--proofs]` (compact 1-line-per-symbol/UI-node outline with RFC 6902 pointers, progressive disclosure & `slice:Name` dependency slices), `lion ast edit <file> [--patch <json>|--remove-ui-id <id>|--ops <json>] [--dry-run] [--form <json>] [--name <def>] [--pending] [--proofs] [--rm <def>]` (zero-echo structural patching or atomic checked edits with `.lion/rejected/` snapshots and `pending_N` holes finished via `lion ast done` or reverted via `lion ast abort`), `lion ast rename <file> <old> <new>` (scope-aware semantic rename), `lion ast move <src> <name> <dst>` (cross-file move), `lion ast find <query> [<file...>] [--kind <kind>]`, `lion ast refs <name> [<file...>]`, and `lion ast merge-file <base> <ours> <theirs> [--out <path>]` (3-way structural merge encoding conflicts as typed `conflict_N` holes)."
                       ],
-                      "entry": "lion view"
+                      "entry": "lion ast"
                     },
                     {
                       "cells": [
-                        "`lion holes <file> [--live] [--fill <pointer> <json>]`",
-                        "Lists all unfilled typed (`func/hole`), pending-refactor (`pending_N`), and merge-conflict (`conflict_N`) holes with JSON pointers. Pass `--live` to run `@lionlang/core/evaluation/incomplete` (`runIncomplete`) and inspect partial values + captured lexical bindings; pass `--fill <pointer> <json>` to atomically fill a hole."
+                        "`lion holes <file> [--live]`",
+                        "Lists all unfilled typed (`func/hole`), pending-refactor (`pending_N`), and merge-conflict (`conflict_N`) holes with JSON pointers. Pass `--live` to run `@lionlang/core/evaluation/incomplete` (`runIncomplete`) and inspect partial values + captured lexical bindings."
                       ],
                       "entry": "lion holes"
                     },
                     {
                       "cells": [
-                        "`lion edit <file> --form <json> [--name <def>] [--pending] [--proofs] [--rm <def>]`",
-                        "Atomically checks and updates a top-level definition. Rejected edits leave the file untouched and are saved under `.lion/rejected/`. `--pending` converts broken call sites after an arity change into `pending_N` holes; finish with `lion done` or revert with `lion abort`."
-                      ],
-                      "entry": "lion edit"
-                    },
-                    {
-                      "cells": [
-                        "`lion rename <file> <old> <new>`",
-                        "Semantically renames a symbol across a Lion program while respecting `quote` data and lexical parameter shadowing."
-                      ],
-                      "entry": "lion rename"
-                    },
-                    {
-                      "cells": [
-                        "`lion move <src> <name> <dst>`",
-                        "Moves a top-level definition between Lion JSON program files."
-                      ],
-                      "entry": "lion move"
-                    },
-                    {
-                      "cells": [
-                        "`lion find <query> <file...> [--kind <kind>]`",
-                        "Finds definitions matching a substring or glob across files, reporting hash-stamped `name@hash#/pointer` locations."
-                      ],
-                      "entry": "lion find"
-                    },
-                    {
-                      "cells": [
-                        "`lion refs <name> <file...>`",
-                        "Finds all unquoted semantic references to a symbol across files with hash-stamped AST locations."
-                      ],
-                      "entry": "lion refs"
-                    },
-                    {
-                      "cells": [
-                        "`lion merge-file <base> <ours> <theirs> [--out <path>]`",
-                        "3-way structural JSON-AST merge that encodes true node conflicts as typed `func/hole` nodes (`conflict_N`) rather than invalid text conflict markers."
-                      ],
-                      "entry": "lion merge-file"
-                    },
-                    {
-                      "cells": [
-                        "`lion verify <file> [--require-proven] [--cache <dir>] [--certify <path>]`",
-                        "Runs graduated 5-state verification (`proven`, `fuzzed`, `failed`, `incomplete`, `assumed`) with interface-split content-addressed caching and optional standalone replayable release certificates."
+                        "`lion verify <file> [--require-proven] [--cache <dir>] [--certify <path>]` / `lion verify cert <cert> [--artifact <file>]`",
+                        "Runs graduated 5-state verification (`proven`, `fuzzed`, `failed`, `incomplete`, `assumed`) with interface-split content-addressed caching and optional standalone replayable release certificates, or independently verifies a release proof certificate against an artifact via `lion verify cert`."
                       ],
                       "entry": "lion verify"
-                    },
-                    {
-                      "cells": [
-                        "`lion check-certificate <cert> [--artifact <file>]`",
-                        "Independently verifies a release proof certificate against an artifact without re-running the full solver."
-                      ],
-                      "entry": "lion check-certificate"
                     },
                     {
                       "cells": [
@@ -1248,15 +1139,8 @@
                     },
                     {
                       "cells": [
-                        "`lion trace ingest <source> [--format auto|atif|otel|lion|jsonl] [--database <path>] [--program] [--redact] [--no-keep-text] [--trust-tier untrusted|verified_user|host_attested] [--run-id <id>]`",
-                        "Ingests multi-format agent execution traces (ATIF-v1.6 JSON, OpenTelemetry GenAI spans, Lion snapshots, or external CLI JSONL transcripts) with secret redaction, SHA-256 content hashes, optional content-addressed spill handles, deterministic `contaminated_pass` pre-screening, and non-aborting `trace_finding` completeness checks into canonical Lion `trace_run`/`trace_step`/`trace_screening`/`stage1_trace_memory` facts."
-                      ],
-                      "entry": "lion trace"
-                    },
-                    {
-                      "cells": [
-                        "`lion memory <distill|consolidate|query|audit|compile> --database <path> [--org <org>] [--repo <repo>] [--agent <agent>] [--semantic-query <text>] [--program]`",
-                        "Distills screened trace candidates through conjunctive DecisionFloors with proposal-only untrusted staging (`distill`), projects approved procedures and guardrails into cache-stable ascending-ID L0 entries (`consolidate`), runs bi-temporal and hybrid BM25 + RaBitQ ANN semantic retrieval honoring `excise()` tombstones (`query`), audits provenance, PoEM attestations, pending proposals, and tenant isolation (`audit`), and compiles `k &ge; 3` diverse clean-pass traces into deterministic typed Lion workflows gated by recurrence break-even `R &ge; C / (a - r)` and non-routing `GENERATE` invariants (`compile`)."
+                        "`lion memory <ingest|distill|consolidate|query|audit|compile> ...`",
+                        "End-to-end trace-to-memory pipeline: ingests multi-format agent execution traces (`lion memory ingest <source> [--format auto|atif|otel|lion|jsonl] [--database <path>] [--program] [--redact] [--no-keep-text] [--trust-tier untrusted|verified_user|host_attested] [--run-id <id>]`) with secret redaction, SHA-256 content hashes, and deterministic `contaminated_pass` pre-screening into `trace_run`/`trace_step`/`trace_screening`/`stage1_trace_memory` facts; distills screened trace candidates through conjunctive DecisionFloors with proposal-only untrusted staging (`distill`); projects approved procedures and guardrails into cache-stable ascending-ID L0 entries (`consolidate`); runs bi-temporal and hybrid BM25 + RaBitQ ANN semantic retrieval honoring `excise()` tombstones (`query`); audits provenance, PoEM attestations, pending proposals, and tenant isolation (`audit`); and compiles `k &ge; 3` diverse clean-pass traces into deterministic typed Lion workflows gated by recurrence break-even `R &ge; C / (a - r)` and non-routing `GENERATE` invariants (`compile`)."
                       ],
                       "entry": "lion memory"
                     },
@@ -1269,17 +1153,10 @@
                     },
                     {
                       "cells": [
-                        "`lion hook <event> [--host claude|codex|antigravity] [--cwd <dir>] [--session-id <id>] [--deadline-ms <ms>] [--payload <json>]`",
-                        "Runs Lion's composable multi-host agent hook pipeline (`SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, `Stop`, `SubagentStop`) with priority-ordered `HookContributor` execution, per-contributor `AbortController`/deadline isolation (`<= 10` ms `PreToolUse` snapshot budget), dual commit queues (`commits` vs `alwaysCommits`), once-per-session deduplication (`.lion/cache/hooks/`), project-scoped `.lion/lexicon.json` recency-decayed session grounding (project terms silence tool defaults, strictly `<= 2,000` tokens), confined `PostToolUse` read-trace logging to gitignored `.lion/cache/traces/` for automatic post-snapshot economy calibration, host context caps (`<= 4,000` chars on Codex, `<= 2,000` tokens / `9,500` chars on Claude/Antigravity), Antigravity `.pending` spooling to `PreInvocation` plus `executionNum > 0` `stop_hook_active` derivation, and fail-closed `SubagentStop` refusal (exit `2`, cleared by `stop_hook_active`)."
+                        "`lion hook <event|install|check|uninstall> [--host all|claude|codex|antigravity] [--cwd <dir>] [--session-id <id>] [--deadline-ms <ms>] [--payload <json>] [--command <prefix>] [--dry-run]`",
+                        "Unified multi-host agent hook runtime and installer: runs Lion's composable hook pipeline (`SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, `Stop`, `SubagentStop`) with priority-ordered `HookContributor` execution, per-contributor `AbortController`/deadline isolation (`<= 10` ms `PreToolUse` snapshot budget), once-per-session deduplication, `.lion/lexicon.json` recency-decayed grounding, confined `PostToolUse` read-trace logging, host context caps, and fail-closed `SubagentStop` refusal (exit `2`, cleared by `stop_hook_active`); and ownership-safely installs, drift-checks, or uninstalls Lion hooks across Claude Code (`.claude/settings.json`), Codex (`.codex/hooks.json`), and Antigravity (`.agents/hooks.json`) via `lion hook install|check|uninstall` while preserving all user formatters verbatim."
                       ],
                       "entry": "lion hook"
-                    },
-                    {
-                      "cells": [
-                        "`lion hooks <install|check|uninstall> [--host all|claude|codex|antigravity] [--cwd <dir>] [--command <prefix>] [--dry-run]`",
-                        "Ownership-safely installs, drift-checks, or uninstalls Lion hooks across Claude Code (`.claude/settings.json`), Codex (`.codex/hooks.json`), and Antigravity (`.agents/hooks.json`), matching only Lion's own CLI hook invocations (`isOwnLionHookCommand`) while preserving all existing user formatters and third-party hooks verbatim."
-                      ],
-                      "entry": "lion hooks"
                     },
                     {
                       "cells": [
@@ -1304,11 +1181,7 @@
               "ui/heading",
               [
                 "quote",
-                {
-                  "level": 2,
-                  "id": "cli-global",
-                  "text": "Global flags"
-                }
+                { "level": 2, "id": "cli-global", "text": "Global flags" }
               ]
             ],
             [
@@ -1316,10 +1189,7 @@
               [
                 "quote",
                 {
-                  "columns": [
-                    "Flag",
-                    "Meaning"
-                  ],
+                  "columns": ["Flag", "Meaning"],
                   "rows": [
                     {
                       "cells": [
@@ -1329,17 +1199,11 @@
                       "entry": "--help"
                     },
                     {
-                      "cells": [
-                        "`--version`, `-v`",
-                        "Show the version."
-                      ],
+                      "cells": ["`--version`, `-v`", "Show the version."],
                       "entry": "--version"
                     },
                     {
-                      "cells": [
-                        "`--wizard`",
-                        "Build the command interactively."
-                      ],
+                      "cells": ["`--wizard`", "Build the command interactively."],
                       "entry": "--wizard"
                     },
                     {
@@ -1363,14 +1227,7 @@
             ],
             [
               "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "cli-exit",
-                  "text": "Exit status"
-                }
-              ]
+              ["quote", { "level": 2, "id": "cli-exit", "text": "Exit status" }]
             ],
             [
               "ui/prose",

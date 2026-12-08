@@ -1,10 +1,4 @@
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,6 +7,7 @@ import { Schema } from "effect";
 import { parseOpsArgs } from "../../ops.ts";
 import { parseWorkerArgs } from "../../worker.ts";
 import { MAX_WORKER_CONCURRENCY } from "../agent-runner.ts";
+import { readOpsAppSourceBundle } from "../ops-app-loader.ts";
 import {
   clampAutoWorkerCount,
   computeAutoDrainSlotsForMaxParallelism,
@@ -362,10 +357,7 @@ describe("Maximum parallelism, always Lion Agent runner, and zero timeout across
       ]),
     },
     ({ badControlId }) => {
-      const appSrc = readFileSync(
-        join(REPO_ROOT, "packages/metrics/ops/app.lion.json"),
-        "utf8"
-      );
+      const appSrc = readOpsAppSourceBundle(REPO_ROOT).combinedText;
       for (const cid of FORBIDDEN_DEAD_CONFIG_CONTROL_IDS) {
         expect(appSrc).not.toContain(`"${cid}"`);
       }

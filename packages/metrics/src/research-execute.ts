@@ -17,6 +17,7 @@ import { finalizeAndQueueSessionSlowestAspect } from "./session-bottleneck.ts";
 import { ensureWorktreeDepsInstalled } from "./worktree-lifecycle.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
+import { classifyResearchReviewWaveAction, classifyResearchWaveAction, DEFAULT_STALL_WAVE_LIMIT } from "./infinite-retry-kernel.ts";
 import { DEFAULT_RESEARCH_MAX_TURNS, DEFAULT_RESEARCH_REPAIR_MAX_TURNS, DEFAULT_RESEARCH_REVIEW_MAX_TURNS, formatProcessDiagnosticOutput, inboxStatusFromTerminalPhase } from "./research-autonomy-kernel.ts";
 import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, readResearchLedgerSnapshot, recordResearchLedgerEntry, recordResearchLedgerEntrySqlite } from "./research-ledger.ts";
 import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
@@ -24,10 +25,10 @@ import { deriveShortPrefixFromSlug, estimateResearchRunCostCents, evaluateResear
 import { buildAdversarialReviewPrompt, parseResearchSelfReviewFile, type ResearchSelfReviewReport, resolveSharedResearchRunsDir, summarizeQueueForSelfReview } from "./research-self-review.ts";
 import { assertBranchIsolatedSafety, canAutoLandResearchBranch, computeCharterYieldCooldownMs, evaluateRunnerCycleAllowance, formatAutoBranchName, resolveEffectiveResearchAllowance, selectResearchLandingPhase } from "./research-runner-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
-import { buildAutonomousResearchPrompt, buildExistingOntologySummary, type HydratedLeadMetadata, hydrateResearchLeadMetadata, type ResearchExecutionCharter, updateInboxLeadStatus } from "./research-execute-helpers.ts";
+import { buildAutonomousResearchPrompt, buildExistingOntologySummary, type HydratedLeadMetadata, hydrateResearchLeadMetadata, prepareResearchWorktreeForRun, type ResearchExecutionCharter, updateInboxLeadStatus } from "./research-execute-helpers.ts";
 import { autoLandVerifiedResearchBranch, type ResearchLandHook, resolveResearchTargetBranch } from "./research-land.ts";
 
-export { buildAdversarialCriticPrompt, buildAutonomousResearchPrompt, type HydratedLeadMetadata, hydrateResearchLeadMetadata, parseRelatedUrlsText, type ResearchExecutionCharter } from "./research-execute-helpers.ts";
+export { buildAdversarialCriticPrompt, buildAutonomousResearchPrompt, type HydratedLeadMetadata, hydrateResearchLeadMetadata, parseRelatedUrlsText, pickNextEligibleInboxLead, prepareResearchWorktreeForRun, type ResearchExecutionCharter, sortEligibleInboxLeads } from "./research-execute-helpers.ts";
 export { buildAdversarialReviewPrompt } from "./research-self-review.ts";
 
 export interface ResearchAuditMetrics {
@@ -63,11 +64,13 @@ export interface AutonomousResearchRunOptions {
   readonly drainMergeNow?: boolean | undefined;
   readonly dryRun?: boolean | undefined;
   readonly executeAgent?: ((ctx: { readonly branchName: string; readonly isRepair: boolean; readonly prefix: string; readonly prompt: string; readonly slug: string; readonly worktreeDir: string }) => Promise<AutonomousResearchAgentOutcome>) | undefined;
+  readonly existingBranchName?: string | undefined;
   readonly fetchFn?: typeof fetch | undefined;
   readonly landResearchBranch?: ResearchLandHook | undefined;
   readonly leadId: string;
   readonly ledgerPath?: string | undefined;
   readonly level?: string | undefined;
+  readonly maxNonImprovingPasses?: number | undefined;
   readonly mergeValidateCmd?: string | undefined;
   readonly model?: string | undefined;
   readonly noDefaultMergeValidate?: boolean | undefined;
@@ -75,6 +78,7 @@ export interface AutonomousResearchRunOptions {
   readonly printTimeout?: string | undefined;
   readonly relatedUrls?: readonly string[] | undefined;
   readonly repoRoot?: string | undefined;
+  readonly retryCount?: number | undefined;
   readonly reviewerModel?: string | undefined;
   readonly runner?: AgentRunnerKind | undefined;
   readonly runnerBin?: string | undefined;
@@ -111,14 +115,17 @@ export interface AutonomousResearchRunReport {
   readonly mergedSha?: string | undefined;
   readonly mergeQueued?: boolean | undefined;
   readonly ok: boolean;
-  readonly phase?: "agent" | "failed" | "landed" | "merged" | "prefetch" | "queued" | "queued_merge" | "repair" | "review" | "staged" | "verify" | undefined;
+  readonly phase?: "agent" | "landed" | "merged" | "prefetch" | "queued" | "queued_merge" | "repair" | "retrying" | "review" | "staged" | "verify" | undefined;
   readonly pid?: number | undefined;
   readonly prefix: string;
   readonly promotedTaskIds?: readonly string[] | undefined;
   readonly relatedUrls?: readonly string[] | undefined;
   readonly repairAttempted: boolean;
+  readonly repairPasses?: number | undefined;
   readonly reportMarkdown: string;
   readonly reportPath: string;
+  readonly resumedFromBranch?: string | undefined;
+  readonly retryCount?: number | undefined;
   readonly selfReview?: ResearchSelfReviewReport | undefined;
   readonly selfReviewApproved?: boolean | undefined;
   readonly selfReviewDepthScore?: number | undefined;
@@ -469,11 +476,13 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   mkdirSync(dirname(wtDir), { "recursive": true });
   const targetBranch = resolveResearchTargetBranch(repoRoot, options.targetBranch);
   const baseSha = resolveGitSha(repoRoot, targetBranch);
-  const addRes = gitExec(repoRoot, ["worktree", "add", "-B", branchName, wtDir, baseSha]);
-  if (!(addRes.ok)) {
-    throw new Error(`git worktree add failed: ${addRes.stderr}`);
-  }
-  process.stderr.write(`[research] created isolated worktree on ${branchName} (${meta.domain} / ${meta.level})\n`);
+  const wtPrep = prepareResearchWorktreeForRun(repoRoot, wtDir, baseSha, branchName, slug, (options.existingBranchName ?? ""));
+  const activeBranchName = wtPrep.branchName;
+  const resumedFromBranch = wtPrep.resumed ? wtPrep.branchName : undefined;
+  process.stderr.write(`[research] ${wtPrep.resumed ? "resumed WIP worktree on " : "created isolated worktree on "}${activeBranchName} (${meta.domain} / ${meta.level})\n`);
+  const stallLimit = (options.maxNonImprovingPasses !== undefined) && (options.maxNonImprovingPasses > 0) ? options.maxNonImprovingPasses : DEFAULT_STALL_WAVE_LIMIT;
+  let repairPasses: number = 0;
+  const priorRetryCount = options.retryCount ?? 0;
   const relatedUrls = options.relatedUrls ?? [];
   let totalTurns: number = 0;
   let totalTokens: number = 0;
@@ -507,17 +516,17 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   if (activeResearchPhase.length > 0) {
     const deltaPhaseMs = Math.max(0, (nowPhaseMs - activeResearchPhaseStartMs));
     researchPhaseTotals.set(activeResearchPhase, ((researchPhaseTotals.get(activeResearchPhase) ?? 0) + deltaPhaseMs));
-    recordIterationTimingSafe({ "branch": branchName, "detail": slug, "durationMs": deltaPhaseMs, "loopKind": "research_session", "ok": true, "phase": activeResearchPhase, "source": runId }, { "branch": branchName, "storePath": options.storePath });
+    recordIterationTimingSafe({ "branch": activeBranchName, "detail": slug, "durationMs": deltaPhaseMs, "loopKind": "research_session", "ok": true, "phase": activeResearchPhase, "source": runId }, { "branch": activeBranchName, "storePath": options.storePath });
   }
   activeResearchPhase = nextPhase;
   activeResearchPhaseStartMs = nowPhaseMs;
 };
-  const persistPhase = (phaseName: "agent" | "failed" | "landed" | "merged" | "prefetch" | "queued" | "queued_merge" | "repair" | "review" | "staged" | "verify") => {
+  const persistPhase = (phaseName: "agent" | "landed" | "merged" | "prefetch" | "queued" | "queued_merge" | "repair" | "retrying" | "review" | "staged" | "verify") => {
   flushResearchPhaseTiming(phaseName);
   try {
     {
       mkdirSync(reportDir, { "recursive": true });
-      const prog = { audit, autoPromotedCount, branchName, changedFiles, commitSha, "completedAt": "", "costCents": (totalCostUsd > 0 ? Math.round((totalCostUsd * 100)) : 0), "costUsd": totalCostUsd, "digestPath": digestRel, "domain": meta.domain, "dryRun": false, "error": errMsg, "id": runId, "leadId": options.leadId, ledgerRecorded, "level": meta.level, "mergeCommand": charter.schedule.mergeCommand, ok, "phase": phaseName, "pid": process.pid, prefix, promotedTaskIds, relatedUrls, repairAttempted, reportMarkdown, reportPath, slug, startedAt, "title": meta.title, "tokens": totalTokens, "turns": totalTurns, "updatedAt": (new Date()).toISOString(), "url": meta.url, "verdictSummary": `Running phase: ${phaseName}`, wipSaved };
+      const prog = { audit, autoPromotedCount, "branchName": activeBranchName, changedFiles, commitSha, "completedAt": "", "costCents": (totalCostUsd > 0 ? Math.round((totalCostUsd * 100)) : 0), "costUsd": totalCostUsd, "digestPath": digestRel, "domain": meta.domain, "dryRun": false, "error": errMsg, "id": runId, "leadId": options.leadId, ledgerRecorded, "level": meta.level, "mergeCommand": charter.schedule.mergeCommand, ok, "phase": phaseName, "pid": process.pid, prefix, promotedTaskIds, relatedUrls, repairAttempted, repairPasses, reportMarkdown, reportPath, resumedFromBranch, "retryCount": priorRetryCount, slug, startedAt, "title": meta.title, "tokens": totalTokens, "turns": totalTurns, "updatedAt": (new Date()).toISOString(), "url": meta.url, "verdictSummary": `Running phase: ${phaseName}`, wipSaved };
       writeFileSync(reportPath, `${JSON.stringify(prog, null, 2)}\n`, "utf8");
     }
   } catch (progErr) {
@@ -547,12 +556,12 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
       const sigCents = estimateResearchRunCostCents(totalCostUsd, totalInputTokens, totalOutputTokens, totalCacheReadTokens, totalTokens, (charter.budget.tier2DeepDiveCostCents ?? 0));
       if (!(ledgerRecorded)) {
         {
-          recordResearchLedgerEntry(ledgerPath, { branchName, "channel": "autonomous-execute", "costCents": sigCents, dateCompact, "domain": meta.domain, "id": runId, "level": meta.level, "outcome": "discard_branch", "promoted": false, "tokens": totalTokens, "weekKey": isoWeekKeyFromDateCompact(dateCompact) }, 500);
+          recordResearchLedgerEntry(ledgerPath, { "branchName": activeBranchName, "channel": "autonomous-execute", "costCents": sigCents, dateCompact, "domain": meta.domain, "id": runId, "level": meta.level, "outcome": "wip_checkpoint", "promoted": false, "tokens": totalTokens, "weekKey": isoWeekKeyFromDateCompact(dateCompact) }, 500);
           ledgerRecorded = true;
         }
       }
-      persistPhase("failed");
-      updateInboxLeadStatus(repoRoot, options.leadId, options.url, meta, "failed", branchName, "0/12");
+      persistPhase("retrying");
+      updateInboxLeadStatus(repoRoot, options.leadId, options.url, meta, "retrying", activeBranchName, `${audit.scorecard.passedCount}/${audit.scorecard.totalCount}`, "interrupted-by-signal");
     }
   } catch (_sigErr) {
     undefined;
@@ -560,7 +569,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
 };
   process.once("SIGTERM", onTermSignal);
   process.once("SIGINT", onTermSignal);
-  updateInboxLeadStatus(repoRoot, options.leadId, options.url, meta, "running", branchName, "0/12");
+  updateInboxLeadStatus(repoRoot, options.leadId, options.url, meta, "running", activeBranchName, "0/12");
   try {
     {
       persistPhase("prefetch");
@@ -585,66 +594,86 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
       }
       const prefetched = await prefetchPrimarySources(wtDir, prefix, meta, relatedUrls, options.fetchFn);
       const ontSummary = buildExistingOntologySummary(repoRoot);
-      const initialPrompt = buildAutonomousResearchPrompt(meta, prefix, dateCompact, ontSummary, prefetched, (options.notes ?? ""), "", relatedUrls);
+      const resumeBanner = wtPrep.resumed ? `Resuming existing WIP research branch \`${activeBranchName}\` (wave #${priorRetryCount + 1}).` : "";
+      const initialPrompt = buildAutonomousResearchPrompt(meta, prefix, dateCompact, ontSummary, prefetched, (options.notes ?? ""), "", relatedUrls, resumeBanner);
+      const addOutcomeStats = (res: AutonomousResearchAgentOutcome) => {
+  totalTurns += res.turns;
+  totalTokens += res.tokens;
+  totalInputTokens += (res.inputTokens ?? 0);
+  totalOutputTokens += (res.outputTokens ?? 0);
+  totalCacheReadTokens += (res.cacheReadTokens ?? 0);
+  totalCostUsd += res.costUsd;
+};
+      const logAudit = (label: string) => {
+  process.stderr.write(`[research] ${label} quality scorecard: ${audit.scorecard.passedCount}/${audit.scorecard.totalCount} gates passed\n`);
+  if (!(audit.scorecard.passedAll)) {
+    {
+      process.stderr.write(`[research] failing gates: ${audit.scorecard.failingGates.join(", ")}\n`);
+      for (const dLine of audit.detailLog) {
+        process.stderr.write(`[research]   - ${dLine}\n`);
+      }
+    }
+  }
+};
       const invokeResearcher = async (prompt: string, isRepair: boolean, modelOverride: string | undefined = undefined, maxTurnsOverride: number | undefined = undefined) => {
   if (options.executeAgent !== undefined) {
-    return await options.executeAgent({ branchName, isRepair, prefix, prompt, slug, "worktreeDir": wtDir });
+    return await options.executeAgent({ "branchName": activeBranchName, isRepair, prefix, prompt, slug, "worktreeDir": wtDir });
   }
   const runnerKind = options.runner ?? "lion";
   const modelId = (modelOverride ?? options.model) ?? DEFAULT_RESEARCH_MODEL;
   const passMaxTurns = maxTurnsOverride ?? (isRepair ? DEFAULT_RESEARCH_REPAIR_MAX_TURNS : DEFAULT_RESEARCH_MAX_TURNS);
   process.stderr.write(`[research] launching ${runnerKind} (${modelId}, maxTurns=${passMaxTurns}) ${isRepair ? "self-repair pass" : "deep research pass"}...\n`);
-  const res = await runAgentPromptAsync({ "cwd": wtDir, "extraEnv": { "LION_RESEARCH_BRANCH": branchName, "LION_RESEARCH_RUN": slug, "LION_RESEARCH_URL": meta.url }, "maxTurns": passMaxTurns, "model": modelId, "onProgress": ((pLine: string) => process.stderr.write(`[research] ${pLine}\n`)), "printTimeout": (options.printTimeout ?? "0s"), prompt, "rolloutId": `research-${runId}${isRepair ? "-repair" : ""}`, "runner": runnerKind, "runnerBin": options.runnerBin });
+  const res = await runAgentPromptAsync({ "cwd": wtDir, "extraEnv": { "LION_RESEARCH_BRANCH": activeBranchName, "LION_RESEARCH_RUN": slug, "LION_RESEARCH_URL": meta.url }, "maxTurns": passMaxTurns, "model": modelId, "onProgress": ((pLine: string) => process.stderr.write(`[research] ${pLine}\n`)), "printTimeout": (options.printTimeout ?? "0s"), prompt, "rolloutId": `research-${runId}${isRepair ? `-repair-${repairPasses}` : ""}`, "runner": runnerKind, "runnerBin": options.runnerBin });
   return { "cacheReadTokens": res.parsed.cacheReadTokens, "costUsd": res.parsed.costUsd, "error": (res.exitCode === 0 ? undefined : `agent-exit-${res.exitCode}:${res.rawStderr.slice(0, 200)}`), "finalText": res.parsed.finalText, "inputTokens": res.parsed.inputTokens, "ok": (res.exitCode === 0), "outputTokens": res.parsed.outputTokens, "tokens": res.parsed.totalTokens, "turns": res.parsed.turns };
 };
-      persistPhase("agent");
-      const pass1 = await invokeResearcher(initialPrompt, false);
-      totalTurns += pass1.turns;
-      totalTokens += pass1.tokens;
-      totalInputTokens += (pass1.inputTokens ?? 0);
-      totalOutputTokens += (pass1.outputTokens ?? 0);
-      totalCacheReadTokens += (pass1.cacheReadTokens ?? 0);
-      totalCostUsd += pass1.costUsd;
-      if (!(pass1.ok) && (pass1.error !== undefined)) {
-        errMsg = pass1.error;
-      }
-      process.stderr.write("[research] running independent 12-gate quality audit...\n");
-      persistPhase("verify");
-      audit = auditAutonomousResearchWorktree(wtDir, slug, prefix);
-      process.stderr.write(`[research] pass 1 quality scorecard: ${audit.scorecard.passedCount}/${audit.scorecard.totalCount} gates passed\n`);
-      if (!(audit.scorecard.passedAll)) {
+      let bestScore: number = -1;
+      let nonImprovingPasses: number = 0;
+      if (wtPrep.resumed) {
         {
-          process.stderr.write(`[research] failing gates: ${audit.scorecard.failingGates.join(", ")}\n`);
-          for (const dLine of audit.detailLog) {
-            process.stderr.write(`[research]   - ${dLine}\n`);
-          }
-        }
-      }
-      const dec1 = selectResearchRunDecision(audit.scorecard.passedAll, false);
-      if (dec1 === "run_repair") {
-        {
-          repairAttempted = true;
-          persistPhase("repair");
-          const diagText = `Failing gates: ${audit.scorecard.failingGates.join(", ")}\nDetails:\n- ${audit.detailLog.join("\n- ")}`;
-          const repairPrompt = buildAutonomousResearchPrompt(meta, prefix, dateCompact, ontSummary, prefetched, (options.notes ?? ""), diagText, relatedUrls);
-          const pass2 = await invokeResearcher(repairPrompt, true);
-          totalTurns += pass2.turns;
-          totalTokens += pass2.tokens;
-          totalInputTokens += (pass2.inputTokens ?? 0);
-          totalOutputTokens += (pass2.outputTokens ?? 0);
-          totalCacheReadTokens += (pass2.cacheReadTokens ?? 0);
-          totalCostUsd += pass2.costUsd;
-          process.stderr.write("[research] re-running 12-gate quality audit after self-repair...\n");
           persistPhase("verify");
           audit = auditAutonomousResearchWorktree(wtDir, slug, prefix);
-          process.stderr.write(`[research] pass 2 quality scorecard: ${audit.scorecard.passedCount}/${audit.scorecard.totalCount} gates passed\n`);
-          if (!(audit.scorecard.passedAll)) {
+          bestScore = audit.scorecard.passedCount;
+          logAudit("resumed WIP baseline");
+        }
+      }
+      if (!(audit.scorecard.passedAll) && (bestScore <= 0)) {
+        {
+          persistPhase("agent");
+          const pass1 = await invokeResearcher(initialPrompt, false);
+          addOutcomeStats(pass1);
+          if (!(pass1.ok) && (pass1.error !== undefined)) {
+            errMsg = pass1.error;
+          }
+          persistPhase("verify");
+          audit = auditAutonomousResearchWorktree(wtDir, slug, prefix);
+          bestScore = audit.scorecard.passedCount;
+          logAudit("pass 1");
+        }
+      }
+      while (selectResearchRunDecision(audit.scorecard.passedAll, audit.scorecard.passedCount, bestScore, nonImprovingPasses, stallLimit) === "run_repair") {
+        {
+          repairAttempted = true;
+          repairPasses += 1;
+          persistPhase("repair");
+          const diagText = `Failing gates (repair pass #${repairPasses}, best=${bestScore}/${audit.scorecard.totalCount}): ${audit.scorecard.failingGates.join(", ")}\nDetails:\n- ${audit.detailLog.join("\n- ")}`;
+          const escNote = nonImprovingPasses > 0 ? `${resumeBanner} Prior repair pass did not raise the gate count; read the exact failing checker script/files and solve the structural root cause.` : resumeBanner;
+          const repairPrompt = buildAutonomousResearchPrompt(meta, prefix, dateCompact, ontSummary, prefetched, (options.notes ?? ""), diagText, relatedUrls, escNote);
+          const repOut = await invokeResearcher(repairPrompt, true);
+          addOutcomeStats(repOut);
+          persistPhase("verify");
+          audit = auditAutonomousResearchWorktree(wtDir, slug, prefix);
+          const nextScore = audit.scorecard.passedCount;
+          logAudit(`repair #${repairPasses}`);
+          if (nextScore > bestScore) {
             {
-              process.stderr.write(`[research] failing gates: ${audit.scorecard.failingGates.join(", ")}\n`);
-              for (const dLine2 of audit.detailLog) {
-                process.stderr.write(`[research]   - ${dLine2}\n`);
-              }
+              bestScore = nextScore;
+              nonImprovingPasses = 0;
             }
+          } else {
+            nonImprovingPasses += 1;
+          }
+          if (classifyResearchWaveAction(audit.scorecard.passedAll, nextScore, bestScore, nonImprovingPasses, stallLimit) !== "continue_repair") {
+            break;
           }
         }
       }
@@ -656,31 +685,36 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
           persistPhase("review");
           const reviewerModel = (options.reviewerModel ?? options.model) ?? DEFAULT_RESEARCH_MODEL;
           const queueSummary = await summarizeQueueForSelfReview(repoRoot, options.storePath);
-          process.stderr.write(`[research] running fail-closed independent self-review (${reviewerModel})...\n`);
           const revPass = await invokeResearcher(buildAdversarialReviewPrompt(meta, prefix, queueSummary), false, reviewerModel, DEFAULT_RESEARCH_REVIEW_MAX_TURNS);
-          totalTurns += revPass.turns;
-          totalTokens += revPass.tokens;
-          totalInputTokens += (revPass.inputTokens ?? 0);
-          totalOutputTokens += (revPass.outputTokens ?? 0);
-          totalCacheReadTokens += (revPass.cacheReadTokens ?? 0);
-          totalCostUsd += revPass.costUsd;
+          addOutcomeStats(revPass);
           audit = auditAutonomousResearchWorktree(wtDir, slug, prefix);
           selfReview = parseResearchSelfReviewFile(wtDir, slug, audit.scorecard.passedAll, reviewerModel);
-          const revDec = selectResearchSelfReviewDecision(audit.scorecard.passedAll, selfReview.approved, false);
-          if (revDec === "run_revision") {
+          let revBestBlockers: number = selfReview.blockingFindings.length;
+          let revBestDepth: number = selfReview.depthScore;
+          let revStalls: number = 0;
+          while (selectResearchSelfReviewDecision(audit.scorecard.passedAll, selfReview.approved, false, revStalls, stallLimit) === "run_revision") {
             {
               repairAttempted = true;
+              repairPasses += 1;
               persistPhase("repair");
               const allBlockers = [...((audit.scorecard.passedAll ? [] : [`Failing 12-gate checks: ${audit.scorecard.failingGates.join(", ")}`])), ...(selfReview.blockingFindings)];
               const postRev = await invokeResearcher(buildAdversarialReviewPrompt(meta, prefix, queueSummary, allBlockers), true, reviewerModel, DEFAULT_RESEARCH_REVIEW_MAX_TURNS);
-              totalTurns += postRev.turns;
-              totalTokens += postRev.tokens;
-              totalInputTokens += (postRev.inputTokens ?? 0);
-              totalOutputTokens += (postRev.outputTokens ?? 0);
-              totalCacheReadTokens += (postRev.cacheReadTokens ?? 0);
-              totalCostUsd += postRev.costUsd;
+              addOutcomeStats(postRev);
               audit = auditAutonomousResearchWorktree(wtDir, slug, prefix);
               selfReview = parseResearchSelfReviewFile(wtDir, slug, audit.scorecard.passedAll, reviewerModel);
+              const revProgressed = (selfReview.blockingFindings.length < revBestBlockers) || (selfReview.depthScore > revBestDepth);
+              if (revProgressed) {
+                {
+                  revBestBlockers = selfReview.blockingFindings.length;
+                  revBestDepth = selfReview.depthScore;
+                  revStalls = 0;
+                }
+              } else {
+                revStalls += 1;
+              }
+              if (classifyResearchReviewWaveAction(audit.scorecard.passedAll, selfReview.approved, revProgressed, revStalls, stallLimit) !== "continue_revision") {
+                break;
+              }
             }
           }
           selfReviewApproved = evaluateResearchSelfReviewVerdict(selfReview.verdict, selfReview.blockingFindings.length, audit.scorecard.passedAll, selfReview.depthScore);
@@ -688,7 +722,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
       } else if (!(shouldDeepReview)) {
         selfReviewApproved = true;
       }
-      const finalDec = selectResearchSelfReviewDecision(audit.scorecard.passedAll, selfReviewApproved, true);
+      const finalDec = selectResearchSelfReviewDecision(audit.scorecard.passedAll, selfReviewApproved, false, stallLimit, stallLimit);
       ok = finalDec === "auto_land_and_queue";
       if (!(ok)) {
         if (!(audit.scorecard.passedAll)) {
@@ -732,7 +766,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
       }
       const digestFull = join(wtDir, digestRel);
       mkdirSync(dirname(digestFull), { "recursive": true });
-      writeFileSync(digestFull, `# Autonomous Research Run: ${meta.title}\n\n- **Run Slug:** \`${slug}\` | **Branch:** \`${branchName}\`\n- **Source:** ${meta.url}\n- **MAP-Elites Niche:** \`${meta.domain}\` / \`${meta.level}\`\n- **12-Gate Quality Scorecard:** **${audit.scorecard.passedCount} / ${audit.scorecard.totalCount}** (${ok ? ((options.autoLand !== false) && canAutoLandResearchBranch(charter.allowAutoMergeToMain, ok, branchName) ? "PASSED — 12/12 gates verified, auto-integrating onto main" : "PASSED — 12/12 gates verified, ready to land") : `FAILED: ${audit.scorecard.failingGates.join(", ")}`})\n- **Evidence Depth:** ${audit.externalPublishersCount} external publishers · ${audit.candidatesCount} candidates · ${audit.closedObligationsCount} closed obligations · ${audit.liveCapProbesCount} live capability probes\n- **Landing:** report in \`research/runs/${slug}/report.md\`; ${(options.autoLand !== false) && canAutoLandResearchBranch(charter.allowAutoMergeToMain, ok, branchName) ? `12/12 gates passed — automatically integrated onto \`main\` via \`${charter.schedule.mergeCommand}\`.\n` : `run \`${charter.schedule.mergeCommand}\` after verification.\n`}`, "utf8");
+      writeFileSync(digestFull, `# Autonomous Research Run: ${meta.title}\n\n- **Run Slug:** \`${slug}\` | **Branch:** \`${activeBranchName}\`\n- **Source:** ${meta.url}\n- **MAP-Elites Niche:** \`${meta.domain}\` / \`${meta.level}\`\n- **12-Gate Quality Scorecard:** **${audit.scorecard.passedCount} / ${audit.scorecard.totalCount}** (${ok ? ((options.autoLand !== false) && canAutoLandResearchBranch(charter.allowAutoMergeToMain, ok, activeBranchName) ? "PASSED — 12/12 gates verified, auto-integrating onto main" : "PASSED — 12/12 gates verified, ready to land") : `RETRYING (WIP checkpointed for automatic resume): ${audit.scorecard.failingGates.join(", ")}`})\n- **Evidence Depth:** ${audit.externalPublishersCount} external publishers · ${audit.candidatesCount} candidates · ${audit.closedObligationsCount} closed obligations · ${audit.liveCapProbesCount} live capability probes\n- **Landing:** report in \`research/runs/${slug}/report.md\`; ${(options.autoLand !== false) && canAutoLandResearchBranch(charter.allowAutoMergeToMain, ok, activeBranchName) ? `12/12 gates passed — automatically integrated onto \`main\` via \`${charter.schedule.mergeCommand}\`.\n` : `run \`${charter.schedule.mergeCommand}\` after verification.\n`}`, "utf8");
       const stRes = gitExec(wtDir, ["status", "--porcelain", "-uall"]);
       if (stRes.ok && ((stRes.stdout.trim()).length > 0)) {
         {
@@ -770,21 +804,21 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   rmSync(wtDir, { "force": true, "recursive": true });
   const costCents = estimateResearchRunCostCents(totalCostUsd, totalInputTokens, totalOutputTokens, totalCacheReadTokens, totalTokens, (charter.budget.tier2DeepDiveCostCents ?? 0));
   const verdictSummary = reportMarkdown.length > 0 ? extractVerdictExcerpt(reportMarkdown) : (errMsg ?? "(no report produced)");
-  const landRes = await autoLandVerifiedResearchBranch({ "allowAutoMergeToMain": charter.allowAutoMergeToMain, "autoLand": options.autoLand, baseSha, branchName, commitSha, "landResearchBranch": options.landResearchBranch, "mergeValidateCmd": options.mergeValidateCmd, "noDefaultMergeValidate": options.noDefaultMergeValidate, ok, "onQueued": (() => persistPhase("queued")), repoRoot, runId, "storePath": options.storePath, targetBranch });
+  const landRes = await autoLandVerifiedResearchBranch({ "allowAutoMergeToMain": charter.allowAutoMergeToMain, "autoLand": options.autoLand, baseSha, "branchName": activeBranchName, commitSha, "landResearchBranch": options.landResearchBranch, "mergeValidateCmd": options.mergeValidateCmd, "noDefaultMergeValidate": options.noDefaultMergeValidate, ok, "onQueued": (() => persistPhase("queued")), repoRoot, runId, "storePath": options.storePath, targetBranch });
   const terminalPhase = selectResearchLandingPhase(ok, landRes.merged, landRes.mergeQueued);
   process.off("SIGTERM", onTermSignal);
   process.off("SIGINT", onTermSignal);
   if (!(ledgerRecorded)) {
     try {
       {
-        await recordResearchLedgerEntrySqlite(ledgerPath, { branchName, "channel": "autonomous-execute", costCents, dateCompact, "domain": meta.domain, "id": runId, "level": meta.level, "outcome": (ok ? "promote_to_deep_dive" : "discard_branch"), "promoted": ok, "tokens": totalTokens, "weekKey": isoWeekKeyFromDateCompact(dateCompact) }, 500);
+        await recordResearchLedgerEntrySqlite(ledgerPath, { "branchName": activeBranchName, "channel": "autonomous-execute", costCents, dateCompact, "domain": meta.domain, "id": runId, "level": meta.level, "outcome": (ok ? "promote_to_deep_dive" : "wip_checkpoint"), "promoted": ok, "tokens": totalTokens, "weekKey": isoWeekKeyFromDateCompact(dateCompact) }, 500);
         ledgerRecorded = true;
       }
     } catch (ledErr) {
       undefined;
     }
   }
-  const finalReport = { audit, autoPromotedCount, "branchDeleted": landRes.branchDeleted, branchName, changedFiles, commitSha, "completedAt": (new Date()).toISOString(), costCents, "costUsd": totalCostUsd, criticApplied, deepReviewApplied, "digestPath": digestRel, "domain": meta.domain, "dryRun": false, "error": errMsg, explorerAvailable, "id": runId, "landedOnMain": landRes.merged, "leadId": options.leadId, ledgerRecorded, "level": meta.level, "mergeCommand": charter.schedule.mergeCommand, "merged": landRes.merged, "mergedSha": landRes.mergedSha, "mergeQueued": landRes.mergeQueued, ok, "phase": terminalPhase, "pid": process.pid, prefix, promotedTaskIds, relatedUrls, repairAttempted, reportMarkdown, reportPath, selfReview, selfReviewApproved, "selfReviewDepthScore": (selfReview !== undefined ? selfReview.depthScore : undefined), "selfReviewSummary": (selfReview !== undefined ? selfReview.summary : undefined), "selfReviewVerdict": (selfReview !== undefined ? selfReview.verdict : undefined), slug, startedAt, "title": meta.title, "tokens": totalTokens, "turns": totalTurns, "updatedAt": (new Date()).toISOString(), "url": meta.url, verdictSummary, wipSaved };
+  const finalReport = { audit, autoPromotedCount, "branchDeleted": landRes.branchDeleted, "branchName": activeBranchName, changedFiles, commitSha, "completedAt": (new Date()).toISOString(), costCents, "costUsd": totalCostUsd, criticApplied, deepReviewApplied, "digestPath": digestRel, "domain": meta.domain, "dryRun": false, "error": errMsg, explorerAvailable, "id": runId, "landedOnMain": landRes.merged, "leadId": options.leadId, ledgerRecorded, "level": meta.level, "mergeCommand": charter.schedule.mergeCommand, "merged": landRes.merged, "mergedSha": landRes.mergedSha, "mergeQueued": landRes.mergeQueued, ok, "phase": terminalPhase, "pid": process.pid, prefix, promotedTaskIds, relatedUrls, repairAttempted, repairPasses, reportMarkdown, reportPath, resumedFromBranch, "retryCount": (ok ? priorRetryCount : (priorRetryCount + 1)), selfReview, selfReviewApproved, "selfReviewDepthScore": (selfReview !== undefined ? selfReview.depthScore : undefined), "selfReviewSummary": (selfReview !== undefined ? selfReview.summary : undefined), "selfReviewVerdict": (selfReview !== undefined ? selfReview.verdict : undefined), slug, startedAt, "title": meta.title, "tokens": totalTokens, "turns": totalTurns, "updatedAt": (new Date()).toISOString(), "url": meta.url, verdictSummary, wipSaved };
   try {
     {
       mkdirSync(reportDir, { "recursive": true });
@@ -793,8 +827,8 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   } catch (repWriteErr) {
     undefined;
   }
-  updateInboxLeadStatus(repoRoot, options.leadId, options.url, meta, inboxStatusFromTerminalPhase(terminalPhase), branchName, `${audit.scorecard.passedCount}/${audit.scorecard.totalCount}`);
-  process.stderr.write(`[research] finished ${slug}: ok=${ok} phase=${terminalPhase} score=${audit.scorecard.passedCount}/${audit.scorecard.totalCount} branch=${branchName}\n`);
+  updateInboxLeadStatus(repoRoot, options.leadId, options.url, meta, inboxStatusFromTerminalPhase(terminalPhase), activeBranchName, `${audit.scorecard.passedCount}/${audit.scorecard.totalCount}`, (ok ? "" : (errMsg ?? "")));
+  process.stderr.write(`[research] finished ${slug}: ok=${ok} phase=${terminalPhase} score=${audit.scorecard.passedCount}/${audit.scorecard.totalCount} branch=${activeBranchName}\n`);
   try {
     flushResearchPhaseTiming("");
     const phaseSamples = [] as CoordSessionPhaseSample[];
@@ -803,7 +837,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
         phaseSamples.push({ "durationMs": entry[1], "loopKind": "research_session", "phase": entry[0] });
       }
     }
-    await finalizeAndQueueSessionSlowestAspect(repoRoot, options.storePath, { "branch": branchName, "completedAtMs": Date.now(), "explicitPhases": phaseSamples, "sessionId": runId, "sessionKind": "research_session", "startedAtMs": researchStartMs });
+    await finalizeAndQueueSessionSlowestAspect(repoRoot, options.storePath, { "branch": activeBranchName, "completedAtMs": Date.now(), "explicitPhases": phaseSamples, "sessionId": runId, "sessionKind": "research_session", "startedAtMs": researchStartMs });
   } catch (_resSlowErr) {
     undefined;
   }

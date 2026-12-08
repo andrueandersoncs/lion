@@ -74,9 +74,9 @@ describe("Autonomous research auto-promote, multi-URL synthesis, and self-repair
       expect(
         shouldPruneMergedResearchBranch(safe, activeWt, merged, covered)
       ).toBe(safe && !activeWt && (merged || covered));
-      let expectedPhase: "failed" | "merged" | "queued" | "staged" = "staged";
+      let expectedPhase: "merged" | "queued" | "retrying" | "staged" = "staged";
       if (!ok) {
-        expectedPhase = "failed";
+        expectedPhase = "retrying";
       } else if (merged) {
         expectedPhase = "merged";
       } else if (mergeQueued) {
@@ -200,9 +200,13 @@ describe("Autonomous research auto-promote, multi-URL synthesis, and self-repair
         zeroUnquoted: true,
       });
       expect(gate.passedAll).toBe(true);
-      expect(selectResearchRunDecision(true, false)).toBe("commit_staged");
-      expect(selectResearchRunDecision(false, false)).toBe("run_repair");
-      expect(selectResearchRunDecision(false, true)).toBe("save_wip_fail");
+      expect(selectResearchRunDecision(true, 12, 12, 0, 2)).toBe(
+        "commit_staged"
+      );
+      expect(selectResearchRunDecision(false, 8, 6, 0, 2)).toBe("run_repair");
+      expect(selectResearchRunDecision(false, 6, 6, 2, 2)).toBe(
+        "rotate_retrying"
+      );
     },
     { arbitrary: { runs: 40 } }
   );

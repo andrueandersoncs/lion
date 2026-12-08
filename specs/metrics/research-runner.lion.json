@@ -109,18 +109,13 @@
       ]
     },
     {
-      "from": "./research-autonomy-kernel.ts",
-      "fromSpec": "specs/metrics/research-autonomy-kernel.lion.json",
-      "names": [
-        "isInboxLeadPendingResearch"
-      ]
-    },
-    {
       "from": "./research-execute.ts",
       "names": [
         "DEFAULT_RESEARCH_MODEL",
         "executeAutonomousResearchLead",
-        "parseRelatedUrlsText"
+        "parseRelatedUrlsText",
+        "pickNextEligibleInboxLead",
+        "sortEligibleInboxLeads"
       ]
     },
     {
@@ -163,12 +158,12 @@
       "from": "./research-runner-kernel.ts",
       "names": [
         "assertBranchIsolatedSafety",
-        "clampDailyDeepDiveCap",
         "classifyEmptyResearchTick",
         "computeCharterYieldCooldownMs",
         "evaluateRunnerCycleAllowance",
         "formatAutoBranchName",
-        "resolveEffectiveResearchAllowance"
+        "resolveEffectiveResearchAllowance",
+        "resolvePlannedResearchSlots"
       ]
     },
     {
@@ -222,7 +217,7 @@
   ],
   "interfaces": {
     "ResearchCharterBudget": "{\n  readonly circuitBreakerCooldownMin?: number | undefined;\n  readonly circuitBreakerMinPromotions: number;\n  readonly circuitBreakerWindow: number;\n  readonly dailyMaxCents?: number | undefined;\n  readonly perRunMaxCents?: number | undefined;\n  readonly tier1TriageCostCents?: number | undefined;\n  readonly tier2DeepDiveCostCents?: number | undefined;\n  readonly weeklyMaxCents?: number | undefined;\n}",
-    "ResearchCharterSchedule": "{\n  readonly branchPrefix: string;\n  readonly dailyDeepDiveCap: number;\n  readonly digestDir: string;\n  readonly mergeCommand: string;\n  readonly minExplorePct: number;\n  readonly weeklyDeepDiveCap: number;\n}",
+    "ResearchCharterSchedule": "{\n  readonly branchPrefix: string;\n  readonly digestDir: string;\n  readonly mergeCommand: string;\n  readonly minExplorePct: number;\n}",
     "ResearchCharterLevelPool": "{\n  readonly isolatedPool: boolean;\n  readonly minWeeklySharePct: number;\n}",
     "ResearchCharter": "{\n  readonly allowAutoMergeToMain: boolean;\n  readonly autoPromoteToQueue?: boolean | undefined;\n  readonly budget: ResearchCharterBudget;\n  readonly channels: {\n    readonly demandPullEnabled: boolean;\n    readonly enabled: readonly string[];\n    readonly limitPerChannel: number;\n  };\n  readonly domainWeights: Readonly<Record<string, number>>;\n  readonly inboxPolicy: {\n    readonly alwaysScreenFirst: boolean;\n    readonly inboxPath: string;\n    readonly overrideScoreBonus: number;\n  };\n  readonly levelPools: Readonly<Record<string, ResearchCharterLevelPool>>;\n  readonly mode: string;\n  readonly schedule: ResearchCharterSchedule;\n  readonly version: number;\n}",
     "PlannedResearchRun": "{\n  readonly branchName: string;\n  readonly calibratedPriority: number;\n  readonly channel: string;\n  readonly domain: string;\n  readonly id: string;\n  readonly isExploration: boolean;\n  readonly level: string;\n  readonly outcome: string;\n  readonly title: string;\n  readonly url: string;\n}",
@@ -2122,7 +2117,7 @@
           "define",
           "requestedSlots",
           [
-            "or",
+            "??",
             [
               ".",
               "options",
@@ -2139,27 +2134,11 @@
                     "weekly"
                   ]
                 ],
-                [
-                  ".",
-                  [
-                    ".",
-                    "charter",
-                    "schedule"
-                  ],
-                  "weeklyDeepDiveCap"
-                ]
+                10
               ],
               [
                 "else",
-                [
-                  ".",
-                  [
-                    ".",
-                    "charter",
-                    "schedule"
-                  ],
-                  "dailyDeepDiveCap"
-                ]
+                3
               ]
             ]
           ]
@@ -2168,76 +2147,9 @@
           "define",
           "slotsCap",
           [
-            "cond",
-            [
-              [
-                "not",
-                "budgetOk"
-              ],
-              0
-            ],
-            [
-              [
-                "=",
-                "cadence",
-                [
-                  "quote",
-                  "daily"
-                ]
-              ],
-              [
-                "clampDailyDeepDiveCap",
-                "requestedSlots",
-                [
-                  ".",
-                  [
-                    ".",
-                    "charter",
-                    "schedule"
-                  ],
-                  "dailyDeepDiveCap"
-                ],
-                "budgetOk"
-              ]
-            ],
-            [
-              "else",
-              [
-                ".call",
-                [
-                  "global",
-                  "Math"
-                ],
-                "max",
-                0,
-                [
-                  ".call",
-                  [
-                    "global",
-                    "Math"
-                  ],
-                  "min",
-                  [
-                    ".call",
-                    [
-                      "global",
-                      "Math"
-                    ],
-                    "floor",
-                    "requestedSlots"
-                  ],
-                  [
-                    ".",
-                    [
-                      ".",
-                      "charter",
-                      "schedule"
-                    ],
-                    "weeklyDeepDiveCap"
-                  ]
-                ]
-              ]
-            ]
+            "resolvePlannedResearchSlots",
+            "requestedSlots",
+            "budgetOk"
           ]
         ],
         [
@@ -4128,41 +4040,7 @@
             ],
             [
               "quote",
-              "` (subscription mode: uncapped USD; daily run cap: "
-            ],
-            [
-              ".",
-              [
-                ".",
-                [
-                  ".",
-                  "result",
-                  "charter"
-                ],
-                "schedule"
-              ],
-              "dailyDeepDiveCap"
-            ],
-            [
-              "quote",
-              ", weekly run cap: "
-            ],
-            [
-              ".",
-              [
-                ".",
-                [
-                  ".",
-                  "result",
-                  "charter"
-                ],
-                "schedule"
-              ],
-              "weeklyDeepDiveCap"
-            ],
-            [
-              "quote",
-              ")"
+              "` (uncapped: zero USD or daily/weekly deep-dive caps; yield circuit breaker active)"
             ]
           ]
         ],
@@ -6774,6 +6652,21 @@
               "readonly string[]"
             ],
             [
+              "let",
+              "targetExistingBranch",
+              [
+                "quote",
+                ""
+              ],
+              "string"
+            ],
+            [
+              "let",
+              "targetRetryCount",
+              0,
+              "number"
+            ],
+            [
               "define",
               "inboxPath",
               [
@@ -6901,102 +6794,18 @@
                         ]
                       ],
                       [
-                        ".call",
-                        "inboxItems",
-                        "find",
+                        "??",
                         [
-                          "lambda",
+                          "pickNextEligibleInboxLead",
+                          "inboxItems"
+                        ],
+                        [
+                          "index",
                           [
-                            [
-                              "it",
-                              "Record<string, unknown>"
-                            ]
+                            "sortEligibleInboxLeads",
+                            "inboxItems"
                           ],
-                          [
-                            "isInboxLeadPendingResearch",
-                            [
-                              "ts/call",
-                              [
-                                "global",
-                                "String"
-                              ],
-                              [
-                                "??",
-                                [
-                                  "index",
-                                  "it",
-                                  [
-                                    "quote",
-                                    "status"
-                                  ]
-                                ],
-                                [
-                                  "quote",
-                                  ""
-                                ]
-                              ]
-                            ],
-                            [
-                              "number/greaterThan",
-                              [
-                                ".",
-                                [
-                                  "ts/call",
-                                  [
-                                    "global",
-                                    "String"
-                                  ],
-                                  [
-                                    "??",
-                                    [
-                                      "index",
-                                      "it",
-                                      [
-                                        "quote",
-                                        "branchName"
-                                      ]
-                                    ],
-                                    [
-                                      "quote",
-                                      ""
-                                    ]
-                                  ]
-                                ],
-                                "length"
-                              ],
-                              0
-                            ],
-                            [
-                              "number/greaterThan",
-                              [
-                                ".",
-                                [
-                                  "ts/call",
-                                  [
-                                    "global",
-                                    "String"
-                                  ],
-                                  [
-                                    "??",
-                                    [
-                                      "index",
-                                      "it",
-                                      [
-                                        "quote",
-                                        "runId"
-                                      ]
-                                    ],
-                                    [
-                                      "quote",
-                                      ""
-                                    ]
-                                  ]
-                                ],
-                                "length"
-                              ],
-                              0
-                            ]
-                          ]
+                          0
                         ]
                       ]
                     ]
@@ -7012,6 +6821,55 @@
                     ],
                     [
                       "block",
+                      [
+                        "set!",
+                        "targetExistingBranch",
+                        [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "picked",
+                              [
+                                "quote",
+                                "branchName"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "targetRetryCount",
+                        [
+                          "ts/call",
+                          [
+                            "global",
+                            "Number"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "picked",
+                              [
+                                "quote",
+                                "retryCount"
+                              ]
+                            ],
+                            0
+                          ]
+                        ]
+                      ],
                       [
                         "set!",
                         "targetUrl",
@@ -7603,6 +7461,7 @@
                       "options",
                       "dryRun"
                     ],
+                    "existingBranchName": "targetExistingBranch",
                     "leadId": "targetLeadId",
                     "ledgerPath": [
                       ".",
@@ -7627,6 +7486,7 @@
                     ],
                     "relatedUrls": "targetRelated",
                     "repoRoot": "REPOSITORY",
+                    "retryCount": "targetRetryCount",
                     "reviewerModel": [
                       ".",
                       "options",
@@ -7651,11 +7511,26 @@
             [
               "if",
               [
-                "not",
+                "and",
                 [
-                  ".",
-                  "execRep",
-                  "ok"
+                  "not",
+                  [
+                    ".",
+                    "execRep",
+                    "ok"
+                  ]
+                ],
+                [
+                  "!=",
+                  [
+                    ".",
+                    "execRep",
+                    "phase"
+                  ],
+                  [
+                    "quote",
+                    "retrying"
+                  ]
                 ]
               ],
               [

@@ -121,7 +121,7 @@
           "repo/read",
           [
             "quote",
-            "packages/metrics/ops/app.lion.json"
+            "packages/metrics/ops/tabs/queue.lion.json"
           ]
         ]
       ],

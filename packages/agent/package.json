@@ -5,7 +5,7 @@
   "type": "module",
   "private": true,
   "bin": {
-    "lion-agent": "./src/headless.ts"
+    "lion-agent": "./bin/lion-agent.mjs"
   },
   "exports": {
     ".": "./src/lib.ts",

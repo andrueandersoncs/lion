@@ -1,6 +1,6 @@
 // Generated from specs/metrics/policy-living-arch-and-hook-hygiene.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Modular policy collector enforcing living-architecture verbatim anchor + workspace Reflexion convergence, direct .lion/model.json Datalog layer_violation and in_cycle evaluation, .gitignore .lion/* allowlist hygiene, and .husky/pre-commit git add -u safety.
+ * Modular policy collector enforcing living-architecture verbatim anchor + workspace Reflexion convergence, direct .lion/model.json Datalog layer_violation and in_cycle evaluation, and .gitignore .lion/* allowlist hygiene.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
@@ -72,25 +72,7 @@ export const auditGitignoreForDotLion = (content: string): readonly string[] => 
   return issues;
 };
 
-/** Checks .husky/pre-commit for bare git add commands lacking -u which fail when re-staging gitignored tracked files. */
-export const auditPrecommitForUnsafeGitAdd = (content: string): readonly string[] => {
-  const lines = content.split(/\r?\n/);
-  const issues = [] as string[];
-  for (const rawLine of lines) {
-    {
-      const trimmed = rawLine.trim();
-      if ((trimmed.length === 0) || trimmed.startsWith("#")) {
-        continue;
-      }
-      if (trimmed.includes("git add ") && !(trimmed.includes("git add -u"))) {
-        (issues).push(trimmed);
-      }
-    }
-  }
-  return issues;
-};
-
-/** Collects living_arch_problem (anchors, Reflexion, and Datalog layer_violation/in_cycle), gitignore_blanket_ignores_dot_lion, and precommit_hook_unsafe_git_add Lion fact atoms for a repository. */
+/** Collects living_arch_problem (anchors, Reflexion, and Datalog layer_violation/in_cycle) and gitignore_blanket_ignores_dot_lion Lion fact atoms for a repository. */
 export const collectLivingArchAndHookHygieneAtoms = (repoRoot: string): readonly unknown[] => {
   const atoms = [] as unknown[];
   const root = resolve(repoRoot);
@@ -125,12 +107,6 @@ export const collectLivingArchAndHookHygieneAtoms = (repoRoot: string): readonly
       (atoms).push(["gitignore_blanket_ignores_dot_lion", ["quote", line]]);
     }
   }
-  const precommitPath = join(root, ".husky", "pre-commit");
-  if (existsSync(precommitPath)) {
-    for (const line of auditPrecommitForUnsafeGitAdd(readFileSync(precommitPath, "utf8"))) {
-      (atoms).push(["precommit_hook_unsafe_git_add", ["quote", line]]);
-    }
-  }
   return atoms;
 };
 
@@ -140,9 +116,6 @@ const formatLivingArchAndHookHint = (violation: PolicyViolationHintInput): strin
   }
   if (violation.kind === "gitignore-blanket-ignores-dot-lion") {
     return `replace blanket .lion/ ignore in .gitignore (${violation.detail}) with .lion/* plus explicit !.lion/model.json, !.lion/evidence.json, !.lion/conventions.md`;
-  }
-  if (violation.kind === "precommit-hook-unsafe-git-add") {
-    return `replace bare git add in .husky/pre-commit (${violation.detail}) with git add -u --`;
   }
   return undefined;
 };

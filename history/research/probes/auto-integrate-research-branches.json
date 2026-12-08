@@ -270,10 +270,20 @@
         "define",
         "appTxt",
         [
-          "repo/read",
+          "string/concat",
           [
-            "quote",
-            "packages/metrics/ops/app.lion.json"
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/queue.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/researchers.lion.json"
+            ]
           ]
         ]
       ],

@@ -5,12 +5,27 @@
     "is_harvest_stale",
     [
       "lambda",
-      ["age", "fresh"],
+      [
+        "age",
+        "fresh"
+      ],
       [
         "or",
-        ["number/lessThanOrEqualTo", "fresh", 0],
-        ["number/lessThan", "age", 0],
-        ["number/greaterThanOrEqualTo", "age", "fresh"]
+        [
+          "number/lessThanOrEqualTo",
+          "fresh",
+          0
+        ],
+        [
+          "number/lessThan",
+          "age",
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "age",
+          "fresh"
+        ]
       ]
     ]
   ],
@@ -19,13 +34,35 @@
     "should_refresh_harvest",
     [
       "lambda",
-      ["pending", "uncov", "running", "age", "fresh"],
+      [
+        "pending",
+        "uncov",
+        "running",
+        "age",
+        "fresh"
+      ],
       [
         "and",
-        ["number/lessThanOrEqualTo", "pending", 0],
-        ["number/greaterThan", "uncov", 0],
-        ["number/lessThanOrEqualTo", "running", 0],
-        ["is_harvest_stale", "age", "fresh"]
+        [
+          "number/lessThanOrEqualTo",
+          "pending",
+          0
+        ],
+        [
+          "number/greaterThan",
+          "uncov",
+          0
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          "running",
+          0
+        ],
+        [
+          "is_harvest_stale",
+          "age",
+          "fresh"
+        ]
       ]
     ]
   ],
@@ -34,22 +71,55 @@
     "select_action",
     [
       "lambda",
-      ["pending", "uncov", "running", "age", "fresh", "leads", "dives", "diveCap"],
+      [
+        "pending",
+        "uncov",
+        "running",
+        "age",
+        "fresh",
+        "leads"
+      ],
       [
         "cond",
-        [["number/greaterThan", "running", 0], 0],
-        [["number/greaterThan", "pending", 0], 2],
-        [["should_refresh_harvest", "pending", "uncov", "running", "age", "fresh"], 1],
         [
           [
-            "and",
-            ["number/greaterThan", "diveCap", 0],
-            ["number/greaterThanOrEqualTo", "dives", "diveCap"]
+            "number/greaterThan",
+            "running",
+            0
           ],
           0
         ],
-        [["number/greaterThan", "leads", 0], 2],
-        ["else", 0]
+        [
+          [
+            "number/greaterThan",
+            "pending",
+            0
+          ],
+          2
+        ],
+        [
+          [
+            "should_refresh_harvest",
+            "pending",
+            "uncov",
+            "running",
+            "age",
+            "fresh"
+          ],
+          1
+        ],
+        [
+          [
+            "number/greaterThan",
+            "leads",
+            0
+          ],
+          2
+        ],
+        [
+          "else",
+          0
+        ]
       ]
     ]
   ],
@@ -58,11 +128,39 @@
     "is_inbox_pending",
     [
       "lambda",
-      ["statusCode", "hasBranch", "hasRun"],
+      [
+        "statusCode",
+        "hasBranch",
+        "hasRun"
+      ],
       [
         "or",
-        ["=", "statusCode", 0],
-        ["and", ["=", "statusCode", 1], ["not", "hasBranch"], ["not", "hasRun"]]
+        [
+          "=",
+          "statusCode",
+          0
+        ],
+        [
+          "=",
+          "statusCode",
+          2
+        ],
+        [
+          "and",
+          [
+            "=",
+            "statusCode",
+            1
+          ],
+          [
+            "not",
+            "hasBranch"
+          ],
+          [
+            "not",
+            "hasRun"
+          ]
+        ]
       ]
     ]
   ],
@@ -71,14 +169,47 @@
     "terminal_status_code",
     [
       "lambda",
-      ["phaseCode"],
+      [
+        "phaseCode"
+      ],
       [
         "cond",
-        [["=", "phaseCode", 1], 3],
-        [["=", "phaseCode", 2], 4],
-        [["=", "phaseCode", 3], 5],
-        [["=", "phaseCode", 4], 6],
-        ["else", 7]
+        [
+          [
+            "=",
+            "phaseCode",
+            1
+          ],
+          3
+        ],
+        [
+          [
+            "=",
+            "phaseCode",
+            2
+          ],
+          4
+        ],
+        [
+          [
+            "=",
+            "phaseCode",
+            3
+          ],
+          5
+        ],
+        [
+          [
+            "=",
+            "phaseCode",
+            4
+          ],
+          6
+        ],
+        [
+          "else",
+          2
+        ]
       ]
     ]
   ],
@@ -87,14 +218,66 @@
     "classify_liveness",
     [
       "lambda",
-      ["isTerm", "pid", "pidAlive", "age", "stale"],
+      [
+        "isTerm",
+        "pid",
+        "pidAlive",
+        "age",
+        "stale"
+      ],
       [
         "cond",
-        ["isTerm", 0],
-        [["and", ["number/greaterThan", "pid", 0], "pidAlive"], 1],
-        [["and", ["number/greaterThan", "pid", 0], ["not", "pidAlive"]], 2],
-        [["and", ["number/greaterThan", "stale", 0], ["number/greaterThanOrEqualTo", "age", "stale"]], 2],
-        ["else", 1]
+        [
+          "isTerm",
+          0
+        ],
+        [
+          [
+            "and",
+            [
+              "number/greaterThan",
+              "pid",
+              0
+            ],
+            "pidAlive"
+          ],
+          1
+        ],
+        [
+          [
+            "and",
+            [
+              "number/greaterThan",
+              "pid",
+              0
+            ],
+            [
+              "not",
+              "pidAlive"
+            ]
+          ],
+          2
+        ],
+        [
+          [
+            "and",
+            [
+              "number/greaterThan",
+              "stale",
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "age",
+              "stale"
+            ]
+          ],
+          2
+        ],
+        [
+          "else",
+          1
+        ]
       ]
     ]
   ],
@@ -108,63 +291,65 @@
         [
           "exists",
           [
-            ["?uncov", "value/integer?"],
-            ["?age", "value/integer?"],
-            ["?fresh", "value/integer?"],
-            ["?leads", "value/integer?"],
-            ["?dives", "value/integer?"],
-            ["?diveCap", "value/integer?"]
+            [
+              "?uncov",
+              "value/integer?"
+            ],
+            [
+              "?age",
+              "value/integer?"
+            ],
+            [
+              "?fresh",
+              "value/integer?"
+            ],
+            [
+              "?leads",
+              "value/integer?"
+            ]
           ],
           [
             "and",
-            ["number/greaterThan", "?uncov", 0],
-            ["number/greaterThan", "?fresh", 0],
-            ["number/greaterThanOrEqualTo", "?age", 0],
-            ["number/lessThan", "?age", "?fresh"],
-            ["number/greaterThan", "?leads", 0],
-            ["number/greaterThan", "?diveCap", 0],
-            ["number/lessThan", "?dives", "?diveCap"],
-            ["not", ["=", ["select_action", 0, "?uncov", 0, "?age", "?fresh", "?leads", "?dives", "?diveCap"], 2]]
-          ]
-        ]
-      ]
-    ]
-  ],
-  [
-    "define",
-    "p_zero_overlap_run_cap_safety",
-    [
-      "proof/prove",
-      [
-        "not",
-        [
-          "exists",
-          [
-            ["?pending", "value/integer?"],
-            ["?uncov", "value/integer?"],
-            ["?running", "value/integer?"],
-            ["?age", "value/integer?"],
-            ["?fresh", "value/integer?"],
-            ["?leads", "value/integer?"],
-            ["?dives", "value/integer?"],
-            ["?diveCap", "value/integer?"]
-          ],
-          [
-            "or",
             [
-              "and",
-              ["number/greaterThan", "?running", 0],
-              ["not", ["=", ["select_action", "?pending", "?uncov", "?running", "?age", "?fresh", "?leads", "?dives", "?diveCap"], 0]]
+              "number/greaterThan",
+              "?uncov",
+              0
             ],
             [
-              "and",
-              ["number/lessThanOrEqualTo", "?pending", 0],
-              ["number/greaterThan", "?fresh", 0],
-              ["number/greaterThanOrEqualTo", "?age", 0],
-              ["number/lessThan", "?age", "?fresh"],
-              ["number/greaterThan", "?diveCap", 0],
-              ["number/greaterThanOrEqualTo", "?dives", "?diveCap"],
-              ["not", ["=", ["select_action", "?pending", "?uncov", 0, "?age", "?fresh", "?leads", "?dives", "?diveCap"], 0]]
+              "number/greaterThan",
+              "?fresh",
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?age",
+              0
+            ],
+            [
+              "number/lessThan",
+              "?age",
+              "?fresh"
+            ],
+            [
+              "number/greaterThan",
+              "?leads",
+              0
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "select_action",
+                  0,
+                  "?uncov",
+                  0,
+                  "?age",
+                  "?fresh",
+                  "?leads"
+                ],
+                2
+              ]
             ]
           ]
         ]
@@ -181,11 +366,41 @@
         [
           "exists",
           [
-            ["?phaseCode", "value/integer?"],
-            ["?hasBr", "value/boolean?"],
-            ["?hasRun", "value/boolean?"]
+            [
+              "?phaseCode",
+              "value/integer?"
+            ],
+            [
+              "?hasBr",
+              "value/boolean?"
+            ],
+            [
+              "?hasRun",
+              "value/boolean?"
+            ]
           ],
-          ["is_inbox_pending", ["terminal_status_code", "?phaseCode"], "?hasBr", "?hasRun"]
+          [
+            "and",
+            [
+              "number/greaterThanOrEqualTo",
+              "?phaseCode",
+              1
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "?phaseCode",
+              4
+            ],
+            [
+              "is_inbox_pending",
+              [
+                "terminal_status_code",
+                "?phaseCode"
+              ],
+              "?hasBr",
+              "?hasRun"
+            ]
+          ]
         ]
       ]
     ]
@@ -200,16 +415,115 @@
         [
           "exists",
           [
-            ["?pid", "value/integer?"],
-            ["?age", "value/integer?"],
-            ["?stale", "value/integer?"]
+            [
+              "?pid",
+              "value/integer?"
+            ],
+            [
+              "?age",
+              "value/integer?"
+            ],
+            [
+              "?stale",
+              "value/integer?"
+            ]
           ],
           [
             "or",
-            ["and", ["number/greaterThan", "?pid", 0], ["not", ["=", ["classify_liveness", false, "?pid", false, "?age", "?stale"], 2]]],
-            ["and", ["number/greaterThan", "?pid", 0], ["not", ["=", ["classify_liveness", false, "?pid", true, "?age", "?stale"], 1]]],
-            ["and", ["number/lessThanOrEqualTo", "?pid", 0], ["number/greaterThan", "?stale", 0], ["number/greaterThanOrEqualTo", "?age", "?stale"], ["not", ["=", ["classify_liveness", false, "?pid", false, "?age", "?stale"], 2]]],
-            ["not", ["=", ["classify_liveness", true, "?pid", false, "?age", "?stale"], 0]]
+            [
+              "and",
+              [
+                "number/greaterThan",
+                "?pid",
+                0
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "classify_liveness",
+                    false,
+                    "?pid",
+                    false,
+                    "?age",
+                    "?stale"
+                  ],
+                  2
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "number/greaterThan",
+                "?pid",
+                0
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "classify_liveness",
+                    false,
+                    "?pid",
+                    true,
+                    "?age",
+                    "?stale"
+                  ],
+                  1
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "number/lessThanOrEqualTo",
+                "?pid",
+                0
+              ],
+              [
+                "number/greaterThan",
+                "?stale",
+                0
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?age",
+                "?stale"
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "classify_liveness",
+                    false,
+                    "?pid",
+                    false,
+                    "?age",
+                    "?stale"
+                  ],
+                  2
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "classify_liveness",
+                  true,
+                  "?pid",
+                  false,
+                  "?age",
+                  "?stale"
+                ],
+                0
+              ]
+            ]
           ]
         ]
       ]
@@ -225,20 +539,76 @@
           "quote",
           [
             "and",
-            ["=", "initMax", 45],
-            ["=", "repairMax", 20],
-            ["=", "reviewMax", 15],
-            ["number/greaterThanOrEqualTo", "tInit", 0],
-            ["number/lessThanOrEqualTo", "tInit", "initMax"],
-            ["number/greaterThanOrEqualTo", "tRepair", 0],
-            ["number/lessThanOrEqualTo", "tRepair", "repairMax"],
-            ["number/greaterThanOrEqualTo", "tReview", 0],
-            ["number/lessThanOrEqualTo", "tReview", "reviewMax"],
-            ["=", "total", ["number/add", ["number/add", "tInit", "tRepair"], "tReview"]],
+            [
+              "=",
+              "initMax",
+              80
+            ],
+            [
+              "=",
+              "repairMax",
+              40
+            ],
+            [
+              "=",
+              "reviewMax",
+              25
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "tInit",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "tInit",
+              "initMax"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "tRepair",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "tRepair",
+              "repairMax"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "tReview",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "tReview",
+              "reviewMax"
+            ],
+            [
+              "=",
+              "total",
+              [
+                "number/add",
+                [
+                  "number/add",
+                  "tInit",
+                  "tRepair"
+                ],
+                "tReview"
+              ]
+            ],
             [
               "or",
-              ["number/lessThan", "total", 0],
-              ["number/greaterThan", "total", 80]
+              [
+                "number/lessThan",
+                "total",
+                0
+              ],
+              [
+                "number/greaterThan",
+                "total",
+                145
+              ]
             ]
           ]
         ],
@@ -264,96 +634,508 @@
         [
           "exists",
           [
-            ["?u", "value/integer?"],
-            ["?c", "value/integer?"]
+            [
+              "?u",
+              "value/integer?"
+            ],
+            [
+              "?c",
+              "value/integer?"
+            ]
           ],
           [
             "and",
-            ["number/greaterThanOrEqualTo", "?c", 0],
-            ["number/lessThan", "?c", "?u"],
-            ["number/lessThan", ["number/subtract", "?u", "?c"], 1]
+            [
+              "number/greaterThanOrEqualTo",
+              "?c",
+              0
+            ],
+            [
+              "number/lessThan",
+              "?c",
+              "?u"
+            ],
+            [
+              "number/lessThan",
+              [
+                "number/subtract",
+                "?u",
+                "?c"
+              ],
+              1
+            ]
           ]
         ]
       ]
     ]
   ],
-  ["relation", "res_failure_class", ["id"]],
-  ["relation", "res_mitigation", ["id", "kernel", "guard"]],
-  ["relation", "res_class_covered", ["id"]],
-  ["relation", "res_class_uncovered", ["id"]],
-  ["fact", ["res_failure_class", "harvest_deadlock"]],
-  ["fact", ["res_failure_class", "dead_end_scout_leads"]],
-  ["fact", ["res_failure_class", "inbox_queued_collision"]],
-  ["fact", ["res_failure_class", "zombie_research_runs"]],
-  ["fact", ["res_failure_class", "unbounded_turns_and_fake_spend_caps"]],
-  ["fact", ["res_mitigation", "harvest_deadlock", "research-autonomy-kernel", "selectScheduledResearchAction"]],
-  ["fact", ["res_mitigation", "dead_end_scout_leads", "research-scout", "loadFrontierLocalData_latest_harvest"]],
-  ["fact", ["res_mitigation", "inbox_queued_collision", "research-autonomy-kernel", "inboxStatusFromTerminalPhase"]],
-  ["fact", ["res_mitigation", "zombie_research_runs", "research-watchdog", "reconcileZombieResearchRuns"]],
-  ["fact", ["res_mitigation", "unbounded_turns_and_fake_spend_caps", "research-autonomy-kernel", "DEFAULT_RESEARCH_MAX_TURNS_no_usd_cap"]],
-  ["rule", ["res_class_covered", "?id"], ["res_failure_class", "?id"], ["res_mitigation", "?id", "?_k", "?_g"]],
-  ["rule", ["res_class_uncovered", "?id"], ["res_failure_class", "?id"], ["not", ["res_class_covered", "?id"]]],
-  ["define", "n_universe", ["array/length", ["find", "?id", ["res_failure_class", "?id"]]]],
-  ["define", "n_covered", ["array/length", ["find", "?id", ["res_class_covered", "?id"]]]],
-  ["define", "n_uncovered", ["array/length", ["find", "?id", ["res_class_uncovered", "?id"]]]],
+  [
+    "relation",
+    "res_failure_class",
+    [
+      "id"
+    ]
+  ],
+  [
+    "relation",
+    "res_mitigation",
+    [
+      "id",
+      "kernel",
+      "guard"
+    ]
+  ],
+  [
+    "relation",
+    "res_class_covered",
+    [
+      "id"
+    ]
+  ],
+  [
+    "relation",
+    "res_class_uncovered",
+    [
+      "id"
+    ]
+  ],
+  [
+    "fact",
+    [
+      "res_failure_class",
+      "harvest_deadlock"
+    ]
+  ],
+  [
+    "fact",
+    [
+      "res_failure_class",
+      "dead_end_scout_leads"
+    ]
+  ],
+  [
+    "fact",
+    [
+      "res_failure_class",
+      "inbox_queued_collision"
+    ]
+  ],
+  [
+    "fact",
+    [
+      "res_failure_class",
+      "zombie_research_runs"
+    ]
+  ],
+  [
+    "fact",
+    [
+      "res_failure_class",
+      "unbounded_turns_and_arbitrary_caps"
+    ]
+  ],
+  [
+    "fact",
+    [
+      "res_mitigation",
+      "harvest_deadlock",
+      "research-autonomy-kernel",
+      "selectScheduledResearchAction"
+    ]
+  ],
+  [
+    "fact",
+    [
+      "res_mitigation",
+      "dead_end_scout_leads",
+      "research-scout",
+      "loadFrontierLocalData_latest_harvest"
+    ]
+  ],
+  [
+    "fact",
+    [
+      "res_mitigation",
+      "inbox_queued_collision",
+      "research-autonomy-kernel",
+      "inboxStatusFromTerminalPhase"
+    ]
+  ],
+  [
+    "fact",
+    [
+      "res_mitigation",
+      "zombie_research_runs",
+      "research-watchdog",
+      "reconcileZombieResearchRuns"
+    ]
+  ],
+  [
+    "fact",
+    [
+      "res_mitigation",
+      "unbounded_turns_and_arbitrary_caps",
+      "research-autonomy-kernel",
+      "DEFAULT_RESEARCH_MAX_TURNS_no_caps"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "res_class_covered",
+      "?id"
+    ],
+    [
+      "res_failure_class",
+      "?id"
+    ],
+    [
+      "res_mitigation",
+      "?id",
+      "?_k",
+      "?_g"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "res_class_uncovered",
+      "?id"
+    ],
+    [
+      "res_failure_class",
+      "?id"
+    ],
+    [
+      "not",
+      [
+        "res_class_covered",
+        "?id"
+      ]
+    ]
+  ],
+  [
+    "define",
+    "n_universe",
+    [
+      "array/length",
+      [
+        "find",
+        "?id",
+        [
+          "res_failure_class",
+          "?id"
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "n_covered",
+    [
+      "array/length",
+      [
+        "find",
+        "?id",
+        [
+          "res_class_covered",
+          "?id"
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "n_uncovered",
+    [
+      "array/length",
+      [
+        "find",
+        "?id",
+        [
+          "res_class_uncovered",
+          "?id"
+        ]
+      ]
+    ]
+  ],
   [
     "define",
     "cf_retract_caught",
     [
       "assuming",
-      ["retract", ["res_mitigation", "harvest_deadlock", "research-autonomy-kernel", "selectScheduledResearchAction"]],
-      ["array/length", ["find", "?id", ["res_class_uncovered", "?id"]]]
+      [
+        "retract",
+        [
+          "res_mitigation",
+          "harvest_deadlock",
+          "research-autonomy-kernel",
+          "selectScheduledResearchAction"
+        ]
+      ],
+      [
+        "array/length",
+        [
+          "find",
+          "?id",
+          [
+            "res_class_uncovered",
+            "?id"
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_zero_overlap_uncapped_safety",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            [
+              "?pending",
+              "value/integer?"
+            ],
+            [
+              "?uncov",
+              "value/integer?"
+            ],
+            [
+              "?running",
+              "value/integer?"
+            ],
+            [
+              "?age",
+              "value/integer?"
+            ],
+            [
+              "?fresh",
+              "value/integer?"
+            ],
+            [
+              "?leads",
+              "value/integer?"
+            ]
+          ],
+          [
+            "or",
+            [
+              "and",
+              [
+                "number/greaterThan",
+                "?running",
+                0
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "select_action",
+                    "?pending",
+                    "?uncov",
+                    "?running",
+                    "?age",
+                    "?fresh",
+                    "?leads"
+                  ],
+                  0
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "number/greaterThan",
+                "?pending",
+                0
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "select_action",
+                    "?pending",
+                    "?uncov",
+                    0,
+                    "?age",
+                    "?fresh",
+                    "?leads"
+                  ],
+                  2
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
     ]
   ],
   [
     "array/make",
     {
-      "detail": ["quote", "Fresh harvest cache with uncovered frontier and eligible leads always advances deterministically to execute (eliminates harvest-only deadlock without USD spend caps)"],
-      "holds": ["object/get", "p_no_harvest_deadlock", "proved"],
-      "kind": ["quote", "proof/prove"],
-      "name": ["quote", "res_autonomy:fresh_harvest_advances_to_execute"],
-      "valid": ["proof/valid?", "p_no_harvest_deadlock"]
+      "detail": [
+        "quote",
+        "Fresh harvest cache with uncovered frontier and eligible leads always advances deterministically to execute (eliminates harvest-only deadlock with zero USD or daily/weekly deep-dive caps)"
+      ],
+      "holds": [
+        "object/get",
+        "p_no_harvest_deadlock",
+        "proved"
+      ],
+      "kind": [
+        "quote",
+        "proof/prove"
+      ],
+      "name": [
+        "quote",
+        "res_autonomy:fresh_harvest_advances_to_execute"
+      ],
+      "valid": [
+        "proof/valid?",
+        "p_no_harvest_deadlock"
+      ]
     },
     {
-      "detail": ["quote", "Scheduled research dispatcher enforces zero overlap and daily deep-dive run count caps universally without fake USD spend blocking"],
-      "holds": ["object/get", "p_zero_overlap_run_cap_safety", "proved"],
-      "kind": ["quote", "proof/prove"],
-      "name": ["quote", "res_autonomy:zero_overlap_and_run_cap_safety"],
-      "valid": ["proof/valid?", "p_zero_overlap_run_cap_safety"]
+      "detail": [
+        "quote",
+        "Terminal landing inbox statuses (queued_merge/staged/merged/landed) are strictly disjoint from pending/retrying research dispatch, while non-landing runs transition to retrying"
+      ],
+      "holds": [
+        "object/get",
+        "p_inbox_disjoint_states",
+        "proved"
+      ],
+      "kind": [
+        "quote",
+        "proof/prove"
+      ],
+      "name": [
+        "quote",
+        "res_autonomy:inbox_disjoint_state_partition"
+      ],
+      "valid": [
+        "proof/valid?",
+        "p_inbox_disjoint_states"
+      ]
     },
     {
-      "detail": ["quote", "Terminal inbox statuses (queued_merge/staged/merged/landed/failed) are strictly disjoint from pending research dispatch"],
-      "holds": ["object/get", "p_inbox_disjoint_states", "proved"],
-      "kind": ["quote", "proof/prove"],
-      "name": ["quote", "res_autonomy:inbox_disjoint_state_partition"],
-      "valid": ["proof/valid?", "p_inbox_disjoint_states"]
+      "detail": [
+        "quote",
+        "Research run liveness classifier deterministically partitions terminal, alive, dead-PID zombie, and stale legacy zombie runs"
+      ],
+      "holds": [
+        "object/get",
+        "p_zombie_liveness",
+        "proved"
+      ],
+      "kind": [
+        "quote",
+        "proof/prove"
+      ],
+      "name": [
+        "quote",
+        "res_autonomy:zombie_liveness_partition"
+      ],
+      "valid": [
+        "proof/valid?",
+        "p_zombie_liveness"
+      ]
     },
     {
-      "detail": ["quote", "Research run liveness classifier deterministically partitions terminal, alive, dead-PID zombie, and stale legacy zombie runs"],
-      "holds": ["object/get", "p_zombie_liveness", "proved"],
-      "kind": ["quote", "proof/prove"],
-      "name": ["quote", "res_autonomy:zombie_liveness_partition"],
-      "valid": ["proof/valid?", "p_zombie_liveness"]
+      "detail": [
+        "quote",
+        "Per-pass autonomous research turns across initial (80), repair (40), and review (25) passes stay strictly in [0, 145] with zero fake USD caps (UNSAT overflow)"
+      ],
+      "holds": [
+        "boolean/not",
+        [
+          "object/get",
+          "p_turn_bounds_smt",
+          "satisfiable"
+        ]
+      ],
+      "kind": [
+        "quote",
+        "proof/smt"
+      ],
+      "name": [
+        "quote",
+        "res_autonomy:turn_bounds_smt"
+      ],
+      "valid": [
+        "proof/valid?",
+        "p_turn_bounds_smt"
+      ]
     },
     {
-      "detail": ["quote", "Total autonomous research turns across initial (45), repair (20), and review (15) passes stay strictly in [0, 80] with zero fake USD caps (UNSAT overflow)"],
-      "holds": ["boolean/not", ["object/get", "p_turn_bounds_smt", "satisfiable"]],
-      "kind": ["quote", "proof/smt"],
-      "name": ["quote", "res_autonomy:turn_bounds_smt"],
-      "valid": ["proof/valid?", "p_turn_bounds_smt"]
-    },
-    {
-      "detail": ["quote", "Define-then-enumerate over all 5 autonomous research failure classes: 5/5 covered, 0 uncovered, universal omission sensitivity proved, counterfactual retraction caught"],
+      "detail": [
+        "quote",
+        "Define-then-enumerate over all 5 autonomous research failure classes: 5/5 covered, 0 uncovered, universal omission sensitivity proved, counterfactual retraction caught"
+      ],
       "holds": [
         "and",
-        ["=", "n_universe", 5],
-        ["=", "n_covered", 5],
-        ["=", "n_uncovered", 0],
-        ["=", "cf_retract_caught", 1]
+        [
+          "=",
+          "n_universe",
+          5
+        ],
+        [
+          "=",
+          "n_covered",
+          5
+        ],
+        [
+          "=",
+          "n_uncovered",
+          0
+        ],
+        [
+          "=",
+          "cf_retract_caught",
+          1
+        ]
       ],
-      "kind": ["quote", "comprehensiveness"],
-      "name": ["quote", "res_autonomy:comprehensiveness_all_five_classes"],
-      "valid": ["proof/valid?", "p_omission_sensitivity"]
+      "kind": [
+        "quote",
+        "comprehensiveness"
+      ],
+      "name": [
+        "quote",
+        "res_autonomy:comprehensiveness_all_five_classes"
+      ],
+      "valid": [
+        "proof/valid?",
+        "p_omission_sensitivity"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Scheduled research dispatcher enforces zero overlap and immediate pending-inbox priority universally with zero USD spend or daily/weekly deep-dive caps"
+      ],
+      "holds": [
+        "object/get",
+        "p_zero_overlap_uncapped_safety",
+        "proved"
+      ],
+      "kind": [
+        "quote",
+        "proof/prove"
+      ],
+      "name": [
+        "quote",
+        "res_autonomy:zero_overlap_uncapped_safety"
+      ],
+      "valid": [
+        "proof/valid?",
+        "p_zero_overlap_uncapped_safety"
+      ]
     }
   ]
 ]

@@ -578,17 +578,25 @@
     },
     {
       "name": "selectResearchRunDecision",
-      "doc": "Fail-closed autonomous research state transition: commits staged run iff passedAll, triggers one targeted self-repair pass on first failure, and saves WIP checkpoint without promoting if repair still fails.",
+      "doc": "Progress-aware autonomous research state transition: commits staged run iff passedAll, keeps running targeted self-repair whenever gate score improves or nonImprovingPasses < max(1, maxNonImprovingPasses), and checkpoints WIP into retrying (never failed) when a wave stalls.",
       "params": [
         ["passedAll", "boolean"],
-        ["repairAttempted", "boolean"]
+        ["currentScore", "number"],
+        ["bestScore", "number"],
+        ["nonImprovingPasses", "number"],
+        ["maxNonImprovingPasses", "number"]
       ],
-      "returns": "\"commit_staged\" | \"run_repair\" | \"save_wip_fail\"",
+      "returns": "\"commit_staged\" | \"run_repair\" | \"rotate_retrying\"",
       "body": [
-        "cond",
-        ["passedAll", ["quote", "commit_staged"]],
-        [["not", "repairAttempted"], ["quote", "run_repair"]],
-        ["else", ["quote", "save_wip_fail"]]
+        "begin",
+        ["define", "cap", ["cond", [["number/greaterThan", "maxNonImprovingPasses", 0], "maxNonImprovingPasses"], ["else", 1]]],
+        [
+          "cond",
+          ["passedAll", ["quote", "commit_staged"]],
+          [["number/greaterThan", "currentScore", "bestScore"], ["quote", "run_repair"]],
+          [["number/lessThan", "nonImprovingPasses", "cap"], ["quote", "run_repair"]],
+          ["else", ["quote", "rotate_retrying"]]
+        ]
       ]
     },
     {
@@ -837,18 +845,25 @@
     },
     {
       "name": "selectResearchSelfReviewDecision",
-      "doc": "Fail-closed autonomous self-review state transition: auto-lands and queues tasks iff both 12 gates and self-review verdict pass, runs at most one targeted revision pass otherwise, and saves WIP without landing or promoting if revision still fails.",
+      "doc": "Progress-aware autonomous self-review state transition: auto-lands and queues tasks iff both 12 gates and self-review verdict pass, keeps revising whenever progress is made or nonImprovingPasses < max(1, maxNonImprovingPasses), and rotates WIP to retrying (never failed) on stall.",
       "params": [
         ["gatesPassedAll", "boolean"],
         ["selfReviewApproved", "boolean"],
-        ["revisionAttempted", "boolean"]
+        ["madeProgress", "boolean"],
+        ["nonImprovingPasses", "number"],
+        ["maxNonImprovingPasses", "number"]
       ],
-      "returns": "\"auto_land_and_queue\" | \"run_revision\" | \"save_wip_fail\"",
+      "returns": "\"auto_land_and_queue\" | \"run_revision\" | \"rotate_retrying\"",
       "body": [
-        "cond",
-        [["and", "gatesPassedAll", "selfReviewApproved"], ["quote", "auto_land_and_queue"]],
-        [["not", "revisionAttempted"], ["quote", "run_revision"]],
-        ["else", ["quote", "save_wip_fail"]]
+        "begin",
+        ["define", "cap", ["cond", [["number/greaterThan", "maxNonImprovingPasses", 0], "maxNonImprovingPasses"], ["else", 1]]],
+        [
+          "cond",
+          [["and", "gatesPassedAll", "selfReviewApproved"], ["quote", "auto_land_and_queue"]],
+          ["madeProgress", ["quote", "run_revision"]],
+          [["number/lessThan", "nonImprovingPasses", "cap"], ["quote", "run_revision"]],
+          ["else", ["quote", "rotate_retrying"]]
+        ]
       ]
     }
   ],
@@ -947,13 +962,15 @@
       ]
     },
     {
-      "name": "selectResearchRunDecision never commits a failing run and runs at most one self-repair pass",
+      "name": "selectResearchRunDecision never commits a failing run, keeps repairing while score improves, and rotates to retrying without terminal failure",
       "goal": [
         "and",
-        ["=", ["selectResearchRunDecision", true, false], ["quote", "commit_staged"]],
-        ["=", ["selectResearchRunDecision", true, true], ["quote", "commit_staged"]],
-        ["=", ["selectResearchRunDecision", false, false], ["quote", "run_repair"]],
-        ["=", ["selectResearchRunDecision", false, true], ["quote", "save_wip_fail"]]
+        ["=", ["selectResearchRunDecision", true, 12, 12, 0, 2], ["quote", "commit_staged"]],
+        ["=", ["selectResearchRunDecision", true, 12, 11, 5, 2], ["quote", "commit_staged"]],
+        ["=", ["selectResearchRunDecision", false, 11, 9, 5, 2], ["quote", "run_repair"]],
+        ["=", ["selectResearchRunDecision", false, 9, 9, 0, 2], ["quote", "run_repair"]],
+        ["=", ["selectResearchRunDecision", false, 9, 9, 1, 2], ["quote", "run_repair"]],
+        ["=", ["selectResearchRunDecision", false, 9, 9, 2, 2], ["quote", "rotate_retrying"]]
       ]
     },
     {
@@ -1021,7 +1038,7 @@
       ]
     },
     {
-      "name": "evaluateResearchSelfReviewVerdict, shouldAutoPromoteAfterReview, and selectResearchSelfReviewDecision fail closed on unapproved verdicts, blocking findings, or shallow depthScore < 70",
+      "name": "evaluateResearchSelfReviewVerdict, shouldAutoPromoteAfterReview, and selectResearchSelfReviewDecision fail closed on unapproved verdicts and rotate to retrying without terminal failure",
       "goal": [
         "and",
         ["=", ["evaluateResearchSelfReviewVerdict", ["quote", "approved"], 0, true, 85], true],
@@ -1033,10 +1050,11 @@
         ["=", ["evaluateResearchSelfReviewVerdict", ["quote", "approved"], 0, false, 90], false],
         ["=", ["shouldAutoPromoteAfterReview", true, true, true, true, 2], true],
         ["=", ["shouldAutoPromoteAfterReview", true, true, false, true, 2], false],
-        ["=", ["selectResearchSelfReviewDecision", true, true, false], ["quote", "auto_land_and_queue"]],
-        ["=", ["selectResearchSelfReviewDecision", true, false, false], ["quote", "run_revision"]],
-        ["=", ["selectResearchSelfReviewDecision", true, false, true], ["quote", "save_wip_fail"]],
-        ["=", ["selectResearchSelfReviewDecision", false, true, true], ["quote", "save_wip_fail"]]
+        ["=", ["selectResearchSelfReviewDecision", true, true, false, 0, 2], ["quote", "auto_land_and_queue"]],
+        ["=", ["selectResearchSelfReviewDecision", true, false, true, 5, 2], ["quote", "run_revision"]],
+        ["=", ["selectResearchSelfReviewDecision", true, false, false, 0, 2], ["quote", "run_revision"]],
+        ["=", ["selectResearchSelfReviewDecision", true, false, false, 2, 2], ["quote", "rotate_retrying"]],
+        ["=", ["selectResearchSelfReviewDecision", false, true, false, 2, 2], ["quote", "rotate_retrying"]]
       ]
     }
   ]

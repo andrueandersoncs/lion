@@ -74,8 +74,8 @@
     "program": [
       "begin",
       ["define", "specFiles", ["repo/files", "specs/metrics/*.lion.json"]],
-      ["define", "rootPkg", ["repo/read", "package.json"]],
-      ["define", "metricsPkg", ["repo/read", "packages/metrics/package.json"]],
+      ["define", "entryFiles", ["repo/files", "packages/metrics/jaz-eval.ts"]],
+      ["define", "opsKernel", ["repo/read", "packages/metrics/src/ops-kernel.ts"]],
       [
         "cond",
         [
@@ -83,8 +83,8 @@
             "and",
             ["array/includes?", "specFiles", "specs/metrics/jaz-eval-cli.lion.json"],
             ["array/includes?", "specFiles", "specs/metrics/jaz-eval-entry.lion.json"],
-            ["string/includes", "rootPkg", "\"jaz-eval\""],
-            ["string/includes", "metricsPkg", "\"jaz-eval\""]
+            ["number/greaterThan", ["array/length", "entryFiles"], 0],
+            ["string/includes", "opsKernel", "packages/metrics/jaz-eval.ts"]
           ],
           ["quote", "supported"]
         ],

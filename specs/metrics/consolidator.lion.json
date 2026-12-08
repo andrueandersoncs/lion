@@ -25,6 +25,12 @@
       "names": ["computeSupervisionProgress"]
     },
     {
+      "from": "./command-surface.ts",
+      "fromSpec": "specs/metrics/command-surface.lion.json",
+      "names": ["auditCommandSurface"],
+      "typeNames": ["CommandSurfaceAuditReport"]
+    },
+    {
       "from": "./consolidator-kernel.ts",
       "fromSpec": "specs/metrics/consolidator-kernel.lion.json",
       "names": [
@@ -49,6 +55,11 @@
     {
       "from": "./work-queue.ts",
       "names": ["enqueueWorkTask", "queryRows"]
+    },
+    {
+      "from": "./ops-app-loader.ts",
+      "fromSpec": "specs/metrics/ops-app-loader.lion.json",
+      "names": ["readOpsAppSourceBundle"]
     }
   ],
   "interfaces": {
@@ -59,7 +70,7 @@
     "WholeRepoComplexityVector": "{\n  readonly cognitiveUnits: number;\n  readonly compressedAstKb: number;\n  readonly deadSurfaceCount: number;\n  readonly normalizedComplexityUnits: number;\n  readonly opsAppBytes: number;\n  readonly opsCardCount: number;\n  readonly opsTableCount: number;\n  readonly rawBytes: number;\n  readonly schemaOverlapCount: number;\n  readonly totalFiles: number;\n  readonly uiDuplicationCount: number;\n}",
     "ConsolidationOpportunity": "{\n  readonly autoLandEligible: boolean;\n  readonly blastRadiusFiles: number;\n  readonly evidence: string;\n  readonly id: string;\n  readonly layer: string;\n  readonly operator: string;\n  readonly predictedDeltaC: number;\n  readonly predictedDeltaP: number;\n  readonly roi: number;\n  readonly title: string;\n  readonly witnessed: boolean;\n}",
     "ConsolidationFrontierCell": "{\n  readonly clean: boolean;\n  readonly layer: string;\n  readonly operator: string;\n  readonly opportunities: number;\n}",
-    "OpsConsolidationSummary": "{\n  readonly activeOpportunityCount: number;\n  readonly cleanFrontierCells: number;\n  readonly complexityVector: WholeRepoComplexityVector;\n  readonly corpusTaskCount: number;\n  readonly frontier: readonly ConsolidationFrontierCell[];\n  readonly frontierCoveragePct: number;\n  readonly opportunities: readonly ConsolidationOpportunity[];\n  readonly powerDensityScore: number;\n  readonly totalFrontierCells: number;\n  readonly totalManifestCapabilities: number;\n  readonly verifiedCapabilities: number;\n  readonly zeroLossHolds: boolean;\n  readonly zeroLossIntegrityPct: number;\n}",
+    "OpsConsolidationSummary": "{\n  readonly activeOpportunityCount: number;\n  readonly cleanFrontierCells: number;\n  readonly complexityVector: WholeRepoComplexityVector;\n  readonly corpusTaskCount: number;\n  readonly frontier: readonly ConsolidationFrontierCell[];\n  readonly frontierCoveragePct: number;\n  readonly opportunities: readonly ConsolidationOpportunity[];\n  readonly powerDensityScore: number;\n  readonly surfaceParsimony?: CommandSurfaceAuditReport | undefined;\n  readonly totalFrontierCells: number;\n  readonly totalManifestCapabilities: number;\n  readonly verifiedCapabilities: number;\n  readonly zeroLossHolds: boolean;\n  readonly zeroLossIntegrityPct: number;\n}",
     "ConsolidationGateSignals": "{\n  readonly failedChecks: number;\n  readonly mutKilledAfter: number;\n  readonly mutKilledBefore: number;\n  readonly proofFailures: number;\n  readonly worstOtherLayerDelta: number;\n}",
     "ConsolidationVerifyReport": "{\n  readonly afterPowerDensity: number;\n  readonly beforePowerDensity: number;\n  readonly deltaCapabilities: number;\n  readonly deltaComplexity: number;\n  readonly details: string;\n  readonly outcome: \"keep_and_ratchet\" | \"revert_capability_loss\" | \"revert_no_simplification\" | \"revert_smuggling\";\n  readonly shouldTightenRatchet: boolean;\n  readonly zeroLossHolds: boolean;\n}",
     "ConsolidationDrainResult": "{\n  readonly deduplicated: number;\n  readonly enqueuedTaskIds: readonly string[];\n  readonly skippedCapped: number;\n  readonly skippedLowRoi: number;\n  readonly skippedWitnessed: number;\n}"
@@ -348,7 +359,7 @@
           ]
         ],
         ["define", "appPath", ["join", "root", ["quote", "packages/metrics/ops/app.lion.json"]]],
-        ["define", "appSrc", ["cond", [["existsSync", "appPath"], ["readFileSync", "appPath", ["quote", "utf8"]]], ["else", ["quote", ""]]]],
+        ["define", "appSrc", ["cond", [["existsSync", "appPath"], [".", ["readOpsAppSourceBundle", "root"], "combinedText"]], ["else", ["quote", ""]]]],
         ["define", "opsUiPath", ["join", "root", ["quote", "packages/metrics/src/ops-ui.ts"]]],
         ["define", "opsUiSrc", ["cond", [["existsSync", "opsUiPath"], ["readFileSync", "opsUiPath", ["quote", "utf8"]]], ["else", ["quote", ""]]]],
         ["if", ["or", [".call", "appSrc", "includes", ["quote", "workerWatch"]], [".call", "appSrc", "includes", ["quote", "workerOnce"]]], ["pushOpp", ["quote", "ops-dead-worker-toggles"], ["quote", "mission_control_ui"], ["quote", "dead_surface_removal"], ["quote", "Remove dead workerWatch/workerOnce toggles ignored by auto-drain"], ["quote", "app.lion.json renders workerWatch/workerOnce toggles never read by buildOpsAutoDrainCmdArgs"], 80, 0, 2, true]],
@@ -398,6 +409,23 @@
           ]
         ],
         ["if", ["number/greaterThan", "oversizedCount", 0], ["pushOpp", ["quote", "compiler-fold-oversized-modules"], ["quote", "compiler_specs"], ["quote", "clone_boilerplate_folding"], ["template", ["quote", "Fold and split "], "oversizedCount", ["quote", " oversized source modules (>920 LOC)"]], ["template", ["quote", "Largest: "], "worstFile", ["quote", " ("], "worstLines", ["quote", " lines)"]], ["number/multiply", "oversizedCount", 15], 0, 3, true]],
+        ["define", "surfAudit", ["auditCommandSurface", "root"]],
+        [
+          "if",
+          ["not", [".", "surfAudit", "clean"]],
+          [
+            "pushOpp",
+            ["quote", "cli-command-surface-parsimony"],
+            ["quote", "cli_mcp"],
+            ["quote", "dead_surface_removal"],
+            ["template", ["quote", "Eliminate "], [".", "surfAudit", "unjustifiedTotalCount"], ["quote", " unjustified scripts/commands and "], [".", "surfAudit", "defectCount"], ["quote", " command surface defect(s)"]],
+            ["template", ["quote", "Surface Parsimony="], [".", "surfAudit", "parsimonyPct"], ["quote", "% (root "], [".", "surfAudit", "rootScriptsActual"], ["quote", "/"], [".", "surfAudit", "rootScriptsExplicitlyNeeded"], ["quote", ", ws "], [".", "surfAudit", "workspaceScriptsActual"], ["quote", "/"], [".", "surfAudit", "workspaceScriptsExplicitlyNeeded"], ["quote", ", cli "], [".", "surfAudit", "cliCommandsActual"], ["quote", "/"], [".", "surfAudit", "cliCommandsExplicitlyNeeded"], ["quote", ")"]],
+            ["number/add", ["number/multiply", [".", "surfAudit", "unjustifiedTotalCount"], 15], ["number/multiply", [".", "surfAudit", "defectCount"], 20]],
+            0,
+            2,
+            true
+          ]
+        ],
         [
           ".call",
           "opps",
@@ -456,7 +484,7 @@
           ["existsSync", "appPath"],
           [
             "begin",
-            ["define", "appBuf", ["readFileSync", "appPath"]],
+            ["define", "appBuf", [".call", ["global", "Buffer"], "from", [".", ["readOpsAppSourceBundle", "root"], "combinedText"], ["quote", "utf8"]]],
             ["define", "appTxt", [".call", "appBuf", "toString", ["quote", "utf8"]]],
             ["set!", "opsAppBytes", [".", "appBuf", "length"]],
             ["set!", "rawBytes", ["number/add", "rawBytes", "opsAppBytes"]],
@@ -523,10 +551,11 @@
             ]
           ]
         ],
+        ["define", "surfaceParsimony", ["auditCommandSurface", "repoRoot"]],
         ["define", "activeOpportunities", [".call", "opportunities", "filter", ["lambda", ["o"], ["not", [".", "o", "witnessed"]]]]],
         ["define", "totalCapUnits", ["number/add", [".", "caps", "verifiedCapabilities"], [".", "caps", "corpusTaskCount"]]],
         ["define", "powerDensityScore", ["cond", [[".", "caps", "zeroLossHolds"], ["computePowerDensityScore", "totalCapUnits", [".", "vec", "normalizedComplexityUnits"]]], ["else", 0]]],
-        ["return", { "activeOpportunityCount": [".", "activeOpportunities", "length"], "cleanFrontierCells": "cleanCells", "complexityVector": "vec", "corpusTaskCount": [".", "caps", "corpusTaskCount"], "frontier": "frontier", "frontierCoveragePct": ["computeSupervisionProgress", "cleanCells", "CONSOLIDATION_FRONTIER_CELLS"], "opportunities": "opportunities", "powerDensityScore": "powerDensityScore", "totalFrontierCells": "CONSOLIDATION_FRONTIER_CELLS", "totalManifestCapabilities": [".", "caps", "totalCapabilities"], "verifiedCapabilities": [".", "caps", "verifiedCapabilities"], "zeroLossHolds": [".", "caps", "zeroLossHolds"], "zeroLossIntegrityPct": [".", "caps", "zeroLossIntegrityPct"] }]
+        ["return", { "activeOpportunityCount": [".", "activeOpportunities", "length"], "cleanFrontierCells": "cleanCells", "complexityVector": "vec", "corpusTaskCount": [".", "caps", "corpusTaskCount"], "frontier": "frontier", "frontierCoveragePct": ["computeSupervisionProgress", "cleanCells", "CONSOLIDATION_FRONTIER_CELLS"], "opportunities": "opportunities", "powerDensityScore": "powerDensityScore", "surfaceParsimony": "surfaceParsimony", "totalFrontierCells": "CONSOLIDATION_FRONTIER_CELLS", "totalManifestCapabilities": [".", "caps", "totalCapabilities"], "verifiedCapabilities": [".", "caps", "verifiedCapabilities"], "zeroLossHolds": [".", "caps", "zeroLossHolds"], "zeroLossIntegrityPct": [".", "caps", "zeroLossIntegrityPct"] }]
       ]
     },
     {

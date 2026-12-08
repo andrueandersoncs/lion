@@ -1,0 +1,370 @@
+{
+  "module": "metrics-command-surface-kernel",
+  "target": "packages/metrics/src/command-surface-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified pure kernel for Lion's Command Surface Parsimony metric, explicit-need excess calculation, fail-closed surface regression gating, CLI positional-argument ordering safety, and compound-script hook safety.",
+  "imports": [],
+  "constants": [
+    {
+      "name": "UNJUSTIFIED_SURFACE_PENALTY_WEIGHT",
+      "export": true,
+      "type": "number",
+      "value": 3
+    },
+    {
+      "name": "SURFACE_DEFECT_PENALTY_WEIGHT",
+      "export": true,
+      "type": "number",
+      "value": 5
+    },
+    {
+      "name": "PARSIMONY_TARGET_PCT",
+      "export": true,
+      "type": "number",
+      "value": 100
+    }
+  ],
+  "functions": [
+    {
+      "name": "clampZero",
+      "export": false,
+      "doc": "Clamps negative numbers to zero.",
+      "params": [["n", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "n", 0], 0],
+        ["else", "n"]
+      ]
+    },
+    {
+      "name": "computeUnjustifiedExcess",
+      "export": true,
+      "doc": "Returns the non-negative excess count of actual surface items above the explicitly needed count.",
+      "params": [
+        ["actualCount", "number"],
+        ["explicitlyNeededCount", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "act", ["clampZero", "actualCount"]],
+        ["define", "need", ["clampZero", "explicitlyNeededCount"]],
+        [
+          "cond",
+          [["number/greaterThan", "act", "need"], ["number/subtract", "act", "need"]],
+          ["else", 0]
+        ]
+      ]
+    },
+    {
+      "name": "computeSurfaceParsimonyPct",
+      "export": true,
+      "doc": "Computes bounded Command Surface Parsimony percentage in [0, 100] comparing actual commands/scripts and defects against explicitly needed commands/scripts; returns 100 iff actualTotal <= explicitlyNeededTotal and defectCount === 0, and fails closed to 0 on invalid inputs.",
+      "params": [
+        ["explicitlyNeededTotal", "number"],
+        ["actualTotal", "number"],
+        ["defectCount", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            ["number/lessThanOrEqualTo", "explicitlyNeededTotal", 0],
+            ["number/lessThan", "actualTotal", 0],
+            ["number/lessThan", "defectCount", 0]
+          ],
+          0
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "excess", ["computeUnjustifiedExcess", "actualTotal", "explicitlyNeededTotal"]],
+            [
+              "define",
+              "penalty",
+              [
+                "number/add",
+                ["number/multiply", "excess", "UNJUSTIFIED_SURFACE_PENALTY_WEIGHT"],
+                ["number/multiply", "defectCount", "SURFACE_DEFECT_PENALTY_WEIGHT"]
+              ]
+            ],
+            [
+              "cond",
+              [["=", "penalty", 0], "PARSIMONY_TARGET_PCT"],
+              [
+                "else",
+                [
+                  "begin",
+                  ["define", "denom", ["number/add", "explicitlyNeededTotal", "penalty"]],
+                  ["define", "raw", ["number/floor", ["number/divide", ["number/multiply", "explicitlyNeededTotal", 100], "denom"]]],
+                  [
+                    "cond",
+                    [["number/lessThan", "raw", 0], 0],
+                    [["number/greaterThanOrEqualTo", "raw", 100], 99],
+                    ["else", "raw"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isSurfaceAuditClean",
+      "export": true,
+      "doc": "Returns true iff there are zero unjustified root scripts, zero unjustified workspace scripts, zero unjustified CLI subcommands, and zero live command surface defects.",
+      "params": [
+        ["unjustifiedRootScripts", "number"],
+        ["unjustifiedWorkspaceScripts", "number"],
+        ["unjustifiedCliCommands", "number"],
+        ["defectCount", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["=", "unjustifiedRootScripts", 0],
+        ["=", "unjustifiedWorkspaceScripts", 0],
+        ["=", "unjustifiedCliCommands", 0],
+        ["=", ["number/add", "unjustifiedRootScripts", ["number/add", "unjustifiedWorkspaceScripts", "unjustifiedCliCommands"]], 0],
+        ["=", "defectCount", 0]
+      ]
+    },
+    {
+      "name": "shouldBlockSurfaceRegression",
+      "export": true,
+      "doc": "Fail-closed policy gate: blocks any commit where actual surface count exceeds the shrink-only ceiling, or where any unjustified script/command or live defect exists.",
+      "params": [
+        ["actualCount", "number"],
+        ["shrinkCeiling", "number"],
+        ["unjustifiedCount", "number"],
+        ["defectCount", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["number/lessThan", "shrinkCeiling", 0],
+        ["number/lessThan", "actualCount", 0],
+        ["number/greaterThan", "actualCount", "shrinkCeiling"],
+        ["number/greaterThan", "unjustifiedCount", 0],
+        ["number/greaterThan", "defectCount", 0]
+      ]
+    },
+    {
+      "name": "hasVariadicBeforeRequiredArg",
+      "export": true,
+      "doc": "Returns true when a variadic positional CLI argument (atLeast) appears before a trailing required positional argument, which breaks Effect CLI parsing.",
+      "params": [
+        ["variadicIndex", "number"],
+        ["totalPositionalArgs", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "variadicIndex", 0],
+        ["number/lessThan", ["number/add", "variadicIndex", 1], "totalPositionalArgs"]
+      ]
+    },
+    {
+      "name": "isCompoundScriptSafeForForwardedFlags",
+      "export": true,
+      "doc": "Returns false when a hook forwards extra CLI flags into a &&-chained compound package.json script (where flags attach only to the final subcommand).",
+      "params": [
+        ["hasChainedAnd", "boolean"],
+        ["forwardsFlags", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "not",
+        ["and", "hasChainedAnd", "forwardsFlags"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "unjustified_excess_is_non_negative_and_exact",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?a", "value/integer?"],
+            ["?n", "value/integer?"]
+          ],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "?a", 0],
+            ["number/greaterThanOrEqualTo", "?n", 0],
+            [
+              "or",
+              ["number/lessThan", ["computeUnjustifiedExcess", "?a", "?n"], 0],
+              ["and", ["number/lessThanOrEqualTo", "?a", "?n"], ["not", ["=", ["computeUnjustifiedExcess", "?a", "?n"], 0]]],
+              ["and", ["number/greaterThan", "?a", "?n"], ["not", ["=", ["computeUnjustifiedExcess", "?a", "?n"], ["number/subtract", "?a", "?n"]]]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parsimony_pct_is_100_iff_zero_excess_and_zero_defects",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?need", "value/integer?"],
+            ["?act", "value/integer?"],
+            ["?defects", "value/integer?"]
+          ],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "?need", 1],
+            ["number/lessThanOrEqualTo", "?need", 12],
+            ["number/greaterThanOrEqualTo", "?act", 0],
+            ["number/lessThanOrEqualTo", "?act", 18],
+            ["number/greaterThanOrEqualTo", "?defects", 0],
+            ["number/lessThanOrEqualTo", "?defects", 4],
+            [
+              "or",
+              ["number/lessThan", ["computeSurfaceParsimonyPct", "?need", "?act", "?defects"], 0],
+              ["number/greaterThan", ["computeSurfaceParsimonyPct", "?need", "?act", "?defects"], 100],
+              [
+                "and",
+                ["number/lessThanOrEqualTo", "?act", "?need"],
+                ["=", "?defects", 0],
+                ["not", ["=", ["computeSurfaceParsimonyPct", "?need", "?act", "?defects"], 100]]
+              ],
+              [
+                "and",
+                ["or", ["number/greaterThan", "?act", "?need"], ["number/greaterThan", "?defects", 0]],
+                ["number/greaterThanOrEqualTo", ["computeSurfaceParsimonyPct", "?need", "?act", "?defects"], 100]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parsimony_pct_fails_closed_on_invalid_inputs",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?need", "value/integer?"],
+            ["?act", "value/integer?"],
+            ["?defects", "value/integer?"]
+          ],
+          [
+            "and",
+            [
+              "or",
+              ["number/lessThanOrEqualTo", "?need", 0],
+              ["number/lessThan", "?act", 0],
+              ["number/lessThan", "?defects", 0]
+            ],
+            ["not", ["=", ["computeSurfaceParsimonyPct", "?need", "?act", "?defects"], 0]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "surface_audit_clean_requires_all_four_zeros",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?r", "value/integer?"],
+            ["?w", "value/integer?"],
+            ["?c", "value/integer?"],
+            ["?d", "value/integer?"]
+          ],
+          [
+            "or",
+            [
+              "and",
+              ["or", ["not", ["=", "?r", 0]], ["not", ["=", "?w", 0]], ["not", ["=", "?c", 0]], ["not", ["=", "?d", 0]]],
+              ["isSurfaceAuditClean", "?r", "?w", "?c", "?d"]
+            ],
+            [
+              "and",
+              ["=", "?r", 0],
+              ["=", "?w", 0],
+              ["=", "?c", 0],
+              ["=", "?d", 0],
+              ["not", ["isSurfaceAuditClean", "?r", "?w", "?c", "?d"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "regression_gate_blocks_any_ceiling_excess_or_defect",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?act", "value/integer?"],
+            ["?ceil", "value/integer?"],
+            ["?unj", "value/integer?"],
+            ["?def", "value/integer?"]
+          ],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "?act", 0],
+            ["number/greaterThanOrEqualTo", "?ceil", 0],
+            ["number/greaterThanOrEqualTo", "?unj", 0],
+            ["number/greaterThanOrEqualTo", "?def", 0],
+            [
+              "or",
+              ["and", ["or", ["number/greaterThan", "?act", "?ceil"], ["number/greaterThan", "?unj", 0], ["number/greaterThan", "?def", 0]], ["not", ["shouldBlockSurfaceRegression", "?act", "?ceil", "?unj", "?def"]]],
+              ["and", ["number/lessThanOrEqualTo", "?act", "?ceil"], ["=", "?unj", 0], ["=", "?def", 0], ["shouldBlockSurfaceRegression", "?act", "?ceil", "?unj", "?def"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "variadic_positional_arg_must_be_last",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?idx", "value/integer?"],
+            ["?tot", "value/integer?"]
+          ],
+          [
+            "or",
+            ["and", ["=", "?idx", -1], ["hasVariadicBeforeRequiredArg", "?idx", "?tot"]],
+            ["and", ["number/greaterThanOrEqualTo", "?idx", 0], ["number/lessThan", ["number/add", "?idx", 1], "?tot"], ["not", ["hasVariadicBeforeRequiredArg", "?idx", "?tot"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "compound_script_forbids_forwarded_flags",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?chained", "value/boolean?"],
+            ["?fwd", "value/boolean?"]
+          ],
+          [
+            "or",
+            ["and", "?chained", "?fwd", ["isCompoundScriptSafeForForwardedFlags", "?chained", "?fwd"]],
+            ["and", ["not", "?chained"], ["not", ["isCompoundScriptSafeForForwardedFlags", "?chained", "?fwd"]]]
+          ]
+        ]
+      ]
+    }
+  ]
+}

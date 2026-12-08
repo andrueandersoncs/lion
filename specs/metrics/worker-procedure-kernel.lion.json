@@ -397,7 +397,7 @@
     },
     {
       "name": "canEnqueueReconcile",
-      "doc": "Fail-closed guard for automatic merge-queue reconciliation tasks: allows only attempts in [1, min(2, max(0, maxAttempts))] so conflicting branches never cause infinite retry storms.",
+      "doc": "Fail-closed guard for automatic merge-queue reconciliation tasks: rejects non-positive attempts, allows unbounded continuous reconciliation waves when maxAttempts <= 0, and respects any explicit positive maxAttempts ceiling.",
       "params": [
         [
           "attempt",
@@ -410,45 +410,23 @@
       ],
       "returns": "boolean",
       "body": [
-        "begin",
+        "and",
         [
-          "define",
-          "cap",
-          [
-            "cond",
-            [
-              [
-                "number/lessThanOrEqualTo",
-                "maxAttempts",
-                0
-              ],
-              0
-            ],
-            [
-              [
-                "number/greaterThan",
-                "maxAttempts",
-                2
-              ],
-              2
-            ],
-            [
-              "else",
-              "maxAttempts"
-            ]
-          ]
+          "number/greaterThanOrEqualTo",
+          "attempt",
+          1
         ],
         [
-          "and",
+          "or",
           [
-            "number/greaterThanOrEqualTo",
-            "attempt",
-            1
+            "number/lessThanOrEqualTo",
+            "maxAttempts",
+            0
           ],
           [
             "number/lessThanOrEqualTo",
             "attempt",
-            "cap"
+            "maxAttempts"
           ]
         ]
       ]
@@ -524,48 +502,6 @@
             "quote",
             "feature"
           ]
-        ]
-      ]
-    },
-    {
-      "name": "shouldQuarantineTask",
-      "doc": "Returns true iff a task's current attempt epoch has reached or exceeded the bounded maxAttempts threshold (>= 1).",
-      "params": [
-        [
-          "epoch",
-          "number"
-        ],
-        [
-          "maxAttempts",
-          "number"
-        ]
-      ],
-      "returns": "boolean",
-      "body": [
-        "begin",
-        [
-          "define",
-          "cap",
-          [
-            "cond",
-            [
-              [
-                "number/greaterThan",
-                "maxAttempts",
-                0
-              ],
-              "maxAttempts"
-            ],
-            [
-              "else",
-              1
-            ]
-          ]
-        ],
-        [
-          "number/greaterThanOrEqualTo",
-          "epoch",
-          "cap"
         ]
       ]
     },
@@ -720,54 +656,8 @@
       ]
     },
     {
-      "name": "shouldRunSelfRepair",
-      "doc": "Returns true iff a worker failed validation/deliverables and still has remaining bounded self-repair budget (0 <= attempt < maxRepairs <= 3).",
-      "params": [
-        [
-          "ok",
-          "boolean"
-        ],
-        [
-          "attempt",
-          "number"
-        ],
-        [
-          "maxRepairs",
-          "number"
-        ]
-      ],
-      "returns": "boolean",
-      "body": [
-        "and",
-        [
-          "not",
-          "ok"
-        ],
-        [
-          "number/greaterThanOrEqualTo",
-          "attempt",
-          0
-        ],
-        [
-          "number/greaterThan",
-          "maxRepairs",
-          0
-        ],
-        [
-          "number/lessThanOrEqualTo",
-          "maxRepairs",
-          3
-        ],
-        [
-          "number/lessThan",
-          "attempt",
-          "maxRepairs"
-        ]
-      ]
-    },
-    {
       "name": "shouldRunConflictResolve",
-      "doc": "Returns true iff a merge candidate hit handwritten git conflicts and still has bounded conflict-resolution budget (0 <= attempt < maxResolves <= 2).",
+      "doc": "Returns true iff a merge candidate hit handwritten git conflicts and still has conflict-resolution budget in the current merge cycle (0 <= attempt < maxResolves).",
       "params": [
         [
           "hasHandwrittenConflict",
@@ -797,11 +687,6 @@
           0
         ],
         [
-          "number/lessThanOrEqualTo",
-          "maxResolves",
-          2
-        ],
-        [
           "number/lessThan",
           "attempt",
           "maxResolves"
@@ -810,7 +695,7 @@
     },
     {
       "name": "shouldRunCasConflictResolve",
-      "doc": "Returns true iff a single-branch CAS-race re-validation hit a conflict within the shared bounded conflict budget (0 <= totalAttempts < maxResolves <= 2) and bounded CAS retry cap (1 <= casTry <= maxCasTries <= 3).",
+      "doc": "Returns true iff a single-branch CAS-race re-validation hit a conflict within the shared conflict budget (0 <= totalAttempts < maxResolves) and CAS retry cap (1 <= casTry <= maxCasTries).",
       "params": [
         [
           "hasConflict",
@@ -856,11 +741,6 @@
           "number/greaterThanOrEqualTo",
           "maxCasTries",
           1
-        ],
-        [
-          "number/lessThanOrEqualTo",
-          "maxCasTries",
-          3
         ],
         [
           "number/lessThanOrEqualTo",
@@ -1583,53 +1463,21 @@
       ]
     },
     {
-      "name": "canEnqueueReconcile never allows attempt <= 0 or attempt > 2 or attempt > maxAttempts",
+      "name": "canEnqueueReconcile rejects non-positive attempts, allows unbounded positive attempts when maxAttempts <= 0, and respects explicit positive caps",
       "goal": [
         "not",
         [
           "exists",
-          [
-            "?a",
-            "?m"
-          ],
+          ["?a", "?m"],
           [
             "and",
-            [
-              "schema/fits?",
-              "?a",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?m",
-              "value/integer?"
-            ],
-            [
-              "=",
-              [
-                "canEnqueueReconcile",
-                "?a",
-                "?m"
-              ],
-              true
-            ],
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
             [
               "or",
-              [
-                "number/lessThanOrEqualTo",
-                "?a",
-                0
-              ],
-              [
-                "number/greaterThan",
-                "?a",
-                2
-              ],
-              [
-                "number/greaterThan",
-                "?a",
-                "?m"
-              ]
+              ["and", ["number/lessThanOrEqualTo", "?a", 0], ["=", ["canEnqueueReconcile", "?a", "?m"], true]],
+              ["and", ["number/greaterThanOrEqualTo", "?a", 1], ["number/lessThanOrEqualTo", "?m", 0], ["=", ["canEnqueueReconcile", "?a", "?m"], false]],
+              ["and", ["number/greaterThan", "?m", 0], ["number/greaterThan", "?a", "?m"], ["=", ["canEnqueueReconcile", "?a", "?m"], true]]
             ]
           ]
         ]
@@ -1673,51 +1521,6 @@
           [
             "quote",
             "feature"
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "shouldQuarantineTask triggers iff epoch reaches max(1, maxAttempts)",
-      "goal": [
-        "not",
-        [
-          "exists",
-          [
-            "?e",
-            "?m"
-          ],
-          [
-            "and",
-            [
-              "schema/fits?",
-              "?e",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?m",
-              "value/integer?"
-            ],
-            [
-              "number/greaterThanOrEqualTo",
-              "?m",
-              1
-            ],
-            [
-              "number/greaterThanOrEqualTo",
-              "?e",
-              "?m"
-            ],
-            [
-              "=",
-              [
-                "shouldQuarantineTask",
-                "?e",
-                "?m"
-              ],
-              false
-            ]
           ]
         ]
       ]
@@ -1842,340 +1645,46 @@
       ]
     },
     {
-      "name": "shouldRunSelfRepair never retries passing runs or exceeds maxRepairs <= 3",
+      "name": "shouldRunConflictResolve never triggers without handwritten conflicts or outside [0, maxResolves)",
       "goal": [
         "not",
         [
           "exists",
-          [
-            "?a",
-            "?m"
-          ],
+          ["?a", "?m"],
           [
             "and",
-            [
-              "schema/fits?",
-              "?a",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?m",
-              "value/integer?"
-            ],
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
             [
               "or",
-              [
-                "=",
-                [
-                  "shouldRunSelfRepair",
-                  true,
-                  "?a",
-                  "?m"
-                ],
-                true
-              ],
-              [
-                "and",
-                [
-                  "number/greaterThanOrEqualTo",
-                  "?a",
-                  "?m"
-                ],
-                [
-                  "=",
-                  [
-                    "shouldRunSelfRepair",
-                    false,
-                    "?a",
-                    "?m"
-                  ],
-                  true
-                ]
-              ],
-              [
-                "and",
-                [
-                  "number/greaterThan",
-                  "?m",
-                  3
-                ],
-                [
-                  "=",
-                  [
-                    "shouldRunSelfRepair",
-                    false,
-                    "?a",
-                    "?m"
-                  ],
-                  true
-                ]
-              ]
+              ["=", ["shouldRunConflictResolve", false, "?a", "?m"], true],
+              ["and", ["number/greaterThanOrEqualTo", "?a", "?m"], ["=", ["shouldRunConflictResolve", true, "?a", "?m"], true]],
+              ["and", ["number/lessThan", "?a", 0], ["=", ["shouldRunConflictResolve", true, "?a", "?m"], true]]
             ]
           ]
         ]
       ]
     },
     {
-      "name": "shouldRunConflictResolve never triggers without handwritten conflicts or beyond maxResolves <= 2",
+      "name": "shouldRunCasConflictResolve enforces single-batch, shared conflict budget, and [1, maxCasTries] CAS retries",
       "goal": [
         "not",
         [
           "exists",
-          [
-            "?a",
-            "?m"
-          ],
+          ["?a", "?m", "?c", "?mc"],
           [
             "and",
-            [
-              "schema/fits?",
-              "?a",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?m",
-              "value/integer?"
-            ],
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["schema/fits?", "?mc", "value/integer?"],
             [
               "or",
-              [
-                "=",
-                [
-                  "shouldRunConflictResolve",
-                  false,
-                  "?a",
-                  "?m"
-                ],
-                true
-              ],
-              [
-                "and",
-                [
-                  "number/greaterThanOrEqualTo",
-                  "?a",
-                  "?m"
-                ],
-                [
-                  "=",
-                  [
-                    "shouldRunConflictResolve",
-                    true,
-                    "?a",
-                    "?m"
-                  ],
-                  true
-                ]
-              ],
-              [
-                "and",
-                [
-                  "number/greaterThan",
-                  "?m",
-                  2
-                ],
-                [
-                  "=",
-                  [
-                    "shouldRunConflictResolve",
-                    true,
-                    "?a",
-                    "?m"
-                  ],
-                  true
-                ]
-              ],
-              [
-                "and",
-                [
-                  "number/lessThan",
-                  "?a",
-                  0
-                ],
-                [
-                  "=",
-                  [
-                    "shouldRunConflictResolve",
-                    true,
-                    "?a",
-                    "?m"
-                  ],
-                  true
-                ]
-              ]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "shouldRunCasConflictResolve enforces single-batch, shared <= 2 conflict bound, and <= 3 CAS retries",
-      "goal": [
-        "not",
-        [
-          "exists",
-          [
-            "?a",
-            "?m",
-            "?c",
-            "?mc"
-          ],
-          [
-            "and",
-            [
-              "schema/fits?",
-              "?a",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?m",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?c",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?mc",
-              "value/integer?"
-            ],
-            [
-              "or",
-              [
-                "=",
-                [
-                  "shouldRunCasConflictResolve",
-                  false,
-                  true,
-                  "?a",
-                  "?m",
-                  "?c",
-                  "?mc"
-                ],
-                true
-              ],
-              [
-                "=",
-                [
-                  "shouldRunCasConflictResolve",
-                  true,
-                  false,
-                  "?a",
-                  "?m",
-                  "?c",
-                  "?mc"
-                ],
-                true
-              ],
-              [
-                "and",
-                [
-                  "number/greaterThanOrEqualTo",
-                  "?a",
-                  "?m"
-                ],
-                [
-                  "=",
-                  [
-                    "shouldRunCasConflictResolve",
-                    true,
-                    true,
-                    "?a",
-                    "?m",
-                    "?c",
-                    "?mc"
-                  ],
-                  true
-                ]
-              ],
-              [
-                "and",
-                [
-                  "number/greaterThan",
-                  "?m",
-                  2
-                ],
-                [
-                  "=",
-                  [
-                    "shouldRunCasConflictResolve",
-                    true,
-                    true,
-                    "?a",
-                    "?m",
-                    "?c",
-                    "?mc"
-                  ],
-                  true
-                ]
-              ],
-              [
-                "and",
-                [
-                  "number/lessThanOrEqualTo",
-                  "?c",
-                  0
-                ],
-                [
-                  "=",
-                  [
-                    "shouldRunCasConflictResolve",
-                    true,
-                    true,
-                    "?a",
-                    "?m",
-                    "?c",
-                    "?mc"
-                  ],
-                  true
-                ]
-              ],
-              [
-                "and",
-                [
-                  "number/greaterThan",
-                  "?c",
-                  "?mc"
-                ],
-                [
-                  "=",
-                  [
-                    "shouldRunCasConflictResolve",
-                    true,
-                    true,
-                    "?a",
-                    "?m",
-                    "?c",
-                    "?mc"
-                  ],
-                  true
-                ]
-              ],
-              [
-                "and",
-                [
-                  "number/greaterThan",
-                  "?mc",
-                  3
-                ],
-                [
-                  "=",
-                  [
-                    "shouldRunCasConflictResolve",
-                    true,
-                    true,
-                    "?a",
-                    "?m",
-                    "?c",
-                    "?mc"
-                  ],
-                  true
-                ]
-              ]
+              ["=", ["shouldRunCasConflictResolve", false, true, "?a", "?m", "?c", "?mc"], true],
+              ["=", ["shouldRunCasConflictResolve", true, false, "?a", "?m", "?c", "?mc"], true],
+              ["and", ["number/greaterThanOrEqualTo", "?a", "?m"], ["=", ["shouldRunCasConflictResolve", true, true, "?a", "?m", "?c", "?mc"], true]],
+              ["and", ["number/lessThanOrEqualTo", "?c", 0], ["=", ["shouldRunCasConflictResolve", true, true, "?a", "?m", "?c", "?mc"], true]],
+              ["and", ["number/greaterThan", "?c", "?mc"], ["=", ["shouldRunCasConflictResolve", true, true, "?a", "?m", "?c", "?mc"], true]]
             ]
           ]
         ]

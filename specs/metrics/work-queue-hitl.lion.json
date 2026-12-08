@@ -15,6 +15,12 @@
       "typeNames": [
         "LionRuntimeSession"
       ]
+    },
+    {
+      "from": "./work-queue-sqlite.ts",
+      "names": [
+        "mirrorSessionTaskExpedite"
+      ]
     }
   ],
   "interfaces": {
@@ -3983,6 +3989,12 @@
           ]
         ],
         [
+          "mirrorSessionTaskExpedite",
+          "session",
+          "taskId",
+          true
+        ],
+        [
           "return",
           [
             "ts/call",
@@ -4216,6 +4228,12 @@
               ]
             ]
           ]
+        ],
+        [
+          "mirrorSessionTaskExpedite",
+          "session",
+          "taskId",
+          false
         ],
         [
           "return",

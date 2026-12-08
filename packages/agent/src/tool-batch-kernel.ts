@@ -14,7 +14,7 @@
 
 /** Returns true iff toolName is a strictly read-only, non-mutating @lionlang/agent tool safe to prefetch concurrently within one reconciliation wave. */
 export const isReadOnlyParallelTool = (toolName: string): boolean =>
-  (toolName === "read-file") || (toolName === "read-directory") || (toolName === "grep-files") || (toolName === "glob-files") || (toolName === "log-search") || (toolName === "log-read") || (toolName === "memory-query") || (toolName === "lion-check") || (toolName === "board-eval");
+  (toolName === "read-file") || (toolName === "read-directory") || (toolName === "grep-files") || (toolName === "glob-files") || (toolName === "log-search") || (toolName === "log-read") || (toolName === "memory-query") || (toolName === "lion-check") || (toolName === "lion-view") || (toolName === "lion-refs") || (toolName === "lion-find") || (toolName === "lion-holes") || (toolName === "lion-doc") || (toolName === "board-eval");
 
 /** Fail-closed pure classifier returning true iff a single shell command has zero shell metacharacters, pipelines, redirects, command chaining, or mutating flags and begins with a strictly read-only inspection prefix. */
 export const isReadOnlyShellCommand = (command: string): boolean => {

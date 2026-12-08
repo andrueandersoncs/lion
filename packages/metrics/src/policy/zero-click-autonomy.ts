@@ -8,6 +8,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import { loadOpsAppProgram } from "../ops-app-loader.ts";
 
 export const FORBIDDEN_CHORE_BUTTON_ACTIONS: readonly string[] = ["archive-run", "auto-resolve-branch", "capture-qa-video", "compact-db", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "hill-climb-goal", "optimize-iteration-bottleneck", "promote-candidate", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "requeue-merge-item", "reset-auto-drain-breaker", "retry-run", "run-inbox-research", "run-jaz-eval", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-self-eval", "start-worker"];
 
@@ -86,7 +87,7 @@ export const collectZeroClickAutonomyAtoms = (repoRoot: string): readonly unknow
   if (existsSync(appFile)) {
     try {
       {
-        const parsed = JSON.parse(readFileSync(appFile, "utf8"));
+        const parsed = loadOpsAppProgram(root);
         const actions = [] as string[];
         scanAppUiButtonActions(parsed, actions);
         const seenBad = new Set<string>();

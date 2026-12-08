@@ -74,7 +74,7 @@ export const collectLionCliGatesAtoms = (repoRoot: string): readonly unknown[] =
   if (existsSync(pkgPath)) {
     {
       const pkgText = readFileSync(pkgPath, "utf8");
-      for (const tok of ["lion fmt", "lion verify", "lion:gates"]) {
+      for (const tok of ["\"policy\"", "\"extract\""]) {
         if (!(pkgText.includes(tok))) {
           atoms.push(["lion_cli_gate_gap", "script", ["quote", tok], ["quote", "missing from root package.json scripts"]]);
         }

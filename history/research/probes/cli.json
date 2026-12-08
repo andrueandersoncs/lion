@@ -639,6 +639,14 @@
               "repo/read",
               "packages/cli/src/index.ts"
             ],
+            "\"ast\""
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/cli/src/ast-commands.ts"
+            ],
             "\"view\""
           ],
           [
@@ -653,7 +661,7 @@
             "string/includes",
             [
               "repo/read",
-              "packages/cli/src/index.ts"
+              "packages/cli/src/ast-commands.ts"
             ],
             "\"edit\""
           ],
@@ -661,7 +669,7 @@
             "string/includes",
             [
               "repo/read",
-              "packages/cli/src/index.ts"
+              "packages/cli/src/ast-commands.ts"
             ],
             "\"rename\""
           ],
@@ -669,7 +677,7 @@
             "string/includes",
             [
               "repo/read",
-              "packages/cli/src/index.ts"
+              "packages/cli/src/ast-commands.ts"
             ],
             "\"move\""
           ],
@@ -677,7 +685,7 @@
             "string/includes",
             [
               "repo/read",
-              "packages/cli/src/index.ts"
+              "packages/cli/src/ast-commands.ts"
             ],
             "\"find\""
           ],
@@ -685,7 +693,7 @@
             "string/includes",
             [
               "repo/read",
-              "packages/cli/src/index.ts"
+              "packages/cli/src/ast-commands.ts"
             ],
             "\"refs\""
           ],
@@ -693,7 +701,7 @@
             "string/includes",
             [
               "repo/read",
-              "packages/cli/src/index.ts"
+              "packages/cli/src/ast-commands.ts"
             ],
             "\"merge-file\""
           ],
@@ -709,9 +717,9 @@
             "string/includes",
             [
               "repo/read",
-              "packages/cli/src/index.ts"
+              "packages/cli/src/ast-commands.ts"
             ],
-            "\"check-certificate\""
+            "\"cert\""
           ]
         ],
         [

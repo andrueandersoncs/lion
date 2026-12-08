@@ -477,7 +477,7 @@
         "app_src",
         [
           "repo/read",
-          "packages/metrics/ops/app.lion.json"
+          "packages/metrics/ops/tabs/workers.lion.json"
         ]
       ],
       [
@@ -551,7 +551,7 @@
         "app_src",
         [
           "repo/read",
-          "packages/metrics/ops/app.lion.json"
+          "packages/metrics/ops/tabs/overview.lion.json"
         ]
       ],
       [
@@ -738,119 +738,119 @@
           ]
         ],
         [
-            "else",
-            [
-              "quote",
-              "missing"
-            ]
+          "else",
+          [
+            "quote",
+            "missing"
           ]
         ]
       ]
-    },
-    {
-      "area": "process",
-      "case": "grounded-finite-set-comprehensiveness-proofs",
-      "program": [
-        "begin",
+    ]
+  },
+  {
+    "area": "process",
+    "case": "grounded-finite-set-comprehensiveness-proofs",
+    "program": [
+      "begin",
+      [
+        "define",
+        "agents_md",
         [
-          "define",
-          "agents_md",
-          [
-            "repo/read",
-            "AGENTS.md"
-          ]
-        ],
+          "repo/read",
+          "AGENTS.md"
+        ]
+      ],
+      [
+        "define",
+        "comp_files",
         [
-          "define",
-          "comp_files",
-          [
-            "repo/files",
-            "packages/metrics/ops/proofs/autonomy-comprehensiveness.formal.lion.json"
-          ]
-        ],
+          "repo/files",
+          "packages/metrics/ops/proofs/autonomy-comprehensiveness.formal.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "chain_files",
         [
-          "define",
-          "chain_files",
-          [
-            "repo/files",
-            "packages/metrics/ops/proofs/project-apps-options-chain.formal.lion.json"
-          ]
-        ],
+          "repo/files",
+          "packages/metrics/ops/proofs/project-apps-options-chain.formal.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "comp_tests",
         [
-          "define",
-          "comp_tests",
-          [
-            "repo/files",
-            "packages/metrics/src/tests/autonomy-comprehensiveness.test.ts"
-          ]
-        ],
+          "repo/files",
+          "packages/metrics/src/tests/autonomy-comprehensiveness.test.ts"
+        ]
+      ],
+      [
+        "cond",
         [
-          "cond",
           [
+            "and",
             [
-              "and",
+              "number/greaterThan",
               [
-                "number/greaterThan",
-                [
-                  "array/length",
-                  "comp_files"
-                ],
-                0
+                "array/length",
+                "comp_files"
               ],
+              0
+            ],
+            [
+              "number/greaterThan",
               [
-                "number/greaterThan",
-                [
-                  "array/length",
-                  "chain_files"
-                ],
-                0
+                "array/length",
+                "chain_files"
               ],
+              0
+            ],
+            [
+              "number/greaterThan",
               [
-                "number/greaterThan",
-                [
-                  "array/length",
-                  "comp_tests"
-                ],
-                0
+                "array/length",
+                "comp_tests"
               ],
+              0
+            ],
+            [
+              "string/includes",
+              "agents_md",
               [
-                "string/includes",
-                "agents_md",
-                [
-                  "quote",
-                  "intensional"
-                ]
-              ],
-              [
-                "string/includes",
-                "agents_md",
-                [
-                  "quote",
-                  "combinatorial"
-                ]
-              ],
-              [
-                "string/includes",
-                "agents_md",
-                [
-                  "quote",
-                  "proof/prove"
-                ]
+                "quote",
+                "intensional"
               ]
             ],
             [
-              "quote",
-              "supported"
+              "string/includes",
+              "agents_md",
+              [
+                "quote",
+                "combinatorial"
+              ]
+            ],
+            [
+              "string/includes",
+              "agents_md",
+              [
+                "quote",
+                "proof/prove"
+              ]
             ]
           ],
           [
-            "else",
-            [
-              "quote",
-              "missing"
-            ]
+            "quote",
+            "supported"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "missing"
           ]
         ]
       ]
-    }
-  ]
+    ]
+  }
+]
