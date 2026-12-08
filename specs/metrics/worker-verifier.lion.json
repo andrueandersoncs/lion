@@ -198,6 +198,61 @@
         ],
         "stdlib": "stdlib"
       }
+    },
+    {
+      "name": "DIFF_GIT_HEADER_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^diff --git \"?a\\/.+?\"? \"?b\\/(.+?)\"?$",
+        ""
+      ]
+    },
+    {
+      "name": "DIFF_PLUS_HEADER_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^\\+\\+\\+ \"?b\\/(.+?)\"?$",
+        ""
+      ]
+    },
+    {
+      "name": "NO_VERIFY_LOG_PREFIX_STRIP_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^(?:\\[[^\\]]+\\]\\s*)*(?:(?:[$#>+]|cmd:|exec:|run:)\\s+)*",
+        "i"
+      ]
+    },
+    {
+      "name": "NO_VERIFY_COMMAND_START_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^(?:[A-Za-z_][A-Za-z0-9_]*=\\S+\\s+)*(?:(?:\\/[\\w./-]+|\\.\\/[\\w./-]+)|(?:git|gh|husky|npm|npx|pnpm|yarn|bun|bunx|lefthook|pre-commit|sh|bash|zsh|dash|fish|env|sudo|command|time|timeout|nohup|exec|cd|pushd))\\b",
+        ""
+      ]
+    },
+    {
+      "name": "NO_VERIFY_COMMAND_FLAG_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "(?:^|[\\s\"'`;|&])(?:(?:(?:\\.\\/|\\/)?[\\w./-]*\\/)?(?:git(?:\\s+(?:-[A-Za-z]\\s+\\S+|--[\\w-]+(?:=\\S+)?))*\\s+(?:commit|push|merge|rebase|cherry-pick|am|revert|tag|format-patch)|gh|husky|npm|npx|pnpm|yarn|bun|bunx|lefthook|pre-commit))\\b[^\\n]*?(?:^|[\\s\"'=])-{2}no-verify(?=$|[\\s\"'`;|&)])",
+        ""
+      ]
     }
   ],
   "functions": [
@@ -652,9 +707,366 @@
       ]
     },
     {
+      "name": "isAntiMockSkippedDiffPath",
+      "export": true,
+      "doc": "Returns true iff a git diff path belongs to generated HTML docs (docs/*.html, docs/**/*.html), root changelogs (CHANGELOG.md, DECISIONS.md), or blog prose JSON (docs-model/blog/*.json) without path traversal segments.",
+      "params": [
+        [
+          "relPath",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "not",
+          [
+            "string/includes",
+            "relPath",
+            [
+              "quote",
+              ".."
+            ]
+          ]
+        ],
+        [
+          "or",
+          [
+            "and",
+            [
+              "string/startsWith",
+              "relPath",
+              [
+                "quote",
+                "docs/"
+              ]
+            ],
+            [
+              "string/endsWith",
+              "relPath",
+              [
+                "quote",
+                ".html"
+              ]
+            ]
+          ],
+          [
+            "=",
+            "relPath",
+            [
+              "quote",
+              "CHANGELOG.md"
+            ]
+          ],
+          [
+            "=",
+            "relPath",
+            [
+              "quote",
+              "DECISIONS.md"
+            ]
+          ],
+          [
+            "and",
+            [
+              "string/startsWith",
+              "relPath",
+              [
+                "quote",
+                "docs-model/blog/"
+              ]
+            ],
+            [
+              "string/endsWith",
+              "relPath",
+              [
+                "quote",
+                ".json"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldScanAntiMockDiffLine",
+      "export": true,
+      "doc": "Returns true iff a diff line should be scanned for anti-mock shortcuts: it is an added content line (+ not +++) and its file path is not a skipped generated doc/changelog path.",
+      "params": [
+        [
+          "isAddedContentLine",
+          "boolean"
+        ],
+        [
+          "isSkippedDocPath",
+          "boolean"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "isAddedContentLine",
+        [
+          "not",
+          "isSkippedDocPath"
+        ]
+      ]
+    },
+    {
+      "name": "shouldFlagNoVerifyLogLine",
+      "export": true,
+      "doc": "Returns true iff a log line should emit a no-verify-log anti-mock hit: it must be a shell command invocation line (not prose) containing the no-verify CLI flag.",
+      "params": [
+        [
+          "isCommandLine",
+          "boolean"
+        ],
+        [
+          "hasNoVerifyFlag",
+          "boolean"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "isCommandLine",
+        "hasNoVerifyFlag"
+      ]
+    },
+    {
+      "name": "parseDiffGitHeaderPath",
+      "export": true,
+      "doc": "Extracts the target repo-relative path from a git diff file header (diff --git a/... b/... or +++ b/...), returning empty string on unmatched diff --git headers so skip state fails closed and undefined for non-header lines.",
+      "params": [
+        [
+          "line",
+          "string"
+        ]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "clean",
+          [
+            "if",
+            [
+              ".call",
+              "line",
+              "endsWith",
+              [
+                "quote",
+                "\r"
+              ]
+            ],
+            [
+              ".call",
+              "line",
+              "slice",
+              0,
+              -1
+            ],
+            "line"
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "clean",
+            "startsWith",
+            [
+              "quote",
+              "diff --git "
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "match",
+              [
+                ".call",
+                "DIFF_GIT_HEADER_RE",
+                "exec",
+                "clean"
+              ]
+            ],
+            [
+              "return",
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "!=",
+                    "match",
+                    [
+                      "null"
+                    ]
+                  ],
+                  [
+                    "!=",
+                    [
+                      "index",
+                      "match",
+                      1
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "index",
+                  "match",
+                  1
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "clean",
+            "startsWith",
+            [
+              "quote",
+              "+++ "
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "match",
+              [
+                ".call",
+                "DIFF_PLUS_HEADER_RE",
+                "exec",
+                "clean"
+              ]
+            ],
+            [
+              "return",
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "!=",
+                    "match",
+                    [
+                      "null"
+                    ]
+                  ],
+                  [
+                    "!=",
+                    [
+                      "index",
+                      "match",
+                      1
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "index",
+                  "match",
+                  1
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isCommandNoVerifyLogLine",
+      "export": true,
+      "doc": "Returns true iff a shell log line is an actual command invocation carrying a no-verify CLI flag rather than non-command summary prose.",
+      "params": [
+        [
+          "logLine",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "stripped",
+          [
+            ".call",
+            [
+              ".call",
+              "logLine",
+              "trim"
+            ],
+            "replace",
+            "NO_VERIFY_LOG_PREFIX_STRIP_RE",
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "define",
+          "isCommandLine",
+          [
+            ".call",
+            "NO_VERIFY_COMMAND_START_RE",
+            "test",
+            "stripped"
+          ]
+        ],
+        [
+          "define",
+          "hasNoVerifyFlag",
+          [
+            ".call",
+            "NO_VERIFY_COMMAND_FLAG_RE",
+            "test",
+            "stripped"
+          ]
+        ],
+        [
+          "return",
+          [
+            "shouldFlagNoVerifyLogLine",
+            "isCommandLine",
+            "hasNoVerifyFlag"
+          ]
+        ]
+      ]
+    },
+    {
       "name": "detectAntiMockShortcuts",
       "export": true,
-      "doc": "Scans newly added diff lines and shell log lines for anti-mock shortcuts (it.skip, @ts-nocheck, --no-verify, vi.mock/jest.mock, stub TODOs) enforced under strict and benchmark integrity modes.",
+      "doc": "Scans newly added non-doc diff lines (tracking diff --git file headers and skipping generated HTML docs, changelogs, and blog prose JSON) and command shell log lines for anti-mock shortcuts enforced under strict and benchmark integrity modes.",
       "params": [
         [
           "diffText",
@@ -685,6 +1097,14 @@
           ]
         ],
         [
+          "let",
+          "currentDiffFile",
+          [
+            "quote",
+            ""
+          ]
+        ],
+        [
           "for-of",
           "line",
           [
@@ -699,7 +1119,37 @@
           [
             "block",
             [
+              "define",
+              "headerPath",
+              [
+                "parseDiffGitHeaderPath",
+                "line"
+              ]
+            ],
+            [
               "if",
+              [
+                "!=",
+                "headerPath",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "set!",
+                  "currentDiffFile",
+                  "headerPath"
+                ],
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "isAdded",
               [
                 "and",
                 [
@@ -722,6 +1172,17 @@
                       "+++"
                     ]
                   ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "shouldScanAntiMockDiffLine",
+                "isAdded",
+                [
+                  "isAntiMockSkippedDiffPath",
+                  "currentDiffFile"
                 ]
               ],
               [
@@ -801,13 +1262,8 @@
           [
             "if",
             [
-              ".call",
-              "logLine",
-              "includes",
-              [
-                "quote",
-                "--no-verify"
-              ]
+              "isCommandNoVerifyLogLine",
+              "logLine"
             ],
             [
               ".call",
@@ -2849,5 +3305,190 @@
       ]
     }
   ],
-  "theorems": []
+  "theorems": [
+    {
+      "name": "isAntiMockSkippedDiffPath skips generated HTML docs, root changelogs, and blog JSON while never skipping source, spec, test, or traversal paths",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            [
+              "?p"
+            ],
+            [
+              "and",
+              [
+                "in",
+                "?p",
+                [
+                  "quote",
+                  [
+                    "docs/changelog.html",
+                    "docs/blog/post.html",
+                    "docs/artifacts/atlas.html",
+                    "CHANGELOG.md",
+                    "DECISIONS.md",
+                    "docs-model/blog/worker-hardening.json"
+                  ]
+                ]
+              ],
+              [
+                "!=",
+                [
+                  "isAntiMockSkippedDiffPath",
+                  "?p"
+                ],
+                true
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            [
+              "?p"
+            ],
+            [
+              "and",
+              [
+                "in",
+                "?p",
+                [
+                  "quote",
+                  [
+                    "",
+                    "packages/metrics/src/worker-verifier.ts",
+                    "packages/metrics/src/tests/worker-verifier.test.ts",
+                    "specs/metrics/worker-verifier.lion.json",
+                    "docs/script.ts",
+                    "docs-model/repo/agents.json",
+                    "packages/metrics/CHANGELOG.md",
+                    "docs/../packages/foo.html",
+                    "docs-model/blog/../repo/agents.json"
+                  ]
+                ]
+              ],
+              [
+                "!=",
+                [
+                  "isAntiMockSkippedDiffPath",
+                  "?p"
+                ],
+                false
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldScanAntiMockDiffLine scans added lines iff added content and not a skipped generated doc path",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?added",
+            "?skipped"
+          ],
+          [
+            "and",
+            [
+              "in",
+              "?added",
+              [
+                "quote",
+                [
+                  true,
+                  false
+                ]
+              ]
+            ],
+            [
+              "in",
+              "?skipped",
+              [
+                "quote",
+                [
+                  true,
+                  false
+                ]
+              ]
+            ],
+            [
+              "!=",
+              [
+                "shouldScanAntiMockDiffLine",
+                "?added",
+                "?skipped"
+              ],
+              [
+                "and",
+                "?added",
+                [
+                  "not",
+                  "?skipped"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldFlagNoVerifyLogLine flags log lines iff both command invocation and no-verify flag hold, never flagging non-command prose",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?isCmd",
+            "?hasFlag"
+          ],
+          [
+            "and",
+            [
+              "in",
+              "?isCmd",
+              [
+                "quote",
+                [
+                  true,
+                  false
+                ]
+              ]
+            ],
+            [
+              "in",
+              "?hasFlag",
+              [
+                "quote",
+                [
+                  true,
+                  false
+                ]
+              ]
+            ],
+            [
+              "!=",
+              [
+                "shouldFlagNoVerifyLogLine",
+                "?isCmd",
+                "?hasFlag"
+              ],
+              [
+                "and",
+                "?isCmd",
+                "?hasFlag"
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
 }
