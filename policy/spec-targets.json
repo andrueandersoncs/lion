@@ -2373,6 +2373,10 @@
       "target": "packages/metrics/src/work-queue-hitl.ts"
     },
     {
+      "spec": "specs/metrics/work-queue-merge.lion.json",
+      "target": "packages/metrics/src/work-queue-merge.ts"
+    },
+    {
       "spec": "specs/metrics/work-queue-sqlite.lion.json",
       "target": "packages/metrics/src/work-queue-sqlite.ts"
     },
@@ -3547,6 +3551,7 @@
     "packages/metrics/src/wal-schema-evolution.ts",
     "packages/metrics/src/work-provenance.ts",
     "packages/metrics/src/work-queue-hitl.ts",
+    "packages/metrics/src/work-queue-merge.ts",
     "packages/metrics/src/work-queue-sqlite.ts",
     "packages/metrics/src/work-queue.ts",
     "packages/metrics/src/worker-cli-helpers.ts",
