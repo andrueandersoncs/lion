@@ -7013,6 +7013,14 @@
           ]
         ],
         [
+          "let",
+          "savedRuntimeInbox",
+          [
+            "undefined"
+          ],
+          "string | undefined"
+        ],
+        [
           "if",
           [
             "not",
@@ -7073,25 +7081,229 @@
                 ]
               ],
               [
-                "throw",
+                "block",
                 [
-                  "new",
-                  "Error",
+                  "define",
+                  "dirtyFiles",
                   [
-                    "template",
+                    ".call",
                     [
-                      "quote",
-                      "Refusing CAS update-ref for "
+                      ".call",
+                      [
+                        ".call",
+                        [
+                          ".call",
+                          [
+                            ".",
+                            "dirty",
+                            "stdout"
+                          ],
+                          "split",
+                          [
+                            "quote",
+                            "\n"
+                          ]
+                        ],
+                        "map",
+                        [
+                          "lambda",
+                          [
+                            [
+                              "l",
+                              "string"
+                            ]
+                          ],
+                          [
+                            ".call",
+                            "l",
+                            "trim"
+                          ]
+                        ]
+                      ],
+                      "filter",
+                      [
+                        "lambda",
+                        [
+                          [
+                            "l",
+                            "string"
+                          ]
+                        ],
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "l",
+                            "length"
+                          ],
+                          0
+                        ]
+                      ]
                     ],
-                    "ref",
+                    "map",
                     [
-                      "quote",
-                      ": checked-out worktree "
+                      "lambda",
+                      [
+                        [
+                          "l",
+                          "string"
+                        ]
+                      ],
+                      [
+                        ".call",
+                        [
+                          ".call",
+                          "l",
+                          "slice",
+                          2
+                        ],
+                        "trim"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "onlyInbox",
+                  [
+                    "and",
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "dirtyFiles",
+                        "length"
+                      ],
+                      0
                     ],
-                    "checkedOutWt",
+                    [
+                      ".call",
+                      "dirtyFiles",
+                      "every",
+                      [
+                        "lambda",
+                        [
+                          [
+                            "p",
+                            "string"
+                          ]
+                        ],
+                        [
+                          "=",
+                          "p",
+                          [
+                            "quote",
+                            "research/inbox.json"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "inboxDiff",
+                  [
+                    "if",
+                    "onlyInbox",
+                    [
+                      ".",
+                      [
+                        "gitExec",
+                        "repoRoot",
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "diff"
+                          ],
+                          [
+                            "quote",
+                            "--name-only"
+                          ],
+                          [
+                            "template",
+                            "expectedOldSha",
+                            [
+                              "quote",
+                              ".."
+                            ],
+                            "newSha"
+                          ],
+                          [
+                            "quote",
+                            "--"
+                          ],
+                          [
+                            "quote",
+                            "research/inbox.json"
+                          ]
+                        ]
+                      ],
+                      "stdout"
+                    ],
                     [
                       "quote",
-                      " has uncommitted changes."
+                      "skip"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    "onlyInbox",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "inboxDiff",
+                        "length"
+                      ],
+                      0
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "savedRuntimeInbox",
+                    [
+                      "readFileSync",
+                      [
+                        "join",
+                        "checkedOutWt",
+                        [
+                          "quote",
+                          "research/inbox.json"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "utf8"
+                      ]
+                    ]
+                  ],
+                  [
+                    "throw",
+                    [
+                      "new",
+                      "Error",
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "Refusing CAS update-ref for "
+                        ],
+                        "ref",
+                        [
+                          "quote",
+                          ": checked-out worktree "
+                        ],
+                        "checkedOutWt",
+                        [
+                          "quote",
+                          " has uncommitted changes."
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -7165,21 +7377,50 @@
             ]
           ],
           [
-            "stmt",
+            "block",
             [
-              "gitExec",
-              "checkedOutWt",
+              "stmt",
               [
-                "array/make",
+                "gitExec",
+                "checkedOutWt",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "reset"
+                  ],
+                  [
+                    "quote",
+                    "--hard"
+                  ],
+                  "newSha"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                "savedRuntimeInbox",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "writeFileSync",
+                [
+                  "join",
+                  "checkedOutWt",
+                  [
+                    "quote",
+                    "research/inbox.json"
+                  ]
+                ],
+                "savedRuntimeInbox",
                 [
                   "quote",
-                  "reset"
-                ],
-                [
-                  "quote",
-                  "--hard"
-                ],
-                "newSha"
+                  "utf8"
+                ]
               ]
             ]
           ]

@@ -3,6 +3,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -12,7 +13,10 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { cleanGitEnv } from "../git-env.ts";
 import { runGitSpeculativeMergeCycle } from "../merge-queue-cli.ts";
-import { recoverStaleMergeQueueItems } from "../merge-queue-recovery.ts";
+import {
+  advanceTargetRefCas,
+  recoverStaleMergeQueueItems,
+} from "../merge-queue-recovery.ts";
 import { recordIntentSignal } from "../ops-alignment.ts";
 import {
   checkAlignmentEvalHealth,
@@ -696,6 +700,62 @@ describe("Mission Control Live QA Structural Resilience", () => {
         }
       }),
     { arbitrary: { runs: 2 } }
+  );
+
+  it.prop(
+    "advanceTargetRefCas advances main while preserving runtime-dirty research/inbox.json, and still refuses any other dirty tracked file",
+    {
+      slug: slugArb,
+    },
+    ({ slug }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-live-qa-cas-inbox-"));
+      try {
+        gitIn(root, ["init", "-b", "main"]);
+        gitIn(root, ["config", "user.email", "qa@lionlang.dev"]);
+        gitIn(root, ["config", "user.name", "QA"]);
+        mkdirSync(join(root, "research"), { recursive: true });
+        writeFileSync(
+          join(root, "research/inbox.json"),
+          '{"items":[]}\n',
+          "utf8"
+        );
+        writeFileSync(join(root, "README.md"), "init\n", "utf8");
+        gitIn(root, ["add", "."]);
+        gitIn(root, ["commit", "-m", "init"]);
+        const baseSha = gitIn(root, ["rev-parse", "HEAD"]);
+
+        gitIn(root, ["checkout", "-b", `worker/${slug}-e1`, baseSha]);
+        writeFileSync(join(root, `${slug}.txt`), "hello\n", "utf8");
+        gitIn(root, ["add", "."]);
+        gitIn(root, ["commit", "-m", "feature"]);
+        const featSha = gitIn(root, ["rev-parse", "HEAD"]);
+        gitIn(root, ["checkout", "main"]);
+
+        // Runtime-dirty research/inbox.json alone MUST NOT block CAS advance and MUST be preserved
+        const liveInbox = `{"items":[{"id":"${slug}","status":"running"}]}\n`;
+        writeFileSync(join(root, "research/inbox.json"), liveInbox, "utf8");
+        advanceTargetRefCas(root, "main", featSha, baseSha);
+        expect(gitIn(root, ["rev-parse", "main"])).toBe(featSha);
+        expect(readFileSync(join(root, "research/inbox.json"), "utf8")).toBe(
+          liveInbox
+        );
+
+        // Any other dirty tracked file MUST still fail closed
+        gitIn(root, ["checkout", "-b", `worker/${slug}-e2`, featSha]);
+        writeFileSync(join(root, `${slug}-2.txt`), "second\n", "utf8");
+        gitIn(root, ["add", "."]);
+        gitIn(root, ["commit", "-m", "second"]);
+        const secondSha = gitIn(root, ["rev-parse", "HEAD"]);
+        gitIn(root, ["checkout", "main"]);
+        writeFileSync(join(root, "README.md"), "dirty-handwritten\n", "utf8");
+        expect(() =>
+          advanceTargetRefCas(root, "main", secondSha, featSha)
+        ).toThrow("Refusing CAS update-ref");
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 5 } }
   );
 
   it("verifies all 10 live-QA resilience Lion formal proofs and TLA+ checks", () => {

@@ -789,11 +789,21 @@ export const findCheckedOutBranchWorktree = (repoRoot: string, targetBranch: str
 export const advanceTargetRefCas = (repoRoot: string, targetBranch: string, newSha: string, expectedOldSha: string): void => {
   const ref = `refs/heads/${targetBranch}`;
   const checkedOutWt = findCheckedOutBranchWorktree(repoRoot, targetBranch);
+  let savedRuntimeInbox: string | undefined = undefined;
   if (checkedOutWt !== undefined) {
     {
       const dirty = gitExec(checkedOutWt, ["status", "--porcelain", "--untracked-files=no"]);
       if (dirty.ok && (dirty.stdout.length > 0)) {
-        throw new Error(`Refusing CAS update-ref for ${ref}: checked-out worktree ${checkedOutWt} has uncommitted changes.`);
+        {
+          const dirtyFiles = (((dirty.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0))).map(((l: string) => (l.slice(2)).trim()));
+          const onlyInbox = (dirtyFiles.length > 0) && dirtyFiles.every(((p: string) => p === "research/inbox.json"));
+          const inboxDiff = onlyInbox ? (gitExec(repoRoot, ["diff", "--name-only", `${expectedOldSha}..${newSha}`, "--", "research/inbox.json"])).stdout : "skip";
+          if (onlyInbox && (inboxDiff.length === 0)) {
+            savedRuntimeInbox = readFileSync(join(checkedOutWt, "research/inbox.json"), "utf8");
+          } else {
+            throw new Error(`Refusing CAS update-ref for ${ref}: checked-out worktree ${checkedOutWt} has uncommitted changes.`);
+          }
+        }
       }
     }
   }
@@ -802,7 +812,12 @@ export const advanceTargetRefCas = (repoRoot: string, targetBranch: string, newS
     throw new Error(`Atomic CAS git update-ref failed for ${ref}: ${upd.stderr}`);
   }
   if (checkedOutWt !== undefined) {
-    gitExec(checkedOutWt, ["reset", "--hard", newSha]);
+    {
+      gitExec(checkedOutWt, ["reset", "--hard", newSha]);
+      if (savedRuntimeInbox !== undefined) {
+        writeFileSync(join(checkedOutWt, "research/inbox.json"), savedRuntimeInbox, "utf8");
+      }
+    }
   }
   return;
 };
