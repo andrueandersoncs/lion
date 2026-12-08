@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 729 questions have been decided, 460 records explain them, and of what the records assert, 2332 hold when Lion is run, 0 are broken, 910 are stated but not checked by running Lion, and 64 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 730 questions have been decided, 461 records explain them, and of what the records assert, 2337 hold when Lion is run, 0 are broken, 911 are stated but not checked by running Lion, and 64 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -723,6 +723,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-08 | [`no-backwards-compatibility`](#no-backwards-compatibility) | `zero-backwards-compatibility-policy` | [Codify zero-backwards-compatibility rule in AGENTS.md, CLAUDE.md, and guidelines/designing-features.md](#no-backwards-compatibility) |
 | 2026-12-08 | [`unify-smt-disequality-and-proof-spine-design`](#unify-smt-disequality-and-proof-spine-design) | `lazy-disequality-dpll-t-and-cdcl-first-spine` | [Unify TLA+ and proof obligations onto CDCL DPLL(T) with lazy certified disequality splitting](#unify-smt-disequality-and-proof-spine) |
 | 2026-12-08 | [`command-surface-parsimony-design`](#command-surface-parsimony-design) | `command-surface-parsimony` | [Command Surface Parsimony, Audit Remediation, and Mission Control Governance](#command-surface-parsimony) |
+| 2026-12-08 | [`progressive-disclosure-skill-router-and-validator-design`](#progressive-disclosure-skill-router-and-validator-design) | `progressive-disclosure-skill-router-and-mechanical-policy-validator` | [Progressive-disclosure skill router, opencode.json manifest, and mechanical Lion skill policy validator](#progressive-disclosure-skill-router-and-validator) |
 | 2026-12-08 | [`structural-lion-editing-merge-and-skills-cli-architecture`](#structural-lion-editing-merge-and-skills-cli-architecture) | `workspace-confined-structural-lion-ast-tools-and-lion-merge-file-driver` | [Dogfood Lion's 12 structural AST editing, merge-file, doc, and skill CLI subcommands across @lionlang/agent, .gitattributes, and worker workflows](#structural-lion-editing-merge-and-skills-cli) |
 | 2026-12-08 | [`session-velocity-optimizations-design`](#session-velocity-optimizations-design) | `session-velocity-optimizations-ready` | [Five-pillar session velocity optimizations: scoped probe dist cache, zero-echo AST patching, 38ms standalone hooks, parallel browser oracle, and sharded Mission Control](#session-velocity-optimizations) |
 | 2026-12-08 | [`always-commit-and-merge-to-main`](#always-commit-and-merge-to-main) | `always-commit-and-merge-to-main` | [Codify always-commit-and-merge-to-main rule in AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md](#always-commit-and-merge-to-main) |
@@ -18591,6 +18592,40 @@ Recorded 2026-12-08 in `history/notes/command-surface-parsimony.json`.
 - Stated, not checked by running Lion: decided `command-surface-parsimony-design`: `command-surface-parsimony`. "Define the problems, enumerate them, fix them, prove they are fixed, and prove they will not come back with Mission Control parsimony metrics comparing actual package.json scripts and CLI commands to explicit need."
 - Holds when Lion is run: rule `command-surface-parsimony-invariant` holds. "Every package.json script and top-level CLI subcommand must be justified by explicit need with zero unjustified bloat and zero live command/flag/hook defects."
 - Holds when Lion is run: `command-surface-parsimony` is `supported`. "Mission Control and bun run policy enforce command-surface-parsimony with zero unjustified scripts and zero CLI/hook/flag defects."
+
+<a id="progressive-disclosure-skill-router-and-validator-design"></a>
+
+## progressive-disclosure-skill-router-and-validator-design
+
+Now: `progressive-disclosure-skill-router-and-mechanical-policy-validator`.
+
+- 2026-12-08 `progressive-disclosure-skill-router-and-validator-design`: `progressive-disclosure-skill-router-and-mechanical-policy-validator` over `eager-full-skill-loading`, `unenforced-prose-skill-guidelines`: "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs" (`progressive-disclosure-skill-router-and-validator.json`)
+
+<a id="progressive-disclosure-skill-router-and-validator"></a>
+
+### Progressive-disclosure skill router, opencode.json manifest, and mechanical Lion skill policy validator
+
+Recorded 2026-12-08 in `history/notes/progressive-disclosure-skill-router-and-validator.json`.
+
+**Context.** The ibelick-skills architectural audit surfaced three concrete gaps in Lion's Agent Skills governance: no max-3-skill progressive-disclosure root router, missing opencode.json alongside drifted .claude-plugin manifests (0.25.0 vs @lionlang/core 0.27.0), and zero mechanical policy invariants enforcing Agent Skills frontmatter, supply-chain hygiene, or <=500-line SKILL.md budgets (violated by skills/lion-research/SKILL.md at 667 lines).
+
+**Decision.** We will add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs, adding 0 LOC to @lionlang/core.
+
+**Consequences.** Ships progressive-disclosure skill routing (max 3 active skills, deterministic ambiguity fallback, recall/latency benchmark), opencode.json plus version-synced Claude plugin manifests, <=500-line SKILL.md budgets, and mechanical Agent Skills frontmatter and supply-chain validation in bun run policy with 0 @lionlang/core LOC, flipping both ibelick-skills live capability probes to true.
+
+**Alternatives considered.**
+
+- Eagerly load all SKILL.md bodies into every agent prompt without a root router or policy gate. Eager loading scales linearly with catalog size (32,725 tokens for 14 skills vs 3,737-8,411 tokens under max-3 progressive disclosure, a 3.89x-8.76x context tax) and lets frontmatter, line budgets (lion-research at 667 lines), and manifest versions (0.25.0 vs 0.27.0) silently drift.
+- Add ad-hoc prose checklists in README without a compiled Lion kernel or modular policy invariant. Unenforced prose rules regress immediately; a verified Lion kernel plus modular policy/invariants/skill-progressive-disclosure.json enforces Agent Skills frontmatter, <=500-line SKILL.md budgets, supply-chain safety, and cross-harness manifest parity on every commit.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `progressive-disclosure-skill-router-and-validator-design`: `progressive-disclosure-skill-router-and-mechanical-policy-validator`. "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs"
+- Holds when Lion is run: rule `progressive-disclosure-skill-router-and-validator-invariant` holds. "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs"
+- Holds when Lion is run: `skill-router-verified-kernel` is `supported`. "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs"
+- Holds when Lion is run: `skill-root-router-and-manifests` is `supported`. "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs"
+- Holds when Lion is run: `skill-policy-validator-invariant` is `supported`. "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs"
+- Holds when Lion is run: `skill-router-cli-and-ops-proofs` is `supported`. "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs"
 
 <a id="structural-lion-editing-merge-and-skills-cli-architecture"></a>
 
