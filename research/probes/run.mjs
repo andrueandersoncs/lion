@@ -16,7 +16,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { emitOrSnapshot, probeHeader } from "./safe-runner.mjs";
 
-const [id, ...probes] = process.argv.slice(2);
+const positional = process.argv
+  .slice(2)
+  .filter((arg) => arg !== "--write" && arg !== "--snapshot");
+const [id, ...probes] = positional;
 if (id === undefined || probes.length === 0) {
   console.error(
     "Usage: node research/probes/run.mjs <source id> <probe> [<probe> ...]"

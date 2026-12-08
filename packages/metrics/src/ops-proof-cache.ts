@@ -47,7 +47,7 @@ export const DEFAULT_OPS_PROOF_WAIT_TIMEOUT_MS: number = 120_000;
 
 export const DEFAULT_OPS_PROOF_POLL_MS: number = 100;
 
-export const DEFAULT_OPS_PROOF_MAX_ENTRIES: number = 64;
+export const DEFAULT_OPS_PROOF_MAX_ENTRIES: number = 512;
 
 const CACHED_CORE_HASHES: Map<string, string> = new Map<string, string>();
 

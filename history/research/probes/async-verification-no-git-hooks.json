@@ -1,0 +1,82 @@
+[
+  {
+    "area": "metrics",
+    "case": "async-verify-zero-git-hooks",
+    "program": [
+      "begin",
+      ["define", "pkg", ["repo/read", ["quote", "package.json"]]],
+      ["define", "mq", ["repo/read", ["quote", "packages/metrics/src/merge-queue-cli.ts"]]],
+      ["define", "md", ["repo/read", ["quote", "packages/metrics/src/merge-driver.ts"]]],
+      ["define", "huskyFiles", ["repo/files", ["quote", ".husky"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["value/equals?", ["array/length", "huskyFiles"], 0],
+            ["boolean/not", ["string/includes", "pkg", ["quote", "\"husky\""]]],
+            ["boolean/not", ["string/includes", "pkg", ["quote", "husky &&"]]],
+            ["string/includes", "mq", ["quote", "bun run extract --changed --check && bun run typecheck && bun run check"]],
+            ["string/includes", "md", ["quote", "core.hooksPath"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "async-verify-mc-engine",
+    "program": [
+      "begin",
+      ["define", "kern", ["repo/read", ["quote", "packages/metrics/src/ops-async-verify-kernel.ts"]]],
+      ["define", "eng", ["repo/read", ["quote", "packages/metrics/src/ops-async-verify.ts"]]],
+      ["define", "srv", ["repo/read", ["quote", "packages/metrics/src/ops-server.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "kern", ["quote", ["shouldLaunchAsyncVerify", "computeAsyncVerifyHealthPct", "shouldEnqueueAsyncVerifyFixTask", "classifyAsyncVerifyStatus"]]],
+            ["repo/includes-tokens?", "eng", ["quote", ["ASYNC_VERIFY_MAIN_CHECKS", "runOpsAsyncVerifyCycle", "loadOpsAsyncVerifySummary", "shouldLaunchOpsAsyncVerify", "maybeLaunchOpsAsyncVerify"]]],
+            ["repo/includes-tokens?", "srv", ["quote", ["maybeLaunchOpsAsyncVerify"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "async-verify-proofs-ui-policy",
+    "program": [
+      "begin",
+      ["define", "formal", ["repo/read", ["quote", "packages/metrics/ops/proofs/async-verification.formal.lion.json"]]],
+      ["define", "tla", ["repo/read", ["quote", "packages/metrics/ops/proofs/async-verification.tla.lion.json"]]],
+      ["define", "inv", ["repo/read", ["quote", "policy/invariants/async-verification.json"]]],
+      ["define", "pol", ["repo/read", ["quote", "packages/metrics/src/policy/async-verification.ts"]]],
+      ["define", "ov", ["repo/read", ["quote", "packages/metrics/ops/tabs/overview.lion.json"]]],
+      ["define", "wp", ["repo/read", ["quote", "packages/metrics/src/work-provenance.ts"]]],
+      ["define", "tst", ["repo/read", ["quote", "packages/metrics/src/tests/async-verification.test.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "formal", ["quote", ["async_verify:schedule_gate_soundness", "async_verify:comprehensiveness_all_checks_and_states"]]],
+            ["repo/includes-tokens?", "tla", ["quote", ["tla:async_verify_single_flight_and_dedup_invariant", "tla:async_verify_eventual_remediation_liveness", "tla:async_verify_refines_main_convergence"]]],
+            ["string/includes", "inv", ["quote", "async-verification"]],
+            ["string/includes", "pol", ["quote", "collectAsyncVerificationAtoms"]],
+            ["string/includes", "ov", ["quote", "ops-async-verify-card"]],
+            ["string/includes", "wp", ["quote", "main-async-verify-100"]],
+            ["string/includes", "tst", ["quote", "it.prop("]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

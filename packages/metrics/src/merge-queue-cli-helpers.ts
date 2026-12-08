@@ -17,7 +17,7 @@ import { gitExec } from "./hot-reload.ts";
 import { ensureWorktreeDepsInstalled, removeWorktreeCleanly } from "./worktree-lifecycle.ts";
 import { consumeMergedGeneratedPaths, mergeFrictionJson, resolveGitDir } from "./merge-driver.ts";
 import type { MergeBatchValidationResult, MergeQueueCandidate } from "./merge-queue.ts";
-import { classifyConflicts, extractFailureDiagnostic, formatRegenFailedReason, generatedPathsOf, resolveFrictionConflictsInRepo, shouldRunBatchRegen } from "./regen.ts";
+import { buildSelectiveBatchRegenCmd, classifyConflicts, extractFailureDiagnostic, formatRegenFailedReason, generatedPathsOf, resolveFrictionConflictsInRepo, shouldRunBatchRegen } from "./regen.ts";
 import { type AgentRunnerKind, DEFAULT_WORKER_MODEL, runAgentPromptAsync } from "./agent-runner.ts";
 import { shouldRunCasConflictResolve, shouldRunConflictResolve } from "./worker-procedure-kernel.ts";
 import { normalizeIterationGatePhase, recordIterationTimingSafe } from "./iteration-speed-telemetry.ts";
@@ -41,7 +41,6 @@ export interface GitMergeCycleOptions {
   readonly conflictRunner?: AgentRunnerKind | undefined;
   readonly drainAll?: boolean | undefined;
   readonly dryRun?: boolean | undefined;
-  readonly maxAttempts?: number | undefined;
   readonly maxConflictResolves?: number | undefined;
   readonly maxSlots?: number | undefined;
   readonly maxWindow?: number | undefined;
@@ -355,7 +354,7 @@ export const validateBatchInWorktree = async (resolveGeneratedFn: (wtDir: string
           const genRes = resolveGeneratedFn(wtDir, item.branch, mRes.stderr);
           if (!(genRes.ok)) {
             {
-              const maxRes = Math.min(2, Math.max(0, Math.floor((options.maxConflictResolves ?? 2))));
+              const maxRes = Math.max(0, Math.floor((options.maxConflictResolves ?? 3)));
               const prevAtt = resolveStats.attemptsByBranch.get(item.branch) ?? 0;
               const hasHw = (genRes.handwritten !== undefined) && (genRes.handwritten.length > 0);
               if (hasHw) {
@@ -407,7 +406,8 @@ export const validateBatchInWorktree = async (resolveGeneratedFn: (wtDir: string
 }))).filter((function (l: string) {
   return l.length > 0;
 })) : ([] as string[]);
-  const effectiveRegenCmd = options.regenCmd !== undefined ? options.regenCmd : (shouldRunBatchRegen(isLionRepo, needsGeneratedRegen, batch.length, mergedChangedPaths) ? defaultRegenCmd : undefined);
+  const selRegenCmd = buildSelectiveBatchRegenCmd(needsGeneratedRegen, mergedChangedPaths);
+  const effectiveRegenCmd = options.regenCmd !== undefined ? options.regenCmd : (shouldRunBatchRegen(isLionRepo, needsGeneratedRegen, batch.length, mergedChangedPaths) && (selRegenCmd.length > 0) ? selRegenCmd : undefined);
   const effectiveValidateCmd = options.validateCmd !== undefined ? options.validateCmd : ((options.validateWorktree === undefined) && (options.noDefaultValidate !== true) && isLionRepo ? defaultValidateCmd : undefined);
   if (!(depsInstalled) && ((effectiveValidateCmd !== undefined) || (effectiveRegenCmd !== undefined)) && existsSync(join(wtDir, "bun.lock"))) {
     {
@@ -426,7 +426,7 @@ export const validateBatchInWorktree = async (resolveGeneratedFn: (wtDir: string
       if (!(rRes.ok)) {
         {
           const singleItem = batch.length === 1 ? batch[0] : undefined;
-          const maxRes = Math.min(2, Math.max(0, Math.floor((options.maxConflictResolves ?? 2))));
+          const maxRes = Math.max(0, Math.floor((options.maxConflictResolves ?? 3)));
           const prevAtt = singleItem !== undefined ? (resolveStats.attemptsByBranch.get(singleItem.branch) ?? 0) : 99;
           const canSemResolve = casTry > 0 ? shouldRunCasConflictResolve(true, (singleItem !== undefined), prevAtt, maxRes, casTry, 3) : ((singleItem !== undefined) && shouldRunConflictResolve(true, prevAtt, maxRes));
           if ((singleItem !== undefined) && (options.autoResolveConflicts === true) && (options.dryRun !== true) && canSemResolve) {

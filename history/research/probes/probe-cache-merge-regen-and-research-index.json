@@ -9,7 +9,8 @@
       [
         "and",
         ["string/includes", "cache", "packages/core/dist"],
-        ["string/includes", "cache", "packages/cli/dist"],
+        ["string/includes", "cache", "discoverDistBuiltPackages"],
+        ["string/includes", "cache", "extractReferencedWorkspacePackages"],
         ["string/includes", "cache", "shouldCacheProbeObservation"],
         ["string/includes", "probes", "shouldCacheProbeObservation"]
       ]
@@ -28,7 +29,8 @@
           [
             "and",
             ["string/includes", "cache", "packages/core/dist"],
-            ["string/includes", "cache", "packages/cli/dist"],
+            ["string/includes", "cache", "discoverDistBuiltPackages"],
+            ["string/includes", "cache", "extractReferencedWorkspacePackages"],
             ["string/includes", "cache", "shouldCacheProbeObservation"],
             ["string/includes", "probes", "shouldCacheProbeObservation"]
           ],

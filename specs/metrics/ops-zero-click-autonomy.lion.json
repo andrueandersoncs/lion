@@ -452,7 +452,7 @@
                         [
                           "block",
                           ["if", ["number/greaterThanOrEqualTo", [".", "enqueuedGoalTasks", "length"], "MAX_AUTO_GOAL_TASKS_PER_TICK"], ["break"]],
-                          ["if", ["or", ["=", [".", "g", "goalId"], ["quote", "iteration-speed-fast"]], ["=", [".", "g", "goalId"], ["quote", "iteration-landing-latency-sla"]], ["=", [".", "g", "goalId"], ["quote", "power-density-100"]], ["=", [".", "g", "goalId"], ["quote", "zero-dead-surface"]]], ["continue"]],
+                          ["if", ["or", ["=", [".", "g", "goalId"], ["quote", "iteration-speed-fast"]], ["=", [".", "g", "goalId"], ["quote", "iteration-landing-latency-sla"]], ["=", [".", "g", "goalId"], ["quote", "power-density-100"]], ["=", [".", "g", "goalId"], ["quote", "zero-dead-surface"]], ["=", [".", "g", "goalId"], ["quote", "command-surface-parsimony-100"]], ["=", [".", "g", "goalId"], ["quote", "zero-unjustified-scripts"]]], ["continue"]],
                           ["define", "cur", ["cond", [["=", [".", "g", "currentValue"], null], -1], ["else", [".", "g", "currentValue"]]]],
                           ["define", "dirCode", ["cond", [["=", [".", "g", "direction"], ["quote", "down"]], -1], ["else", 1]]],
                           ["define", "slug", [".call", ["normalizeBranchSlug", [".", "g", "goalId"]], "slice", 0, 28]],
@@ -515,7 +515,36 @@
           [
             "block",
             ["define", "details", ["??", ["?.", [".", "snap", "branches"], "workerBranchDetails"], ["as", ["array/make"], "readonly OpsWorkerBranchDetail[]"]]],
+            ["define", "doneTaskSlugs", ["new", "Set<string>"]],
+            [
+              "for-of",
+              "tk",
+              ["??", [".", "snap", "tasks"], ["array/make"]],
+              ["if", ["=", [".", "tk", "status"], ["quote", "done"]], [".call", "doneTaskSlugs", "add", ["normalizeBranchSlug", [".", "tk", "id"]]]]
+            ],
+            ["define", "activeMergeSlugs", ["new", "Set<string>"]],
+            [
+              "for-of",
+              "mi",
+              ["??", [".", "snap", "mergeItems"], ["array/make"]],
+              ["if", ["or", ["=", [".", "mi", "status"], ["quote", "queued"]], ["=", [".", "mi", "status"], ["quote", "testing"]], ["=", [".", "mi", "status"], ["quote", "bisected"]]], [".call", "activeMergeSlugs", "add", ["normalizeBranchSlug", [".", "mi", "branch"]]]]
+            ],
+            ["define", "maxEpochBySlug", ["new", "Map<string, number>"]],
+            [
+              "for-of",
+              "bdAll",
+              "details",
+              [
+                "block",
+                ["if", ["not", [".call", [".", "bdAll", "branch"], "startsWith", ["quote", "worker/"]]], ["continue"]],
+                ["define", "slAll", ["normalizeBranchSlug", [".", "bdAll", "branch"]]],
+                ["define", "epAll", ["extractBranchEpoch", [".", "bdAll", "branch"]]],
+                ["define", "prevEp", ["??", [".call", "maxEpochBySlug", "get", "slAll"], 0]],
+                ["if", ["number/greaterThan", "epAll", "prevEp"], [".call", "maxEpochBySlug", "set", "slAll", "epAll"]]
+              ]
+            ],
             ["define", "toQueue", ["as", ["array/make"], "{ readonly baseSha: string; readonly branch: string; readonly headSha: string; readonly id: string }[]"]],
+            ["define", "queuedSlugs", ["new", "Set<string>"]],
             [
               "for-of",
               "bd",
@@ -523,22 +552,37 @@
               [
                 "block",
                 ["if", ["or", ["not", [".call", [".", "bd", "branch"], "startsWith", ["quote", "worker/"]]], ["!=", [".", "bd", "status"], ["quote", "orphan"]]], ["continue"]],
+                ["define", "slug", ["normalizeBranchSlug", [".", "bd", "branch"]]],
+                ["define", "ep", ["extractBranchEpoch", [".", "bd", "branch"]]],
+                ["define", "maxEp", ["??", [".call", "maxEpochBySlug", "get", "slug"], "ep"]],
+                ["define", "isSuperseded", ["and", ["number/greaterThan", "ep", 0], ["number/greaterThan", "maxEp", "ep"]]],
+                ["define", "isDone", [".call", "doneTaskSlugs", "has", "slug"]],
                 [
                   "if",
-                  ["=", [".", "bd", "ahead"], 0],
+                  ["or", ["=", [".", "bd", "ahead"], 0], "isSuperseded", "isDone"],
                   [
                     "block",
                     ["define", "delRes", ["gitExec", "repoRoot", ["array/make", ["quote", "branch"], ["quote", "-D"], [".", "bd", "branch"]]]],
                     ["if", [".", "delRes", "ok"], [".call", "prunedBranches", "push", [".", "bd", "branch"]]]
                   ],
                   [
-                    "block",
-                    ["define", "baseSha", ["resolveGitSha", "repoRoot", ["quote", "main"]]],
-                    ["define", "headSha", ["resolveGitSha", "repoRoot", [".", "bd", "branch"]]],
+                    "if",
+                    ["and", ["not", [".call", "activeMergeSlugs", "has", "slug"]], ["not", [".call", "queuedSlugs", "has", "slug"]]],
                     [
-                      "if",
-                      ["and", ["number/greaterThan", [".", "headSha", "length"], 0], ["!=", "headSha", "baseSha"]],
-                      [".call", "toQueue", "push", { "baseSha": "baseSha", "branch": [".", "bd", "branch"], "headSha": "headSha", "id": ["template", ["quote", "mq-auto-"], [".call", [".", "bd", "branch"], "slice", 7]] }]
+                      "block",
+                      ["define", "baseSha", ["resolveGitSha", "repoRoot", ["quote", "main"]]],
+                      ["define", "headSha", ["resolveGitSha", "repoRoot", [".", "bd", "branch"]]],
+                      ["define", "subjRes", ["gitExec", "repoRoot", ["array/make", ["quote", "log"], ["quote", "-1"], ["quote", "--format=%s"], [".", "bd", "branch"]]]],
+                      ["define", "isPartialWip", ["and", [".", "subjRes", "ok"], [".call", [".call", [".", "subjRes", "stdout"], "trim"], "startsWith", ["quote", "wip(worker):"]]]],
+                      [
+                        "if",
+                        ["and", ["not", "isPartialWip"], ["number/greaterThan", [".", "headSha", "length"], 0], ["!=", "headSha", "baseSha"]],
+                        [
+                          "block",
+                          [".call", "queuedSlugs", "add", "slug"],
+                          [".call", "toQueue", "push", { "baseSha": "baseSha", "branch": [".", "bd", "branch"], "headSha": "headSha", "id": ["template", ["quote", "mq-auto-"], [".call", [".", "bd", "branch"], "slice", 7]] }]
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -789,7 +833,7 @@
     {
       "from": "./merge-queue-recovery.ts",
       "fromSpec": "specs/metrics/merge-queue-recovery.lion.json",
-      "names": ["normalizeBranchSlug"]
+      "names": ["extractBranchEpoch", "normalizeBranchSlug"]
     },
     {
       "from": "./ops-alignment.ts",

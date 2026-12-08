@@ -874,4 +874,37 @@ const runCoordEventLogContributor = (ctx: HookRunContext): HookContribution | un
 }) };
 };
 
+/** Reads optional piped UTF-8 stdin text (returns empty string immediately on a TTY). */
+export const readOptionalStdinText = async (): Promise<string> => {
+  if (process.stdin.isTTY) {
+    return "";
+  }
+  const chunks = [] as Buffer[];
+  for await (const chunk of process.stdin) {
+    chunks.push(((typeof chunk) === "string" ? Buffer.from(chunk) : (chunk as Buffer)));
+  }
+  return (Buffer.concat(chunks)).toString("utf8");
+};
+
+/** Safely parses a JSON hook payload string into a plain HookPayload record (returning {} on empty or invalid input). */
+export const parseHookPayloadSafe = (raw: string): HookPayload => {
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) {
+    return {  };
+  }
+  try {
+    {
+      const parsed = JSON.parse(trimmed);
+      if (((typeof parsed) === "object") && (parsed !== null) && !(Array.isArray(parsed))) {
+        return parsed as HookPayload;
+      }
+      return {  };
+    }
+  } catch (_err) {
+    {
+      return {  };
+    }
+  }
+};
+
 export const DEFAULT_CONTRIBUTORS: readonly HookContributor[] = [{ "enforces": false, "events": ["SessionStart", "PreInvocation"], "id": "lion-coord-session-sync", "priority": 5, "run": runCoordSessionSyncContributor }, { "enforces": false, "events": ["SessionStart"], "id": "lion-session-grounding", "priority": 10, "run": runSessionGroundingContributor }, { "enforces": false, "events": ["PreToolUse"], "id": "lion-pretool-advice-snapshot", "priority": 20, "run": runPreToolAdviceSnapshotContributor, "timeoutMs": 8 }, { "enforces": false, "events": ["PreToolUse"], "id": "lion-coord-pretool-lock", "priority": 25, "run": runCoordPreToolLockContributor, "timeoutMs": COORD_PRETOOL_TIMEOUT_MS }, { "enforces": false, "events": ["PostToolUse"], "id": "lion-posttool-spec-reminder", "priority": 30, "run": runPostToolSpecReminderContributor }, { "enforces": false, "events": ["PostToolUse"], "id": "lion-coord-posttool-activity", "priority": 35, "run": runCoordPostToolActivityContributor }, { "enforces": false, "events": ["PostToolUse"], "id": "lion-posttool-read-trace", "priority": 40, "run": runPostToolReadTraceContributor }, { "enforces": false, "events": ["SessionStart", "PreInvocation", "PreToolUse", "PostToolUse", "Stop", "SubagentStop"], "id": "lion-coord-event-log", "priority": 45, "run": runCoordEventLogContributor }, { "enforces": false, "events": ["Stop"], "id": "lion-coord-stop-release", "priority": 50, "run": runCoordStopReleaseContributor }, { "enforces": true, "events": ["SubagentStop"], "id": "lion-subagent-stop-gate", "priority": 100, "run": runSubagentStopGateContributor }];

@@ -1,0 +1,15 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "async-verification-no-git-hooks",
+      "human",
+      "Human operator caught 45-minute single-task sessions caused by synchronous Husky pre-commit hooks and monolithic whole-repo worker/merge validation commands blocking every commit attempt for 7-10 minutes; removed all git hooks and redesigned full-repo verification as Mission Control Asynchronous Continuous Verification against main with automatic deduplicated fix-task remediation",
+      "promoted",
+      "history/notes/async-verification-no-git-hooks.json",
+      "policy:async-verification"
+    ]
+  ]
+]

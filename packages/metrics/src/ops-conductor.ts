@@ -337,7 +337,12 @@ export const recordAndCheckOpsSelfEval = async (repoRoot: string, storePath: str
         const taskId = `fix-eval-regression-${shortSha}`;
         const title = `Investigate and fix self-eval regression at ${shortSha}: ${regressionSummary} [scope:write:packages/metrics]`;
         await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
-  const existing = await queryRows(h.session, ["query", ["work/task", ["quote", taskId], "?_t", "?_m", "?_s", "?_ts"]]);
+  const allTasks = await queryRows(h.session, ["query", ["work/task", "?id", "?_t", "?_m", "?st", "?_ts"]]);
+  const existing = allTasks.filter(((r: Record<string, unknown>) => {
+  const rid = String((r["id"] ?? ""));
+  const rst = String((r["st"] ?? ""));
+  return (rid === taskId) || (rid.startsWith("fix-eval-regression-") && (rst !== "done"));
+}));
   if (existing.length === 0) {
     {
       await enqueueWorkTask(h.session, { "id": taskId, "magnitude": "M", "provenance": { "enqueuedBy": "ops-self-eval-conductor", "goalId": "aligned-autonomy-100", "originKind": "self_eval", "originRef": headSha, "rationale": title }, title });
@@ -426,10 +431,10 @@ const runJsonSubprocess = async (repoRoot: string, args: readonly string[], time
 export const runOpsSelfEvalCycle = async (repoRoot: string, storePath: string | undefined = undefined, toleranceBps: number = DEFAULT_SELF_EVAL_TOLERANCE_BPS): Promise<OpsSelfEvalEntry> => {
   const headRes = gitExec(repoRoot, ["rev-parse", "HEAD"]);
   const headSha = headRes.ok ? headRes.stdout : "unknown";
-  const qJson = await runJsonSubprocess(repoRoot, ["run", "quality", "--json"], 180_000);
+  const qJson = await runJsonSubprocess(repoRoot, ["run", "packages/metrics/quality.ts", "--json"], 180_000);
   const rawHealth = qJson !== undefined ? Number((qJson["unifiedHealth"] ?? 0)) : 0;
   const healthPct = Number.isFinite(rawHealth) ? (rawHealth <= 1 ? (rawHealth * 100) : rawHealth) : 0;
-  const peArgs = ["run", "proc-eval", "--from-db", "--json"];
+  const peArgs = ["run", "packages/metrics/proc-eval.ts", "--from-db", "--json"];
   if (storePath !== undefined) {
     peArgs.push("--store", storePath);
   }
@@ -443,7 +448,7 @@ export const runOpsSelfEvalCycle = async (repoRoot: string, storePath: string | 
   const entry = await recordAndCheckOpsSelfEval(repoRoot, storePath, headSha, healthPct, procPassPct, procTaskCount, toleranceBps, true, procFailedCount);
   const ceilRes = await checkPolicyCeilingHeadroom(repoRoot, storePath, DEFAULT_CEILING_SPLIT_THRESHOLD_BPS, true);
   const alignRes = await checkAlignmentEvalHealth(repoRoot, storePath, headSha, DEFAULT_ALIGNMENT_EVAL_MIN_VERDICTS, DEFAULT_ALIGNMENT_EVAL_THRESHOLD_PCT, true);
-  const enriched = { ...(entry), "alignmentRegressed": alignRes.alignmentRegressed, "alignmentScorePct": alignRes.alignmentScorePct, "alignmentVerdicts": alignRes.alignmentVerdicts, "ceilingWarningCount": ceilRes.warningCount, "enqueuedAlignmentTaskId": alignRes.enqueuedAlignmentTaskId, "enqueuedCeilingTaskId": ceilRes.enqueuedTaskId, "firstPassQaPct": alignRes.firstPassQaPct, "proposedPrinciplesCount": alignRes.proposedPrinciplesCount, "regressionDetected": entry.regressionDetected || alignRes.alignmentRegressed, "tightestCeilingSubject": ceilRes.tightestSubject, "tightestCeilingUsedPct": ceilRes.tightestUsedPctBps > 0 ? (ceilRes.tightestUsedPctBps / 100) : undefined };
+  const enriched = { ...(entry), "alignmentRegressed": alignRes.alignmentRegressed, "alignmentScorePct": alignRes.alignmentScorePct, "alignmentVerdicts": alignRes.alignmentVerdicts, "ceilingWarningCount": ceilRes.warningCount, "enqueuedAlignmentTaskId": alignRes.enqueuedAlignmentTaskId, "enqueuedCeilingTaskId": ceilRes.enqueuedTaskId, "firstPassQaPct": alignRes.firstPassQaPct, "proposedPrinciplesCount": alignRes.proposedPrinciplesCount, "regressionDetected": entry.regressionDetected || alignRes.alignmentRegressed, "regressionSummary": !(entry.regressionDetected) && alignRes.alignmentRegressed ? `Intent Alignment / First-Pass QA regression (alignment=${alignRes.alignmentScorePct ?? -1}%, firstPassQa=${alignRes.firstPassQaPct ?? -1}%)` : entry.regressionSummary, "tightestCeilingSubject": ceilRes.tightestSubject, "tightestCeilingUsedPct": ceilRes.tightestUsedPctBps > 0 ? (ceilRes.tightestUsedPctBps / 100) : undefined };
   try {
     {
       const histPath = resolveOpsEvalHistoryPath(repoRoot, storePath);
@@ -638,9 +643,9 @@ export const formatOpsCompactDbMessage = (res: { readonly afterBytes: number; re
 /** Chooses whether scheduled research should run research-scout harvest (when inbox is empty and uncovered frontier niches remain under charter budget caps) or research-runner execute. */
 export const decideOpsScheduledResearchSpawn = (queuedInbox: number, uncoveredNiches: number, runningResearch: number, spentTodayCents: number, dailyCapCents: number, spentWeekCents: number, weeklyCapCents: number, researchRunner: string, researchModel: string, harvestAgeMs = -1, pendingInboxLeadId: string | undefined = undefined): { readonly args: readonly string[]; readonly kind: "research" | "scout" } => {
   if (shouldAutoHarvestResearchInbox(queuedInbox, uncoveredNiches, runningResearch, spentTodayCents, dailyCapCents, spentWeekCents, weeklyCapCents) && isResearchHarvestStale(harvestAgeMs, DEFAULT_HARVEST_FRESHNESS_MS)) {
-    return { "args": ["run", "research-scout", "harvest", "--limit", "5"], "kind": "scout" };
+    return { "args": ["run", "packages/metrics/research-scout.ts", "harvest", "--limit", "5"], "kind": "scout" };
   }
-  const execArgs = ["run", "research-runner", "execute", "--runner", researchRunner, "--model", researchModel];
+  const execArgs = ["run", "packages/metrics/research-runner.ts", "execute", "--runner", researchRunner, "--model", researchModel];
   if ((pendingInboxLeadId !== undefined) && (pendingInboxLeadId.length > 0)) {
     execArgs.push("--lead-id", pendingInboxLeadId);
   }
@@ -751,7 +756,7 @@ export const checkAlignmentEvalHealth = async (repoRoot: string, storePath: stri
     {
       const shortSha = ((headSha.length > 0 ? headSha : "head")).slice(0, 8);
       const tid = `fix-alignment-regression-${shortSha}`;
-      const ex = await queryRows(h.session, ["query", ["work/task", ["quote", tid], "?_t", "?_m", "?_s", "?_ts"]]);
+      const ex = tasks.filter(((t: { readonly id: string; readonly status: string }) => (t.id === tid) || (t.id.startsWith("fix-alignment-regression-") && (t.status !== "done"))));
       if (ex.length === 0) {
         {
           await enqueueWorkTask(h.session, { "id": tid, "magnitude": "M", "provenance": { "enqueuedBy": "ops-alignment-conductor", "goalId": "intent-alignment-100", "originKind": "alignment_eval", "originRef": shortSha, "rationale": `Intent alignment / First-Pass QA regression at ${shortSha} (alignment=${alignmentScorePct ?? -1}%, firstPassQa=${firstPassQaPct ?? -1}%)` }, "title": `Investigate and fix Intent Alignment / First-Pass QA regression at ${shortSha} (alignment=${alignmentScorePct ?? -1}%, firstPassQa=${firstPassQaPct ?? -1}%, verdicts=${alignmentVerdicts})` });

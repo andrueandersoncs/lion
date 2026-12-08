@@ -5,10 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "check": "biome check",
     "dev": "vite --port 3000",
-    "format": "biome format",
-    "lint": "biome lint",
     "preview": "vite preview --port 3000",
     "test": "vitest run",
     "test:e2e": "playwright test",
@@ -25,7 +22,6 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
-    "@biomejs/biome": "2.4.7",
     "@effect/vitest": "4.1.2",
     "@playwright/test": "^1.63.0",
     "@types/bun": "latest",

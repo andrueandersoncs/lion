@@ -692,60 +692,60 @@
     "feature": "bun-run-bench",
     "kind": "command",
     "program": [
-      "value/string?",
+      "number/greaterThan",
       [
-        "object/get-path",
+        "array/length",
         [
-          "repo/json",
-          "package.json"
-        ],
-        "scripts.bench"
-      ]
+          "repo/files",
+          "packages/metrics/bench.ts"
+        ]
+      ],
+      0
     ]
   },
   {
     "feature": "bun-run-compare",
     "kind": "command",
     "program": [
-      "value/string?",
+      "number/greaterThan",
       [
-        "object/get-path",
+        "array/length",
         [
-          "repo/json",
-          "package.json"
-        ],
-        "scripts.compare"
-      ]
+          "repo/files",
+          "packages/metrics/compare.ts"
+        ]
+      ],
+      0
     ]
   },
   {
     "feature": "bun-run-measure",
     "kind": "command",
     "program": [
-      "value/string?",
+      "number/greaterThan",
       [
-        "object/get-path",
+        "array/length",
         [
-          "repo/json",
-          "package.json"
-        ],
-        "scripts.measure"
-      ]
+          "repo/files",
+          "packages/metrics/measure.ts"
+        ]
+      ],
+      0
     ]
   },
   {
     "feature": "bun-run-mutate",
     "kind": "command",
     "program": [
-      "value/string?",
+      "number/greaterThan",
       [
-        "object/get-path",
+        "array/length",
         [
-          "repo/json",
-          "package.json"
-        ],
-        "scripts.mutate"
-      ]
+          "repo/files",
+          "packages/metrics/mutate.ts"
+        ]
+      ],
+      0
     ]
   },
   {
@@ -2205,19 +2205,15 @@
     "feature": "loop-command",
     "kind": "command",
     "program": [
-      "array/includes?",
+      "number/greaterThan",
       [
-        "object/keys",
+        "array/length",
         [
-          "object/get",
-          [
-            "repo/json",
-            "package.json"
-          ],
-          "scripts"
+          "repo/files",
+          "packages/metrics/loop.ts"
         ]
       ],
-      "loop"
+      0
     ]
   },
   {

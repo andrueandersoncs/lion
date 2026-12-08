@@ -57,7 +57,7 @@
       "type": "RegExp",
       "value": [
         "regex",
-        "(?:^|[_:/-])(shell|bash|exec|write|edit|delete|commit|merge|push|git|command|subagent|post)(?:$|[_:/-])",
+        "(?:^|[_:/-])(shell|bash|exec|write|edit|rename|move|delete|commit|merge|push|git|command|subagent|post)(?:$|[_:/-])",
         "i"
       ]
     },
@@ -101,7 +101,39 @@
         ],
         [
           "quote",
+          "lion-doc"
+        ],
+        [
+          "quote",
+          "lion-edit"
+        ],
+        [
+          "quote",
           "lion-eval"
+        ],
+        [
+          "quote",
+          "lion-find"
+        ],
+        [
+          "quote",
+          "lion-holes"
+        ],
+        [
+          "quote",
+          "lion-move"
+        ],
+        [
+          "quote",
+          "lion-refs"
+        ],
+        [
+          "quote",
+          "lion-rename"
+        ],
+        [
+          "quote",
+          "lion-view"
         ],
         [
           "quote",
@@ -162,6 +194,10 @@
         [
           "quote",
           "write-file"
+        ],
+        [
+          "quote",
+          "lion-patch"
         ]
       ]
     },
@@ -171,7 +207,7 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: lion-agent -p <prompt> [options]\n\nOptions:\n  -p, --prompt <text>           Task prompt to execute headlessly (required unless --help)\n  --cwd <path>                  Confined workspace directory (default: process.cwd())\n  --provider <agy|subq|fireworks> Model backend provider (default: auto/agy)\n  --model <id>                  Model identifier\n  --effort <level>              Reasoning effort (low|medium|high|xhigh|max)\n  --max-turns <n>               Maximum tool steps (1..100, default: 30)\n  --max-budget-usd <usd>        Maximum USD budget cap (0.01..50, default: 15)\n  --output-format <json|stream-json|text> Output format (default: json)\n  --no-shell                    Disable shell-exec tool\n  --quarantined                 Zero-tool quarantined mode (no filesystem, shell, or write tools)\n  --allowed-tools <csv>         Comma-separated tool allowlist\n  --blocked-tools <csv>         Comma-separated tool blocklist\n  --system-prompt <text>        Custom system prompt override\n  --agent-id <id>               Agent identifier\n  --board-store <path>          Shared Lion board SQLite path\n  -h, --help                    Show this help message"
+        "Usage: lion-agent -p <prompt> [options]\n\nOptions:\n  -p, --prompt <text>           Task prompt to execute headlessly (required unless --help)\n  --cwd <path>                  Confined workspace directory (default: process.cwd())\n  --provider <agy|subq|fireworks> Model backend provider (default: auto/agy)\n  --model <id>                  Model identifier\n  --effort <level>              Reasoning effort (low|medium|high|xhigh|max)\n  --max-turns <n>               Maximum tool steps (1..100, default: 30)\n  --max-budget-usd <usd>        Maximum USD budget cap (0.01..50, default: uncapped)\n  --output-format <json|stream-json|text> Output format (default: json)\n  --no-shell                    Disable shell-exec tool\n  --quarantined                 Zero-tool quarantined mode (no filesystem, shell, or write tools)\n  --allowed-tools <csv>         Comma-separated tool allowlist\n  --blocked-tools <csv>         Comma-separated tool blocklist\n  --system-prompt <text>        Custom system prompt override\n  --agent-id <id>               Agent identifier\n  --board-store <path>          Shared Lion board SQLite path\n  -h, --help                    Show this help message"
       ]
     }
   ],

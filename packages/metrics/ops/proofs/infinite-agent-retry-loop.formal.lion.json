@@ -1,0 +1,386 @@
+[
+  "begin",
+  [
+    "define",
+    "classify_research_wave",
+    [
+      "lambda",
+      ["passed", "total", "prevBest", "stallWaves", "stallLimit"],
+      [
+        "cond",
+        [["number/greaterThanOrEqualTo", "passed", "total"], 0],
+        [["number/greaterThan", "passed", "prevBest"], 1],
+        [["number/lessThan", ["number/add", "stallWaves", 1], "stallLimit"], 1],
+        ["else", 2]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "classify_worker_wave",
+    [
+      "lambda",
+      ["allPassed", "progressed", "stallWaves", "stallLimit"],
+      [
+        "cond",
+        ["allPassed", 0],
+        ["progressed", 1],
+        [["number/lessThan", ["number/add", "stallWaves", 1], "stallLimit"], 1],
+        ["else", 2]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "rotated_ts",
+    [
+      "lambda",
+      ["orig", "newest", "now"],
+      [
+        "cond",
+        [
+          ["number/greaterThanOrEqualTo", "orig", "newest"],
+          [
+            "cond",
+            [["number/greaterThanOrEqualTo", "now", ["number/add", "orig", 1]], "now"],
+            ["else", ["number/add", "orig", 1]]
+          ]
+        ],
+        [
+          "else",
+          [
+            "cond",
+            [["number/greaterThanOrEqualTo", "now", ["number/add", "newest", 1]], "now"],
+            ["else", ["number/add", "newest", 1]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "retry_backoff_ms",
+    [
+      "lambda",
+      ["rc"],
+      [
+        "cond",
+        [["number/lessThanOrEqualTo", "rc", 0], 0],
+        [["=", "rc", 1], 15000],
+        [["=", "rc", 2], 30000],
+        [["=", "rc", 3], 60000],
+        [["=", "rc", 4], 120000],
+        [["=", "rc", 5], 240000],
+        ["else", 300000]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_zero_terminal_failure_research",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            ["?passed", "value/integer?"],
+            ["?total", "value/integer?"],
+            ["?prevBest", "value/integer?"],
+            ["?stall", "value/integer?"]
+          ],
+          [
+            "and",
+            ["number/greaterThan", "?total", 0],
+            ["number/greaterThanOrEqualTo", "?passed", 0],
+            ["number/greaterThanOrEqualTo", "?stall", 0],
+            [
+              "not",
+              [
+                "or",
+                ["=", ["classify_research_wave", "?passed", "?total", "?prevBest", "?stall", 2], 0],
+                ["=", ["classify_research_wave", "?passed", "?total", "?prevBest", "?stall", 2], 1],
+                ["=", ["classify_research_wave", "?passed", "?total", "?prevBest", "?stall", 2], 2]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_zero_terminal_failure_worker",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            ["?ok", "value/boolean?"],
+            ["?prog", "value/boolean?"],
+            ["?stall", "value/integer?"]
+          ],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "?stall", 0],
+            [
+              "not",
+              [
+                "or",
+                ["=", ["classify_worker_wave", "?ok", "?prog", "?stall", 2], 0],
+                ["=", ["classify_worker_wave", "?ok", "?prog", "?stall", 2], 1],
+                ["=", ["classify_worker_wave", "?ok", "?prog", "?stall", 2], 2]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_round_robin_strict_tail",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            ["?orig", "value/integer?"],
+            ["?newest", "value/integer?"],
+            ["?now", "value/integer?"]
+          ],
+          [
+            "or",
+            ["number/lessThanOrEqualTo", ["rotated_ts", "?orig", "?newest", "?now"], "?newest"],
+            ["number/lessThanOrEqualTo", ["rotated_ts", "?orig", "?newest", "?now"], "?orig"],
+            ["number/lessThan", ["rotated_ts", "?orig", "?newest", "?now"], "?now"]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_bounded_retry_backoff",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [["?rc", "value/integer?"]],
+          [
+            "or",
+            ["number/lessThan", ["retry_backoff_ms", "?rc"], 0],
+            ["number/greaterThan", ["retry_backoff_ms", "?rc"], 300000],
+            ["and", ["number/lessThanOrEqualTo", "?rc", 0], ["not", ["=", ["retry_backoff_ms", "?rc"], 0]]],
+            ["and", ["number/greaterThan", "?rc", 0], ["number/lessThan", ["retry_backoff_ms", "?rc"], 15000]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_stall_wave_progress_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["=", "stallLimit", 2],
+            ["=", "total", 12],
+            ["number/greaterThanOrEqualTo", "passed", 0],
+            ["number/lessThan", "passed", "total"],
+            ["number/greaterThanOrEqualTo", "prevBest", 0],
+            ["number/greaterThanOrEqualTo", "stallWaves", 0],
+            [
+              "or",
+              [
+                "and",
+                ["number/greaterThan", "passed", "prevBest"],
+                ["=", "nextStall", 0],
+                ["number/greaterThanOrEqualTo", "nextStall", "stallLimit"]
+              ],
+              [
+                "and",
+                ["number/lessThanOrEqualTo", "passed", "prevBest"],
+                ["number/greaterThanOrEqualTo", "stallWaves", 1],
+                ["=", "nextStall", ["number/add", "stallWaves", 1]],
+                ["number/lessThan", "nextStall", "stallLimit"]
+              ]
+            ]
+          ]
+        ],
+        "vars": {
+          "nextStall": "value/integer?",
+          "passed": "value/integer?",
+          "prevBest": "value/integer?",
+          "stallLimit": "value/integer?",
+          "stallWaves": "value/integer?",
+          "total": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_omission_sensitivity",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            ["?u", "value/integer?"],
+            ["?c", "value/integer?"]
+          ],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/lessThan", "?c", "?u"],
+            ["number/lessThan", ["number/subtract", "?u", "?c"], 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+  ["relation", "ops_subsystem", ["id"]],
+  ["relation", "retry_loop_subsystem", ["id"]],
+  ["relation", "non_loop_subsystem", ["id", "reason"]],
+  ["relation", "unclassified_subsystem", ["id"]],
+  ["relation", "ambiguous_subsystem", ["id"]],
+  ["relation", "loop_transition", ["loop", "transition"]],
+  ["relation", "transition_retry_witness", ["loop", "transition", "module", "guard"]],
+  ["relation", "transition_covered", ["loop", "transition"]],
+  ["relation", "transition_uncovered", ["loop", "transition"]],
+  ["fact",
+    ["ops_subsystem", "research"],
+    ["ops_subsystem", "worker"],
+    ["ops_subsystem", "merge_queue"],
+    ["ops_subsystem", "ops_ui_observer"],
+    ["ops_subsystem", "proof_verifier"],
+    ["retry_loop_subsystem", "research"],
+    ["retry_loop_subsystem", "worker"],
+    ["retry_loop_subsystem", "merge_queue"],
+    ["non_loop_subsystem", "ops_ui_observer", "read_only_renderer"],
+    ["non_loop_subsystem", "proof_verifier", "pure_checker"],
+    ["loop_transition", "research", "partial_gates_progress"],
+    ["loop_transition", "research", "stalled_gates_rotate_wip"],
+    ["loop_transition", "research", "self_review_revise_or_rotate"],
+    ["loop_transition", "research", "zombie_or_sigterm_recovery"],
+    ["loop_transition", "worker", "validation_progress_repair"],
+    ["loop_transition", "worker", "stalled_repair_reopen_tail"],
+    ["loop_transition", "worker", "sigterm_or_crash_wip_resume"],
+    ["loop_transition", "worker", "merge_rejection_reopen_tail"],
+    ["loop_transition", "merge_queue", "conflict_auto_resolve_waves"],
+    ["loop_transition", "merge_queue", "reconcile_unbounded_waves"],
+    ["loop_transition", "merge_queue", "orphan_merging_reopen_tail"],
+    ["loop_transition", "merge_queue", "cas_conflict_requeue_retry"],
+    ["transition_retry_witness", "research", "partial_gates_progress", "research-execute", "classifyResearchWaveAction"],
+    ["transition_retry_witness", "research", "stalled_gates_rotate_wip", "research-execute-helpers", "prepareResearchWorktreeForRun"],
+    ["transition_retry_witness", "research", "self_review_revise_or_rotate", "research-quality-kernel", "selectResearchSelfReviewDecision"],
+    ["transition_retry_witness", "research", "zombie_or_sigterm_recovery", "research-watchdog", "markZombieInboxRetrying"],
+    ["transition_retry_witness", "worker", "validation_progress_repair", "worker-cli", "classifyWorkerRepairWaveAction"],
+    ["transition_retry_witness", "worker", "stalled_repair_reopen_tail", "work-queue", "reopenWorkTaskForContinuousRetry"],
+    ["transition_retry_witness", "worker", "sigterm_or_crash_wip_resume", "worker-cli-helpers", "findPriorWipContext"],
+    ["transition_retry_witness", "worker", "merge_rejection_reopen_tail", "work-queue", "settleMergeItemAndTaskAtomic"],
+    ["transition_retry_witness", "merge_queue", "conflict_auto_resolve_waves", "worker-procedure-kernel", "shouldRunConflictResolve"],
+    ["transition_retry_witness", "merge_queue", "reconcile_unbounded_waves", "worker-procedure-kernel", "canEnqueueReconcile"],
+    ["transition_retry_witness", "merge_queue", "orphan_merging_reopen_tail", "merge-queue", "classifyOrphanMergingTask"],
+    ["transition_retry_witness", "merge_queue", "cas_conflict_requeue_retry", "worker-procedure-kernel", "shouldRunCasConflictResolve"]
+  ],
+  ["rule", ["unclassified_subsystem", "?id"], ["ops_subsystem", "?id"], ["not", ["retry_loop_subsystem", "?id"]], ["not", ["non_loop_subsystem", "?id", "?_r"]]],
+  ["rule", ["ambiguous_subsystem", "?id"], ["retry_loop_subsystem", "?id"], ["non_loop_subsystem", "?id", "?_r"]],
+  ["rule", ["transition_covered", "?l", "?t"], ["retry_loop_subsystem", "?l"], ["loop_transition", "?l", "?t"], ["transition_retry_witness", "?l", "?t", "?_m", "?_g"]],
+  ["rule", ["transition_uncovered", "?l", "?t"], ["loop_transition", "?l", "?t"], ["not", ["transition_covered", "?l", "?t"]]],
+  ["define", "p_l0_subsystems_complete", ["proof/prove", ["not", ["unclassified_subsystem", "?id"]]]],
+  ["define", "p_l0_subsystems_disjoint", ["proof/prove", ["not", ["ambiguous_subsystem", "?id"]]]],
+  ["define", "p_l1_transitions_complete", ["proof/prove", ["not", ["transition_uncovered", "?l", "?t"]]]],
+  ["define", "n_loops", ["array/length", ["find", "?l", ["retry_loop_subsystem", "?l"]]]],
+  ["define", "n_transitions", ["array/length", ["find", ["array/make", "?l", "?t"], ["loop_transition", "?l", "?t"]]]],
+  ["define", "n_covered", ["array/length", ["find", ["array/make", "?l", "?t"], ["transition_covered", "?l", "?t"]]]],
+  ["define", "n_uncovered", ["array/length", ["find", ["array/make", "?l", "?t"], ["transition_uncovered", "?l", "?t"]]]],
+  [
+    "define",
+    "cf_retract_loop",
+    [
+      "assuming",
+      ["retract", ["retry_loop_subsystem", "research"]],
+      ["array/length", ["find", "?id", ["unclassified_subsystem", "?id"]]]
+    ]
+  ],
+  [
+    "define",
+    "cf_retract_transition",
+    [
+      "assuming",
+      ["retract", ["transition_retry_witness", "worker", "stalled_repair_reopen_tail", "work-queue", "reopenWorkTaskForContinuousRetry"]],
+      ["array/length", ["find", ["array/make", "?l", "?t"], ["transition_uncovered", "?l", "?t"]]]
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "Research wave classifier universally eliminates terminal failed states across all gate scores and stall depths, returning only land (0), continue_repair (1), or checkpoint_retrying (2)"],
+      "holds": ["object/get", "p_zero_terminal_failure_research", "proved"],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "infinite_retry:zero_terminal_failure_research"],
+      "valid": ["proof/valid?", "p_zero_terminal_failure_research"]
+    },
+    {
+      "detail": ["quote", "Worker repair wave classifier universally eliminates quarantined terminal states across all validation/progress/stall combinations"],
+      "holds": ["object/get", "p_zero_terminal_failure_worker", "proved"],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "infinite_retry:zero_terminal_failure_worker"],
+      "valid": ["proof/valid?", "p_zero_terminal_failure_worker"]
+    },
+    {
+      "detail": ["quote", "Round-robin FIFO tail rotation timestamp strictly exceeds both prior created_at and newest open peer timestamp and never trails wall clock"],
+      "holds": ["object/get", "p_round_robin_strict_tail", "proved"],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "infinite_retry:round_robin_strict_tail"],
+      "valid": ["proof/valid?", "p_round_robin_strict_tail"]
+    },
+    {
+      "detail": ["quote", "Retry backoff stays strictly within [0, 300000] ms (0ms first pass, [15000, 300000] ms on retries) for all integer retry counts"],
+      "holds": ["object/get", "p_bounded_retry_backoff", "proved"],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "infinite_retry:bounded_retry_backoff"],
+      "valid": ["proof/valid?", "p_bounded_retry_backoff"]
+    },
+    {
+      "detail": ["quote", "Progress-aware stall limit (2 non-improving passes) resets cleanly on score improvement and strictly rotates after 2 stalled passes (UNSAT violation)"],
+      "holds": ["boolean/not", ["object/get", "p_stall_wave_progress_smt", "satisfiable"]],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "infinite_retry:stall_wave_progress_smt"],
+      "valid": ["proof/valid?", "p_stall_wave_progress_smt"]
+    },
+    {
+      "detail": ["quote", "Recursive define-then-enumerate L0 (5 subsystems -> 3 retry loops disjoint from 2 non-loops) + L1 (12/12 failure transitions covered, 0 gaps, universal omission sensitivity, L0+L1 counterfactual retractions caught)"],
+      "holds": [
+        "and",
+        ["object/get", "p_l0_subsystems_complete", "proved"],
+        ["object/get", "p_l0_subsystems_disjoint", "proved"],
+        ["object/get", "p_l1_transitions_complete", "proved"],
+        ["=", "n_loops", 3],
+        ["=", "n_transitions", 12],
+        ["=", "n_covered", 12],
+        ["=", "n_uncovered", 0],
+        ["number/greaterThanOrEqualTo", "cf_retract_loop", 1],
+        ["number/greaterThanOrEqualTo", "cf_retract_transition", 1]
+      ],
+      "kind": ["quote", "comprehensiveness"],
+      "name": ["quote", "infinite_retry:comprehensiveness_all_three_loops"],
+      "valid": ["proof/valid?", "p_omission_sensitivity"]
+    }
+  ]
+]

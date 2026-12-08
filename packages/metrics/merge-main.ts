@@ -245,7 +245,7 @@ export const buildPreCommitRegenSteps = (
       run: runFullBuild,
     },
     {
-      args: ["run", "mutate", "--reanchor", "--write"],
+      args: ["run", "packages/metrics/mutate.ts", "--reanchor", "--write"],
       message:
         "Auto-reanchoring any formatting-drift mutations before merge commit...",
       run: plan.needsReanchor,

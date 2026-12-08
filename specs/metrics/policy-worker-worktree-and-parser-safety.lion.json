@@ -1,0 +1,241 @@
+{
+  "module": "metrics-policy-worker-worktree-and-parser-safety",
+  "target": "packages/metrics/src/policy/worker-worktree-and-parser-safety.ts",
+  "tier": "compiled-module",
+  "description": "Modular Lion policy collector enforcing JSON-first Agy turn parsing in model-helpers.ts, fail-closed dirty-tree and live owner-PID temp-worktree pruning guards across ops-kernel/worktree-lifecycle/merge-queue-recovery/ops-server-helpers/worker-cli, and verified formal/TLA+ proof shards.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": [
+        "existsSync",
+        "readFileSync"
+      ]
+    },
+    {
+      "from": "node:path",
+      "names": [
+        "join"
+      ]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": [
+        "PolicyExtensionSpec",
+        "PolicyViolationHintInput"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "REQUIRED_WORKTREE_PARSER_MARKERS",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "readonly { readonly file: string; readonly label: string; readonly needle: string }[]",
+      "value": [
+        "array/make",
+        {
+          "file": ["quote", "packages/agent/src/model-helpers.ts"],
+          "label": ["quote", "agent-json-first-parser"],
+          "needle": ["quote", "tryParseAgyTurnJson"]
+        },
+        {
+          "file": ["quote", "packages/agent/src/model-helpers.ts"],
+          "label": ["quote", "agent-anchored-fence-regex"],
+          "needle": ["quote", "AGY_ANCHORED_JSON_FENCE_RE"]
+        },
+        {
+          "file": ["quote", "packages/metrics/src/ops-kernel.ts"],
+          "label": ["quote", "kernel-dirty-worktree-guard"],
+          "needle": ["quote", "isDirty: boolean"]
+        },
+        {
+          "file": ["quote", "packages/metrics/src/worktree-lifecycle.ts"],
+          "label": ["quote", "worktree-owner-pid-writer"],
+          "needle": ["quote", "writeWorktreeOwnerPid"]
+        },
+        {
+          "file": ["quote", "packages/metrics/src/worktree-lifecycle.ts"],
+          "label": ["quote", "worktree-owner-pid-reader"],
+          "needle": ["quote", "readWorktreeOwnerPid"]
+        },
+        {
+          "file": ["quote", "packages/metrics/src/worktree-lifecycle.ts"],
+          "label": ["quote", "worktree-dirty-checker"],
+          "needle": ["quote", "isWorktreeDirty"]
+        },
+        {
+          "file": ["quote", "packages/metrics/src/worktree-lifecycle.ts"],
+          "label": ["quote", "worktree-self-repair-ensure"],
+          "needle": ["quote", "ensureWorkerWorktreeExists"]
+        },
+        {
+          "file": ["quote", "packages/metrics/src/merge-queue-recovery.ts"],
+          "label": ["quote", "pruner-owner-pid-and-dirty-guard"],
+          "needle": ["quote", "readWorktreeOwnerPid"]
+        },
+        {
+          "file": ["quote", "packages/metrics/src/ops-server-helpers.ts"],
+          "label": ["quote", "ops-claimed-task-worktree-protection"],
+          "needle": ["quote", "normalizeBranchSlug"]
+        },
+        {
+          "file": ["quote", "packages/metrics/src/worker-cli.ts"],
+          "label": ["quote", "worker-owner-pid-and-self-repair"],
+          "needle": ["quote", "ensureWorkerWorktreeExists"]
+        },
+        {
+          "file": ["quote", "packages/metrics/ops/proofs/worker-worktree-and-parser-safety.formal.lion.json"],
+          "label": ["quote", "formal-proof-shard"],
+          "needle": ["quote", "safety:worktree_never_pruned_when_dirty_or_live_pid"]
+        },
+        {
+          "file": ["quote", "packages/metrics/ops/proofs/worker-worktree-and-parser-safety.tla.lion.json"],
+          "label": ["quote", "tla-proof-shard"],
+          "needle": ["quote", "tla:worker_worktree_and_parser_safety"]
+        }
+      ]
+    },
+    {
+      "name": "WORKER_WORKTREE_AND_PARSER_SAFETY_EXTENSION",
+      "doc": "Policy extension enforcing live owner-PID + dirty-tree temp worktree pruning safety and JSON-first Agy turn parsing across @lionlang/agent and @lionlang/metrics.",
+      "export": true,
+      "runtimeOnly": true,
+      "type": "PolicyExtensionSpec",
+      "value": [
+        "object/spread",
+        [
+          "kv",
+          "collectAtoms",
+          [
+            "lambda",
+            [
+              "repoRoot"
+            ],
+            [
+              "collectWorkerWorktreeAndParserSafetyAtoms",
+              "repoRoot"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "formatHint",
+          [
+            "lambda",
+            [
+              ["violation", "PolicyViolationHintInput"]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "=",
+                  [
+                    ".",
+                    "violation",
+                    "kind"
+                  ],
+                  ["quote", "worker-worktree-and-parser-safety"]
+                ],
+                [
+                  "string/concat",
+                  ["quote", "Restore live owner-PID/dirty worktree pruning guard or JSON-first turn parser in "],
+                  [".", "violation", "subject"],
+                  ["quote", " ("],
+                  [".", "violation", "detail"],
+                  ["quote", "); see policy/friction/fix-worker-worktree-pruning-and-json-fence-parser.json"]
+                ]
+              ],
+              [
+                "else",
+                ["undefined"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "name",
+          ["quote", "worker-worktree-and-parser-safety"]
+        ]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "collectWorkerWorktreeAndParserSafetyAtoms",
+      "doc": "Checks that JSON-first Agy turn parsing, live owner-PID and dirty-tree temp worktree pruning guards, self-repair worktree recreation, and formal/TLA+ proof shards stay wired.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ]
+      ],
+      "returns": "readonly unknown[]",
+      "body": [
+        "begin",
+        [
+          "define",
+          "atoms",
+          ["array/make"],
+          "unknown[]"
+        ],
+        [
+          "for-of",
+          "m",
+          "REQUIRED_WORKTREE_PARSER_MARKERS",
+          [
+            "begin",
+            [
+              "define",
+              "abs",
+              ["join", "repoRoot", [".", "m", "file"]]
+            ],
+            [
+              "if",
+              ["not", ["existsSync", "abs"]],
+              [
+                "begin",
+                [
+                  ".call",
+                  "atoms",
+                  "push",
+                  [
+                    "array/make",
+                    ["quote", "worker_worktree_and_parser_safety_problem"],
+                    ["array/make", ["quote", "quote"], [".", "m", "file"]],
+                    ["array/make", ["quote", "quote"], ["string/concat", ["quote", "missing file for "], [".", "m", "label"]]]
+                  ]
+                ],
+                ["continue"]
+              ]
+            ],
+            [
+              "define",
+              "text",
+              ["readFileSync", "abs", ["quote", "utf8"]]
+            ],
+            [
+              "if",
+              ["not", [".call", "text", "includes", [".", "m", "needle"]]],
+              [
+                ".call",
+                "atoms",
+                "push",
+                [
+                  "array/make",
+                  ["quote", "worker_worktree_and_parser_safety_problem"],
+                  ["array/make", ["quote", "quote"], [".", "m", "file"]],
+                  ["array/make", ["quote", "quote"], ["string/concat", ["quote", "missing marker "], [".", "m", "label"]]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    }
+  ]
+}

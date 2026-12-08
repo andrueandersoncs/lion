@@ -36,6 +36,12 @@ import type { OpsSnapshot } from "../ops-snapshot.ts";
 import { buildOpsDashboardUi, createDefaultOpsUiState } from "../ops-ui.ts";
 import { openSharedQueueSession } from "../queue-cli.ts";
 import { enqueueWorkTask, queryRows } from "../work-queue.ts";
+import {
+  ensureWorkerWorktreeExists,
+  isWorktreeDirty,
+  readWorktreeOwnerPid,
+  writeWorktreeOwnerPid,
+} from "../worktree-lifecycle.ts";
 
 const intBetween = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
@@ -135,7 +141,7 @@ describe("10s Live QA verification cards, closed-loop principle proposals, self-
         ).toBe(false);
       }
 
-      // 5. Temp worktree hygiene fails closed on non-tmp paths, active leases, or unmerged commits ahead
+      // 5. Temp worktree hygiene fails closed on non-tmp paths, active leases, dirty working trees, or unmerged commits ahead
       expect(
         canPruneTempWorktree(
           "/Users/dev/Workspace/lion",
@@ -146,7 +152,8 @@ describe("10s Live QA verification cards, closed-loop principle proposals, self-
           true,
           ageMs,
           900_000,
-          true
+          true,
+          false
         )
       ).toBe(false);
       expect(
@@ -159,6 +166,21 @@ describe("10s Live QA verification cards, closed-loop principle proposals, self-
           true,
           ageMs,
           900_000,
+          true,
+          false
+        )
+      ).toBe(false);
+      expect(
+        canPruneTempWorktree(
+          "/tmp/lion-worker-wt-abc",
+          "/tmp",
+          false,
+          false,
+          0,
+          true,
+          ageMs,
+          900_000,
+          true,
           true
         )
       ).toBe(false);
@@ -173,7 +195,8 @@ describe("10s Live QA verification cards, closed-loop principle proposals, self-
             false,
             ageMs,
             900_000,
-            true
+            true,
+            false
           )
         ).toBe(false);
       }
@@ -381,7 +404,7 @@ describe("10s Live QA verification cards, closed-loop principle proposals, self-
     "pruneStaleTempWorktrees removes aged orphaned /tmp/lion-mq-* and merged worker worktrees while strictly preserving active, fresh, unmerged, and non-tmp worktrees",
     { slug: slugArb },
     ({ slug }) =>
-      Effect.sync(() => {
+      Effect.promise(async () => {
         const rootDir = mkdtempSync(join(tmpdir(), `lion-wt-hyg-${slug}-`));
         const repoDir = join(rootDir, "repo");
         const fakeTmp = join(rootDir, "fake-tmp");
@@ -438,7 +461,63 @@ describe("10s Live QA verification cards, closed-loop principle proposals, self-
           gitExec(unmergedWorkerWt, ["add", "wip.txt"]);
           gitExec(unmergedWorkerWt, ["commit", "-m", "unmerged wip"]);
 
-          // 5. Non-tmp user worktree -> MUST NEVER touch
+          // 5. Dirty uncommitted 0-ahead worker/* worktree (aged, not in activeBranches) -> MUST preserve!
+          const dirtyWorkerWt = join(realTmp, `lion-worker-wt-dirty-${slug}`);
+          const dirtyWorkerBr = `worker/dirty-${slug}-e1`;
+          gitExec(repoDir, [
+            "worktree",
+            "add",
+            "-b",
+            dirtyWorkerBr,
+            dirtyWorkerWt,
+            baseSha,
+          ]);
+          writeFileSync(
+            join(dirtyWorkerWt, "uncommitted.txt"),
+            "in-flight worker edit\n",
+            "utf8"
+          );
+          expect(isWorktreeDirty(dirtyWorkerWt)).toBe(true);
+
+          // 6. Clean 0-ahead worker/* worktree owned by a live OS PID (aged, NOT in activeBranches) -> MUST preserve!
+          const livePidWorkerWt = join(
+            realTmp,
+            `lion-worker-wt-livepid-${slug}`
+          );
+          const livePidWorkerBr = `worker/livepid-${slug}-e1`;
+          gitExec(repoDir, [
+            "worktree",
+            "add",
+            "-b",
+            livePidWorkerBr,
+            livePidWorkerWt,
+            baseSha,
+          ]);
+          expect(writeWorktreeOwnerPid(livePidWorkerWt, process.pid)).toBe(
+            true
+          );
+          expect(readWorktreeOwnerPid(livePidWorkerWt)).toBe(process.pid);
+          expect(isWorktreeDirty(livePidWorkerWt)).toBe(false);
+
+          // 7. Clean 0-ahead worker/* worktree owned by a dead PID (aged, inactive) -> MUST prune!
+          const deadPidWorkerWt = join(
+            realTmp,
+            `lion-worker-wt-deadpid-${slug}`
+          );
+          const deadPidWorkerBr = `worker/deadpid-${slug}-e1`;
+          gitExec(repoDir, [
+            "worktree",
+            "add",
+            "-b",
+            deadPidWorkerBr,
+            deadPidWorkerWt,
+            baseSha,
+          ]);
+          expect(writeWorktreeOwnerPid(deadPidWorkerWt, 999_999_991)).toBe(
+            true
+          );
+
+          // 8. Non-tmp user worktree -> MUST NEVER touch
           gitExec(repoDir, ["worktree", "add", "--detach", userWt, baseSha]);
 
           const futureNowMs = Date.now() + 3_600_000;
@@ -455,8 +534,13 @@ describe("10s Live QA verification cards, closed-loop principle proposals, self-
           expect(lockedRes.prunedPaths).not.toContain(staleMq);
           expect(lockedRes.prunedPaths).toContain(mergedWorkerWt);
           expect(lockedRes.prunedBranches).toContain(mergedWorkerBr);
+          expect(lockedRes.prunedPaths).toContain(deadPidWorkerWt);
+          expect(lockedRes.prunedBranches).toContain(deadPidWorkerBr);
+          expect(lockedRes.prunedPaths).not.toContain(dirtyWorkerWt);
+          expect(lockedRes.prunedPaths).not.toContain(livePidWorkerWt);
 
-          // Once mergeLockActive = false, aged detached lion-mq-wt-* is pruned cleanly!
+          // Once mergeLockActive = false, aged detached lion-mq-wt-* is pruned cleanly,
+          // while dirty & live-PID worktrees remain intact!
           const unlockedRes = pruneStaleTempWorktrees(
             repoDir,
             "main",
@@ -469,9 +553,24 @@ describe("10s Live QA verification cards, closed-loop principle proposals, self-
           expect(unlockedRes.prunedPaths).toContain(staleMq);
           expect(existsSync(staleMq)).toBe(false);
           expect(existsSync(mergedWorkerWt)).toBe(false);
+          expect(existsSync(deadPidWorkerWt)).toBe(false);
+          expect(existsSync(dirtyWorkerWt)).toBe(true);
+          expect(existsSync(livePidWorkerWt)).toBe(true);
           expect(existsSync(activeWorkerWt)).toBe(true);
           expect(existsSync(unmergedWorkerWt)).toBe(true);
           expect(existsSync(userWt)).toBe(true);
+
+          // 9. ensureWorkerWorktreeExists recreates a deleted worktree cleanly and stamps owner PID
+          rmSync(deadPidWorkerWt, { force: true, recursive: true });
+          expect(existsSync(deadPidWorkerWt)).toBe(false);
+          await ensureWorkerWorktreeExists(
+            repoDir,
+            deadPidWorkerWt,
+            `worker/recreated-${slug}-e1`,
+            baseSha
+          );
+          expect(existsSync(join(deadPidWorkerWt, ".git"))).toBe(true);
+          expect(readWorktreeOwnerPid(deadPidWorkerWt)).toBe(process.pid);
         } finally {
           rmSync(rootDir, { force: true, recursive: true });
         }

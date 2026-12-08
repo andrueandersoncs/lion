@@ -7,36 +7,244 @@
       "type": "readonly { readonly file: string; readonly label: string; readonly needle: string }[]",
       "value": [
         "array/make",
-        { "file": ["quote", "packages/metrics/src/research-autonomy-kernel.ts"], "label": ["quote", "kernel-scheduler"], "needle": ["quote", "selectScheduledResearchAction"] },
-        { "file": ["quote", "packages/metrics/src/research-autonomy-kernel.ts"], "label": ["quote", "kernel-inbox-state"], "needle": ["quote", "inboxStatusFromTerminalPhase"] },
-        { "file": ["quote", "packages/metrics/src/research-autonomy-kernel.ts"], "label": ["quote", "kernel-watchdog"], "needle": ["quote", "classifyResearchRunLiveness"] },
-        { "file": ["quote", "packages/metrics/src/research-autonomy-kernel.ts"], "label": ["quote", "kernel-turn-bounds"], "needle": ["quote", "DEFAULT_RESEARCH_MAX_TURNS"] },
-        { "file": ["quote", "packages/metrics/src/research-watchdog.ts"], "label": ["quote", "watchdog-scheduler"], "needle": ["quote", "planOpsScheduledResearchAction"] },
-        { "file": ["quote", "packages/metrics/src/research-watchdog.ts"], "label": ["quote", "watchdog-reconciler"], "needle": ["quote", "reconcileZombieResearchRuns"] },
-        { "file": ["quote", "packages/metrics/src/ops-server.ts"], "label": ["quote", "ops-server-fresh-scheduler"], "needle": ["quote", "planOpsScheduledResearchAction"] },
-        { "file": ["quote", "packages/metrics/src/ops-server.ts"], "label": ["quote", "ops-server-disjoint-inbox"], "needle": ["quote", "isInboxLeadPendingResearch"] },
-        { "file": ["quote", "packages/metrics/src/ops-server-helpers.ts"], "label": ["quote", "ops-helpers-watchdog"], "needle": ["quote", "reconcileZombieResearchRuns"] },
-        { "file": ["quote", "packages/metrics/src/ops-server-helpers.ts"], "label": ["quote", "ops-helpers-pending-status"], "needle": ["quote", "\"status\": \"pending\""] },
-        { "file": ["quote", "packages/metrics/src/research-scout.ts"], "label": ["quote", "scout-ingest-latest-harvest"], "needle": ["quote", "latest-harvest.json"] },
-        { "file": ["quote", "packages/metrics/src/research-runner.ts"], "label": ["quote", "runner-disjoint-inbox"], "needle": ["quote", "isInboxLeadPendingResearch"] },
-        { "file": ["quote", "packages/metrics/src/research-execute.ts"], "label": ["quote", "execute-bounded-turns"], "needle": ["quote", "DEFAULT_RESEARCH_MAX_TURNS"] },
-        { "file": ["quote", "packages/metrics/src/research-execute.ts"], "label": ["quote", "execute-terminal-inbox-map"], "needle": ["quote", "inboxStatusFromTerminalPhase"] },
-        { "file": ["quote", "packages/metrics/ops/proofs/research-autonomy-pipeline.formal.lion.json"], "label": ["quote", "formal-proof"], "needle": ["quote", "res_autonomy:comprehensiveness_all_five_classes"] },
-        { "file": ["quote", "packages/metrics/ops/proofs/research-autonomy-pipeline.tla.lion.json"], "label": ["quote", "tla-proof"], "needle": ["quote", "tla:research_autonomy_refines"] }
-      ]
-    },
-    {
-      "export": false,
-      "name": "FORBIDDEN_SPEND_CAP_MARKERS",
-      "runtimeOnly": true,
-      "type": "readonly { readonly file: string; readonly label: string; readonly needle: string }[]",
-      "value": [
-        "array/make",
-        { "file": ["quote", "research/charter.json"], "label": ["quote", "no-usd-spend-cap-charter-per-run"], "needle": ["quote", "perRunMaxCents"] },
-        { "file": ["quote", "research/charter.json"], "label": ["quote", "no-usd-spend-cap-charter-daily"], "needle": ["quote", "dailyMaxCents"] },
-        { "file": ["quote", "research/charter.json"], "label": ["quote", "no-usd-spend-cap-charter-weekly"], "needle": ["quote", "weeklyMaxCents"] },
-        { "file": ["quote", "packages/metrics/src/research-execute.ts"], "label": ["quote", "no-usd-spend-cap-execute"], "needle": ["quote", "maxBudgetUsd"] },
-        { "file": ["quote", "packages/agent/src/dogfood-runner.ts"], "label": ["quote", "no-usd-spend-cap-dogfood-default"], "needle": ["quote", "options.maxBudgetUsd ?? 15"] }
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/research-autonomy-kernel.ts"
+          ],
+          "label": [
+            "quote",
+            "kernel-scheduler"
+          ],
+          "needle": [
+            "quote",
+            "selectScheduledResearchAction"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/research-autonomy-kernel.ts"
+          ],
+          "label": [
+            "quote",
+            "kernel-inbox-state"
+          ],
+          "needle": [
+            "quote",
+            "inboxStatusFromTerminalPhase"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/research-autonomy-kernel.ts"
+          ],
+          "label": [
+            "quote",
+            "kernel-watchdog"
+          ],
+          "needle": [
+            "quote",
+            "classifyResearchRunLiveness"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/research-autonomy-kernel.ts"
+          ],
+          "label": [
+            "quote",
+            "kernel-turn-bounds"
+          ],
+          "needle": [
+            "quote",
+            "DEFAULT_RESEARCH_MAX_TURNS"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/research-watchdog.ts"
+          ],
+          "label": [
+            "quote",
+            "watchdog-scheduler"
+          ],
+          "needle": [
+            "quote",
+            "planOpsScheduledResearchAction"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/research-watchdog.ts"
+          ],
+          "label": [
+            "quote",
+            "watchdog-reconciler"
+          ],
+          "needle": [
+            "quote",
+            "reconcileZombieResearchRuns"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/ops-server.ts"
+          ],
+          "label": [
+            "quote",
+            "ops-server-fresh-scheduler"
+          ],
+          "needle": [
+            "quote",
+            "planOpsScheduledResearchAction"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/ops-server.ts"
+          ],
+          "label": [
+            "quote",
+            "ops-server-disjoint-inbox"
+          ],
+          "needle": [
+            "quote",
+            "isInboxLeadPendingResearch"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/ops-server-helpers.ts"
+          ],
+          "label": [
+            "quote",
+            "ops-helpers-watchdog"
+          ],
+          "needle": [
+            "quote",
+            "reconcileZombieResearchRuns"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/ops-server-helpers.ts"
+          ],
+          "label": [
+            "quote",
+            "ops-helpers-pending-status"
+          ],
+          "needle": [
+            "quote",
+            "\"status\": \"pending\""
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/research-scout.ts"
+          ],
+          "label": [
+            "quote",
+            "scout-ingest-latest-harvest"
+          ],
+          "needle": [
+            "quote",
+            "latest-harvest.json"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/research-runner.ts"
+          ],
+          "label": [
+            "quote",
+            "runner-disjoint-inbox"
+          ],
+          "needle": [
+            "quote",
+            "pickNextEligibleInboxLead"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/research-execute-helpers.ts"
+          ],
+          "label": [
+            "quote",
+            "helpers-disjoint-inbox"
+          ],
+          "needle": [
+            "quote",
+            "isInboxLeadPendingResearch"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/research-execute.ts"
+          ],
+          "label": [
+            "quote",
+            "execute-bounded-turns"
+          ],
+          "needle": [
+            "quote",
+            "DEFAULT_RESEARCH_MAX_TURNS"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/research-execute.ts"
+          ],
+          "label": [
+            "quote",
+            "execute-terminal-inbox-map"
+          ],
+          "needle": [
+            "quote",
+            "inboxStatusFromTerminalPhase"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/ops/proofs/research-autonomy-pipeline.formal.lion.json"
+          ],
+          "label": [
+            "quote",
+            "formal-proof"
+          ],
+          "needle": [
+            "quote",
+            "res_autonomy:comprehensiveness_all_five_classes"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/ops/proofs/research-autonomy-pipeline.tla.lion.json"
+          ],
+          "label": [
+            "quote",
+            "tla-proof"
+          ],
+          "needle": [
+            "quote",
+            "tla:research_autonomy_refines"
+          ]
+        }
       ]
     },
     {
@@ -46,76 +254,570 @@
       "runtimeOnly": true,
       "type": "PolicyExtensionSpec",
       "value": {
-        "collectAtoms": ["lambda", ["repoRoot"], ["collectResearchAutonomyPipelineAtoms", "repoRoot"]],
+        "collectAtoms": [
+          "lambda",
+          [
+            "repoRoot"
+          ],
+          [
+            "collectResearchAutonomyPipelineAtoms",
+            "repoRoot"
+          ]
+        ],
         "formatHint": [
           "lambda",
-          [["violation", "PolicyViolationHintInput"]],
+          [
+            [
+              "violation",
+              "PolicyViolationHintInput"
+            ]
+          ],
           [
             "cond",
             [
-              ["=", [".", "violation", "kind"], ["quote", "research-autonomy-pipeline"]],
-              ["template", ["quote", "Keep autonomous research pipeline wiring, subscription-mode no-USD-spend-cap guard, and proofs intact in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")."]]
+              [
+                "=",
+                [
+                  ".",
+                  "violation",
+                  "kind"
+                ],
+                [
+                  "quote",
+                  "research-autonomy-pipeline"
+                ]
+              ],
+              [
+                "template",
+                [
+                  "quote",
+                  "Keep autonomous research pipeline wiring, uncapped (no USD spend or daily/weekly deep-dive cap) guards, and proofs intact in "
+                ],
+                [
+                  ".",
+                  "violation",
+                  "subject"
+                ],
+                [
+                  "quote",
+                  " ("
+                ],
+                [
+                  ".",
+                  "violation",
+                  "detail"
+                ],
+                [
+                  "quote",
+                  ")."
+                ]
+              ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ],
-        "name": ["quote", "research-autonomy-pipeline"]
+        "name": [
+          "quote",
+          "research-autonomy-pipeline"
+        ]
       }
+    },
+    {
+      "export": false,
+      "name": "FORBIDDEN_RESEARCH_CAP_MARKERS",
+      "runtimeOnly": true,
+      "type": "readonly { readonly file: string; readonly label: string; readonly needle: string }[]",
+      "value": [
+        "array/make",
+        {
+          "file": [
+            "quote",
+            "research/charter.json"
+          ],
+          "label": [
+            "quote",
+            "no-usd-spend-cap-charter-per-run"
+          ],
+          "needle": [
+            "quote",
+            "perRunMaxCents"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "research/charter.json"
+          ],
+          "label": [
+            "quote",
+            "no-usd-spend-cap-charter-daily"
+          ],
+          "needle": [
+            "quote",
+            "dailyMaxCents"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "research/charter.json"
+          ],
+          "label": [
+            "quote",
+            "no-usd-spend-cap-charter-weekly"
+          ],
+          "needle": [
+            "quote",
+            "weeklyMaxCents"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "research/charter.json"
+          ],
+          "label": [
+            "quote",
+            "no-deep-dive-cap-charter-daily"
+          ],
+          "needle": [
+            "quote",
+            "dailyDeepDiveCap"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "research/charter.json"
+          ],
+          "label": [
+            "quote",
+            "no-deep-dive-cap-charter-weekly"
+          ],
+          "needle": [
+            "quote",
+            "weeklyDeepDiveCap"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/research-runner-kernel.ts"
+          ],
+          "label": [
+            "quote",
+            "no-deep-dive-cap-runner-clamp"
+          ],
+          "needle": [
+            "quote",
+            "clampDailyDeepDiveCap"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/research-autonomy-kernel.ts"
+          ],
+          "label": [
+            "quote",
+            "no-deep-dive-cap-autonomy-kernel"
+          ],
+          "needle": [
+            "quote",
+            "dailyDeepDiveCap"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/ops/tabs/researchers.lion.json"
+          ],
+          "label": [
+            "quote",
+            "no-deep-dive-cap-ui-daily"
+          ],
+          "needle": [
+            "quote",
+            "Daily Deep Dives"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/ops/tabs/researchers.lion.json"
+          ],
+          "label": [
+            "quote",
+            "no-deep-dive-cap-ui-weekly"
+          ],
+          "needle": [
+            "quote",
+            "Weekly Deep Dives"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/research-execute.ts"
+          ],
+          "label": [
+            "quote",
+            "no-usd-spend-cap-execute"
+          ],
+          "needle": [
+            "quote",
+            "maxBudgetUsd"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/agent/src/dogfood-runner.ts"
+          ],
+          "label": [
+            "quote",
+            "no-usd-spend-cap-dogfood-default"
+          ],
+          "needle": [
+            "quote",
+            "options.maxBudgetUsd ?? 15"
+          ]
+        }
+      ]
     }
   ],
-  "description": "Modular Lion policy collector locking freshness-bounded research scheduling, latest-harvest lead ingestion, disjoint inbox lifecycle states, zombie watchdog recovery, bounded turns with zero fake USD spend caps, and formal/TLA+ proofs against regression.",
+  "description": "Modular Lion policy collector locking freshness-bounded research scheduling, latest-harvest lead ingestion, disjoint inbox lifecycle states, zombie watchdog recovery, bounded turns with zero USD spend or daily/weekly deep-dive caps, and formal/TLA+ proofs against regression.",
   "functions": [
     {
       "body": [
         "begin",
-        ["define", "root", ["resolve", "repoRoot"]],
-        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "define",
+          "root",
+          [
+            "resolve",
+            "repoRoot"
+          ]
+        ],
+        [
+          "define",
+          "atoms",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "unknown[]"
+          ]
+        ],
         [
           "for-of",
           "chk",
           "REQUIRED_RESEARCH_AUTONOMY_MARKERS",
           [
             "begin",
-            ["define", "full", ["join", "root", [".", "chk", "file"]]],
             [
-              "if",
-              ["not", ["existsSync", "full"]],
+              "define",
+              "full",
               [
-                "begin",
-                [".call", "atoms", "push", ["array/make", ["quote", "research_autonomy_pipeline_problem"], ["array/make", ["quote", "quote"], [".", "chk", "file"]], ["array/make", ["quote", "quote"], [".", "chk", "label"]], ["array/make", ["quote", "quote"], ["quote", "required file is missing"]]]],
-                ["continue"]
+                "join",
+                "root",
+                [
+                  ".",
+                  "chk",
+                  "file"
+                ]
               ]
             ],
-            ["define", "src", ["readFileSync", "full", ["quote", "utf8"]]],
             [
               "if",
-              ["not", [".call", "src", "includes", [".", "chk", "needle"]]],
-              [".call", "atoms", "push", ["array/make", ["quote", "research_autonomy_pipeline_problem"], ["array/make", ["quote", "quote"], [".", "chk", "file"]], ["array/make", ["quote", "quote"], [".", "chk", "label"]], ["array/make", ["quote", "quote"], ["template", ["quote", "missing required marker \""], [".", "chk", "needle"], ["quote", "\""]]]]]
+              [
+                "not",
+                [
+                  "existsSync",
+                  "full"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "atoms",
+                  "push",
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "research_autonomy_pipeline_problem"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "quote"
+                      ],
+                      [
+                        ".",
+                        "chk",
+                        "file"
+                      ]
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "quote"
+                      ],
+                      [
+                        ".",
+                        "chk",
+                        "label"
+                      ]
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "quote"
+                      ],
+                      [
+                        "quote",
+                        "required file is missing"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "src",
+              [
+                "readFileSync",
+                "full",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".call",
+                  "src",
+                  "includes",
+                  [
+                    ".",
+                    "chk",
+                    "needle"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "atoms",
+                "push",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "research_autonomy_pipeline_problem"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "quote"
+                    ],
+                    [
+                      ".",
+                      "chk",
+                      "file"
+                    ]
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "quote"
+                    ],
+                    [
+                      ".",
+                      "chk",
+                      "label"
+                    ]
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "quote"
+                    ],
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "missing required marker \""
+                      ],
+                      [
+                        ".",
+                        "chk",
+                        "needle"
+                      ],
+                      [
+                        "quote",
+                        "\""
+                      ]
+                    ]
+                  ]
+                ]
+              ]
             ]
           ]
         ],
         [
           "for-of",
           "fchk",
-          "FORBIDDEN_SPEND_CAP_MARKERS",
+          "FORBIDDEN_RESEARCH_CAP_MARKERS",
           [
             "begin",
-            ["define", "full", ["join", "root", [".", "fchk", "file"]]],
-            ["if", ["not", ["existsSync", "full"]], ["continue"]],
-            ["define", "src", ["readFileSync", "full", ["quote", "utf8"]]],
+            [
+              "define",
+              "full",
+              [
+                "join",
+                "root",
+                [
+                  ".",
+                  "fchk",
+                  "file"
+                ]
+              ]
+            ],
             [
               "if",
-              [".call", "src", "includes", [".", "fchk", "needle"]],
-              [".call", "atoms", "push", ["array/make", ["quote", "research_autonomy_pipeline_problem"], ["array/make", ["quote", "quote"], [".", "fchk", "file"]], ["array/make", ["quote", "quote"], [".", "fchk", "label"]], ["array/make", ["quote", "quote"], ["template", ["quote", "forbidden USD spend-cap marker \""], [".", "fchk", "needle"], ["quote", "\" present on subscription runner"]]]]]
+              [
+                "not",
+                [
+                  "existsSync",
+                  "full"
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
+              "src",
+              [
+                "readFileSync",
+                "full",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                ".call",
+                "src",
+                "includes",
+                [
+                  ".",
+                  "fchk",
+                  "needle"
+                ]
+              ],
+              [
+                ".call",
+                "atoms",
+                "push",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "research_autonomy_pipeline_problem"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "quote"
+                    ],
+                    [
+                      ".",
+                      "fchk",
+                      "file"
+                    ]
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "quote"
+                    ],
+                    [
+                      ".",
+                      "fchk",
+                      "label"
+                    ]
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "quote"
+                    ],
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "forbidden research cap marker \""
+                      ],
+                      [
+                        ".",
+                        "fchk",
+                        "needle"
+                      ],
+                      [
+                        "quote",
+                        "\" present"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
             ]
           ]
         ],
-        ["return", "atoms"]
+        [
+          "return",
+          "atoms"
+        ]
       ],
-      "doc": "Collects policy_violation atoms for any missing autonomous research pipeline guard, watchdog hook, inbox state separation, formal/TLA+ proof, or reintroduced USD spend cap on subscription execution.",
+      "doc": "Collects policy_violation atoms for any missing autonomous research pipeline guard, watchdog hook, inbox state separation, formal/TLA+ proof, or reintroduced USD spend or daily/weekly deep-dive cap.",
       "export": true,
       "name": "collectResearchAutonomyPipelineAtoms",
-      "params": [["repoRoot", "string"]],
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ]
+      ],
       "returns": "readonly unknown[]",
       "runtimeOnly": true
     }
@@ -123,15 +825,24 @@
   "imports": [
     {
       "from": "node:fs",
-      "names": ["existsSync", "readFileSync"]
+      "names": [
+        "existsSync",
+        "readFileSync"
+      ]
     },
     {
       "from": "node:path",
-      "names": ["join", "resolve"]
+      "names": [
+        "join",
+        "resolve"
+      ]
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": [
+        "PolicyExtensionSpec",
+        "PolicyViolationHintInput"
+      ]
     }
   ],
   "module": "policy-research-autonomy-pipeline",

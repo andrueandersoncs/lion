@@ -4,34 +4,133 @@
     "case": "autonomous-research-executor-kernel",
     "program": [
       "begin",
-      ["define", "files", ["repo/files", ["quote", "packages/metrics/src"]]],
-      ["define", "has_kernel", ["array/includes?", "files", ["quote", "packages/metrics/src/research-quality-kernel.ts"]]],
-      ["define", "has_exec", ["array/includes?", "files", ["quote", "packages/metrics/src/research-execute.ts"]]],
+      [
+        "define",
+        "files",
+        [
+          "repo/files",
+          [
+            "quote",
+            "packages/metrics/src"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "has_kernel",
+        [
+          "array/includes?",
+          "files",
+          [
+            "quote",
+            "packages/metrics/src/research-quality-kernel.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "has_exec",
+        [
+          "array/includes?",
+          "files",
+          [
+            "quote",
+            "packages/metrics/src/research-execute.ts"
+          ]
+        ]
+      ],
       [
         "cond",
         [
-          ["and", "has_kernel", "has_exec"],
+          [
+            "and",
+            "has_kernel",
+            "has_exec"
+          ],
           [
             "begin",
-            ["define", "k_exp", ["repo/exports", ["quote", "packages/metrics/src/research-quality-kernel.ts"]]],
-            ["define", "e_exp", ["repo/exports", ["quote", "packages/metrics/src/research-execute.ts"]]],
+            [
+              "define",
+              "k_exp",
+              [
+                "repo/exports",
+                [
+                  "quote",
+                  "packages/metrics/src/research-quality-kernel.ts"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "e_exp",
+              [
+                "repo/exports",
+                [
+                  "quote",
+                  "packages/metrics/src/research-execute.ts"
+                ]
+              ]
+            ],
             [
               "cond",
               [
                 [
                   "and",
-                  ["array/includes?", "k_exp", ["quote", "evaluateResearchQualityGates"]],
-                  ["array/includes?", "e_exp", ["quote", "executeAutonomousResearchLead"]],
-                  ["array/includes?", "e_exp", ["quote", "findUnrelatedModifiedResearchFiles"]],
-                  ["array/includes?", "e_exp", ["quote", "buildAdversarialReviewPrompt"]]
+                  [
+                    "array/includes?",
+                    "k_exp",
+                    [
+                      "quote",
+                      "evaluateResearchQualityGates"
+                    ]
+                  ],
+                  [
+                    "array/includes?",
+                    "e_exp",
+                    [
+                      "quote",
+                      "executeAutonomousResearchLead"
+                    ]
+                  ],
+                  [
+                    "array/includes?",
+                    "e_exp",
+                    [
+                      "quote",
+                      "findUnrelatedModifiedResearchFiles"
+                    ]
+                  ],
+                  [
+                    "array/includes?",
+                    "e_exp",
+                    [
+                      "quote",
+                      "buildAdversarialReviewPrompt"
+                    ]
+                  ]
                 ],
-                ["quote", "supported"]
+                [
+                  "quote",
+                  "supported"
+                ]
               ],
-              ["else", ["quote", "missing"]]
+              [
+                "else",
+                [
+                  "quote",
+                  "missing"
+                ]
+              ]
             ]
           ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -40,19 +139,127 @@
     "case": "mission-control-real-research-ux",
     "program": [
       "begin",
-      ["define", "srv", ["string/concat", ["repo/read", ["quote", "packages/metrics/src/ops-server.ts"]], "\n", ["repo/read", ["quote", "packages/metrics/src/ops-server-helpers.ts"]]]],
-      ["define", "app", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
+      [
+        "define",
+        "srv",
+        [
+          "string/concat",
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/src/ops-server.ts"
+            ]
+          ],
+          "\n",
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/src/ops-server-helpers.ts"
+            ]
+          ]
+        ]
+      ],
+      [
+        "define",
+        "app",
+        [
+          "string/concat",
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/app.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/board.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/overview.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/proofs.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/queue.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/researchers.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/workers.lion.json"
+            ]
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["repo/includes-tokens?", "srv", ["quote", ["clear-toast", "discard-research-branch", "select-research-run"]]],
-            ["repo/includes-tokens?", "app", ["quote", ["clear-toast", "Auto-researching", "Auto-landing", "autofill-inbox-url"]]]
+            [
+              "repo/includes-tokens?",
+              "srv",
+              [
+                "quote",
+                [
+                  "clear-toast",
+                  "discard-research-branch",
+                  "select-research-run"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "app",
+              [
+                "quote",
+                [
+                  "clear-toast",
+                  "Auto-researching",
+                  "Auto-landing",
+                  "autofill-inbox-url"
+                ]
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -61,22 +268,89 @@
     "case": "posthog-coherence-autonomous-run",
     "program": [
       "begin",
-      ["define", "run_files", ["repo/files", ["quote", "research/runs/posthog-coherence"]]],
-      ["define", "cap_files", ["repo/files", ["quote", "research/probes/capabilities"]]],
-      ["define", "readme", ["repo/read", ["quote", "research/README.md"]]],
+      [
+        "define",
+        "run_files",
+        [
+          "repo/files",
+          [
+            "quote",
+            "research/runs/posthog-coherence"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "cap_files",
+        [
+          "repo/files",
+          [
+            "quote",
+            "research/probes/capabilities"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "readme",
+        [
+          "repo/read",
+          [
+            "quote",
+            "research/README.md"
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["array/includes?", "run_files", ["quote", "research/runs/posthog-coherence/report.md"]],
-            ["array/includes?", "run_files", ["quote", "research/runs/posthog-coherence/page.json"]],
-            ["array/includes?", "cap_files", ["quote", "research/probes/capabilities/posthog-coherence.json"]],
-            ["string/includes", "readme", ["quote", "posthog-coherence"]]
+            [
+              "array/includes?",
+              "run_files",
+              [
+                "quote",
+                "research/runs/posthog-coherence/report.md"
+              ]
+            ],
+            [
+              "array/includes?",
+              "run_files",
+              [
+                "quote",
+                "research/runs/posthog-coherence/page.json"
+              ]
+            ],
+            [
+              "array/includes?",
+              "cap_files",
+              [
+                "quote",
+                "research/probes/capabilities/posthog-coherence.json"
+              ]
+            ],
+            [
+              "string/includes",
+              "readme",
+              [
+                "quote",
+                "posthog-coherence"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

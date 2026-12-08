@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readdir, readFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -20,6 +21,8 @@ import { ARTIFACT_SPECS } from "../site-catalog.ts";
 const REPOSITORY = resolve(import.meta.dirname, "../../../..");
 const DOCS_DIR = join(REPOSITORY, "docs");
 const LEADING_SLASHES_RE = /^\/+/;
+const BLOG_SLUG_PATH_RE =
+  /(?:docs\/blog\/|docs-model\/blog\/)([^\s/]+)\.(?:html|json)$/;
 
 const MIME_TYPES: Readonly<Record<string, string>> = {
   ".css": "text/css; charset=utf-8",
@@ -206,33 +209,47 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
   });
 
   it(`has zero container or glyph overflows across all ${ARTIFACT_SPECS.length} standalone artifacts on mobile (375px) and desktop (1280px)`, async () => {
-    const page = await browser.newPage({
-      viewport: { height: 812, width: 375 },
-    });
     const snapshots: BrowserSnapshot[] = [];
-    try {
-      for (const vp of [
-        { height: 812, name: "mobile-375", width: 375 },
-        { height: 900, name: "desktop-1280", width: 1280 },
-      ]) {
-        await page.setViewportSize({ height: vp.height, width: vp.width });
-        for (const spec of ARTIFACT_SPECS) {
-          await page.goto(`${baseUrl}/artifacts/${spec.slug}`, {
+    const jobs = [
+      { height: 812, name: "mobile-375", width: 375 },
+      { height: 900, name: "desktop-1280", width: 1280 },
+    ].flatMap((vp) => ARTIFACT_SPECS.map((spec) => ({ spec, vp })));
+    const concurrency = Math.min(4, jobs.length);
+    let cursor = 0;
+    const runWorker = async (): Promise<void> => {
+      const page = await browser.newPage({
+        viewport: { height: 812, width: 375 },
+      });
+      try {
+        while (cursor < jobs.length) {
+          const job = jobs[cursor];
+          cursor += 1;
+          if (!job) {
+            break;
+          }
+          await page.setViewportSize({
+            height: job.vp.height,
+            width: job.vp.width,
+          });
+          await page.goto(`${baseUrl}/artifacts/${job.spec.slug}`, {
             waitUntil: "networkidle",
           });
-          await page.waitForTimeout(120);
+          await page.evaluate(
+            "new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))"
+          );
           snapshots.push(
             ...(await captureAcrossTabs(
               page,
-              `artifact-${vp.name}:${spec.id}`,
+              `artifact-${job.vp.name}:${job.spec.id}`,
               "#lion-artifact-root"
             ))
           );
         }
+      } finally {
+        await page.close();
       }
-    } finally {
-      await page.close();
-    }
+    };
+    await Promise.all(Array.from({ length: concurrency }, () => runWorker()));
 
     const report = await Effect.runPromise(
       verifyBrowserSnapshots(ORACLE_SPEC, snapshots)
@@ -401,12 +418,136 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
       .sort();
     expect(blogFiles.length).toBeGreaterThan(0);
 
-    const page = await browser.newPage({
-      viewport: { height: 900, width: 1280 },
-    });
+    const fullSweep =
+      process.env.CI === "1" ||
+      process.env.CI === "true" ||
+      process.env.LION_FULL_BLOG_ORACLE === "1";
+    let selectedBlogFiles: readonly string[] = blogFiles;
+    if (!fullSweep && blogFiles.length > 8) {
+      const changedSet = new Set<string>();
+      try {
+        const out = execFileSync(
+          "git",
+          ["status", "--porcelain=v1", "--", "docs/blog/", "docs-model/blog/"],
+          {
+            cwd: REPOSITORY,
+            encoding: "utf8",
+            stdio: ["ignore", "pipe", "ignore"],
+          }
+        );
+        for (const line of out.split("\n")) {
+          const m = line.match(BLOG_SLUG_PATH_RE);
+          if (m?.[1]) {
+            changedSet.add(`${m[1]}.html`);
+          }
+        }
+        const diffOut = execFileSync(
+          "git",
+          [
+            "diff",
+            "--name-only",
+            "HEAD~1..HEAD",
+            "--",
+            "docs/blog/",
+            "docs-model/blog/",
+          ],
+          {
+            cwd: REPOSITORY,
+            encoding: "utf8",
+            stdio: ["ignore", "pipe", "ignore"],
+          }
+        );
+        for (const line of diffOut.split("\n")) {
+          const m = line.match(BLOG_SLUG_PATH_RE);
+          if (m?.[1]) {
+            changedSet.add(`${m[1]}.html`);
+          }
+        }
+      } catch {
+        // Fallback to representative posts if git metadata is unavailable
+      }
+      const picked = new Set<string>([
+        ...blogFiles.slice(0, 2),
+        ...blogFiles.slice(-4),
+      ]);
+      for (const f of changedSet) {
+        if (blogFiles.includes(f)) {
+          picked.add(f);
+        }
+      }
+      selectedBlogFiles = [...picked].sort();
+    }
+
     const consoleErrors: string[] = [];
     const failedLocalAssets: string[] = [];
     const snapshots: BrowserSnapshot[] = [];
+    const blogRoutes = [
+      { id: "blog-index", path: "/blog.html" },
+      ...selectedBlogFiles.map((file) => ({
+        id: `blog-post-${file.slice(0, -".html".length)}`,
+        path: `/blog/${file}`,
+      })),
+    ];
+    const jobs = blogRoutes.flatMap((route) => [
+      { height: 812, name: "mobile-375", route, width: 375 },
+      { height: 900, name: "desktop-1280", route, width: 1280 },
+    ]);
+    const concurrency = Math.min(4, jobs.length);
+    let cursor = 0;
+    const runBlogWorker = async (): Promise<void> => {
+      const workerPage = await browser.newPage({
+        viewport: { height: 900, width: 1280 },
+      });
+      workerPage.on("pageerror", (err) => consoleErrors.push(err.message));
+      workerPage.on("console", (msg) => {
+        if (msg.type() === "error") {
+          consoleErrors.push(msg.text());
+        }
+      });
+      workerPage.on("response", (res) => {
+        if (res.url().startsWith(baseUrl) && res.status() >= 400) {
+          failedLocalAssets.push(`${res.status()} ${res.url()}`);
+        }
+      });
+      try {
+        while (cursor < jobs.length) {
+          const job = jobs[cursor];
+          cursor += 1;
+          if (!job) {
+            break;
+          }
+          await workerPage.setViewportSize({
+            height: job.height,
+            width: job.width,
+          });
+          await workerPage.goto(`${baseUrl}${job.route.path}`, {
+            waitUntil: "domcontentloaded",
+          });
+          await workerPage.waitForSelector("main.blog-main", {
+            timeout: 10_000,
+          });
+          await workerPage.evaluate(
+            "new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))"
+          );
+          snapshots.push(
+            await collectSnapshot(
+              workerPage,
+              `${job.route.id}-${job.name}`,
+              "main"
+            )
+          );
+        }
+      } finally {
+        await workerPage.close();
+      }
+    };
+    await Promise.all(
+      Array.from({ length: concurrency }, () => runBlogWorker())
+    );
+
+    const page = await browser.newPage({
+      viewport: { height: 900, width: 1280 },
+    });
     page.on("pageerror", (err) => consoleErrors.push(err.message));
     page.on("console", (msg) => {
       if (msg.type() === "error") {
@@ -420,30 +561,6 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
     });
 
     try {
-      const blogRoutes = [
-        { id: "blog-index", path: "/blog.html" },
-        ...blogFiles.map((file) => ({
-          id: `blog-post-${file.slice(0, -".html".length)}`,
-          path: `/blog/${file}`,
-        })),
-      ];
-      for (const route of blogRoutes) {
-        for (const vp of [
-          { height: 812, name: "mobile-375", width: 375 },
-          { height: 900, name: "desktop-1280", width: 1280 },
-        ]) {
-          await page.setViewportSize({ height: vp.height, width: vp.width });
-          await page.goto(`${baseUrl}${route.path}`, {
-            waitUntil: "domcontentloaded",
-          });
-          await page.waitForSelector("main.blog-main", { timeout: 10_000 });
-          await page.waitForTimeout(150);
-          snapshots.push(
-            await collectSnapshot(page, `${route.id}-${vp.name}`, "main")
-          );
-        }
-      }
-
       // Verify end-to-end navigation from blog index card to its linked article page
       await page.setViewportSize({ height: 900, width: 1280 });
       await page.goto(`${baseUrl}/blog.html`, {

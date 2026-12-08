@@ -27,6 +27,11 @@
         ["=", "toolName", ["quote", "log-read"]],
         ["=", "toolName", ["quote", "memory-query"]],
         ["=", "toolName", ["quote", "lion-check"]],
+        ["=", "toolName", ["quote", "lion-view"]],
+        ["=", "toolName", ["quote", "lion-refs"]],
+        ["=", "toolName", ["quote", "lion-find"]],
+        ["=", "toolName", ["quote", "lion-holes"]],
+        ["=", "toolName", ["quote", "lion-doc"]],
         ["=", "toolName", ["quote", "board-eval"]]
       ]
     },
@@ -237,6 +242,9 @@
         ["=", ["isReadOnlyParallelTool", ["quote", "edit-file"]], false],
         ["=", ["isReadOnlyParallelTool", ["quote", "multi-edit"]], false],
         ["=", ["isReadOnlyParallelTool", ["quote", "write-file"]], false],
+        ["=", ["isReadOnlyParallelTool", ["quote", "lion-edit"]], false],
+        ["=", ["isReadOnlyParallelTool", ["quote", "lion-rename"]], false],
+        ["=", ["isReadOnlyParallelTool", ["quote", "lion-move"]], false],
         ["=", ["isReadOnlyParallelTool", ["quote", "shell-exec"]], false],
         ["=", ["isReadOnlyParallelTool", ["quote", "memory-commit"]], false],
         ["=", ["isReadOnlyParallelTool", ["quote", "board-post"]], false],
@@ -255,7 +263,12 @@
         ["=", ["isReadOnlyParallelTool", ["quote", "grep-files"]], true],
         ["=", ["isReadOnlyParallelTool", ["quote", "glob-files"]], true],
         ["=", ["isReadOnlyParallelTool", ["quote", "memory-query"]], true],
-        ["=", ["isReadOnlyParallelTool", ["quote", "lion-check"]], true]
+        ["=", ["isReadOnlyParallelTool", ["quote", "lion-check"]], true],
+        ["=", ["isReadOnlyParallelTool", ["quote", "lion-view"]], true],
+        ["=", ["isReadOnlyParallelTool", ["quote", "lion-refs"]], true],
+        ["=", ["isReadOnlyParallelTool", ["quote", "lion-find"]], true],
+        ["=", ["isReadOnlyParallelTool", ["quote", "lion-holes"]], true],
+        ["=", ["isReadOnlyParallelTool", ["quote", "lion-doc"]], true]
       ]
     },
     {

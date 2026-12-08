@@ -1,7 +1,0 @@
-#!/bin/sh
-# Enforce that every `feat` commit touching core, specs, or CLI runtime code
-# includes a runnable documentation update in docs-model/ (amend-aware via
-# packages/metrics/git-hook-check.ts + .husky/prepare-commit-msg).
-set -e
-
-bun run packages/metrics/git-hook-check.ts --commit-msg "$1"

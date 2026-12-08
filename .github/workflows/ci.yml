@@ -54,13 +54,13 @@ jobs:
         run: bun run build
 
       - name: Run solver differential oracle
-        run: bun run oracle
+        run: bun run packages/metrics/oracle.ts
 
       - name: Run capability corpus reference suite
-        run: bun run capability
+        run: bun run packages/metrics/capability.ts
 
       - name: Run Lion lint variants across repo programs
-        run: bun run variants
+        run: bun run packages/metrics/variants.ts
 
       - name: Run tests
         # One package at a time: each suite already uses every core, and all

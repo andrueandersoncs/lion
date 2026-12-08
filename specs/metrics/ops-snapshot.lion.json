@@ -233,6 +233,12 @@
       "typeNames": [
         "ExternalMergeQueueLockInfo"
       ]
+    },
+    {
+      "from": "./work-queue-sqlite.ts",
+      "names": [
+        "querySqliteQueueSnapshot"
+      ]
     }
   ],
   "interfaces": {
@@ -1384,7 +1390,9 @@
           "autonomyData",
           [
             "as",
-            ["undefined"],
+            [
+              "undefined"
+            ],
             "OpsAutonomySnapshotSlice | undefined"
           ],
           "OpsAutonomySnapshotSlice | undefined"
@@ -1712,96 +1720,138 @@
               ]
             ],
             [
-              "if",
+              "begin",
               [
-                ".call",
+                "define",
+                "sqHbSnap",
                 [
-                  ".",
+                  "querySqliteQueueSnapshot",
+                  "resolvedStore",
                   [
-                    ".",
+                    ".call",
                     [
-                      ".",
-                      "handle",
-                      "session"
+                      "global",
+                      "Date"
                     ],
-                    "database"
-                  ],
-                  "relations"
-                ],
-                "has",
-                [
-                  "quote",
-                  "work/worker_heartbeat"
+                    "now"
+                  ]
                 ]
               ],
               [
-                "block",
+                "if",
                 [
-                  "define",
-                  "rawHbs",
-                  [
-                    "ts/await",
-                    [
-                      "queryRows",
-                      [
-                        ".",
-                        "handle",
-                        "session"
-                      ],
-                      [
-                        "array/make",
-                        [
-                          "quote",
-                          "query"
-                        ],
-                        [
-                          "array/make",
-                          [
-                            "quote",
-                            "work/worker_heartbeat"
-                          ],
-                          [
-                            "quote",
-                            "?agent"
-                          ],
-                          [
-                            "quote",
-                            "?task"
-                          ],
-                          [
-                            "quote",
-                            "?epoch"
-                          ],
-                          [
-                            "quote",
-                            "?pid"
-                          ],
-                          [
-                            "quote",
-                            "?branch"
-                          ],
-                          [
-                            "quote",
-                            "?phase"
-                          ],
-                          [
-                            "quote",
-                            "?updated_at"
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
+                  ".",
+                  "sqHbSnap",
+                  "bootstrapped"
                 ],
                 [
                   "for-of",
-                  "hbr",
-                  "rawHbs",
+                  "sqHb",
+                  [
+                    ".",
+                    "sqHbSnap",
+                    "heartbeats"
+                  ],
                   [
                     ".call",
                     "hbRows",
                     "push",
-                    "hbr"
+                    "sqHb"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "handle",
+                          "session"
+                        ],
+                        "database"
+                      ],
+                      "relations"
+                    ],
+                    "has",
+                    [
+                      "quote",
+                      "work/worker_heartbeat"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "rawHbs",
+                      [
+                        "ts/await",
+                        [
+                          "queryRows",
+                          [
+                            ".",
+                            "handle",
+                            "session"
+                          ],
+                          [
+                            "array/make",
+                            [
+                              "quote",
+                              "query"
+                            ],
+                            [
+                              "array/make",
+                              [
+                                "quote",
+                                "work/worker_heartbeat"
+                              ],
+                              [
+                                "quote",
+                                "?agent"
+                              ],
+                              [
+                                "quote",
+                                "?task"
+                              ],
+                              [
+                                "quote",
+                                "?epoch"
+                              ],
+                              [
+                                "quote",
+                                "?pid"
+                              ],
+                              [
+                                "quote",
+                                "?branch"
+                              ],
+                              [
+                                "quote",
+                                "?phase"
+                              ],
+                              [
+                                "quote",
+                                "?updated_at"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "for-of",
+                      "hbr",
+                      "rawHbs",
+                      [
+                        ".call",
+                        "hbRows",
+                        "push",
+                        "hbr"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -3132,10 +3182,22 @@
                 ]
               ],
               [
-                ".call",
-                "expiredSet",
-                "add",
-                "wt"
+                "if",
+                [
+                  "not",
+                  [
+                    ".call",
+                    "leaseByTask",
+                    "has",
+                    "wt"
+                  ]
+                ],
+                [
+                  ".call",
+                  "expiredSet",
+                  "add",
+                  "wt"
+                ]
               ]
             ],
             [
@@ -3777,21 +3839,132 @@
                   "ts/await",
                   [
                     "collectOpsAutonomyData",
-                    [".", "handle", "session"],
+                    [
+                      ".",
+                      "handle",
+                      "session"
+                    ],
                     "resolvedStore",
                     {
-                      "agentFrictionCount": [".", [".call", "fricRows", "filter", ["lambda", ["fr"], ["=", ["index", "fr", ["quote", "source"]], ["quote", "agent"]]]], "length"],
-                      "completedTasks": [".", [".call", "tasks", "filter", ["lambda", ["t"], ["=", [".", "t", "status"], ["quote", "done"]]]], "length"],
-                      "firstPassQaPct": ["if", ["!=", "alignmentSnapshot", ["undefined"]], ["??", [".", "alignmentSnapshot", "firstPassQaPct"], ["null"]], ["null"]],
-                      "intentAlignmentPct": ["if", ["!=", "alignmentSnapshot", ["undefined"]], ["??", [".", "alignmentSnapshot", "intentAlignmentPct"], ["null"]], ["null"]],
-                      "totalTasks": [".", "tasks", "length"]
+                      "agentFrictionCount": [
+                        ".",
+                        [
+                          ".call",
+                          "fricRows",
+                          "filter",
+                          [
+                            "lambda",
+                            [
+                              "fr"
+                            ],
+                            [
+                              "=",
+                              [
+                                "index",
+                                "fr",
+                                [
+                                  "quote",
+                                  "source"
+                                ]
+                              ],
+                              [
+                                "quote",
+                                "agent"
+                              ]
+                            ]
+                          ]
+                        ],
+                        "length"
+                      ],
+                      "completedTasks": [
+                        ".",
+                        [
+                          ".call",
+                          "tasks",
+                          "filter",
+                          [
+                            "lambda",
+                            [
+                              "t"
+                            ],
+                            [
+                              "=",
+                              [
+                                ".",
+                                "t",
+                                "status"
+                              ],
+                              [
+                                "quote",
+                                "done"
+                              ]
+                            ]
+                          ]
+                        ],
+                        "length"
+                      ],
+                      "firstPassQaPct": [
+                        "if",
+                        [
+                          "!=",
+                          "alignmentSnapshot",
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "??",
+                          [
+                            ".",
+                            "alignmentSnapshot",
+                            "firstPassQaPct"
+                          ],
+                          [
+                            "null"
+                          ]
+                        ],
+                        [
+                          "null"
+                        ]
+                      ],
+                      "intentAlignmentPct": [
+                        "if",
+                        [
+                          "!=",
+                          "alignmentSnapshot",
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "??",
+                          [
+                            ".",
+                            "alignmentSnapshot",
+                            "intentAlignmentPct"
+                          ],
+                          [
+                            "null"
+                          ]
+                        ],
+                        [
+                          "null"
+                        ]
+                      ],
+                      "totalTasks": [
+                        ".",
+                        "tasks",
+                        "length"
+                      ]
                     },
                     "repoRoot"
                   ]
                 ]
               ],
               "_autoErr",
-              ["undefined"]
+              [
+                "undefined"
+              ]
             ],
             [
               "for-of",
@@ -5846,7 +6019,7 @@
                                     ],
                                     [
                                       "quote",
-                                      "task-quarantined"
+                                      "task-retrying"
                                     ]
                                   ]
                                 ],
@@ -5872,55 +6045,27 @@
                                       ]
                                     ],
                                     [
-                                      "or",
+                                      "=",
                                       [
-                                        "=",
-                                        [
-                                          ".",
-                                          "fr",
-                                          "id"
-                                        ],
-                                        [
-                                          "template",
-                                          [
-                                            "quote",
-                                            "fr-reopen-"
-                                          ],
-                                          "tid",
-                                          [
-                                            "quote",
-                                            "-e"
-                                          ],
-                                          [
-                                            ".",
-                                            "mi",
-                                            "epoch"
-                                          ]
-                                        ]
+                                        ".",
+                                        "fr",
+                                        "id"
                                       ],
                                       [
-                                        "=",
+                                        "template",
                                         [
-                                          ".",
-                                          "fr",
-                                          "id"
+                                          "quote",
+                                          "fr-reopen-"
+                                        ],
+                                        "tid",
+                                        [
+                                          "quote",
+                                          "-e"
                                         ],
                                         [
-                                          "template",
-                                          [
-                                            "quote",
-                                            "fr-quarantine-"
-                                          ],
-                                          "tid",
-                                          [
-                                            "quote",
-                                            "-e"
-                                          ],
-                                          [
-                                            ".",
-                                            "mi",
-                                            "epoch"
-                                          ]
+                                          ".",
+                                          "mi",
+                                          "epoch"
                                         ]
                                       ]
                                     ]
@@ -6153,32 +6298,362 @@
           "hbRows",
           [
             "block",
-            ["define", "ph", ["ts/call", ["global", "String"], ["??", ["index", "hbr", ["quote", "phase"]], ["quote", "stopped"]]]],
-            ["define", "tid", ["ts/call", ["global", "String"], ["??", ["index", "hbr", ["quote", "task"]], ["quote", ""]]]],
-            ["define", "hbEpoch", ["ts/call", ["global", "Number"], ["??", ["index", "hbr", ["quote", "epoch"]], 1]]],
-            ["define", "rawPid", ["ts/call", ["global", "Number"], ["??", ["index", "hbr", ["quote", "pid"]], 0]]],
-            ["define", "pidOpt", ["if", ["number/greaterThan", "rawPid", 0], "rawPid", ["undefined"]]],
-            ["define", "alive", ["if", ["!=", "pidOpt", ["undefined"]], ["isLocalPidAlive", "pidOpt"], true]],
-            ["if", ["or", ["not", "alive"], ["=", "ph", ["quote", "stopped"]]], ["if", ["number/greaterThan", "hbEpoch", ["??", [".call", "terminalHbEpochByTask", "get", "tid"], -1]], [".call", "terminalHbEpochByTask", "set", "tid", "hbEpoch"]]],
-            ["if", ["not", "alive"], ["block", ["if", ["number/greaterThan", "hbEpoch", ["??", [".call", "deadHbEpochByTask", "get", "tid"], -1]], [".call", "deadHbEpochByTask", "set", "tid", "hbEpoch"]], ["continue"]]],
-            ["if", ["=", "ph", ["quote", "stopped"]], ["continue"]],
-            ["define", "tst", [".call", "taskStatusById", "get", "tid"]],
-            ["if", ["or", ["=", "tst", ["quote", "done"]], ["=", "tst", ["quote", "awaiting_qa"]], ["=", "tst", ["quote", "quarantined"]], ["=", [".call", "taskExpiredById", "get", "tid"], true]], ["continue"]],
+            [
+              "define",
+              "ph",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "hbr",
+                    [
+                      "quote",
+                      "phase"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "stopped"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "tid",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "hbr",
+                    [
+                      "quote",
+                      "task"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "hbEpoch",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "hbr",
+                    [
+                      "quote",
+                      "epoch"
+                    ]
+                  ],
+                  1
+                ]
+              ]
+            ],
+            [
+              "define",
+              "rawPid",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "hbr",
+                    [
+                      "quote",
+                      "pid"
+                    ]
+                  ],
+                  0
+                ]
+              ]
+            ],
+            [
+              "define",
+              "pidOpt",
+              [
+                "if",
+                [
+                  "number/greaterThan",
+                  "rawPid",
+                  0
+                ],
+                "rawPid",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "alive",
+              [
+                "if",
+                [
+                  "!=",
+                  "pidOpt",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "isLocalPidAlive",
+                  "pidOpt"
+                ],
+                true
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                [
+                  "not",
+                  "alive"
+                ],
+                [
+                  "=",
+                  "ph",
+                  [
+                    "quote",
+                    "stopped"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "number/greaterThan",
+                  "hbEpoch",
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "terminalHbEpochByTask",
+                      "get",
+                      "tid"
+                    ],
+                    -1
+                  ]
+                ],
+                [
+                  ".call",
+                  "terminalHbEpochByTask",
+                  "set",
+                  "tid",
+                  "hbEpoch"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                "alive"
+              ],
+              [
+                "block",
+                [
+                  "if",
+                  [
+                    "number/greaterThan",
+                    "hbEpoch",
+                    [
+                      "??",
+                      [
+                        ".call",
+                        "deadHbEpochByTask",
+                        "get",
+                        "tid"
+                      ],
+                      -1
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "deadHbEpochByTask",
+                    "set",
+                    "tid",
+                    "hbEpoch"
+                  ]
+                ],
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "ph",
+                [
+                  "quote",
+                  "stopped"
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
+              "tst",
+              [
+                ".call",
+                "taskStatusById",
+                "get",
+                "tid"
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                [
+                  "=",
+                  "tst",
+                  [
+                    "quote",
+                    "done"
+                  ]
+                ],
+                [
+                  "=",
+                  "tst",
+                  [
+                    "quote",
+                    "awaiting_qa"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    ".call",
+                    "taskExpiredById",
+                    "get",
+                    "tid"
+                  ],
+                  true
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
             [
               ".call",
               "rawLiveWorkers",
               "push",
               {
-                "agentId": ["ts/call", ["global", "String"], ["??", ["index", "hbr", ["quote", "agent"]], ["quote", "worker"]]],
+                "agentId": [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      "index",
+                      "hbr",
+                      [
+                        "quote",
+                        "agent"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "worker"
+                    ]
+                  ]
+                ],
                 "alive": true,
-                "branch": ["ts/call", ["global", "String"], ["??", ["index", "hbr", ["quote", "branch"]], ["quote", ""]]],
+                "branch": [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      "index",
+                      "hbr",
+                      [
+                        "quote",
+                        "branch"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ],
                 "epoch": "hbEpoch",
-                "logTail": ["readWorkerLogTail", "repoRoot", "tid", "hbEpoch", 80, "resolvedStore"],
+                "logTail": [
+                  "readWorkerLogTail",
+                  "repoRoot",
+                  "tid",
+                  "hbEpoch",
+                  80,
+                  "resolvedStore"
+                ],
                 "phase": "ph",
                 "pid": "pidOpt",
-                "source": ["quote", "heartbeat"],
+                "source": [
+                  "quote",
+                  "heartbeat"
+                ],
                 "taskId": "tid",
-                "updatedAtMs": ["ts/call", ["global", "Number"], ["??", ["index", "hbr", ["quote", "updated_at"]], 0]]
+                "updatedAtMs": [
+                  "ts/call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  [
+                    "??",
+                    [
+                      "index",
+                      "hbr",
+                      [
+                        "quote",
+                        "updated_at"
+                      ]
+                    ],
+                    0
+                  ]
+                ]
               }
             ]
           ]
@@ -6192,8 +6667,34 @@
             "filter",
             [
               "lambda",
-              [["w", "OpsLiveWorkerItem"]],
-              ["number/greaterThan", [".", "w", "epoch"], ["??", [".call", "terminalHbEpochByTask", "get", [".", "w", "taskId"]], -1]]
+              [
+                [
+                  "w",
+                  "OpsLiveWorkerItem"
+                ]
+              ],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "w",
+                  "epoch"
+                ],
+                [
+                  "??",
+                  [
+                    ".call",
+                    "terminalHbEpochByTask",
+                    "get",
+                    [
+                      ".",
+                      "w",
+                      "taskId"
+                    ]
+                  ],
+                  -1
+                ]
+              ]
             ]
           ]
         ],
@@ -6205,37 +6706,209 @@
             "if",
             [
               "and",
-              ["=", [".", "ti", "status"], ["quote", "claimed"]],
-              ["not", [".", "ti", "hasExpiredLease"]],
-              ["!=", [".", "ti", "leaseAgent"], ["undefined"]],
-              ["number/lessThan", ["??", [".call", "deadHbEpochByTask", "get", [".", "ti", "id"]], -1], ["??", [".", "ti", "leaseEpoch"], 1]]
+              [
+                "=",
+                [
+                  ".",
+                  "ti",
+                  "status"
+                ],
+                [
+                  "quote",
+                  "claimed"
+                ]
+              ],
+              [
+                "not",
+                [
+                  ".",
+                  "ti",
+                  "hasExpiredLease"
+                ]
+              ],
+              [
+                "!=",
+                [
+                  ".",
+                  "ti",
+                  "leaseAgent"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "number/lessThan",
+                [
+                  "??",
+                  [
+                    ".call",
+                    "deadHbEpochByTask",
+                    "get",
+                    [
+                      ".",
+                      "ti",
+                      "id"
+                    ]
+                  ],
+                  -1
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "ti",
+                    "leaseEpoch"
+                  ],
+                  1
+                ]
+              ]
             ],
             [
               "block",
-              ["define", "ep", ["??", [".", "ti", "leaseEpoch"], 1]],
-              ["define", "matchedBranch", [".call", [".", "branches", "workerBranches"], "find", ["lambda", [["b", "string"]], [".call", "b", "includes", [".", "ti", "id"]]]]],
+              [
+                "define",
+                "ep",
+                [
+                  "??",
+                  [
+                    ".",
+                    "ti",
+                    "leaseEpoch"
+                  ],
+                  1
+                ]
+              ],
+              [
+                "define",
+                "matchedBranch",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "branches",
+                    "workerBranches"
+                  ],
+                  "find",
+                  [
+                    "lambda",
+                    [
+                      [
+                        "b",
+                        "string"
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "b",
+                      "includes",
+                      [
+                        ".",
+                        "ti",
+                        "id"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
               [
                 ".call",
                 "filteredLiveWorkers",
                 "push",
                 {
-                  "agentId": [".", "ti", "leaseAgent"],
+                  "agentId": [
+                    ".",
+                    "ti",
+                    "leaseAgent"
+                  ],
                   "alive": true,
-                  "branch": ["??", "matchedBranch", ["template", ["quote", "worker/"], [".", "ti", "id"], ["quote", "-e"], "ep"]],
+                  "branch": [
+                    "??",
+                    "matchedBranch",
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "worker/"
+                      ],
+                      [
+                        ".",
+                        "ti",
+                        "id"
+                      ],
+                      [
+                        "quote",
+                        "-e"
+                      ],
+                      "ep"
+                    ]
+                  ],
                   "epoch": "ep",
-                  "logTail": ["readWorkerLogTail", "repoRoot", [".", "ti", "id"], "ep", 80, "resolvedStore"],
-                  "phase": ["quote", "running"],
-                  "pid": ["undefined"],
-                  "source": ["quote", "lease"],
-                  "taskId": [".", "ti", "id"],
-                  "updatedAtMs": [".", "ti", "createdAt"]
+                  "logTail": [
+                    "readWorkerLogTail",
+                    "repoRoot",
+                    [
+                      ".",
+                      "ti",
+                      "id"
+                    ],
+                    "ep",
+                    80,
+                    "resolvedStore"
+                  ],
+                  "phase": [
+                    "quote",
+                    "running"
+                  ],
+                  "pid": [
+                    "undefined"
+                  ],
+                  "source": [
+                    "quote",
+                    "lease"
+                  ],
+                  "taskId": [
+                    ".",
+                    "ti",
+                    "id"
+                  ],
+                  "updatedAtMs": [
+                    ".",
+                    "ti",
+                    "createdAt"
+                  ]
                 }
               ]
             ]
           ]
         ],
-        ["define", "dedupedProcesses", ["dedupeManagedProcesses", ["??", [".", "options", "processes"], ["array/make"]]]],
-        ["define", "liveWorkers", ["dedupeActiveWorkers", "filteredLiveWorkers", "dedupedProcesses"]],
+        [
+          "define",
+          "dedupedProcesses",
+          [
+            "dedupeManagedProcesses",
+            [
+              "??",
+              [
+                ".",
+                "options",
+                "processes"
+              ],
+              [
+                "array/make"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "liveWorkers",
+          [
+            "dedupeActiveWorkers",
+            "filteredLiveWorkers",
+            "dedupedProcesses"
+          ]
+        ],
         [
           "define",
           "dbRevision",
@@ -6705,18 +7378,6 @@
                         [
                           "quote",
                           "awaiting_qa"
-                        ]
-                      ],
-                      [
-                        "=",
-                        [
-                          ".",
-                          "t",
-                          "status"
-                        ],
-                        [
-                          "quote",
-                          "quarantined"
                         ]
                       ]
                     ]

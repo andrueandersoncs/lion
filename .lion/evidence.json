@@ -3,6 +3,7 @@
   ["relation","anchor",["subject","path","snippet"]],
   ["relation","known_anchor",["subject","reason"]],
   ["fact",
+    ["anchor","@lionlang/agent->@lionlang/cli","packages/agent/src/context-helpers.ts","from \"../../cli/src/ast-patch-kernel.ts\";"],
     ["anchor","@lionlang/agent->@lionlang/core","packages/agent/src/context-helpers.ts","import { run } from \"@lionlang/core/evaluation/evaluate\";"],
     ["anchor","@lionlang/agent->@lionlang/rex","packages/agent/src/runtime.ts","} from \"@lionlang/rex/osc\";"],
     ["anchor","@lionlang/agent","packages/agent/package.json","\"name\": \"@lionlang/agent\","],

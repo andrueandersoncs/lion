@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "description": "Shrink-only Explicit-Need Command Surface Registry grounding every permitted package.json script and @lionlang/cli top-level subcommand in explicit user CLI requests, standard workspace toolchains, CI/git hooks, or external skill contracts so Mission Control and policy permanently prevent unjustified command bloat and CLI/hook defects.",
+  "needClasses": [
+    "explicit_user_cli",
+    "workspace_toolchain_standard",
+    "git_hook_or_ci",
+    "external_skill_runtime"
+  ],
+  "ceilings": {
+    "maxRootPackageScripts": 16,
+    "maxMetricsPackageScripts": 3,
+    "maxWorkspacePackageScriptsTotal": 44,
+    "maxCliTopLevelCommands": 24,
+    "maxCommandSurfaceDefects": 0
+  },
+  "problemClasses": [
+    {
+      "id": "pkg_script_mirror_bloat",
+      "title": "1:1 metrics package.json script mirrors and dead legacy Biome boilerplate",
+      "definition": "Any non-root package.json script that mirrors a packages/metrics/*.ts file solely for root --cwd forwarding (38 scripts) or duplicates root ultracite via legacy Biome scripts/deps in packages/repl (3 scripts + 1 duplicate devDep)."
+    },
+    {
+      "id": "unjustified_root_script_bloat",
+      "title": "Unjustified, orphaned, or internal-engine root package.json scripts",
+      "definition": "Any root package.json script not backed by explicit_user_cli, workspace_toolchain_standard, or git_hook_or_ci — including unused CLI wrappers around TS-imported Mission Control engines (consolidate, mirrors), autonomous-worker gate duplicates (lion:fmt/check/verify/gates/autofix, bwc, verify-overlays), agent-invented orphans (scaling, efficacy, research-audit), and Mission Control/CI/loop internal subprocesses that should invoke packages/metrics/<x>.ts directly."
+    },
+    {
+      "id": "cli_subcommand_sprawl",
+      "title": "Flat top-level @lionlang/cli subcommand proliferation",
+      "definition": "Flat top-level Command.make subcommands that belong inside an existing cohesive command group: 9 flat Strata AST editing commands (view, edit, done, abort, rename, move, find, refs, merge-file -> lion ast), single-child lion trace ingest (-> lion memory ingest), singular/plural split lion hook + lion hooks (-> unified lion hook), and standalone lion check-certificate (-> lion verify cert)."
+    },
+    {
+      "id": "cli_positional_arg_scrambling",
+      "title": "Swapped CLI positional arguments caused by alphabetical spec object-key sorting",
+      "definition": "Effect CLI Command.make definitions whose positional Argument.* fields were alphabetically reordered during JSON spec compilation (rename <file> <new> <old>, move <dst> <name> <src>, find [<file...>] <query>, refs [<file...>] <name>), plus ignored positional <action> arguments on anchor and skill."
+    },
+    {
+      "id": "hook_and_compound_script_breakage",
+      "title": "Broken IDE/agent hook commands passing flags into &&-chained scripts",
+      "definition": "Agent/IDE hooks (.claude/settings.json, .cursor/hooks.json) invoking bun fix --skip=correctness/noUnusedImports when root fix chained && bun run lion-autofix, which rejected --skip as an unknown flag."
+    },
+    {
+      "id": "dead_flags_channel_and_entrypoint_bugs",
+      "title": "Dead/no-op flags, mismatched scout channels, broken runner/probe/agent entrypoints",
+      "definition": "Silent no-op or broken CLI/metrics/script behavior: research-scout DEFAULT_CHANNELS 'semanticscholar' vs 's2' mismatch; dead ops --autonomy, quality --proof, lion-autofix --suggestFixes/--changed; project-prime --ossie-dir skipped under --json; skill-eval unknownOptions rejecting --opt=val; oracle/pairs/variants validating flags after full workloads; research/probes/run.mjs crashing on --write/--snapshot; missing shebang & stale --max-budget-usd default 15 on @lionlang/agent headless bin; bogus CLI shebang on library quarantined-reader.mjs; lion serve missing --operator-token parity."
+    },
+    {
+      "id": "surface_drift_and_self_locked_wrappers",
+      "title": "CLI-docs ghost flags, stale version pins, turbo output omissions, and policy-locked unused wrappers",
+      "definition": "Documentation/config/policy drift that contradicts live binaries or cements unused wrappers: ghost/wrong flags in docs-model/pages/reference/cli.json (holes --fill, ossie export --out, ossie import --dir, schema --mode eval|commit); stale 0.25.0 pins in skills/lion-arch/lion-version.txt, bin/lion, and .claude-plugin/*.json; missing docs/updates.html & docs/research-shards/** in turbo.json; policy/capabilities-manifest.json & policy/continuous-consolidation locking unused packages/metrics/consolidator.ts CLI wrapper."
+    }
+  ],
+  "problemInstances": [
+    { "id": "p-metrics-38-mirrors", "problemClass": "pkg_script_mirror_bloat", "target": "packages/metrics/package.json", "summary": "38 redundant 1:1 script mirrors in packages/metrics/package.json" },
+    { "id": "p-repl-dead-biome", "problemClass": "pkg_script_mirror_bloat", "target": "packages/repl/package.json", "summary": "3 dead Biome scripts (check, format, lint) + duplicate @biomejs/biome devDep" },
+    { "id": "p-root-consolidate-wrapper", "problemClass": "unjustified_root_script_bloat", "target": "packages/metrics/consolidator.ts", "summary": "Unused bun run consolidate CLI wrapper & root script (Mission Control imports src/consolidator.ts directly)" },
+    { "id": "p-root-lion-gate-scripts", "problemClass": "unjustified_root_script_bloat", "target": "package.json", "summary": "4 redundant T4 lion:* gate scripts (lion:fmt, lion:check, lion:verify, lion:gates) duplicating policy/ops" },
+    { "id": "p-root-lion-autofix-script", "problemClass": "unjustified_root_script_bloat", "target": "package.json", "summary": "Unrequested T4 lion:autofix script and fix chain bolt-on" },
+    { "id": "p-root-orphan-scaling", "problemClass": "unjustified_root_script_bloat", "target": "packages/metrics/scaling.ts", "summary": "Orphaned handwritten scaling.ts (233 host LOC, 0 callers/tests/docs, duplicates scale.ts)" },
+    { "id": "p-root-orphan-efficacy", "problemClass": "unjustified_root_script_bloat", "target": "packages/metrics/efficacy.ts", "summary": "Orphaned efficacy CLI script & entrypoint (0 CI/ops/docs callers)" },
+    { "id": "p-root-orphan-research-audit", "problemClass": "unjustified_root_script_bloat", "target": "packages/metrics/research-audit.ts", "summary": "Orphaned misnamed research-audit CLI script & entrypoint (0 callers/tests/docs)" },
+    { "id": "p-root-unwired-mirrors-bwc-overlays", "problemClass": "unjustified_root_script_bloat", "target": "package.json", "summary": "Unwired T4 root scripts (mirrors, bwc, verify-overlays)" },
+    { "id": "p-root-internalized-ops-ci-loop", "problemClass": "unjustified_root_script_bloat", "target": "package.json", "summary": "23 internal Mission Control/CI/loop subprocess scripts exposed in root package.json instead of direct packages/metrics/*.ts invocation" },
+    { "id": "p-cli-strata-ast-sprawl", "problemClass": "cli_subcommand_sprawl", "target": "packages/cli/src/ast-commands.ts", "summary": "9 flat Strata AST editing commands (view, edit, done, abort, rename, move, find, refs, merge-file) consolidated under lion ast" },
+    { "id": "p-cli-single-child-trace", "problemClass": "cli_subcommand_sprawl", "target": "packages/cli/src/memory-commands.ts", "summary": "Single-child lion trace ingest folded into lion memory ingest" },
+    { "id": "p-cli-hook-hooks-split", "problemClass": "cli_subcommand_sprawl", "target": "packages/cli/src/hook-commands.ts", "summary": "Singular/plural lion hook + lion hooks unified into single lion hook command" },
+    { "id": "p-cli-check-certificate-split", "problemClass": "cli_subcommand_sprawl", "target": "packages/cli/src/ast-commands.ts", "summary": "Standalone lion check-certificate folded into lion verify cert" },
+    { "id": "p-cli-rename-arg-swap", "problemClass": "cli_positional_arg_scrambling", "target": "specs/cli/ast-commands.lion.json", "summary": "lion rename parsed <file> <new> <old> instead of <file> <old> <new>" },
+    { "id": "p-cli-move-arg-swap", "problemClass": "cli_positional_arg_scrambling", "target": "specs/cli/ast-commands.lion.json", "summary": "lion move parsed <dst> <name> <src> instead of <src> <name> <dst>" },
+    { "id": "p-cli-find-variadic-first", "problemClass": "cli_positional_arg_scrambling", "target": "specs/cli/ast-commands.lion.json", "summary": "lion find parsed [<file...>] <query> instead of <query> [<file...>]" },
+    { "id": "p-cli-refs-variadic-first", "problemClass": "cli_positional_arg_scrambling", "target": "specs/cli/ast-commands.lion.json", "summary": "lion refs parsed [<file...>] <name> instead of <name> [<file...>]" },
+    { "id": "p-cli-ignored-anchor-action", "problemClass": "cli_positional_arg_scrambling", "target": "specs/cli/arch-commands.lion.json", "summary": "lion anchor silently ignored any invalid <action> argument" },
+    { "id": "p-cli-ignored-skill-action", "problemClass": "cli_positional_arg_scrambling", "target": "specs/cli/ast-commands.lion.json", "summary": "lion skill silently ignored any invalid <action> argument" },
+    { "id": "p-hook-claude-cursor-fix-skip", "problemClass": "hook_and_compound_script_breakage", "target": ".claude/settings.json", "summary": ".claude/settings.json and .cursor/hooks.json passed --skip=... into &&-chained fix script" },
+    { "id": "p-scout-semanticscholar-channel", "problemClass": "dead_flags_channel_and_entrypoint_bugs", "target": "specs/metrics/research-scout.lion.json", "summary": "research-scout DEFAULT_CHANNELS used semanticscholar while handler checked s2" },
+    { "id": "p-ops-dead-autonomy-flag", "problemClass": "dead_flags_channel_and_entrypoint_bugs", "target": "specs/metrics/ops-entry.lion.json", "summary": "ops.ts declared unused dead --autonomy flag" },
+    { "id": "p-quality-dead-proof-flag", "problemClass": "dead_flags_channel_and_entrypoint_bugs", "target": "specs/metrics/quality-entry.lion.json", "summary": "quality.ts declared dead no-op --proof flag" },
+    { "id": "p-autofix-dead-flags", "problemClass": "dead_flags_channel_and_entrypoint_bugs", "target": "specs/metrics/lion-autofix-cli.lion.json", "summary": "lion-autofix.ts declared dead no-op --suggestFixes and --changed flags" },
+    { "id": "p-prime-ossie-json-bug", "problemClass": "dead_flags_channel_and_entrypoint_bugs", "target": "specs/metrics/project-prime-cli.lion.json", "summary": "project-prime.ts skipped --ossie-dir export whenever --json was passed" },
+    { "id": "p-skill-eval-opt-equals", "problemClass": "dead_flags_channel_and_entrypoint_bugs", "target": "packages/metrics/skill-eval.ts", "summary": "skill-eval.ts rejected valid --opt=value syntax" },
+    { "id": "p-oracle-pairs-variants-late-validate", "problemClass": "dead_flags_channel_and_entrypoint_bugs", "target": "packages/metrics/oracle.ts", "summary": "oracle/pairs/variants validated unknown CLI flags only after running full workloads" },
+    { "id": "p-probes-run-flag-crash", "problemClass": "dead_flags_channel_and_entrypoint_bugs", "target": "research/probes/run.mjs", "summary": "research/probes/run.mjs treated --write/--snapshot as probe filenames and crashed" },
+    { "id": "p-agent-headless-shebang-budget", "problemClass": "dead_flags_channel_and_entrypoint_bugs", "target": "packages/agent/package.json", "summary": "lion-agent bin lacked #!/usr/bin/env bun executable wrapper and reported stale --max-budget-usd default 15" },
+    { "id": "p-quarantined-reader-shebang", "problemClass": "dead_flags_channel_and_entrypoint_bugs", "target": "skills/lion-research/scripts/quarantined-reader.mjs", "summary": "Library-only quarantined-reader.mjs carried a bogus CLI shebang" },
+    { "id": "p-serve-operator-token-parity", "problemClass": "dead_flags_channel_and_entrypoint_bugs", "target": "specs/cli/runtime-commands.lion.json", "summary": "lion serve HTTP MCP lacked --operator-token / LION_MCP_OPERATOR_TOKEN parity with lion mcp" },
+    { "id": "p-cli-docs-ghost-flags", "problemClass": "surface_drift_and_self_locked_wrappers", "target": "docs-model/pages/reference/cli.json", "summary": "docs-model/pages/reference/cli.json documented ghost/wrong flags (holes --fill, ossie --out/--dir, schema --mode eval|commit)" },
+    { "id": "p-version-pins-stale-025", "problemClass": "surface_drift_and_self_locked_wrappers", "target": "skills/lion-arch/lion-version.txt", "summary": "skills/lion-arch/lion-version.txt, bin/lion, and .claude-plugin/*.json lagged at 0.25.0 vs @lionlang/cli 0.27.0" },
+    { "id": "p-turbo-missing-outputs", "problemClass": "surface_drift_and_self_locked_wrappers", "target": "turbo.json", "summary": "turbo.json @lionlang/site-runtime#build omitted docs/updates.html and docs/research-shards/**" },
+    { "id": "p-capabilities-locked-cli-wrapper", "problemClass": "surface_drift_and_self_locked_wrappers", "target": "policy/capabilities-manifest.json", "summary": "policy/capabilities-manifest.json and policy-continuous-consolidation locked unused packages/metrics/consolidator.ts CLI wrapper" }
+  ],
+  "rootScripts": [
+    { "name": "ops", "needClass": "explicit_user_cli", "provenanceRef": "ag:f69cc40b[14]", "rationale": "Primary human entrypoint: Lion Mission Control 24/7 autonomous control plane." },
+    { "name": "test", "needClass": "workspace_toolchain_standard", "provenanceRef": "commit:0529eec5", "rationale": "Standard workspace test runner used by developers, Mission Control async verification, and CI." },
+    { "name": "build", "needClass": "workspace_toolchain_standard", "provenanceRef": "commit:d7628fc9", "rationale": "Standard workspace build + dist hash stamping used by developers, CI, and regen." },
+    { "name": "typecheck", "needClass": "workspace_toolchain_standard", "provenanceRef": "ag:3a59c999[31]", "rationale": "Standard workspace TypeScript verification used by workers, Mission Control async verification, CI, and merge-queue." },
+    { "name": "check", "needClass": "workspace_toolchain_standard", "provenanceRef": "commit:0529eec5", "rationale": "Standard Ultracite lint gate used by CI, Mission Control async verification, merge-queue, and workers." },
+    { "name": "fix", "needClass": "workspace_toolchain_standard", "provenanceRef": "commit:0529eec5", "rationale": "Single-command Ultracite auto-formatter safe for IDE/agent PostToolUse --skip flags." },
+    { "name": "prepare", "needClass": "workspace_toolchain_standard", "provenanceRef": "commit:1c168136", "rationale": "Bun install lifecycle hook installing semantic merge driver and clearing legacy core.hooksPath." },
+    { "name": "extract", "needClass": "explicit_user_cli", "provenanceRef": "ag:1c69cbbc[4,7-8]", "rationale": "Self-hosted Lion-to-TypeScript verified spec compiler invoked by developers, Mission Control async verification, and CI." },
+    { "name": "policy", "needClass": "git_hook_or_ci", "provenanceRef": "ag:3a59c999[26-27]", "rationale": "Whole-repo Lion Datalog policy invariant gate used by Mission Control async verification, CI, and research audits." },
+    { "name": "docs", "needClass": "explicit_user_cli", "provenanceRef": "claude:edebbffa[5],ag:f8632d2a[5-6]", "rationale": "Lion Diataxis documentation, AGENTS.md, guidelines, and blog generator used by Mission Control async verification and CI." },
+    { "name": "history", "needClass": "explicit_user_cli", "provenanceRef": "claude:88011efa[0]", "rationale": "Lion decision-record, changelog, and executable plan CLI used by Mission Control async verification and developers." },
+    { "name": "affected", "needClass": "git_hook_or_ci", "provenanceRef": "claude:b71a4d8a[0]", "rationale": "Reach-map fast affected test runner used by developers, CI, and Mission Control." },
+    { "name": "release", "needClass": "explicit_user_cli", "provenanceRef": "ag:53b78e25[0,2]", "rationale": "Topological public npm release verifier and publisher explicitly requested by user." },
+    { "name": "mcp:repo", "needClass": "explicit_user_cli", "provenanceRef": "ag:f120604d[0]", "rationale": "Unified Project DB MCP server referenced by .mcp.json." },
+    { "name": "merge-main", "needClass": "explicit_user_cli", "provenanceRef": "ag:3c783ddb[4-5]", "rationale": "Worktree-safe sync, regen, and ff-only landing helper onto local main." },
+    { "name": "regen", "needClass": "git_hook_or_ci", "provenanceRef": "ag:6b2be18d", "rationale": "One-shot deterministic repo artifact regenerator (extract, build, docs, history)." }
+  ],
+  "workspaceScripts": {
+    "agent": ["build", "dev", "test", "typecheck"],
+    "cli": ["build", "test", "typecheck"],
+    "core": ["build", "test", "typecheck"],
+    "examples": ["build", "cloudflare-do", "dev", "jev", "logic", "schemas", "typecheck"],
+    "history": ["history", "test", "typecheck"],
+    "metrics": ["build", "test", "typecheck"],
+    "repl": ["build", "dev", "preview", "test", "test:e2e", "typecheck"],
+    "rex": ["build", "test", "typecheck"],
+    "site-runtime": ["artifacts", "build", "docs", "stamp", "test", "typecheck"],
+    "typesafe-ai": ["build", "test", "typecheck"],
+    "ui": ["build", "test", "typecheck"]
+  },
+  "cliTopLevelCommands": [
+    { "name": "repl", "needClass": "explicit_user_cli", "provenanceRef": "commit:2ca94fd2", "rationale": "Serve the Lion Fold Map graph editor." },
+    { "name": "worker", "needClass": "external_skill_runtime", "provenanceRef": "skills/lion-research/scripts/build-explorer.mjs", "rationale": "Prints the matched-version browser Web Worker bundle embedded into lion-research explorer pages since 0.13.1." },
+    { "name": "artifact", "needClass": "explicit_user_cli", "provenanceRef": "ag:3a59c999[38]", "rationale": "Export Lion UI/architecture programs as offline HTML or share links." },
+    { "name": "ui", "needClass": "explicit_user_cli", "provenanceRef": "ag:6b2be18d[0,2]", "rationale": "Formally verify, calibrate, and compile Lion UI/UX specs." },
+    { "name": "anchor", "needClass": "external_skill_runtime", "provenanceRef": "skills/lion-arch/SKILL.md", "rationale": "Verify verbatim code-snippet anchors and two-sided Reflexion architecture edges." },
+    { "name": "fmt", "needClass": "explicit_user_cli", "provenanceRef": "ag:60abe1a3[0,3]", "rationale": "Canonical Lion JSON formatter and evidence separator." },
+    { "name": "check", "needClass": "explicit_user_cli", "provenanceRef": "claude:7a9cb19c[0-1]", "rationale": "Static analysis and rule-based linter for Lion programs." },
+    { "name": "holes", "needClass": "explicit_user_cli", "provenanceRef": "ag:1ef80666[0]", "rationale": "Inspect and live-evaluate typed holes (func/hole) in incomplete Lion programs." },
+    { "name": "ast", "needClass": "explicit_user_cli", "provenanceRef": "ag:a734b7c2[0-1]", "rationale": "Unified structural JSON-AST group consolidating view, edit, done, abort, rename, move, find, refs, and merge-file." },
+    { "name": "verify", "needClass": "explicit_user_cli", "provenanceRef": "ag:a734b7c2[0-1]", "rationale": "Graduated program verification, caching, and standalone release certificate replay (verify cert)." },
+    { "name": "doc", "needClass": "explicit_user_cli", "provenanceRef": "ag:a734b7c2[0-1]", "rationale": "Offline Lion documentation and measured stdlib Big-O lookup." },
+    { "name": "skill", "needClass": "external_skill_runtime", "provenanceRef": "ag:a734b7c2[0-1]", "rationale": "Install Lion agent skills into coding-agent directories." },
+    { "name": "rex", "needClass": "explicit_user_cli", "provenanceRef": "ag:3063b76f[0]", "rationale": "Superlogical Rex terminal/canvas integration and contract verification." },
+    { "name": "schema", "needClass": "explicit_user_cli", "provenanceRef": "ag:3a59c999[13]", "rationale": "Emit Draft 2020-12 JSON Schema for constrained decoding of Lion programs." },
+    { "name": "ossie", "needClass": "explicit_user_cli", "provenanceRef": "ag:3a59c999[22-23]", "rationale": "Apache Ossie 3-file YAML ontology export and import." },
+    { "name": "ingest", "needClass": "explicit_user_cli", "provenanceRef": "ag:f16f8da4[0]", "rationale": "Non-aborting declarative ingestion of JSON, JSONL, CSV/TSV, and API contracts." },
+    { "name": "contract-diff", "needClass": "explicit_user_cli", "provenanceRef": "ag:0625b84e[0,2]", "rationale": "Directional compatibility and blast-radius diff of AsyncAPI/OpenAPI/Avro/JSON Schema contracts." },
+    { "name": "memory", "needClass": "explicit_user_cli", "provenanceRef": "ag:9056db5a[0]", "rationale": "Unified trace-to-memory pipeline (ingest, distill, consolidate, query, audit, compile)." },
+    { "name": "inspect", "needClass": "explicit_user_cli", "provenanceRef": "ag:17a2806b[0]", "rationale": "Read-only introspection of saved Lion databases." },
+    { "name": "summarize", "needClass": "explicit_user_cli", "provenanceRef": "packages/cli/src/tests/duckbox-summarize-and-profiler.test.ts", "rationale": "Column statistical profiler for saved Lion databases and tabular files." },
+    { "name": "diff", "needClass": "explicit_user_cli", "provenanceRef": "ag:1040a037[0]", "rationale": "Semantic database diff with in-memory --apply/--eval previews and PR Markdown." },
+    { "name": "serve", "needClass": "explicit_user_cli", "provenanceRef": "ag:d1e94879[0-2]", "rationale": "HTTP, SSE, Streamable MCP, and multi-tenant Lion database server." },
+    { "name": "mcp", "needClass": "explicit_user_cli", "provenanceRef": "ag:d1e94879[0-2]", "rationale": "JSON-RPC 2.0 MCP server over stdio exposing 22 Lion tools." },
+    { "name": "hook", "needClass": "git_hook_or_ci", "provenanceRef": ".agents/hooks.json", "rationale": "Unified composable multi-host agent lifecycle hook runner and installer (hook <event> | hook install|check|uninstall)." }
+  ]
+}

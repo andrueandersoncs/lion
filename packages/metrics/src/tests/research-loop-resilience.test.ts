@@ -294,11 +294,9 @@ describe("Mission Control research loop resilience", () => {
           mode: "branch_isolated_auto_land",
           schedule: {
             branchPrefix: "research/auto/",
-            dailyDeepDiveCap: 2,
             digestDir: "research/digests",
             mergeCommand: "bun run merge-queue --drain-all",
             minExplorePct: 25,
-            weeklyDeepDiveCap: 10,
           },
           version: 1,
         };
@@ -627,7 +625,6 @@ describe("Mission Control research loop resilience", () => {
           budget: {
             allowance: "pause_yield_circuit_breaker",
             dailyCapCents: 0,
-            dailyDeepDiveCap: 2,
             dateCompact: "20261207",
             recentPromotions: [0, 0, 0],
             runsToday: 2,
@@ -635,7 +632,6 @@ describe("Mission Control research loop resilience", () => {
             spentTodayCents: 0,
             spentWeekCents: 0,
             weeklyCapCents: 0,
-            weeklyDeepDiveCap: 10,
             yieldBreakerRetryInMs: retryMin * 60_000,
             yieldBreakerTripped: true,
           },
@@ -686,6 +682,12 @@ describe("Mission Control research loop resilience", () => {
       expect(rendered).toContain("ops-res-yield-breaker-alert");
       expect(rendered).toContain("ops-res-crash-backoff-alert");
       expect(rendered).toContain(`${retryMin} min`);
+      expect(rendered).toContain("ops-metric-runs-today");
+      expect(rendered).toContain("ops-metric-runs-week");
+      expect(rendered).not.toContain("Daily Deep Dives");
+      expect(rendered).not.toContain("Weekly Deep Dives");
+      expect(rendered).not.toContain("ops-prog-day");
+      expect(rendered).not.toContain("ops-prog-week");
     },
     { arbitrary: { runs: 3 } }
   );

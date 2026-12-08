@@ -363,10 +363,22 @@
       "type": "readonly string[]",
       "value": [
         "array/make",
-        ["quote", "workerConcurrency"],
-        ["quote", "workerRunner"],
-        ["quote", "workerTimeoutSec"],
-        ["quote", "researchRunner"]
+        [
+          "quote",
+          "workerConcurrency"
+        ],
+        [
+          "quote",
+          "workerRunner"
+        ],
+        [
+          "quote",
+          "workerTimeoutSec"
+        ],
+        [
+          "quote",
+          "researchRunner"
+        ]
       ]
     }
   ],
@@ -1142,7 +1154,10 @@
       "name": "isLockedOpsDraftField",
       "doc": "Returns true iff a Mission Control draft field is locked to invariant defaults (max parallelism, Lion Agent runner, no timeout) and cannot be downgraded via update-draft.",
       "params": [
-        ["field", "string"]
+        [
+          "field",
+          "string"
+        ]
       ],
       "returns": "boolean",
       "body": [
@@ -1156,21 +1171,47 @@
       "export": false,
       "doc": "Combines live heartbeating workers with freshly spawned startup-grace reserved slots so Mission Control refills spare parallelism immediately without oversubscribing before heartbeats land.",
       "params": [
-        ["aliveLiveWorkers", "number"],
-        ["pendingStartupSlots", "number"]
+        [
+          "aliveLiveWorkers",
+          "number"
+        ],
+        [
+          "pendingStartupSlots",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "number/add",
         [
           "cond",
-          [["number/lessThan", "aliveLiveWorkers", 0], 0],
-          ["else", "aliveLiveWorkers"]
+          [
+            [
+              "number/lessThan",
+              "aliveLiveWorkers",
+              0
+            ],
+            0
+          ],
+          [
+            "else",
+            "aliveLiveWorkers"
+          ]
         ],
         [
           "cond",
-          [["number/lessThan", "pendingStartupSlots", 0], 0],
-          ["else", "pendingStartupSlots"]
+          [
+            [
+              "number/lessThan",
+              "pendingStartupSlots",
+              0
+            ],
+            0
+          ],
+          [
+            "else",
+            "pendingStartupSlots"
+          ]
         ]
       ]
     },
@@ -1178,30 +1219,97 @@
       "name": "shouldAutoDrainWorkersAtMaxParallelism",
       "doc": "Fail-closed straggler-free headroom refill guard for maximum-parallelism worker dispatch: spawns additional slots whenever enabled, claimableCount > 0, runningWorkerProcs < capped maxParallelism, effective occupied slots (alive + pendingStartup) < capped maxParallelism, and cooldown elapsed.",
       "params": [
-        ["enabled", "boolean"],
-        ["claimableCount", "number"],
-        ["runningWorkerProcs", "number"],
-        ["aliveLiveWorkers", "number"],
-        ["pendingStartupSlots", "number"],
-        ["maxParallelism", "number"],
-        ["elapsedMs", "number"],
-        ["cooldownMs", "number"]
+        [
+          "enabled",
+          "boolean"
+        ],
+        [
+          "claimableCount",
+          "number"
+        ],
+        [
+          "runningWorkerProcs",
+          "number"
+        ],
+        [
+          "aliveLiveWorkers",
+          "number"
+        ],
+        [
+          "pendingStartupSlots",
+          "number"
+        ],
+        [
+          "maxParallelism",
+          "number"
+        ],
+        [
+          "elapsedMs",
+          "number"
+        ],
+        [
+          "cooldownMs",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "cap", ["clampAutoWorkerCount", "maxParallelism"]],
-        ["define", "occupied", ["computeEffectiveActiveWorkerSlots", "aliveLiveWorkers", "pendingStartupSlots"]],
+        [
+          "define",
+          "cap",
+          [
+            "clampAutoWorkerCount",
+            "maxParallelism"
+          ]
+        ],
+        [
+          "define",
+          "occupied",
+          [
+            "computeEffectiveActiveWorkerSlots",
+            "aliveLiveWorkers",
+            "pendingStartupSlots"
+          ]
+        ],
         [
           "and",
           "enabled",
-          ["number/greaterThan", "claimableCount", 0],
-          ["number/greaterThanOrEqualTo", "cap", 1],
-          ["number/greaterThanOrEqualTo", "runningWorkerProcs", 0],
-          ["number/lessThan", "runningWorkerProcs", "cap"],
-          ["number/lessThan", "occupied", "cap"],
-          ["number/greaterThanOrEqualTo", "cooldownMs", 0],
-          ["number/greaterThanOrEqualTo", "elapsedMs", "cooldownMs"]
+          [
+            "number/greaterThan",
+            "claimableCount",
+            0
+          ],
+          [
+            "number/greaterThanOrEqualTo",
+            "cap",
+            1
+          ],
+          [
+            "number/greaterThanOrEqualTo",
+            "runningWorkerProcs",
+            0
+          ],
+          [
+            "number/lessThan",
+            "runningWorkerProcs",
+            "cap"
+          ],
+          [
+            "number/lessThan",
+            "occupied",
+            "cap"
+          ],
+          [
+            "number/greaterThanOrEqualTo",
+            "cooldownMs",
+            0
+          ],
+          [
+            "number/greaterThanOrEqualTo",
+            "elapsedMs",
+            "cooldownMs"
+          ]
         ]
       ]
     },
@@ -1209,16 +1317,32 @@
       "name": "computeAutoDrainSlotsForMaxParallelism",
       "doc": "Computes the exact number of additional parallel worker slots in [0, 16] to spawn for claimable tasks above effective occupied slots (alive + pendingStartup).",
       "params": [
-        ["claimableCount", "number"],
-        ["aliveLiveWorkers", "number"],
-        ["pendingStartupSlots", "number"],
-        ["maxParallelism", "number"]
+        [
+          "claimableCount",
+          "number"
+        ],
+        [
+          "aliveLiveWorkers",
+          "number"
+        ],
+        [
+          "pendingStartupSlots",
+          "number"
+        ],
+        [
+          "maxParallelism",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "computeAutoDrainSlots",
         "claimableCount",
-        ["computeEffectiveActiveWorkerSlots", "aliveLiveWorkers", "pendingStartupSlots"],
+        [
+          "computeEffectiveActiveWorkerSlots",
+          "aliveLiveWorkers",
+          "pendingStartupSlots"
+        ],
         "maxParallelism"
       ]
     },
@@ -2407,7 +2531,7 @@
     {
       "name": "opsQueueDisplayGroup",
       "export": true,
-      "doc": "Maps a work/task status, claimable flag, and expired-lease flag into Mission Control #queue row group order: 0 = active in-flight (awaiting_qa, merging, live claimed), 1 = claimable (live fair-share scheduling order), 2 = blocked open, 3 = quarantined, 4 = done/other.",
+      "doc": "Maps a work/task status, claimable flag, and expired-lease flag into Mission Control #queue row group order: 0 = active in-flight (awaiting_qa, merging, live claimed), 1 = claimable (live fair-share scheduling order), 2 = blocked open, 3 = done/other.",
       "params": [
         [
           "status",
@@ -2482,19 +2606,8 @@
           2
         ],
         [
-          [
-            "=",
-            "status",
-            [
-              "quote",
-              "quarantined"
-            ]
-          ],
-          3
-        ],
-        [
           "else",
-          4
+          3
         ]
       ]
     },
@@ -3030,7 +3143,7 @@
     },
     {
       "name": "canPruneTempWorktree",
-      "doc": "Fail-closed hygiene predicate for pruning orphaned Lion temporary worktrees strictly under tmpRoot matching lion-mq-*/lion-worker-wt-*/lion-res-wt-* prefixes: never prunes non-tmp paths, active leased worktrees, fresh directories below minAgeMs, or unmerged worker branches ahead of main.",
+      "doc": "Fail-closed hygiene predicate for pruning orphaned Lion temporary worktrees strictly under tmpRoot matching lion-mq-*/lion-worker-wt-*/lion-res-wt-* prefixes: never prunes non-tmp paths, active leased or live-PID worktrees, dirty working trees with uncommitted edits, fresh directories below minAgeMs, or unmerged worker branches ahead of main.",
       "export": true,
       "params": [
         [
@@ -3067,6 +3180,10 @@
         ],
         [
           "dirExists",
+          "boolean"
+        ],
+        [
+          "isDirty",
           "boolean"
         ]
       ],
@@ -3141,6 +3258,10 @@
           ],
           [
             "and",
+            [
+              "not",
+              "isDirty"
+            ],
             [
               "number/greaterThan",
               "minAgeMs",
@@ -3270,7 +3391,7 @@
             ],
             [
               "quote",
-              "jaz-eval"
+              "packages/metrics/jaz-eval.ts"
             ],
             [
               "quote",
@@ -4394,43 +4515,54 @@
       "body": [
         "or",
         [
-          "matchesPackageOrSpecPrefix",
-          "p",
+          "or",
           [
-            "quote",
-            "ui"
+            "matchesPackageOrSpecPrefix",
+            "p",
+            [
+              "quote",
+              "ui"
+            ]
+          ],
+          [
+            "matchesPackageOrSpecPrefix",
+            "p",
+            [
+              "quote",
+              "repl"
+            ]
+          ],
+          [
+            "=",
+            "p",
+            [
+              "quote",
+              "packages/metrics/ops/app.lion.json"
+            ]
+          ],
+          [
+            "=",
+            "p",
+            [
+              "quote",
+              "specs/metrics/ops-ui.lion.json"
+            ]
+          ],
+          [
+            "=",
+            "p",
+            [
+              "quote",
+              "packages/metrics/src/ops-ui.ts"
+            ]
           ]
         ],
         [
-          "matchesPackageOrSpecPrefix",
+          "string/startsWith",
           "p",
           [
             "quote",
-            "repl"
-          ]
-        ],
-        [
-          "=",
-          "p",
-          [
-            "quote",
-            "packages/metrics/ops/app.lion.json"
-          ]
-        ],
-        [
-          "=",
-          "p",
-          [
-            "quote",
-            "specs/metrics/ops-ui.lion.json"
-          ]
-        ],
-        [
-          "=",
-          "p",
-          [
-            "quote",
-            "packages/metrics/src/ops-ui.ts"
+            "packages/metrics/ops/tabs/"
           ]
         ]
       ]
@@ -6528,43 +6660,178 @@
         "not",
         [
           "exists",
-          ["?en", "?c", "?r", "?a", "?p", "?m", "?el", "?cd"],
+          [
+            "?en",
+            "?c",
+            "?r",
+            "?a",
+            "?p",
+            "?m",
+            "?el",
+            "?cd"
+          ],
           [
             "and",
-            ["schema/fits?", "?en", "value/boolean?"],
-            ["schema/fits?", "?c", "value/integer?"],
-            ["schema/fits?", "?r", "value/integer?"],
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?p", "value/integer?"],
-            ["schema/fits?", "?m", "value/integer?"],
-            ["schema/fits?", "?el", "value/integer?"],
-            ["schema/fits?", "?cd", "value/integer?"],
+            [
+              "schema/fits?",
+              "?en",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?c",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?r",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?p",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?m",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?el",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?cd",
+              "value/integer?"
+            ],
             [
               "or",
               [
                 "and",
-                ["shouldAutoDrainWorkersAtMaxParallelism", "?en", "?c", "?r", "?a", "?p", "?m", "?el", "?cd"],
+                [
+                  "shouldAutoDrainWorkersAtMaxParallelism",
+                  "?en",
+                  "?c",
+                  "?r",
+                  "?a",
+                  "?p",
+                  "?m",
+                  "?el",
+                  "?cd"
+                ],
                 [
                   "or",
-                  ["not", "?en"],
-                  ["number/lessThanOrEqualTo", "?c", 0],
-                  ["number/lessThan", "?r", 0],
-                  ["number/greaterThanOrEqualTo", "?r", ["clampAutoWorkerCount", "?m"]],
-                  ["number/greaterThanOrEqualTo", ["computeEffectiveActiveWorkerSlots", "?a", "?p"], ["clampAutoWorkerCount", "?m"]],
-                  ["number/lessThan", "?cd", 0],
-                  ["number/lessThan", "?el", "?cd"]
+                  [
+                    "not",
+                    "?en"
+                  ],
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?c",
+                    0
+                  ],
+                  [
+                    "number/lessThan",
+                    "?r",
+                    0
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "?r",
+                    [
+                      "clampAutoWorkerCount",
+                      "?m"
+                    ]
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    [
+                      "computeEffectiveActiveWorkerSlots",
+                      "?a",
+                      "?p"
+                    ],
+                    [
+                      "clampAutoWorkerCount",
+                      "?m"
+                    ]
+                  ],
+                  [
+                    "number/lessThan",
+                    "?cd",
+                    0
+                  ],
+                  [
+                    "number/lessThan",
+                    "?el",
+                    "?cd"
+                  ]
                 ]
               ],
               [
                 "and",
                 "?en",
-                ["number/greaterThan", "?c", 0],
-                ["number/greaterThanOrEqualTo", "?r", 1],
-                ["number/lessThan", "?r", ["clampAutoWorkerCount", "?m"]],
-                ["number/lessThan", ["computeEffectiveActiveWorkerSlots", "?a", "?p"], ["clampAutoWorkerCount", "?m"]],
-                ["number/greaterThanOrEqualTo", "?cd", 0],
-                ["number/greaterThanOrEqualTo", "?el", "?cd"],
-                ["not", ["shouldAutoDrainWorkersAtMaxParallelism", "?en", "?c", "?r", "?a", "?p", "?m", "?el", "?cd"]]
+                [
+                  "number/greaterThan",
+                  "?c",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?r",
+                  1
+                ],
+                [
+                  "number/lessThan",
+                  "?r",
+                  [
+                    "clampAutoWorkerCount",
+                    "?m"
+                  ]
+                ],
+                [
+                  "number/lessThan",
+                  [
+                    "computeEffectiveActiveWorkerSlots",
+                    "?a",
+                    "?p"
+                  ],
+                  [
+                    "clampAutoWorkerCount",
+                    "?m"
+                  ]
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?cd",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?el",
+                  "?cd"
+                ],
+                [
+                  "not",
+                  [
+                    "shouldAutoDrainWorkersAtMaxParallelism",
+                    "?en",
+                    "?c",
+                    "?r",
+                    "?a",
+                    "?p",
+                    "?m",
+                    "?el",
+                    "?cd"
+                  ]
+                ]
               ]
             ]
           ]
@@ -6577,35 +6844,138 @@
         "not",
         [
           "exists",
-          ["?c", "?a", "?p", "?m"],
+          [
+            "?c",
+            "?a",
+            "?p",
+            "?m"
+          ],
           [
             "and",
-            ["schema/fits?", "?c", "value/integer?"],
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?p", "value/integer?"],
-            ["schema/fits?", "?m", "value/integer?"],
+            [
+              "schema/fits?",
+              "?c",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?p",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?m",
+              "value/integer?"
+            ],
             [
               "or",
-              ["number/lessThan", ["computeAutoDrainSlotsForMaxParallelism", "?c", "?a", "?p", "?m"], 0],
-              ["number/greaterThan", ["computeAutoDrainSlotsForMaxParallelism", "?c", "?a", "?p", "?m"], 16],
               [
-                "and",
-                ["number/greaterThan", "?c", 0],
-                ["number/greaterThan", ["computeAutoDrainSlotsForMaxParallelism", "?c", "?a", "?p", "?m"], "?c"]
+                "number/lessThan",
+                [
+                  "computeAutoDrainSlotsForMaxParallelism",
+                  "?c",
+                  "?a",
+                  "?p",
+                  "?m"
+                ],
+                0
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "computeAutoDrainSlotsForMaxParallelism",
+                  "?c",
+                  "?a",
+                  "?p",
+                  "?m"
+                ],
+                16
               ],
               [
                 "and",
-                ["number/greaterThanOrEqualTo", "?a", 0],
-                ["number/greaterThanOrEqualTo", "?p", 0],
-                ["number/greaterThanOrEqualTo", "?m", 0],
-                ["number/lessThanOrEqualTo", "?m", 16],
                 [
                   "number/greaterThan",
-                  ["number/add", ["number/add", "?a", "?p"], ["computeAutoDrainSlotsForMaxParallelism", "?c", "?a", "?p", "?m"]],
+                  "?c",
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    "computeAutoDrainSlotsForMaxParallelism",
+                    "?c",
+                    "?a",
+                    "?p",
+                    "?m"
+                  ],
+                  "?c"
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?a",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?p",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?m",
+                  0
+                ],
+                [
+                  "number/lessThanOrEqualTo",
+                  "?m",
+                  16
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    "number/add",
+                    [
+                      "number/add",
+                      "?a",
+                      "?p"
+                    ],
+                    [
+                      "computeAutoDrainSlotsForMaxParallelism",
+                      "?c",
+                      "?a",
+                      "?p",
+                      "?m"
+                    ]
+                  ],
                   [
                     "cond",
-                    [["number/greaterThan", ["number/add", "?a", "?p"], "?m"], ["number/add", "?a", "?p"]],
-                    ["else", "?m"]
+                    [
+                      [
+                        "number/greaterThan",
+                        [
+                          "number/add",
+                          "?a",
+                          "?p"
+                        ],
+                        "?m"
+                      ],
+                      [
+                        "number/add",
+                        "?a",
+                        "?p"
+                      ]
+                    ],
+                    [
+                      "else",
+                      "?m"
+                    ]
                   ]
                 ]
               ]
@@ -6618,11 +6988,44 @@
       "name": "isLockedOpsDraftField locks workerConcurrency, workerRunner, workerTimeoutSec, and researchRunner while allowing workerModel",
       "goal": [
         "and",
-        ["isLockedOpsDraftField", ["quote", "workerConcurrency"]],
-        ["isLockedOpsDraftField", ["quote", "workerRunner"]],
-        ["isLockedOpsDraftField", ["quote", "workerTimeoutSec"]],
-        ["isLockedOpsDraftField", ["quote", "researchRunner"]],
-        ["not", ["isLockedOpsDraftField", ["quote", "workerModel"]]]
+        [
+          "isLockedOpsDraftField",
+          [
+            "quote",
+            "workerConcurrency"
+          ]
+        ],
+        [
+          "isLockedOpsDraftField",
+          [
+            "quote",
+            "workerRunner"
+          ]
+        ],
+        [
+          "isLockedOpsDraftField",
+          [
+            "quote",
+            "workerTimeoutSec"
+          ]
+        ],
+        [
+          "isLockedOpsDraftField",
+          [
+            "quote",
+            "researchRunner"
+          ]
+        ],
+        [
+          "not",
+          [
+            "isLockedOpsDraftField",
+            [
+              "quote",
+              "workerModel"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -8014,253 +8417,6 @@
       ]
     },
     {
-      "name": "workTaskLaneLabel, workTaskLaneTone, and opsQueueDisplayGroup partition lanes cleanly and place active and claimable tasks ahead of blocked, quarantined, and done rows",
-      "goal": [
-        "and",
-        [
-          "not",
-          [
-            "exists",
-            [
-              "?lane"
-            ],
-            [
-              "and",
-              [
-                "schema/fits?",
-                "?lane",
-                "value/integer?"
-              ],
-              [
-                "or",
-                [
-                  "and",
-                  [
-                    "number/lessThanOrEqualTo",
-                    "?lane",
-                    0
-                  ],
-                  [
-                    "or",
-                    [
-                      "not",
-                      [
-                        "=",
-                        [
-                          "workTaskLaneLabel",
-                          "?lane"
-                        ],
-                        [
-                          "quote",
-                          "urgent"
-                        ]
-                      ]
-                    ],
-                    [
-                      "not",
-                      [
-                        "=",
-                        [
-                          "workTaskLaneTone",
-                          "?lane"
-                        ],
-                        [
-                          "quote",
-                          "error"
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "and",
-                  [
-                    "=",
-                    "?lane",
-                    1
-                  ],
-                  [
-                    "or",
-                    [
-                      "not",
-                      [
-                        "=",
-                        [
-                          "workTaskLaneLabel",
-                          "?lane"
-                        ],
-                        [
-                          "quote",
-                          "roadmap"
-                        ]
-                      ]
-                    ],
-                    [
-                      "not",
-                      [
-                        "=",
-                        [
-                          "workTaskLaneTone",
-                          "?lane"
-                        ],
-                        [
-                          "quote",
-                          "accent"
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "and",
-                  [
-                    "number/greaterThanOrEqualTo",
-                    "?lane",
-                    2
-                  ],
-                  [
-                    "or",
-                    [
-                      "not",
-                      [
-                        "=",
-                        [
-                          "workTaskLaneLabel",
-                          "?lane"
-                        ],
-                        [
-                          "quote",
-                          "followup"
-                        ]
-                      ]
-                    ],
-                    [
-                      "not",
-                      [
-                        "=",
-                        [
-                          "workTaskLaneTone",
-                          "?lane"
-                        ],
-                        [
-                          "quote",
-                          "muted"
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "=",
-          [
-            "opsQueueDisplayGroup",
-            [
-              "quote",
-              "claimed"
-            ],
-            false,
-            false
-          ],
-          0
-        ],
-        [
-          "=",
-          [
-            "opsQueueDisplayGroup",
-            [
-              "quote",
-              "merging"
-            ],
-            false,
-            false
-          ],
-          0
-        ],
-        [
-          "=",
-          [
-            "opsQueueDisplayGroup",
-            [
-              "quote",
-              "awaiting_qa"
-            ],
-            false,
-            false
-          ],
-          0
-        ],
-        [
-          "=",
-          [
-            "opsQueueDisplayGroup",
-            [
-              "quote",
-              "open"
-            ],
-            true,
-            false
-          ],
-          1
-        ],
-        [
-          "=",
-          [
-            "opsQueueDisplayGroup",
-            [
-              "quote",
-              "claimed"
-            ],
-            true,
-            true
-          ],
-          1
-        ],
-        [
-          "=",
-          [
-            "opsQueueDisplayGroup",
-            [
-              "quote",
-              "open"
-            ],
-            false,
-            false
-          ],
-          2
-        ],
-        [
-          "=",
-          [
-            "opsQueueDisplayGroup",
-            [
-              "quote",
-              "quarantined"
-            ],
-            false,
-            false
-          ],
-          3
-        ],
-        [
-          "=",
-          [
-            "opsQueueDisplayGroup",
-            [
-              "quote",
-              "done"
-            ],
-            false,
-            false
-          ],
-          4
-        ]
-      ]
-    },
-    {
       "name": "computeRollingBaselineBps returns 0 for non-positive inputs and exact half-up rounded averages for positive windows",
       "goal": [
         "and",
@@ -8968,166 +9124,6 @@
               ]
             ]
           ]
-        ]
-      ]
-    },
-    {
-      "name": "canPruneTempWorktree never prunes active leases, non-tmp paths, fresh directories, or unmerged worker branches ahead of main",
-      "goal": [
-        "and",
-        [
-          "=",
-          [
-            "canPruneTempWorktree",
-            [
-              "quote",
-              "/Users/dev/Workspace/lion"
-            ],
-            [
-              "quote",
-              "/tmp"
-            ],
-            true,
-            false,
-            0,
-            true,
-            9999999,
-            900000,
-            true
-          ],
-          false
-        ],
-        [
-          "=",
-          [
-            "canPruneTempWorktree",
-            [
-              "quote",
-              "/tmp/lion-mq-wt-abc"
-            ],
-            [
-              "quote",
-              "/tmp"
-            ],
-            true,
-            true,
-            0,
-            true,
-            9999999,
-            900000,
-            true
-          ],
-          false
-        ],
-        [
-          "=",
-          [
-            "canPruneTempWorktree",
-            [
-              "quote",
-              "/tmp/lion-mq-wt-abc"
-            ],
-            [
-              "quote",
-              "/tmp"
-            ],
-            true,
-            false,
-            0,
-            false,
-            1000,
-            900000,
-            true
-          ],
-          false
-        ],
-        [
-          "=",
-          [
-            "canPruneTempWorktree",
-            [
-              "quote",
-              "/tmp/lion-worker-wt-abc"
-            ],
-            [
-              "quote",
-              "/tmp"
-            ],
-            false,
-            false,
-            2,
-            false,
-            9999999,
-            900000,
-            true
-          ],
-          false
-        ],
-        [
-          "=",
-          [
-            "canPruneTempWorktree",
-            [
-              "quote",
-              "/tmp/lion-mq-wt-abc"
-            ],
-            [
-              "quote",
-              "/tmp"
-            ],
-            true,
-            false,
-            0,
-            false,
-            9999999,
-            900000,
-            true
-          ],
-          true
-        ],
-        [
-          "=",
-          [
-            "canPruneTempWorktree",
-            [
-              "quote",
-              "/tmp/lion-worker-wt-abc"
-            ],
-            [
-              "quote",
-              "/tmp"
-            ],
-            false,
-            false,
-            0,
-            true,
-            9999999,
-            900000,
-            true
-          ],
-          true
-        ],
-        [
-          "=",
-          [
-            "canPruneTempWorktree",
-            [
-              "quote",
-              "/tmp/lion-worker-wt-gone"
-            ],
-            [
-              "quote",
-              "/tmp"
-            ],
-            false,
-            false,
-            1,
-            false,
-            0,
-            900000,
-            false
-          ],
-          true
         ]
       ]
     },
@@ -10899,6 +10895,430 @@
             "quote",
             "orphan"
           ]
+        ]
+      ]
+    },
+    {
+      "name": "canPruneTempWorktree never prunes active leases, dirty working trees, non-tmp paths, fresh directories, or unmerged worker branches ahead of main",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "canPruneTempWorktree",
+            [
+              "quote",
+              "/Users/dev/Workspace/lion"
+            ],
+            [
+              "quote",
+              "/tmp"
+            ],
+            true,
+            false,
+            0,
+            true,
+            9999999,
+            900000,
+            true,
+            false
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "canPruneTempWorktree",
+            [
+              "quote",
+              "/tmp/lion-mq-wt-abc"
+            ],
+            [
+              "quote",
+              "/tmp"
+            ],
+            true,
+            true,
+            0,
+            true,
+            9999999,
+            900000,
+            true,
+            false
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "canPruneTempWorktree",
+            [
+              "quote",
+              "/tmp/lion-worker-wt-abc"
+            ],
+            [
+              "quote",
+              "/tmp"
+            ],
+            false,
+            false,
+            0,
+            true,
+            9999999,
+            900000,
+            true,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "canPruneTempWorktree",
+            [
+              "quote",
+              "/tmp/lion-mq-wt-abc"
+            ],
+            [
+              "quote",
+              "/tmp"
+            ],
+            true,
+            false,
+            0,
+            false,
+            1000,
+            900000,
+            true,
+            false
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "canPruneTempWorktree",
+            [
+              "quote",
+              "/tmp/lion-worker-wt-abc"
+            ],
+            [
+              "quote",
+              "/tmp"
+            ],
+            false,
+            false,
+            2,
+            false,
+            9999999,
+            900000,
+            true,
+            false
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "canPruneTempWorktree",
+            [
+              "quote",
+              "/tmp/lion-mq-wt-abc"
+            ],
+            [
+              "quote",
+              "/tmp"
+            ],
+            true,
+            false,
+            0,
+            false,
+            9999999,
+            900000,
+            true,
+            false
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "canPruneTempWorktree",
+            [
+              "quote",
+              "/tmp/lion-worker-wt-abc"
+            ],
+            [
+              "quote",
+              "/tmp"
+            ],
+            false,
+            false,
+            0,
+            true,
+            9999999,
+            900000,
+            true,
+            false
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "canPruneTempWorktree",
+            [
+              "quote",
+              "/tmp/lion-worker-wt-gone"
+            ],
+            [
+              "quote",
+              "/tmp"
+            ],
+            false,
+            false,
+            1,
+            false,
+            0,
+            900000,
+            false,
+            true
+          ],
+          true
+        ]
+      ]
+    },
+    {
+      "name": "workTaskLaneLabel, workTaskLaneTone, and opsQueueDisplayGroup partition lanes cleanly and place active and claimable tasks ahead of blocked and done rows",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            [
+              "?lane"
+            ],
+            [
+              "and",
+              [
+                "schema/fits?",
+                "?lane",
+                "value/integer?"
+              ],
+              [
+                "or",
+                [
+                  "and",
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?lane",
+                    0
+                  ],
+                  [
+                    "or",
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          "workTaskLaneLabel",
+                          "?lane"
+                        ],
+                        [
+                          "quote",
+                          "urgent"
+                        ]
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          "workTaskLaneTone",
+                          "?lane"
+                        ],
+                        [
+                          "quote",
+                          "error"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "and",
+                  [
+                    "=",
+                    "?lane",
+                    1
+                  ],
+                  [
+                    "or",
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          "workTaskLaneLabel",
+                          "?lane"
+                        ],
+                        [
+                          "quote",
+                          "roadmap"
+                        ]
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          "workTaskLaneTone",
+                          "?lane"
+                        ],
+                        [
+                          "quote",
+                          "accent"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "and",
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "?lane",
+                    2
+                  ],
+                  [
+                    "or",
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          "workTaskLaneLabel",
+                          "?lane"
+                        ],
+                        [
+                          "quote",
+                          "followup"
+                        ]
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          "workTaskLaneTone",
+                          "?lane"
+                        ],
+                        [
+                          "quote",
+                          "muted"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "=",
+          [
+            "opsQueueDisplayGroup",
+            [
+              "quote",
+              "claimed"
+            ],
+            false,
+            false
+          ],
+          0
+        ],
+        [
+          "=",
+          [
+            "opsQueueDisplayGroup",
+            [
+              "quote",
+              "merging"
+            ],
+            false,
+            false
+          ],
+          0
+        ],
+        [
+          "=",
+          [
+            "opsQueueDisplayGroup",
+            [
+              "quote",
+              "awaiting_qa"
+            ],
+            false,
+            false
+          ],
+          0
+        ],
+        [
+          "=",
+          [
+            "opsQueueDisplayGroup",
+            [
+              "quote",
+              "open"
+            ],
+            true,
+            false
+          ],
+          1
+        ],
+        [
+          "=",
+          [
+            "opsQueueDisplayGroup",
+            [
+              "quote",
+              "claimed"
+            ],
+            true,
+            true
+          ],
+          1
+        ],
+        [
+          "=",
+          [
+            "opsQueueDisplayGroup",
+            [
+              "quote",
+              "open"
+            ],
+            false,
+            false
+          ],
+          2
+        ],
+        [
+          "=",
+          [
+            "opsQueueDisplayGroup",
+            [
+              "quote",
+              "done"
+            ],
+            false,
+            false
+          ],
+          3
         ]
       ]
     }

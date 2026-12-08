@@ -11,11 +11,14 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, un
 import { dirname, join } from "node:path";
 import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
-import { completeMergedWorkTask, dismissMergeItem, enqueueMergeItem, extractTaskIdFromMergeItem, pruneOrphanMergeRejections, queryRows, reopenOrQuarantineWorkTask } from "./work-queue.ts";
+import { completeMergedWorkTask, dismissMergeItem, enqueueMergeItem, extractTaskIdFromMergeItem, pruneOrphanMergeRejections, queryRows, reopenWorkTaskForContinuousRetry } from "./work-queue.ts";
 import { assertBranchIsolatedSafety, isResearchBranchCoveredByTarget, shouldPruneMergedResearchBranch } from "./research-runner-kernel.ts";
 import { shouldPruneOrphanWorkerBranch } from "./worker-procedure-kernel.ts";
 import { tmpdir } from "node:os";
 import { canPruneTempWorktree, isActiveMergeItemStatus } from "./ops-kernel.ts";
+import { isWorktreeDirty, readWorktreeOwnerPid } from "./worktree-lifecycle.ts";
+import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
+import { hasSqliteOperationalQueueBootstrapped, querySqliteQueueSnapshot } from "./work-queue-sqlite.ts";
 
 export interface MergeQueueBranchState {
   readonly ahead: number;
@@ -163,6 +166,44 @@ export const inspectBranchState = (repoRoot: string, targetBranch: string, branc
   return { ahead, "exists": true, "mergedIntoTarget": (anc.ok || (ahead === 0)) };
 };
 
+/** Merges authoritative SQLite lion_work_* operational queue rows with Datalog work/merge_item and work/task rows so recovery and post-merge dedup never miss fast-path SQLite worker branches. */
+const mergeOperationalRows = (repoRoot: string, storePath: string | undefined, dlItems: readonly Record<string, unknown>[], dlTasks: readonly Record<string, unknown>[]): { readonly itemRows: readonly Record<string, unknown>[]; readonly taskRows: readonly Record<string, unknown>[] } => {
+  const effStorePath = resolveSharedProjectDbPath(repoRoot, storePath);
+  if (hasSqliteOperationalQueueBootstrapped(effStorePath)) {
+    {
+      const sqSnap = querySqliteQueueSnapshot(effStorePath);
+      const seenM = new Set<string>();
+      const mergedM = [] as Record<string, unknown>[];
+      for (const sm of sqSnap.mergeItems) {
+        {
+          seenM.add(String((sm.id ?? "")));
+          mergedM.push(sm);
+        }
+      }
+      for (const dm of dlItems) {
+        if (!(seenM.has(String((dm.id ?? ""))))) {
+          mergedM.push(dm);
+        }
+      }
+      const seenT = new Set<string>();
+      const mergedT = [] as Record<string, unknown>[];
+      for (const st of sqSnap.tasks) {
+        {
+          seenT.add(String((st.id ?? "")));
+          mergedT.push({ "created": (st.created_at ?? 0), "id": st.id, "status": st.status });
+        }
+      }
+      for (const dt of dlTasks) {
+        if (!(seenT.has(String((dt.id ?? ""))))) {
+          mergedT.push(dt);
+        }
+      }
+      return { "itemRows": mergedM, "taskRows": mergedT };
+    }
+  }
+  return { "itemRows": dlItems, "taskRows": dlTasks };
+};
+
 /** Crash-safe pre-cycle recovery: requeues testing rows abandoned by dead mergers (when lockHeld), prunes phantom non-existent branches, supersedes rows already merged into targetBranch, and closes stale reconcile tasks. */
 export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch: string, storePath: string | undefined, lockHeld: boolean): Promise<MergeQueueRecoveryReport> => {
   const recoveredTesting = [] as string[];
@@ -177,7 +218,7 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
   try {
     {
       itemRows = await queryRows(readH.session, ["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", "?status"]]);
-      taskRows = await queryRows(readH.session, ["query", ["work/task", "?id", "?_t", "?_m", "?status", "?_ts"]]);
+      taskRows = await queryRows(readH.session, ["query", ["work/task", "?id", "?_t", "?_m", "?status", "?created"]]);
       if (readH.session.database.relations.has("work/merge_rejection")) {
         rejRows = await queryRows(readH.session, ["query", ["work/merge_rejection", "?branch", "?_iid", "?_ep", "?_rsn", "?_cf", "?_ts"]]);
       }
@@ -189,6 +230,9 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
       throw scanErr;
     }
   }
+  const opMerged = mergeOperationalRows(repoRoot, storePath, itemRows, taskRows);
+  itemRows = opMerged.itemRows;
+  taskRows = opMerged.taskRows;
   const stateCache = new Map<string, MergeQueueBranchState>();
   const getState = (br: string) => {
   const cached = stateCache.get(br);
@@ -212,6 +256,7 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
       }
     }
   }
+  const maxActiveEpochBySlug = new Map<string, number>();
   for (const row of itemRows) {
     {
       const br = String((row["branch"] ?? ""));
@@ -221,6 +266,52 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
         {
           mergedBranches.add(br);
           mergedSlugs.add(normalizeBranchSlug(br));
+        }
+      }
+      if (isActiveMergeItemStatus(st) && br.startsWith("worker/") && bState.exists && !(bState.mergedIntoTarget) && (bState.ahead > 0)) {
+        {
+          const ep = extractBranchEpoch(br);
+          const sl = normalizeBranchSlug(br);
+          if (ep > (maxActiveEpochBySlug.get(sl) ?? 0)) {
+            maxActiveEpochBySlug.set(sl, ep);
+          }
+        }
+      }
+    }
+  }
+  const supersededRegressionTaskIds = new Set<string>();
+  for (const regPrefix of ["fix-alignment-regression-", "fix-eval-regression-"]) {
+    {
+      let winnerTid: string = "";
+      let winnerRank: number = -1;
+      let winnerCreated: number = -1;
+      for (const tRow of taskRows) {
+        {
+          const tid = String((tRow["id"] ?? ""));
+          const tst = String((tRow["status"] ?? ""));
+          if ((tst === "done") || !(tid.startsWith(regPrefix))) {
+            continue;
+          }
+          const rank = tst === "claimed" ? 3 : (tst === "merging" ? 2 : 1);
+          const created = Number((tRow["created"] ?? 0));
+          if ((rank > winnerRank) || ((rank === winnerRank) && (created > winnerCreated)) || ((rank === winnerRank) && (created === winnerCreated) && (tid.localeCompare(winnerTid) > 0))) {
+            {
+              winnerTid = tid;
+              winnerRank = rank;
+              winnerCreated = created;
+            }
+          }
+        }
+      }
+      if (winnerTid.length > 0) {
+        for (const tRow of taskRows) {
+          {
+            const tid = String((tRow["id"] ?? ""));
+            const tst = String((tRow["status"] ?? ""));
+            if (tid.startsWith(regPrefix) && (tid !== winnerTid) && (tst !== "done") && (tst !== "claimed") && (tst !== "awaiting_qa")) {
+              supersededRegressionTaskIds.add(tid);
+            }
+          }
         }
       }
     }
@@ -238,7 +329,13 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
       const epoch = Number((row["epoch"] ?? 1));
       const st = String((row["status"] ?? ""));
       if (st === "merged") {
-        continue;
+        {
+          const doneTid = extractTaskIdFromMergeItem(id, br);
+          if ((doneTid !== undefined) && (taskStatusById.get(doneTid) !== undefined) && (taskStatusById.get(doneTid) !== "done") && (taskStatusById.get(doneTid) !== "awaiting_qa")) {
+            tasksToComplete.add(doneTid);
+          }
+          continue;
+        }
       }
       const bState = getState(br);
       const slug = normalizeBranchSlug(br);
@@ -256,6 +353,22 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
             tasksToComplete.add(tid);
           }
           continue;
+        }
+      }
+      if (isActiveMergeItemStatus(st) && br.startsWith("worker/")) {
+        {
+          const activeTid = extractTaskIdFromMergeItem(id, br);
+          const brEp = extractBranchEpoch(br);
+          const maxActiveEp = maxActiveEpochBySlug.get(slug) ?? 0;
+          const autoWipSubj = id.startsWith("mq-auto-") && bState.exists ? ((gitExec(repoRoot, ["log", "-1", "--format=%s", br])).stdout).trim() : "";
+          const isSupersededActive = autoWipSubj.startsWith("wip(worker):") || ((activeTid !== undefined) && (supersededRegressionTaskIds.has(activeTid) || ((activeTid.startsWith("fix-alignment-regression-") || activeTid.startsWith("fix-eval-regression-")) && (taskStatusById.get(activeTid) === "done")))) || (id.startsWith("mq-auto-") && mergedSlugs.has(slug)) || ((brEp > 0) && (maxActiveEp > brEp));
+          if (isSupersededActive) {
+            {
+              itemsToDismiss.push(id);
+              supersededMerged.push(id);
+              continue;
+            }
+          }
         }
       }
       if (!(bState.exists) && (st === "rejected")) {
@@ -311,6 +424,19 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
           }
         }
       }
+      if (supersededRegressionTaskIds.has(tid)) {
+        {
+          tasksToComplete.add(tid);
+          closedReconciles.push(tid);
+        }
+      }
+      if (tst === "quarantined") {
+        if (mergedSlugs.has(normalizeBranchSlug(tid))) {
+          tasksToComplete.add(tid);
+        } else {
+          phantomTasksToReopen.push({ "epoch": 1, "taskId": tid });
+        }
+      }
     }
   }
   const liveRejectedBranches = new Set<string>();
@@ -337,7 +463,7 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
     await completeMergedWorkTask(h.session, tid);
   }
   for (const pt of phantomTasksToReopen) {
-    await reopenOrQuarantineWorkTask(h.session, { "agentId": "merge-queue-recovery", "epoch": pt.epoch, "reason": "phantom-branch-pruned", "taskId": pt.taskId });
+    await reopenWorkTaskForContinuousRetry(h.session, { "agentId": "merge-queue-recovery", "epoch": pt.epoch, "reason": "phantom-branch-pruned", "taskId": pt.taskId });
   }
   const prRes = await pruneOrphanMergeRejections(h.session);
   for (const pbr of prRes.pruned) {
@@ -385,7 +511,7 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
 };
 
 /** Extracts trailing -e<epoch> integer suffix from a worker branch name, or 0 when absent. */
-const extractBranchEpoch = (branch: string): number => {
+export const extractBranchEpoch = (branch: string): number => {
   const m = branch.match(/-e(\d+)$/);
   if ((m === null) || (m[1] === undefined)) {
     return 0;
@@ -530,7 +656,11 @@ export const reconcileMergedBranchesInDb = async (repoRoot: string, storePath: s
   }
   await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
   activeMergeBranches.clear();
-  const mRows = await queryRows(h.session, ["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", "?status"]]);
+  const dlMRows = await queryRows(h.session, ["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", "?status"]]);
+  const dlTRows = await queryRows(h.session, ["query", ["work/task", "?id", "?_t", "?_m", "?status", "?_ts"]]);
+  const opPost = mergeOperationalRows(repoRoot, storePath, dlMRows, dlTRows);
+  const mRows = opPost.itemRows;
+  const tRows = opPost.taskRows;
   for (const row of mRows) {
     {
       const st = String((row["status"] ?? ""));
@@ -550,7 +680,6 @@ export const reconcileMergedBranchesInDb = async (repoRoot: string, storePath: s
       }
     }
   }
-  const tRows = await queryRows(h.session, ["query", ["work/task", "?id", "?_t", "?_m", "?status", "?_ts"]]);
   for (const tRow of tRows) {
     {
       const tid = String((tRow["id"] ?? ""));
@@ -607,8 +736,9 @@ export const loadExistingMergeItemsByBranch = async (repoRoot: string, storePath
   const exHandle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
   try {
     {
-      const allMergeRows = await queryRows(exHandle.session, ["query", ["work/merge_item", "?id", "?branch", "?_b", "?_h", "?epoch", "?status"]]);
+      const dlAllMergeRows = await queryRows(exHandle.session, ["query", ["work/merge_item", "?id", "?branch", "?_b", "?_h", "?epoch", "?status"]]);
       exHandle.close();
+      const allMergeRows = (mergeOperationalRows(repoRoot, storePath, dlAllMergeRows, [])).itemRows;
       for (const mRow of allMergeRows) {
         {
           const mBr = String((mRow["branch"] ?? ""));
@@ -727,7 +857,10 @@ export const pruneStaleTempWorktrees = (repoRoot: string, targetBranch = "main",
           ageMs = 0;
         }
       }
-      const hasActiveLease = ent.detached ? mergeLockActive : ((ent.branch.length > 0) && (activeBranches.has(ent.branch) || activeBranches.has(normalizeBranchSlug(ent.branch))));
+      const ownerPid = dirExists ? readWorktreeOwnerPid(ent.path) : undefined;
+      const ownerAlive = (ownerPid !== undefined) && isLocalPidAlive(ownerPid);
+      const hasActiveLease = ownerAlive || (ent.detached ? mergeLockActive : ((ent.branch.length > 0) && (activeBranches.has(ent.branch) || activeBranches.has(normalizeBranchSlug(ent.branch)))));
+      const dirty = dirExists && (!(hasActiveLease) && isWorktreeDirty(ent.path));
       let ahead: number = 0;
       let merged: boolean = false;
       if (!(ent.detached) && (ent.branch.length > 0)) {
@@ -737,7 +870,7 @@ export const pruneStaleTempWorktrees = (repoRoot: string, targetBranch = "main",
           merged = bSt.mergedIntoTarget;
         }
       }
-      if (!(canPruneTempWorktree(ent.path, tmpRoot, ent.detached, hasActiveLease, ahead, merged, ageMs, minAgeMs, dirExists))) {
+      if (!(canPruneTempWorktree(ent.path, tmpRoot, ent.detached, hasActiveLease, ahead, merged, ageMs, minAgeMs, dirExists, dirty))) {
         continue;
       }
       const rmRes = gitExec(repoRoot, ["worktree", "remove", "--force", ent.path]);

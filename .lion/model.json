@@ -31,6 +31,7 @@
     ["comp_cycle_baseline","core/schemas"]
   ],
   ["fact",
+    ["edge","@lionlang/agent","@lionlang/cli","import","observed",""],
     ["edge","@lionlang/agent","@lionlang/core","import","observed",""],
     ["edge","@lionlang/agent","@lionlang/rex","import","observed",""],
     ["edge","@lionlang/cli","@lionlang/core","import","observed",""],

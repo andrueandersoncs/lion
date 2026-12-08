@@ -20,13 +20,12 @@ import { formatQueryStatsDiagnostics, type QueryStatsDiagnostic, runQueryWithOpt
 import { type AgentRunnerKind, resolveRunnerKind } from "./agent-runner.ts";
 import { gitEnvForCwd } from "./git-env.ts";
 import { assertKnownFlags, readArguments, table } from "./report.ts";
-import { isInboxLeadPendingResearch } from "./research-autonomy-kernel.ts";
-import { DEFAULT_RESEARCH_MODEL, executeAutonomousResearchLead, parseRelatedUrlsText } from "./research-execute.ts";
+import { DEFAULT_RESEARCH_MODEL, executeAutonomousResearchLead, parseRelatedUrlsText, pickNextEligibleInboxLead, sortEligibleInboxLeads } from "./research-execute.ts";
 import { computeExploreQuota, computeFrontierPriority, isExplorationCandidate, nicheKey, selectFrontierBatch } from "./research-frontier-kernel.ts";
 import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, loadResearchLedger, readResearchLedgerSnapshot, recordResearchLedgerEntry } from "./research-ledger.ts";
 import { loadResearchRoadmap, promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { collectDemandPullSignals, type DemandPullReport } from "./research-pull.ts";
-import { assertBranchIsolatedSafety, clampDailyDeepDiveCap, classifyEmptyResearchTick, computeCharterYieldCooldownMs, evaluateRunnerCycleAllowance, formatAutoBranchName, resolveEffectiveResearchAllowance } from "./research-runner-kernel.ts";
+import { assertBranchIsolatedSafety, classifyEmptyResearchTick, computeCharterYieldCooldownMs, evaluateRunnerCycleAllowance, formatAutoBranchName, resolveEffectiveResearchAllowance, resolvePlannedResearchSlots } from "./research-runner-kernel.ts";
 import { harvestDiscoveryChannels, loadFrontierLocalData, type ScoutLead } from "./research-scout.ts";
 import { classifyTriageOutcome, evaluateAntiSlopGate } from "./research-triage-kernel.ts";
 import { computeLevelIsolatedScore } from "./research-yield-kernel.ts";
@@ -47,11 +46,9 @@ export interface ResearchCharterBudget {
 
 export interface ResearchCharterSchedule {
   readonly branchPrefix: string;
-  readonly dailyDeepDiveCap: number;
   readonly digestDir: string;
   readonly mergeCommand: string;
   readonly minExplorePct: number;
-  readonly weeklyDeepDiveCap: number;
 }
 
 export interface ResearchCharterLevelPool {
@@ -289,8 +286,8 @@ export const planScheduledResearchCycle = async (options: ScheduledCycleOptions 
   const effectiveLastEntryAtMs = options.recentPromotions !== undefined ? 0 : ledgerSnap.lastEntryAtMs;
   const allowance = resolveEffectiveResearchAllowance(rawAllowance, effectiveLastEntryAtMs, Date.now(), yieldCooldownMs);
   const budgetOk = allowance === "allow";
-  const requestedSlots = options.requestedSlots || (cadence === "weekly" ? charter.schedule.weeklyDeepDiveCap : charter.schedule.dailyDeepDiveCap);
-  const slotsCap = !(budgetOk) ? 0 : (cadence === "daily" ? clampDailyDeepDiveCap(requestedSlots, charter.schedule.dailyDeepDiveCap, budgetOk) : Math.max(0, Math.min(Math.floor(requestedSlots), charter.schedule.weeklyDeepDiveCap)));
+  const requestedSlots = options.requestedSlots ?? (cadence === "weekly" ? 10 : 3);
+  const slotsCap = resolvePlannedResearchSlots(requestedSlots, budgetOk);
   const combined = local.leads.slice() as ScoutLead[];
   if (charter.channels.demandPullEnabled) {
     {
@@ -437,7 +434,7 @@ export const renderRankedDigestMarkdown = (result: ScheduledCycleResult): string
   lines.push(`# Lion Nonstop Research Digest (${result.cadence} — ${result.dateCompact})`);
   lines.push("");
   lines.push(`- **Governance:** \`${result.charter.mode}\` (\`allowAutoMergeToMain = ${result.charter.allowAutoMergeToMain ? "true`; 12/12-gate verified branches auto-land via `" : "false`; manual `"}${result.charter.schedule.mergeCommand}\` required)`);
-  lines.push(`- **Allowance & Circuit Breaker:** \`${result.allowance}\` (subscription mode: uncapped USD; daily run cap: ${result.charter.schedule.dailyDeepDiveCap}, weekly run cap: ${result.charter.schedule.weeklyDeepDiveCap})`);
+  lines.push(`- **Allowance & Circuit Breaker:** \`${result.allowance}\` (uncapped: zero USD or daily/weekly deep-dive caps; yield circuit breaker active)`);
   lines.push(`- **Scheduled Deep Dives:** ${result.plannedRuns.length} planned (cap: ${result.slotsCap}, explore quota >= ${result.exploreQuota})`);
   lines.push("");
   lines.push("## Ranked Deep-Dive Queue (Branch-Isolated)");
@@ -607,15 +604,19 @@ export const runResearchRunnerCli = async (options: RunnerCliOptions): Promise<v
       let targetLevel: string | undefined = options.level;
       let targetNotes: string = options.notes ?? "";
       let targetRelated: readonly string[] = options.relatedUrls;
+      let targetExistingBranch: string = "";
+      let targetRetryCount: number = 0;
       const inboxPath = join(REPOSITORY, "research/inbox.json");
       if ((targetUrl.length === 0) && existsSync(inboxPath)) {
         try {
           {
             const rawInbox = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly items?: readonly Record<string, unknown>[] };
             const inboxItems = rawInbox.items ?? [];
-            const picked = targetLeadId.length > 0 ? inboxItems.find(((it: Record<string, unknown>) => String((it["id"] ?? "")) === targetLeadId)) : inboxItems.find(((it: Record<string, unknown>) => isInboxLeadPendingResearch(String((it["status"] ?? "")), ((String((it["branchName"] ?? ""))).length > 0), ((String((it["runId"] ?? ""))).length > 0))));
+            const picked = targetLeadId.length > 0 ? inboxItems.find(((it: Record<string, unknown>) => String((it["id"] ?? "")) === targetLeadId)) : (pickNextEligibleInboxLead(inboxItems) ?? (sortEligibleInboxLeads(inboxItems))[0]);
             if (picked !== undefined) {
               {
+                targetExistingBranch = String((picked["branchName"] ?? ""));
+                targetRetryCount = Number((picked["retryCount"] ?? 0));
                 targetUrl = String((picked["url"] ?? ""));
                 targetLeadId = String((picked["id"] ?? "inbox-lead"));
                 targetTitle = String((picked["title"] ?? ""));
@@ -671,8 +672,8 @@ export const runResearchRunnerCli = async (options: RunnerCliOptions): Promise<v
       if (targetLeadId.length === 0) {
         targetLeadId = `url-${dc}`;
       }
-      const execRep = await executeAutonomousResearchLead({ "autoLand": options.autoLand, charter, "dateCompact": dc, "deepReview": options.deepReview, "domain": targetDomain, "dryRun": options.dryRun, "leadId": targetLeadId, "ledgerPath": options.ledgerPath, "level": targetLevel, "model": (options.model ?? DEFAULT_RESEARCH_MODEL), "notes": targetNotes, "printTimeout": options.printTimeout, "relatedUrls": targetRelated, "repoRoot": REPOSITORY, "reviewerModel": options.reviewerModel, "runner": options.runner, "storePath": options.storePath, "title": targetTitle, "url": targetUrl });
-      if (!(execRep.ok)) {
+      const execRep = await executeAutonomousResearchLead({ "autoLand": options.autoLand, charter, "dateCompact": dc, "deepReview": options.deepReview, "domain": targetDomain, "dryRun": options.dryRun, "existingBranchName": targetExistingBranch, "leadId": targetLeadId, "ledgerPath": options.ledgerPath, "level": targetLevel, "model": (options.model ?? DEFAULT_RESEARCH_MODEL), "notes": targetNotes, "printTimeout": options.printTimeout, "relatedUrls": targetRelated, "repoRoot": REPOSITORY, "retryCount": targetRetryCount, "reviewerModel": options.reviewerModel, "runner": options.runner, "storePath": options.storePath, "title": targetTitle, "url": targetUrl });
+      if (!(execRep.ok) && (execRep.phase !== "retrying")) {
         process.exitCode = 1;
       }
       if (options.json) {

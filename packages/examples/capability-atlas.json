@@ -1678,7 +1678,7 @@
       "pkg_row",
       "@lionlang/metrics",
       0,
-      326,
+      337,
       "Self-hosted compiler, extraction, Project DB, queue/worker/merge-queue/ops, nonstop research, quality, affected, mutate, evals, policy, semantic merge, release",
       "#9 Coq Extraction / Self-Hosted Compiler · #12 JAZ Harness / TypeSafe AI / AlexNot · #13 Project DB / Zuul / Mission Control · #15 Formal Quality / Mutation / GEPA / Policy",
       [
@@ -1734,7 +1734,7 @@
       "pkg_row",
       "@lionlang/cli",
       3,
-      52,
+      54,
       "29 CLI subcommands, HTTP/SSE/MCP server, S3/SQLite ObjectStores, multi-tenant hibernation, FairSemaphore, SPANN/RaBitQ ANN, OSSIE YAML, citation ingest, AST refactoring, anchor/Reflexion, LionClient",
       "#2 Racket Contracts / CIC / JSON Schema · #3 Soufflé / Datalog± / DBSP · #8 SlateDB / Prolly / Raft / CALM / Vector ANN · #9 Coq Extraction / Self-Hosted Compiler · #10 Verified UI / Formal UX / Moldable IDE · #11 Superlogical Rex Terminal · #12 JAZ Harness / TypeSafe AI / AlexNot · #14 Executable Docs / History / Agent Skills",
       [
@@ -1802,7 +1802,7 @@
       "pkg_row",
       "@lionlang/agent",
       7,
-      35,
+      37,
       "JAZ declarative harness, recursive/parallel CoW subagents, BudgetPool, hooks, ATIF-v1.6 replay, metaOptimize, sentence grounding, AlexNot codelets/consolidation, SubQ Savant & Fireworks AI SDK v7",
       "#12 JAZ Harness / TypeSafe AI / AlexNot · #11 Superlogical Rex Terminal",
       [
@@ -3695,9 +3695,9 @@
     [
       "ref_section",
       "cli",
-      "All 35 CLI Subcommands (CLI_SUBCOMMAND_REGISTRY)",
+      "All 24 CLI Subcommands (CLI_SUBCOMMAND_REGISTRY)",
       "Plus root lion [files|-|--eval] [--database --read-only --bind --bind-file]. Verified from packages/cli/src/index.ts.",
-      35,
+      36,
       [
         "quote",
         [
@@ -3931,6 +3931,17 @@
                 "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
                 "name": "lion summarize",
                 "searchText": "lion summarize registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (1)",
+                "tag": ""
+              }
+            ],
+            "name": "Additional CLI Subcommands (1)"
+          },
+          {
+            "items": [
+              {
+                "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
+                "name": "lion ast",
+                "searchText": "lion ast registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (1)",
                 "tag": ""
               }
             ],
@@ -4437,9 +4448,9 @@
     [
       "ref_section",
       "policy",
-      "67 Modular Policy Invariants + 69 Core Invariants",
+      "73 Modular Policy Invariants + 69 Core Invariants",
       "Zero-registration drop-in PolicyExtension architecture checked by bun run policy. Verified from policy/invariants/*.json.",
-      67,
+      73,
       [
         "quote",
         [
@@ -5004,6 +5015,57 @@
               }
             ],
             "name": "Additional Policy Invariants (1)"
+          },
+          {
+            "items": [
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "structural-lion-editing-merge-skills",
+                "searchText": "structural-lion-editing-merge-skills auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
+                "tag": ""
+              }
+            ],
+            "name": "Additional Policy Invariants (1)"
+          },
+          {
+            "items": [
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "async-verification",
+                "searchText": "async-verification auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (4)",
+                "tag": ""
+              },
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "command-surface-parsimony",
+                "searchText": "command-surface-parsimony auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (4)",
+                "tag": ""
+              },
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "infinite-agent-retry-loop",
+                "searchText": "infinite-agent-retry-loop auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (4)",
+                "tag": ""
+              },
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "worker-worktree-and-parser-safety",
+                "searchText": "worker-worktree-and-parser-safety auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (4)",
+                "tag": ""
+              }
+            ],
+            "name": "Additional Policy Invariants (4)"
+          },
+          {
+            "items": [
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "skill-progressive-disclosure",
+                "searchText": "skill-progressive-disclosure auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
+                "tag": ""
+              }
+            ],
+            "name": "Additional Policy Invariants (1)"
           }
         ]
       ]
@@ -5448,10 +5510,10 @@
           "=",
           [
             "number/add",
-            168,
-            555
+            173,
+            565
           ],
-          723
+          738
         ],
         [
           "=",
@@ -6322,7 +6384,7 @@
                     "tone": "accent"
                   },
                   {
-                    "label": "723 Specs · 1090 Theorems",
+                    "label": "738 Specs · 1127 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -6330,12 +6392,12 @@
                     "tone": "muted"
                   },
                   {
-                    "label": "215 Stdlib · 35 CLI · 49 UI",
+                    "label": "215 Stdlib · 24 CLI · 49 UI",
                     "tone": "muted"
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 723 SPECS · 1090 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 738 SPECS · 1127 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -6365,7 +6427,7 @@
             [
               "ui/metric",
               {
-                "caption": "168 verified-kernel · 555 compiled-module",
+                "caption": "173 verified-kernel · 565 compiled-module",
                 "label": "Declarative Lion Specs",
                 "tone": "ok",
                 "value": [
@@ -6388,7 +6450,7 @@
                 "caption": "28 kernel cert kinds · 20 proof/* ops",
                 "label": "Reference Entries",
                 "tone": "accent",
-                "value": "474"
+                "value": "481"
               }
             ]
           ],
@@ -6422,7 +6484,7 @@
                     "label": "Packages & Specs"
                   },
                   {
-                    "badge": "474",
+                    "badge": "481",
                     "id": "reference",
                     "label": "Complete Reference Index"
                   },
@@ -7155,7 +7217,7 @@
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "723 declarative Lion specs (168 verified-kernel + 555 compiled-module) carrying 1090 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
+                        "subtitle": "738 declarative Lion specs (173 verified-kernel + 565 compiled-module) carrying 1127 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [
@@ -8061,7 +8123,7 @@
                       "ui/section",
                       {
                         "step": "06",
-                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (168 + 555 = 723 specs, 166 + 10 = 176 core files, 9 + 20 = 29 special forms).",
+                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (173 + 565 = 738 specs, 166 + 10 = 176 core files, 9 + 20 = 29 special forms).",
                         "title": "Live Inventory Accounting Proof"
                       },
                       [

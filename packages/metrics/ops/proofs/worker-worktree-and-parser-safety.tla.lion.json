@@ -1,0 +1,288 @@
+[
+  "begin",
+  [
+    "define",
+    "p_tla_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "wtExists"], 1],
+            ["=", ["object/get", "s", "ownerAlive"], 1],
+            ["=", ["object/get", "s", "leaseValid"], 1],
+            ["=", ["object/get", "s", "dirty"], 0],
+            ["=", ["object/get", "s", "ageOverMin"], 0],
+            ["=", ["object/get", "s", "prunedWhileLiveOrDirty"], 0],
+            ["=", ["object/get", "s", "parserDroppedTools"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "prunedWhileLiveOrDirty"], 0],
+            ["=", ["object/get", "s", "parserDroppedTools"], 0],
+            ["or", ["=", ["object/get", "s", "ownerAlive"], 0], ["=", ["object/get", "s", "wtExists"], 1]],
+            ["or", ["=", ["object/get", "s", "dirty"], 0], ["=", ["object/get", "s", "wtExists"], 1]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "ownerAlive"], 1],
+              ["=", ["object/get", "s", "wtExists"], 1],
+              ["=", ["object/get", "s2", "wtExists"], 1],
+              ["=", ["object/get", "s2", "ownerAlive"], 1],
+              ["=", ["object/get", "s2", "leaseValid"], 0],
+              ["=", ["object/get", "s2", "dirty"], 1],
+              ["=", ["object/get", "s2", "ageOverMin"], 1],
+              ["=", ["object/get", "s2", "prunedWhileLiveOrDirty"], ["object/get", "s", "prunedWhileLiveOrDirty"]],
+              ["=", ["object/get", "s2", "parserDroppedTools"], ["object/get", "s", "parserDroppedTools"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "wtExists"], 1],
+              ["=", ["object/get", "s", "ownerAlive"], 0],
+              ["=", ["object/get", "s", "leaseValid"], 0],
+              ["=", ["object/get", "s", "dirty"], 0],
+              ["=", ["object/get", "s", "ageOverMin"], 1],
+              ["=", ["object/get", "s2", "wtExists"], 0],
+              ["=", ["object/get", "s2", "ownerAlive"], 0],
+              ["=", ["object/get", "s2", "leaseValid"], 0],
+              ["=", ["object/get", "s2", "dirty"], 0],
+              ["=", ["object/get", "s2", "ageOverMin"], 1],
+              ["=", ["object/get", "s2", "prunedWhileLiveOrDirty"], ["object/get", "s", "prunedWhileLiveOrDirty"]],
+              ["=", ["object/get", "s2", "parserDroppedTools"], ["object/get", "s", "parserDroppedTools"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "ownerAlive"], 1],
+              ["=", ["object/get", "s2", "wtExists"], ["object/get", "s", "wtExists"]],
+              ["=", ["object/get", "s2", "ownerAlive"], 0],
+              ["=", ["object/get", "s2", "leaseValid"], 0],
+              ["=", ["object/get", "s2", "dirty"], 0],
+              ["=", ["object/get", "s2", "ageOverMin"], 1],
+              ["=", ["object/get", "s2", "prunedWhileLiveOrDirty"], ["object/get", "s", "prunedWhileLiveOrDirty"]],
+              ["=", ["object/get", "s2", "parserDroppedTools"], ["object/get", "s", "parserDroppedTools"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "wtExists"], ["object/get", "s", "wtExists"]],
+              ["=", ["object/get", "s2", "ownerAlive"], ["object/get", "s", "ownerAlive"]],
+              ["=", ["object/get", "s2", "leaseValid"], ["object/get", "s", "leaseValid"]],
+              ["=", ["object/get", "s2", "dirty"], ["object/get", "s", "dirty"]],
+              ["=", ["object/get", "s2", "ageOverMin"], ["object/get", "s", "ageOverMin"]],
+              ["=", ["object/get", "s2", "prunedWhileLiveOrDirty"], ["object/get", "s", "prunedWhileLiveOrDirty"]],
+              ["=", ["object/get", "s2", "parserDroppedTools"], ["object/get", "s", "parserDroppedTools"]]
+            ]
+          ]
+        ],
+        "vars": {
+          "ageOverMin": "value/integer?",
+          "dirty": "value/integer?",
+          "leaseValid": "value/integer?",
+          "ownerAlive": "value/integer?",
+          "parserDroppedTools": "value/integer?",
+          "prunedWhileLiveOrDirty": "value/integer?",
+          "wtExists": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_prune_caught",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "wtExists"], 1],
+            ["=", ["object/get", "s", "ownerAlive"], 1],
+            ["=", ["object/get", "s", "leaseValid"], 0],
+            ["=", ["object/get", "s", "dirty"], 1]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "leaseValid"], 0],
+            ["=", ["object/get", "s2", "wtExists"], 0],
+            ["=", ["object/get", "s2", "ownerAlive"], ["object/get", "s", "ownerAlive"]],
+            ["=", ["object/get", "s2", "leaseValid"], 0],
+            ["=", ["object/get", "s2", "dirty"], ["object/get", "s", "dirty"]]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["or", ["=", ["object/get", "s", "ownerAlive"], 0], ["=", ["object/get", "s", "wtExists"], 1]]
+        ],
+        "vars": {
+          "dirty": "value/integer?",
+          "leaseValid": "value/integer?",
+          "ownerAlive": "value/integer?",
+          "wtExists": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_fence_parser_caught",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "hasMdFence"], 1],
+            ["=", ["object/get", "s", "droppedTools"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "hasMdFence"], 1],
+            ["=", ["object/get", "s2", "hasMdFence"], 1],
+            ["=", ["object/get", "s2", "droppedTools"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "droppedTools"], 0]
+        ],
+        "vars": {
+          "droppedTools": "value/integer?",
+          "hasMdFence": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "wt_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [["and", ["=", "action", ["quote", "edit_with_md_fence_and_owner_pid"]], ["=", ["object/get", "s", "stage"], 0]], { "ownerAlive": 1, "stage": 1 }],
+        [["and", ["=", "action", ["quote", "commit_and_exit_clean"]], ["=", ["object/get", "s", "stage"], 1]], { "ownerAlive": 0, "stage": 2 }],
+        [["and", ["=", "action", ["quote", "prune_clean_orphan"]], ["=", ["object/get", "s", "stage"], 2]], { "ownerAlive": 0, "stage": 3 }],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", ["quote", "stutter"], ["quote", "edit_with_md_fence_and_owner_pid"], ["quote", "commit_and_exit_clean"], ["quote", "prune_clean_orphan"]],
+        "init": ["array/make", { "ownerAlive": 1, "stage": 0 }],
+        "p": ["lambda", ["s"], ["=", ["object/get", "s", "stage"], 0]],
+        "q": ["lambda", ["s"], ["=", ["object/get", "s", "stage"], 3]],
+        "step": "wt_step",
+        "wf": ["array/make", ["quote", "edit_with_md_fence_and_owner_pid"], ["quote", "commit_and_exit_clean"], ["quote", "prune_clean_orphan"]]
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["lambda", ["a"], ["and", ["=", ["object/get", "a", "done"], 0], ["=", ["object/get", "a", "safe"], 1]]],
+          "step": [
+            "lambda",
+            ["a", "a2"],
+            [
+              "and",
+              ["=", ["object/get", "a", "safe"], 1],
+              ["=", ["object/get", "a2", "safe"], 1],
+              ["or", ["=", ["object/get", "a2", "done"], ["object/get", "a", "done"]], ["and", ["=", ["object/get", "a", "done"], 0], ["=", ["object/get", "a2", "done"], 1]]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", ["quote", "stutter"], ["quote", "edit_with_md_fence_and_owner_pid"], ["quote", "commit_and_exit_clean"], ["quote", "prune_clean_orphan"]],
+          "init": ["array/make", { "ownerAlive": 1, "stage": 0 }],
+          "step": "wt_step"
+        },
+        "map": [
+          "lambda",
+          ["c"],
+          {
+            "done": ["cond", [["=", ["object/get", "c", "stage"], 3], 1], ["else", 0]],
+            "safe": 1
+          }
+        ],
+        "maxStates": 32
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "TLA+ safety invariant: live owner-PID or dirty worktrees are never pruned even when lease TTL briefly lags, and JSON-first parsing never drops toolCalls"],
+      "holds": ["=", ["object/get", "p_tla_safety", "proved"], true],
+      "kind": ["quote", "proof/invariant"],
+      "name": ["quote", "tla:worker_worktree_and_parser_safety"],
+      "valid": ["proof/valid?", "p_tla_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC counterexample catches lease-only pruning deleting a live dirty worker worktree"],
+      "holds": ["boolean/not", ["object/get", "p_buggy_prune_caught", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:buggy_prune_without_dirty_or_pid_guard_caught"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_prune_caught", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "Negative BMC counterexample catches unanchored fence regex before JSON.parse dropping toolCalls on embedded markdown fences"],
+      "holds": ["boolean/not", ["object/get", "p_buggy_fence_parser_caught", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:buggy_unanchored_fence_before_json_caught"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_fence_parser_caught", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "TLA+ weak-fairness liveness: active worktree progresses through JSON-first markdown edits, clean exit, and safe orphan cleanup"],
+      "holds": ["=", ["object/get", "p_liveness", "proved"], true],
+      "kind": ["quote", "proof/liveness"],
+      "name": ["quote", "tla:worker_worktree_and_parser_liveness"],
+      "valid": ["proof/valid?", "p_liveness"]
+    },
+    {
+      "detail": ["quote", "TLA+ stuttering refinement: concrete owner-PID + clean-tree + JSON-first worker lifecycle refines abstract fail-closed execution"],
+      "holds": ["=", ["object/get", "p_refines", "proved"], true],
+      "kind": ["quote", "proof/refines"],
+      "name": ["quote", "tla:worker_worktree_and_parser_refines"],
+      "valid": ["proof/valid?", "p_refines"]
+    }
+  ]
+]

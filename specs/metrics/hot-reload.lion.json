@@ -55,6 +55,7 @@
         ["quote", "packages/metrics/src/merge-queue-cli.ts"],
         ["quote", "packages/metrics/src/merge-queue-recovery.ts"],
         ["quote", "packages/metrics/src/ops-alignment.ts"],
+        ["quote", "packages/metrics/src/ops-async-verify.ts"],
         ["quote", "packages/metrics/src/ops-conductor.ts"],
         ["quote", "packages/metrics/src/ops-kernel.ts"],
         ["quote", "packages/metrics/src/ops-server-helpers.ts"],
@@ -202,6 +203,7 @@
               [
                 "return",
                 {
+                  "asyncVerifyIntervalMin": ["if", ["=", ["typeof", ["index", "raw", ["quote", "asyncVerifyIntervalMin"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "asyncVerifyIntervalMin"]], "number"], ["??", [".", "defaults", "asyncVerifyIntervalMin"], 15]],
                   "autoDrainCircuitTripped": ["if", ["=", ["typeof", ["index", "raw", ["quote", "autoDrainCircuitTripped"]]], ["quote", "boolean"]], ["as", ["index", "raw", ["quote", "autoDrainCircuitTripped"]], "boolean"], ["??", [".", "defaults", "autoDrainCircuitTripped"], false]],
                   "autoDrainFastFailures": ["if", ["=", ["typeof", ["index", "raw", ["quote", "autoDrainFastFailures"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "autoDrainFastFailures"]], "number"], ["??", [".", "defaults", "autoDrainFastFailures"], 0]],
                   "autoDrainLastCrash": ["if", ["=", ["typeof", ["index", "raw", ["quote", "autoDrainLastCrash"]]], ["quote", "string"]], ["as", ["index", "raw", ["quote", "autoDrainLastCrash"]], "string"], ["??", [".", "defaults", "autoDrainLastCrash"], ["quote", ""]]],

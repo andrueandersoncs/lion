@@ -85,9 +85,9 @@ describe("Managed Process Logs: merge-queue phase/gate progress and deduplicated
         [`bun run ${gateA}; bun run ${gateB}`]
       );
 
-      // Default Lion commands split into exact regen (4) and validate (6) gates
+      // Default Lion commands split into exact regen (4) and fast targeted validate (3) gates
       expect(splitShellGateSteps(DEFAULT_MERGE_REGEN_CMD).length).toBe(4);
-      expect(splitShellGateSteps(DEFAULT_MERGE_VALIDATE_CMD).length).toBe(6);
+      expect(splitShellGateSteps(DEFAULT_MERGE_VALIDATE_CMD).length).toBe(3);
 
       const runningLine = formatMergeQueueProgressLine(
         "validate",
