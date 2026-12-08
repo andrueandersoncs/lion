@@ -6,7 +6,7 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { ConflictError, LogicError } from "@lionlang/core/errors/evaluation";
 import { run } from "@lionlang/core/evaluation/evaluate";
@@ -16,8 +16,10 @@ import { openJournal, openReadReplica } from "@lionlang/core/logic/journal";
 import { isObjectStoreFenceError, type ObjectStore, ObjectStoreJournalStore, openObjectStoreJournal } from "@lionlang/core/logic/object-store";
 import { safeStdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
-import { type AgentBoardAdapter, BOARD_ONTOLOGY_PROGRAM, collectBoardSnapshotFromDatabase, createJournalBoard, DEFAULT_BOARD_LIMITS, evaluateAndCertifyBoardProof, stripDeclaredBoardRelations } from "./board.ts";
+import { type AgentBoardAdapter, BOARD_ONTOLOGY_PROGRAM, buildBoardPostForms, collectBoardSnapshotFromDatabase, createJournalBoard, DEFAULT_BOARD_LIMITS, evaluateAndCertifyBoardProof, stripDeclaredBoardRelations } from "./board.ts";
 import { sanitizedGitEnv } from "./subagent-worktree.ts";
+import { stringifyWire } from "@lionlang/core/evaluation/wire";
+import { isAllowedBoardPresenceStatus, normalizeBoardChannel } from "./board-kernel.ts";
 
 interface RawBoardSqliteStmt {
   readonly all: (...params: unknown[]) => unknown[];
@@ -90,6 +92,48 @@ const openRawSqliteObjectStore = async (dbPath: string): Promise<{ readonly clos
   return { "close": (() => rawDb.close()), store };
 };
 
+/** Routes board/* writes to a live loopback Mission Control single-writer Datalog RPC host when available for project-db/, eliminating external SQLite writer fencing from worker agent presence/post calls. */
+const tryCommitBoardViaDatalogRpc = async (storePath: string, prefix: string, program: unknown, commitOpts: { readonly expectedRevision?: number | undefined } | undefined = undefined): Promise<{ readonly ok: boolean; readonly revision: number; readonly error?: string } | undefined> => {
+  if ((storePath === ":memory:") || (prefix !== "project-db/")) {
+    return undefined;
+  }
+  const discPath = `${storePath}.datalog-rpc.json`;
+  if (!(existsSync(discPath))) {
+    return undefined;
+  }
+  let url: string = "";
+  let token: string = "";
+  try {
+    const raw = JSON.parse(readFileSync(discPath, "utf8")) as Record<string, unknown>;
+    const pid = Number((raw["pid"] ?? 0));
+    if ((pid <= 0) || (pid === process.pid)) {
+      return undefined;
+    }
+    process.kill(pid, 0);
+    const u = (String((raw["url"] ?? ""))).trim();
+    const t = (String((raw["token"] ?? ""))).trim();
+    if ((t.length < 16) || !((u.startsWith("http://127.0.0.1:") || u.startsWith("http://localhost:") || u.startsWith("http://[::1]:")))) {
+      return undefined;
+    }
+    url = u;
+    token = t;
+  } catch (_discErr) {
+    return undefined;
+  }
+  try {
+    const resp = await fetch(`${url}/api/datalog/commit`, { "body": stringifyWire({ "options": commitOpts, program }), "headers": { "Authorization": `Bearer ${token}`, "Content-Type": "application/json", "X-Lion-Ops": "1" }, "method": "POST" });
+    const txt = await resp.text();
+    const parsed = (txt.trim()).length > 0 ? (JSON.parse(txt) as Record<string, unknown>) : {  };
+    const rev = Number((parsed["revision"] ?? 0));
+    if ((resp.status === 200) && (parsed["ok"] === true)) {
+      return { "ok": true, "revision": rev };
+    }
+    return { "error": String((parsed["error"] ?? "Datalog RPC board commit failed")), "ok": false, "revision": rev };
+  } catch (_rpcErr) {
+    return undefined;
+  }
+};
+
 export const createSqliteSharedBoard = (options: {
   readonly limits?: ExecutionLimits | undefined;
   readonly maxRetries?: number | undefined;
@@ -139,10 +183,44 @@ export const createSqliteSharedBoard = (options: {
   }
   throw lastErr;
 };
-  return { "ack": ((req) => withWriterRetry(((b) => b.ack(req)))), "commit": ((programOrJson, commitOpts) => withWriterRetry(((b) => b.commit(programOrJson, commitOpts)))), "eval": ((programOrJson) => withReadReplica(((db, rev) => {
+  return { "ack": (async (req) => {
+  const prog = ["fact", ["board/ack", ["quote", req.msgId.trim()], ["quote", req.agentId.trim()], (req.nowMs ?? Date.now()), ["quote", ((req.note ?? "")).trim()]]];
+  const rpcOut = await tryCommitBoardViaDatalogRpc(storePath, prefix, prog);
+  if (rpcOut !== undefined) {
+    return rpcOut;
+  }
+  return await withWriterRetry(((b) => b.ack(req)));
+}), "commit": ((programOrJson, commitOpts) => withWriterRetry(((b) => b.commit(programOrJson, commitOpts)))), "eval": ((programOrJson) => withReadReplica(((db, rev) => {
   const cert = evaluateAndCertifyBoardProof(db, programOrJson, limits);
   return { "engine": cert.engine, ...((cert.error !== undefined ? { "error": cert.error } : {  })), "holds": cert.holds, "ok": cert.ok, "revision": rev, "summary": cert.summary, "valid": cert.valid, ...((cert.value !== undefined ? { "value": cert.value } : {  })) };
-}))), "post": ((req) => withWriterRetry(((b) => b.post(req)))), "resolve": ((req) => withWriterRetry(((b) => b.resolve(req)))), "setPresence": ((req) => withWriterRetry(((b) => b.setPresence(req)))), "snapshot": ((snapOpts) => withReadReplica(((db, rev) => collectBoardSnapshotFromDatabase(db, rev, { ...((snapOpts ?? {  })), storePath })))), storePath };
+}))), "post": (async (req) => {
+  const hasProof = (req.proofProgramJson !== undefined) && (req.proofProgramJson !== null) && (((typeof req.proofProgramJson) !== "string") || ((req.proofProgramJson.trim()).length > 0));
+  if (!(hasProof) && (req.requireValidProof !== true)) {
+    const built = buildBoardPostForms(req, undefined);
+    const rpcOut = await tryCommitBoardViaDatalogRpc(storePath, prefix, ["begin", ...(built.forms)]);
+    if (rpcOut !== undefined) {
+      return rpcOut.ok ? { "messageId": built.messageId, "ok": true, "revision": rpcOut.revision } : rpcOut;
+    }
+  }
+  return await withWriterRetry(((b) => b.post(req)));
+}), "resolve": (async (req) => {
+  const prog = ["fact", ["board/resolved", ["quote", req.msgId.trim()], ["quote", req.resolvedBy.trim()], ["quote", ((req.resolutionMsgId ?? "")).trim()], (req.nowMs ?? Date.now())]];
+  const rpcOut = await tryCommitBoardViaDatalogRpc(storePath, prefix, prog);
+  if (rpcOut !== undefined) {
+    return rpcOut;
+  }
+  return await withWriterRetry(((b) => b.resolve(req)));
+}), "setPresence": (async (req) => {
+  const status = (((req.status ?? "active")).trim()).toLowerCase();
+  if (isAllowedBoardPresenceStatus(status)) {
+    const prog = ["fact", ["board/presence", ["quote", req.agentId.trim()], ["quote", (req.role.trim() || "agent")], ["quote", status], ["quote", normalizeBoardChannel((req.channel ?? "general"))], ["quote", ((req.taskId ?? "")).trim()], (req.nowMs ?? Date.now())]];
+    const rpcOut = await tryCommitBoardViaDatalogRpc(storePath, prefix, prog);
+    if (rpcOut !== undefined) {
+      return rpcOut;
+    }
+  }
+  return await withWriterRetry(((b) => b.setPresence(req)));
+}), "snapshot": ((snapOpts) => withReadReplica(((db, rev) => collectBoardSnapshotFromDatabase(db, rev, { ...((snapOpts ?? {  })), storePath })))), storePath };
 };
 
 export const resolveDefaultBoardDbPath = (cwd: string = process.cwd()): string => {

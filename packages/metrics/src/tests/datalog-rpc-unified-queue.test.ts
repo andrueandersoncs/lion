@@ -15,9 +15,14 @@ import {
   isDatalogRpcEndpointUsable,
   isDatalogRpcRetryableError,
   isLoopbackRpcUrl,
+  isTrueWriterFenceError,
+  isWriterEpochFenceOnly,
+  publishDatalogRpcEndpoint,
+  shouldFallbackToDirectSqliteWriter,
   shouldKeepDetachedChildOnShutdown,
   shouldRunIsolatedSlotProcesses,
   tryOpenRemoteDatalogSession,
+  unpublishDatalogRpcEndpoint,
 } from "../datalog-rpc.ts";
 import { cleanGitEnv } from "../git-env.ts";
 import { isLocalPidAlive } from "../hot-reload.ts";
@@ -29,7 +34,12 @@ import {
   spawnDetachedOpsProcess,
   terminateManagedProcess,
 } from "../ops-detached-procs.ts";
+import { WORKER_STARTUP_GRACE_MS } from "../ops-kernel.ts";
 import { startOpsServer } from "../ops-server.ts";
+import {
+  computePendingStartupWorkerSlots,
+  type ManagedProcRecord,
+} from "../ops-server-helpers.ts";
 import { collectOpsSnapshot } from "../ops-snapshot.ts";
 import { runOpsFormalVerification } from "../ops-ui.ts";
 import {
@@ -712,6 +722,195 @@ describe("Pure Lion Datalog single-writer RPC, zero shadow SQLite tables, and ze
           expect(status).toBe(200);
           expect(body).toContain('"ok":true');
           expect(elapsedMs).toBeLessThan(250);
+        } finally {
+          host.close();
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
+  );
+
+  it.effect.prop(
+    "refuses direct SQLite writer fallback while a live Datalog RPC endpoint exists so workers never fence Mission Control",
+    { slug: slugArb },
+    ({ slug }) =>
+      Effect.promise(async () => {
+        expect(shouldFallbackToDirectSqliteWriter(true)).toBe(false);
+        expect(shouldFallbackToDirectSqliteWriter(false)).toBe(true);
+        const tmp = mkdtempSync(join(tmpdir(), `lion-rpc-nofence-${slug}-`));
+        const storePath = join(tmp, "project.sqlite");
+        // Seed store so direct fallback would otherwise succeed and bump writerEpoch
+        const seed = await openSharedQueueSession(tmp, storePath, {
+          forceDirect: true,
+          readOnly: false,
+        });
+        seed.close();
+        // Publish a live endpoint referencing our parent PID (guaranteed alive & != process.pid) on a closed loopback port
+        const liveForeignPid =
+          process.ppid > 0 && process.ppid !== process.pid ? process.ppid : 1;
+        publishDatalogRpcEndpoint(storePath, {
+          pid: liveForeignPid,
+          port: 1,
+          startedAtMs: Date.now(),
+          storePath,
+          token: "test-token-1234567890abcdef",
+          url: "http://127.0.0.1:1",
+        });
+        try {
+          let errMsg = "";
+          try {
+            await withSharedQueueRetry(
+              tmp,
+              storePath,
+              async () => "unreachable",
+              1
+            );
+          } catch (err) {
+            errMsg = err instanceof Error ? err.message : String(err);
+          }
+          expect(errMsg).toContain("refusing direct SQLite writer fallback");
+          expect(isDatalogRpcRetryableError(new Error(errMsg))).toBe(true);
+        } finally {
+          unpublishDatalogRpcEndpoint(storePath, liveForeignPid);
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
+  );
+
+  it.prop(
+    "computePendingStartupWorkerSlots matches --prefix child heartbeats, reserves unbooted waves past grace to prevent wave storms, and releases straggler headroom once booted",
+    {
+      aliveChildren: Schema.Number.check(
+        Schema.isInt(),
+        Schema.isGreaterThanOrEqualTo(0),
+        Schema.isLessThanOrEqualTo(12)
+      ),
+      extraPastGraceMs: Schema.Number.check(
+        Schema.isInt(),
+        Schema.isGreaterThanOrEqualTo(0),
+        Schema.isLessThanOrEqualTo(120_000)
+      ),
+      reqSlots: Schema.Number.check(
+        Schema.isInt(),
+        Schema.isGreaterThanOrEqualTo(1),
+        Schema.isLessThanOrEqualTo(12)
+      ),
+    },
+    ({ aliveChildren, extraPastGraceMs, reqSlots }) => {
+      const nowMs = 5_000_000;
+      const clampedAlive = Math.min(aliveChildren, reqSlots);
+      const waveProc: ManagedProcRecord = {
+        child: null,
+        command: `bun run packages/metrics/worker.ts --concurrency ${reqSlots} --once --prefix worker-w7`,
+        exitCode: null,
+        id: "worker-7",
+        kind: "worker",
+        logLines: [],
+        pid: 42_000,
+        requestedSlots: reqSlots,
+        startedAt: new Date(
+          nowMs - WORKER_STARTUP_GRACE_MS - extraPastGraceMs
+        ).toISOString(),
+        startedAtMs: nowMs - WORKER_STARTUP_GRACE_MS - extraPastGraceMs,
+        status: "running",
+      };
+      const liveWorkers = Array.from({ length: clampedAlive }, (_, idx) => ({
+        agentId: `worker-w7-${idx + 1}`,
+        alive: true,
+        branch: `worker/t-${idx}-e1`,
+        epoch: 1,
+        logTail: [],
+        phase: "running",
+        pid: 50_000 + idx,
+        source: "heartbeat" as const,
+        taskId: `t-${idx}`,
+        updatedAtMs: nowMs,
+      }));
+      // Past startup grace: 0 child heartbeats still reserves reqSlots (prevents wave storm);
+      // >= 1 child heartbeat releases finished slots (0 pending) for straggler-free refill.
+      const pendingPastGrace = computePendingStartupWorkerSlots(
+        [waveProc],
+        liveWorkers,
+        nowMs
+      );
+      expect(pendingPastGrace).toBe(clampedAlive === 0 ? reqSlots : 0);
+
+      // Inside startup grace: reserves only the remaining unheartbeated slots (no double-count).
+      const freshWave: ManagedProcRecord = {
+        ...waveProc,
+        startedAt: new Date(nowMs - 5000).toISOString(),
+        startedAtMs: nowMs - 5000,
+      };
+      const pendingInGrace = computePendingStartupWorkerSlots(
+        [freshWave],
+        liveWorkers,
+        nowMs
+      );
+      expect(pendingInGrace).toBe(Math.max(0, reqSlots - clampedAlive));
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.effect.prop(
+    "local OCC ConflictError never triggers reopenWriter or bumps writerEpoch inside createDatalogRpcHost",
+    {
+      conflicts: Schema.Number.check(
+        Schema.isInt(),
+        Schema.isGreaterThanOrEqualTo(1),
+        Schema.isLessThanOrEqualTo(5)
+      ),
+      slug: slugArb,
+    },
+    ({ conflicts, slug }) =>
+      Effect.promise(async () => {
+        expect(isWriterEpochFenceOnly(true, true)).toBe(false);
+        expect(isWriterEpochFenceOnly(true, false)).toBe(false);
+        expect(isWriterEpochFenceOnly(false, true)).toBe(true);
+        expect(isWriterEpochFenceOnly(false, false)).toBe(false);
+        expect(
+          isTrueWriterFenceError(
+            new Error("ConflictError: expected revision 10, got 11")
+          )
+        ).toBe(false);
+        expect(
+          isTrueWriterFenceError(
+            new Error("Object store error (writer): epoch 42 fenced.")
+          )
+        ).toBe(true);
+
+        const tmp = mkdtempSync(join(tmpdir(), `lion-rpc-occ-${slug}-`));
+        const storePath = join(tmp, "project.sqlite");
+        let openCount = 0;
+        const host = await createDatalogRpcHost({
+          openDirectWriter: async () => {
+            openCount += 1;
+            return await openSharedQueueSession(tmp, storePath, {
+              forceDirect: true,
+              readOnly: false,
+            });
+          },
+          storePath,
+        });
+        try {
+          expect(openCount).toBe(1);
+          for (let i = 0; i < conflicts; i += 1) {
+            let caught = false;
+            try {
+              await host.runSerialized(async (h) => {
+                await Effect.runPromise(
+                  h.session.commit(["begin"], {
+                    expectedRevision: h.session.revision + 999,
+                  })
+                );
+              });
+            } catch {
+              caught = true;
+            }
+            expect(caught).toBe(true);
+          }
+          // Normal OCC ConflictErrors MUST NEVER trigger reopenWriter()!
+          expect(openCount).toBe(1);
         } finally {
           host.close();
           rmSync(tmp, { force: true, recursive: true });

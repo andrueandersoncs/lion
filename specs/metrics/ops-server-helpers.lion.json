@@ -6386,7 +6386,17 @@
                   "isExternalMergeQueueLockActive",
                   "repoRoot",
                   "storePath"
-                ]
+                ],
+                [
+                  "undefined"
+                ],
+                [
+                  "undefined"
+                ],
+                [
+                  "undefined"
+                ],
+                8
               ]
             ],
             [
@@ -10239,7 +10249,7 @@
     {
       "name": "computePendingStartupWorkerSlots",
       "export": true,
-      "doc": "Sums requestedSlots of running managed worker processes still inside startup grace whose PID has not yet appeared in liveWorkers heartbeats, preventing double-spawns during boot without straggler blocking.",
+      "doc": "Sums unheartbeated requestedSlots of running managed worker waves (matching both PID and --prefix child agentIds): inside startup grace counts remaining unheartbeated slots; past startup grace keeps reserving prefixed waves that still have 0 heartbeated slots so Mission Control never spawns wave storms, while releasing finished slots once any slot heartbeats for straggler-free refill.",
       "params": [
         [
           "procs",
@@ -10272,38 +10282,75 @@
           ]
         ],
         [
+          "define",
+          "aliveAgentIds",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
           "for-of",
           "w",
           "liveWorkers",
           [
             "if",
             [
-              "and",
-              [
-                ".",
-                "w",
-                "alive"
-              ],
-              [
-                "!=",
-                [
-                  ".",
-                  "w",
-                  "pid"
-                ],
-                [
-                  "undefined"
-                ]
-              ]
+              ".",
+              "w",
+              "alive"
             ],
             [
-              ".call",
-              "alivePids",
-              "add",
+              "block",
               [
-                ".",
-                "w",
-                "pid"
+                "if",
+                [
+                  "!=",
+                  [
+                    ".",
+                    "w",
+                    "pid"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  ".call",
+                  "alivePids",
+                  "add",
+                  [
+                    ".",
+                    "w",
+                    "pid"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "w",
+                      "agentId"
+                    ],
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  ".call",
+                  "aliveAgentIds",
+                  "push",
+                  [
+                    ".",
+                    "w",
+                    "agentId"
+                  ]
+                ]
               ]
             ]
           ]
@@ -10319,7 +10366,7 @@
           "p",
           "procs",
           [
-            "begin",
+            "block",
             [
               "if",
               [
@@ -10355,6 +10402,198 @@
             ],
             [
               "define",
+              "reqSlots",
+              [
+                "??",
+                [
+                  ".",
+                  "p",
+                  "requestedSlots"
+                ],
+                1
+              ]
+            ],
+            [
+              "define",
+              "pfxMatch",
+              [
+                ".call",
+                [
+                  "??",
+                  [
+                    ".",
+                    "p",
+                    "command"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                "match",
+                [
+                  "regex",
+                  "--prefix\\s+([^\\s]+)",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "define",
+              "pfx",
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "!=",
+                    "pfxMatch",
+                    [
+                      "null"
+                    ]
+                  ],
+                  [
+                    "!=",
+                    [
+                      "index",
+                      "pfxMatch",
+                      1
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "index",
+                  "pfxMatch",
+                  1
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "let",
+              "matchedAlive",
+              0,
+              "number"
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "pfx",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "for-of",
+                "aid",
+                "aliveAgentIds",
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "=",
+                      "aid",
+                      "pfx"
+                    ],
+                    [
+                      ".call",
+                      "aid",
+                      "startsWith",
+                      [
+                        "string/concat",
+                        "pfx",
+                        [
+                          "quote",
+                          "-"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "matchedAlive",
+                    [
+                      "number/add",
+                      "matchedAlive",
+                      1
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "!=",
+                    [
+                      ".",
+                      "p",
+                      "pid"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "alivePids",
+                    "has",
+                    [
+                      ".",
+                      "p",
+                      "pid"
+                    ]
+                  ]
+                ],
+                [
+                  "set!",
+                  "matchedAlive",
+                  "reqSlots"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "unheartbeated",
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "max",
+                0,
+                [
+                  "number/subtract",
+                  "reqSlots",
+                  "matchedAlive"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/lessThanOrEqualTo",
+                "unheartbeated",
+                0
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
               "ageMs",
               [
                 "number/subtract",
@@ -10371,7 +10610,8 @@
               ]
             ],
             [
-              "if",
+              "define",
+              "inGrace",
               [
                 "and",
                 [
@@ -10383,34 +10623,36 @@
                   "number/lessThan",
                   "ageMs",
                   "graceMs"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "unbootedPrefixedWave",
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "pfx",
+                    "length"
+                  ],
+                  0
                 ],
                 [
-                  "or",
-                  [
-                    "=",
-                    [
-                      ".",
-                      "p",
-                      "pid"
-                    ],
-                    [
-                      "undefined"
-                    ]
-                  ],
-                  [
-                    "not",
-                    [
-                      ".call",
-                      "alivePids",
-                      "has",
-                      [
-                        ".",
-                        "p",
-                        "pid"
-                      ]
-                    ]
-                  ]
+                  "=",
+                  "matchedAlive",
+                  0
                 ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                "inGrace",
+                "unbootedPrefixedWave"
               ],
               [
                 "set!",
@@ -10418,15 +10660,7 @@
                 [
                   "number/add",
                   "pending",
-                  [
-                    "??",
-                    [
-                      ".",
-                      "p",
-                      "requestedSlots"
-                    ],
-                    1
-                  ]
+                  "unheartbeated"
                 ]
               ]
             ]

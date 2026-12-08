@@ -674,7 +674,7 @@ export const advanceTargetRefCas = (repoRoot: string, targetBranch: string, newS
 };
 
 /** Fail-closed hygiene sweep that removes orphaned Lion temporary worktrees strictly under os.tmpdir() matching lion-mq-*\/lion-worker-wt-*\/lion-res-wt-* prefixes using canPruneTempWorktree, plus deletes any associated merged 0-ahead worker/* branches. */
-export const pruneStaleTempWorktrees = (repoRoot: string, targetBranch = "main", activeBranches: ReadonlySet<string> = new Set<string>(), mergeLockActive = false, minAgeMs: number = DEFAULT_TEMP_WORKTREE_MIN_AGE_MS, nowMs: number = Date.now(), tmpRootOverride: string | undefined = undefined): { readonly prunedBranches: readonly string[]; readonly prunedPaths: readonly string[] } => {
+export const pruneStaleTempWorktrees = (repoRoot: string, targetBranch = "main", activeBranches: ReadonlySet<string> = new Set<string>(), mergeLockActive = false, minAgeMs: number = DEFAULT_TEMP_WORKTREE_MIN_AGE_MS, nowMs: number = Date.now(), tmpRootOverride: string | undefined = undefined, maxPrune = 0): { readonly prunedBranches: readonly string[]; readonly prunedPaths: readonly string[] } => {
   const prunedPaths = [] as string[];
   const prunedBranches = [] as string[];
   let tmpRoot: string = "";
@@ -705,6 +705,9 @@ export const pruneStaleTempWorktrees = (repoRoot: string, targetBranch = "main",
     }
   }
   for (const ent of entries) {
+    if ((maxPrune > 0) && (prunedPaths.length >= maxPrune)) {
+      break;
+    }
     const dirExists = existsSync(ent.path);
     let ageMs: number = minAgeMs;
     if (dirExists) {
@@ -719,6 +722,9 @@ export const pruneStaleTempWorktrees = (repoRoot: string, targetBranch = "main",
     const ownerPid = dirExists ? readWorktreeOwnerPid(ent.path) : undefined;
     const ownerAlive = (ownerPid !== undefined) && isLocalPidAlive(ownerPid);
     const hasActiveLease = ownerAlive || (ent.detached ? mergeLockActive : ((ent.branch.length > 0) && (activeBranches.has(ent.branch) || activeBranches.has(normalizeBranchSlug(ent.branch)))));
+    if (!(canPruneTempWorktree(ent.path, tmpRoot, true, hasActiveLease, 0, true, ageMs, minAgeMs, dirExists, false))) {
+      continue;
+    }
     const dirty = dirExists && (!(hasActiveLease) && isWorktreeDirty(ent.path));
     let ahead: number = 0;
     let merged: boolean = false;

@@ -148,7 +148,7 @@
         "define",
         "policyTs",
         [
-          "repo/read",
+          "repo/read-closure",
           "packages/metrics/src/policy.ts"
         ]
       ],

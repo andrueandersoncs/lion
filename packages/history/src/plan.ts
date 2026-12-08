@@ -5,7 +5,6 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
@@ -13,17 +12,18 @@ import { LogicDatabase } from "@lionlang/core/logic/database";
 import { isPlainObject as isRecord } from "@lionlang/core/logic/terms";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
-import { ownEnvironment } from "./git.ts";
 import { type AtRiskMode as PlanAtRiskMode, checkAtRiskProbesWith, evaluateLocatedAtRiskProbes, extractAssertions as extractAssertionsImpl, findAtRiskProbesWith, findDirectAtRiskProbesWith, formatAtRiskMismatch, gitChangedForMode, type LocatedProbe as PlanLocatedProbe, parseAtRiskArgs as parseAtRiskArgsImpl, type PlanAssertion as PlanAssertionImpl, planProbeKey, readLocatedProbes, resolveActiveProbeExpectations as resolveActiveProbeExpectationsImpl } from "./plan-at-risk.ts";
 import { buildStandingConstraints, collectStandingConstraintsByProbeKey as collectStandingConstraintsFromNotes, collectTargetPathsFromProbes, finalizePlanReport, formatPlanReportText, type StandingConstraint as PlanStandingConstraint } from "./plan-constraints.ts";
-import { validateTopicFrictionLedgerWithPolicyFiles } from "./plan-friction.ts";
+import { findUnquotedProbeBindingErrors, validateTopicFrictionLedger } from "./plan-friction.ts";
 import { isPlanReportComplete } from "./plan-kernel.ts";
 import { writePlanScaffoldFiles } from "./plan-scaffold-io.ts";
 import { PROBE_ALIAS_SUGGESTIONS as PROBE_ALIAS_SUGGESTIONS_IMPL, PROBE_BUILTIN_CHEATSHEET as PROBE_BUILTIN_CHEATSHEET_IMPL, probeFailureHint as probeFailureHintImpl } from "./probe-hints.ts";
 import { AREA_ALIAS_HINTS as AREA_ALIAS_HINTS_IMPL, observe, type Probe, probeEnvironment, readProbes, suggestPlanArea as suggestPlanAreaImpl } from "./probes.ts";
-import { claimsOf, formsOf, noteCommitPrefixes, type Notes, notesText, preludeOf, stemOf } from "./record.ts";
+import { claimsOf, formsOf, type Notes, notesText, preludeOf, stemOf } from "./record.ts";
 import { extractStaticRepoCalls, globBaseDir, resolveLocalTsClosure } from "./repo.ts";
 import { RESEARCH } from "./research.ts";
+
+export { checkUnclaimedCommits, type CommitSummary, findUnclaimedCommits, findUnquotedProbeBindingErrors, formatClaimScaffold, validateTopicFrictionLedger } from "./plan-friction.ts";
 
 export interface PendingAssertion {
   readonly actual: string;
@@ -50,11 +50,6 @@ export interface PlanReport {
 export interface PlanEvaluationOptions {
   readonly knownRecordIds?: ReadonlySet<string> | undefined;
   readonly notePath?: string | undefined;
-}
-
-export interface CommitSummary {
-  readonly hash: string;
-  readonly subject: string;
 }
 
 export interface PlanScaffoldOptions {
@@ -109,10 +104,6 @@ export const probeFailureHint = probeFailureHintImpl;
 export const AREA_ALIAS_HINTS = AREA_ALIAS_HINTS_IMPL;
 
 export const suggestPlanArea = suggestPlanAreaImpl;
-
-const STRING_ARG_OPS = new Set(["repo/includes-normalized?", "repo/includes-tokens?", "string/endsWith", "string/includes", "string/indexOf", "string/matches?", "string/replace", "string/replaceAll", "string/split", "string/startsWith"]);
-
-const CONVENTIONAL_FEAT_FIX_RE = /^(feat|fix)(?:\([^)]+\))?!?:/;
 
 const TOPIC_SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
 
@@ -396,163 +387,6 @@ const checkClaimsAndProbesSchema = (notes: Notes, probes: readonly Probe[], opti
   return errors;
 });
 
-const extractParamNames = (params: unknown): readonly string[] =>
-  Array.isArray(params) ? params.filter(((item) => (typeof item) === "string")) : [];
-
-const scanBindingList = (bindings: unknown, locals: ReadonlySet<string>, env: Readonly<Record<string, unknown>>, subject: string, errors: string[]): Set<string> => {
-  const nextLocals = new Set(locals);
-  if (!(Array.isArray(bindings))) {
-    return nextLocals;
-  }
-  for (const pair of bindings) {
-    if (Array.isArray(pair) && ((typeof pair[0]) === "string")) {
-      scanUnquotedBindings(pair[1], nextLocals, env, subject, errors);
-      nextLocals.add(pair[0]);
-    }
-  }
-  return nextLocals;
-};
-
-const scanBeginForm = (stmts: readonly unknown[], locals: ReadonlySet<string>, env: Readonly<Record<string, unknown>>, subject: string, errors: string[]): void => {
-  const seqLocals = new Set(locals);
-  for (const stmt of stmts) {
-    if ((Array.isArray(stmt) && (stmt[0] === "define")) && ((typeof stmt[1]) === "string")) {
-      scanUnquotedBindings(stmt[2], seqLocals, env, subject, errors);
-      seqLocals.add(stmt[1]);
-    } else {
-      scanUnquotedBindings(stmt, seqLocals, env, subject, errors);
-    }
-  }
-};
-
-const scanCallArgs = (op: unknown, args: readonly unknown[], locals: ReadonlySet<string>, env: Readonly<Record<string, unknown>>, subject: string, errors: string[]): void => {
-  const checkArgs = ((typeof op) === "string") && STRING_ARG_OPS.has(op);
-  for (const arg of args) {
-    if ((((checkArgs && ((typeof arg) === "string")) && !(locals.has(arg))) && Object.hasOwn(env, arg)) && ((typeof env[arg]) !== "string")) {
-      errors.push(`probe ${subject}: unquoted argument "${arg}" in ${op} resolves to a ${typeof env[arg]} binding in probeEnvironment; wrap it in ["quote", "${arg}"]`);
-    } else {
-      scanUnquotedBindings(arg, locals, env, subject, errors);
-    }
-  }
-};
-
-const scanCondClauses = (clauses: readonly unknown[], locals: ReadonlySet<string>, env: Readonly<Record<string, unknown>>, subject: string, errors: string[]): void => {
-  for (const clause of clauses) {
-    if (!(Array.isArray(clause))) {
-      continue;
-    }
-    for (const part of clause) {
-      scanUnquotedBindings(part, locals, env, subject, errors);
-    }
-  }
-};
-
-const scanUnquotedBindings = (expr: unknown, locals: ReadonlySet<string>, env: Readonly<Record<string, unknown>>, subject: string, errors: string[]): void => {
-  if (!(Array.isArray(expr)) || (expr.length === 0)) {
-    return;
-  }
-  const op = expr[0];
-  if (op === "quote") {
-    return;
-  }
-  if (op === "begin") {
-    scanBeginForm(expr.slice(1), locals, env, subject, errors);
-    return;
-  }
-  if (op === "let") {
-    const bodyLocals = scanBindingList(expr[1], locals, env, subject, errors);
-    for (const form of expr.slice(2)) {
-      scanUnquotedBindings(form, bodyLocals, env, subject, errors);
-    }
-    return;
-  }
-  if (op === "cond") {
-    scanCondClauses(expr.slice(1), locals, env, subject, errors);
-    return;
-  }
-  if (op === "lambda") {
-    const bodyLocals = new Set([...(locals), ...(extractParamNames(expr[1]))]);
-    for (const form of expr.slice(2)) {
-      scanUnquotedBindings(form, bodyLocals, env, subject, errors);
-    }
-    return;
-  }
-  if (Array.isArray(op)) {
-    scanUnquotedBindings(op, locals, env, subject, errors);
-  }
-  scanCallArgs(op, expr.slice(1), locals, env, subject, errors);
-};
-
-export const findUnquotedProbeBindingErrors = (probes: readonly Probe[], env: Readonly<Record<string, unknown>>): readonly string[] => {
-  const errors = [] as string[];
-  for (const probe of probes) {
-    scanUnquotedBindings(probe.program, new Set(), env, planProbeKey(probe), errors);
-  }
-  return errors;
-};
-
-export const findUnclaimedCommits = (commits: readonly CommitSummary[], claimedPrefixes: ReadonlySet<string>, noteTouchedCommits: ReadonlySet<string>): readonly CommitSummary[] => {
-  const prefixes = ([...(claimedPrefixes)]).filter(((p) => p.length > 0));
-  return commits.filter(((commit) => {
-  if (!(CONVENTIONAL_FEAT_FIX_RE.test(commit.subject))) {
-    return false;
-  }
-  if (noteTouchedCommits.has(commit.hash)) {
-    return false;
-  }
-  return !(prefixes.some(((prefix) => commit.hash.startsWith(prefix))));
-}));
-};
-
-export const formatClaimScaffold = (commit: CommitSummary): string => {
-  const shortHash = commit.hash.slice(0, 7);
-  const template = { "commits": [shortHash], "quote": "<copy exact sentence from note prose>", "says": { "area": "<Area>", "behavior": `<behavior-case-for-${shortHash}>`, "is": "fixed" } };
-  return `${shortHash} ${commit.subject}\n${JSON.stringify(template, null, 2)}`;
-};
-
-const collectClaimedCommitPrefixes = (repository: string): Set<string> => {
-  const notesDir = join(repository, "history", "notes");
-  const prefixes = new Set<string>();
-  if (!(existsSync(notesDir))) {
-    return prefixes;
-  }
-  for (const file of readdirSync(notesDir)) {
-    if (!(file.endsWith(".json"))) {
-      continue;
-    }
-    try {
-      const parsed = JSON.parse(readFileSync(join(notesDir, file), "utf8")) as Partial<Notes>;
-      for (const prefix of noteCommitPrefixes(parsed)) {
-        prefixes.add(prefix);
-      }
-    } catch (_err) {
-
-    }
-  }
-  return prefixes;
-};
-
-export const checkUnclaimedCommits = (repository: string, baseRef: unknown = "main"): { readonly ok: boolean; readonly text: string } => {
-  const range = `${baseRef}..HEAD`;
-  const logRes = spawnSync("git", ["log", "--no-merges", "--format=%H\t%s", range], { "cwd": repository, "encoding": "utf8", "env": ownEnvironment() });
-  if (logRes.status !== 0) {
-    return { "ok": false, "text": `Could not inspect commits in ${range}: ${logRes.stderr.trim()}` };
-  }
-  const commits = ((logRes.stdout.split("\n")).filter(((line) => line.length > 0))).map(((line) => {
-  const tab = line.indexOf("\t");
-  return { "hash": (tab === -1 ? line : line.slice(0, tab)), "subject": (tab === -1 ? "" : line.slice((tab + 1))) };
-}));
-  const noteLogRes = spawnSync("git", ["log", "--no-merges", "--format=%H", range, "--", "history/notes/"], { "cwd": repository, "encoding": "utf8", "env": ownEnvironment() });
-  const noteTouched = new Set((noteLogRes.status === 0 ? (noteLogRes.stdout.split("\n")).filter(((line) => line.length > 0)) : []));
-  const claimedPrefixes = collectClaimedCommitPrefixes(repository);
-  const unclaimed = findUnclaimedCommits(commits, claimedPrefixes, noteTouched);
-  if (unclaimed.length === 0) {
-    return { "ok": true, "text": `0 unclaimed feat/fix commits in ${range} (${commits.length} non-merge commits checked).` };
-  }
-  const lines = [`Found ${unclaimed.length} unclaimed feat/fix commit(s) in ${range}. Add a grounded claim (with matching executable probe) to history/notes/:`, "", ...(unclaimed.map(formatClaimScaffold))];
-  return { "ok": false, "text": lines.join("\n") };
-};
-
 export const evaluatePlan = (notes: Notes, probes: readonly Probe[], environment: Record<string, unknown> = stdlib, options?: PlanEvaluationOptions): Effect.Effect<PlanReport, unknown> =>
   Effect.gen(function* () {
   const assertions = extractAssertions(notes);
@@ -722,26 +556,6 @@ export const writePlanScaffold = (repository: string, options: PlanScaffoldOptio
   const built = buildPlanScaffold(options);
   return built.ok ? writePlanScaffoldFiles(repository, built.scaffold, PROBE_BUILTIN_CHEATSHEET) : { "ok": false, "text": built.error };
 };
-
-const collectPolicyFiles = (repository: string): string[] => {
-  const files = [] as string[];
-  const legacyPath = join(repository, "policy/repo-invariants.json");
-  if (existsSync(legacyPath)) {
-    files.push(legacyPath);
-  }
-  const dirPath = join(repository, "policy/invariants");
-  if (existsSync(dirPath)) {
-    for (const entry of readdirSync(dirPath, { "withFileTypes": true })) {
-      if (entry.isFile() && entry.name.endsWith(".json")) {
-        files.push(join(dirPath, entry.name));
-      }
-    }
-  }
-  return files;
-};
-
-export const validateTopicFrictionLedger = (repository: string, topic: string, probes: readonly Probe[]): readonly string[] =>
-  validateTopicFrictionLedgerWithPolicyFiles(repository, topic, probes, collectPolicyFiles(repository));
 
 export const probePathsOf = (program: unknown, commands: Readonly<Record<string, { readonly cwd?: string }>> = {  }, repository?: string): readonly string[] => {
   const found = new Set<string>();

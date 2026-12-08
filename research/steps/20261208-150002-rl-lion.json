@@ -1,0 +1,1344 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "lion-host-rl-20261208"
+   ],
+   [
+    "quote",
+    "file://research/sources/lion-host-rl-20261208.txt"
+   ],
+   [
+    "quote",
+    "Lion live host audit for research-lead (System O overloading) at HEAD b3417cc8 (@lionlang/core 0.27.0)"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261208153000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "lion-probes-rl-20261208"
+   ],
+   [
+    "quote",
+    "file://research/sources/lion-probes-rl-20261208.txt"
+   ],
+   [
+    "quote",
+    "Lion executable formal proof suite (rl-formal-proofs.json) and 24-item comprehensiveness proof (rl-comprehensiveness-proof.json) at HEAD b3417cc8"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261208153001
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l1"
+   ],
+   [
+    "quote",
+    "lion-host-rl-20261208"
+   ],
+   [
+    "quote",
+    "workspace_packages_total: 11"
+   ],
+   [
+    "quote",
+    {
+     "counted": "rl workspace packages total",
+     "n": 11
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l1"
+   ],
+   [
+    "quote",
+    "Lion Dispatch, Schema & Overloading Surface Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l2"
+   ],
+   [
+    "quote",
+    "lion-host-rl-20261208"
+   ],
+   [
+    "quote",
+    "core_special_forms_total: 29"
+   ],
+   [
+    "quote",
+    {
+     "counted": "rl core special forms total",
+     "n": 29
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l2"
+   ],
+   [
+    "quote",
+    "Lion Dispatch, Schema & Overloading Surface Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l3"
+   ],
+   [
+    "quote",
+    "lion-host-rl-20261208"
+   ],
+   [
+    "quote",
+    "core_overload_special_forms: 0"
+   ],
+   [
+    "quote",
+    {
+     "counted": "rl core overload special forms",
+     "n": 0
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l3"
+   ],
+   [
+    "quote",
+    "Lion Dispatch, Schema & Overloading Surface Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l4"
+   ],
+   [
+    "quote",
+    "lion-host-rl-20261208"
+   ],
+   [
+    "quote",
+    "stdlib_namespaces_total: 16"
+   ],
+   [
+    "quote",
+    {
+     "counted": "rl stdlib namespaces total",
+     "n": 16
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l4"
+   ],
+   [
+    "quote",
+    "Lion Dispatch, Schema & Overloading Surface Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l5"
+   ],
+   [
+    "quote",
+    "lion-host-rl-20261208"
+   ],
+   [
+    "quote",
+    "stdlib_split_add_concat_ops: 4 (number/add, quantity/add, string/concat, array/concat)"
+   ],
+   [
+    "quote",
+    {
+     "counted": "rl stdlib split add concat ops",
+     "n": 4
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l5"
+   ],
+   [
+    "quote",
+    "Lion Dispatch, Schema & Overloading Surface Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l6"
+   ],
+   [
+    "quote",
+    "lion-host-rl-20261208"
+   ],
+   [
+    "quote",
+    "specs_lion_json_total: 723"
+   ],
+   [
+    "quote",
+    {
+     "counted": "rl specs lion json total",
+     "n": 723
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l6"
+   ],
+   [
+    "quote",
+    "Lion Dispatch, Schema & Overloading Surface Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l7"
+   ],
+   [
+    "quote",
+    "lion-host-rl-20261208"
+   ],
+   [
+    "quote",
+    "specs_closed_match_occurrences: 14"
+   ],
+   [
+    "quote",
+    {
+     "counted": "rl specs closed match occurrences",
+     "n": 14
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l7"
+   ],
+   [
+    "quote",
+    "Lion Dispatch, Schema & Overloading Surface Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l8"
+   ],
+   [
+    "quote",
+    "lion-host-rl-20261208"
+   ],
+   [
+    "quote",
+    "specs_cond_occurrences: 6585"
+   ],
+   [
+    "quote",
+    {
+     "counted": "rl specs cond occurrences",
+     "n": 6585
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l8"
+   ],
+   [
+    "quote",
+    "Lion Dispatch, Schema & Overloading Surface Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l9"
+   ],
+   [
+    "quote",
+    "lion-host-rl-20261208"
+   ],
+   [
+    "quote",
+    "open_world_dispatch_in_core_stdlib: false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "open-world first-argument schema-dispatched overloading with untyped dynamic semantics and zero ambiguity",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l9"
+   ],
+   [
+    "quote",
+    "Lion Dispatch, Schema & Overloading Surface Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l10"
+   ],
+   [
+    "quote",
+    "lion-host-rl-20261208"
+   ],
+   [
+    "quote",
+    "reusable_dictionary_bundle_in_core_stdlib: false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "reusable schema-contracted algebraic dictionary records with completeness checks and proof/valid? law certificates",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l10"
+   ],
+   [
+    "quote",
+    "Lion Dispatch, Schema & Overloading Surface Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l11"
+   ],
+   [
+    "quote",
+    "lion-host-rl-20261208"
+   ],
+   [
+    "quote",
+    "static_overload_disjointness_lint_in_checks: false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "static lion check verification of non-overlapping overload instances and structurally decreasing recursive dispatch",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l11"
+   ],
+   [
+    "quote",
+    "Lion Dispatch, Schema & Overloading Surface Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l12"
+   ],
+   [
+    "quote",
+    "lion-host-rl-20261208"
+   ],
+   [
+    "quote",
+    "ast_site_dictionary_specialization_in_elision_kernel: false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "compile-time AST-site dictionary specialization eliding runtime tag dispatch when argument schemas are statically known",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l12"
+   ],
+   [
+    "quote",
+    "Lion Dispatch, Schema & Overloading Surface Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l13"
+   ],
+   [
+    "quote",
+    "lion-host-rl-20261208"
+   ],
+   [
+    "quote",
+    "\"cpointDistSq\": 25,\n  \"cpointSubOpenPoint\": true,\n  \"natElimTwo\": 2,\n  \"openPointSubCPoint\": false,\n  \"pointDistSq\": 25,\n  \"scalarsetEqSelf\": true,\n  \"scalarsetOrderBlocked\": \"Scalarset values support equality (=) only, not ordering.\""
+   ],
+   [
+    "quote",
+    {
+     "lion": "polymorphic open-record field access, structural record inclusion checking, and abstraction-preserving equality via scalarsets",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l13"
+   ],
+   [
+    "quote",
+    "Live Lion CLI Verification"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l14"
+   ],
+   [
+    "quote",
+    "lion-host-rl-20261208"
+   ],
+   [
+    "quote",
+    "\"cpointSubOpenPoint\": true"
+   ],
+   [
+    "quote",
+    {
+     "covers": "polymorphic open-record field access, structural record inclusion checking, and abstraction-preserving equality via scalarsets",
+     "by": "open structural record schemas (schema/open), dynamic field selection (object/get), inductive eliminators (schema/elim), and scalarset abstraction barriers",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l14"
+   ],
+   [
+    "quote",
+    "Live Lion CLI Verification"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l15"
+   ],
+   [
+    "quote",
+    "lion-host-rl-20261208"
+   ],
+   [
+    "quote",
+    "match_closed_pattern_list_only: true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "globally mutable runtime method registration mutating shared dispatch tables across modules and rules",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l15"
+   ],
+   [
+    "quote",
+    "Lion Dispatch, Schema & Overloading Surface Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l16"
+   ],
+   [
+    "quote",
+    "lion-host-rl-20261208"
+   ],
+   [
+    "quote",
+    "core_overload_special_forms: 0"
+   ],
+   [
+    "quote",
+    {
+     "lion": "unrestricted overlapping overload instances resolved by runtime priority heuristics",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l16"
+   ],
+   [
+    "quote",
+    "Lion Dispatch, Schema & Overloading Surface Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l17"
+   ],
+   [
+    "quote",
+    "lion-host-rl-20261208"
+   ],
+   [
+    "quote",
+    "core_special_forms_total: 29"
+   ],
+   [
+    "quote",
+    {
+     "lion": "full ahead-of-time Hindley-Milner constrained type reconstruction inside @lionlang/core",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l17"
+   ],
+   [
+    "quote",
+    "Lion Dispatch, Schema & Overloading Surface Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l18"
+   ],
+   [
+    "quote",
+    "lion-host-rl-20261208"
+   ],
+   [
+    "quote",
+    "static_overload_disjointness_lint_in_checks: false"
+   ],
+   [
+    "quote",
+    {
+     "covers": "rl-c-undecidable-predicate-overlap",
+     "by": "static schema-disjointness and component-smaller recursion lint for overloaded instances",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l18"
+   ],
+   [
+    "quote",
+    "Lion Dispatch, Schema & Overloading Surface Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l19"
+   ],
+   [
+    "quote",
+    "lion-host-rl-20261208"
+   ],
+   [
+    "quote",
+    "core_special_forms_total: 29"
+   ],
+   [
+    "quote",
+    {
+     "covers": "rl-c-dual-path-static-hm-core-bloat",
+     "by": "ahead-of-time Hindley-Milner Algorithm W constrained unification (mk_inst/skolemize/gen) inside @lionlang/core",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l19"
+   ],
+   [
+    "quote",
+    "Lion Dispatch, Schema & Overloading Surface Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l20"
+   ],
+   [
+    "quote",
+    "lion-host-rl-20261208"
+   ],
+   [
+    "quote",
+    "core_special_forms_total: 29"
+   ],
+   [
+    "quote",
+    {
+     "duplicates": "runtime schema checking and symbolic refinement solver with a parallel static HM type engine",
+     "by": "ahead-of-time Hindley-Milner Algorithm W constrained unification (mk_inst/skolemize/gen) inside @lionlang/core"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l20"
+   ],
+   [
+    "quote",
+    "Lion Dispatch, Schema & Overloading Surface Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l21"
+   ],
+   [
+    "quote",
+    "lion-probes-rl-20261208"
+   ],
+   [
+    "quote",
+    "\"system_o_ambiguous_pairs\": 0"
+   ],
+   [
+    "quote",
+    {
+     "counted": "rl system o ambiguous pairs",
+     "n": 0
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l21"
+   ],
+   [
+    "quote",
+    "program rl-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l22"
+   ],
+   [
+    "quote",
+    "lion-probes-rl-20261208"
+   ],
+   [
+    "quote",
+    "\"return_type_ambiguous_ops\": 2"
+   ],
+   [
+    "quote",
+    {
+     "counted": "rl return type ambiguous ops",
+     "n": 2
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l22"
+   ],
+   [
+    "quote",
+    "program rl-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l23"
+   ],
+   [
+    "quote",
+    "lion-probes-rl-20261208"
+   ],
+   [
+    "quote",
+    "\"lexical_order_conflicts\": 0"
+   ],
+   [
+    "quote",
+    {
+     "counted": "rl lexical order conflicts",
+     "n": 0
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l23"
+   ],
+   [
+    "quote",
+    "program rl-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l24"
+   ],
+   [
+    "quote",
+    "lion-probes-rl-20261208"
+   ],
+   [
+    "quote",
+    "\"global_mutation_order_conflicts\": 1"
+   ],
+   [
+    "quote",
+    {
+     "counted": "rl global mutation order conflicts",
+     "n": 1
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l24"
+   ],
+   [
+    "quote",
+    "program rl-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l25"
+   ],
+   [
+    "quote",
+    "lion-probes-rl-20261208"
+   ],
+   [
+    "quote",
+    "\"global_mutation_order_conflicts\": 1"
+   ],
+   [
+    "quote",
+    {
+     "covers": "results independent of rule order",
+     "by": "global mutable runtime dispatch registry (Clojure defmethod/extend-type mutation)",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l25"
+   ],
+   [
+    "quote",
+    "program rl-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l26"
+   ],
+   [
+    "quote",
+    "lion-probes-rl-20261208"
+   ],
+   [
+    "quote",
+    "\"bmc_unguarded_overlap_depth\": 1"
+   ],
+   [
+    "quote",
+    {
+     "counted": "rl bmc unguarded overlap depth",
+     "n": 1
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l26"
+   ],
+   [
+    "quote",
+    "program rl-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l27"
+   ],
+   [
+    "quote",
+    "lion-probes-rl-20261208"
+   ],
+   [
+    "quote",
+    "\"bmc_unguarded_overlap_caught\": true"
+   ],
+   [
+    "quote",
+    {
+     "covers": "rl-c-ambiguous-orphan-coherence-break",
+     "by": "overlapping non-disjoint instance resolution with ad-hoc priority heuristics",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l27"
+   ],
+   [
+    "quote",
+    "program rl-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l28"
+   ],
+   [
+    "quote",
+    "lion-probes-rl-20261208"
+   ],
+   [
+    "quote",
+    "\"kernel_valid_proofs_count\": 9"
+   ],
+   [
+    "quote",
+    {
+     "counted": "rl kernel valid formal proofs",
+     "n": 9
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l28"
+   ],
+   [
+    "quote",
+    "program rl-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l29"
+   ],
+   [
+    "quote",
+    "lion-probes-rl-20261208"
+   ],
+   [
+    "quote",
+    "\"total_formal_proofs_checked\": 9"
+   ],
+   [
+    "quote",
+    {
+     "counted": "rl total formal proofs checked",
+     "n": 9
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l29"
+   ],
+   [
+    "quote",
+    "program rl-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l30"
+   ],
+   [
+    "quote",
+    "lion-probes-rl-20261208"
+   ],
+   [
+    "quote",
+    "\"dispatch_elision_speedup_min\": 2"
+   ],
+   [
+    "quote",
+    {
+     "counted": "rl dispatch elision speedup min",
+     "n": 2
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l30"
+   ],
+   [
+    "quote",
+    "program rl-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l31"
+   ],
+   [
+    "quote",
+    "lion-probes-rl-20261208"
+   ],
+   [
+    "quote",
+    "\"dispatch_elision_speedup_max\": 16"
+   ],
+   [
+    "quote",
+    {
+     "counted": "rl dispatch elision speedup max",
+     "n": 16
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l31"
+   ],
+   [
+    "quote",
+    "program rl-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l32"
+   ],
+   [
+    "quote",
+    "lion-probes-rl-20261208"
+   ],
+   [
+    "quote",
+    "\"elided_tag_checks_per_1000_min\": 1000"
+   ],
+   [
+    "quote",
+    {
+     "counted": "rl elided tag checks per 1000 min",
+     "n": 1000
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l32"
+   ],
+   [
+    "quote",
+    "program rl-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l33"
+   ],
+   [
+    "quote",
+    "lion-probes-rl-20261208"
+   ],
+   [
+    "quote",
+    "\"elided_tag_checks_per_1000_max\": 15000"
+   ],
+   [
+    "quote",
+    {
+     "counted": "rl elided tag checks per 1000 max",
+     "n": 15000
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l33"
+   ],
+   [
+    "quote",
+    "program rl-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l34"
+   ],
+   [
+    "quote",
+    "lion-probes-rl-20261208"
+   ],
+   [
+    "quote",
+    "\"dictionary_bundle_reduction_min\": 3"
+   ],
+   [
+    "quote",
+    {
+     "counted": "rl dictionary bundle reduction min",
+     "n": 3
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l34"
+   ],
+   [
+    "quote",
+    "program rl-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l35"
+   ],
+   [
+    "quote",
+    "lion-probes-rl-20261208"
+   ],
+   [
+    "quote",
+    "\"dictionary_bundle_reduction_max\": 8"
+   ],
+   [
+    "quote",
+    {
+     "counted": "rl dictionary bundle reduction max",
+     "n": 8
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l35"
+   ],
+   [
+    "quote",
+    "program rl-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l36"
+   ],
+   [
+    "quote",
+    "lion-probes-rl-20261208"
+   ],
+   [
+    "quote",
+    "\"universe_size\": 24"
+   ],
+   [
+    "quote",
+    {
+     "counted": "rl comprehensiveness universe size",
+     "n": 24
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l36"
+   ],
+   [
+    "quote",
+    "program rl-comprehensiveness-proof.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l37"
+   ],
+   [
+    "quote",
+    "lion-probes-rl-20261208"
+   ],
+   [
+    "quote",
+    "\"covered_size\": 24"
+   ],
+   [
+    "quote",
+    {
+     "counted": "rl comprehensiveness covered size",
+     "n": 24
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l37"
+   ],
+   [
+    "quote",
+    "program rl-comprehensiveness-proof.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-l38"
+   ],
+   [
+    "quote",
+    "lion-probes-rl-20261208"
+   ],
+   [
+    "quote",
+    "\"kernel_valid_comprehensiveness_proofs\": 6"
+   ],
+   [
+    "quote",
+    {
+     "counted": "rl kernel valid comprehensiveness proofs",
+     "n": 6
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-l38"
+   ],
+   [
+    "quote",
+    "program rl-comprehensiveness-proof.json output"
+   ]
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "lion-host-rl-20261208"
+   ],
+   [
+    "quote",
+    "rl-lead-lion-host-and-proofs"
+   ],
+   105
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "lion-probes-rl-20261208"
+   ],
+   [
+    "quote",
+    "rl-lead-lion-host-and-proofs"
+   ],
+   106
+  ]
+ ],
+ "recorded"
+]

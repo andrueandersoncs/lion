@@ -46,10 +46,9 @@ export type { DiskCachedObjectStoreOptions } from "./disk-cached-object-store.ts
 export type { S3ObjectStoreOptions } from "./s3-object-store.ts";
 export type { SqlStorageDriver } from "./sql-object-store.ts";
 
-/** Local disk read-through cache in front of any `ObjectStore` (extracted to `./disk-cached-object-store.ts`). */
+/** Zero-dependency S3 / R2 / MinIO / Tigris / GCS `ObjectStore` (extracted to `./s3-object-store.ts`). */
 export const DiskCachedObjectStore = DiskCachedObjectStoreImpl;
 
-/** Zero-dependency S3 / R2 / MinIO / Tigris / GCS `ObjectStore` (extracted to `./s3-object-store.ts`). */
 export const S3ObjectStore = S3ObjectStoreImpl;
 
 /** Portable SQL `ObjectStore` adapter (extracted to `./sql-object-store.ts`). */

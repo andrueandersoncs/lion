@@ -21,7 +21,7 @@ import { assertSafeProjectDbWritePath, resolveSharedProjectDbPath } from "./proj
 import { REPOSITORY } from "./sources.ts";
 import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, DEFAULT_NORTH_STAR_GOAL_ID, enqueueMergeItem, enqueueWorkTask, expediteWorkTask, normalizeTaskOriginKind, queryClaimableWork, queryRows as querySimpleRows, recordWorkFriction, releaseWorkLease, renewWorkLease, unexpediteWorkTask, type WorkClaimableTask, type WorkLeaseReceipt, type WorkScopeLockInput } from "./work-queue.ts";
 import { clampWorkerConcurrency as clampOccRetries } from "./agent-runner.ts";
-import { getInProcessDatalogHost, isDatalogRpcRetryableError, migrateAndDropLegacySqliteWorkTables, tryCompactViaRemoteDatalogRpc, tryOpenRemoteDatalogSession } from "./datalog-rpc.ts";
+import { getInProcessDatalogHost, isDatalogRpcRetryableError, migrateAndDropLegacySqliteWorkTables, shouldFallbackToDirectSqliteWriter, tryCompactViaRemoteDatalogRpc, tryOpenRemoteDatalogSessionWithRetry } from "./datalog-rpc.ts";
 
 export { clampWorkerConcurrency as clampOccRetries } from "./agent-runner.ts";
 export { acquireSharedWriteLock, isProcessAlive, releasePidLockFile } from "./mcp-repo.ts";
@@ -168,16 +168,19 @@ export const openSharedQueueSession = async (repoRoot: string = REPOSITORY, over
     if (inProcHost !== undefined) {
       return { "close": (() => undefined), "session": inProcHost.getSession(), storePath };
     }
-    const remoteHandle = await tryOpenRemoteDatalogSession(storePath);
-    if (remoteHandle !== undefined) {
-      return remoteHandle;
+    const remoteRes = await tryOpenRemoteDatalogSessionWithRetry(storePath, (readOnly ? 3 : 6));
+    if (remoteRes.handle !== undefined) {
+      return remoteRes.handle;
+    }
+    if (!(readOnly) && !(shouldFallbackToDirectSqliteWriter(remoteRes.endpointPresent))) {
+      throw new Error("Live Mission Control Datalog RPC host is busy; refusing direct SQLite writer fallback");
     }
   }
   mkdirSync(dirname(storePath), { "recursive": true });
   const sqlite = await Effect.runPromise(SqliteObjectStore.open(storePath));
   try {
     const journal = new ObjectStoreJournalStore(sqlite, "project-db/");
-    const session = await Effect.runPromise(openRepoBrain({ "fast": true, "includeDocs": false, "includeHistory": false, "includeImprovement": false, "includeMessageRules": false, "includePolicyFacts": false, "includeReach": false, "includeResearch": false, "mcpOptions": { "compactEvery": clampCompactEvery(readOnly, 20), "objectStoreJournal": journal, "replica": readOnly, "spillThreshold": clampSpillThreshold(readOnly, 5000), "store": journal }, readOnly, repoRoot, "skipRefreshIfInitialized": !(readOnly) }));
+    const session = await Effect.runPromise(openRepoBrain({ "fast": true, "includeDocs": false, "includeHistory": false, "includeImprovement": false, "includeMessageRules": false, "includePolicyFacts": false, "includeReach": false, "includeResearch": false, "mcpOptions": { "compactEvery": clampCompactEvery(readOnly, 200), "objectStoreJournal": journal, "replica": readOnly, "spillThreshold": clampSpillThreshold(readOnly, 5000), "store": journal }, readOnly, repoRoot, "skipRefreshIfInitialized": !(readOnly) }));
     if (!(readOnly)) {
       try {
         const curManifest = await Effect.runPromise(journal.readLatestManifest());
@@ -208,9 +211,9 @@ export const withSharedQueueRetry = async <T>(repoRoot: string, overrideStorePat
     if (inProc !== undefined) {
       return await inProc.runSerialized(fn);
     }
-    const remoteInit = await tryOpenRemoteDatalogSession(storeKey);
-    if (remoteInit !== undefined) {
-      let remoteHandle = remoteInit;
+    const remoteInit = await tryOpenRemoteDatalogSessionWithRetry(storeKey, 6);
+    if (remoteInit.handle !== undefined) {
+      let remoteHandle = remoteInit.handle;
       for (let rpcAttempt = 0; rpcAttempt < maxAttempts; rpcAttempt += 1) {
         try {
           const rpcOut = await fn(remoteHandle);
@@ -222,13 +225,19 @@ export const withSharedQueueRetry = async <T>(repoRoot: string, overrideStorePat
             throw rpcErr;
           }
           await sleepWatchMs(computeSharedQueueBackoffMs(rpcAttempt, Math.floor((Math.random() * 25))));
-          const nextRemote = await tryOpenRemoteDatalogSession(storeKey);
-          if (nextRemote === undefined) {
-            break;
+          const nextRemote = await tryOpenRemoteDatalogSessionWithRetry(storeKey, 4);
+          if (nextRemote.handle !== undefined) {
+            remoteHandle = nextRemote.handle;
+            continue;
           }
-          remoteHandle = nextRemote;
+          if (!(shouldFallbackToDirectSqliteWriter(nextRemote.endpointPresent))) {
+            throw new Error("Live Mission Control Datalog RPC host is busy; refusing direct SQLite writer fallback");
+          }
+          break;
         }
       }
+    } else if (!(shouldFallbackToDirectSqliteWriter(remoteInit.endpointPresent))) {
+      throw new Error("Live Mission Control Datalog RPC host is busy; refusing direct SQLite writer fallback");
     }
   }
   const writeLockPath = `${storeKey}.write.lock`;

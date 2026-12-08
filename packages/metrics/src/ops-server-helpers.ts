@@ -524,7 +524,7 @@ export const autoIntegratePendingResearchBranches = async (repoRoot: string, sto
         activeWtBr.add(normalizeBranchSlug(tk.id));
       }
     }
-    const wtPruned = pruneStaleTempWorktrees(repoRoot, "main", activeWtBr, isExternalMergeQueueLockActive(repoRoot, storePath));
+    const wtPruned = pruneStaleTempWorktrees(repoRoot, "main", activeWtBr, isExternalMergeQueueLockActive(repoRoot, storePath), undefined, undefined, undefined, 8);
     if ((wtPruned.prunedPaths.length > 0) || (wtPruned.prunedBranches.length > 0)) {
       clearOpsBranchCache();
       changed = true;
@@ -836,12 +836,18 @@ export const shutdownOpsServerResources = async (ctx: OpsShutdownContext): Promi
   return;
 };
 
-/** Sums requestedSlots of running managed worker processes still inside startup grace whose PID has not yet appeared in liveWorkers heartbeats, preventing double-spawns during boot without straggler blocking. */
+/** Sums unheartbeated requestedSlots of running managed worker waves (matching both PID and --prefix child agentIds): inside startup grace counts remaining unheartbeated slots; past startup grace keeps reserving prefixed waves that still have 0 heartbeated slots so Mission Control never spawns wave storms, while releasing finished slots once any slot heartbeats for straggler-free refill. */
 export const computePendingStartupWorkerSlots = (procs: readonly ManagedProcRecord[], liveWorkers: readonly OpsSnapshot["liveWorkers"][number][], nowMs: number, graceMs: number = WORKER_STARTUP_GRACE_MS): number => {
   const alivePids = new Set<number>();
+  const aliveAgentIds: string[] = [];
   for (const w of liveWorkers) {
-    if (w.alive && (w.pid !== undefined)) {
-      alivePids.add(w.pid);
+    if (w.alive) {
+      if (w.pid !== undefined) {
+        alivePids.add(w.pid);
+      }
+      if (w.agentId.length > 0) {
+        aliveAgentIds.push(w.agentId);
+      }
     }
   }
   let pending: number = 0;
@@ -849,9 +855,28 @@ export const computePendingStartupWorkerSlots = (procs: readonly ManagedProcReco
     if ((p.status !== "running") || (p.kind !== "worker")) {
       continue;
     }
+    const reqSlots = p.requestedSlots ?? 1;
+    const pfxMatch = ((p.command ?? "")).match(/--prefix\s+([^\s]+)/);
+    const pfx = (pfxMatch !== null) && (pfxMatch[1] !== undefined) ? pfxMatch[1] : "";
+    let matchedAlive: number = 0;
+    if (pfx.length > 0) {
+      for (const aid of aliveAgentIds) {
+        if ((aid === pfx) || aid.startsWith(`${pfx}${"-"}`)) {
+          matchedAlive += 1;
+        }
+      }
+    } else if ((p.pid !== undefined) && alivePids.has(p.pid)) {
+      matchedAlive = reqSlots;
+    }
+    const unheartbeated = Math.max(0, (reqSlots - matchedAlive));
+    if (unheartbeated <= 0) {
+      continue;
+    }
     const ageMs = nowMs - (p.startedAtMs ?? 0);
-    if ((ageMs >= 0) && (ageMs < graceMs) && ((p.pid === undefined) || !(alivePids.has(p.pid)))) {
-      pending += (p.requestedSlots ?? 1);
+    const inGrace = (ageMs >= 0) && (ageMs < graceMs);
+    const unbootedPrefixedWave = (pfx.length > 0) && (matchedAlive === 0);
+    if (inGrace || unbootedPrefixedWave) {
+      pending += unheartbeated;
     }
   }
   return pending;

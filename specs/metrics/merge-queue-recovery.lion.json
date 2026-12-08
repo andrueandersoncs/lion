@@ -7099,6 +7099,11 @@
           [
             "undefined"
           ]
+        ],
+        [
+          "maxPrune",
+          "number",
+          0
         ]
       ],
       "returns": "{ readonly prunedBranches: readonly string[]; readonly prunedPaths: readonly string[] }",
@@ -7372,6 +7377,29 @@
           [
             "block",
             [
+              "if",
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  "maxPrune",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    ".",
+                    "prunedPaths",
+                    "length"
+                  ],
+                  "maxPrune"
+                ]
+              ],
+              [
+                "break"
+              ]
+            ],
+            [
               "define",
               "dirExists",
               [
@@ -7538,6 +7566,32 @@
                     ]
                   ]
                 ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "canPruneTempWorktree",
+                  [
+                    ".",
+                    "ent",
+                    "path"
+                  ],
+                  "tmpRoot",
+                  true,
+                  "hasActiveLease",
+                  0,
+                  true,
+                  "ageMs",
+                  "minAgeMs",
+                  "dirExists",
+                  false
+                ]
+              ],
+              [
+                "continue"
               ]
             ],
             [

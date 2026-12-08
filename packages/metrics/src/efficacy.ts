@@ -19,6 +19,8 @@ import {
 } from "./efficacy-tasks.ts";
 import { evaluate, type Lion, newDatabase } from "./lion.ts";
 
+export type { KbTask } from "./efficacy-tasks.ts";
+
 export type EfficacyMode = "native" | "workaround" | "inexpressible";
 
 export interface TaskResult {
