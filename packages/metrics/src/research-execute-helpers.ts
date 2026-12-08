@@ -310,6 +310,83 @@ export const updateInboxLeadStatus = (repoRoot: string, leadId: string, url: str
   return;
 };
 
+/** Detects and safely removes any stale foreign .cache/research-worktrees/<runId> worktree holding branchName across linked git worktrees (checkpointing dirty WIP first and sparing any run whose owner PID is still alive), preventing git worktree add -B crashes. */
+export const releaseOrphanResearchBranchWorktree = (repoRoot: string, branchName: string, targetWtDir: string): boolean => {
+  const wantRef = `branch refs/heads/${branchName}`;
+  const wtListRes = gitExec(repoRoot, ["worktree", "list", "--porcelain"]);
+  if (!(wtListRes.ok)) {
+    return false;
+  }
+  let curWt: string = "";
+  let removedAny: boolean = false;
+  const commonRes = gitExec(repoRoot, ["rev-parse", "--git-common-dir"]);
+  const runsDir = commonRes.ok ? join(commonRes.stdout.trim(), "lion-research-runs") : join(repoRoot, ".cache/research-runs");
+  for (const rawLn of wtListRes.stdout.split("\n")) {
+    {
+      const ln = rawLn.trim();
+      if (ln.startsWith("worktree ")) {
+        curWt = ln.slice(9);
+      } else if ((ln === wantRef) && (curWt.length > 0) && (curWt !== targetWtDir) && curWt.includes("/.cache/research-worktrees/")) {
+        {
+          const runKey = basename(curWt);
+          let ownerAlive: boolean = false;
+          try {
+            {
+              const recPath = join(runsDir, `${runKey}.json`);
+              if (existsSync(recPath)) {
+                {
+                  const recObj = JSON.parse(readFileSync(recPath, "utf8")) as Record<string, unknown>;
+                  const recPid = Number((recObj["pid"] ?? 0));
+                  const recPhase = String((recObj["phase"] ?? ""));
+                  if (Number.isInteger(recPid) && (recPid > 0) && (recPhase !== "retrying") && (recPhase !== "landed") && (recPhase !== "merged")) {
+                    try {
+                      {
+                        process.kill(recPid, 0);
+                        ownerAlive = true;
+                      }
+                    } catch (_kErr) {
+                      if (((_kErr as { readonly code?: string }))?.code === "EPERM") {
+                        ownerAlive = true;
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          } catch (_recErr) {
+            undefined;
+          }
+          if (ownerAlive) {
+            continue;
+          }
+          if (existsSync(curWt)) {
+            {
+              const stRes = gitExec(curWt, ["status", "--porcelain", "-uall"]);
+              if (stRes.ok && ((stRes.stdout.trim()).length > 0)) {
+                {
+                  gitExec(curWt, ["add", "-A"]);
+                  gitExec(curWt, ["commit", "--no-verify", "-m", `wip(research): auto-recovered foreign worktree checkpoint for ${runKey}`]);
+                }
+              }
+            }
+          }
+          gitExec(repoRoot, ["worktree", "remove", "--force", curWt]);
+          try {
+            if (existsSync(curWt)) {
+              rmSync(curWt, { "force": true, "recursive": true });
+            }
+          } catch (_rmErr) {
+            undefined;
+          }
+          gitExec(repoRoot, ["worktree", "prune"]);
+          removedAny = true;
+        }
+      }
+    }
+  }
+  return removedAny;
+};
+
 /** Prepares an isolated research worktree, resuming an existing WIP branch with commits ahead of baseSha (merging latest baseSha cleanly when possible while keeping WIP intact on conflict) instead of resetting prior work with git worktree add -B. */
 export const prepareResearchWorktreeForRun = (repoRoot: string, wtDir: string, baseSha: string, defaultBranchName: string, slug: string, existingBranchName: string = ""): ResearchWorktreePreparation => {
   gitExec(repoRoot, ["worktree", "prune"]);
@@ -408,83 +485,6 @@ export const pickNextEligibleInboxLead = (items: readonly Record<string, unknown
     }
   }
   return undefined;
-};
-
-/** Detects and safely removes any stale foreign .cache/research-worktrees/<runId> worktree holding branchName across linked git worktrees (checkpointing dirty WIP first and sparing any run whose owner PID is still alive), preventing git worktree add -B crashes. */
-export const releaseOrphanResearchBranchWorktree = (repoRoot: string, branchName: string, targetWtDir: string): boolean => {
-  const wantRef = `branch refs/heads/${branchName}`;
-  const wtListRes = gitExec(repoRoot, ["worktree", "list", "--porcelain"]);
-  if (!(wtListRes.ok)) {
-    return false;
-  }
-  let curWt: string = "";
-  let removedAny: boolean = false;
-  const commonRes = gitExec(repoRoot, ["rev-parse", "--git-common-dir"]);
-  const runsDir = commonRes.ok ? join(commonRes.stdout.trim(), "lion-research-runs") : join(repoRoot, ".cache/research-runs");
-  for (const rawLn of wtListRes.stdout.split("\n")) {
-    {
-      const ln = rawLn.trim();
-      if (ln.startsWith("worktree ")) {
-        curWt = ln.slice(9);
-      } else if ((ln === wantRef) && (curWt.length > 0) && (curWt !== targetWtDir) && curWt.includes("/.cache/research-worktrees/")) {
-        {
-          const runKey = basename(curWt);
-          let ownerAlive: boolean = false;
-          try {
-            {
-              const recPath = join(runsDir, `${runKey}.json`);
-              if (existsSync(recPath)) {
-                {
-                  const recObj = JSON.parse(readFileSync(recPath, "utf8")) as Record<string, unknown>;
-                  const recPid = Number((recObj["pid"] ?? 0));
-                  const recPhase = String((recObj["phase"] ?? ""));
-                  if (Number.isInteger(recPid) && (recPid > 0) && (recPhase !== "retrying") && (recPhase !== "landed") && (recPhase !== "merged")) {
-                    try {
-                      {
-                        process.kill(recPid, 0);
-                        ownerAlive = true;
-                      }
-                    } catch (_kErr) {
-                      if (((_kErr as { readonly code?: string }))?.code === "EPERM") {
-                        ownerAlive = true;
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          } catch (_recErr) {
-            undefined;
-          }
-          if (ownerAlive) {
-            continue;
-          }
-          if (existsSync(curWt)) {
-            {
-              const stRes = gitExec(curWt, ["status", "--porcelain", "-uall"]);
-              if (stRes.ok && ((stRes.stdout.trim()).length > 0)) {
-                {
-                  gitExec(curWt, ["add", "-A"]);
-                  gitExec(curWt, ["commit", "--no-verify", "-m", `wip(research): auto-recovered foreign worktree checkpoint for ${runKey}`]);
-                }
-              }
-            }
-          }
-          gitExec(repoRoot, ["worktree", "remove", "--force", curWt]);
-          try {
-            if (existsSync(curWt)) {
-              rmSync(curWt, { "force": true, "recursive": true });
-            }
-          } catch (_rmErr) {
-            undefined;
-          }
-          gitExec(repoRoot, ["worktree", "prune"]);
-          removedAny = true;
-        }
-      }
-    }
-  }
-  return removedAny;
 };
 
 /** Selects untracked runtime research inbox storage target: shared <git-common-dir> inside git repos, or local .cache fallback outside git (never git-tracked research/inbox.json). */
