@@ -94,11 +94,7 @@ import {
 import { spillRelation } from "@lionlang/core/logic/spine";
 import { safeStdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
-import {
-  executeRexMcpTool,
-  isRexMcpToolName,
-  REX_MCP_TOOLS,
-} from "@lionlang/rex";
+import { executeRexMcpTool, isRexMcpToolName } from "@lionlang/rex";
 import { Cause, Effect, Exit } from "effect";
 import cliPackageJson from "../package.json" with { type: "json" };
 import {
@@ -120,11 +116,11 @@ import {
   type JsonRpcResponse,
   type LionMcpOptions,
   optionalString,
-  TOOL_DEFINITIONS as PROTOCOL_TOOL_DEFINITIONS,
   PROTOCOL_VERSION,
   type ProllyDiffItem,
   prollyEntryKind,
   type QuorumPeerConfig,
+  TOOL_DEFINITIONS,
   TRAILING_SLASHES,
 } from "./mcp-protocol.ts";
 import {
@@ -142,27 +138,9 @@ export type {
   JsonRpcRequest,
   JsonRpcResponse,
   LionMcpOptions,
+  McpToolDefinition,
   QuorumPeerConfig,
 } from "./mcp-protocol.ts";
-
-interface McpToolDefinition {
-  readonly description: string;
-  readonly inputSchema: Readonly<Record<string, unknown>>;
-  readonly name: string;
-}
-
-const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
-  ...PROTOCOL_TOOL_DEFINITIONS,
-  ...REX_MCP_TOOLS,
-].map((tool) => ({
-  ...tool,
-  description: String(tool.description ?? ""),
-  inputSchema: {
-    ...(tool.inputSchema as Readonly<Record<string, unknown>>),
-    additionalProperties: false,
-  },
-  name: String(tool.name),
-}));
 
 export const extractErrorInfo = (
   cause: Cause.Cause<unknown>

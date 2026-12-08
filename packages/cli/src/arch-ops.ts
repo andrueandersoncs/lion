@@ -13,7 +13,7 @@ import { type ArchCatalogSnapshot, type ArchitectureDiffBlastRadiusReport, check
 import { classifyReflexionEdgeStatus, effectiveSnippetCap, isDeclarativeCommutativeHead, SNIPPET_MAX_CHARS } from "./arch-kernel.ts";
 import { sortCanonicalValue } from "@lionlang/core/logic/envelope-kernel";
 import { formatLionProgram } from "@lionlang/core/logic/snapshot";
-import { containsCredentialSecretPattern, redactCredentialSecrets } from "@lionlang/rex/host-security";
+import { cleanGitEnv as stripGitEnv, containsCredentialSecretPattern, redactCredentialSecrets } from "@lionlang/rex/host-security";
 import { buildShareEnvelopeJson, exceedsShareUrlBudget, extractShareFragmentPayload, formatShareUrl, fromBase64Url, isValidShareWord, toBase64Url, validateShareEnvelope } from "@lionlang/ui/share-codec";
 
 export interface CodeAnchorRecord {
@@ -63,19 +63,9 @@ export interface MarkdownDiffOptions {
 
 const TS_IMPORT_RE: RegExp = /from\s+["']([^"']+)["']/g;
 
-const GIT_ENV_STRIP_KEYS = ["GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_COMMON_DIR", "GIT_CONFIG", "GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS", "GIT_DIR", "GIT_GRAFT_FILE", "GIT_IMPLICIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_NO_REPLACE_OBJECTS", "GIT_OBJECT_DIRECTORY", "GIT_PREFIX", "GIT_REPLACE_REF_BASE", "GIT_SHALLOW_FILE", "GIT_WORK_TREE"] as const;
-
-/** Returns a sanitized environment object stripping inherited git hook repository overrides. */
-export const cleanGitEnv = (): NodeJS.ProcessEnv => {
-  const strip = new Set<string>(GIT_ENV_STRIP_KEYS);
-  const pairs = [] as [string, string | undefined][];
-  for (const entry of Object.entries((process.env as Record<string, string | undefined>))) {
-    if (!((strip).has(entry[0]))) {
-      (pairs).push(entry);
-    }
-  }
-  return Object.fromEntries(pairs) as NodeJS.ProcessEnv;
-};
+/** Returns a sanitized environment object stripping all 15 canonical inherited git hook repository overrides. */
+export const cleanGitEnv = (env?: Readonly<Record<string, string | undefined>>): NodeJS.ProcessEnv =>
+  stripGitEnv(env);
 
 /** Returns true iff text contains an embedded URI credential or API secret pattern (ignoring ${VAR} placeholders). */
 export const containsCredentialSecret = (text: string): boolean =>
