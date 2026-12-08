@@ -10,8 +10,10 @@ import { parseWorkerArgs } from "../../worker.ts";
 import { reconcileMigratedLeaseEpoch } from "../datalog-legacy-migrate.ts";
 import {
   canMigrateLegacySqliteWorkTables,
+  createDatalogRpcHost,
   discoverLiveDatalogRpcEndpoint,
   isDatalogRpcEndpointUsable,
+  isDatalogRpcRetryableError,
   isLoopbackRpcUrl,
   shouldKeepDetachedChildOnShutdown,
   shouldRunIsolatedSlotProcesses,
@@ -630,6 +632,88 @@ describe("Pure Lion Datalog single-writer RPC, zero shadow SQLite tables, and ze
             checkDb.close();
           }
         } finally {
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
+  );
+
+  it.prop(
+    "isDatalogRpcRetryableError treats AbortError/TimeoutError DOMExceptions as retryable even when message lacks error name",
+    {
+      msg: Schema.Literals([
+        "The operation was aborted.",
+        "Request timed out",
+        "fetch failed",
+        "ECONNRESET",
+      ]),
+      name: Schema.Literals(["AbortError", "TimeoutError"]),
+    },
+    ({ msg, name }) => {
+      const domErr = new DOMException(msg, name);
+      expect(isDatalogRpcRetryableError(domErr)).toBe(true);
+      expect(isDatalogRpcRetryableError(new Error("syntax error"))).toBe(false);
+    }
+  );
+
+  it.effect.prop(
+    "read-only /api/datalog/meta and /api/datalog/eval stay lock-free while a write holds runSerialized",
+    { slug: slugArb },
+    ({ slug }) =>
+      Effect.promise(async () => {
+        const tmp = mkdtempSync(join(tmpdir(), `lion-rpc-lockfree-${slug}-`));
+        const storePath = join(tmp, "project.sqlite");
+        const host = await createDatalogRpcHost({
+          openDirectWriter: () =>
+            openSharedQueueSession(tmp, storePath, {
+              forceDirect: true,
+              readOnly: false,
+            }),
+          storePath,
+        });
+        try {
+          let releaseLock: () => void = () => undefined;
+          let lockPromise: Promise<void> = Promise.resolve();
+          const lockStarted = new Promise<void>((r) => {
+            lockPromise = host.runSerialized(
+              () =>
+                new Promise<void>((done) => {
+                  releaseLock = done;
+                  r();
+                })
+            );
+          });
+          await lockStarted;
+          // While runSerialized is held indefinitely, /api/datalog/meta must respond immediately (< 250ms)
+          const t0 = performance.now();
+          let status = 0;
+          let body = "";
+          const fakeReq = {} as import("node:http").IncomingMessage;
+          const fakeRes = {
+            end: (s?: string) => {
+              body = s ?? "";
+            },
+            setHeader: () => undefined,
+            set statusCode(code: number) {
+              status = code;
+            },
+          } as unknown as import("node:http").ServerResponse;
+          const handled = await host.handleHttpRequest(
+            fakeReq,
+            fakeRes,
+            "/api/datalog/meta",
+            "GET",
+            undefined
+          );
+          const elapsedMs = performance.now() - t0;
+          releaseLock();
+          await lockPromise;
+          expect(handled).toBe(true);
+          expect(status).toBe(200);
+          expect(body).toContain('"ok":true');
+          expect(elapsedMs).toBeLessThan(250);
+        } finally {
+          host.close();
           rmSync(tmp, { force: true, recursive: true });
         }
       }),

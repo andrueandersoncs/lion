@@ -386,6 +386,95 @@
         ],
         [
           "define",
+          "errName",
+          [
+            "cond",
+            [
+              [
+                "and",
+                [
+                  "!=",
+                  "err",
+                  [
+                    "null"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "err"
+                  ],
+                  [
+                    "quote",
+                    "object"
+                  ]
+                ]
+              ],
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    [
+                      "as",
+                      "err",
+                      "{ readonly name?: unknown }"
+                    ],
+                    "name"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                ""
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              "errName",
+              [
+                "quote",
+                "AbortError"
+              ]
+            ],
+            [
+              "=",
+              "errName",
+              [
+                "quote",
+                "TimeoutError"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              true
+            ]
+          ]
+        ],
+        [
+          "define",
           "msg",
           [
             "cond",
@@ -420,7 +509,7 @@
             ".call",
             [
               "regex",
-              "SQLITE_BUSY|database is locked|ConflictError|expectedRevision|expected revision|ECONNREFUSED|ECONNRESET|fetch failed|AbortError",
+              "SQLITE_BUSY|database is locked|ConflictError|expectedRevision|expected revision|ECONNREFUSED|ECONNRESET|fetch failed|AbortError|TimeoutError|operation was aborted|timed out",
               "i"
             ],
             "test",
@@ -2101,56 +2190,44 @@
                       [
                         "define",
                         "meta",
-                        [
-                          "ts/await",
-                          [
-                            "runSerialized",
+                        {
+                          "ok": true,
+                          "relations": [
+                            ".call",
                             [
-                              "ts/async-lambda",
+                              "global",
+                              "Array"
+                            ],
+                            "from",
+                            [
+                              ".call",
                               [
-                                "h"
-                              ],
-                              {
-                                "ok": true,
-                                "relations": [
-                                  ".call",
-                                  [
-                                    "global",
-                                    "Array"
-                                  ],
-                                  "from",
-                                  [
-                                    ".call",
-                                    [
-                                      ".",
-                                      [
-                                        ".",
-                                        [
-                                          ".",
-                                          "h",
-                                          "session"
-                                        ],
-                                        "database"
-                                      ],
-                                      "relations"
-                                    ],
-                                    "keys"
-                                  ]
-                                ],
-                                "revision": [
+                                ".",
+                                [
                                   ".",
                                   [
                                     ".",
-                                    "h",
+                                    "currentHandle",
                                     "session"
                                   ],
-                                  "revision"
+                                  "database"
                                 ],
-                                "storePath": "resolvedStore"
-                              }
+                                "relations"
+                              ],
+                              "keys"
                             ]
-                          ]
-                        ]
+                          ],
+                          "revision": [
+                            ".",
+                            [
+                              ".",
+                              "currentHandle",
+                              "session"
+                            ],
+                            "revision"
+                          ],
+                          "storePath": "resolvedStore"
+                        }
                       ],
                       [
                         "sendWireJson",
@@ -2238,85 +2315,67 @@
                       ],
                       [
                         "define",
-                        "out",
+                        "evalRes",
                         [
                           "ts/await",
                           [
-                            "runSerialized",
+                            ".call",
+                            "Effect",
+                            "runPromise",
                             [
-                              "ts/async-lambda",
+                              ".call",
                               [
-                                "h"
+                                ".",
+                                "currentHandle",
+                                "session"
                               ],
-                              [
-                                "begin",
-                                [
-                                  "define",
-                                  "evalRes",
-                                  [
-                                    "ts/await",
-                                    [
-                                      ".call",
-                                      "Effect",
-                                      "runPromise",
-                                      [
-                                        ".call",
-                                        [
-                                          ".",
-                                          "h",
-                                          "session"
-                                        ],
-                                        "evalReadOnly",
-                                        "decoded"
-                                      ]
-                                    ]
-                                  ]
-                                ],
-                                [
-                                  "return",
-                                  {
-                                    "ok": true,
-                                    "relations": [
-                                      ".call",
-                                      [
-                                        "global",
-                                        "Array"
-                                      ],
-                                      "from",
-                                      [
-                                        ".call",
-                                        [
-                                          ".",
-                                          [
-                                            ".",
-                                            [
-                                              ".",
-                                              "h",
-                                              "session"
-                                            ],
-                                            "database"
-                                          ],
-                                          "relations"
-                                        ],
-                                        "keys"
-                                      ]
-                                    ],
-                                    "result": "evalRes",
-                                    "revision": [
-                                      ".",
-                                      [
-                                        ".",
-                                        "h",
-                                        "session"
-                                      ],
-                                      "revision"
-                                    ]
-                                  }
-                                ]
-                              ]
+                              "evalReadOnly",
+                              "decoded"
                             ]
                           ]
                         ]
+                      ],
+                      [
+                        "define",
+                        "out",
+                        {
+                          "ok": true,
+                          "relations": [
+                            ".call",
+                            [
+                              "global",
+                              "Array"
+                            ],
+                            "from",
+                            [
+                              ".call",
+                              [
+                                ".",
+                                [
+                                  ".",
+                                  [
+                                    ".",
+                                    "currentHandle",
+                                    "session"
+                                  ],
+                                  "database"
+                                ],
+                                "relations"
+                              ],
+                              "keys"
+                            ]
+                          ],
+                          "result": "evalRes",
+                          "revision": [
+                            ".",
+                            [
+                              ".",
+                              "currentHandle",
+                              "session"
+                            ],
+                            "revision"
+                          ]
+                        }
                       ],
                       [
                         "sendWireJson",
@@ -2760,58 +2819,46 @@
                         "define",
                         "guardrails",
                         [
-                          "ts/await",
+                          "cond",
                           [
-                            "runSerialized",
                             [
-                              "ts/async-lambda",
+                              "not",
                               [
-                                "h"
-                              ],
-                              [
-                                "cond",
+                                "=",
                                 [
-                                  [
-                                    "not",
-                                    [
-                                      "=",
-                                      [
-                                        ".",
-                                        "options",
-                                        "selectGuardrails"
-                                      ],
-                                      [
-                                        "undefined"
-                                      ]
-                                    ]
-                                  ],
-                                  [
-                                    "ts/await",
-                                    [
-                                      ".call",
-                                      "options",
-                                      "selectGuardrails",
-                                      [
-                                        ".",
-                                        [
-                                          ".",
-                                          "h",
-                                          "session"
-                                        ],
-                                        "database"
-                                      ],
-                                      "qText",
-                                      "lim"
-                                    ]
-                                  ]
+                                  ".",
+                                  "options",
+                                  "selectGuardrails"
                                 ],
                                 [
-                                  "else",
-                                  [
-                                    "array/make"
-                                  ]
+                                  "undefined"
                                 ]
                               ]
+                            ],
+                            [
+                              "ts/await",
+                              [
+                                ".call",
+                                "options",
+                                "selectGuardrails",
+                                [
+                                  ".",
+                                  [
+                                    ".",
+                                    "currentHandle",
+                                    "session"
+                                  ],
+                                  "database"
+                                ],
+                                "qText",
+                                "lim"
+                              ]
+                            ]
+                          ],
+                          [
+                            "else",
+                            [
+                              "array/make"
                             ]
                           ]
                         ]
@@ -5400,7 +5447,7 @@
       "name": "RPC_FETCH_TIMEOUT_MS",
       "runtimeOnly": true,
       "type": "number",
-      "value": 15000
+      "value": 60000
     },
     {
       "export": false,

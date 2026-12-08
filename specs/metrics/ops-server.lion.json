@@ -1309,43 +1309,29 @@
                 [
                   "return",
                   [
-                    "ts/await",
+                    "object/spread",
                     [
-                      ".call",
-                      "datalogRpcHost",
-                      "runSerialized",
+                      "ts/await",
                       [
-                        "ts/async-lambda",
-                        [
-                          [
-                            "h",
-                            "SharedQueueSessionHandle"
-                          ]
-                        ],
-                        [
-                          "object/spread",
-                          [
-                            "ts/await",
-                            [
-                              "collectOpsSnapshot",
-                              {
-                                "cachedRoadmap": "cachedRoadmap",
-                                "handle": "h",
-                                "processes": [
-                                  "ts/call",
-                                  "snapshotProcs"
-                                ],
-                                "repoRoot": "repoRoot",
-                                "storePath": "storePath"
-                              }
-                            ]
+                        "collectOpsSnapshot",
+                        {
+                          "cachedRoadmap": "cachedRoadmap",
+                          "handle": [
+                            "ts/call",
+                            "activeSessionHandle"
                           ],
-                          {
-                            "conductor": "conductorStatus"
-                          }
-                        ]
+                          "processes": [
+                            "ts/call",
+                            "snapshotProcs"
+                          ],
+                          "repoRoot": "repoRoot",
+                          "storePath": "storePath"
+                        }
                       ]
-                    ]
+                    ],
+                    {
+                      "conductor": "conductorStatus"
+                    }
                   ]
                 ]
               ],

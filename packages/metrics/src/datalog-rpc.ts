@@ -67,7 +67,7 @@ export interface LocalDatalogRpcHost {
 
 const MAX_RPC_BODY_BYTES: number = 4_194_304;
 
-const RPC_FETCH_TIMEOUT_MS: number = 15_000;
+const RPC_FETCH_TIMEOUT_MS: number = 60_000;
 
 const IN_PROCESS_DATALOG_HOSTS: Map<string, LocalDatalogRpcHost> = new Map<string, LocalDatalogRpcHost>();
 
@@ -106,8 +106,12 @@ export const isDatalogRpcRetryableError = (err: unknown): boolean => {
   if (tag === "ConflictError") {
     return true;
   }
+  const errName = (err !== null) && ((typeof err) === "object") ? String((((err as { readonly name?: unknown })).name ?? "")) : "";
+  if ((errName === "AbortError") || (errName === "TimeoutError")) {
+    return true;
+  }
   const msg = err instanceof Error ? err.message : String(err);
-  return (/SQLITE_BUSY|database is locked|ConflictError|expectedRevision|expected revision|ECONNREFUSED|ECONNRESET|fetch failed|AbortError/i).test(msg);
+  return (/SQLITE_BUSY|database is locked|ConflictError|expectedRevision|expected revision|ECONNREFUSED|ECONNRESET|fetch failed|AbortError|TimeoutError|operation was aborted|timed out/i).test(msg);
 };
 
 export const resolveDatalogRpcDiscoveryPath = (storePath: string): string =>
@@ -298,7 +302,7 @@ export const createDatalogRpcHost = async (options: {
   }
   try {
     if ((reqMethod === "GET") && (pathOnly === "/api/datalog/meta")) {
-      const meta = await runSerialized((async (h) => ({ "ok": true, "relations": Array.from(h.session.database.relations.keys()), "revision": h.session.revision, "storePath": resolvedStore })));
+      const meta = { "ok": true, "relations": Array.from(currentHandle.session.database.relations.keys()), "revision": currentHandle.session.revision, "storePath": resolvedStore };
       sendWireJson(res, 200, meta, corsOrigin);
       return true;
     }
@@ -306,10 +310,8 @@ export const createDatalogRpcHost = async (options: {
       const raw = await readRpcRequestBody(req);
       const parsed = JSON.parse(raw) as { readonly program?: unknown };
       const decoded = await Effect.runPromise(decodeWire(parsed.program));
-      const out = await runSerialized((async (h) => {
-  const evalRes = await Effect.runPromise(h.session.evalReadOnly(decoded));
-  return { "ok": true, "relations": Array.from(h.session.database.relations.keys()), "result": evalRes, "revision": h.session.revision };
-}));
+      const evalRes = await Effect.runPromise(currentHandle.session.evalReadOnly(decoded));
+      const out = { "ok": true, "relations": Array.from(currentHandle.session.database.relations.keys()), "result": evalRes, "revision": currentHandle.session.revision };
       sendWireJson(res, 200, out, corsOrigin);
       return true;
     }
@@ -341,7 +343,7 @@ export const createDatalogRpcHost = async (options: {
         };
       const qText = String((parsed.queryText ?? ""));
       const lim = Math.max(1, Math.min(16, Number((parsed.limit ?? 4))));
-      const guardrails = await runSerialized((async (h) => options.selectGuardrails !== undefined ? (await options.selectGuardrails(h.session.database, qText, lim)) : []));
+      const guardrails = options.selectGuardrails !== undefined ? (await options.selectGuardrails(currentHandle.session.database, qText, lim)) : [];
       sendWireJson(res, 200, { guardrails, "ok": true }, corsOrigin);
       return true;
     }

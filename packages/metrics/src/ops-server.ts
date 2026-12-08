@@ -151,7 +151,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const snapshotProcs = () => procs.map(((p: ManagedProcRecord) => ({ "command": p.command, "exitCode": p.exitCode, "id": p.id, "kind": p.kind, "logLines": p.logLines.slice(), "pid": p.pid, "startedAt": p.startedAt, "status": p.status })));
   const buildCurrentSnapshot = async () => {
   if (datalogRpcHost !== undefined) {
-    return await datalogRpcHost.runSerialized((async (h: SharedQueueSessionHandle) => ({ ...((await collectOpsSnapshot({ cachedRoadmap, "handle": h, "processes": snapshotProcs(), repoRoot, storePath }))), "conductor": conductorStatus })));
+    return { ...((await collectOpsSnapshot({ cachedRoadmap, "handle": activeSessionHandle(), "processes": snapshotProcs(), repoRoot, storePath }))), "conductor": conductorStatus };
   }
   try {
     return { ...((await collectOpsSnapshot({ cachedRoadmap, "handle": replicaHandle, "processes": snapshotProcs(), repoRoot, storePath }))), "conductor": conductorStatus };

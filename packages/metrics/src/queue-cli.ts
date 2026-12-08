@@ -334,7 +334,18 @@ export const claimNextClaimableWork = async (session: LionRuntimeSession, req: {
     if (claimable.length === 0) {
       return undefined;
     }
-    for (const candidate of claimable) {
+    let ordered = claimable;
+    const firstCand = claimable[0];
+    if ((attempt > 0) && (claimable.length > 1) && (firstCand !== undefined) && (firstCand.expedited !== true)) {
+      let h = 0;
+      for (let ci = 0; ci < req.agentId.length; ci += 1) {
+        h = (h * 31) + req.agentId.charCodeAt(ci);
+      }
+      const spread = Math.min(claimable.length, 16);
+      const offset = (Math.abs(h) + attempt) % spread;
+      ordered = [...(claimable.slice(offset, spread)), ...(claimable.slice(0, offset)), ...(claimable.slice(spread))];
+    }
+    for (const candidate of ordered) {
       const candidateLocks = [...((req.scopeLocks ?? [])), ...(parseScopeSpecs(extractTaskScopeSpecs(candidate.title)))];
       try {
         return await claimWorkTask(session, { "agentId": req.agentId, "nowMs": req.nowMs, "scopeLocks": candidateLocks, "taskId": candidate.taskId, ttlMs });
@@ -346,6 +357,10 @@ export const claimNextClaimableWork = async (session: LionRuntimeSession, req: {
           await Effect.runPromise(session.syncReplica());
         } catch (_syncErr) {
           undefined;
+        }
+        if (isDatalogRpcRetryableError(err)) {
+          await sleepWatchMs((15 + (attempt * 10) + Math.floor((Math.random() * 35))));
+          break;
         }
         continue;
       }
