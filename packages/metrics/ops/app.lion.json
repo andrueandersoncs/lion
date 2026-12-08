@@ -5786,8 +5786,39 @@
               "ui/metric",
               {
                 "caption": [
-                  "quote",
-                  "Subscription (uncapped)"
+                  "string/concat",
+                  [
+                    "number/toString",
+                    [
+                      "cond",
+                      [
+                        [
+                          "object/has?",
+                          "bd",
+                          [
+                            "quote",
+                            "runsWeek"
+                          ]
+                        ],
+                        [
+                          "object/get",
+                          "bd",
+                          [
+                            "quote",
+                            "runsWeek"
+                          ]
+                        ]
+                      ],
+                      [
+                        "else",
+                        0
+                      ]
+                    ]
+                  ],
+                  [
+                    "quote",
+                    " this week · uncapped"
+                  ]
                 ],
                 "id": [
                   "quote",
@@ -5802,65 +5833,30 @@
                   "muted"
                 ],
                 "value": [
-                  "string/concat",
+                  "number/toString",
                   [
-                    "number/toString",
+                    "cond",
                     [
-                      "cond",
                       [
+                        "object/has?",
+                        "bd",
                         [
-                          "object/has?",
-                          "bd",
-                          [
-                            "quote",
-                            "runsToday"
-                          ]
-                        ],
-                        [
-                          "object/get",
-                          "bd",
-                          [
-                            "quote",
-                            "runsToday"
-                          ]
+                          "quote",
+                          "runsToday"
                         ]
                       ],
                       [
-                        "else",
-                        0
-                      ]
-                    ]
-                  ],
-                  [
-                    "quote",
-                    " / "
-                  ],
-                  [
-                    "number/toString",
-                    [
-                      "cond",
-                      [
+                        "object/get",
+                        "bd",
                         [
-                          "object/has?",
-                          "bd",
-                          [
-                            "quote",
-                            "dailyDeepDiveCap"
-                          ]
-                        ],
-                        [
-                          "object/get",
-                          "bd",
-                          [
-                            "quote",
-                            "dailyDeepDiveCap"
-                          ]
+                          "quote",
+                          "runsToday"
                         ]
-                      ],
-                      [
-                        "else",
-                        2
                       ]
+                    ],
+                    [
+                      "else",
+                      0
                     ]
                   ]
                 ]

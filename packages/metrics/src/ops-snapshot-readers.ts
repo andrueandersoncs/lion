@@ -117,7 +117,6 @@ export interface OpsScoutLeadItem {
 export interface OpsResearchBudget {
   readonly allowance?: string | undefined;
   readonly dailyCapCents: number;
-  readonly dailyDeepDiveCap?: number | undefined;
   readonly dateCompact: string;
   readonly recentPromotions?: readonly number[] | undefined;
   readonly runsToday?: number | undefined;
@@ -127,7 +126,6 @@ export interface OpsResearchBudget {
   readonly tokensToday?: number | undefined;
   readonly tokensWeek?: number | undefined;
   readonly weeklyCapCents: number;
-  readonly weeklyDeepDiveCap?: number | undefined;
   readonly yieldBreakerRetryInMs?: number | undefined;
   readonly yieldBreakerTripped?: boolean | undefined;
 }
@@ -326,8 +324,6 @@ export const readResearchBudget = (repoRoot: string): OpsResearchBudget => {
   const dateCompact = todayCompactUtc();
   let dailyCapCents: number = 0;
   let weeklyCapCents: number = 0;
-  let dailyDeepDiveCap: number = 2;
-  let weeklyDeepDiveCap: number = 10;
   let runsToday: number = 0;
   let runsWeek: number = 0;
   let tokensToday: number = 0;
@@ -343,8 +339,6 @@ export const readResearchBudget = (repoRoot: string): OpsResearchBudget => {
       const charter = loadResearchCharter(repoRoot);
       dailyCapCents = charter.budget.dailyMaxCents ?? 0;
       weeklyCapCents = charter.budget.weeklyMaxCents ?? 0;
-      dailyDeepDiveCap = charter.schedule.dailyDeepDiveCap ?? 2;
-      weeklyDeepDiveCap = charter.schedule.weeklyDeepDiveCap ?? 10;
       const snap = readResearchLedgerSnapshot(defaultResearchLedgerPath(repoRoot), dateCompact, charter.budget.circuitBreakerWindow);
       spentTodayCents = snap.spentTodayCents;
       spentWeekCents = snap.spentWeekCents;
@@ -363,7 +357,7 @@ export const readResearchBudget = (repoRoot: string): OpsResearchBudget => {
   } catch (budgetErr) {
     undefined;
   }
-  return { allowance, dailyCapCents, dailyDeepDiveCap, dateCompact, recentPromotions, runsToday, runsWeek, spentTodayCents, spentWeekCents, tokensToday, tokensWeek, weeklyCapCents, weeklyDeepDiveCap, yieldBreakerRetryInMs, yieldBreakerTripped };
+  return { allowance, dailyCapCents, dateCompact, recentPromotions, runsToday, runsWeek, spentTodayCents, spentWeekCents, tokensToday, tokensWeek, weeklyCapCents, yieldBreakerRetryInMs, yieldBreakerTripped };
 };
 
 /** Reads the last maxLines lines from shared <git-common-dir>/lion-worker-runs/<sanitized-task>-e<epoch>.log (falling back to legacy .cache/worker-runs/) so Mission Control streams live logs across every linked git worktree. */

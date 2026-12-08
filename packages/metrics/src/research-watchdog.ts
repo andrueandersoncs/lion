@@ -35,7 +35,6 @@ export interface OpsScheduledResearchPlan {
   readonly allowance?: string | undefined;
   readonly args: readonly string[];
   readonly blockedReason?: string | undefined;
-  readonly dailyDeepDiveCap: number;
   readonly dailyDeepDivesToday: number;
   readonly eligibleLeadCount: number;
   readonly harvestAgeMs: number;
@@ -72,7 +71,7 @@ export const readResearchHarvestAgeMs = (repoRoot: string, nowMs: number = Date.
   }
 };
 
-/** Plans the next zero-click autonomous research spawn (none | scout | research) using harvest freshness, disjoint pending inbox leads (forwarding --lead-id), harvested + frontier eligible leads, and daily deep-dive count caps (zero USD spend caps). */
+/** Plans the next zero-click autonomous research spawn (none | scout | research) using harvest freshness, disjoint pending inbox leads (forwarding --lead-id), and harvested + frontier eligible leads with zero USD spend or daily/weekly deep-dive caps. */
 export const planOpsScheduledResearchAction = (options: OpsResearchScheduleInput): OpsScheduledResearchPlan => {
   const nowMs = options.nowMs ?? Date.now();
   const freshnessMs = options.harvestFreshnessMs ?? DEFAULT_HARVEST_FRESHNESS_MS;
@@ -80,14 +79,12 @@ export const planOpsScheduledResearchAction = (options: OpsResearchScheduleInput
   const pendingCount = pendingInbox.length;
   const harvestInfo = readResearchHarvestAgeMs(options.repoRoot, nowMs);
   const harvestAgeMs = options.harvestAgeMsOverride ?? harvestInfo.harvestAgeMs;
-  let dailyDeepDiveCap: number = 2;
   const dateCompact = options.budget.dateCompact.length > 0 ? options.budget.dateCompact : todayCompactUtc();
   let dailyDeepDivesToday: number = 0;
   let allowance: string = options.budget.allowance ?? "allow";
   try {
     {
       const charter = loadResearchCharter(options.repoRoot);
-      dailyDeepDiveCap = charter.schedule.dailyDeepDiveCap;
       const ledgerSnap = readResearchLedgerSnapshot(defaultResearchLedgerPath(options.repoRoot), dateCompact, charter.budget.circuitBreakerWindow);
       for (const e of ledgerSnap.entries) {
         if (e.dateCompact === dateCompact) {
@@ -125,11 +122,11 @@ export const planOpsScheduledResearchAction = (options: OpsResearchScheduleInput
   }
   const needsHarvest = shouldRefreshResearchHarvest(pendingCount, options.uncoveredNiches, options.runningResearch, harvestAgeMs, freshnessMs);
   if (!(isResearchAllowanceAllowed(allowance))) {
-    return { allowance, "args": [], "blockedReason": allowance, dailyDeepDiveCap, dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "none", "leadId": undefined, needsHarvest, "pendingInboxCount": pendingCount };
+    return { allowance, "args": [], "blockedReason": allowance, dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "none", "leadId": undefined, needsHarvest, "pendingInboxCount": pendingCount };
   }
-  const actionKind = selectScheduledResearchAction(pendingCount, options.uncoveredNiches, options.runningResearch, harvestAgeMs, freshnessMs, eligibleLeadCount, dailyDeepDivesToday, dailyDeepDiveCap);
+  const actionKind = selectScheduledResearchAction(pendingCount, options.uncoveredNiches, options.runningResearch, harvestAgeMs, freshnessMs, eligibleLeadCount);
   if (actionKind === "scout") {
-    return { allowance, "args": ["run", "packages/metrics/research-scout.ts", "harvest", "--limit", "5"], dailyDeepDiveCap, dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "scout", "leadId": undefined, needsHarvest, "pendingInboxCount": pendingCount };
+    return { allowance, "args": ["run", "packages/metrics/research-scout.ts", "harvest", "--limit", "5"], dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "scout", "leadId": undefined, needsHarvest, "pendingInboxCount": pendingCount };
   }
   if (actionKind === "execute") {
     {
@@ -141,10 +138,10 @@ export const planOpsScheduledResearchAction = (options: OpsResearchScheduleInput
       if ((options.storePath !== undefined) && (options.storePath.length > 0)) {
         execArgs.push("--store", options.storePath);
       }
-      return { allowance, "args": execArgs, dailyDeepDiveCap, dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "research", "leadId": (firstPending !== undefined ? firstPending.id : undefined), needsHarvest, "pendingInboxCount": pendingCount };
+      return { allowance, "args": execArgs, dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "research", "leadId": (firstPending !== undefined ? firstPending.id : undefined), needsHarvest, "pendingInboxCount": pendingCount };
     }
   }
-  return { allowance, "args": [], dailyDeepDiveCap, dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "none", "leadId": undefined, needsHarvest, "pendingInboxCount": pendingCount };
+  return { allowance, "args": [], dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "none", "leadId": undefined, needsHarvest, "pendingInboxCount": pendingCount };
 };
 
 /** Default OS PID liveness probe using process.kill(pid, 0) (treats EPERM as alive and ESRCH as dead). */

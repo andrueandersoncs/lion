@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 721 questions have been decided, 453 records explain them, and of what the records assert, 2303 hold when Lion is run, 0 are broken, 896 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 722 questions have been decided, 454 records explain them, and of what the records assert, 2305 hold when Lion is run, 0 are broken, 897 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -727,6 +727,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-08 | [`always-commit-and-merge-to-main`](#always-commit-and-merge-to-main) | `always-commit-and-merge-to-main` | [Codify always-commit-and-merge-to-main rule in AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md](#always-commit-and-merge-to-main) |
 | 2026-12-08 | [`agy-turn-parser-json-first`](#agy-turn-parser-json-first) | `json-first-agy-turn-parser` | [Fix live worker worktree pruning and JSON-first Agy turn parser](#fix-worker-worktree-pruning-and-json-fence-parser) |
 | 2026-12-08 | [`temp-worktree-pruning-live-pid-dirty-guard`](#temp-worktree-pruning-live-pid-dirty-guard) | `live-pid-and-dirty-worktree-pruning-guard` | [Fix live worker worktree pruning and JSON-first Agy turn parser](#fix-worker-worktree-pruning-and-json-fence-parser) |
+| 2026-12-08 | [`remove-research-deep-dive-caps-design`](#remove-research-deep-dive-caps-design) | `uncapped-autonomous-research-scheduling` | [Remove daily and weekly deep-dive caps from autonomous research and Mission Control](#remove-research-deep-dive-caps) |
 
 <a id="program-representation"></a>
 
@@ -18692,3 +18693,33 @@ Recorded 2026-12-08 in `history/notes/fix-worker-worktree-pruning-and-json-fence
 Now: `live-pid-and-dirty-worktree-pruning-guard`.
 
 - 2026-12-08 `temp-worktree-pruning-live-pid-dirty-guard`: `live-pid-and-dirty-worktree-pruning-guard` over `age-and-lease-only-temp-worktree-pruning`: "We will require live worktree owner-PID checks, clean working trees, claimed-task protection, and self-repair worktree recreation in temp worktree pruning" (`fix-worker-worktree-pruning-and-json-fence-parser.json`)
+
+<a id="remove-research-deep-dive-caps-design"></a>
+
+## remove-research-deep-dive-caps-design
+
+Now: `uncapped-autonomous-research-scheduling`.
+
+- 2026-12-08 `remove-research-deep-dive-caps-design`: `uncapped-autonomous-research-scheduling` over `higher-arbitrary-daily-weekly-caps`, `keep-human-review-queue-clamp`: "Delete daily and weekly deep-dive caps outright with zero backwards compatibility" (`remove-research-deep-dive-caps.json`)
+
+<a id="remove-research-deep-dive-caps"></a>
+
+### Remove daily and weekly deep-dive caps from autonomous research and Mission Control
+
+Recorded 2026-12-08 in `history/notes/remove-research-deep-dive-caps.json`.
+
+**Context.** Mission Control displayed Daily Deep Dives (2/2) and Weekly Deep Dives (2/10) progress bars backed by dailyDeepDiveCap/weeklyDeepDiveCap in research/charter.json and a hardcoded <= 3 clampDailyDeepDiveCap gate originally introduced to avoid overwhelming human review queues. Because autonomous research now runs on subscription agy with zero-HITL 12-gate auto-landing and self-recovering circuit breakers, arbitrary daily/weekly run caps only stalled autonomous research unnecessarily.
+
+**Decision.** Delete daily and weekly deep-dive caps outright with zero backwards compatibility: strip dailyDeepDiveCap and weeklyDeepDiveCap from research/charter.json, ResearchCharterSchedule, OpsResearchBudget, OpsScheduledResearchPlan, and ops-ui headers; delete clampDailyDeepDiveCap from specs/metrics/research-runner-kernel.lion.json and replace with uncapped resolvePlannedResearchSlots; simplify selectScheduledResearchAction in specs/metrics/research-autonomy-kernel.lion.json to drop daily cap parameters and throttling; replace Mission Control's Daily/Weekly Deep Dives progress bars and header /cap denominator in app.lion.json and tabs/researchers.lion.json with uncapped throughput metrics; update formal/TLA+ proofs in research-autonomy-pipeline.{formal,tla}.lion.json; expand policy-research-autonomy-pipeline to forbid reintroduced daily/weekly deep-dive caps; and update property tests, guidelines, and blog.
+
+**Consequences.** Autonomous research runs continuously on schedule whenever fresh or harvested frontier leads exist, bounded only by zero-overlap concurrency, per-run turn bounds, 12-gate quality checks, and self-recovering yield/crash circuit breakers, with modular policy enforcement blocking reintroduction of daily or weekly deep-dive caps.
+
+**Alternatives considered.**
+
+- Raise dailyDeepDiveCap and weeklyDeepDiveCap in research/charter.json to larger arbitrary integers while keeping clampDailyDeepDiveCap. Preserves a superseded human-review-queue bottleneck gate after research moved to zero-HITL 12-gate auto-landing, leaves a dead hardcoded <= 3 ceiling and unused weekly cap bar in Mission Control, and violates AGENTS.md Goal #16 (no backwards compatibility).
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `remove-research-deep-dive-caps-design`: `uncapped-autonomous-research-scheduling`. "Delete daily and weekly deep-dive caps outright with zero backwards compatibility"
+- Holds when Lion is run: rule `no-daily-weekly-deep-dive-caps-invariant` holds. "Autonomous research runs continuously on schedule whenever fresh or harvested frontier leads exist, bounded only by zero-overlap concurrency, per-run turn bounds, 12-gate quality checks, and self-recovering yield/crash circuit breakers"
+- Holds when Lion is run: `research-deep-dive-caps-removed` is `supported`. "Remove daily and weekly deep-dive caps from autonomous research and Mission Control"

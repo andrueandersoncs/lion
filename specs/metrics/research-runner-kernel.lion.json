@@ -2,7 +2,7 @@
   "module": "metrics-research-runner-kernel",
   "target": "packages/metrics/src/research-runner-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Verified safety and scheduling kernel for branch-isolated nonstop research execution enforcing research/auto/* branch isolation, 12-gate verified auto-landing governance, daily caps, and budget/yield pause gates with self-recovering half-open cooldown.",
+  "description": "Verified safety and scheduling kernel for branch-isolated nonstop research execution enforcing research/auto/* branch isolation, 12-gate verified auto-landing governance, uncapped slot resolution, and yield pause gates with self-recovering half-open cooldown.",
   "constants": [
     {
       "name": "DEFAULT_YIELD_BREAKER_COOLDOWN_MS",
@@ -135,11 +135,10 @@
       ]
     },
     {
-      "name": "clampDailyDeepDiveCap",
-      "doc": "Enforces the human review-queue bottleneck gate (1-3 deep dives/day, or 0 when budget is exhausted or requested/charter cap is non-positive).",
+      "name": "resolvePlannedResearchSlots",
+      "doc": "Resolves requested batch slots for a research planning cycle with zero daily/weekly cap clamping: returns 0 when allowance denies execution or requested <= 0, otherwise floor(requested).",
       "params": [
         ["requested", "number"],
-        ["charterCap", "number"],
         ["budgetAllowed", "boolean"]
       ],
       "returns": "number",
@@ -149,20 +148,13 @@
           [
             "or",
             ["not", "budgetAllowed"],
-            ["number/lessThanOrEqualTo", "requested", 0],
-            ["number/lessThanOrEqualTo", "charterCap", 0]
+            ["number/lessThanOrEqualTo", "requested", 0]
           ],
           0
         ],
         [
           "else",
-          [
-            "begin",
-            ["define", "r", ["number/floor", "requested"]],
-            ["define", "c", ["number/floor", "charterCap"]],
-            ["define", "m1", ["cond", [["number/lessThan", "r", "c"], "r"], ["else", "c"]]],
-            ["cond", [["number/greaterThan", "m1", 3], 3], ["else", "m1"]]
-          ]
+          ["number/floor", "requested"]
         ]
       ]
     },
@@ -345,13 +337,15 @@
       ]
     },
     {
-      "name": "clampDailyDeepDiveCap caps daily deep dives to [0, 3] and halts on budget denial",
+      "name": "resolvePlannedResearchSlots honors any positive requested slot count without arbitrary cap clamping and halts on allowance denial",
       "goal": [
         "and",
-        ["=", ["clampDailyDeepDiveCap", 10, 5, true], 3],
-        ["=", ["clampDailyDeepDiveCap", 2, 3, true], 2],
-        ["=", ["clampDailyDeepDiveCap", 2, 3, false], 0],
-        ["=", ["clampDailyDeepDiveCap", 0, 2, true], 0]
+        ["=", ["resolvePlannedResearchSlots", 10, true], 10],
+        ["=", ["resolvePlannedResearchSlots", 100, true], 100],
+        ["=", ["resolvePlannedResearchSlots", 2, true], 2],
+        ["=", ["resolvePlannedResearchSlots", 2, false], 0],
+        ["=", ["resolvePlannedResearchSlots", 0, true], 0],
+        ["=", ["resolvePlannedResearchSlots", -3, true], 0]
       ]
     },
     {

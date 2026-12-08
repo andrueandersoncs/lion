@@ -1,12 +1,12 @@
 // Generated from specs/metrics/research-runner-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Verified safety and scheduling kernel for branch-isolated nonstop research execution enforcing research/auto/* branch isolation, 12-gate verified auto-landing governance, daily caps, and budget/yield pause gates with self-recovering half-open cooldown.
+ * Verified safety and scheduling kernel for branch-isolated nonstop research execution enforcing research/auto/* branch isolation, 12-gate verified auto-landing governance, uncapped slot resolution, and yield pause gates with self-recovering half-open cooldown.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] classifyEmptyResearchTick exits 0 cleanly on allowed empty frontier while keeping charter allowance denials fail-closed (proved: true, proof/valid?: true)
  * - [prove] assertBranchIsolatedSafety enforces research/auto/* isolation and canAutoLandResearchBranch requires 12/12 gates (proved: true, proof/valid?: true)
  * - [prove] formatAutoBranchName yields a safety-verified branch for valid date+slug and rejects invalid inputs (proved: true, proof/valid?: true)
- * - [prove] clampDailyDeepDiveCap caps daily deep dives to [0, 3] and halts on budget denial (proved: true, proof/valid?: true)
+ * - [prove] resolvePlannedResearchSlots honors any positive requested slot count without arbitrary cap clamping and halts on allowance denial (proved: true, proof/valid?: true)
  * - [prove] evaluateRunnerCycleAllowance treats non-positive spend caps as uncapped while enforcing explicit positive caps and yield circuit breaker (proved: true, proof/valid?: true)
  * - [prove] isResearchBranchCoveredByTarget never marks follow-up runs with report at merge-base or unlanded files as covered (proved: true, proof/valid?: true)
  * - [prove] shouldPruneMergedResearchBranch fails closed on unsafe branches, active worktrees, and unmerged research runs (proved: true, proof/valid?: true)
@@ -58,19 +58,9 @@ export const formatAutoBranchName = (dateCompact: string, slug: string): string 
   return `${"research/auto/"}${cleanDate}${"-"}${cleanSlug}`;
 };
 
-/** Enforces the human review-queue bottleneck gate (1-3 deep dives/day, or 0 when budget is exhausted or requested/charter cap is non-positive). */
-export const clampDailyDeepDiveCap = (requested: number, charterCap: number, budgetAllowed: boolean): number => {
-  if (!(budgetAllowed) || (requested <= 0) || (charterCap <= 0)) {
-    return 0;
-  }
-  const r = Math.floor(requested);
-  const c = Math.floor(charterCap);
-  const m1 = r < c ? r : c;
-  if (m1 > 3) {
-    return 3;
-  }
-  return m1;
-};
+/** Resolves requested batch slots for a research planning cycle with zero daily/weekly cap clamping: returns 0 when allowance denies execution or requested <= 0, otherwise floor(requested). */
+export const resolvePlannedResearchSlots = (requested: number, budgetAllowed: boolean): number =>
+  !(budgetAllowed) || (requested <= 0) ? 0 : Math.floor(requested);
 
 /** Deterministically checks optional positive USD spend caps (<= 0 means uncapped/subscription mode) and consecutive low-yield circuit-breaker conditions before scheduling deep dives. */
 export const evaluateRunnerCycleAllowance = (runCostCents: number, perRunMaxCents: number, spentTodayCents: number, dailyMaxCents: number, spentWeekCents: number, weeklyMaxCents: number, recentPromotions: readonly number[], circuitWindow: number, minPromotions: number): string => {

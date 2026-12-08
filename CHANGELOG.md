@@ -353,6 +353,7 @@
 - Codify always-commit-and-merge-to-main rule in AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md (`always-commit-and-merge-to-main-rule` is `enforced`)
 - parseAgyStructuredTurn parses direct JSON and outer brace payloads before fence extraction so embedded markdown fences never drop toolCalls (`agy-turn-parser-json-first` is `supported`)
 - canPruneTempWorktree and pruneStaleTempWorktrees never prune worktrees with live owner PIDs, dirty working trees, or claimed/merging tasks, and worker self-repair ensures wtDir exists (`temp-worktree-live-pid-and-dirty-guard` is `supported`; `worker-owner-pid-and-self-repair-worktree-guard` is `supported`; `worker-worktree-and-parser-formal-tla-and-policy` is `supported`)
+- Remove daily and weekly deep-dive caps from autonomous research and Mission Control (`research-deep-dive-caps-removed` is `supported`)
 
 ### Documentation
 
@@ -549,6 +550,7 @@
 - NEVER leave uncommitted work on a branch — always commit and merge into main when work is completed (`always-commit-and-merge-to-main`: `always-commit-and-merge-to-main` over `leave-uncommitted-work-on-branch`, `defer-merge-until-asked`)
 - We will parse raw JSON and outer brace slices before markdown fence extraction in parseAgyStructuredTurn (`agy-turn-parser-json-first`: `json-first-agy-turn-parser` over `regex-fence-before-json-parse`)
 - We will require live worktree owner-PID checks, clean working trees, claimed-task protection, and self-repair worktree recreation in temp worktree pruning (`temp-worktree-pruning-live-pid-dirty-guard`: `live-pid-and-dirty-worktree-pruning-guard` over `age-and-lease-only-temp-worktree-pruning`)
+- Delete daily and weekly deep-dive caps outright with zero backwards compatibility (`remove-research-deep-dive-caps-design`: `uncapped-autonomous-research-scheduling` over `higher-arbitrary-daily-weekly-caps`, `keep-human-review-queue-clamp`)
 
 ### Rules
 
@@ -761,6 +763,7 @@
 - AGENTS.md Goal #17, CLAUDE.md, and guidelines/operating-procedure.md forbid leaving uncommitted work on a branch and require committing cleanly and merging into main whenever work is completed (rule `always-commit-and-merge-to-main-guideline`)
 - parseAgyStructuredTurn parses direct JSON and outer brace payloads before fence extraction so embedded markdown fences never drop toolCalls (rule `agy-turn-parser-json-first-invariant`)
 - canPruneTempWorktree and pruneStaleTempWorktrees never prune worktrees with live owner PIDs, dirty working trees, or claimed/merging tasks, and worker self-repair ensures wtDir exists (rule `worker-worktree-pruning-safety-invariant`)
+- Autonomous research runs continuously on schedule whenever fresh or harvested frontier leads exist, bounded only by zero-overlap concurrency, per-run turn bounds, 12-gate quality checks, and self-recovering yield/crash circuit breakers (rule `no-daily-weekly-deep-dive-caps-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

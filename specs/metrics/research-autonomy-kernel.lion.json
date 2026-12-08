@@ -43,7 +43,7 @@
       "value": 15
     }
   ],
-  "description": "Verified kernel for Mission Control's 24/7 autonomous research pipeline (subscription-uncapped): freshness-gated scout harvest vs deep-dive scheduling, disjoint inbox status lifecycle (pending vs running vs queued_merge), PID/staleness zombie run watchdog classification, and orphan research worktree cleanup.",
+  "description": "Verified kernel for Mission Control's 24/7 autonomous research pipeline (uncapped: zero USD spend caps and zero daily/weekly deep-dive caps): freshness-gated scout harvest vs deep-dive scheduling, disjoint inbox status lifecycle (pending vs running vs queued_merge), PID/staleness zombie run watchdog classification, and orphan research worktree cleanup.",
   "functions": [
     {
       "body": [
@@ -103,20 +103,12 @@
           ["quote", "scout"]
         ],
         [
-          [
-            "and",
-            ["number/greaterThan", "dailyDeepDiveCap", 0],
-            ["number/greaterThanOrEqualTo", "dailyDeepDivesToday", "dailyDeepDiveCap"]
-          ],
-          ["quote", "none"]
-        ],
-        [
           ["number/greaterThan", "eligibleLeadCount", 0],
           ["quote", "execute"]
         ],
         ["else", ["quote", "none"]]
       ],
-      "doc": "Deterministically selects the next autonomous research action (execute | scout | none) without USD spend caps: enforces zero overlap, prioritizes pending human inbox leads, refreshes stale scout harvests once per freshness window, respects dailyDeepDiveCap for scheduled frontier runs, and advances directly into deep-dive execution once a fresh harvest or local lead exists.",
+      "doc": "Deterministically selects the next autonomous research action (execute | scout | none) with zero USD spend or daily/weekly deep-dive caps: enforces zero overlap, prioritizes pending human inbox leads, refreshes stale scout harvests once per freshness window, and advances directly into deep-dive execution whenever a fresh harvest or local lead exists.",
       "export": true,
       "name": "selectScheduledResearchAction",
       "params": [
@@ -125,9 +117,7 @@
         ["runningResearchCount", "number"],
         ["harvestAgeMs", "number"],
         ["harvestFreshnessMs", "number"],
-        ["eligibleLeadCount", "number"],
-        ["dailyDeepDivesToday", "number"],
-        ["dailyDeepDiveCap", "number"]
+        ["eligibleLeadCount", "number"]
       ],
       "returns": "\"execute\" | \"none\" | \"scout\""
     },
@@ -375,19 +365,17 @@
             ["?r", "value/integer?"],
             ["?age", "value/integer?"],
             ["?win", "value/integer?"],
-            ["?el", "value/integer?"],
-            ["?dd", "value/integer?"],
-            ["?dmax", "value/integer?"]
+            ["?el", "value/integer?"]
           ],
           [
             "and",
             ["number/greaterThan", "?r", 0],
-            ["!=", ["selectScheduledResearchAction", "?p", "?u", "?r", "?age", "?win", "?el", "?dd", "?dmax"], ["quote", "none"]]
+            ["!=", ["selectScheduledResearchAction", "?p", "?u", "?r", "?age", "?win", "?el"], ["quote", "none"]]
           ]
         ]
       ],
       "kind": "prove",
-      "name": "selectScheduledResearchAction enforces zero overlap universally without USD spend caps"
+      "name": "selectScheduledResearchAction enforces zero overlap universally with zero USD spend or daily/weekly deep-dive caps"
     },
     {
       "goal": [
@@ -398,23 +386,19 @@
             ["?u", "value/integer?"],
             ["?age", "value/integer?"],
             ["?win", "value/integer?"],
-            ["?el", "value/integer?"],
-            ["?dd", "value/integer?"],
-            ["?dmax", "value/integer?"]
+            ["?el", "value/integer?"]
           ],
           [
             "and",
             ["number/greaterThanOrEqualTo", "?age", 0],
             ["number/lessThan", "?age", "?win"],
             ["number/greaterThan", "?el", 0],
-            ["number/greaterThan", "?dmax", 0],
-            ["number/lessThan", "?dd", "?dmax"],
-            ["!=", ["selectScheduledResearchAction", 0, "?u", 0, "?age", "?win", "?el", "?dd", "?dmax"], ["quote", "execute"]]
+            ["!=", ["selectScheduledResearchAction", 0, "?u", 0, "?age", "?win", "?el"], ["quote", "execute"]]
           ]
         ]
       ],
       "kind": "prove",
-      "name": "selectScheduledResearchAction deterministically advances fresh harvests with eligible leads to execute (zero harvest deadlock)"
+      "name": "selectScheduledResearchAction deterministically advances fresh harvests with eligible leads to execute without daily cap throttling (zero harvest deadlock)"
     },
     {
       "goal": [

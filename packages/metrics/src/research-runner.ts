@@ -26,7 +26,7 @@ import { computeExploreQuota, computeFrontierPriority, isExplorationCandidate, n
 import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, loadResearchLedger, readResearchLedgerSnapshot, recordResearchLedgerEntry } from "./research-ledger.ts";
 import { loadResearchRoadmap, promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { collectDemandPullSignals, type DemandPullReport } from "./research-pull.ts";
-import { assertBranchIsolatedSafety, clampDailyDeepDiveCap, classifyEmptyResearchTick, computeCharterYieldCooldownMs, evaluateRunnerCycleAllowance, formatAutoBranchName, resolveEffectiveResearchAllowance } from "./research-runner-kernel.ts";
+import { assertBranchIsolatedSafety, classifyEmptyResearchTick, computeCharterYieldCooldownMs, evaluateRunnerCycleAllowance, formatAutoBranchName, resolveEffectiveResearchAllowance, resolvePlannedResearchSlots } from "./research-runner-kernel.ts";
 import { harvestDiscoveryChannels, loadFrontierLocalData, type ScoutLead } from "./research-scout.ts";
 import { classifyTriageOutcome, evaluateAntiSlopGate } from "./research-triage-kernel.ts";
 import { computeLevelIsolatedScore } from "./research-yield-kernel.ts";
@@ -47,11 +47,9 @@ export interface ResearchCharterBudget {
 
 export interface ResearchCharterSchedule {
   readonly branchPrefix: string;
-  readonly dailyDeepDiveCap: number;
   readonly digestDir: string;
   readonly mergeCommand: string;
   readonly minExplorePct: number;
-  readonly weeklyDeepDiveCap: number;
 }
 
 export interface ResearchCharterLevelPool {
@@ -289,8 +287,8 @@ export const planScheduledResearchCycle = async (options: ScheduledCycleOptions 
   const effectiveLastEntryAtMs = options.recentPromotions !== undefined ? 0 : ledgerSnap.lastEntryAtMs;
   const allowance = resolveEffectiveResearchAllowance(rawAllowance, effectiveLastEntryAtMs, Date.now(), yieldCooldownMs);
   const budgetOk = allowance === "allow";
-  const requestedSlots = options.requestedSlots || (cadence === "weekly" ? charter.schedule.weeklyDeepDiveCap : charter.schedule.dailyDeepDiveCap);
-  const slotsCap = !(budgetOk) ? 0 : (cadence === "daily" ? clampDailyDeepDiveCap(requestedSlots, charter.schedule.dailyDeepDiveCap, budgetOk) : Math.max(0, Math.min(Math.floor(requestedSlots), charter.schedule.weeklyDeepDiveCap)));
+  const requestedSlots = options.requestedSlots ?? (cadence === "weekly" ? 10 : 3);
+  const slotsCap = resolvePlannedResearchSlots(requestedSlots, budgetOk);
   const combined = local.leads.slice() as ScoutLead[];
   if (charter.channels.demandPullEnabled) {
     {
@@ -437,7 +435,7 @@ export const renderRankedDigestMarkdown = (result: ScheduledCycleResult): string
   lines.push(`# Lion Nonstop Research Digest (${result.cadence} — ${result.dateCompact})`);
   lines.push("");
   lines.push(`- **Governance:** \`${result.charter.mode}\` (\`allowAutoMergeToMain = ${result.charter.allowAutoMergeToMain ? "true`; 12/12-gate verified branches auto-land via `" : "false`; manual `"}${result.charter.schedule.mergeCommand}\` required)`);
-  lines.push(`- **Allowance & Circuit Breaker:** \`${result.allowance}\` (subscription mode: uncapped USD; daily run cap: ${result.charter.schedule.dailyDeepDiveCap}, weekly run cap: ${result.charter.schedule.weeklyDeepDiveCap})`);
+  lines.push(`- **Allowance & Circuit Breaker:** \`${result.allowance}\` (uncapped: zero USD or daily/weekly deep-dive caps; yield circuit breaker active)`);
   lines.push(`- **Scheduled Deep Dives:** ${result.plannedRuns.length} planned (cap: ${result.slotsCap}, explore quota >= ${result.exploreQuota})`);
   lines.push("");
   lines.push("## Ranked Deep-Dive Queue (Branch-Isolated)");
