@@ -237,6 +237,10 @@
       "target": "packages/cli/src/db-diff-ops.ts"
     },
     {
+      "spec": "specs/cli/disk-cached-object-store.lion.json",
+      "target": "packages/cli/src/disk-cached-object-store.ts"
+    },
+    {
       "spec": "specs/cli/duckbox.lion.json",
       "target": "packages/cli/src/duckbox.ts"
     },
@@ -2821,6 +2825,10 @@
       "target": "packages/ui/src/circuit-scene.ts"
     },
     {
+      "spec": "specs/ui/compile-css.lion.json",
+      "target": "packages/ui/src/compile-css.ts"
+    },
+    {
       "spec": "specs/ui/craft-rules.lion.json",
       "target": "packages/ui/src/craft-rules.ts"
     },
@@ -3025,6 +3033,7 @@
     "packages/cli/src/csv-sniffer-kernel.ts",
     "packages/cli/src/csv-sniffer.ts",
     "packages/cli/src/db-diff-ops.ts",
+    "packages/cli/src/disk-cached-object-store.ts",
     "packages/cli/src/duckbox.ts",
     "packages/cli/src/execution-limits-kernel.ts",
     "packages/cli/src/hook-bin.ts",
@@ -3671,6 +3680,7 @@
     "packages/ui/src/circuit-element.ts",
     "packages/ui/src/circuit-layout-kernel.ts",
     "packages/ui/src/circuit-scene.ts",
+    "packages/ui/src/compile-css.ts",
     "packages/ui/src/craft-rules.ts",
     "packages/ui/src/dom.ts",
     "packages/ui/src/duckbox-kernel.ts",
