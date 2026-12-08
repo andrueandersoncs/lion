@@ -1093,6 +1093,10 @@
       "target": "packages/history/src/pages.ts"
     },
     {
+      "spec": "specs/history/plan-at-risk.lion.json",
+      "target": "packages/history/src/plan-at-risk.ts"
+    },
+    {
       "spec": "specs/history/plan-constraints.lion.json",
       "target": "packages/history/src/plan-constraints.ts"
     },
@@ -3295,6 +3299,7 @@
     "packages/history/src/git.ts",
     "packages/history/src/model.ts",
     "packages/history/src/pages.ts",
+    "packages/history/src/plan-at-risk.ts",
     "packages/history/src/plan-constraints.ts",
     "packages/history/src/plan-friction.ts",
     "packages/history/src/plan-kernel.ts",

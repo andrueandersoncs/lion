@@ -322,6 +322,7 @@
       "!packages/history/src/git.ts",
       "!packages/history/src/model.ts",
       "!packages/history/src/pages.ts",
+      "!packages/history/src/plan-at-risk.ts",
       "!packages/history/src/plan-constraints.ts",
       "!packages/history/src/plan-friction.ts",
       "!packages/history/src/plan-kernel.ts",

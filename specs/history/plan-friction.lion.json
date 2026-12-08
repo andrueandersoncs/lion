@@ -38,6 +38,12 @@
       ]
     },
     {
+      "from": "./plan-at-risk.ts",
+      "names": [
+        "planProbeKey"
+      ]
+    },
+    {
       "from": "./probes.ts",
       "typeNames": [
         "Probe"
@@ -165,54 +171,6 @@
     }
   ],
   "functions": [
-    {
-      "body": [
-        "cond",
-        [
-          [
-            "in-op",
-            [
-              "quote",
-              "feature"
-            ],
-            "probe"
-          ],
-          [
-            "template",
-            "feature:",
-            [
-              ".",
-              "probe",
-              "feature"
-            ],
-            ""
-          ]
-        ],
-        [
-          "else",
-          [
-            "template",
-            "behavior:",
-            [
-              ".",
-              "probe",
-              "case"
-            ],
-            ""
-          ]
-        ]
-      ],
-      "export": true,
-      "name": "planProbeKey",
-      "params": [
-        [
-          "probe",
-          "Probe"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true
-    },
     {
       "body": [
         "begin",

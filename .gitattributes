@@ -351,6 +351,7 @@ packages/history/src/dist-freshness.ts merge=lion-generated
 packages/history/src/git.ts merge=lion-generated
 packages/history/src/model.ts merge=lion-generated
 packages/history/src/pages.ts merge=lion-generated
+packages/history/src/plan-at-risk.ts merge=lion-generated
 packages/history/src/plan-constraints.ts merge=lion-generated
 packages/history/src/plan-friction.ts merge=lion-generated
 packages/history/src/plan-kernel.ts merge=lion-generated
