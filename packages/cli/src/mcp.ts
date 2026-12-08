@@ -102,6 +102,11 @@ import {
 import { Cause, Effect, Exit } from "effect";
 import cliPackageJson from "../package.json" with { type: "json" };
 import {
+  applyStructuralPatch,
+  buildCompactAstOutline,
+  type StructuralPatchRequest,
+} from "./ast-patch-kernel.ts";
+import {
   computeFactsSinceWritten,
   type FactsSinceWrittenResult,
   type ParsedFactsSinceWrittenArgs,
@@ -2085,6 +2090,21 @@ const dispatchCommitTool = (
   });
 };
 
+const dispatchPatchTool = (
+  args: Record<string, unknown>
+): Effect.Effect<unknown, unknown> => {
+  if (args.outline === true) {
+    const limit = typeof args.maxItems === "number" ? args.maxItems : 250;
+    return Effect.succeed(buildCompactAstOutline(args.document, limit));
+  }
+  const req = (
+    args.request !== null && typeof args.request === "object"
+      ? args.request
+      : {}
+  ) as StructuralPatchRequest;
+  return Effect.succeed(applyStructuralPatch(args.document, req));
+};
+
 const dispatchTool = (
   session: LionRuntimeSession,
   name: unknown,
@@ -2093,6 +2113,8 @@ const dispatchTool = (
   switch (name) {
     case "lion_check":
       return session.check(args.program, args.applyFixes === true);
+    case "lion_patch":
+      return dispatchPatchTool(args);
     case "lion_eval":
       return dispatchEvalTool(session, args);
     case "lion_commit":

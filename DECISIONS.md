@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 714 questions have been decided, 447 records explain them, and of what the records assert, 2280 hold when Lion is run, 0 are broken, 889 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 715 questions have been decided, 448 records explain them, and of what the records assert, 2286 hold when Lion is run, 0 are broken, 890 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -720,6 +720,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`df-proof-envelopes-constrained-schema-and-ingest-design`](#df-proof-envelopes-constrained-schema-and-ingest-design) | `proof-envelopes-constrained-schema-and-ingest` | [Dogfood Ed25519 ProofEnvelope, lion check-certificate, lionProgramJsonSchema constrained decoding, and typed lion ingest/ossie](#df-proof-envelopes-constrained-schema-and-ingest) |
 | 2026-12-08 | [`continuous-consolidation-engine-design`](#continuous-consolidation-engine-design) | `continuous-zero-loss-consolidation-engine` | [Continuous Zero-Loss Consolidation Engine and Mission Control Redundancy Collapse](#continuous-consolidation-engine) |
 | 2026-12-08 | [`max-parallelism-lion-runner-design`](#max-parallelism-lion-runner-design) | `max-parallelism-lion-runner-ready` | [Enforce maximum parallelism, Lion Agent runner, and zero timeout in Mission Control and @lionlang/agent](#max-parallelism-lion-runner) |
+| 2026-12-08 | [`session-velocity-optimizations-design`](#session-velocity-optimizations-design) | `session-velocity-optimizations-ready` | [Five-pillar session velocity optimizations: scoped probe dist cache, zero-echo AST patching, 38ms standalone hooks, parallel browser oracle, and sharded Mission Control](#session-velocity-optimizations) |
 
 <a id="program-representation"></a>
 
@@ -18481,3 +18482,38 @@ Recorded 2026-12-08 in `history/notes/max-parallelism-lion-runner.json`.
 - Holds when Lion is run: `max-parallelism-lion-runner-ready` is `supported`. "Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited."
 - Holds when Lion is run: `lion-agent-zero-timeout-ready` is `supported`. "Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited."
 - Holds when Lion is run: `mission-control-zero-dead-config-policy-ready` is `supported`. "Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited."
+
+<a id="session-velocity-optimizations-design"></a>
+
+## session-velocity-optimizations-design
+
+Now: `session-velocity-optimizations-ready`.
+
+- 2026-12-08 `session-velocity-optimizations-design`: `session-velocity-optimizations-ready` over `keep-global-dist-hash-and-monolithic-ops-app`, `add-new-top-level-cli-commands-for-patching`: "Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding." (`session-velocity-optimizations.json`)
+
+<a id="session-velocity-optimizations"></a>
+
+### Five-pillar session velocity optimizations: scoped probe dist cache, zero-echo AST patching, 38ms standalone hooks, parallel browser oracle, and sharded Mission Control
+
+Recorded 2026-12-08 in `history/notes/session-velocity-optimizations.json`.
+
+**Context.** A 29.5-minute interactive session trace and record-iteration telemetry revealed five class-level velocity bottlenecks: 84.5% of output tokens echoing JSON blocks into edit_file, global packages/*/dist cache-busting on all 1,736 history probes, 230ms Effect CLI cold-boot on every hook including read_file, unbounded stale reach-map retraces + serial 95s Playwright sweeps, and a 36,322-line monolithic Mission Control app.lion.json.
+
+**Decision.** Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding.
+
+**Consequences.** Non-core package edits hit 94-99.8% of the history probe cache (e.g. @lionlang/agent invalidates 82/1,736 probes instead of 1,736/1,736); agents inspect and mutate large Lion specs and UI modules via lion view --outline, lion edit --patch/--remove-ui-id/--ops, MCP lion_patch, and @lionlang/agent lion-patch with zero JSON echo; lifecycle hooks execute in ~38ms via standalone 62 KB dist/hook.mjs (6.1x faster than 230ms bin.mjs) and no longer fire PostToolUse on read_file/Read; stale affected --map --changed retraces cap at 40 tests and browser-overflow.test.ts runs 4x faster (95.2s -> 23.7s); Mission Control's UI is cleanly sharded across 6 per-tab files with a bounded mtime cache; and 13 new kernel, formal/SMT, and TLA+ proofs verify all invariants live in Mission Control.
+
+**Alternatives considered.**
+
+- Keep global packages/*/dist hashing in history probe cache, keep 36k-line monolithic ops/app.lion.json, and keep invoking 1.32 MB bin.mjs on every hook including read_file. Leaves every non-core edit busting all 1,736 history probes (221s), keeps 84.5% of agent output tokens burned echoing JSON Target blocks in edit_file, keeps 230ms cold-boot hook latency on every read, and keeps 95s serial browser-overflow runs.
+- Add separate new top-level CLI subcommands and package.json scripts for structural patching and hook acceleration. Bloats Lion's command surface unnecessarily; extending existing `lion view --outline` and `lion edit --patch/--remove-ui-id/--ops`, exposing MCP `lion_patch` and @lionlang/agent `lion-patch`, and switching hook-install to prefer dist/hook.mjs delivers zero-echo patching and 6.1x faster hooks with 0 new top-level commands.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `session-velocity-optimizations-design`: `session-velocity-optimizations-ready`. "Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding."
+- Holds when Lion is run: rule `session-velocity-optimizations-invariant` holds. "Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding."
+- Holds when Lion is run: `history-probe-scoped-dist-cache-ready` is `supported`. "Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding."
+- Holds when Lion is run: `zero-echo-structural-ast-patch-ready` is `supported`. "Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding."
+- Holds when Lion is run: `standalone-fast-hook-and-trimmed-posttool-ready` is `supported`. "Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding."
+- Holds when Lion is run: `bounded-stale-affected-and-parallel-browser-oracle-ready` is `supported`. "Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding."
+- Holds when Lion is run: `sharded-mission-control-tabs-ready` is `supported`. "Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding."

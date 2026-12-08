@@ -16,6 +16,7 @@ import { createOsc7501Reporter } from "@lionlang/rex";
 import { Console, Effect, Option } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 import { checkCertificateFile, checkedEdit, finalizePendingEdit, findDefinitions, findReferences, installSkills, lookupDoc, mergeJsonAst, moveDefinition, renameSymbol, verifyProgramFile, viewProgram } from "./ast-tools.ts";
+import { applyStructuralPatch, buildCompactAstOutline, type StructuralPatchRequest } from "./ast-patch-kernel.ts";
 
 const resolveRepoRoot = (): string => {
   return resolvePath(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -25,9 +26,12 @@ export const toUserError = (cause: unknown): CliError.UserError => {
   return cause instanceof CliError.UserError ? cause : new CliError.UserError({ cause });
 };
 
-export const viewCommand = (Command.make("view", { "file": (Argument.String("file")).pipe(Argument.withDescription("Path to a Lion JSON program")), "level": (Flag.Int("level")).pipe(Flag.withDescription("Disclosure level: 0=map, 1=interfaces, 2=source"), Flag.withDefault(0)), "proofs": (Flag.Boolean("proofs")).pipe(Flag.withDescription("Show proof/* forms in level 2 source view"), Flag.withDefault(false)), "select": (Flag.String("select")).pipe(Flag.withDescription("Selector: name, prefix*, slice:Name, or comma-separated"), Flag.optional) }, ((args) => (Effect.gen(function* () {
+export const viewCommand = (Command.make("view", { "file": (Argument.String("file")).pipe(Argument.withDescription("Path to a Lion JSON program")), "level": (Flag.Int("level")).pipe(Flag.withDescription("Disclosure level: 0=map, 1=interfaces, 2=source"), Flag.withDefault(0)), "proofs": (Flag.Boolean("proofs")).pipe(Flag.withDescription("Show proof/* forms in level 2 source view"), Flag.withDefault(false)), "select": (Flag.String("select")).pipe(Flag.withDescription("Selector: name, prefix*, slice:Name, or comma-separated"), Flag.optional), "outline": (Flag.Boolean("outline")).pipe(Flag.withDescription("Print compact 1-line-per-symbol / UI-node outline with RFC 6902 pointers"), Flag.withDefault(false)), "maxItems": (Flag.Int("max-items")).pipe(Flag.withDescription("Maximum outline entries when --outline is enabled (1..500, default 250)"), Flag.withDefault(250)) }, ((args) => (Effect.gen(function* () {
   const raw = yield* Effect.tryPromise({ "catch": toUserError, "try": (() => readFile(args.file, "utf8")) });
   const prog = yield* (readJson(raw)).pipe(Effect.mapError(toUserError));
+  if (args.outline) {
+    return yield* Console.log((buildCompactAstOutline(prog, args.maxItems)).text);
+  }
   let clamped = 2 as 0 | 1 | 2;
   if (args.level <= 0) {
     clamped = 0;
@@ -50,7 +54,31 @@ export const holesCommand = (Command.make("holes", { "file": (Argument.String("f
   return yield* Console.log(JSON.stringify(staticHoles, null, 2));
 })).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("List all unfilled typed, pending-change, and merge-conflict func/hole expressions in a Lion JSON program"));
 
-export const editCommand = (Command.make("edit", { "file": (Argument.String("file")).pipe(Argument.withDescription("Target Lion JSON program file to edit")), "form": (Flag.String("form")).pipe(Flag.withDescription("Replacement or new Lion JSON form"), Flag.optional), "name": (Flag.String("name")).pipe(Flag.withDescription("Definition name to replace"), Flag.optional), "pending": (Flag.Boolean("pending")).pipe(Flag.withDescription("Convert broken call sites on arity change into pending_N holes"), Flag.withDefault(false)), "proofs": (Flag.Boolean("proofs")).pipe(Flag.withDescription("Replace hidden proof material explicitly"), Flag.withDefault(false)), "rm": (Flag.String("rm")).pipe(Flag.withDescription("Remove definition by name"), Flag.optional) }, ((args) => (Effect.gen(function* () {
+export const editCommand = (Command.make("edit", { "file": (Argument.String("file")).pipe(Argument.withDescription("Target Lion JSON program file to edit")), "form": (Flag.String("form")).pipe(Flag.withDescription("Replacement or new Lion JSON form"), Flag.optional), "name": (Flag.String("name")).pipe(Flag.withDescription("Definition name to replace"), Flag.optional), "pending": (Flag.Boolean("pending")).pipe(Flag.withDescription("Convert broken call sites on arity change into pending_N holes"), Flag.withDefault(false)), "proofs": (Flag.Boolean("proofs")).pipe(Flag.withDescription("Replace hidden proof material explicitly"), Flag.withDefault(false)), "rm": (Flag.String("rm")).pipe(Flag.withDescription("Remove definition by name"), Flag.optional), "dryRun": (Flag.Boolean("dry-run")).pipe(Flag.withDescription("Preview structural patch operations without writing to disk"), Flag.withDefault(false)), "ops": (Flag.String("ops")).pipe(Flag.withDescription("Raw RFC 6902 JSON Patch ops array (zero-echo structural edit)"), Flag.optional), "patch": (Flag.String("patch")).pipe(Flag.withDescription("StructuralPatchRequest JSON (removeUiIds, replaceUi, setUiProps, specSetFunctions, specRemoveFunctions, specSetConstants, specAddTheorems, ops)"), Flag.optional), "removeUiId": (Flag.String("remove-ui-id")).pipe(Flag.withDescription("Comma-separated UI node id(s) to remove without echoing JSON target"), Flag.optional) }, ((args) => (Effect.gen(function* () {
+  const patchText = Option.getOrUndefined(args.patch);
+  const removeUiIdText = Option.getOrUndefined(args.removeUiId);
+  const opsText = Option.getOrUndefined(args.ops);
+  if (!(((patchText) === undefined)) || !(((removeUiIdText) === undefined)) || !(((opsText) === undefined))) {
+    {
+      const rawFile = yield* Effect.tryPromise({ "catch": toUserError, "try": (() => readFile(args.file, "utf8")) });
+      const parsedDoc = yield* (readJson(rawFile)).pipe(Effect.mapError(toUserError));
+      const baseReq = !(((patchText) === undefined)) ? ((yield* (readJson(patchText)).pipe(Effect.mapError(toUserError))) as StructuralPatchRequest) : ({  } as StructuralPatchRequest);
+      const extraRmIds = !(((removeUiIdText) === undefined)) ? ((removeUiIdText.split(",")).map(((s) => s.trim()))).filter(((s) => s.length > 0)) : [];
+      const extraOps = !(((opsText) === undefined)) ? ((yield* (readJson(opsText)).pipe(Effect.mapError(toUserError))) as readonly { readonly op: "add" | "remove" | "replace"; readonly path: string; readonly value?: unknown }[]) : [];
+      const req = { "__spread_0": baseReq, "ops": [...((baseReq.ops ? baseReq.ops : [])), ...(extraOps)], "removeUiIds": [...((baseReq.removeUiIds ? baseReq.removeUiIds : [])), ...(extraRmIds)] } as StructuralPatchRequest;
+      const patchRes = applyStructuralPatch(parsedDoc, req);
+      if (!(patchRes.ok)) {
+        {
+          yield* Console.log(JSON.stringify({ "errors": patchRes.errors, "ok": false }, null, 2));
+          return yield* Effect.fail(new CliError.UserError({ "cause": new Error(patchRes.errors.join("; ")) }));
+        }
+      }
+      if (!(args.dryRun)) {
+        yield* Effect.tryPromise({ "catch": toUserError, "try": (() => writeFile(args.file, `${JSON.stringify(patchRes.next, null, 2)}\n`, "utf8")) });
+      }
+      return yield* Console.log(JSON.stringify({ "appliedOps": patchRes.appliedOps, "dryRun": args.dryRun, "file": args.file, "ok": true, "summary": patchRes.summary }, null, 2));
+    }
+  }
   const remove = Option.getOrUndefined(args.rm);
   const formText = Option.getOrUndefined(args.form);
   const incoming = (remove) === undefined ? (yield* (readJson((formText ?? ""))).pipe(Effect.mapError(toUserError))) : null;

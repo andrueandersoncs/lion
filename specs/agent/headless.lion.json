@@ -162,6 +162,10 @@
         [
           "quote",
           "write-file"
+        ],
+        [
+          "quote",
+          "lion-patch"
         ]
       ]
     },

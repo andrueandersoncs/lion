@@ -494,6 +494,7 @@
     ["policy_shell_substitution_token", "git --config-env"],
     ["policy_shell_substitution_token", "eval "],
     ["mutating_tool", "edit-file"],
+    ["mutating_tool", "lion-patch"],
     ["mutating_tool", "write-file"],
     ["mutating_tool", "shell-exec"],
     ["mutating_tool", "memory-commit"],

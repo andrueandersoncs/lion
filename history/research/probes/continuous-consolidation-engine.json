@@ -4,33 +4,111 @@
     "case": "consolidate-capability-manifest",
     "program": [
       "begin",
-      ["define", "files", ["repo/files", "policy/capabilities-manifest.json"]],
+      [
+        "define",
+        "files",
+        [
+          "repo/files",
+          "policy/capabilities-manifest.json"
+        ]
+      ],
       [
         "cond",
         [
-          ["number/greaterThan", ["array/length", "files"], 0],
+          [
+            "number/greaterThan",
+            [
+              "array/length",
+              "files"
+            ],
+            0
+          ],
           [
             "begin",
-            ["define", "src", ["repo/read", "policy/capabilities-manifest.json"]],
+            [
+              "define",
+              "src",
+              [
+                "repo/read",
+                "policy/capabilities-manifest.json"
+              ]
+            ],
             [
               "cond",
               [
                 [
                   "and",
-                  ["string/includes", "src", ["quote", "core_language"]],
-                  ["string/includes", "src", ["quote", "compiler_specs"]],
-                  ["string/includes", "src", ["quote", "unified_db_schema"]],
-                  ["string/includes", "src", ["quote", "cli_mcp"]],
-                  ["string/includes", "src", ["quote", "mission_control_ui"]],
-                  ["string/includes", "src", ["quote", "docs_verification"]]
+                  [
+                    "string/includes",
+                    "src",
+                    [
+                      "quote",
+                      "core_language"
+                    ]
+                  ],
+                  [
+                    "string/includes",
+                    "src",
+                    [
+                      "quote",
+                      "compiler_specs"
+                    ]
+                  ],
+                  [
+                    "string/includes",
+                    "src",
+                    [
+                      "quote",
+                      "unified_db_schema"
+                    ]
+                  ],
+                  [
+                    "string/includes",
+                    "src",
+                    [
+                      "quote",
+                      "cli_mcp"
+                    ]
+                  ],
+                  [
+                    "string/includes",
+                    "src",
+                    [
+                      "quote",
+                      "mission_control_ui"
+                    ]
+                  ],
+                  [
+                    "string/includes",
+                    "src",
+                    [
+                      "quote",
+                      "docs_verification"
+                    ]
+                  ]
                 ],
-                ["quote", "supported"]
+                [
+                  "quote",
+                  "supported"
+                ]
               ],
-              ["else", ["quote", "missing"]]
+              [
+                "else",
+                [
+                  "quote",
+                  "missing"
+                ]
+              ]
             ]
           ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -39,45 +117,186 @@
     "case": "consolidate-verified-kernel-and-cli",
     "program": [
       "begin",
-      ["define", "kfiles", ["repo/files", "specs/metrics/consolidator-kernel.lion.json"]],
-      ["define", "mfiles", ["repo/files", "specs/metrics/consolidator.lion.json"]],
-      ["define", "efiles", ["repo/files", "specs/metrics/consolidator-entry.lion.json"]],
+      [
+        "define",
+        "kfiles",
+        [
+          "repo/files",
+          "specs/metrics/consolidator-kernel.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "mfiles",
+        [
+          "repo/files",
+          "specs/metrics/consolidator.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "efiles",
+        [
+          "repo/files",
+          "specs/metrics/consolidator-entry.lion.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["number/greaterThan", ["array/length", "kfiles"], 0],
-            ["number/greaterThan", ["array/length", "mfiles"], 0],
-            ["number/greaterThan", ["array/length", "efiles"], 0]
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "kfiles"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "mfiles"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "efiles"
+              ],
+              0
+            ]
           ],
           [
             "begin",
-            ["define", "ksrc", ["repo/read", "specs/metrics/consolidator-kernel.lion.json"]],
-            ["define", "msrc", ["repo/read", "specs/metrics/consolidator.lion.json"]],
-            ["define", "pkg", ["repo/read", "package.json"]],
+            [
+              "define",
+              "ksrc",
+              [
+                "repo/read",
+                "specs/metrics/consolidator-kernel.lion.json"
+              ]
+            ],
+            [
+              "define",
+              "msrc",
+              [
+                "repo/read",
+                "specs/metrics/consolidator.lion.json"
+              ]
+            ],
+            [
+              "define",
+              "pkg",
+              [
+                "repo/read",
+                "package.json"
+              ]
+            ],
             [
               "cond",
               [
                 [
                   "and",
-                  ["string/includes", "ksrc", ["quote", "verified-kernel"]],
-                  ["string/includes", "ksrc", ["quote", "computePowerDensityScore"]],
-                  ["string/includes", "ksrc", ["quote", "isZeroLossRefinement"]],
-                  ["string/includes", "ksrc", ["quote", "isParetoSimplification"]],
-                  ["string/includes", "ksrc", ["quote", "classifyConsolidationOutcome"]],
-                  ["string/includes", "msrc", ["quote", "measureWholeRepoComplexity"]],
-                  ["string/includes", "msrc", ["quote", "mineConsolidationOpportunities"]],
-                  ["string/includes", "msrc", ["quote", "drainConsolidationOpportunitiesOnSession"]],
-                  ["string/includes", "pkg", ["quote", "\"consolidate\""]]
+                  [
+                    "string/includes",
+                    "ksrc",
+                    [
+                      "quote",
+                      "verified-kernel"
+                    ]
+                  ],
+                  [
+                    "string/includes",
+                    "ksrc",
+                    [
+                      "quote",
+                      "computePowerDensityScore"
+                    ]
+                  ],
+                  [
+                    "string/includes",
+                    "ksrc",
+                    [
+                      "quote",
+                      "isZeroLossRefinement"
+                    ]
+                  ],
+                  [
+                    "string/includes",
+                    "ksrc",
+                    [
+                      "quote",
+                      "isParetoSimplification"
+                    ]
+                  ],
+                  [
+                    "string/includes",
+                    "ksrc",
+                    [
+                      "quote",
+                      "classifyConsolidationOutcome"
+                    ]
+                  ],
+                  [
+                    "string/includes",
+                    "msrc",
+                    [
+                      "quote",
+                      "measureWholeRepoComplexity"
+                    ]
+                  ],
+                  [
+                    "string/includes",
+                    "msrc",
+                    [
+                      "quote",
+                      "mineConsolidationOpportunities"
+                    ]
+                  ],
+                  [
+                    "string/includes",
+                    "msrc",
+                    [
+                      "quote",
+                      "drainConsolidationOpportunitiesOnSession"
+                    ]
+                  ],
+                  [
+                    "string/includes",
+                    "pkg",
+                    [
+                      "quote",
+                      "\"consolidate\""
+                    ]
+                  ]
                 ],
-                ["quote", "supported"]
+                [
+                  "quote",
+                  "supported"
+                ]
               ],
-              ["else", ["quote", "missing"]]
+              [
+                "else",
+                [
+                  "quote",
+                  "missing"
+                ]
+              ]
             ]
           ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -86,43 +305,170 @@
     "case": "consolidate-formal-tla-and-policy",
     "program": [
       "begin",
-      ["define", "f1", ["repo/files", "packages/metrics/ops/proofs/continuous-consolidation.formal.lion.json"]],
-      ["define", "f2", ["repo/files", "packages/metrics/ops/proofs/continuous-consolidation.tla.lion.json"]],
-      ["define", "f3", ["repo/files", "policy/invariants/continuous-consolidation.json"]],
-      ["define", "f4", ["repo/files", "specs/metrics/policy-continuous-consolidation.lion.json"]],
+      [
+        "define",
+        "f1",
+        [
+          "repo/files",
+          "packages/metrics/ops/proofs/continuous-consolidation.formal.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "f2",
+        [
+          "repo/files",
+          "packages/metrics/ops/proofs/continuous-consolidation.tla.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "f3",
+        [
+          "repo/files",
+          "policy/invariants/continuous-consolidation.json"
+        ]
+      ],
+      [
+        "define",
+        "f4",
+        [
+          "repo/files",
+          "specs/metrics/policy-continuous-consolidation.lion.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["number/greaterThan", ["array/length", "f1"], 0],
-            ["number/greaterThan", ["array/length", "f2"], 0],
-            ["number/greaterThan", ["array/length", "f3"], 0],
-            ["number/greaterThan", ["array/length", "f4"], 0]
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "f1"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "f2"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "f3"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "f4"
+              ],
+              0
+            ]
           ],
           [
             "begin",
-            ["define", "s1", ["repo/read", "packages/metrics/ops/proofs/continuous-consolidation.formal.lion.json"]],
-            ["define", "s2", ["repo/read", "packages/metrics/ops/proofs/continuous-consolidation.tla.lion.json"]],
+            [
+              "define",
+              "s1",
+              [
+                "repo/read",
+                "packages/metrics/ops/proofs/continuous-consolidation.formal.lion.json"
+              ]
+            ],
+            [
+              "define",
+              "s2",
+              [
+                "repo/read",
+                "packages/metrics/ops/proofs/continuous-consolidation.tla.lion.json"
+              ]
+            ],
             [
               "cond",
               [
                 [
                   "and",
-                  ["string/includes", "s1", ["quote", "consolidator:define_then_enumerate_frontier"]],
-                  ["string/includes", "s1", ["quote", "proof/prove"]],
-                  ["string/includes", "s2", ["quote", "proof/invariant"]],
-                  ["string/includes", "s2", ["quote", "proof/bmc"]],
-                  ["string/includes", "s2", ["quote", "proof/liveness"]],
-                  ["string/includes", "s2", ["quote", "proof/refines"]]
+                  [
+                    "string/includes",
+                    "s1",
+                    [
+                      "quote",
+                      "consolidator:define_then_enumerate_frontier"
+                    ]
+                  ],
+                  [
+                    "string/includes",
+                    "s1",
+                    [
+                      "quote",
+                      "proof/prove"
+                    ]
+                  ],
+                  [
+                    "string/includes",
+                    "s2",
+                    [
+                      "quote",
+                      "proof/invariant"
+                    ]
+                  ],
+                  [
+                    "string/includes",
+                    "s2",
+                    [
+                      "quote",
+                      "proof/bmc"
+                    ]
+                  ],
+                  [
+                    "string/includes",
+                    "s2",
+                    [
+                      "quote",
+                      "proof/liveness"
+                    ]
+                  ],
+                  [
+                    "string/includes",
+                    "s2",
+                    [
+                      "quote",
+                      "proof/refines"
+                    ]
+                  ]
                 ],
-                ["quote", "supported"]
+                [
+                  "quote",
+                  "supported"
+                ]
               ],
-              ["else", ["quote", "missing"]]
+              [
+                "else",
+                [
+                  "quote",
+                  "missing"
+                ]
+              ]
             ]
           ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -131,22 +477,80 @@
     "case": "consolidate-zero-click-conductor",
     "program": [
       "begin",
-      ["define", "zc", ["repo/read-closure", "packages/metrics/src/ops-zero-click-autonomy.ts"]],
-      ["define", "wp", ["repo/read-closure", "packages/metrics/src/work-provenance.ts"]],
-      ["define", "ad", ["repo/read-closure", "packages/metrics/src/ops-autonomy-data.ts"]],
+      [
+        "define",
+        "zc",
+        [
+          "repo/read-closure",
+          "packages/metrics/src/ops-zero-click-autonomy.ts"
+        ]
+      ],
+      [
+        "define",
+        "wp",
+        [
+          "repo/read-closure",
+          "packages/metrics/src/work-provenance.ts"
+        ]
+      ],
+      [
+        "define",
+        "ad",
+        [
+          "repo/read-closure",
+          "packages/metrics/src/ops-autonomy-data.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "zc", ["quote", "drainConsolidationOpportunitiesOnSession"]],
-            ["string/includes", "wp", ["quote", "power-density-100"]],
-            ["string/includes", "wp", ["quote", "zero-dead-surface"]],
-            ["string/includes", "ad", ["quote", "power_density_score"]]
+            [
+              "string/includes",
+              "zc",
+              [
+                "quote",
+                "drainConsolidationOpportunitiesOnSession"
+              ]
+            ],
+            [
+              "string/includes",
+              "wp",
+              [
+                "quote",
+                "power-density-100"
+              ]
+            ],
+            [
+              "string/includes",
+              "wp",
+              [
+                "quote",
+                "zero-dead-surface"
+              ]
+            ],
+            [
+              "string/includes",
+              "ad",
+              [
+                "quote",
+                "power_density_score"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -155,25 +559,126 @@
     "case": "consolidate-mission-control-single-home",
     "program": [
       "begin",
-      ["define", "app", ["repo/read", "packages/metrics/ops/app.lion.json"]],
-      ["define", "parts_activity", ["string/split", "app", ["quote", "build_agent_activity_section"]]],
+      [
+        "define",
+        "app",
+        [
+          "repo/read",
+          "packages/metrics/ops/tabs/proofs.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "parts_activity",
+        [
+          "string/split",
+          "app",
+          [
+            "quote",
+            "build_agent_activity_section"
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "app", ["quote", "ops-consolidation-card"]],
-            ["boolean/not", ["string/includes", "app", ["quote", "workerWatch"]]],
-            ["boolean/not", ["string/includes", "app", ["quote", "workerOnce"]]],
-            ["boolean/not", ["string/includes", "app", ["quote", "ops-ov-runs-table"]]],
-            ["boolean/not", ["string/includes", "app", ["quote", "Auto-dispatched"]]],
-            ["boolean/not", ["string/includes", "app", ["quote", "Audit required · Auto-cleaned"]]],
-            ["boolean/not", ["string/includes", "app", ["quote", "ops/budget_alert"]]],
-            ["number/lessThan", ["array/length", "parts_activity"], 4]
+            [
+              "string/includes",
+              "app",
+              [
+                "quote",
+                "ops-consolidation-card"
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "app",
+                [
+                  "quote",
+                  "workerWatch"
+                ]
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "app",
+                [
+                  "quote",
+                  "workerOnce"
+                ]
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "app",
+                [
+                  "quote",
+                  "ops-ov-runs-table"
+                ]
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "app",
+                [
+                  "quote",
+                  "Auto-dispatched"
+                ]
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "app",
+                [
+                  "quote",
+                  "Audit required · Auto-cleaned"
+                ]
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "app",
+                [
+                  "quote",
+                  "ops/budget_alert"
+                ]
+              ]
+            ],
+            [
+              "number/lessThan",
+              [
+                "array/length",
+                "parts_activity"
+              ],
+              4
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -182,22 +687,80 @@
     "case": "consolidate-docs-and-blog",
     "program": [
       "begin",
-      ["define", "agents", ["repo/read", "AGENTS.md"]],
-      ["define", "blog_src", ["repo/files", "docs-model/blog/continuous-zero-loss-consolidation.json"]],
-      ["define", "blog_html", ["repo/files", "docs/blog/continuous-zero-loss-consolidation.html"]],
+      [
+        "define",
+        "agents",
+        [
+          "repo/read",
+          "AGENTS.md"
+        ]
+      ],
+      [
+        "define",
+        "blog_src",
+        [
+          "repo/files",
+          "docs-model/blog/continuous-zero-loss-consolidation.json"
+        ]
+      ],
+      [
+        "define",
+        "blog_html",
+        [
+          "repo/files",
+          "docs/blog/continuous-zero-loss-consolidation.html"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "agents", ["quote", "bun run consolidate"]],
-            ["string/includes", "agents", ["quote", "Power Density"]],
-            ["number/greaterThan", ["array/length", "blog_src"], 0],
-            ["number/greaterThan", ["array/length", "blog_html"], 0]
+            [
+              "string/includes",
+              "agents",
+              [
+                "quote",
+                "bun run consolidate"
+              ]
+            ],
+            [
+              "string/includes",
+              "agents",
+              [
+                "quote",
+                "Power Density"
+              ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "blog_src"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "blog_html"
+              ],
+              0
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

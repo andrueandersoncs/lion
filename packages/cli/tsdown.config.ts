@@ -30,4 +30,10 @@ export default defineConfig([
     entry: ["src/runtime.ts", "src/storage.ts"],
     exports: false,
   },
+  {
+    clean: false,
+    dts: false,
+    entry: { hook: "src/hook-bin.ts" },
+    exports: false,
+  },
 ]);

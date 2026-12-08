@@ -363,10 +363,22 @@
       "type": "readonly string[]",
       "value": [
         "array/make",
-        ["quote", "workerConcurrency"],
-        ["quote", "workerRunner"],
-        ["quote", "workerTimeoutSec"],
-        ["quote", "researchRunner"]
+        [
+          "quote",
+          "workerConcurrency"
+        ],
+        [
+          "quote",
+          "workerRunner"
+        ],
+        [
+          "quote",
+          "workerTimeoutSec"
+        ],
+        [
+          "quote",
+          "researchRunner"
+        ]
       ]
     }
   ],
@@ -1142,7 +1154,10 @@
       "name": "isLockedOpsDraftField",
       "doc": "Returns true iff a Mission Control draft field is locked to invariant defaults (max parallelism, Lion Agent runner, no timeout) and cannot be downgraded via update-draft.",
       "params": [
-        ["field", "string"]
+        [
+          "field",
+          "string"
+        ]
       ],
       "returns": "boolean",
       "body": [
@@ -1156,21 +1171,47 @@
       "export": false,
       "doc": "Combines live heartbeating workers with freshly spawned startup-grace reserved slots so Mission Control refills spare parallelism immediately without oversubscribing before heartbeats land.",
       "params": [
-        ["aliveLiveWorkers", "number"],
-        ["pendingStartupSlots", "number"]
+        [
+          "aliveLiveWorkers",
+          "number"
+        ],
+        [
+          "pendingStartupSlots",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "number/add",
         [
           "cond",
-          [["number/lessThan", "aliveLiveWorkers", 0], 0],
-          ["else", "aliveLiveWorkers"]
+          [
+            [
+              "number/lessThan",
+              "aliveLiveWorkers",
+              0
+            ],
+            0
+          ],
+          [
+            "else",
+            "aliveLiveWorkers"
+          ]
         ],
         [
           "cond",
-          [["number/lessThan", "pendingStartupSlots", 0], 0],
-          ["else", "pendingStartupSlots"]
+          [
+            [
+              "number/lessThan",
+              "pendingStartupSlots",
+              0
+            ],
+            0
+          ],
+          [
+            "else",
+            "pendingStartupSlots"
+          ]
         ]
       ]
     },
@@ -1178,30 +1219,97 @@
       "name": "shouldAutoDrainWorkersAtMaxParallelism",
       "doc": "Fail-closed straggler-free headroom refill guard for maximum-parallelism worker dispatch: spawns additional slots whenever enabled, claimableCount > 0, runningWorkerProcs < capped maxParallelism, effective occupied slots (alive + pendingStartup) < capped maxParallelism, and cooldown elapsed.",
       "params": [
-        ["enabled", "boolean"],
-        ["claimableCount", "number"],
-        ["runningWorkerProcs", "number"],
-        ["aliveLiveWorkers", "number"],
-        ["pendingStartupSlots", "number"],
-        ["maxParallelism", "number"],
-        ["elapsedMs", "number"],
-        ["cooldownMs", "number"]
+        [
+          "enabled",
+          "boolean"
+        ],
+        [
+          "claimableCount",
+          "number"
+        ],
+        [
+          "runningWorkerProcs",
+          "number"
+        ],
+        [
+          "aliveLiveWorkers",
+          "number"
+        ],
+        [
+          "pendingStartupSlots",
+          "number"
+        ],
+        [
+          "maxParallelism",
+          "number"
+        ],
+        [
+          "elapsedMs",
+          "number"
+        ],
+        [
+          "cooldownMs",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "cap", ["clampAutoWorkerCount", "maxParallelism"]],
-        ["define", "occupied", ["computeEffectiveActiveWorkerSlots", "aliveLiveWorkers", "pendingStartupSlots"]],
+        [
+          "define",
+          "cap",
+          [
+            "clampAutoWorkerCount",
+            "maxParallelism"
+          ]
+        ],
+        [
+          "define",
+          "occupied",
+          [
+            "computeEffectiveActiveWorkerSlots",
+            "aliveLiveWorkers",
+            "pendingStartupSlots"
+          ]
+        ],
         [
           "and",
           "enabled",
-          ["number/greaterThan", "claimableCount", 0],
-          ["number/greaterThanOrEqualTo", "cap", 1],
-          ["number/greaterThanOrEqualTo", "runningWorkerProcs", 0],
-          ["number/lessThan", "runningWorkerProcs", "cap"],
-          ["number/lessThan", "occupied", "cap"],
-          ["number/greaterThanOrEqualTo", "cooldownMs", 0],
-          ["number/greaterThanOrEqualTo", "elapsedMs", "cooldownMs"]
+          [
+            "number/greaterThan",
+            "claimableCount",
+            0
+          ],
+          [
+            "number/greaterThanOrEqualTo",
+            "cap",
+            1
+          ],
+          [
+            "number/greaterThanOrEqualTo",
+            "runningWorkerProcs",
+            0
+          ],
+          [
+            "number/lessThan",
+            "runningWorkerProcs",
+            "cap"
+          ],
+          [
+            "number/lessThan",
+            "occupied",
+            "cap"
+          ],
+          [
+            "number/greaterThanOrEqualTo",
+            "cooldownMs",
+            0
+          ],
+          [
+            "number/greaterThanOrEqualTo",
+            "elapsedMs",
+            "cooldownMs"
+          ]
         ]
       ]
     },
@@ -1209,16 +1317,32 @@
       "name": "computeAutoDrainSlotsForMaxParallelism",
       "doc": "Computes the exact number of additional parallel worker slots in [0, 16] to spawn for claimable tasks above effective occupied slots (alive + pendingStartup).",
       "params": [
-        ["claimableCount", "number"],
-        ["aliveLiveWorkers", "number"],
-        ["pendingStartupSlots", "number"],
-        ["maxParallelism", "number"]
+        [
+          "claimableCount",
+          "number"
+        ],
+        [
+          "aliveLiveWorkers",
+          "number"
+        ],
+        [
+          "pendingStartupSlots",
+          "number"
+        ],
+        [
+          "maxParallelism",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "computeAutoDrainSlots",
         "claimableCount",
-        ["computeEffectiveActiveWorkerSlots", "aliveLiveWorkers", "pendingStartupSlots"],
+        [
+          "computeEffectiveActiveWorkerSlots",
+          "aliveLiveWorkers",
+          "pendingStartupSlots"
+        ],
         "maxParallelism"
       ]
     },
@@ -4394,43 +4518,54 @@
       "body": [
         "or",
         [
-          "matchesPackageOrSpecPrefix",
-          "p",
+          "or",
           [
-            "quote",
-            "ui"
+            "matchesPackageOrSpecPrefix",
+            "p",
+            [
+              "quote",
+              "ui"
+            ]
+          ],
+          [
+            "matchesPackageOrSpecPrefix",
+            "p",
+            [
+              "quote",
+              "repl"
+            ]
+          ],
+          [
+            "=",
+            "p",
+            [
+              "quote",
+              "packages/metrics/ops/app.lion.json"
+            ]
+          ],
+          [
+            "=",
+            "p",
+            [
+              "quote",
+              "specs/metrics/ops-ui.lion.json"
+            ]
+          ],
+          [
+            "=",
+            "p",
+            [
+              "quote",
+              "packages/metrics/src/ops-ui.ts"
+            ]
           ]
         ],
         [
-          "matchesPackageOrSpecPrefix",
+          "string/startsWith",
           "p",
           [
             "quote",
-            "repl"
-          ]
-        ],
-        [
-          "=",
-          "p",
-          [
-            "quote",
-            "packages/metrics/ops/app.lion.json"
-          ]
-        ],
-        [
-          "=",
-          "p",
-          [
-            "quote",
-            "specs/metrics/ops-ui.lion.json"
-          ]
-        ],
-        [
-          "=",
-          "p",
-          [
-            "quote",
-            "packages/metrics/src/ops-ui.ts"
+            "packages/metrics/ops/tabs/"
           ]
         ]
       ]
@@ -6528,43 +6663,178 @@
         "not",
         [
           "exists",
-          ["?en", "?c", "?r", "?a", "?p", "?m", "?el", "?cd"],
+          [
+            "?en",
+            "?c",
+            "?r",
+            "?a",
+            "?p",
+            "?m",
+            "?el",
+            "?cd"
+          ],
           [
             "and",
-            ["schema/fits?", "?en", "value/boolean?"],
-            ["schema/fits?", "?c", "value/integer?"],
-            ["schema/fits?", "?r", "value/integer?"],
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?p", "value/integer?"],
-            ["schema/fits?", "?m", "value/integer?"],
-            ["schema/fits?", "?el", "value/integer?"],
-            ["schema/fits?", "?cd", "value/integer?"],
+            [
+              "schema/fits?",
+              "?en",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?c",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?r",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?p",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?m",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?el",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?cd",
+              "value/integer?"
+            ],
             [
               "or",
               [
                 "and",
-                ["shouldAutoDrainWorkersAtMaxParallelism", "?en", "?c", "?r", "?a", "?p", "?m", "?el", "?cd"],
+                [
+                  "shouldAutoDrainWorkersAtMaxParallelism",
+                  "?en",
+                  "?c",
+                  "?r",
+                  "?a",
+                  "?p",
+                  "?m",
+                  "?el",
+                  "?cd"
+                ],
                 [
                   "or",
-                  ["not", "?en"],
-                  ["number/lessThanOrEqualTo", "?c", 0],
-                  ["number/lessThan", "?r", 0],
-                  ["number/greaterThanOrEqualTo", "?r", ["clampAutoWorkerCount", "?m"]],
-                  ["number/greaterThanOrEqualTo", ["computeEffectiveActiveWorkerSlots", "?a", "?p"], ["clampAutoWorkerCount", "?m"]],
-                  ["number/lessThan", "?cd", 0],
-                  ["number/lessThan", "?el", "?cd"]
+                  [
+                    "not",
+                    "?en"
+                  ],
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?c",
+                    0
+                  ],
+                  [
+                    "number/lessThan",
+                    "?r",
+                    0
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "?r",
+                    [
+                      "clampAutoWorkerCount",
+                      "?m"
+                    ]
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    [
+                      "computeEffectiveActiveWorkerSlots",
+                      "?a",
+                      "?p"
+                    ],
+                    [
+                      "clampAutoWorkerCount",
+                      "?m"
+                    ]
+                  ],
+                  [
+                    "number/lessThan",
+                    "?cd",
+                    0
+                  ],
+                  [
+                    "number/lessThan",
+                    "?el",
+                    "?cd"
+                  ]
                 ]
               ],
               [
                 "and",
                 "?en",
-                ["number/greaterThan", "?c", 0],
-                ["number/greaterThanOrEqualTo", "?r", 1],
-                ["number/lessThan", "?r", ["clampAutoWorkerCount", "?m"]],
-                ["number/lessThan", ["computeEffectiveActiveWorkerSlots", "?a", "?p"], ["clampAutoWorkerCount", "?m"]],
-                ["number/greaterThanOrEqualTo", "?cd", 0],
-                ["number/greaterThanOrEqualTo", "?el", "?cd"],
-                ["not", ["shouldAutoDrainWorkersAtMaxParallelism", "?en", "?c", "?r", "?a", "?p", "?m", "?el", "?cd"]]
+                [
+                  "number/greaterThan",
+                  "?c",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?r",
+                  1
+                ],
+                [
+                  "number/lessThan",
+                  "?r",
+                  [
+                    "clampAutoWorkerCount",
+                    "?m"
+                  ]
+                ],
+                [
+                  "number/lessThan",
+                  [
+                    "computeEffectiveActiveWorkerSlots",
+                    "?a",
+                    "?p"
+                  ],
+                  [
+                    "clampAutoWorkerCount",
+                    "?m"
+                  ]
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?cd",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?el",
+                  "?cd"
+                ],
+                [
+                  "not",
+                  [
+                    "shouldAutoDrainWorkersAtMaxParallelism",
+                    "?en",
+                    "?c",
+                    "?r",
+                    "?a",
+                    "?p",
+                    "?m",
+                    "?el",
+                    "?cd"
+                  ]
+                ]
               ]
             ]
           ]
@@ -6577,35 +6847,138 @@
         "not",
         [
           "exists",
-          ["?c", "?a", "?p", "?m"],
+          [
+            "?c",
+            "?a",
+            "?p",
+            "?m"
+          ],
           [
             "and",
-            ["schema/fits?", "?c", "value/integer?"],
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?p", "value/integer?"],
-            ["schema/fits?", "?m", "value/integer?"],
+            [
+              "schema/fits?",
+              "?c",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?p",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?m",
+              "value/integer?"
+            ],
             [
               "or",
-              ["number/lessThan", ["computeAutoDrainSlotsForMaxParallelism", "?c", "?a", "?p", "?m"], 0],
-              ["number/greaterThan", ["computeAutoDrainSlotsForMaxParallelism", "?c", "?a", "?p", "?m"], 16],
               [
-                "and",
-                ["number/greaterThan", "?c", 0],
-                ["number/greaterThan", ["computeAutoDrainSlotsForMaxParallelism", "?c", "?a", "?p", "?m"], "?c"]
+                "number/lessThan",
+                [
+                  "computeAutoDrainSlotsForMaxParallelism",
+                  "?c",
+                  "?a",
+                  "?p",
+                  "?m"
+                ],
+                0
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "computeAutoDrainSlotsForMaxParallelism",
+                  "?c",
+                  "?a",
+                  "?p",
+                  "?m"
+                ],
+                16
               ],
               [
                 "and",
-                ["number/greaterThanOrEqualTo", "?a", 0],
-                ["number/greaterThanOrEqualTo", "?p", 0],
-                ["number/greaterThanOrEqualTo", "?m", 0],
-                ["number/lessThanOrEqualTo", "?m", 16],
                 [
                   "number/greaterThan",
-                  ["number/add", ["number/add", "?a", "?p"], ["computeAutoDrainSlotsForMaxParallelism", "?c", "?a", "?p", "?m"]],
+                  "?c",
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    "computeAutoDrainSlotsForMaxParallelism",
+                    "?c",
+                    "?a",
+                    "?p",
+                    "?m"
+                  ],
+                  "?c"
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?a",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?p",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?m",
+                  0
+                ],
+                [
+                  "number/lessThanOrEqualTo",
+                  "?m",
+                  16
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    "number/add",
+                    [
+                      "number/add",
+                      "?a",
+                      "?p"
+                    ],
+                    [
+                      "computeAutoDrainSlotsForMaxParallelism",
+                      "?c",
+                      "?a",
+                      "?p",
+                      "?m"
+                    ]
+                  ],
                   [
                     "cond",
-                    [["number/greaterThan", ["number/add", "?a", "?p"], "?m"], ["number/add", "?a", "?p"]],
-                    ["else", "?m"]
+                    [
+                      [
+                        "number/greaterThan",
+                        [
+                          "number/add",
+                          "?a",
+                          "?p"
+                        ],
+                        "?m"
+                      ],
+                      [
+                        "number/add",
+                        "?a",
+                        "?p"
+                      ]
+                    ],
+                    [
+                      "else",
+                      "?m"
+                    ]
                   ]
                 ]
               ]
@@ -6618,11 +6991,44 @@
       "name": "isLockedOpsDraftField locks workerConcurrency, workerRunner, workerTimeoutSec, and researchRunner while allowing workerModel",
       "goal": [
         "and",
-        ["isLockedOpsDraftField", ["quote", "workerConcurrency"]],
-        ["isLockedOpsDraftField", ["quote", "workerRunner"]],
-        ["isLockedOpsDraftField", ["quote", "workerTimeoutSec"]],
-        ["isLockedOpsDraftField", ["quote", "researchRunner"]],
-        ["not", ["isLockedOpsDraftField", ["quote", "workerModel"]]]
+        [
+          "isLockedOpsDraftField",
+          [
+            "quote",
+            "workerConcurrency"
+          ]
+        ],
+        [
+          "isLockedOpsDraftField",
+          [
+            "quote",
+            "workerRunner"
+          ]
+        ],
+        [
+          "isLockedOpsDraftField",
+          [
+            "quote",
+            "workerTimeoutSec"
+          ]
+        ],
+        [
+          "isLockedOpsDraftField",
+          [
+            "quote",
+            "researchRunner"
+          ]
+        ],
+        [
+          "not",
+          [
+            "isLockedOpsDraftField",
+            [
+              "quote",
+              "workerModel"
+            ]
+          ]
+        ]
       ]
     },
     {

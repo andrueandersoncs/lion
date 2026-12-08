@@ -134,7 +134,7 @@
       "id": "cap-ops-alignment-goals-steering",
       "kind": "file-marker",
       "layer": "mission_control_ui",
-      "target": "packages/metrics/ops/app.lion.json",
+      "target": "packages/metrics/ops/tabs/overview.lion.json",
       "title": "Mission Control operator intent alignment, user principles, and goal steering"
     },
     {
@@ -142,7 +142,7 @@
       "id": "cap-ops-live-qa-video-inspector",
       "kind": "file-marker",
       "layer": "mission_control_ui",
-      "target": "packages/metrics/ops/app.lion.json",
+      "target": "packages/metrics/ops/tabs/queue.lion.json",
       "title": "Mission Control selective live QA change inspector with video walkthroughs"
     },
     {
@@ -150,7 +150,7 @@
       "id": "cap-ops-unified-queue-provenance",
       "kind": "file-marker",
       "layer": "mission_control_ui",
-      "target": "packages/metrics/ops/app.lion.json",
+      "target": "packages/metrics/ops/tabs/queue.lion.json",
       "title": "Mission Control single unified work queue, DAG, and provenance filtering"
     },
     {
@@ -158,7 +158,7 @@
       "id": "cap-ops-workers-logs-and-telemetry",
       "kind": "file-marker",
       "layer": "mission_control_ui",
-      "target": "packages/metrics/ops/app.lion.json",
+      "target": "packages/metrics/ops/tabs/workers.lion.json",
       "title": "Mission Control single-home active workers, logs, run history, and live agent telemetry"
     },
     {
@@ -166,7 +166,7 @@
       "id": "cap-ops-autonomous-research-frontier",
       "kind": "file-marker",
       "layer": "mission_control_ui",
-      "target": "packages/metrics/ops/app.lion.json",
+      "target": "packages/metrics/ops/tabs/researchers.lion.json",
       "title": "Mission Control research inbox, 12-gate deep dives, MAP-Elites frontier, and roadmap"
     },
     {
@@ -174,7 +174,7 @@
       "id": "cap-ops-board-workbench-and-proofs",
       "kind": "file-marker",
       "layer": "mission_control_ui",
-      "target": "packages/metrics/ops/app.lion.json",
+      "target": "packages/metrics/ops/tabs/board.lion.json",
       "title": "Mission Control shared Lion messaging board, Datalog/SMT/typed-hole workbench, and live proofs"
     },
     {
@@ -182,7 +182,7 @@
       "id": "cap-ops-power-density-consolidation",
       "kind": "file-marker",
       "layer": "mission_control_ui",
-      "target": "packages/metrics/ops/app.lion.json",
+      "target": "packages/metrics/ops/tabs/proofs.lion.json",
       "title": "Mission Control Power Density, Complexity Vector, and 6x5 Consolidation Frontier visibility"
     },
     {
@@ -190,7 +190,7 @@
       "id": "cap-ops-session-bottleneck-velocity",
       "kind": "file-marker",
       "layer": "mission_control_ui",
-      "target": "packages/metrics/ops/app.lion.json",
+      "target": "packages/metrics/ops/tabs/overview.lion.json",
       "title": "Mission Control iteration velocity and post-session slowest-aspect optimization visibility"
     },
     {

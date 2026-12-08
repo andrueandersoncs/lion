@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,6 +8,7 @@ import { appendCoordIterationTimingsBatch } from "@lionlang/cli/runtime";
 import { Effect, Schema } from "effect";
 import { cleanGitEnv } from "../git-env.ts";
 import { readIterationSpeedSummary } from "../iteration-speed-telemetry.ts";
+import { loadOpsAppProgram } from "../ops-app-loader.ts";
 import { collectOpsSnapshot } from "../ops-snapshot.ts";
 import { runOpsFormalVerification } from "../ops-ui.ts";
 import {
@@ -390,13 +391,8 @@ describe("Zero-Click Autonomous Mission Control: zero chore buttons & 100% auton
       [...HUMAN_INTENT_BUTTON_ACTIONS, ...READONLY_NAV_BUTTON_ACTIONS].sort()
     );
 
-    // Exhaustive AST check over every ui/button in packages/metrics/ops/app.lion.json
-    const app = JSON.parse(
-      readFileSync(
-        join(REPO_ROOT, "packages/metrics/ops/app.lion.json"),
-        "utf8"
-      )
-    );
+    // Exhaustive AST check over every ui/button in Mission Control (shell + sharded tabs)
+    const app = loadOpsAppProgram(REPO_ROOT);
     const seenActions: string[] = [];
     const walk = (n: unknown) => {
       if (Array.isArray(n)) {

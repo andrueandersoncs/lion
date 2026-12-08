@@ -177,6 +177,10 @@
       "target": "packages/cli/src/ast-commands.ts"
     },
     {
+      "spec": "specs/cli/ast-patch-kernel.lion.json",
+      "target": "packages/cli/src/ast-patch-kernel.ts"
+    },
+    {
       "spec": "specs/cli/ast-tools.lion.json",
       "target": "packages/cli/src/ast-tools.ts"
     },
@@ -231,6 +235,10 @@
     {
       "spec": "specs/cli/execution-limits-kernel.lion.json",
       "target": "packages/cli/src/execution-limits-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/hook-bin.lion.json",
+      "target": "packages/cli/src/hook-bin.ts"
     },
     {
       "spec": "specs/cli/hook-commands.lion.json",
@@ -1563,6 +1571,10 @@
     {
       "spec": "specs/metrics/ops-alignment.lion.json",
       "target": "packages/metrics/src/ops-alignment.ts"
+    },
+    {
+      "spec": "specs/metrics/ops-app-loader.lion.json",
+      "target": "packages/metrics/src/ops-app-loader.ts"
     },
     {
       "spec": "specs/metrics/ops-autonomy-data.lion.json",
@@ -2934,6 +2946,7 @@
     "packages/cli/src/arch-kernel.ts",
     "packages/cli/src/arch-ops.ts",
     "packages/cli/src/ast-commands.ts",
+    "packages/cli/src/ast-patch-kernel.ts",
     "packages/cli/src/ast-tools.ts",
     "packages/cli/src/ast-transform-ops.ts",
     "packages/cli/src/citation-ingest-kernel.ts",
@@ -2948,6 +2961,7 @@
     "packages/cli/src/db-diff-ops.ts",
     "packages/cli/src/duckbox.ts",
     "packages/cli/src/execution-limits-kernel.ts",
+    "packages/cli/src/hook-bin.ts",
     "packages/cli/src/hook-commands.ts",
     "packages/cli/src/hook-install.ts",
     "packages/cli/src/hook-kernel.ts",
@@ -3281,6 +3295,7 @@
     "packages/metrics/src/mutations.ts",
     "packages/metrics/src/ops-active-workers.ts",
     "packages/metrics/src/ops-alignment.ts",
+    "packages/metrics/src/ops-app-loader.ts",
     "packages/metrics/src/ops-autonomy-data.ts",
     "packages/metrics/src/ops-autonomy-kernel.ts",
     "packages/metrics/src/ops-board.ts",

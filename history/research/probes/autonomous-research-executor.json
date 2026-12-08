@@ -4,12 +4,68 @@
     "case": "autonomous-research-execute-kernel-and-engine",
     "program": [
       "begin",
-      ["define", "hasQualSpec", ["array/includes?", ["repo/files", "specs/metrics"], ["quote", "specs/metrics/research-quality-kernel.lion.json"]]],
-      ["define", "hasExecSpec", ["array/includes?", ["repo/files", "specs/metrics"], ["quote", "specs/metrics/research-execute.lion.json"]]],
-      ["define", "qualTxt", ["repo/read", "packages/metrics/src/research-quality-kernel.ts"]],
-      ["define", "execTxt", ["repo/read", "packages/metrics/src/research-execute.ts"]],
-      ["define", "runnerTxt", ["repo/read", "packages/metrics/src/research-runner.ts"]],
-      ["define", "charterTxt", ["repo/read", "research/charter.json"]],
+      [
+        "define",
+        "hasQualSpec",
+        [
+          "array/includes?",
+          [
+            "repo/files",
+            "specs/metrics"
+          ],
+          [
+            "quote",
+            "specs/metrics/research-quality-kernel.lion.json"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "hasExecSpec",
+        [
+          "array/includes?",
+          [
+            "repo/files",
+            "specs/metrics"
+          ],
+          [
+            "quote",
+            "specs/metrics/research-execute.lion.json"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "qualTxt",
+        [
+          "repo/read",
+          "packages/metrics/src/research-quality-kernel.ts"
+        ]
+      ],
+      [
+        "define",
+        "execTxt",
+        [
+          "repo/read",
+          "packages/metrics/src/research-execute.ts"
+        ]
+      ],
+      [
+        "define",
+        "runnerTxt",
+        [
+          "repo/read",
+          "packages/metrics/src/research-runner.ts"
+        ]
+      ],
+      [
+        "define",
+        "charterTxt",
+        [
+          "repo/read",
+          "research/charter.json"
+        ]
+      ],
       [
         "cond",
         [
@@ -17,15 +73,59 @@
             "and",
             "hasQualSpec",
             "hasExecSpec",
-            ["string/includes", "qualTxt", ["quote", "shouldAutoPromoteResearchRun"]],
-            ["string/includes", "execTxt", ["quote", "parseRelatedUrlsText"]],
-            ["string/includes", "execTxt", ["quote", "promoteRoadmapCandidatesToQueue"]],
-            ["string/includes", "runnerTxt", ["quote", "executeAutonomousResearchLead"]],
-            ["string/includes", "charterTxt", ["quote", "\"autoPromoteToQueue\": true"]]
+            [
+              "string/includes",
+              "qualTxt",
+              [
+                "quote",
+                "shouldAutoPromoteResearchRun"
+              ]
+            ],
+            [
+              "string/includes",
+              "execTxt",
+              [
+                "quote",
+                "parseRelatedUrlsText"
+              ]
+            ],
+            [
+              "string/includes",
+              "execTxt",
+              [
+                "quote",
+                "promoteRoadmapCandidatesToQueue"
+              ]
+            ],
+            [
+              "string/includes",
+              "runnerTxt",
+              [
+                "quote",
+                "executeAutonomousResearchLead"
+              ]
+            ],
+            [
+              "string/includes",
+              "charterTxt",
+              [
+                "quote",
+                "\"autoPromoteToQueue\": true"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -34,23 +134,88 @@
     "case": "ops-mission-control-autonomous-research-ux",
     "program": [
       "begin",
-      ["define", "appTxt", ["repo/read", "packages/metrics/ops/app.lion.json"]],
-      ["define", "srvTxt", ["repo/read-closure", "packages/metrics/src/ops-server.ts"]],
-      ["define", "cssTxt", ["repo/read", "packages/ui/src/styles.css"]],
+      [
+        "define",
+        "appTxt",
+        [
+          "repo/read",
+          "packages/metrics/ops/tabs/researchers.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "srvTxt",
+        [
+          "repo/read-closure",
+          "packages/metrics/src/ops-server.ts"
+        ]
+      ],
+      [
+        "define",
+        "cssTxt",
+        [
+          "repo/read",
+          "packages/ui/src/styles.css"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "appTxt", ["quote", "ops-in-related-urls"]],
-            ["string/includes", "appTxt", ["quote", "ops-rr-phase-pills"]],
-            ["string/includes", "appTxt", ["quote", "ops-rr-ph-promo"]],
-            ["string/includes", "srvTxt", ["quote", "parseRelatedUrlsText"]],
-            ["string/includes", "cssTxt", ["quote", "white-space: nowrap"]]
+            [
+              "string/includes",
+              "appTxt",
+              [
+                "quote",
+                "ops-in-related-urls"
+              ]
+            ],
+            [
+              "string/includes",
+              "appTxt",
+              [
+                "quote",
+                "ops-rr-phase-pills"
+              ]
+            ],
+            [
+              "string/includes",
+              "appTxt",
+              [
+                "quote",
+                "ops-rr-ph-promo"
+              ]
+            ],
+            [
+              "string/includes",
+              "srvTxt",
+              [
+                "quote",
+                "parseRelatedUrlsText"
+              ]
+            ],
+            [
+              "string/includes",
+              "cssTxt",
+              [
+                "quote",
+                "white-space: nowrap"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -59,21 +224,72 @@
     "case": "ops-autonomous-research-formal-and-tla-proofs",
     "program": [
       "begin",
-      ["define", "formalTxt", ["repo/read", "packages/metrics/ops/formal-spec.lion.json"]],
-      ["define", "tlaTxt", ["repo/read", "packages/metrics/ops/tla-model.lion.json"]],
+      [
+        "define",
+        "formalTxt",
+        [
+          "repo/read",
+          "packages/metrics/ops/formal-spec.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "tlaTxt",
+        [
+          "repo/read",
+          "packages/metrics/ops/tla-model.lion.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "formalTxt", ["quote", "auto_promote_gate_fail_closed"]],
-            ["string/includes", "tlaTxt", ["quote", "auto_promote_unexamined_bypass_caught"]],
-            ["string/includes", "tlaTxt", ["quote", "research_execution_gate_safety"]],
-            ["string/includes", "tlaTxt", ["quote", "research_execution_liveness"]]
+            [
+              "string/includes",
+              "formalTxt",
+              [
+                "quote",
+                "auto_promote_gate_fail_closed"
+              ]
+            ],
+            [
+              "string/includes",
+              "tlaTxt",
+              [
+                "quote",
+                "auto_promote_unexamined_bypass_caught"
+              ]
+            ],
+            [
+              "string/includes",
+              "tlaTxt",
+              [
+                "quote",
+                "research_execution_gate_safety"
+              ]
+            ],
+            [
+              "string/includes",
+              "tlaTxt",
+              [
+                "quote",
+                "research_execution_liveness"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -82,12 +298,56 @@
     "case": "autonomous-research-executor-blog-published",
     "program": [
       "begin",
-      ["define", "hasModel", ["array/includes?", ["repo/files", "docs-model/blog"], ["quote", "docs-model/blog/autonomous-research-executor.json"]]],
-      ["define", "hasHtml", ["array/includes?", ["repo/files", "docs/blog"], ["quote", "docs/blog/autonomous-research-executor.html"]]],
+      [
+        "define",
+        "hasModel",
+        [
+          "array/includes?",
+          [
+            "repo/files",
+            "docs-model/blog"
+          ],
+          [
+            "quote",
+            "docs-model/blog/autonomous-research-executor.json"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "hasHtml",
+        [
+          "array/includes?",
+          [
+            "repo/files",
+            "docs/blog"
+          ],
+          [
+            "quote",
+            "docs/blog/autonomous-research-executor.html"
+          ]
+        ]
+      ],
       [
         "cond",
-        [["and", "hasModel", "hasHtml"], ["quote", "supported"]],
-        ["else", ["quote", "missing"]]
+        [
+          [
+            "and",
+            "hasModel",
+            "hasHtml"
+          ],
+          [
+            "quote",
+            "supported"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

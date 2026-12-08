@@ -10,34 +10,7 @@ import { Argument, Command, Flag } from "effect/cli";
 import { toUserError } from "./ast-commands.ts";
 import { ALL_HOOK_HOSTS, checkHooks, installHooks, uninstallHooks } from "./hook-install.ts";
 import { type HookEvent, type HookHost, isValidHookEvent, isValidHookHost } from "./hook-kernel.ts";
-import { type HookPayload, runContributors } from "./hook-runner.ts";
-
-const readOptionalStdinText = async (): Promise<string> => {
-  if (process.stdin.isTTY) {
-    return "";
-  }
-  const chunks = [] as Buffer[];
-  for await (const chunk of process.stdin) {
-    chunks.push(((typeof chunk) === "string" ? Buffer.from(chunk) : chunk));
-  }
-  return (Buffer.concat(chunks)).toString("utf8");
-};
-
-const parseHookPayloadSafe = (raw: string): HookPayload => {
-  const trimmed = (raw).trim();
-  if (trimmed.length === 0) {
-    return {  };
-  }
-  try {
-    const parsed = JSON.parse(trimmed);
-    if (((typeof parsed) === "object") && (parsed !== null) && !(Array.isArray(parsed))) {
-      return parsed as HookPayload;
-    }
-    return {  };
-  } catch (err) {
-    return {  };
-  }
-};
+import { parseHookPayloadSafe, readOptionalStdinText, runContributors } from "./hook-runner.ts";
 
 const resolveHostFilter = (hostArg: string): readonly HookHost[] => {
   const norm = ((hostArg).trim()).toLowerCase();

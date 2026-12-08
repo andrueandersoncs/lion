@@ -4,21 +4,72 @@
     "case": "agent-agy-gemini-4-neon-adapter",
     "program": [
       "begin",
-      ["define", "md", ["repo/read", "packages/agent/src/models.ts"]],
-      ["define", "dr", ["repo/read", "packages/agent/src/dogfood-runner.ts"]],
+      [
+        "define",
+        "md",
+        [
+          "repo/read",
+          "packages/agent/src/models.ts"
+        ]
+      ],
+      [
+        "define",
+        "dr",
+        [
+          "repo/read",
+          "packages/agent/src/dogfood-runner.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "md", ["quote", "createAgyModelAdapter"]],
-            ["string/includes", "md", ["quote", "parseAgyCliJsonOutput"]],
-            ["string/includes", "md", ["quote", "gemini-4-neon-medium"]],
-            ["string/includes", "dr", ["quote", "createAgyModelAdapter"]]
+            [
+              "string/includes",
+              "md",
+              [
+                "quote",
+                "createAgyModelAdapter"
+              ]
+            ],
+            [
+              "string/includes",
+              "md",
+              [
+                "quote",
+                "parseAgyCliJsonOutput"
+              ]
+            ],
+            [
+              "string/includes",
+              "md",
+              [
+                "quote",
+                "gemini-4-neon-medium"
+              ]
+            ],
+            [
+              "string/includes",
+              "dr",
+              [
+                "quote",
+                "createAgyModelAdapter"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -27,24 +78,96 @@
     "case": "agent-confined-grep-and-glob-tools",
     "program": [
       "begin",
-      ["define", "rt", ["repo/read", "packages/agent/src/runtime.ts"]],
-      ["define", "md", ["repo/read", "packages/agent/src/models.ts"]],
-      ["define", "ch", ["repo/read", "packages/agent/src/context-helpers.ts"]],
+      [
+        "define",
+        "rt",
+        [
+          "repo/read",
+          "packages/agent/src/runtime.ts"
+        ]
+      ],
+      [
+        "define",
+        "md",
+        [
+          "repo/read",
+          "packages/agent/src/models.ts"
+        ]
+      ],
+      [
+        "define",
+        "ch",
+        [
+          "repo/read",
+          "packages/agent/src/context-helpers.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "rt", ["quote", "grep-files"]],
-            ["string/includes", "rt", ["quote", "glob-files"]],
-            ["string/includes", "md", ["quote", "grep-files"]],
-            ["string/includes", "md", ["quote", "glob-files"]],
-            ["string/includes", "ch", ["quote", "grep-files"]],
-            ["string/includes", "ch", ["quote", "glob-files"]]
+            [
+              "string/includes",
+              "rt",
+              [
+                "quote",
+                "grep-files"
+              ]
+            ],
+            [
+              "string/includes",
+              "rt",
+              [
+                "quote",
+                "glob-files"
+              ]
+            ],
+            [
+              "string/includes",
+              "md",
+              [
+                "quote",
+                "grep-files"
+              ]
+            ],
+            [
+              "string/includes",
+              "md",
+              [
+                "quote",
+                "glob-files"
+              ]
+            ],
+            [
+              "string/includes",
+              "ch",
+              [
+                "quote",
+                "grep-files"
+              ]
+            ],
+            [
+              "string/includes",
+              "ch",
+              [
+                "quote",
+                "glob-files"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -53,23 +176,94 @@
     "case": "metrics-lion-atif-telemetry-agy-eval-and-neon-ops-ui",
     "program": [
       "begin",
-      ["define", "ar", ["repo/read", "packages/metrics/src/agent-runner.ts"]],
-      ["define", "je", ["repo/read", "packages/metrics/src/jaz-eval-cli.ts"]],
-      ["define", "app", ["repo/read", "packages/metrics/ops/app.lion.json"]],
+      [
+        "define",
+        "ar",
+        [
+          "repo/read",
+          "packages/metrics/src/agent-runner.ts"
+        ]
+      ],
+      [
+        "define",
+        "je",
+        [
+          "repo/read",
+          "packages/metrics/src/jaz-eval-cli.ts"
+        ]
+      ],
+      [
+        "define",
+        "app",
+        [
+          "repo/read",
+          "packages/metrics/ops/tabs/researchers.lion.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "ar", ["quote", "extractAtifBounceTelemetry"]],
-            ["string/includes", "je", ["quote", "createAgyEvalAdapter"]],
-            ["string/includes", "app", ["quote", "gemini-4-neon-high"]],
-            ["boolean/not", ["string/includes", "app", ["quote", "claude-opus-5-5-high"]]],
-            ["boolean/not", ["string/includes", "app", ["quote", "claude-sonnet-5-5-high"]]]
+            [
+              "string/includes",
+              "ar",
+              [
+                "quote",
+                "extractAtifBounceTelemetry"
+              ]
+            ],
+            [
+              "string/includes",
+              "je",
+              [
+                "quote",
+                "createAgyEvalAdapter"
+              ]
+            ],
+            [
+              "string/includes",
+              "app",
+              [
+                "quote",
+                "gemini-4-neon-high"
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "app",
+                [
+                  "quote",
+                  "claude-opus-5-5-high"
+                ]
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "app",
+                [
+                  "quote",
+                  "claude-sonnet-5-5-high"
+                ]
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -78,19 +272,64 @@
     "case": "metrics-worker-and-ops-ceiling-headroom-split",
     "program": [
       "begin",
-      ["define", "wcLines", ["array/length", ["string/split", ["repo/read", "packages/metrics/src/worker-cli.ts"], "\n"]]],
-      ["define", "osLines", ["array/length", ["string/split", ["repo/read", "packages/metrics/src/ops-server.ts"], "\n"]]],
+      [
+        "define",
+        "wcLines",
+        [
+          "array/length",
+          [
+            "string/split",
+            [
+              "repo/read",
+              "packages/metrics/src/worker-cli.ts"
+            ],
+            "\n"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "osLines",
+        [
+          "array/length",
+          [
+            "string/split",
+            [
+              "repo/read",
+              "packages/metrics/src/ops-server.ts"
+            ],
+            "\n"
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["number/lessThan", "wcLines", 950],
-            ["number/lessThan", "osLines", 950]
+            [
+              "number/lessThan",
+              "wcLines",
+              950
+            ],
+            [
+              "number/lessThan",
+              "osLines",
+              950
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -99,19 +338,56 @@
     "case": "agent-nonce-redaction-and-research-mobile-overflow-fix",
     "program": [
       "begin",
-      ["define", "diag", ["repo/read", "packages/agent/src/diagnostics.ts"]],
-      ["define", "resViewer", ["repo/read", "packages/site-runtime/src/research-viewer.ts"]],
+      [
+        "define",
+        "diag",
+        [
+          "repo/read",
+          "packages/agent/src/diagnostics.ts"
+        ]
+      ],
+      [
+        "define",
+        "resViewer",
+        [
+          "repo/read",
+          "packages/site-runtime/src/research-viewer.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "diag", ["quote", "redactSessionNonce"]],
-            ["string/includes", "resViewer", ["quote", "overflow-wrap"]]
+            [
+              "string/includes",
+              "diag",
+              [
+                "quote",
+                "redactSessionNonce"
+              ]
+            ],
+            [
+              "string/includes",
+              "resViewer",
+              [
+                "quote",
+                "overflow-wrap"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -120,19 +396,56 @@
     "case": "metrics-stage5-mutation-anchors",
     "program": [
       "begin",
-      ["define", "mut", ["repo/read", "specs/metrics/mutations.lion.json"]],
+      [
+        "define",
+        "mut",
+        [
+          "repo/read",
+          "specs/metrics/mutations.lion.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "mut", ["quote", "parseAgyCliJsonOutput"]],
-            ["string/includes", "mut", ["quote", "grep-files"]],
-            ["string/includes", "mut", ["quote", "extractAtifBounceTelemetry"]]
+            [
+              "string/includes",
+              "mut",
+              [
+                "quote",
+                "parseAgyCliJsonOutput"
+              ]
+            ],
+            [
+              "string/includes",
+              "mut",
+              [
+                "quote",
+                "grep-files"
+              ]
+            ],
+            [
+              "string/includes",
+              "mut",
+              [
+                "quote",
+                "extractAtifBounceTelemetry"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

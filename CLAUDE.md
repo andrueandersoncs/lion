@@ -11,7 +11,7 @@ This document gives the essential rules, Unified Project Database procedure, com
 ## Project Overview
 
 Lion is a TypeScript monorepo. Its two main packages are:
-- **@lionlang/core**: Core library built with Effect v4 for functional programming; 166 of its 176 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (722 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
+- **@lionlang/core**: Core library built with Effect v4 for functional programming; 166 of its 176 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (725 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
 - **@lionlang/repl**: `@lionlang/ui` web application on plain Vite with `<lion-semantic-graph>` and `<lion-rex-canvas>` Custom Elements inside opaque `ui/island` boundaries
 
 It also holds **@lionlang/metrics** (complexity, speed, tests, unified project DB, work/merge queues, and procedure evals; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)) and **@lionlang/history** (changes, releases, and decisions as a Lion model; see [Recording Changes and Decisions](guidelines/recording-changes.md#recording-changes-and-decisions)), plus **@lionlang/cli**, **@lionlang/rex** (Superlogical Rex OSC 7501/7577, Lua workflows, Datalog conductor, `RexShellAdapter`, and infinite-canvas bridge/Web Component), **@lionlang/site-runtime**, **@lionlang/typesafe-ai**, `packages/agent`, and `packages/examples`.
@@ -22,7 +22,7 @@ Every task starts by grounding in Lion's namespaced **Unified Project Database**
 1. **Prime & Preflight**: Run `bun run project:prime --fast --files <targets>` (or full without `--fast`) and query `work/preflight` before editing to surface spec-generated files, standing rules, friction traps, active peer `work/scope_lock`s, `Quick test cmd`, `Spec outline`, and `Spec DSL tip`.
 2. **Claim & Coordinate**: Session presence, peer deltas, and `<10ms` `PreToolUse` write-lock conflict checks (including spec/target pairs) are enforced automatically by Lion lifecycle hooks (`.agents/hooks.json`, `.claude/settings.json`) in `<git-common-dir>/lion-project.sqlite`. When a hook surfaces an active peer or lock conflict, coordinate on the shared board (`bun run board post --author <id> --mention <peer|all> --body "..."`) instead of duplicating work; autonomous tasks also record fenced `work/task`, `work/lease`, `work/scope_lock`, and `work/observation`.
 3. **Plan in Lion**: For `M`/`L`/`P-N` changes, reify the plan via `bun run history new-note <topic> [--friction]` and verify `bun run history plan <topic>` starts `[TODO]` and finishes `plan_complete`.
-4. **Verify & Land**: Edit specs (never generated TS), write property-based tests, log `work/friction_event` + `work/telemetry`, and land via `bun run merge-main` or `bun run merge-queue`. Hill-climb procedure effectiveness with `bun run proc-eval --gepa-step`.
+4. **Verify & Land**: Edit specs (never generated TS) — use zero-echo structural patching (`lion view --outline`, `lion edit --patch/--remove-ui-id/--ops`, MCP `lion_patch`, or `@lionlang/agent` `lion-patch`) on large `.lion.json` / `specs/` / `packages/metrics/ops/tabs/*.lion.json` files instead of echoing multi-hundred-line JSON blocks. Write property-based tests, log `work/friction_event` + `work/telemetry`, and land via `bun run merge-main` or `bun run merge-queue`.
 
 ## Goals for Every Change
 
@@ -79,6 +79,7 @@ bun run record-iteration [--status|--json|--finalize-session|--loop <k> --ms <n>
 bun run board <status|post|inbox|ack|resolve|eval|verify> # shared Lion messaging board (Datalog/SMT/typed-hole eval)
 bun run merge-queue [--branches b1,b2] [--single-batch --no-auto-push --dry-run] # atomic batch merge + post-landing closure & QA video
 lion [--incomplete] <file> && lion holes --live <file> # core Typed-Hole live incomplete evaluation & inspection
+lion view <file> --outline && lion edit <file> --patch <f>|--remove-ui-id <id>|--ops <j> [--dry-run] # zero-echo structural AST outline & patcher
 bun run mcp:repo [--ephemeral|--replica|--role <admin|conductor|evaluator|worker>|--compact-every <n>|--spill-threshold <n>|--serve] # live MCP server w/ role ACLs & SWMR ReadReplica
 bun run test && bun run build && bun run check         # workspace tests, build, ultracite lint
 bun run fix && bun run docs && bun run regen           # format, rebuild docs-model/, full regen
@@ -114,7 +115,7 @@ turbo test --filter=@lionlang/<pkg>                    # package tests (or typec
 
 - Use conventional commits; for `@lionlang/core` changes, include measured complexity & speed deltas vs the prior commit.
 - **Before coding**: Run `bun install --frozen-lockfile`, `bun run prepare`, and `bun run project:prime --files <targets>`. For multi-step plans, reify first via `bun run history new-note <topic> [--friction]` and confirm `bun run history plan <topic>` starts `[TODO]`.
-- **Before committing**: Reach `plan_complete` via `bun run history plan <topic>`, run `bun run history write`, `bun run check`, `bun run extract --check`, `bun run policy`, `bun run test` (`bun run affected --check` before merge), `bun run build`, core measurements (`measure`/`bench`/`scale`/`mutate`) when `@lionlang/core` changed, and [the documentation procedure](guidelines/documentation.md#after-every-change-the-documentation-procedure) (`bun run compare main --docs`, update `docs-model/`, `bun run docs`).
+- **Before committing (fast-path vs async closure)**: Run the synchronous correctness gates (`bun run history plan <topic>` -> `plan_complete`, `bun run history write`, `bun run check`, `bun run extract --check`, `bun run policy`, targeted/affected tests via `bun run affected --check`, `bun run build`, `bun run docs`, plus `measure`/`bench`/`scale`/`mutate` when `@lionlang/core` changed). Routine post-landing QA video capture and secondary follow-ups run asynchronously in Mission Control's post-landing closure unless the user explicitly asks for interactive QA proof.
 
 ## Completion Proof
 

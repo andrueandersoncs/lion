@@ -13,6 +13,7 @@ import { computeSupervisionProgress } from "@lionlang/rex";
 import { classifyConsolidationOutcome, computeComplexityVectorScore, computeConsolidationRoi, computePowerDensityScore, CONSOLIDATION_COOLDOWN_MS, CONSOLIDATION_FRONTIER_CELLS, isParetoSimplification, isZeroLossRefinement, MAX_ACTIVE_CONSOLIDATION_TASKS, MIN_CONSOLIDATION_ROI, shouldAutoTightenRatchet, shouldQueueConsolidationOpportunity } from "./consolidator-kernel.ts";
 import { normalizeBranchSlug } from "./merge-queue-recovery.ts";
 import { enqueueWorkTask, queryRows } from "./work-queue.ts";
+import { readOpsAppSourceBundle } from "./ops-app-loader.ts";
 
 export interface CapabilityManifestEntry {
   readonly anchor: string;
@@ -262,7 +263,7 @@ export const mineConsolidationOpportunities = (repoRoot: string, witnessedIds: r
   return opps.push({ autoLandEligible, blastRadiusFiles, evidence, id, layer, operator, predictedDeltaC, predictedDeltaP, roi, title, "witnessed": wit });
 };
   const appPath = join(root, "packages/metrics/ops/app.lion.json");
-  const appSrc = existsSync(appPath) ? readFileSync(appPath, "utf8") : "";
+  const appSrc = existsSync(appPath) ? (readOpsAppSourceBundle(root)).combinedText : "";
   const opsUiPath = join(root, "packages/metrics/src/ops-ui.ts");
   const opsUiSrc = existsSync(opsUiPath) ? readFileSync(opsUiPath, "utf8") : "";
   if (appSrc.includes("workerWatch") || appSrc.includes("workerOnce")) {
@@ -345,7 +346,7 @@ export const measureWholeRepoComplexity = (repoRoot: string, opportunities: read
   let opsCardCount: number = 0;
   let opsTableCount: number = 0;
   if (existsSync(appPath)) {
-    const appBuf = readFileSync(appPath);
+    const appBuf = Buffer.from((readOpsAppSourceBundle(root)).combinedText, "utf8");
     const appTxt = appBuf.toString("utf8");
     opsAppBytes = appBuf.length;
     rawBytes += opsAppBytes;
