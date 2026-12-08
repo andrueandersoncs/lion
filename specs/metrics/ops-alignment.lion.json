@@ -63,7 +63,7 @@
     "OpsUserPrincipleItem": "{\n  readonly active: boolean;\n  readonly principleId: string;\n  readonly statement: string;\n  readonly status: \"active\" | \"dismissed\" | \"paused\" | \"proposed\";\n  readonly title: string;\n  readonly updatedMs: number;\n}",
     "OpsIntentSignalItem": "{\n  readonly aligned: boolean;\n  readonly kind: string;\n  readonly note: string;\n  readonly recordedMs: number;\n  readonly signalId: string;\n  readonly taskId: string;\n}",
     "OpsMismatchBreakdown": "{\n  readonly defectRegression: number;\n  readonly mentalModelGap: number;\n  readonly overengineeredScope: number;\n  readonly wrongIntent: number;\n}",
-    "OpsAlignmentSummary": "{\n  readonly alignedCount: number;\n  readonly autoDoneCount: number;\n  readonly autonomyRatePct: number | null;\n  readonly confidence: \"high\" | \"low\" | \"medium\" | \"unmeasured\";\n  readonly firstPassQaPct: number | null;\n  readonly intentAlignmentPct: number | null;\n  readonly interventionsPerLandedTask: number;\n  readonly manualQaDoneCount: number;\n  readonly mentalModelClarityPct: number | null;\n  readonly misalignedCount: number;\n  readonly mismatchBreakdown: OpsMismatchBreakdown;\n  readonly pendingQaCount: number;\n  readonly pendingQaItems: readonly OpsPendingQaItem[];\n  readonly preventableInterventionPct: number | null;\n  readonly principles: readonly OpsUserPrincipleItem[];\n  readonly proposedPrinciples: readonly OpsUserPrincipleItem[];\n  readonly proposedPrinciplesCount: number;\n  readonly ratedDecisions: number;\n  readonly recentReviews: readonly OpsQaReviewItem[];\n  readonly recentSignals: readonly OpsIntentSignalItem[];\n  readonly totalLandedCount: number;\n}"
+    "OpsAlignmentSummary": "{\n  readonly alignedCount: number;\n  readonly autoDoneCount: number;\n  readonly autonomyRatePct: number | null;\n  readonly confidence: \"high\" | \"low\" | \"medium\" | \"unmeasured\";\n  readonly firstPassQaPct: number | null;\n  readonly intentAlignmentPct: number | null;\n  readonly interventionsPerLandedTask: number;\n  readonly manualQaDoneCount: number;\n  readonly mentalModelClarityPct: number | null;\n  readonly misalignedCount: number;\n  readonly mismatchBreakdown: OpsMismatchBreakdown;\n  readonly pendingQaCount: number;\n  readonly pendingQaItems: readonly OpsPendingQaItem[];\n  readonly preventableInterventionPct: number | null;\n  readonly principles: readonly OpsUserPrincipleItem[];\n  readonly proposedPrinciples: readonly OpsUserPrincipleItem[];\n  readonly proposedPrinciplesCount: number;\n  readonly qaReviewCount?: number | undefined;\n  readonly ratedDecisions: number;\n  readonly recentReviews: readonly OpsQaReviewItem[];\n  readonly recentSignals: readonly OpsIntentSignalItem[];\n  readonly totalLandedCount: number;\n}"
   },
   "constants": [
     {
@@ -6195,6 +6195,14 @@
           "number"
         ],
         [
+          "define",
+          "firstQaReviewByTask",
+          [
+            "new",
+            "Map<string, OpsQaReviewItem>"
+          ]
+        ],
+        [
           "for-of",
           "rev",
           "reviews",
@@ -6207,6 +6215,111 @@
                 "number/add",
                 "qaTotalCount",
                 1
+              ]
+            ],
+            [
+              "define",
+              "revTaskKey",
+              [
+                "if",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "rev",
+                      "taskId"
+                    ],
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  ".",
+                  "rev",
+                  "taskId"
+                ],
+                [
+                  "template",
+                  "anon-",
+                  "qaTotalCount"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "prevFirstRev",
+              [
+                ".call",
+                "firstQaReviewByTask",
+                "get",
+                "revTaskKey"
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                [
+                  "=",
+                  "prevFirstRev",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "or",
+                  [
+                    "number/lessThan",
+                    [
+                      ".",
+                      "rev",
+                      "epoch"
+                    ],
+                    [
+                      ".",
+                      "prevFirstRev",
+                      "epoch"
+                    ]
+                  ],
+                  [
+                    "and",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "rev",
+                        "epoch"
+                      ],
+                      [
+                        ".",
+                        "prevFirstRev",
+                        "epoch"
+                      ]
+                    ],
+                    [
+                      "number/lessThan",
+                      [
+                        ".",
+                        "rev",
+                        "reviewedMs"
+                      ],
+                      [
+                        ".",
+                        "prevFirstRev",
+                        "reviewedMs"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "firstQaReviewByTask",
+                "set",
+                "revTaskKey",
+                "rev"
               ]
             ],
             [
@@ -6241,27 +6354,6 @@
                     "number/add",
                     "alignedWeight",
                     2
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "=",
-                    [
-                      ".",
-                      "rev",
-                      "epoch"
-                    ],
-                    1
-                  ],
-                  [
-                    "set!",
-                    "firstPassAlignedQa",
-                    [
-                      "number/add",
-                      "firstPassAlignedQa",
-                      1
-                    ]
                   ]
                 ]
               ],
@@ -6411,6 +6503,39 @@
                     ]
                   ]
                 ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "firstRev",
+          [
+            ".call",
+            "firstQaReviewByTask",
+            "values"
+          ],
+          [
+            "if",
+            [
+              "=",
+              [
+                ".",
+                "firstRev",
+                "verdict"
+              ],
+              [
+                "quote",
+                "aligned"
+              ]
+            ],
+            [
+              "set!",
+              "firstPassAlignedQa",
+              [
+                "number/add",
+                "firstPassAlignedQa",
+                1
               ]
             ]
           ]
@@ -6903,7 +7028,11 @@
             "if",
             [
               "number/greaterThan",
-              "qaTotalCount",
+              [
+                ".",
+                "firstQaReviewByTask",
+                "size"
+              ],
               0
             ],
             [
@@ -6920,7 +7049,11 @@
                   "firstPassAlignedQa",
                   100
                 ],
-                "qaTotalCount"
+                [
+                  ".",
+                  "firstQaReviewByTask",
+                  "size"
+                ]
               ]
             ],
             null
@@ -7138,7 +7271,8 @@
               ".",
               "proposedPrinciples",
               "length"
-            ]
+            ],
+            "qaReviewCount": "qaTotalCount"
           }
         ]
       ]

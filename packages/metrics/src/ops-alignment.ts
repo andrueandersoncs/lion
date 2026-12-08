@@ -97,6 +97,7 @@ export interface OpsAlignmentSummary {
   readonly principles: readonly OpsUserPrincipleItem[];
   readonly proposedPrinciples: readonly OpsUserPrincipleItem[];
   readonly proposedPrinciplesCount: number;
+  readonly qaReviewCount?: number | undefined;
   readonly ratedDecisions: number;
   readonly recentReviews: readonly OpsQaReviewItem[];
   readonly recentSignals: readonly OpsIntentSignalItem[];
@@ -569,16 +570,19 @@ export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, t
   let overengineeredScope: number = 0;
   let firstPassAlignedQa: number = 0;
   let qaTotalCount: number = 0;
+  const firstQaReviewByTask = new Map<string, OpsQaReviewItem>();
   for (const rev of reviews) {
     {
       qaTotalCount += 1;
+      const revTaskKey = rev.taskId.length > 0 ? rev.taskId : `anon-${qaTotalCount}`;
+      const prevFirstRev = firstQaReviewByTask.get(revTaskKey);
+      if ((prevFirstRev === undefined) || ((rev.epoch < prevFirstRev.epoch) || ((rev.epoch === prevFirstRev.epoch) && (rev.reviewedMs < prevFirstRev.reviewedMs)))) {
+        firstQaReviewByTask.set(revTaskKey, rev);
+      }
       if (rev.verdict === "aligned") {
         {
           alignedCount += 1;
           alignedWeight += 2;
-          if (rev.epoch === 1) {
-            firstPassAlignedQa += 1;
-          }
         }
       } else {
         {
@@ -598,6 +602,11 @@ export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, t
           }
         }
       }
+    }
+  }
+  for (const firstRev of firstQaReviewByTask.values()) {
+    if (firstRev.verdict === "aligned") {
+      firstPassAlignedQa += 1;
     }
   }
   for (const sig of signals) {
@@ -661,13 +670,13 @@ export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, t
   const autonomyRatePct = rawAutonomy < 0 ? null : rawAutonomy;
   const interventionsPerLandedTask = totalLandedCount > 0 ? (Math.round(((ratedDecisions / totalLandedCount) * 100)) / 100) : 0;
   const preventableInterventionPct = ratedDecisions > 0 ? Math.floor(((misalignedCount * 100) / ratedDecisions)) : null;
-  const firstPassQaPct = qaTotalCount > 0 ? Math.floor(((firstPassAlignedQa * 100) / qaTotalCount)) : null;
+  const firstPassQaPct = firstQaReviewByTask.size > 0 ? Math.floor(((firstPassAlignedQa * 100) / firstQaReviewByTask.size)) : null;
   const clarityDenom = qaTotalCount + signals.length;
   const mentalModelClarityPct = clarityDenom > 0 ? Math.max(0, Math.floor((((clarityDenom - mentalModelGap) * 100) / clarityDenom))) : null;
   const confidence: "high" | "low" | "medium" | "unmeasured" = ratedDecisions === 0 ? "unmeasured" : (ratedDecisions < 5 ? "low" : (ratedDecisions < 15 ? "medium" : "high"));
   const proposedPrinciples = principles.filter(((p: OpsUserPrincipleItem) => p.status === "proposed"));
   const settledPrinciples = principles.filter(((p: OpsUserPrincipleItem) => p.status !== "proposed"));
-  return { alignedCount, autoDoneCount, autonomyRatePct, confidence, firstPassQaPct, intentAlignmentPct, interventionsPerLandedTask, manualQaDoneCount, mentalModelClarityPct, misalignedCount, "mismatchBreakdown": { defectRegression, mentalModelGap, overengineeredScope, wrongIntent }, "pendingQaCount": pendingQaItems.length, pendingQaItems, preventableInterventionPct, "principles": settledPrinciples, ratedDecisions, "recentReviews": reviews.slice(0, 12), "recentSignals": signals.slice(0, 12), totalLandedCount, proposedPrinciples, "proposedPrinciplesCount": proposedPrinciples.length };
+  return { alignedCount, autoDoneCount, autonomyRatePct, confidence, firstPassQaPct, intentAlignmentPct, interventionsPerLandedTask, manualQaDoneCount, mentalModelClarityPct, misalignedCount, "mismatchBreakdown": { defectRegression, mentalModelGap, overengineeredScope, wrongIntent }, "pendingQaCount": pendingQaItems.length, pendingQaItems, preventableInterventionPct, "principles": settledPrinciples, ratedDecisions, "recentReviews": reviews.slice(0, 12), "recentSignals": signals.slice(0, 12), totalLandedCount, proposedPrinciples, "proposedPrinciplesCount": proposedPrinciples.length, "qaReviewCount": qaTotalCount };
 };
 
 /** Extracts UI/CLI-ranked changedFiles, commitSubject, per-file stat, bounded inline diffPreview, optional docs blog walkthrough path, shortstat diffStat, and deterministic 10-second verifyTarget for an awaiting_qa task (memoized per immutable commit SHA). */

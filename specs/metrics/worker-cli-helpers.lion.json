@@ -1779,6 +1779,18 @@
           ]
         ],
         [
+          "define",
+          "principlesSection",
+          [
+            "formatActivePrinciplesPromptBlock",
+            [
+              "??",
+              "userPrinciples",
+              "DEFAULT_USER_PRINCIPLES"
+            ]
+          ]
+        ],
+        [
           "if",
           [
             "not",
@@ -1827,6 +1839,7 @@
                 "taskId"
               ],
               "resumeSection",
+              "principlesSection",
               "guardrailSection",
               [
                 "quote",
@@ -1843,18 +1856,6 @@
                 "`, commits your branch, and hands it cleanly to the batch merge train).\n"
               ],
               "structuralToolsLine"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "principlesSection",
-          [
-            "formatActivePrinciplesPromptBlock",
-            [
-              "??",
-              "userPrinciples",
-              "DEFAULT_USER_PRINCIPLES"
             ]
           ]
         ],
