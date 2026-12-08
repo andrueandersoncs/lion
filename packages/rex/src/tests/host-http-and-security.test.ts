@@ -16,10 +16,12 @@ import {
 } from "../host-http.ts";
 import {
   CORE_SUBPROCESS_ENV_KEYS,
+  cleanGitEnv,
   containsCredentialSecretPattern,
   containsSecretAssignmentArg,
   filterSafeSubprocessEnv,
   isSensitiveEnvName,
+  REPO_GIT_ENV_KEYS,
   redactCredentialSecrets,
 } from "../host-security.ts";
 import {
@@ -32,10 +34,12 @@ import {
 import {
   buildRexCallbackFact,
   buildRexCallbackProgram,
+  REX_MCP_TOOLS,
 } from "../mcp-kernel.ts";
 import { filterRexSafeEnv } from "../shell-adapter.ts";
 
 const SECRET_VAL_RE = /^[A-Za-z0-9_-]{8,24}$/;
+const CUSTOM_GIT_ENV_KEY_RE = /^LION_TEST_[A-Z]{2,8}$/;
 
 describe("Unified host-http, host-security, TLA+ model, and canonical rex_callback_event", () => {
   it.effect.prop(
@@ -307,5 +311,50 @@ describe("Unified host-http, host-security, TLA+ model, and canonical rex_callba
         expect(prog[2]).toEqual(directFact);
       }),
     { arbitrary: { runs: 6 } }
+  );
+
+  it.prop(
+    "cleanGitEnv strips all 15 canonical REPO_GIT_ENV_KEYS while preserving non-git env vars and REX_MCP_TOOLS declare additionalProperties: false",
+    {
+      customKey: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(CUSTOM_GIT_ENV_KEY_RE))
+      ),
+      customVal: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(SECRET_VAL_RE))
+      ),
+      gitKey: Arbitrary.schema(
+        Schema.Literals([
+          "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+          "GIT_COMMON_DIR",
+          "GIT_CONFIG",
+          "GIT_CONFIG_COUNT",
+          "GIT_CONFIG_PARAMETERS",
+          "GIT_DIR",
+          "GIT_GRAFT_FILE",
+          "GIT_IMPLICIT_WORK_TREE",
+          "GIT_INDEX_FILE",
+          "GIT_NO_REPLACE_OBJECTS",
+          "GIT_OBJECT_DIRECTORY",
+          "GIT_PREFIX",
+          "GIT_REPLACE_REF_BASE",
+          "GIT_SHALLOW_FILE",
+          "GIT_WORK_TREE",
+        ])
+      ),
+    },
+    ({ customKey, customVal, gitKey }) => {
+      expect(REPO_GIT_ENV_KEYS.size).toBe(15);
+      expect(REPO_GIT_ENV_KEYS.has(gitKey)).toBe(true);
+      const cleaned = cleanGitEnv({
+        [customKey]: customVal,
+        [gitKey]: "/tmp/leaked-hook",
+      });
+      expect(Object.hasOwn(cleaned, gitKey)).toBe(false);
+      expect(cleaned[customKey]).toBe(customVal);
+      for (const tool of REX_MCP_TOOLS) {
+        expect(tool.inputSchema.additionalProperties).toBe(false);
+      }
+    },
+    { arbitrary: { runs: 25 } }
   );
 });

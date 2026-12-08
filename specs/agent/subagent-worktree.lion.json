@@ -6,82 +6,135 @@
   "imports": [
     {
       "from": "node:child_process",
-      "names": ["spawnSync"]
+      "names": [
+        "spawnSync"
+      ]
     },
     {
       "from": "node:fs",
-      "names": ["mkdtempSync", "rmSync"]
+      "names": [
+        "mkdtempSync",
+        "rmSync"
+      ]
     },
     {
       "from": "node:os",
-      "names": ["tmpdir"]
+      "names": [
+        "tmpdir"
+      ]
     },
     {
       "from": "node:path",
-      "names": ["join"]
+      "names": [
+        "join"
+      ]
+    },
+    {
+      "from": "@lionlang/rex/host-security",
+      "names": [
+        "cleanGitEnv"
+      ]
     }
   ],
   "interfaces": {
     "SubagentWorktreeHandle": "{\n  readonly branch: string;\n  readonly headSha: string;\n  readonly repoRoot: string;\n  readonly worktreeDir: string;\n}",
     "SubagentWorktreeCleanupResult": "{\n  readonly branch: string;\n  readonly cleaned: boolean;\n  readonly wipSaved: boolean;\n}"
   },
-  "constants": [
-    {
-      "name": "STRIPPED_GIT_ENV_KEYS",
-      "export": false,
-      "type": "readonly string[]",
-      "runtimeOnly": true,
-      "value": [
-        "array/make",
-        ["quote", "GIT_ALTERNATE_OBJECT_DIRECTORIES"],
-        ["quote", "GIT_COMMON_DIR"],
-        ["quote", "GIT_CONFIG"],
-        ["quote", "GIT_CONFIG_COUNT"],
-        ["quote", "GIT_CONFIG_PARAMETERS"],
-        ["quote", "GIT_DIR"],
-        ["quote", "GIT_GRAFT_FILE"],
-        ["quote", "GIT_IMPLICIT_WORK_TREE"],
-        ["quote", "GIT_INDEX_FILE"],
-        ["quote", "GIT_NO_REPLACE_OBJECTS"],
-        ["quote", "GIT_OBJECT_DIRECTORY"],
-        ["quote", "GIT_PREFIX"],
-        ["quote", "GIT_REPLACE_REF_BASE"],
-        ["quote", "GIT_SHALLOW_FILE"],
-        ["quote", "GIT_WORK_TREE"]
-      ]
-    }
-  ],
+  "constants": [],
   "functions": [
     {
       "name": "sanitizedGitEnv",
       "export": true,
-      "doc": "Returns a copy of process.env with git hook override variables stripped so git worktree commands never mutate a parent hook repository.",
-      "params": [],
+      "doc": "Returns a copy of env (defaulting to process.env) with all 15 canonical git hook override variables stripped so git worktree commands never mutate a parent hook repository.",
+      "params": [
+        [
+          "env?",
+          "Readonly<Record<string, string | undefined>>"
+        ]
+      ],
       "returns": "NodeJS.ProcessEnv",
       "runtimeOnly": true,
       "body": [
-        "begin",
-        ["define", "env", ["as", ["object/spread", ["...", [".", ["global", "process"], "env"]]], "Record<string, string | undefined>"]],
-        [
-          "for-of",
-          "k",
-          "STRIPPED_GIT_ENV_KEYS",
-          ["set-index!", "env", "k", ["undefined"]]
-        ],
-        ["return", "env"]
+        "cleanGitEnv",
+        "env"
       ]
     },
     {
       "name": "sanitizeWorktreeBranchToken",
       "export": true,
       "doc": "Normalizes a subagent run ID into a safe git branch token.",
-      "params": [["raw", "string"]],
+      "params": [
+        [
+          "raw",
+          "string"
+        ]
+      ],
       "returns": "string",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "clean", [".call", [".call", "raw", "replace", ["regex", "[^a-zA-Z0-9_-]+", "g"], ["quote", "-"]], "replace", ["regex", "^-+|-+$", "g"], ["quote", ""]]],
-        ["return", ["cond", [["number/greaterThan", [".", "clean", "length"], 0], [".call", "clean", "slice", 0, 48]], ["else", ["quote", "run"]]]]
+        [
+          "define",
+          "clean",
+          [
+            ".call",
+            [
+              ".call",
+              "raw",
+              "replace",
+              [
+                "regex",
+                "[^a-zA-Z0-9_-]+",
+                "g"
+              ],
+              [
+                "quote",
+                "-"
+              ]
+            ],
+            "replace",
+            [
+              "regex",
+              "^-+|-+$",
+              "g"
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "clean",
+                  "length"
+                ],
+                0
+              ],
+              [
+                ".call",
+                "clean",
+                "slice",
+                0,
+                48
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                "run"
+              ]
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -89,42 +142,348 @@
       "export": true,
       "doc": "Provisions an isolated git worktree on branch subagent/<token> from HEAD of repoRoot using sanitized git env.",
       "params": [
-        ["repoRoot", "string"],
-        ["runId", "string"]
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "runId",
+          "string"
+        ]
       ],
       "returns": "SubagentWorktreeHandle",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "env", ["sanitizedGitEnv"]],
-        ["define", "topRes", ["spawnSync", ["quote", "git"], ["array/make", ["quote", "rev-parse"], ["quote", "--show-toplevel"]], { "cwd": "repoRoot", "encoding": ["quote", "utf8"], "env": "env" }]],
         [
-          "if",
-          ["!=", [".", "topRes", "status"], 0],
-          ["throw", ["new", "Error", ["template", ["quote", "Cannot create subagent worktree: not a git repository ("], "repoRoot", ["quote", "): "], [".call", ["??", [".", "topRes", "stderr"], ["quote", ""]], "trim"]]]]
-        ],
-        ["define", "topLevel", [".call", ["??", [".", "topRes", "stdout"], "repoRoot"], "trim"]],
-        ["define", "shaRes", ["spawnSync", ["quote", "git"], ["array/make", ["quote", "rev-parse"], ["quote", "HEAD"]], { "cwd": "topLevel", "encoding": ["quote", "utf8"], "env": "env" }]],
-        [
-          "if",
-          ["!=", [".", "shaRes", "status"], 0],
-          ["throw", ["new", "Error", ["quote", "Cannot create subagent worktree: repository has no HEAD commit."]]]
-        ],
-        ["define", "headSha", [".call", ["??", [".", "shaRes", "stdout"], ["quote", ""]], "trim"]],
-        ["define", "token", ["sanitizeWorktreeBranchToken", "runId"]],
-        ["define", "branch", ["template", ["quote", "subagent/"], "token", ["quote", "-"], [".call", ["global", "Date"], "now"]]],
-        ["define", "worktreeDir", ["mkdtempSync", ["join", ["tmpdir"], ["quote", "lion-subagent-wt-"]]]],
-        ["define", "addRes", ["spawnSync", ["quote", "git"], ["array/make", ["quote", "worktree"], ["quote", "add"], ["quote", "-b"], "branch", "worktreeDir", "headSha"], { "cwd": "topLevel", "encoding": ["quote", "utf8"], "env": "env" }]],
-        [
-          "if",
-          ["!=", [".", "addRes", "status"], 0],
+          "define",
+          "env",
           [
-            "block",
-            ["try", ["rmSync", "worktreeDir", { "force": true, "recursive": true }], "_rmErr", ["undefined"]],
-            ["throw", ["new", "Error", ["template", ["quote", "git worktree add failed: "], [".call", ["??", [".", "addRes", "stderr"], ["quote", ""]], "trim"]]]]
+            "sanitizedGitEnv"
           ]
         ],
-        ["return", { "branch": "branch", "headSha": "headSha", "repoRoot": "topLevel", "worktreeDir": "worktreeDir" }]
+        [
+          "define",
+          "topRes",
+          [
+            "spawnSync",
+            [
+              "quote",
+              "git"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "rev-parse"
+              ],
+              [
+                "quote",
+                "--show-toplevel"
+              ]
+            ],
+            {
+              "cwd": "repoRoot",
+              "encoding": [
+                "quote",
+                "utf8"
+              ],
+              "env": "env"
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            "!=",
+            [
+              ".",
+              "topRes",
+              "status"
+            ],
+            0
+          ],
+          [
+            "throw",
+            [
+              "new",
+              "Error",
+              [
+                "template",
+                [
+                  "quote",
+                  "Cannot create subagent worktree: not a git repository ("
+                ],
+                "repoRoot",
+                [
+                  "quote",
+                  "): "
+                ],
+                [
+                  ".call",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "topRes",
+                      "stderr"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ],
+                  "trim"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "topLevel",
+          [
+            ".call",
+            [
+              "??",
+              [
+                ".",
+                "topRes",
+                "stdout"
+              ],
+              "repoRoot"
+            ],
+            "trim"
+          ]
+        ],
+        [
+          "define",
+          "shaRes",
+          [
+            "spawnSync",
+            [
+              "quote",
+              "git"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "rev-parse"
+              ],
+              [
+                "quote",
+                "HEAD"
+              ]
+            ],
+            {
+              "cwd": "topLevel",
+              "encoding": [
+                "quote",
+                "utf8"
+              ],
+              "env": "env"
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            "!=",
+            [
+              ".",
+              "shaRes",
+              "status"
+            ],
+            0
+          ],
+          [
+            "throw",
+            [
+              "new",
+              "Error",
+              [
+                "quote",
+                "Cannot create subagent worktree: repository has no HEAD commit."
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "headSha",
+          [
+            ".call",
+            [
+              "??",
+              [
+                ".",
+                "shaRes",
+                "stdout"
+              ],
+              [
+                "quote",
+                ""
+              ]
+            ],
+            "trim"
+          ]
+        ],
+        [
+          "define",
+          "token",
+          [
+            "sanitizeWorktreeBranchToken",
+            "runId"
+          ]
+        ],
+        [
+          "define",
+          "branch",
+          [
+            "template",
+            [
+              "quote",
+              "subagent/"
+            ],
+            "token",
+            [
+              "quote",
+              "-"
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "Date"
+              ],
+              "now"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "worktreeDir",
+          [
+            "mkdtempSync",
+            [
+              "join",
+              [
+                "tmpdir"
+              ],
+              [
+                "quote",
+                "lion-subagent-wt-"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "addRes",
+          [
+            "spawnSync",
+            [
+              "quote",
+              "git"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "worktree"
+              ],
+              [
+                "quote",
+                "add"
+              ],
+              [
+                "quote",
+                "-b"
+              ],
+              "branch",
+              "worktreeDir",
+              "headSha"
+            ],
+            {
+              "cwd": "topLevel",
+              "encoding": [
+                "quote",
+                "utf8"
+              ],
+              "env": "env"
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            "!=",
+            [
+              ".",
+              "addRes",
+              "status"
+            ],
+            0
+          ],
+          [
+            "block",
+            [
+              "try",
+              [
+                "rmSync",
+                "worktreeDir",
+                {
+                  "force": true,
+                  "recursive": true
+                }
+              ],
+              "_rmErr",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "throw",
+              [
+                "new",
+                "Error",
+                [
+                  "template",
+                  [
+                    "quote",
+                    "git worktree add failed: "
+                  ],
+                  [
+                    ".call",
+                    [
+                      "??",
+                      [
+                        ".",
+                        "addRes",
+                        "stderr"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ],
+                    "trim"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "branch": "branch",
+            "headSha": "headSha",
+            "repoRoot": "topLevel",
+            "worktreeDir": "worktreeDir"
+          }
+        ]
       ]
     },
     {
@@ -132,45 +491,368 @@
       "export": true,
       "doc": "Checkpoints dirty changes as a WIP commit on the subagent branch when saveWipOnDirty is true, then removes and prunes the temporary worktree directory without leaking.",
       "params": [
-        ["handle", "SubagentWorktreeHandle"],
-        ["options", "{ readonly reason?: string; readonly saveWipOnDirty?: boolean }", {}]
+        [
+          "handle",
+          "SubagentWorktreeHandle"
+        ],
+        [
+          "options",
+          "{ readonly reason?: string; readonly saveWipOnDirty?: boolean }",
+          {}
+        ]
       ],
       "returns": "SubagentWorktreeCleanupResult",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "env", ["sanitizedGitEnv"]],
-        ["let", "wipSaved", false],
+        [
+          "define",
+          "env",
+          [
+            "sanitizedGitEnv"
+          ]
+        ],
+        [
+          "let",
+          "wipSaved",
+          false
+        ],
         [
           "try",
           [
             "block",
             [
               "if",
-              ["!=", [".", "options", "saveWipOnDirty"], false],
+              [
+                "!=",
+                [
+                  ".",
+                  "options",
+                  "saveWipOnDirty"
+                ],
+                false
+              ],
               [
                 "block",
-                ["define", "stRes", ["spawnSync", ["quote", "git"], ["array/make", ["quote", "status"], ["quote", "--porcelain"], ["quote", "-uall"]], { "cwd": [".", "handle", "worktreeDir"], "encoding": ["quote", "utf8"], "env": "env" }]],
+                [
+                  "define",
+                  "stRes",
+                  [
+                    "spawnSync",
+                    [
+                      "quote",
+                      "git"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "status"
+                      ],
+                      [
+                        "quote",
+                        "--porcelain"
+                      ],
+                      [
+                        "quote",
+                        "-uall"
+                      ]
+                    ],
+                    {
+                      "cwd": [
+                        ".",
+                        "handle",
+                        "worktreeDir"
+                      ],
+                      "encoding": [
+                        "quote",
+                        "utf8"
+                      ],
+                      "env": "env"
+                    }
+                  ]
+                ],
                 [
                   "if",
-                  ["and", ["=", [".", "stRes", "status"], 0], ["number/greaterThan", [".", [".call", ["??", [".", "stRes", "stdout"], ["quote", ""]], "trim"], "length"], 0]],
+                  [
+                    "and",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "stRes",
+                        "status"
+                      ],
+                      0
+                    ],
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        [
+                          ".call",
+                          [
+                            "??",
+                            [
+                              ".",
+                              "stRes",
+                              "stdout"
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ],
+                          "trim"
+                        ],
+                        "length"
+                      ],
+                      0
+                    ]
+                  ],
                   [
                     "block",
-                    ["spawnSync", ["quote", "git"], ["array/make", ["quote", "add"], ["quote", "-A"]], { "cwd": [".", "handle", "worktreeDir"], "encoding": ["quote", "utf8"], "env": "env" }],
-                    ["define", "commitRes", ["spawnSync", ["quote", "git"], ["array/make", ["quote", "commit"], ["quote", "--no-verify"], ["quote", "-m"], ["template", ["quote", "wip(subagent): "], [".", "handle", "branch"], ["quote", " ("], ["??", [".", "options", "reason"], ["quote", "checkpoint"]], ["quote", ")"]]], { "cwd": [".", "handle", "worktreeDir"], "encoding": ["quote", "utf8"], "env": "env" }]],
-                    ["if", ["=", [".", "commitRes", "status"], 0], ["set!", "wipSaved", true]]
+                    [
+                      "spawnSync",
+                      [
+                        "quote",
+                        "git"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "add"
+                        ],
+                        [
+                          "quote",
+                          "-A"
+                        ]
+                      ],
+                      {
+                        "cwd": [
+                          ".",
+                          "handle",
+                          "worktreeDir"
+                        ],
+                        "encoding": [
+                          "quote",
+                          "utf8"
+                        ],
+                        "env": "env"
+                      }
+                    ],
+                    [
+                      "define",
+                      "commitRes",
+                      [
+                        "spawnSync",
+                        [
+                          "quote",
+                          "git"
+                        ],
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "commit"
+                          ],
+                          [
+                            "quote",
+                            "--no-verify"
+                          ],
+                          [
+                            "quote",
+                            "-m"
+                          ],
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "wip(subagent): "
+                            ],
+                            [
+                              ".",
+                              "handle",
+                              "branch"
+                            ],
+                            [
+                              "quote",
+                              " ("
+                            ],
+                            [
+                              "??",
+                              [
+                                ".",
+                                "options",
+                                "reason"
+                              ],
+                              [
+                                "quote",
+                                "checkpoint"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              ")"
+                            ]
+                          ]
+                        ],
+                        {
+                          "cwd": [
+                            ".",
+                            "handle",
+                            "worktreeDir"
+                          ],
+                          "encoding": [
+                            "quote",
+                            "utf8"
+                          ],
+                          "env": "env"
+                        }
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "commitRes",
+                          "status"
+                        ],
+                        0
+                      ],
+                      [
+                        "set!",
+                        "wipSaved",
+                        true
+                      ]
+                    ]
                   ]
                 ]
               ]
             ]
           ],
           "_wipErr",
-          ["undefined"]
+          [
+            "undefined"
+          ]
         ],
-        ["try", ["spawnSync", ["quote", "git"], ["array/make", ["quote", "worktree"], ["quote", "remove"], ["quote", "--force"], [".", "handle", "worktreeDir"]], { "cwd": [".", "handle", "repoRoot"], "encoding": ["quote", "utf8"], "env": "env" }], "_remErr", ["undefined"]],
-        ["try", ["rmSync", [".", "handle", "worktreeDir"], { "force": true, "recursive": true }], "_fsErr", ["undefined"]],
-        ["try", ["spawnSync", ["quote", "git"], ["array/make", ["quote", "worktree"], ["quote", "prune"]], { "cwd": [".", "handle", "repoRoot"], "encoding": ["quote", "utf8"], "env": "env" }], "_prErr", ["undefined"]],
-        ["return", { "branch": [".", "handle", "branch"], "cleaned": true, "wipSaved": "wipSaved" }]
+        [
+          "try",
+          [
+            "spawnSync",
+            [
+              "quote",
+              "git"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "worktree"
+              ],
+              [
+                "quote",
+                "remove"
+              ],
+              [
+                "quote",
+                "--force"
+              ],
+              [
+                ".",
+                "handle",
+                "worktreeDir"
+              ]
+            ],
+            {
+              "cwd": [
+                ".",
+                "handle",
+                "repoRoot"
+              ],
+              "encoding": [
+                "quote",
+                "utf8"
+              ],
+              "env": "env"
+            }
+          ],
+          "_remErr",
+          [
+            "undefined"
+          ]
+        ],
+        [
+          "try",
+          [
+            "rmSync",
+            [
+              ".",
+              "handle",
+              "worktreeDir"
+            ],
+            {
+              "force": true,
+              "recursive": true
+            }
+          ],
+          "_fsErr",
+          [
+            "undefined"
+          ]
+        ],
+        [
+          "try",
+          [
+            "spawnSync",
+            [
+              "quote",
+              "git"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "worktree"
+              ],
+              [
+                "quote",
+                "prune"
+              ]
+            ],
+            {
+              "cwd": [
+                ".",
+                "handle",
+                "repoRoot"
+              ],
+              "encoding": [
+                "quote",
+                "utf8"
+              ],
+              "env": "env"
+            }
+          ],
+          "_prErr",
+          [
+            "undefined"
+          ]
+        ],
+        [
+          "return",
+          {
+            "branch": [
+              ".",
+              "handle",
+              "branch"
+            ],
+            "cleaned": true,
+            "wipSaved": "wipSaved"
+          }
+        ]
       ]
     }
   ],
