@@ -114,7 +114,7 @@
           [
             "and",
             ["string/includes", "srvSrc", ["quote", "maybeTriggerScheduledResearch"]],
-            ["string/includes", "appSrc", ["quote", "ops-w-watch"]],
+            ["string/includes", "appSrc", ["quote", "ops-w-auto-drain"]],
             ["string/includes", "appSrc", ["quote", "ops-res-auto-schedule"]],
             ["string/includes", "formalSrc", ["quote", "autonomy_budget_and_overlap_guard"]]
           ],

@@ -1,0 +1,536 @@
+{
+  "module": "metrics-consolidator-kernel",
+  "target": "packages/metrics/src/consolidator-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified pure kernel for Lion's Continuous Zero-Loss Consolidation Engine: whole-repo Complexity Vector, Power Density ratio, hard zero-loss capability floor, Pareto anti-smuggling keep/revert classifier, shrink-only ratchet tightening, ROI ranking, and bounded zero-click queue admission.",
+  "imports": [],
+  "constants": [
+    {
+      "name": "CONSOLIDATION_FRONTIER_CELLS",
+      "export": true,
+      "type": "number",
+      "value": 30
+    },
+    {
+      "name": "MAX_ACTIVE_CONSOLIDATION_TASKS",
+      "export": true,
+      "type": "number",
+      "value": 2
+    },
+    {
+      "name": "MIN_CONSOLIDATION_ROI",
+      "export": true,
+      "type": "number",
+      "value": 10
+    },
+    {
+      "name": "DEAD_SURFACE_PENALTY_WEIGHT",
+      "export": true,
+      "type": "number",
+      "value": 40
+    },
+    {
+      "name": "UI_DUPLICATION_PENALTY_WEIGHT",
+      "export": true,
+      "type": "number",
+      "value": 35
+    },
+    {
+      "name": "SCHEMA_OVERLAP_PENALTY_WEIGHT",
+      "export": true,
+      "type": "number",
+      "value": 50
+    },
+    {
+      "name": "CONSOLIDATION_COOLDOWN_MS",
+      "export": true,
+      "type": "number",
+      "value": 60000
+    }
+  ],
+  "functions": [
+    {
+      "name": "clampNonNegative",
+      "export": false,
+      "doc": "Clamps negative numeric inputs to zero.",
+      "params": [["n", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "n", 0], 0],
+        ["else", "n"]
+      ]
+    },
+    {
+      "name": "computeComplexityVectorScore",
+      "export": true,
+      "doc": "Computes total normalized whole-repo complexity C(R) combining compressed AST MDL (KB), cognitive units, and weighted penalties for dead surfaces, UI multi-homing duplications, and parallel schema overlaps.",
+      "params": [
+        ["compressedAstKb", "number"],
+        ["cognitiveUnits", "number"],
+        ["deadSurfaceCount", "number"],
+        ["uiDuplicationCount", "number"],
+        ["schemaOverlapCount", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "number/add",
+        ["clampNonNegative", "compressedAstKb"],
+        ["clampNonNegative", "cognitiveUnits"],
+        ["number/multiply", ["clampNonNegative", "deadSurfaceCount"], "DEAD_SURFACE_PENALTY_WEIGHT"],
+        ["number/multiply", ["clampNonNegative", "uiDuplicationCount"], "UI_DUPLICATION_PENALTY_WEIGHT"],
+        ["number/multiply", ["clampNonNegative", "schemaOverlapCount"], "SCHEMA_OVERLAP_PENALTY_WEIGHT"]
+      ]
+    },
+    {
+      "name": "computePowerDensityScore",
+      "export": true,
+      "doc": "Computes bounded Power Density index in [0, 100] from verified capabilities P(R) and normalized whole-repo complexity C(R); fails closed to 0 when either input is non-positive.",
+      "params": [
+        ["verifiedCapabilities", "number"],
+        ["normalizedComplexityUnits", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            ["number/lessThanOrEqualTo", "verifiedCapabilities", 0],
+            ["number/lessThanOrEqualTo", "normalizedComplexityUnits", 0]
+          ],
+          0
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "numer", ["number/multiply", "verifiedCapabilities", 10000]],
+            ["define", "denom", ["number/add", ["number/multiply", "verifiedCapabilities", 100], "normalizedComplexityUnits"]],
+            ["define", "raw", ["number/floor", ["number/divide", "numer", "denom"]]],
+            [
+              "cond",
+              [["number/lessThan", "raw", 0], 0],
+              [["number/greaterThan", "raw", 100], 100],
+              ["else", "raw"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isZeroLossRefinement",
+      "export": true,
+      "doc": "Hard zero-loss monotonicity gate: returns true iff verified capability count never drops, zero checks fail, mutation kill count never drops, and zero formal proofs fail.",
+      "params": [
+        ["capBefore", "number"],
+        ["capAfter", "number"],
+        ["failedChecks", "number"],
+        ["mutKilledBefore", "number"],
+        ["mutKilledAfter", "number"],
+        ["proofFailures", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "capBefore", 0],
+        ["number/greaterThanOrEqualTo", "capAfter", "capBefore"],
+        ["=", "failedChecks", 0],
+        ["number/greaterThanOrEqualTo", "mutKilledBefore", 0],
+        ["number/greaterThanOrEqualTo", "mutKilledAfter", "mutKilledBefore"],
+        ["=", "proofFailures", 0]
+      ]
+    },
+    {
+      "name": "isParetoSimplification",
+      "export": true,
+      "doc": "Returns true iff a consolidation preserves 100% of capabilities/proofs/mutations, strictly reduces both target complexity and total whole-repo complexity, and introduces zero cross-layer complexity smuggling.",
+      "params": [
+        ["beforeTotal", "number"],
+        ["afterTotal", "number"],
+        ["targetBefore", "number"],
+        ["targetAfter", "number"],
+        ["capBefore", "number"],
+        ["capAfter", "number"],
+        ["failedChecks", "number"],
+        ["mutBefore", "number"],
+        ["mutAfter", "number"],
+        ["proofFailures", "number"],
+        ["worstOtherLayerDelta", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["isZeroLossRefinement", "capBefore", "capAfter", "failedChecks", "mutBefore", "mutAfter", "proofFailures"],
+        ["number/greaterThanOrEqualTo", "afterTotal", 0],
+        ["number/greaterThanOrEqualTo", "targetAfter", 0],
+        ["number/lessThan", "targetAfter", "targetBefore"],
+        ["number/lessThan", "afterTotal", "beforeTotal"],
+        ["number/lessThanOrEqualTo", "worstOtherLayerDelta", 0]
+      ]
+    },
+    {
+      "name": "classifyConsolidationOutcome",
+      "export": true,
+      "doc": "Classifies a consolidation candidate strictly into keep_and_ratchet, revert_capability_loss, revert_smuggling, or revert_no_simplification.",
+      "params": [
+        ["beforeTotal", "number"],
+        ["afterTotal", "number"],
+        ["targetBefore", "number"],
+        ["targetAfter", "number"],
+        ["capBefore", "number"],
+        ["capAfter", "number"],
+        ["failedChecks", "number"],
+        ["mutBefore", "number"],
+        ["mutAfter", "number"],
+        ["proofFailures", "number"],
+        ["worstOtherLayerDelta", "number"]
+      ],
+      "returns": "\"keep_and_ratchet\" | \"revert_capability_loss\" | \"revert_no_simplification\" | \"revert_smuggling\"",
+      "body": [
+        "cond",
+        [
+          ["not", ["isZeroLossRefinement", "capBefore", "capAfter", "failedChecks", "mutBefore", "mutAfter", "proofFailures"]],
+          ["quote", "revert_capability_loss"]
+        ],
+        [
+          ["number/greaterThan", "worstOtherLayerDelta", 0],
+          ["quote", "revert_smuggling"]
+        ],
+        [
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "afterTotal", 0],
+            ["number/greaterThanOrEqualTo", "targetAfter", 0],
+            ["number/lessThan", "targetAfter", "targetBefore"],
+            ["number/lessThan", "afterTotal", "beforeTotal"]
+          ],
+          ["quote", "keep_and_ratchet"]
+        ],
+        ["else", ["quote", "revert_no_simplification"]]
+      ]
+    },
+    {
+      "name": "shouldAutoTightenRatchet",
+      "export": true,
+      "doc": "Shrink-only ratchet gate: lowers a policy ceiling strictly when a consolidation is kept and the measured complexity dropped below the previous ceiling.",
+      "params": [
+        ["isKeepOutcome", "boolean"],
+        ["prevCeiling", "number"],
+        ["newActual", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "isKeepOutcome",
+        ["number/greaterThan", "prevCeiling", 0],
+        ["number/greaterThanOrEqualTo", "newActual", 0],
+        ["number/lessThan", "newActual", "prevCeiling"]
+      ]
+    },
+    {
+      "name": "computeConsolidationRoi",
+      "export": true,
+      "doc": "Computes deterministic ROI for a consolidation opportunity from predicted complexity drop, capability gain, and affected blast radius (>= 1 file).",
+      "params": [
+        ["predictedDeltaC", "number"],
+        ["predictedDeltaP", "number"],
+        ["blastRadiusFiles", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "dc", ["clampNonNegative", "predictedDeltaC"]],
+        ["define", "dp", ["clampNonNegative", "predictedDeltaP"]],
+        ["define", "gain", ["number/add", "dc", ["number/multiply", "dp", 50]]],
+        ["define", "blast", ["cond", [["number/lessThan", "blastRadiusFiles", 1], 1], ["else", "blastRadiusFiles"]]],
+        [
+          "cond",
+          [["number/lessThanOrEqualTo", "gain", 0], 0],
+          ["else", ["number/floor", ["number/divide", ["number/multiply", "gain", 10], "blast"]]]
+        ]
+      ]
+    },
+    {
+      "name": "shouldQueueConsolidationOpportunity",
+      "export": true,
+      "doc": "Bounded zero-click Conductor admission gate: queues a mined consolidation task iff ROI meets floor, no active task exists, no keepDistinct witness suppresses it, cooldown elapsed, active count < maxConcurrent, and it is not self-recursing.",
+      "params": [
+        ["roi", "number"],
+        ["minRoi", "number"],
+        ["hasActiveTask", "boolean"],
+        ["isWitnessedDistinct", "boolean"],
+        ["cooldownElapsed", "boolean"],
+        ["activeConsolidationCount", "number"],
+        ["maxConcurrent", "number"],
+        ["isSelfSameTarget", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "minRoi", 0],
+        ["number/greaterThanOrEqualTo", "roi", "minRoi"],
+        ["not", "hasActiveTask"],
+        ["not", "isWitnessedDistinct"],
+        "cooldownElapsed",
+        ["number/greaterThan", "maxConcurrent", 0],
+        ["number/greaterThanOrEqualTo", "activeConsolidationCount", 0],
+        ["number/lessThan", "activeConsolidationCount", "maxConcurrent"],
+        ["not", "isSelfSameTarget"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "complexity_vector_non_negative_and_penalizes_dead_surface",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?ast", "value/integer?"],
+            ["?cog", "value/integer?"],
+            ["?dead", "value/integer?"],
+            ["?dup", "value/integer?"],
+            ["?sch", "value/integer?"]
+          ],
+          [
+            "or",
+            ["number/lessThan", ["computeComplexityVectorScore", "?ast", "?cog", "?dead", "?dup", "?sch"], 0],
+            [
+              "and",
+              ["number/greaterThanOrEqualTo", "?dead", 0],
+              [
+                "number/lessThanOrEqualTo",
+                ["computeComplexityVectorScore", "?ast", "?cog", ["number/add", "?dead", 1], "?dup", "?sch"],
+                ["computeComplexityVectorScore", "?ast", "?cog", "?dead", "?dup", "?sch"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "complexity_vector_strictly_penalizes_ui_duplication_and_schema_overlap",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?ast", "value/integer?"],
+            ["?cog", "value/integer?"],
+            ["?dead", "value/integer?"],
+            ["?dup", "value/integer?"],
+            ["?sch", "value/integer?"]
+          ],
+          [
+            "or",
+            [
+              "and",
+              ["number/greaterThanOrEqualTo", "?dup", 0],
+              [
+                "number/lessThanOrEqualTo",
+                ["computeComplexityVectorScore", "?ast", "?cog", "?dead", ["number/add", "?dup", 1], "?sch"],
+                ["computeComplexityVectorScore", "?ast", "?cog", "?dead", "?dup", "?sch"]
+              ]
+            ],
+            [
+              "and",
+              ["number/greaterThanOrEqualTo", "?sch", 0],
+              [
+                "number/lessThanOrEqualTo",
+                ["computeComplexityVectorScore", "?ast", "?cog", "?dead", "?dup", ["number/add", "?sch", 1]],
+                ["computeComplexityVectorScore", "?ast", "?cog", "?dead", "?dup", "?sch"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "power_density_fails_closed_on_non_positive_inputs",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?p", "value/integer?"], ["?c", "value/integer?"]],
+          [
+            "and",
+            ["or", ["number/lessThanOrEqualTo", "?p", 0], ["number/lessThanOrEqualTo", "?c", 0]],
+            ["not", ["=", ["computePowerDensityScore", "?p", "?c"], 0]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "zero_loss_refinement_rejects_any_capability_or_verification_drop",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?cb", "value/integer?"],
+            ["?ca", "value/integer?"],
+            ["?fc", "value/integer?"],
+            ["?mb", "value/integer?"],
+            ["?ma", "value/integer?"],
+            ["?pf", "value/integer?"]
+          ],
+          [
+            "and",
+            [
+              "or",
+              ["number/lessThan", "?ca", "?cb"],
+              ["not", ["=", "?fc", 0]],
+              ["number/lessThan", "?ma", "?mb"],
+              ["not", ["=", "?pf", 0]]
+            ],
+            ["isZeroLossRefinement", "?cb", "?ca", "?fc", "?mb", "?ma", "?pf"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "pareto_simplification_forbids_smuggling_and_zero_delta",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?bt", "value/integer?"],
+            ["?at", "value/integer?"],
+            ["?tb", "value/integer?"],
+            ["?ta", "value/integer?"],
+            ["?cb", "value/integer?"],
+            ["?ca", "value/integer?"],
+            ["?fc", "value/integer?"],
+            ["?mb", "value/integer?"],
+            ["?ma", "value/integer?"],
+            ["?pf", "value/integer?"],
+            ["?wd", "value/integer?"]
+          ],
+          [
+            "and",
+            [
+              "or",
+              ["number/greaterThanOrEqualTo", "?at", "?bt"],
+              ["number/greaterThanOrEqualTo", "?ta", "?tb"],
+              ["number/greaterThan", "?wd", 0],
+              ["number/lessThan", "?ca", "?cb"],
+              ["not", ["=", "?fc", 0]],
+              ["not", ["=", "?pf", 0]]
+            ],
+            ["isParetoSimplification", "?bt", "?at", "?tb", "?ta", "?cb", "?ca", "?fc", "?mb", "?ma", "?pf", "?wd"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "outcome_classifier_exact_keep_iff_pareto",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?bt", "value/integer?"],
+            ["?at", "value/integer?"],
+            ["?tb", "value/integer?"],
+            ["?ta", "value/integer?"],
+            ["?cb", "value/integer?"],
+            ["?ca", "value/integer?"],
+            ["?fc", "value/integer?"],
+            ["?mb", "value/integer?"],
+            ["?ma", "value/integer?"],
+            ["?pf", "value/integer?"],
+            ["?wd", "value/integer?"]
+          ],
+          [
+            "or",
+            [
+              "and",
+              ["isParetoSimplification", "?bt", "?at", "?tb", "?ta", "?cb", "?ca", "?fc", "?mb", "?ma", "?pf", "?wd"],
+              ["not", ["=", ["classifyConsolidationOutcome", "?bt", "?at", "?tb", "?ta", "?cb", "?ca", "?fc", "?mb", "?ma", "?pf", "?wd"], ["quote", "keep_and_ratchet"]]]
+            ],
+            [
+              "and",
+              ["not", ["isParetoSimplification", "?bt", "?at", "?tb", "?ta", "?cb", "?ca", "?fc", "?mb", "?ma", "?pf", "?wd"]],
+              ["=", ["classifyConsolidationOutcome", "?bt", "?at", "?tb", "?ta", "?cb", "?ca", "?fc", "?mb", "?ma", "?pf", "?wd"], ["quote", "keep_and_ratchet"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "ratchet_tightens_strictly_downward_on_keep_only",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?keep", "value/boolean?"], ["?prev", "value/integer?"], ["?next", "value/integer?"]],
+          [
+            "and",
+            [
+              "or",
+              ["not", "?keep"],
+              ["number/lessThanOrEqualTo", "?prev", 0],
+              ["number/lessThan", "?next", 0],
+              ["number/greaterThanOrEqualTo", "?next", "?prev"]
+            ],
+            ["shouldAutoTightenRatchet", "?keep", "?prev", "?next"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "queue_gate_blocks_low_roi_active_witnessed_cap_and_self_recursion",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?roi", "value/integer?"],
+            ["?min", "value/integer?"],
+            ["?act", "value/boolean?"],
+            ["?wit", "value/boolean?"],
+            ["?cd", "value/boolean?"],
+            ["?cnt", "value/integer?"],
+            ["?cap", "value/integer?"],
+            ["?self", "value/boolean?"]
+          ],
+          [
+            "and",
+            [
+              "or",
+              ["number/lessThanOrEqualTo", "?min", 0],
+              ["number/lessThan", "?roi", "?min"],
+              "?act",
+              "?wit",
+              ["not", "?cd"],
+              ["number/lessThanOrEqualTo", "?cap", 0],
+              ["number/lessThan", "?cnt", 0],
+              ["number/greaterThanOrEqualTo", "?cnt", "?cap"],
+              "?self"
+            ],
+            ["shouldQueueConsolidationOpportunity", "?roi", "?min", "?act", "?wit", "?cd", "?cnt", "?cap", "?self"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "roi_is_zero_when_no_gain",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?dc", "value/integer?"], ["?dp", "value/integer?"], ["?b", "value/integer?"]],
+          [
+            "and",
+            ["number/lessThanOrEqualTo", "?dc", 0],
+            ["number/lessThanOrEqualTo", "?dp", 0],
+            ["not", ["=", ["computeConsolidationRoi", "?dc", "?dp", "?b"], 0]]
+          ]
+        ]
+      ]
+    }
+  ]
+}

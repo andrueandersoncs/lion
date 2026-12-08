@@ -17,6 +17,7 @@
     "release": "bun run --cwd packages/metrics release",
     "typecheck": "turbo typecheck",
     "measure": "bun run --cwd packages/metrics measure",
+    "consolidate": "bun run --cwd packages/metrics consolidate",
     "quality": "bun run --cwd packages/metrics quality",
     "mirrors": "bun run --cwd packages/metrics mirrors",
     "bench": "bun run --cwd packages/metrics bench",

@@ -47,16 +47,6 @@
   ],
   [
     "relation",
-    "ops/budget",
-    [
-      "spent_today",
-      "daily_cap",
-      "spent_week",
-      "weekly_cap"
-    ]
-  ],
-  [
-    "relation",
     "ops/board_message",
     [
       "id",
@@ -100,14 +90,6 @@
       "task_id",
       "phase",
       "source"
-    ]
-  ],
-  [
-    "relation",
-    "ops/budget_alert",
-    [
-      "kind",
-      "msg"
     ]
   ],
   [
@@ -446,84 +428,6 @@
         "stopped"
       ],
       "?_"
-    ]
-  ],
-  [
-    "rule",
-    [
-      "ops/budget_alert",
-      [
-        "quote",
-        "daily"
-      ],
-      [
-        "quote",
-        "Daily research spend has reached >= 80% of charter cap."
-      ]
-    ],
-    [
-      "ops/budget",
-      "?st",
-      "?dc",
-      "?_",
-      "?_"
-    ],
-    [
-      "number/greaterThan",
-      "?dc",
-      0
-    ],
-    [
-      "number/greaterThanOrEqualTo",
-      [
-        "number/multiply",
-        "?st",
-        100
-      ],
-      [
-        "number/multiply",
-        "?dc",
-        80
-      ]
-    ]
-  ],
-  [
-    "rule",
-    [
-      "ops/budget_alert",
-      [
-        "quote",
-        "weekly"
-      ],
-      [
-        "quote",
-        "Weekly research spend has reached >= 80% of charter cap."
-      ]
-    ],
-    [
-      "ops/budget",
-      "?_",
-      "?_",
-      "?sw",
-      "?wc"
-    ],
-    [
-      "number/greaterThan",
-      "?wc",
-      0
-    ],
-    [
-      "number/greaterThanOrEqualTo",
-      [
-        "number/multiply",
-        "?sw",
-        100
-      ],
-      [
-        "number/multiply",
-        "?wc",
-        80
-      ]
     ]
   ],
   [
@@ -6125,7 +6029,7 @@
                   "quote",
                   "ops-kpi-grid"
                 ],
-                "columns": 4,
+                "columns": 2,
                 "gap": [
                   "quote",
                   "sm"
@@ -6152,138 +6056,6 @@
                   ],
                   "tone": "idx_tone",
                   "value": "idx_label"
-                }
-              ],
-              [
-                "ui/metric",
-                {
-                  "caption": [
-                    "quote",
-                    "Human QA & intent alignment signals"
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-kpi-intent-align"
-                  ],
-                  "label": [
-                    "quote",
-                    "Intent Alignment"
-                  ],
-                  "tone": [
-                    "cond",
-                    [
-                      [
-                        "number/greaterThanOrEqualTo",
-                        "intent_pct",
-                        90
-                      ],
-                      [
-                        "quote",
-                        "ok"
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "quote",
-                        "accent"
-                      ]
-                    ]
-                  ],
-                  "value": [
-                    "cond",
-                    [
-                      [
-                        "number/lessThan",
-                        "intent_pct",
-                        0
-                      ],
-                      [
-                        "quote",
-                        "Pending"
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "string/concat",
-                        [
-                          "number/toString",
-                          "intent_pct"
-                        ],
-                        [
-                          "quote",
-                          "%"
-                        ]
-                      ]
-                    ]
-                  ]
-                }
-              ],
-              [
-                "ui/metric",
-                {
-                  "caption": [
-                    "quote",
-                    "Landed UI/CLI tasks passing live QA first try"
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-kpi-first-qa"
-                  ],
-                  "label": [
-                    "quote",
-                    "First-Pass QA"
-                  ],
-                  "tone": [
-                    "cond",
-                    [
-                      [
-                        "number/greaterThanOrEqualTo",
-                        "qa_pct",
-                        90
-                      ],
-                      [
-                        "quote",
-                        "ok"
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "quote",
-                        "accent"
-                      ]
-                    ]
-                  ],
-                  "value": [
-                    "cond",
-                    [
-                      [
-                        "number/lessThan",
-                        "qa_pct",
-                        0
-                      ],
-                      [
-                        "quote",
-                        "Pending"
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "string/concat",
-                        [
-                          "number/toString",
-                          "qa_pct"
-                        ],
-                        [
-                          "quote",
-                          "%"
-                        ]
-                      ]
-                    ]
-                  ]
                 }
               ],
               [
@@ -13820,979 +13592,408 @@
             "state"
           ],
           [
-            "ui/grid",
+            "ui/card",
             {
-              "columns": 2,
-              "gap": [
-                "quote",
-                "md"
-              ],
               "id": [
                 "quote",
-                "ops-overview-grid"
+                "ops-ov-procs"
+              ],
+              "subtitle": [
+                "string/concat",
+                [
+                  "number/toString",
+                  "active_worker_cnt"
+                ],
+                [
+                  "quote",
+                  " active worker(s) · "
+                ],
+                [
+                  "number/toString",
+                  [
+                    "array/length",
+                    "runs"
+                  ]
+                ],
+                [
+                  "quote",
+                  " recorded run(s) · "
+                ],
+                [
+                  "number/toString",
+                  [
+                    "array/length",
+                    "other_active_tasks"
+                  ]
+                ],
+                [
+                  "quote",
+                  " blocked or stale"
+                ]
+              ],
+              "title": [
+                "quote",
+                "Live Activity"
               ]
             },
             [
-              "ui/card",
-              {
-                "id": [
-                  "quote",
-                  "ops-ov-procs"
-                ],
-                "subtitle": [
-                  "string/concat",
+              "cond",
+              [
+                [
+                  "and",
                   [
-                    "number/toString",
-                    "active_worker_cnt"
+                    "=",
+                    [
+                      "array/length",
+                      "live_workers"
+                    ],
+                    0
                   ],
                   [
-                    "quote",
-                    " active worker(s) · "
+                    "=",
+                    [
+                      "array/length",
+                      "procs"
+                    ],
+                    0
                   ],
                   [
-                    "number/toString",
+                    "=",
                     [
                       "array/length",
                       "other_active_tasks"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "ui/text",
+                  {
+                    "id": [
+                      "quote",
+                      "ops-ov-no-procs"
+                    ],
+                    "tone": [
+                      "quote",
+                      "muted"
                     ]
-                  ],
+                  },
                   [
                     "quote",
-                    " blocked or stale"
+                    "All idle — launch workers on the Workers tab or start a research cycle on Researchers."
                   ]
-                ],
-                "title": [
-                  "quote",
-                  "Live Activity"
                 ]
-              },
+              ],
               [
-                "cond",
+                "else",
                 [
-                  [
-                    "and",
-                    [
-                      "=",
-                      [
-                        "array/length",
-                        "live_workers"
-                      ],
-                      0
-                    ],
-                    [
-                      "=",
-                      [
-                        "array/length",
-                        "procs"
-                      ],
-                      0
-                    ],
-                    [
-                      "=",
-                      [
-                        "array/length",
-                        "other_active_tasks"
-                      ],
-                      0
-                    ]
-                  ],
-                  [
-                    "ui/text",
-                    {
-                      "id": [
-                        "quote",
-                        "ops-ov-no-procs"
-                      ],
-                      "tone": [
-                        "quote",
-                        "muted"
-                      ]
-                    },
-                    [
+                  "ui/stack",
+                  {
+                    "gap": [
                       "quote",
-                      "All idle — launch workers on the Workers tab or start a research cycle on Researchers."
+                      "sm"
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-ov-activity-stack"
                     ]
-                  ]
-                ],
-                [
-                  "else",
+                  },
                   [
-                    "ui/stack",
-                    {
-                      "gap": [
-                        "quote",
-                        "sm"
-                      ],
-                      "id": [
-                        "quote",
-                        "ops-ov-activity-stack"
-                      ]
-                    },
+                    "cond",
                     [
-                      "cond",
                       [
+                        "number/greaterThan",
                         [
-                          "number/greaterThan",
-                          [
-                            "array/length",
-                            "live_workers"
-                          ],
-                          0
+                          "array/length",
+                          "live_workers"
                         ],
+                        0
+                      ],
+                      [
+                        "paginate_table",
                         [
-                          "paginate_table",
-                          [
+                          "quote",
+                          "ops-ov-live-workers-table"
+                        ],
+                        {
+                          "columns": [
+                            "array/make",
+                            {
+                              "key": [
+                                "quote",
+                                "agent"
+                              ],
+                              "label": [
+                                "quote",
+                                "Worker"
+                              ]
+                            },
+                            {
+                              "key": [
+                                "quote",
+                                "task"
+                              ],
+                              "label": [
+                                "quote",
+                                "Task"
+                              ]
+                            },
+                            {
+                              "key": [
+                                "quote",
+                                "phase"
+                              ],
+                              "label": [
+                                "quote",
+                                "State"
+                              ]
+                            },
+                            {
+                              "key": [
+                                "quote",
+                                "logs"
+                              ],
+                              "label": [
+                                "quote",
+                                "Logs"
+                              ]
+                            }
+                          ],
+                          "id": [
                             "quote",
                             "ops-ov-live-workers-table"
                           ],
-                          {
-                            "columns": [
-                              "array/make",
-                              {
-                                "key": [
-                                  "quote",
-                                  "agent"
-                                ],
-                                "label": [
-                                  "quote",
-                                  "Worker"
-                                ]
-                              },
-                              {
-                                "key": [
-                                  "quote",
-                                  "task"
-                                ],
-                                "label": [
-                                  "quote",
-                                  "Task"
-                                ]
-                              },
-                              {
-                                "key": [
-                                  "quote",
-                                  "phase"
-                                ],
-                                "label": [
-                                  "quote",
-                                  "State"
-                                ]
-                              },
-                              {
-                                "key": [
-                                  "quote",
-                                  "logs"
-                                ],
-                                "label": [
-                                  "quote",
-                                  "Logs"
-                                ]
-                              }
-                            ],
-                            "id": [
-                              "quote",
-                              "ops-ov-live-workers-table"
-                            ],
-                            "rowKey": [
-                              "quote",
-                              "id"
-                            ],
-                            "rows": [
-                              "array/map",
-                              "live_workers",
+                          "rowKey": [
+                            "quote",
+                            "id"
+                          ],
+                          "rows": [
+                            "array/map",
+                            "live_workers",
+                            [
+                              "lambda",
                               [
-                                "lambda",
+                                "w"
+                              ],
+                              [
+                                "begin",
                                 [
-                                  "w"
+                                  "define",
+                                  "wa",
+                                  [
+                                    "object/get",
+                                    "w",
+                                    [
+                                      "quote",
+                                      "agentId"
+                                    ]
+                                  ]
                                 ],
                                 [
-                                  "begin",
+                                  "define",
+                                  "wt",
                                   [
-                                    "define",
+                                    "object/get",
+                                    "w",
+                                    [
+                                      "quote",
+                                      "taskId"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "define",
+                                  "wph",
+                                  [
+                                    "object/get",
+                                    "w",
+                                    [
+                                      "quote",
+                                      "phase"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "define",
+                                  "wkey",
+                                  [
+                                    "string/concat",
                                     "wa",
                                     [
-                                      "object/get",
-                                      "w",
-                                      [
-                                        "quote",
-                                        "agentId"
-                                      ]
-                                    ]
-                                  ],
-                                  [
-                                    "define",
-                                    "wt",
-                                    [
-                                      "object/get",
-                                      "w",
-                                      [
-                                        "quote",
-                                        "taskId"
-                                      ]
-                                    ]
-                                  ],
-                                  [
-                                    "define",
-                                    "wph",
-                                    [
-                                      "object/get",
-                                      "w",
-                                      [
-                                        "quote",
-                                        "phase"
-                                      ]
-                                    ]
-                                  ],
-                                  [
-                                    "define",
-                                    "wkey",
-                                    [
-                                      "string/concat",
-                                      "wa",
-                                      [
-                                        "quote",
-                                        ":"
-                                      ],
-                                      "wt"
-                                    ]
-                                  ],
-                                  {
-                                    "agent": "wa",
-                                    "id": "wkey",
-                                    "logs": [
-                                      "ui/button",
-                                      {
-                                        "action": {
-                                          "type": [
-                                            "quote",
-                                            "select-live-worker"
-                                          ],
-                                          "workerKey": "wkey"
-                                        },
-                                        "id": [
-                                          "string/concat",
-                                          [
-                                            "quote",
-                                            "ov-wlog-"
-                                          ],
-                                          "wa",
-                                          [
-                                            "quote",
-                                            "-"
-                                          ],
-                                          "wt"
-                                        ],
-                                        "label": [
-                                          "quote",
-                                          "Logs"
-                                        ],
-                                        "variant": [
-                                          "quote",
-                                          "ghost"
-                                        ]
-                                      }
+                                      "quote",
+                                      ":"
                                     ],
-                                    "phase": [
-                                      "ui/badge",
-                                      {
-                                        "id": [
-                                          "string/concat",
-                                          [
-                                            "quote",
-                                            "ov-wph-"
-                                          ],
-                                          "wa",
-                                          [
-                                            "quote",
-                                            "-"
-                                          ],
-                                          "wt"
-                                        ],
-                                        "tone": [
+                                    "wt"
+                                  ]
+                                ],
+                                {
+                                  "agent": "wa",
+                                  "id": "wkey",
+                                  "logs": [
+                                    "ui/button",
+                                    {
+                                      "action": {
+                                        "type": [
                                           "quote",
-                                          "ok"
-                                        ]
+                                          "select-live-worker"
+                                        ],
+                                        "workerKey": "wkey"
                                       },
-                                      "wph"
-                                    ],
-                                    "task": "wt"
-                                  }
-                                ]
+                                      "id": [
+                                        "string/concat",
+                                        [
+                                          "quote",
+                                          "ov-wlog-"
+                                        ],
+                                        "wa",
+                                        [
+                                          "quote",
+                                          "-"
+                                        ],
+                                        "wt"
+                                      ],
+                                      "label": [
+                                        "quote",
+                                        "Logs"
+                                      ],
+                                      "variant": [
+                                        "quote",
+                                        "ghost"
+                                      ]
+                                    }
+                                  ],
+                                  "phase": [
+                                    "ui/badge",
+                                    {
+                                      "id": [
+                                        "string/concat",
+                                        [
+                                          "quote",
+                                          "ov-wph-"
+                                        ],
+                                        "wa",
+                                        [
+                                          "quote",
+                                          "-"
+                                        ],
+                                        "wt"
+                                      ],
+                                      "tone": [
+                                        "quote",
+                                        "ok"
+                                      ]
+                                    },
+                                    "wph"
+                                  ],
+                                  "task": "wt"
+                                }
                               ]
                             ]
-                          },
-                          10
-                        ]
-                      ],
-                      [
-                        "else",
-                        null
+                          ]
+                        },
+                        10
                       ]
                     ],
                     [
-                      "cond",
-                      [
-                        [
-                          "number/greaterThan",
-                          [
-                            "array/length",
-                            "procs"
-                          ],
-                          0
-                        ],
-                        [
-                          "paginate_table",
-                          [
-                            "quote",
-                            "ops-ov-proc-table"
-                          ],
-                          {
-                            "columns": [
-                              "array/make",
-                              {
-                                "key": [
-                                  "quote",
-                                  "kind"
-                                ],
-                                "label": [
-                                  "quote",
-                                  "Process"
-                                ]
-                              },
-                              {
-                                "key": [
-                                  "quote",
-                                  "status"
-                                ],
-                                "label": [
-                                  "quote",
-                                  "State"
-                                ]
-                              },
-                              {
-                                "key": [
-                                  "quote",
-                                  "action"
-                                ],
-                                "label": [
-                                  "quote",
-                                  "Action"
-                                ]
-                              }
-                            ],
-                            "id": [
-                              "quote",
-                              "ops-ov-proc-table"
-                            ],
-                            "rowKey": [
-                              "quote",
-                              "id"
-                            ],
-                            "rows": [
-                              "array/map",
-                              "procs",
-                              [
-                                "lambda",
-                                [
-                                  "p"
-                                ],
-                                [
-                                  "begin",
-                                  [
-                                    "define",
-                                    "pid",
-                                    [
-                                      "object/get",
-                                      "p",
-                                      [
-                                        "quote",
-                                        "id"
-                                      ]
-                                    ]
-                                  ],
-                                  [
-                                    "define",
-                                    "pst",
-                                    [
-                                      "object/get",
-                                      "p",
-                                      [
-                                        "quote",
-                                        "status"
-                                      ]
-                                    ]
-                                  ],
-                                  [
-                                    "define",
-                                    "ptone",
-                                    [
-                                      "proc_tone_for",
-                                      "pid"
-                                    ]
-                                  ],
-                                  [
-                                    "define",
-                                    "pec",
-                                    [
-                                      "object/get",
-                                      "p",
-                                      [
-                                        "quote",
-                                        "exitCode"
-                                      ],
-                                      null
-                                    ]
-                                  ],
-                                  [
-                                    "define",
-                                    "plabel",
-                                    [
-                                      "cond",
-                                      [
-                                        [
-                                          "and",
-                                          [
-                                            "=",
-                                            "pst",
-                                            [
-                                              "quote",
-                                              "exited"
-                                            ]
-                                          ],
-                                          [
-                                            "not",
-                                            [
-                                              "=",
-                                              "pec",
-                                              0
-                                            ]
-                                          ],
-                                          [
-                                            "not",
-                                            [
-                                              "=",
-                                              "pec",
-                                              null
-                                            ]
-                                          ]
-                                        ],
-                                        [
-                                          "string/concat",
-                                          [
-                                            "quote",
-                                            "failed ("
-                                          ],
-                                          [
-                                            "number/toString",
-                                            "pec"
-                                          ],
-                                          [
-                                            "quote",
-                                            ")"
-                                          ]
-                                        ]
-                                      ],
-                                      [
-                                        "else",
-                                        "pst"
-                                      ]
-                                    ]
-                                  ],
-                                  {
-                                    "action": [
-                                      "cond",
-                                      [
-                                        [
-                                          "=",
-                                          "pst",
-                                          [
-                                            "quote",
-                                            "running"
-                                          ]
-                                        ],
-                                        [
-                                          "ui/button",
-                                          {
-                                            "action": {
-                                              "processId": "pid",
-                                              "type": [
-                                                "quote",
-                                                "stop-process"
-                                              ]
-                                            },
-                                            "id": [
-                                              "string/concat",
-                                              [
-                                                "quote",
-                                                "ov-stop-"
-                                              ],
-                                              "pid"
-                                            ],
-                                            "label": [
-                                              "quote",
-                                              "Stop"
-                                            ],
-                                            "tone": [
-                                              "quote",
-                                              "error"
-                                            ],
-                                            "variant": [
-                                              "quote",
-                                              "ghost"
-                                            ]
-                                          }
-                                        ]
-                                      ],
-                                      [
-                                        "else",
-                                        [
-                                          "ui/button",
-                                          {
-                                            "action": {
-                                              "processId": "pid",
-                                              "type": [
-                                                "quote",
-                                                "select-process"
-                                              ]
-                                            },
-                                            "id": [
-                                              "string/concat",
-                                              [
-                                                "quote",
-                                                "ov-log-"
-                                              ],
-                                              "pid"
-                                            ],
-                                            "label": [
-                                              "quote",
-                                              "Logs"
-                                            ],
-                                            "variant": [
-                                              "quote",
-                                              "ghost"
-                                            ]
-                                          }
-                                        ]
-                                      ]
-                                    ],
-                                    "id": "pid",
-                                    "kind": [
-                                      "object/get",
-                                      "p",
-                                      [
-                                        "quote",
-                                        "kind"
-                                      ]
-                                    ],
-                                    "status": [
-                                      "ui/badge",
-                                      {
-                                        "id": [
-                                          "string/concat",
-                                          [
-                                            "quote",
-                                            "ov-pst-"
-                                          ],
-                                          "pid"
-                                        ],
-                                        "tone": "ptone"
-                                      },
-                                      "plabel"
-                                    ]
-                                  }
-                                ]
-                              ]
-                            ]
-                          },
-                          10
-                        ]
-                      ],
-                      [
-                        "else",
-                        null
-                      ]
-                    ],
-                    [
-                      "cond",
-                      [
-                        [
-                          "number/greaterThan",
-                          [
-                            "array/length",
-                            "other_active_tasks"
-                          ],
-                          0
-                        ],
-                        [
-                          "paginate_table",
-                          [
-                            "quote",
-                            "ops-ov-queue-table"
-                          ],
-                          {
-                            "columns": [
-                              "array/make",
-                              {
-                                "key": [
-                                  "quote",
-                                  "id"
-                                ],
-                                "label": [
-                                  "quote",
-                                  "Task"
-                                ]
-                              },
-                              {
-                                "key": [
-                                  "quote",
-                                  "status"
-                                ],
-                                "label": [
-                                  "quote",
-                                  "Status"
-                                ]
-                              }
-                            ],
-                            "id": [
-                              "quote",
-                              "ops-ov-queue-table"
-                            ],
-                            "rowKey": [
-                              "quote",
-                              "id"
-                            ],
-                            "rows": [
-                              "array/map",
-                              "other_active_tasks",
-                              [
-                                "lambda",
-                                [
-                                  "t"
-                                ],
-                                [
-                                  "begin",
-                                  [
-                                    "define",
-                                    "tid",
-                                    [
-                                      "object/get",
-                                      "t",
-                                      [
-                                        "quote",
-                                        "id"
-                                      ]
-                                    ]
-                                  ],
-                                  [
-                                    "define",
-                                    "info",
-                                    [
-                                      "task_badge_info",
-                                      "tid",
-                                      [
-                                        "object/get",
-                                        "t",
-                                        [
-                                          "quote",
-                                          "status"
-                                        ]
-                                      ]
-                                    ]
-                                  ],
-                                  {
-                                    "id": "tid",
-                                    "status": [
-                                      "ui/badge",
-                                      {
-                                        "id": [
-                                          "string/concat",
-                                          [
-                                            "quote",
-                                            "ov-st-"
-                                          ],
-                                          "tid"
-                                        ],
-                                        "tone": [
-                                          "object/get",
-                                          "info",
-                                          [
-                                            "quote",
-                                            "tone"
-                                          ]
-                                        ]
-                                      },
-                                      [
-                                        "object/get",
-                                        "info",
-                                        [
-                                          "quote",
-                                          "label"
-                                        ]
-                                      ]
-                                    ]
-                                  }
-                                ]
-                              ]
-                            ]
-                          },
-                          10
-                        ]
-                      ],
-                      [
-                        "else",
-                        null
-                      ]
+                      "else",
+                      null
                     ]
                   ]
                 ]
               ]
             ],
             [
-              "ui/card",
+              "ui/row",
               {
+                "gap": [
+                  "quote",
+                  "sm"
+                ],
                 "id": [
                   "quote",
-                  "ops-ov-runs"
-                ],
-                "subtitle": [
-                  "plural_label",
-                  [
-                    "array/length",
-                    "runs"
-                  ],
-                  [
-                    "quote",
-                    "recorded run"
-                  ],
-                  [
-                    "quote",
-                    "recorded runs"
-                  ]
-                ],
-                "title": [
-                  "quote",
-                  "Recent Worker Runs"
+                  "ops-ov-nav-links"
                 ]
               },
               [
-                "cond",
-                [
-                  [
-                    "=",
-                    [
-                      "array/length",
-                      "runs"
-                    ],
-                    0
-                  ],
-                  [
-                    "ui/text",
-                    {
-                      "id": [
-                        "quote",
-                        "ops-ov-no-runs"
-                      ],
-                      "tone": [
-                        "quote",
-                        "muted"
-                      ]
-                    },
-                    [
+                "ui/button",
+                {
+                  "action": {
+                    "tab": [
                       "quote",
-                      "No worker runs recorded yet."
+                      "workers"
+                    ],
+                    "type": [
+                      "quote",
+                      "set-tab"
                     ]
+                  },
+                  "id": [
+                    "quote",
+                    "ops-ov-goto-workers"
+                  ],
+                  "label": [
+                    "quote",
+                    "Workers, Logs & Agent Telemetry"
+                  ],
+                  "variant": [
+                    "quote",
+                    "ghost"
                   ]
-                ],
-                [
-                  "else",
-                  [
-                    "paginate_table",
-                    [
+                }
+              ],
+              [
+                "ui/button",
+                {
+                  "action": {
+                    "tab": [
                       "quote",
-                      "ops-ov-runs-table"
+                      "queue"
                     ],
-                    {
-                      "columns": [
-                        "array/make",
-                        {
-                          "key": [
-                            "quote",
-                            "id"
-                          ],
-                          "label": [
-                            "quote",
-                            "Run"
-                          ]
-                        },
-                        {
-                          "key": [
-                            "quote",
-                            "status"
-                          ],
-                          "label": [
-                            "quote",
-                            "Outcome"
-                          ]
-                        },
-                        {
-                          "key": [
-                            "quote",
-                            "turns"
-                          ],
-                          "label": [
-                            "quote",
-                            "Turns"
-                          ]
-                        },
-                        {
-                          "key": [
-                            "quote",
-                            "action"
-                          ],
-                          "label": [
-                            "quote",
-                            "Detail"
-                          ]
-                        }
-                      ],
-                      "id": [
-                        "quote",
-                        "ops-ov-runs-table"
-                      ],
-                      "rowKey": [
-                        "quote",
-                        "id"
-                      ],
-                      "rows": [
-                        "array/map",
-                        "runs",
-                        [
-                          "lambda",
-                          [
-                            "r"
-                          ],
-                          [
-                            "begin",
-                            [
-                              "define",
-                              "rid",
-                              [
-                                "object/get",
-                                "r",
-                                [
-                                  "quote",
-                                  "id"
-                                ]
-                              ]
-                            ],
-                            [
-                              "define",
-                              "rok",
-                              [
-                                "object/get",
-                                "r",
-                                [
-                                  "quote",
-                                  "ok"
-                                ]
-                              ]
-                            ],
-                            {
-                              "action": [
-                                "ui/button",
-                                {
-                                  "action": {
-                                    "runId": "rid",
-                                    "type": [
-                                      "quote",
-                                      "select-run"
-                                    ]
-                                  },
-                                  "id": [
-                                    "string/concat",
-                                    [
-                                      "quote",
-                                      "ov-insp-"
-                                    ],
-                                    "rid"
-                                  ],
-                                  "label": [
-                                    "quote",
-                                    "Inspect"
-                                  ],
-                                  "variant": [
-                                    "quote",
-                                    "ghost"
-                                  ]
-                                }
-                              ],
-                              "id": "rid",
-                              "status": [
-                                "ui/badge",
-                                {
-                                  "id": [
-                                    "string/concat",
-                                    [
-                                      "quote",
-                                      "ov-rst-"
-                                    ],
-                                    "rid"
-                                  ],
-                                  "tone": [
-                                    "cond",
-                                    [
-                                      "rok",
-                                      [
-                                        "quote",
-                                        "ok"
-                                      ]
-                                    ],
-                                    [
-                                      "else",
-                                      [
-                                        "quote",
-                                        "error"
-                                      ]
-                                    ]
-                                  ]
-                                },
-                                [
-                                  "cond",
-                                  [
-                                    "rok",
-                                    [
-                                      "quote",
-                                      "passed"
-                                    ]
-                                  ],
-                                  [
-                                    "else",
-                                    [
-                                      "quote",
-                                      "failed"
-                                    ]
-                                  ]
-                                ]
-                              ],
-                              "turns": [
-                                "number/toString",
-                                [
-                                  "object/get",
-                                  "r",
-                                  [
-                                    "quote",
-                                    "turns"
-                                  ]
-                                ]
-                              ]
-                            }
-                          ]
-                        ]
-                      ]
-                    },
-                    10
+                    "type": [
+                      "quote",
+                      "set-tab"
+                    ]
+                  },
+                  "id": [
+                    "quote",
+                    "ops-ov-goto-queue"
+                  ],
+                  "label": [
+                    "quote",
+                    "Work Queue & QA"
+                  ],
+                  "variant": [
+                    "quote",
+                    "ghost"
                   ]
-                ]
+                }
+              ],
+              [
+                "ui/button",
+                {
+                  "action": {
+                    "tab": [
+                      "quote",
+                      "proofs"
+                    ],
+                    "type": [
+                      "quote",
+                      "set-tab"
+                    ]
+                  },
+                  "id": [
+                    "quote",
+                    "ops-ov-goto-proofs"
+                  ],
+                  "label": [
+                    "quote",
+                    "Power Density & Proofs"
+                  ],
+                  "variant": [
+                    "quote",
+                    "ghost"
+                  ]
+                }
               ]
             ]
           ],
@@ -15953,14 +15154,6 @@
                   ]
                 ]
               ]
-            ]
-          ],
-          [
-            "build_agent_activity_section",
-            "snap",
-            [
-              "quote",
-              "ov-"
             ]
           ]
         ]
@@ -20487,13 +19680,13 @@
               ],
               "title": [
                 "quote",
-                "Launch Workers"
+                "Worker Pool Configuration"
               ]
             },
             [
               "ui/grid",
               {
-                "columns": 3,
+                "columns": 2,
                 "gap": [
                   "quote",
                   "md"
@@ -20678,60 +19871,6 @@
                 {
                   "id": [
                     "quote",
-                    "ops-w-effort"
-                  ],
-                  "label": [
-                    "quote",
-                    "Reasoning Effort"
-                  ],
-                  "onChange": {
-                    "field": [
-                      "quote",
-                      "workerEffort"
-                    ],
-                    "type": [
-                      "quote",
-                      "update-draft"
-                    ]
-                  },
-                  "options": [
-                    "array/make",
-                    [
-                      "quote",
-                      "high"
-                    ],
-                    [
-                      "quote",
-                      "xhigh"
-                    ],
-                    [
-                      "quote",
-                      "medium"
-                    ],
-                    [
-                      "quote",
-                      "low"
-                    ]
-                  ],
-                  "value": [
-                    "object/get",
-                    "d",
-                    [
-                      "quote",
-                      "workerEffort"
-                    ],
-                    [
-                      "quote",
-                      "high"
-                    ]
-                  ]
-                }
-              ],
-              [
-                "ui/select",
-                {
-                  "id": [
-                    "quote",
                     "ops-w-timeout"
                   ],
                   "label": [
@@ -20883,69 +20022,6 @@
                     "field": [
                       "quote",
                       "workerVerifyGate"
-                    ],
-                    "type": [
-                      "quote",
-                      "update-draft"
-                    ]
-                  }
-                }
-              ],
-              [
-                "ui/toggle",
-                {
-                  "checked": [
-                    "object/get",
-                    "d",
-                    [
-                      "quote",
-                      "workerWatch"
-                    ],
-                    false
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-w-watch"
-                  ],
-                  "label": [
-                    "quote",
-                    "Watch continuously"
-                  ],
-                  "onChange": {
-                    "field": [
-                      "quote",
-                      "workerWatch"
-                    ],
-                    "type": [
-                      "quote",
-                      "update-draft"
-                    ]
-                  }
-                }
-              ],
-              [
-                "ui/toggle",
-                {
-                  "checked": [
-                    "object/get",
-                    "d",
-                    [
-                      "quote",
-                      "workerOnce"
-                    ]
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-w-once"
-                  ],
-                  "label": [
-                    "quote",
-                    "One task per slot"
-                  ],
-                  "onChange": {
-                    "field": [
-                      "quote",
-                      "workerOnce"
                     ],
                     "type": [
                       "quote",
@@ -21590,267 +20666,6 @@
                   ]
                 ]
               ]
-            ]
-          ],
-          [
-            "cond",
-            [
-              [
-                "number/greaterThan",
-                [
-                  "array/length",
-                  "leased_tasks"
-                ],
-                0
-              ],
-              [
-                "ui/card",
-                {
-                  "id": [
-                    "quote",
-                    "ops-worker-leases-card"
-                  ],
-                  "subtitle": [
-                    "quote",
-                    "Currently claimed work leases across all worktrees."
-                  ],
-                  "title": [
-                    "string/concat",
-                    [
-                      "quote",
-                      "Active Worker Leases ("
-                    ],
-                    [
-                      "number/toString",
-                      [
-                        "array/length",
-                        "leased_tasks"
-                      ]
-                    ],
-                    [
-                      "quote",
-                      ")"
-                    ]
-                  ]
-                },
-                [
-                  "paginate_table",
-                  [
-                    "quote",
-                    "ops-worker-leases-table"
-                  ],
-                  {
-                    "columns": [
-                      "array/make",
-                      {
-                        "key": [
-                          "quote",
-                          "id"
-                        ],
-                        "label": [
-                          "quote",
-                          "Task ID"
-                        ]
-                      },
-                      {
-                        "key": [
-                          "quote",
-                          "owner"
-                        ],
-                        "label": [
-                          "quote",
-                          "Lease"
-                        ]
-                      },
-                      {
-                        "key": [
-                          "quote",
-                          "status"
-                        ],
-                        "label": [
-                          "quote",
-                          "Status"
-                        ]
-                      },
-                      {
-                        "key": [
-                          "quote",
-                          "ctrl"
-                        ],
-                        "label": [
-                          "quote",
-                          "Action"
-                        ]
-                      }
-                    ],
-                    "id": [
-                      "quote",
-                      "ops-worker-leases-table"
-                    ],
-                    "rowKey": [
-                      "quote",
-                      "id"
-                    ],
-                    "rows": [
-                      "array/map",
-                      "leased_tasks",
-                      [
-                        "lambda",
-                        [
-                          "t"
-                        ],
-                        [
-                          "begin",
-                          [
-                            "define",
-                            "tid",
-                            [
-                              "object/get",
-                              "t",
-                              [
-                                "quote",
-                                "id"
-                              ]
-                            ]
-                          ],
-                          [
-                            "define",
-                            "ag",
-                            [
-                              "object/get",
-                              "t",
-                              [
-                                "quote",
-                                "leaseAgent"
-                              ],
-                              [
-                                "quote",
-                                "worker"
-                              ]
-                            ]
-                          ],
-                          [
-                            "define",
-                            "ep",
-                            [
-                              "object/get",
-                              "t",
-                              [
-                                "quote",
-                                "leaseEpoch"
-                              ],
-                              1
-                            ]
-                          ],
-                          [
-                            "define",
-                            "info",
-                            [
-                              "task_badge_info",
-                              "tid",
-                              [
-                                "object/get",
-                                "t",
-                                [
-                                  "quote",
-                                  "status"
-                                ]
-                              ]
-                            ]
-                          ],
-                          {
-                            "ctrl": [
-                              "ui/button",
-                              {
-                                "action": {
-                                  "agentId": "ag",
-                                  "epoch": "ep",
-                                  "taskId": "tid",
-                                  "type": [
-                                    "quote",
-                                    "release-task"
-                                  ]
-                                },
-                                "id": [
-                                  "string/concat",
-                                  [
-                                    "quote",
-                                    "ops-w-rel-"
-                                  ],
-                                  "tid"
-                                ],
-                                "label": [
-                                  "quote",
-                                  "Release"
-                                ],
-                                "tone": [
-                                  "quote",
-                                  "warn"
-                                ],
-                                "variant": [
-                                  "quote",
-                                  "ghost"
-                                ]
-                              }
-                            ],
-                            "id": "tid",
-                            "owner": [
-                              "string/concat",
-                              "ag",
-                              [
-                                "quote",
-                                " (e"
-                              ],
-                              [
-                                "number/toString",
-                                "ep"
-                              ],
-                              [
-                                "quote",
-                                ")"
-                              ]
-                            ],
-                            "status": [
-                              "ui/badge",
-                              {
-                                "id": [
-                                  "string/concat",
-                                  [
-                                    "quote",
-                                    "ops-w-lst-"
-                                  ],
-                                  "tid"
-                                ],
-                                "tone": [
-                                  "object/get",
-                                  "info",
-                                  [
-                                    "quote",
-                                    "tone"
-                                  ]
-                                ]
-                              },
-                              [
-                                "object/get",
-                                "info",
-                                [
-                                  "quote",
-                                  "label"
-                                ]
-                              ]
-                            ]
-                          }
-                        ]
-                      ]
-                    ]
-                  },
-                  10
-                ]
-              ]
-            ],
-            [
-              "else",
-              null
             ]
           ],
           [
@@ -23581,22 +22396,6 @@
         ],
         [
           "define",
-          "budget_alerts",
-          [
-            "find",
-            {
-              "kind": "?k",
-              "msg": "?m"
-            },
-            [
-              "ops/budget_alert",
-              "?k",
-              "?m"
-            ]
-          ]
-        ],
-        [
-          "define",
           "matrix_cols",
           [
             "array/concat",
@@ -23778,51 +22577,6 @@
               "ops-tab-researchers"
             ]
           },
-          [
-            "cond",
-            [
-              [
-                "number/greaterThan",
-                [
-                  "array/length",
-                  "budget_alerts"
-                ],
-                0
-              ],
-              [
-                "ui/alert",
-                {
-                  "id": [
-                    "quote",
-                    "ops-budget-alert"
-                  ],
-                  "title": [
-                    "quote",
-                    "Charter Budget Notice"
-                  ],
-                  "tone": [
-                    "quote",
-                    "warn"
-                  ]
-                },
-                [
-                  "object/get",
-                  [
-                    "array/head",
-                    "budget_alerts"
-                  ],
-                  [
-                    "quote",
-                    "msg"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "else",
-              null
-            ]
-          ],
           [
             "ui/card",
             {
@@ -24213,16 +22967,6 @@
                       {
                         "key": [
                           "quote",
-                          "run"
-                        ],
-                        "label": [
-                          "quote",
-                          "Execute"
-                        ]
-                      },
-                      {
-                        "key": [
-                          "quote",
                           "remove"
                         ],
                         "label": [
@@ -24277,11 +23021,57 @@
                             "define",
                             "it_ttl",
                             [
-                              "object/get",
-                              "it",
+                              "string/join",
+                              [
+                                "string/split",
+                                [
+                                  "string/join",
+                                  [
+                                    "string/split",
+                                    [
+                                      "string/join",
+                                      [
+                                        "string/split",
+                                        [
+                                          "object/get",
+                                          "it",
+                                          [
+                                            "quote",
+                                            "title"
+                                          ],
+                                          [
+                                            "quote",
+                                            ""
+                                          ]
+                                        ],
+                                        [
+                                          "quote",
+                                          "&quot;"
+                                        ]
+                                      ],
+                                      [
+                                        "quote",
+                                        "\""
+                                      ]
+                                    ],
+                                    [
+                                      "quote",
+                                      "&#39;"
+                                    ]
+                                  ],
+                                  [
+                                    "quote",
+                                    "'"
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  "&amp;"
+                                ]
+                              ],
                               [
                                 "quote",
-                                "title"
+                                "&"
                               ]
                             ]
                           ],
@@ -24531,27 +23321,6 @@
                                   "ghost"
                                 ]
                               }
-                            ],
-                            "run": [
-                              "ui/badge",
-                              {
-                                "tone": [
-                                  "quote",
-                                  "ok"
-                                ],
-                                "id": [
-                                  "string/concat",
-                                  [
-                                    "quote",
-                                    "inb-run-"
-                                  ],
-                                  "it_id"
-                                ]
-                              },
-                              [
-                                "quote",
-                                "Auto-dispatched"
-                              ]
                             ],
                             "status": [
                               "ui/badge",
@@ -29311,26 +28080,6 @@
                               "quote",
                               "Report"
                             ]
-                          },
-                          {
-                            "key": [
-                              "quote",
-                              "merge"
-                            ],
-                            "label": [
-                              "quote",
-                              "Merge"
-                            ]
-                          },
-                          {
-                            "key": [
-                              "quote",
-                              "discard"
-                            ],
-                            "label": [
-                              "quote",
-                              "Discard"
-                            ]
                           }
                         ],
                         "id": [
@@ -29461,37 +28210,33 @@
                               ],
                               {
                                 "branch": "b",
-                                "discard": [
-                                  "ui/badge",
-                                  {
-                                    "tone": [
-                                      "quote",
-                                      "ok"
-                                    ],
-                                    "id": [
-                                      "string/concat",
-                                      [
-                                        "quote",
-                                        "rb-del-"
-                                      ],
-                                      "b"
-                                    ]
-                                  },
-                                  [
-                                    "quote",
-                                    "Auto-cleaned"
-                                  ]
-                                ],
                                 "gates": [
                                   "ui/badge",
                                   {
                                     "id": [
-                                      "string/concat",
+                                      "cond",
                                       [
-                                        "quote",
-                                        "rb-gt-"
+                                        "rr_ok",
+                                        [
+                                          "string/concat",
+                                          [
+                                            "quote",
+                                            "rb-mq-"
+                                          ],
+                                          "b"
+                                        ]
                                       ],
-                                      "b"
+                                      [
+                                        "else",
+                                        [
+                                          "string/concat",
+                                          [
+                                            "quote",
+                                            "rb-gate-"
+                                          ],
+                                          "b"
+                                        ]
+                                      ]
                                     ],
                                     "tone": [
                                       "cond",
@@ -29503,22 +28248,32 @@
                                         ]
                                       ],
                                       [
-                                        "has_rr",
-                                        [
-                                          "quote",
-                                          "error"
-                                        ]
-                                      ],
-                                      [
                                         "else",
                                         [
                                           "quote",
-                                          "muted"
+                                          "warn"
                                         ]
                                       ]
                                     ]
                                   },
-                                  "gate_lbl"
+                                  [
+                                    "cond",
+                                    [
+                                      "rr_ok",
+                                      "gate_lbl"
+                                    ],
+                                    [
+                                      "else",
+                                      [
+                                        "string/concat",
+                                        "gate_lbl",
+                                        [
+                                          "quote",
+                                          " · Audit required"
+                                        ]
+                                      ]
+                                    ]
+                                  ]
                                 ],
                                 "inspect": [
                                   "cond",
@@ -29569,57 +28324,6 @@
                                     [
                                       "quote",
                                       "—"
-                                    ]
-                                  ]
-                                ],
-                                "merge": [
-                                  "cond",
-                                  [
-                                    "rr_ok",
-                                    [
-                                      "ui/badge",
-                                      {
-                                        "tone": [
-                                          "quote",
-                                          "ok"
-                                        ],
-                                        "id": [
-                                          "string/concat",
-                                          [
-                                            "quote",
-                                            "rb-mq-"
-                                          ],
-                                          "b"
-                                        ]
-                                      },
-                                      [
-                                        "quote",
-                                        "Auto-integrating"
-                                      ]
-                                    ]
-                                  ],
-                                  [
-                                    "else",
-                                    [
-                                      "ui/badge",
-                                      {
-                                        "id": [
-                                          "string/concat",
-                                          [
-                                            "quote",
-                                            "rb-gate-"
-                                          ],
-                                          "b"
-                                        ],
-                                        "tone": [
-                                          "quote",
-                                          "muted"
-                                        ]
-                                      },
-                                      [
-                                        "quote",
-                                        "Audit required"
-                                      ]
                                     ]
                                   ]
                                 ]
@@ -29713,16 +28417,6 @@
                         "label": [
                           "quote",
                           "Ahead"
-                        ]
-                      },
-                      {
-                        "key": [
-                          "quote",
-                          "ctrl"
-                        ],
-                        "label": [
-                          "quote",
-                          "Action"
                         ]
                       }
                     ],
@@ -29843,81 +28537,55 @@
                               ]
                             ],
                             "branch": "br",
-                            "ctrl": [
-                              "cond",
-                              [
-                                [
-                                  "and",
+                            "status": [
+                              "ui/badge",
+                              {
+                                "id": [
+                                  "cond",
                                   [
-                                    "=",
-                                    "st",
                                     [
-                                      "quote",
-                                      "orphan"
-                                    ]
-                                  ],
-                                  [
-                                    "number/greaterThan",
-                                    "ah",
-                                    0
-                                  ]
-                                ],
-                                [
-                                  "ui/row",
-                                  {
-                                    "gap": [
-                                      "quote",
-                                      "xs"
+                                      "and",
+                                      [
+                                        "=",
+                                        "st",
+                                        [
+                                          "quote",
+                                          "orphan"
+                                        ]
+                                      ],
+                                      [
+                                        "number/greaterThan",
+                                        "ah",
+                                        0
+                                      ]
                                     ],
-                                    "id": [
+                                    [
                                       "string/concat",
                                       [
                                         "quote",
-                                        "ops-bract-"
+                                        "ops-qbr-"
                                       ],
                                       "br"
                                     ]
-                                  },
+                                  ],
                                   [
-                                    "ui/badge",
-                                    {
-                                      "tone": [
-                                        "quote",
-                                        "ok"
-                                      ],
-                                      "id": [
-                                        "string/concat",
+                                    [
+                                      "and",
+                                      [
+                                        "=",
+                                        "st",
                                         [
                                           "quote",
-                                          "ops-qbr-"
-                                        ],
-                                        "br"
+                                          "orphan"
+                                        ]
+                                      ],
+                                      [
+                                        "=",
+                                        "ah",
+                                        0
                                       ]
-                                    },
-                                    [
-                                      "quote",
-                                      "Auto-queuing"
-                                    ]
-                                  ]
-                                ]
-                              ],
-                              [
-                                [
-                                  "=",
-                                  "st",
-                                  [
-                                    "quote",
-                                    "orphan"
-                                  ]
-                                ],
-                                [
-                                  "ui/badge",
-                                  {
-                                    "tone": [
-                                      "quote",
-                                      "ok"
                                     ],
-                                    "id": [
+                                    [
                                       "string/concat",
                                       [
                                         "quote",
@@ -29925,31 +28593,18 @@
                                       ],
                                       "br"
                                     ]
-                                  },
-                                  [
-                                    "quote",
-                                    "Auto-pruning"
-                                  ]
-                                ]
-                              ],
-                              [
-                                "else",
-                                [
-                                  "quote",
-                                  "—"
-                                ]
-                              ]
-                            ],
-                            "status": [
-                              "ui/badge",
-                              {
-                                "id": [
-                                  "string/concat",
-                                  [
-                                    "quote",
-                                    "ops-brst-"
                                   ],
-                                  "br"
+                                  [
+                                    "else",
+                                    [
+                                      "string/concat",
+                                      [
+                                        "quote",
+                                        "wbr-st-"
+                                      ],
+                                      "br"
+                                    ]
+                                  ]
                                 ],
                                 "tone": [
                                   "cond",
@@ -29982,6 +28637,17 @@
                                     ]
                                   ],
                                   [
+                                    [
+                                      "=",
+                                      "ah",
+                                      0
+                                    ],
+                                    [
+                                      "quote",
+                                      "ok"
+                                    ]
+                                  ],
+                                  [
                                     "else",
                                     [
                                       "quote",
@@ -29990,7 +28656,57 @@
                                   ]
                                 ]
                               },
-                              "st"
+                              [
+                                "cond",
+                                [
+                                  [
+                                    "and",
+                                    [
+                                      "=",
+                                      "st",
+                                      [
+                                        "quote",
+                                        "orphan"
+                                      ]
+                                    ],
+                                    [
+                                      "=",
+                                      "ah",
+                                      0
+                                    ]
+                                  ],
+                                  [
+                                    "quote",
+                                    "merged · Auto-pruning"
+                                  ]
+                                ],
+                                [
+                                  [
+                                    "and",
+                                    [
+                                      "=",
+                                      "st",
+                                      [
+                                        "quote",
+                                        "orphan"
+                                      ]
+                                    ],
+                                    [
+                                      "number/greaterThan",
+                                      "ah",
+                                      0
+                                    ]
+                                  ],
+                                  [
+                                    "quote",
+                                    "orphan · Auto-queueing"
+                                  ]
+                                ],
+                                [
+                                  "else",
+                                  "st"
+                                ]
+                              ]
                             ]
                           }
                         ]
@@ -30927,85 +29643,69 @@
             ]
           ],
           [
-            "ui/grid",
+            "ui/row",
             {
-              "className": [
+              "align": [
                 "quote",
-                "ops-kpi-grid"
+                "center"
               ],
-              "columns": 4,
               "gap": [
                 "quote",
                 "sm"
               ],
               "id": [
                 "quote",
-                "ops-board-kpi-grid"
+                "ops-board-summary-row"
               ]
             },
             [
-              "ui/metric",
+              "ui/badge",
               {
-                "caption": [
-                  "string/concat",
-                  [
-                    "number/toString",
-                    [
-                      "array/length",
-                      "channels"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    " channels"
-                  ]
-                ],
                 "id": [
                   "quote",
-                  "ops-bkpi-msgs"
-                ],
-                "label": [
-                  "quote",
-                  "Board Messages"
+                  "ops-bsum-msgs"
                 ],
                 "tone": [
                   "quote",
                   "accent"
-                ],
-                "value": [
+                ]
+              },
+              [
+                "string/concat",
+                [
                   "number/toString",
                   "total_msgs"
-                ]
-              }
-            ],
-            [
-              "ui/metric",
-              {
-                "caption": [
-                  "string/concat",
+                ],
+                [
+                  "quote",
+                  " messages · "
+                ],
+                [
+                  "number/toString",
                   [
-                    "number/toString",
-                    "blocker_cnt"
-                  ],
-                  [
-                    "quote",
-                    " open blocker(s)"
+                    "array/length",
+                    "channels"
                   ]
                 ],
+                [
+                  "quote",
+                  " channels"
+                ]
+              ]
+            ],
+            [
+              "ui/badge",
+              {
                 "id": [
                   "quote",
-                  "ops-bkpi-open"
-                ],
-                "label": [
-                  "quote",
-                  "Open Items"
+                  "ops-bsum-open"
                 ],
                 "tone": [
                   "cond",
                   [
                     [
                       "number/greaterThan",
-                      "blocker_cnt",
+                      "open_cnt",
                       0
                     ],
                     [
@@ -31020,62 +29720,50 @@
                       "ok"
                     ]
                   ]
-                ],
-                "value": [
+                ]
+              },
+              [
+                "string/concat",
+                [
                   "number/toString",
                   "open_cnt"
+                ],
+                [
+                  "quote",
+                  " open items"
                 ]
-              }
+              ]
             ],
             [
-              "ui/metric",
+              "ui/badge",
               {
-                "caption": [
-                  "quote",
-                  "kernel proof/valid?"
-                ],
                 "id": [
                   "quote",
-                  "ops-bkpi-proofs"
-                ],
-                "label": [
-                  "quote",
-                  "Verified Proofs"
+                  "ops-bsum-proofs"
                 ],
                 "tone": [
                   "quote",
                   "ok"
-                ],
-                "value": [
+                ]
+              },
+              [
+                "string/concat",
+                [
                   "number/toString",
                   "verified_cnt"
+                ],
+                [
+                  "quote",
+                  " verified proofs"
                 ]
-              }
+              ]
             ],
             [
-              "ui/metric",
+              "ui/badge",
               {
-                "caption": [
-                  "string/concat",
-                  [
-                    "number/toString",
-                    [
-                      "array/length",
-                      "presence"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    " active agent(s)"
-                  ]
-                ],
                 "id": [
                   "quote",
-                  "ops-bkpi-conflicts"
-                ],
-                "label": [
-                  "quote",
-                  "Contradictions"
+                  "ops-bsum-conflicts"
                 ],
                 "tone": [
                   "cond",
@@ -31097,12 +29785,19 @@
                       "muted"
                     ]
                   ]
-                ],
-                "value": [
+                ]
+              },
+              [
+                "string/concat",
+                [
                   "number/toString",
                   "conflict_cnt"
+                ],
+                [
+                  "quote",
+                  " contradictions"
                 ]
-              }
+              ]
             ]
           ],
           [
@@ -33818,6 +32513,374 @@
           ]
         ],
         [
+          "define",
+          "auto_data",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "autonomyData"
+            ],
+            null
+          ]
+        ],
+        [
+          "define",
+          "cons",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "auto_data",
+                null
+              ],
+              null
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "auto_data",
+                [
+                  "quote",
+                  "consolidation"
+                ],
+                null
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cons_pd",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "cons",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "cons",
+                [
+                  "quote",
+                  "powerDensityScore"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cons_zl",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "cons",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "cons",
+                [
+                  "quote",
+                  "zeroLossIntegrityPct"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cons_vc",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "cons",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "cons",
+                [
+                  "quote",
+                  "verifiedCapabilities"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cons_tc",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "cons",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "cons",
+                [
+                  "quote",
+                  "totalManifestCapabilities"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cons_cc",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "cons",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "cons",
+                [
+                  "quote",
+                  "corpusTaskCount"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cons_fc",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "cons",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "cons",
+                [
+                  "quote",
+                  "cleanFrontierCells"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cons_ft",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "cons",
+                null
+              ],
+              30
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "cons",
+                [
+                  "quote",
+                  "totalFrontierCells"
+                ],
+                30
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cons_vec",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "cons",
+                null
+              ],
+              null
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "cons",
+                [
+                  "quote",
+                  "complexityVector"
+                ],
+                null
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cons_c",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "cons_vec",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "cons_vec",
+                [
+                  "quote",
+                  "normalizedComplexityUnits"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cons_dead",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "cons_vec",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "cons_vec",
+                [
+                  "quote",
+                  "deadSurfaceCount"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cons_dup",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "cons_vec",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "cons_vec",
+                [
+                  "quote",
+                  "uiDuplicationCount"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cons_opps",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "cons",
+                null
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "cons",
+                [
+                  "quote",
+                  "opportunities"
+                ],
+                [
+                  "array/make"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
           "ui/stack",
           {
             "gap": [
@@ -33829,6 +32892,500 @@
               "ops-tab-proofs"
             ]
           },
+          [
+            "ui/card",
+            {
+              "id": [
+                "quote",
+                "ops-consolidation-card"
+              ],
+              "subtitle": [
+                "quote",
+                "Autonomous zero-loss consolidation hill-climbing Power Density = P(R)/C(R) across the 6x5 frontier with shrink-only capability & complexity ratchets."
+              ],
+              "title": [
+                "quote",
+                "Power Density & Continuous Zero-Loss Consolidation"
+              ]
+            },
+            [
+              "ui/stack",
+              {
+                "gap": [
+                  "quote",
+                  "sm"
+                ],
+                "id": [
+                  "quote",
+                  "ops-consolidation-stack"
+                ]
+              },
+              [
+                "ui/grid",
+                {
+                  "className": [
+                    "quote",
+                    "ops-kpi-grid"
+                  ],
+                  "columns": 4,
+                  "gap": [
+                    "quote",
+                    "sm"
+                  ],
+                  "id": [
+                    "quote",
+                    "ops-consolidation-kpis"
+                  ]
+                },
+                [
+                  "ui/metric",
+                  {
+                    "caption": [
+                      "quote",
+                      "Verified capabilities per unit C(R) (0-loss gated)"
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-cons-kpi-pd"
+                    ],
+                    "label": [
+                      "quote",
+                      "Power Density"
+                    ],
+                    "tone": [
+                      "cond",
+                      [
+                        [
+                          "number/greaterThanOrEqualTo",
+                          "cons_pd",
+                          35
+                        ],
+                        [
+                          "quote",
+                          "ok"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "quote",
+                          "accent"
+                        ]
+                      ]
+                    ],
+                    "value": [
+                      "string/concat",
+                      [
+                        "number/toString",
+                        "cons_pd"
+                      ],
+                      [
+                        "quote",
+                        "%"
+                      ]
+                    ]
+                  }
+                ],
+                [
+                  "ui/metric",
+                  {
+                    "caption": [
+                      "string/concat",
+                      [
+                        "number/toString",
+                        "cons_vc"
+                      ],
+                      [
+                        "quote",
+                        "/"
+                      ],
+                      [
+                        "number/toString",
+                        "cons_tc"
+                      ],
+                      [
+                        "quote",
+                        " manifest + "
+                      ],
+                      [
+                        "number/toString",
+                        "cons_cc"
+                      ],
+                      [
+                        "quote",
+                        " corpus"
+                      ]
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-cons-kpi-zl"
+                    ],
+                    "label": [
+                      "quote",
+                      "Zero-Loss Integrity"
+                    ],
+                    "tone": [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          "cons_zl",
+                          100
+                        ],
+                        [
+                          "quote",
+                          "ok"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "quote",
+                          "error"
+                        ]
+                      ]
+                    ],
+                    "value": [
+                      "string/concat",
+                      [
+                        "number/toString",
+                        "cons_zl"
+                      ],
+                      [
+                        "quote",
+                        "%"
+                      ]
+                    ]
+                  }
+                ],
+                [
+                  "ui/metric",
+                  {
+                    "caption": [
+                      "string/concat",
+                      [
+                        "number/toString",
+                        "cons_dead"
+                      ],
+                      [
+                        "quote",
+                        " dead · "
+                      ],
+                      [
+                        "number/toString",
+                        "cons_dup"
+                      ],
+                      [
+                        "quote",
+                        " UI-dup"
+                      ]
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-cons-kpi-c"
+                    ],
+                    "label": [
+                      "quote",
+                      "Complexity C(R)"
+                    ],
+                    "tone": [
+                      "cond",
+                      [
+                        [
+                          "and",
+                          [
+                            "=",
+                            "cons_dead",
+                            0
+                          ],
+                          [
+                            "=",
+                            "cons_dup",
+                            0
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "ok"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "quote",
+                          "warn"
+                        ]
+                      ]
+                    ],
+                    "value": [
+                      "number/toString",
+                      "cons_c"
+                    ]
+                  }
+                ],
+                [
+                  "ui/metric",
+                  {
+                    "caption": [
+                      "quote",
+                      "6 layers x 5 operators clean cells"
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-cons-kpi-fr"
+                    ],
+                    "label": [
+                      "quote",
+                      "Consolidation Frontier"
+                    ],
+                    "tone": [
+                      "quote",
+                      "accent"
+                    ],
+                    "value": [
+                      "string/concat",
+                      [
+                        "number/toString",
+                        "cons_fc"
+                      ],
+                      [
+                        "quote",
+                        "/"
+                      ],
+                      [
+                        "number/toString",
+                        "cons_ft"
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    [
+                      "array/length",
+                      "cons_opps"
+                    ],
+                    0
+                  ],
+                  [
+                    "ui/text",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-cons-clean"
+                      ],
+                      "tone": [
+                        "quote",
+                        "muted"
+                      ]
+                    },
+                    [
+                      "quote",
+                      "All 30 frontier cells clean — zero active consolidation opportunities."
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "paginate_table",
+                    [
+                      "quote",
+                      "ops-consolidation-opps-table"
+                    ],
+                    {
+                      "columns": [
+                        "array/make",
+                        {
+                          "key": [
+                            "quote",
+                            "roi"
+                          ],
+                          "label": [
+                            "quote",
+                            "ROI"
+                          ]
+                        },
+                        {
+                          "key": [
+                            "quote",
+                            "layer"
+                          ],
+                          "label": [
+                            "quote",
+                            "Layer"
+                          ]
+                        },
+                        {
+                          "key": [
+                            "quote",
+                            "operator"
+                          ],
+                          "label": [
+                            "quote",
+                            "Operator"
+                          ]
+                        },
+                        {
+                          "key": [
+                            "quote",
+                            "title"
+                          ],
+                          "label": [
+                            "quote",
+                            "Opportunity"
+                          ]
+                        }
+                      ],
+                      "id": [
+                        "quote",
+                        "ops-consolidation-opps-table"
+                      ],
+                      "rowKey": [
+                        "quote",
+                        "id"
+                      ],
+                      "rows": [
+                        "array/map",
+                        "cons_opps",
+                        [
+                          "lambda",
+                          [
+                            "op"
+                          ],
+                          {
+                            "id": [
+                              "object/get",
+                              "op",
+                              [
+                                "quote",
+                                "id"
+                              ]
+                            ],
+                            "layer": [
+                              "object/get",
+                              "op",
+                              [
+                                "quote",
+                                "layer"
+                              ]
+                            ],
+                            "operator": [
+                              "object/get",
+                              "op",
+                              [
+                                "quote",
+                                "operator"
+                              ]
+                            ],
+                            "roi": [
+                              "ui/badge",
+                              {
+                                "id": [
+                                  "string/concat",
+                                  [
+                                    "quote",
+                                    "cons-roi-"
+                                  ],
+                                  [
+                                    "object/get",
+                                    "op",
+                                    [
+                                      "quote",
+                                      "id"
+                                    ]
+                                  ]
+                                ],
+                                "tone": [
+                                  "cond",
+                                  [
+                                    [
+                                      "=",
+                                      [
+                                        "object/get",
+                                        "op",
+                                        [
+                                          "quote",
+                                          "witnessed"
+                                        ],
+                                        false
+                                      ],
+                                      true
+                                    ],
+                                    [
+                                      "quote",
+                                      "muted"
+                                    ]
+                                  ],
+                                  [
+                                    "else",
+                                    [
+                                      "quote",
+                                      "accent"
+                                    ]
+                                  ]
+                                ]
+                              },
+                              [
+                                "cond",
+                                [
+                                  [
+                                    "=",
+                                    [
+                                      "object/get",
+                                      "op",
+                                      [
+                                        "quote",
+                                        "witnessed"
+                                      ],
+                                      false
+                                    ],
+                                    true
+                                  ],
+                                  [
+                                    "quote",
+                                    "witnessed"
+                                  ]
+                                ],
+                                [
+                                  "else",
+                                  [
+                                    "number/toString",
+                                    [
+                                      "object/get",
+                                      "op",
+                                      [
+                                        "quote",
+                                        "roi"
+                                      ],
+                                      0
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ],
+                            "title": [
+                              "object/get",
+                              "op",
+                              [
+                                "quote",
+                                "title"
+                              ]
+                            ]
+                          }
+                        ]
+                      ]
+                    },
+                    10
+                  ]
+                ]
+              ]
+            ]
+          ],
           [
             "ui/card",
             {
@@ -35029,6 +34586,181 @@
           ]
         ],
         [
+          "define",
+          "v_auto",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "autonomyData"
+            ],
+            null
+          ]
+        ],
+        [
+          "define",
+          "v_align_idx",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "v_auto",
+                null
+              ],
+              -1
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "v_auto",
+                [
+                  "quote",
+                  "alignedAutonomyIndexPct"
+                ],
+                -1
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "v_cons",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "v_auto",
+                null
+              ],
+              null
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "v_auto",
+                [
+                  "quote",
+                  "consolidation"
+                ],
+                null
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "v_pd",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "v_cons",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "v_cons",
+                [
+                  "quote",
+                  "powerDensityScore"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "v_zl",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "v_cons",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "v_cons",
+                [
+                  "quote",
+                  "zeroLossIntegrityPct"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "v_ispd",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "v_auto",
+                null
+              ],
+              null
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "v_auto",
+                [
+                  "quote",
+                  "iterationSpeed"
+                ],
+                null
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "v_spd_pct",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "v_ispd",
+                null
+              ],
+              -1
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "v_ispd",
+                [
+                  "quote",
+                  "speedIndexPct"
+                ],
+                -1
+              ]
+            ]
+          ]
+        ],
+        [
           "ui/stack",
           {
             "className": [
@@ -35527,40 +35259,132 @@
               "ui/metric",
               {
                 "caption": [
-                  "string/concat",
+                  "quote",
+                  "Target: 100% · human-verified autonomy"
+                ],
+                "id": [
+                  "quote",
+                  "ops-kpi-autonomy"
+                ],
+                "label": [
+                  "quote",
+                  "Aligned Autonomy"
+                ],
+                "tone": [
+                  "cond",
                   [
-                    "number/toString",
                     [
-                      "array/length",
-                      "tasks"
+                      "number/greaterThanOrEqualTo",
+                      "v_align_idx",
+                      85
+                    ],
+                    [
+                      "quote",
+                      "ok"
                     ]
                   ],
                   [
+                    "else",
+                    [
+                      "quote",
+                      "accent"
+                    ]
+                  ]
+                ],
+                "value": [
+                  "cond",
+                  [
+                    [
+                      "number/lessThan",
+                      "v_align_idx",
+                      0
+                    ],
+                    [
+                      "quote",
+                      "Pending"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "string/concat",
+                      [
+                        "number/toString",
+                        "v_align_idx"
+                      ],
+                      [
+                        "quote",
+                        "%"
+                      ]
+                    ]
+                  ]
+                ]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "caption": [
+                  "string/concat",
+                  [
                     "quote",
-                    " total"
+                    "Zero-loss integrity: "
+                  ],
+                  [
+                    "number/toString",
+                    "v_zl"
+                  ],
+                  [
+                    "quote",
+                    "%"
                   ]
                 ],
                 "id": [
                   "quote",
-                  "ops-kpi-queue"
+                  "ops-kpi-power-density"
                 ],
                 "label": [
                   "quote",
-                  "Queue"
+                  "Power Density"
                 ],
                 "tone": [
-                  "quote",
-                  "accent"
-                ],
-                "value": [
-                  "number/toString",
+                  "cond",
                   [
-                    "object/get",
-                    "snap",
+                    [
+                      "and",
+                      [
+                        "=",
+                        "v_zl",
+                        100
+                      ],
+                      [
+                        "number/greaterThanOrEqualTo",
+                        "v_pd",
+                        35
+                      ]
+                    ],
                     [
                       "quote",
-                      "claimableCount"
+                      "ok"
                     ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "quote",
+                      "accent"
+                    ]
+                  ]
+                ],
+                "value": [
+                  "string/concat",
+                  [
+                    "number/toString",
+                    "v_pd"
+                  ],
+                  [
+                    "quote",
+                    "%"
                   ]
                 ]
               }
@@ -35575,7 +35399,7 @@
                 ],
                 "label": [
                   "quote",
-                  "Workers"
+                  "Active Fleet"
                 ],
                 "tone": [
                   "cond",
@@ -35601,70 +35425,6 @@
                 "value": [
                   "number/toString",
                   "effective_workers"
-                ]
-              }
-            ],
-            [
-              "ui/metric",
-              {
-                "caption": [
-                  "string/concat",
-                  [
-                    "number/toString",
-                    [
-                      "object/get",
-                      "fr",
-                      [
-                        "quote",
-                        "uncoveredNiches"
-                      ]
-                    ]
-                  ],
-                  [
-                    "quote",
-                    " uncovered"
-                  ]
-                ],
-                "id": [
-                  "quote",
-                  "ops-kpi-frontier"
-                ],
-                "label": [
-                  "quote",
-                  "Frontier"
-                ],
-                "tone": [
-                  "quote",
-                  "ok"
-                ],
-                "value": [
-                  "string/concat",
-                  [
-                    "number/toString",
-                    [
-                      "object/get",
-                      "fr",
-                      [
-                        "quote",
-                        "coveredNiches"
-                      ]
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "/"
-                  ],
-                  [
-                    "number/toString",
-                    [
-                      "object/get",
-                      "fr",
-                      [
-                        "quote",
-                        "totalNiches"
-                      ]
-                    ]
-                  ]
                 ]
               }
             ],

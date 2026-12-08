@@ -1,0 +1,257 @@
+{
+  "capabilities": [
+    {
+      "anchor": "",
+      "id": "cap-core-capability-corpus",
+      "kind": "dir-min-files",
+      "layer": "core_language",
+      "minFiles": 60,
+      "target": "packages/metrics/corpus/tasks",
+      "title": "Lion language capability corpus tasks (>= 60 executable pillars)"
+    },
+    {
+      "anchor": "LogicDatabase",
+      "id": "cap-core-logic-database",
+      "kind": "file-marker",
+      "layer": "core_language",
+      "target": "packages/core/src/logic/database.ts",
+      "title": "In-memory LogicDatabase with Datalog, assuming, and why provenance"
+    },
+    {
+      "anchor": "incomplete",
+      "id": "cap-core-typed-holes",
+      "kind": "file-marker",
+      "layer": "core_language",
+      "target": "packages/core/src/evaluation/incomplete.ts",
+      "title": "Live incomplete evaluation with typed holes"
+    },
+    {
+      "anchor": "proof/refines",
+      "id": "cap-core-smt-and-tla",
+      "kind": "file-marker",
+      "layer": "core_language",
+      "target": "packages/core/src/modules/proof.ts",
+      "title": "Kernel-checked proof/prove, SMT, invariant, BMC, liveness, and TLA+ refinement"
+    },
+    {
+      "anchor": "emitStmtOrBlockBody",
+      "id": "cap-compiler-self-hosted-extract",
+      "kind": "file-marker",
+      "layer": "compiler_specs",
+      "target": "specs/lion-compiler.lion.json",
+      "title": "3-stage self-hosted Lion-to-TypeScript verified extraction compiler"
+    },
+    {
+      "anchor": "SUPPORTED_SPEC_OPERATORS",
+      "id": "cap-compiler-spec-grammar",
+      "kind": "file-marker",
+      "layer": "compiler_specs",
+      "target": "specs/metrics/spec-grammar-rules.lion.json",
+      "title": "Pre-emit spec AST grammar and operator validation"
+    },
+    {
+      "anchor": "spec-unused",
+      "id": "cap-compiler-unused-symbols-guard",
+      "kind": "file-marker",
+      "layer": "compiler_specs",
+      "target": "specs/metrics/spec-unused-symbols.lion.json",
+      "title": "Whole-spec dead import, constant, function, class, and private-type guard"
+    },
+    {
+      "anchor": "LION-SPEC-TARGETS",
+      "id": "cap-compiler-semantic-merge",
+      "kind": "file-marker",
+      "layer": "compiler_specs",
+      "target": "packages/metrics/src/marker-block-merge.ts",
+      "title": "Deterministic 3-way semantic merge for generated manifests and JSON models"
+    },
+    {
+      "anchor": "nextLeaseEpoch",
+      "id": "cap-db-fenced-work-queue",
+      "kind": "file-marker",
+      "layer": "unified_db_schema",
+      "target": "packages/metrics/src/work-queue.ts",
+      "title": "CALM-partitioned work queue with Kleppmann monotonic lease fencing"
+    },
+    {
+      "anchor": "DEFAULT_AUTONOMY_GOALS",
+      "id": "cap-db-task-provenance-goals",
+      "kind": "file-marker",
+      "layer": "unified_db_schema",
+      "target": "packages/metrics/src/work-provenance.ts",
+      "title": "Mandatory task provenance and visible Mission Control goals/metrics"
+    },
+    {
+      "anchor": "board/message",
+      "id": "cap-db-shared-agent-board",
+      "kind": "file-marker",
+      "layer": "unified_db_schema",
+      "target": "packages/agent/src/board-ontology.json",
+      "title": "Shared LogicDatabase agent messaging board with Datalog claims and proofs"
+    },
+    {
+      "anchor": "reconcileMergeQueueInRepo",
+      "id": "cap-db-speculative-merge-queue",
+      "kind": "file-marker",
+      "layer": "unified_db_schema",
+      "target": "packages/metrics/src/merge-queue-cli.ts",
+      "title": "Speculative AIMD merge queue with crash recovery and atomic CAS landing"
+    },
+    {
+      "anchor": "incomplete",
+      "id": "cap-cli-lion-entrypoint",
+      "kind": "file-marker",
+      "layer": "cli_mcp",
+      "target": "packages/cli/src/index.ts",
+      "title": "Lion CLI with eval, check, fmt, verify, and typed-hole inspection"
+    },
+    {
+      "anchor": "CONDUCTOR_WRITABLE_RELATIONS",
+      "id": "cap-cli-mcp-repo-acl",
+      "kind": "file-marker",
+      "layer": "cli_mcp",
+      "target": "packages/metrics/src/mcp-repo.ts",
+      "title": "Unified Project DB MCP server with least-privilege role ACLs"
+    },
+    {
+      "anchor": "releaseCoordSessionLocks",
+      "id": "cap-cli-worker-pool",
+      "kind": "file-marker",
+      "layer": "cli_mcp",
+      "target": "packages/metrics/src/worker-cli.ts",
+      "title": "Autonomous isolated-worktree worker pool with strict procedure enforcement"
+    },
+    {
+      "anchor": "runConsolidatorCli",
+      "id": "cap-cli-consolidator",
+      "kind": "file-marker",
+      "layer": "cli_mcp",
+      "target": "packages/metrics/consolidator.ts",
+      "title": "Whole-repo Power-Density Consolidator CLI (bun run consolidate)"
+    },
+    {
+      "anchor": "ops-alignment-card",
+      "id": "cap-ops-alignment-goals-steering",
+      "kind": "file-marker",
+      "layer": "mission_control_ui",
+      "target": "packages/metrics/ops/app.lion.json",
+      "title": "Mission Control operator intent alignment, user principles, and goal steering"
+    },
+    {
+      "anchor": "ops-qa-pending-card",
+      "id": "cap-ops-live-qa-video-inspector",
+      "kind": "file-marker",
+      "layer": "mission_control_ui",
+      "target": "packages/metrics/ops/app.lion.json",
+      "title": "Mission Control selective live QA change inspector with video walkthroughs"
+    },
+    {
+      "anchor": "ops-tasks-table",
+      "id": "cap-ops-unified-queue-provenance",
+      "kind": "file-marker",
+      "layer": "mission_control_ui",
+      "target": "packages/metrics/ops/app.lion.json",
+      "title": "Mission Control single unified work queue, DAG, and provenance filtering"
+    },
+    {
+      "anchor": "ops-active-workers-table",
+      "id": "cap-ops-workers-logs-and-telemetry",
+      "kind": "file-marker",
+      "layer": "mission_control_ui",
+      "target": "packages/metrics/ops/app.lion.json",
+      "title": "Mission Control single-home active workers, logs, run history, and live agent telemetry"
+    },
+    {
+      "anchor": "ops-research-runs-card",
+      "id": "cap-ops-autonomous-research-frontier",
+      "kind": "file-marker",
+      "layer": "mission_control_ui",
+      "target": "packages/metrics/ops/app.lion.json",
+      "title": "Mission Control research inbox, 12-gate deep dives, MAP-Elites frontier, and roadmap"
+    },
+    {
+      "anchor": "ops-board-feed-table",
+      "id": "cap-ops-board-workbench-and-proofs",
+      "kind": "file-marker",
+      "layer": "mission_control_ui",
+      "target": "packages/metrics/ops/app.lion.json",
+      "title": "Mission Control shared Lion messaging board, Datalog/SMT/typed-hole workbench, and live proofs"
+    },
+    {
+      "anchor": "ops-consolidation-card",
+      "id": "cap-ops-power-density-consolidation",
+      "kind": "file-marker",
+      "layer": "mission_control_ui",
+      "target": "packages/metrics/ops/app.lion.json",
+      "title": "Mission Control Power Density, Complexity Vector, and 6x5 Consolidation Frontier visibility"
+    },
+    {
+      "anchor": "ops-session-bottlenecks-table",
+      "id": "cap-ops-session-bottleneck-velocity",
+      "kind": "file-marker",
+      "layer": "mission_control_ui",
+      "target": "packages/metrics/ops/app.lion.json",
+      "title": "Mission Control iteration velocity and post-session slowest-aspect optimization visibility"
+    },
+    {
+      "anchor": "doc_violation",
+      "id": "cap-docs-diataxis-ontology",
+      "kind": "file-marker",
+      "layer": "docs_verification",
+      "target": "docs-model/schema.json",
+      "title": "Lion Diataxis documentation ontology, live examples, and blog generator"
+    },
+    {
+      "anchor": "plan_complete",
+      "id": "cap-docs-history-plan-record",
+      "kind": "file-marker",
+      "layer": "docs_verification",
+      "target": "packages/history/src/plan-rules.json",
+      "title": "Executable Lion history plans, decision records, and changelog derivation"
+    },
+    {
+      "anchor": "unifiedHealthScore",
+      "id": "cap-docs-whole-repo-quality-proof",
+      "kind": "file-marker",
+      "layer": "docs_verification",
+      "target": "packages/metrics/src/quality.ts",
+      "title": "6-cell whole-repo quality scorecard with grounded Lion formal proof"
+    },
+    {
+      "anchor": "continuous_consolidation_problem",
+      "id": "cap-docs-zero-click-and-consolidation-policy",
+      "kind": "file-marker",
+      "layer": "docs_verification",
+      "target": "policy/invariants/continuous-consolidation.json",
+      "title": "Zero-click autonomy and continuous zero-loss consolidation policy invariants"
+    }
+  ],
+  "description": "Shrink-only executable repository Capability Manifest separating preserved user/agent capabilities P(R) from redundant implementation or UI surfaces so continuous consolidation strictly preserves 100% of capabilities.",
+  "keepDistinct": [
+    {
+      "id": "compiler-stage0-vs-stage1-bootstrap",
+      "reason": "Stage-0 extract-ts-core.ts and Stage-1 specs/lion-compiler.lion.json stay distinct to prove the 3-stage self-hosted compiler fixed point."
+    },
+    {
+      "id": "improvement-judge-isolation",
+      "reason": "improvement/ evaluates against a pinned published Lion CLI so experiments never grade themselves."
+    }
+  ],
+  "layers": [
+    "core_language",
+    "compiler_specs",
+    "unified_db_schema",
+    "cli_mcp",
+    "mission_control_ui",
+    "docs_verification"
+  ],
+  "minCapabilityFloor": 28,
+  "operators": [
+    "dead_surface_removal",
+    "schema_unification",
+    "ui_single_home_collapse",
+    "general_rule_replacement",
+    "clone_boilerplate_folding"
+  ],
+  "version": 1
+}

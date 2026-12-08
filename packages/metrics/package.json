@@ -6,6 +6,7 @@
   "description": "Measures Lion's complexity: how much code there is and how it branches, and how many exceptions the semantics have.",
   "scripts": {
     "measure": "bun run measure.ts",
+    "consolidate": "bun run consolidator.ts",
     "quality": "bun run quality.ts",
     "mirrors": "bun run mirrors.ts",
     "bench": "bun run bench.ts",

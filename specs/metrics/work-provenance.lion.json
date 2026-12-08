@@ -4336,6 +4336,60 @@
             "quote",
             "Keep Median Merge-Queue Landing Latency <= 60s"
           ]
+        },
+        {
+          "direction": [
+            "quote",
+            "up"
+          ],
+          "goalId": [
+            "quote",
+            "power-density-100"
+          ],
+          "kind": [
+            "quote",
+            "consolidation"
+          ],
+          "metricName": [
+            "quote",
+            "power_density_score"
+          ],
+          "status": [
+            "quote",
+            "active"
+          ],
+          "targetValue": 100,
+          "title": [
+            "quote",
+            "Maximize Whole-Repo Power Density (Capabilities / Complexity at Zero Loss)"
+          ]
+        },
+        {
+          "direction": [
+            "quote",
+            "down"
+          ],
+          "goalId": [
+            "quote",
+            "zero-dead-surface"
+          ],
+          "kind": [
+            "quote",
+            "consolidation"
+          ],
+          "metricName": [
+            "quote",
+            "dead_surface_count"
+          ],
+          "status": [
+            "quote",
+            "active"
+          ],
+          "targetValue": 0,
+          "title": [
+            "quote",
+            "Maintain Zero Dead Surfaces and Zero UI Multi-Homing Duplications"
+          ]
         }
       ]
     },

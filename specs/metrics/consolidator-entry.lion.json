@@ -1,0 +1,126 @@
+{
+  "module": "metrics-consolidator-entry",
+  "target": "packages/metrics/consolidator.ts",
+  "tier": "compiled-module",
+  "description": "CLI entrypoint for bun run consolidate — measures whole-repo Power Density and Complexity Vector, mines zero-loss consolidation opportunities across the 6x5 frontier, verifies before/after Pareto refinement, and optionally drains top opportunities into work/task.",
+  "imports": [
+    {
+      "from": "./src/consolidator.ts",
+      "names": [
+        "drainConsolidationOpportunitiesOnSession",
+        "formatConsolidationReport",
+        "summarizeConsolidationState"
+      ]
+    },
+    {
+      "from": "./src/queue-cli.ts",
+      "names": ["withSharedQueueRetry"],
+      "typeNames": ["SharedQueueSessionHandle"]
+    },
+    {
+      "from": "./src/report.ts",
+      "names": ["assertKnownFlags", "readArguments"]
+    },
+    {
+      "from": "./src/sources.ts",
+      "names": ["REPOSITORY"]
+    }
+  ],
+  "interfaces": {
+    "ConsolidatorCliOptions": "{\n  readonly drain: boolean;\n  readonly force: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly mine: boolean;\n  readonly storePath: string | undefined;\n}"
+  },
+  "constants": [
+    {
+      "name": "KNOWN_CONSOLIDATE_FLAGS",
+      "export": true,
+      "type": "readonly string[]",
+      "value": ["array/make", ["quote", "drain"], ["quote", "force"], ["quote", "help"], ["quote", "json"], ["quote", "mine"], ["quote", "status"]]
+    },
+    {
+      "name": "CONSOLIDATE_USAGE",
+      "export": false,
+      "type": "string",
+      "value": "Usage: bun run consolidate [--status|--mine|--drain [--force] [--store <path>]] [--json] [--help]\n\nMeasures whole-repo Power Density (verified capabilities / Complexity Vector), mines zero-loss consolidation opportunities across the 6x5 frontier, and optionally drains top tasks into work/task.\n"
+    }
+  ],
+  "functions": [
+    {
+      "name": "parseConsolidatorArgs",
+      "export": true,
+      "doc": "Parses and strictly validates CLI arguments for bun run consolidate.",
+      "params": [["argv", "readonly string[]"]],
+      "returns": "ConsolidatorCliOptions",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "args", ["readArguments", "argv", ["array/make", ["quote", "store"]]]],
+        ["assertKnownFlags", ["quote", "consolidate"], "args", "KNOWN_CONSOLIDATE_FLAGS"],
+        ["return", { "drain": [".call", "args", "flag", ["quote", "drain"]], "force": [".call", "args", "flag", ["quote", "force"]], "help": [".call", "args", "flag", ["quote", "help"]], "json": [".call", "args", "flag", ["quote", "json"]], "mine": [".call", "args", "flag", ["quote", "mine"]], "storePath": [".call", "args", "option", ["quote", "store"]] }]
+      ]
+    },
+    {
+      "name": "runConsolidatorCli",
+      "export": true,
+      "async": true,
+      "doc": "Executes bun run consolidate CLI against the live repository and optional shared Project DB.",
+      "params": [
+        ["opts", "ConsolidatorCliOptions"],
+        ["repoRoot", "string", "REPOSITORY"]
+      ],
+      "returns": "Promise<void>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [".", "opts", "help"],
+          [
+            "begin",
+            [".call", [".", ["global", "process"], "stdout"], "write", "CONSOLIDATE_USAGE"],
+            ["return"]
+          ]
+        ],
+        ["define", "summary", ["summarizeConsolidationState", "repoRoot"]],
+        [
+          "if",
+          [".", "opts", "drain"],
+          [
+            "begin",
+            ["define", "drained", ["ts/await", ["withSharedQueueRetry", "repoRoot", [".", "opts", "storePath"], ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["drainConsolidationOpportunitiesOnSession", [".", "h", "session"], "repoRoot", 1, [".call", ["global", "Date"], "now"], [".", "opts", "force"]]]]]]],
+            [
+              "if",
+              [".", "opts", "json"],
+              [".call", [".", ["global", "process"], "stdout"], "write", ["template", [".call", ["global", "JSON"], "stringify", { "drained": "drained", "summary": "summary" }, null, 2], ["quote", "\n"]]],
+              [".call", [".", ["global", "process"], "stdout"], "write", ["template", ["formatConsolidationReport", "summary"], ["quote", "\nDrained: "], [".", [".", "drained", "enqueuedTaskIds"], "length"], ["quote", " task(s) ["], [".call", [".", "drained", "enqueuedTaskIds"], "join", ["quote", ", "]], ["quote", "]\n"]]]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          [".", "opts", "json"],
+          [".call", [".", ["global", "process"], "stdout"], "write", ["template", [".call", ["global", "JSON"], "stringify", ["cond", [[".", "opts", "mine"], [".", "summary", "opportunities"]], ["else", "summary"]], null, 2], ["quote", "\n"]]],
+          [".call", [".", ["global", "process"], "stdout"], "write", ["template", ["formatConsolidationReport", "summary"], ["quote", "\n"]]]
+        ]
+      ]
+    }
+  ],
+  "statements": [
+    [
+      "if",
+      [".", ["global", "import.meta"], "main"],
+      [
+        "stmt",
+        [
+          "ts/call",
+          [
+            "ts/async-lambda",
+            [],
+            ["ts/await", ["runConsolidatorCli", ["parseConsolidatorArgs", [".call", [".", ["global", "process"], "argv"], "slice", 2]]]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  "theorems": []
+}

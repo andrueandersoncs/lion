@@ -1833,61 +1833,6 @@
           ]
         ],
         [
-          ".call",
-          "factStmts",
-          "push",
-          [
-            "array/make",
-            [
-              "quote",
-              "fact"
-            ],
-            [
-              "array/make",
-              [
-                "quote",
-                "ops/budget"
-              ],
-              [
-                ".",
-                [
-                  ".",
-                  "snap",
-                  "budget"
-                ],
-                "spentTodayCents"
-              ],
-              [
-                ".",
-                [
-                  ".",
-                  "snap",
-                  "budget"
-                ],
-                "dailyCapCents"
-              ],
-              [
-                ".",
-                [
-                  ".",
-                  "snap",
-                  "budget"
-                ],
-                "spentWeekCents"
-              ],
-              [
-                ".",
-                [
-                  ".",
-                  "snap",
-                  "budget"
-                ],
-                "weeklyCapCents"
-              ]
-            ]
-          ]
-        ],
-        [
           "for-of",
           "bm",
           [
@@ -5294,16 +5239,12 @@
               "--effort"
             ],
             [
-              "??",
-              [
-                ".",
-                "d",
-                "workerEffort"
-              ],
-              [
-                "quote",
-                "high"
-              ]
+              "cond",
+              [[".call", ["??", [".", "d", "workerModel"], ["quote", ""]], "endsWith", ["quote", "-xhigh"]], ["quote", "xhigh"]],
+              [[".call", ["??", [".", "d", "workerModel"], ["quote", ""]], "endsWith", ["quote", "-medium"]], ["quote", "medium"]],
+              [[".call", ["??", [".", "d", "workerModel"], ["quote", ""]], "endsWith", ["quote", "-low"]], ["quote", "low"]],
+              [[".call", ["??", [".", "d", "workerModel"], ["quote", ""]], "endsWith", ["quote", "-high"]], ["quote", "high"]],
+              ["else", ["??", [".", "d", "workerEffort"], ["quote", "high"]]]
             ],
             [
               "quote",
@@ -6494,16 +6435,12 @@
               "--effort"
             ],
             [
-              "??",
-              [
-                ".",
-                "d",
-                "workerEffort"
-              ],
-              [
-                "quote",
-                "high"
-              ]
+              "cond",
+              [[".call", ["??", [".", "d", "workerModel"], ["quote", ""]], "endsWith", ["quote", "-xhigh"]], ["quote", "xhigh"]],
+              [[".call", ["??", [".", "d", "workerModel"], ["quote", ""]], "endsWith", ["quote", "-medium"]], ["quote", "medium"]],
+              [[".call", ["??", [".", "d", "workerModel"], ["quote", ""]], "endsWith", ["quote", "-low"]], ["quote", "low"]],
+              [[".call", ["??", [".", "d", "workerModel"], ["quote", ""]], "endsWith", ["quote", "-high"]], ["quote", "high"]],
+              ["else", ["??", [".", "d", "workerEffort"], ["quote", "high"]]]
             ],
             [
               "quote",
@@ -7170,6 +7107,11 @@
         "begin",
         [
           "define",
+          "normTab",
+          ["cond", [["=", "tab", ["quote", "merge"]], ["quote", "queue"]], ["else", "tab"]]
+        ],
+        [
+          "define",
           "cond",
           [
             ".",
@@ -7577,7 +7519,7 @@
           "if",
           [
             "=",
-            "tab",
+            "normTab",
             [
               "quote",
               "proofs"
@@ -7593,6 +7535,15 @@
               ],
               "stringify",
               {
+                "consolidation": [
+                  "?.",
+                  [
+                    ".",
+                    "snap",
+                    "autonomyData"
+                  ],
+                  "consolidation"
+                ],
                 "dbHealth": [
                   "if",
                   [
@@ -7697,47 +7648,7 @@
           "if",
           [
             "=",
-            "tab",
-            [
-              "quote",
-              "merge"
-            ]
-          ],
-          [
-            "return",
-            [
-              ".call",
-              [
-                "global",
-                "JSON"
-              ],
-              "stringify",
-              {
-                "branches": [
-                  ".",
-                  "snap",
-                  "branches"
-                ],
-                "header": "header",
-                "mergeItems": [
-                  ".",
-                  "snap",
-                  "mergeItems"
-                ],
-                "verificationGates": [
-                  ".",
-                  "snap",
-                  "verificationGates"
-                ]
-              }
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            "tab",
+            "normTab",
             [
               "quote",
               "overview"
@@ -7758,17 +7669,24 @@
                   "snap",
                   "alignment"
                 ],
-                "budget": [
-                  ".",
-                  "snap",
-                  "budget"
+                "consolidationScore": [
+                  "?.",
+                  [
+                    "?.",
+                    [
+                      ".",
+                      "snap",
+                      "autonomyData"
+                    ],
+                    "consolidation"
+                  ],
+                  "powerDensityScore"
                 ],
                 "drafts": [
                   ".",
                   "state",
                   "drafts"
                 ],
-                "dbHealth": "dbH",
                 "frontier": {
                   "covered": [
                     ".",
@@ -7897,11 +7815,6 @@
                     ]
                   ]
                 ],
-                "selfEval": [
-                  ".",
-                  "snap",
-                  "selfEval"
-                ],
                 "tasksSummary": [
                   ".call",
                   [
@@ -7951,7 +7864,7 @@
           "if",
           [
             "=",
-            "tab",
+            "normTab",
             [
               "quote",
               "queue"
@@ -7972,10 +7885,20 @@
                   "snap",
                   "alignment"
                 ],
+                "boardPosts": [
+                  ".",
+                  "snap",
+                  "boardPosts"
+                ],
                 "branches": [
                   ".",
                   "snap",
                   "branches"
+                ],
+                "childApprovalDecisions": [
+                  ".",
+                  "snap",
+                  "childApprovalDecisions"
                 ],
                 "drafts": [
                   ".",
@@ -8015,6 +7938,11 @@
                   "snap",
                   "mergeItems"
                 ],
+                "pendingChildApprovals": [
+                  ".",
+                  "snap",
+                  "pendingChildApprovals"
+                ],
                 "scopeLocks": [
                   ".",
                   "snap",
@@ -8034,6 +7962,11 @@
                   ".",
                   "snap",
                   "verificationGates"
+                ],
+                "workBriefs": [
+                  ".",
+                  "snap",
+                  "workBriefs"
                 ]
               }
             ]
@@ -8043,7 +7976,7 @@
           "if",
           [
             "=",
-            "tab",
+            "normTab",
             [
               "quote",
               "researchers"
@@ -8118,7 +8051,7 @@
           "if",
           [
             "=",
-            "tab",
+            "normTab",
             [
               "quote",
               "board"
@@ -8139,42 +8072,17 @@
                   "snap",
                   "board"
                 ],
-                "boardPosts": [
+                "boardEvalResult": [
                   ".",
-                  "snap",
-                  "boardPosts"
-                ],
-                "childApprovalDecisions": [
-                  ".",
-                  "snap",
-                  "childApprovalDecisions"
+                  "state",
+                  "boardEvalResult"
                 ],
                 "drafts": [
                   ".",
                   "state",
                   "drafts"
                 ],
-                "header": "header",
-                "milestones": [
-                  ".",
-                  "snap",
-                  "milestones"
-                ],
-                "pendingChildApprovals": [
-                  ".",
-                  "snap",
-                  "pendingChildApprovals"
-                ],
-                "workBriefs": [
-                  ".",
-                  "snap",
-                  "workBriefs"
-                ],
-                "boardEvalResult": [
-                  ".",
-                  "state",
-                  "boardEvalResult"
-                ]
+                "header": "header"
               }
             ]
           ]

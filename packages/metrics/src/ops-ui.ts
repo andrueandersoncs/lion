@@ -306,7 +306,6 @@ export const buildOpsDashboardUi = (snap: OpsSnapshot, state: OpsUiState, proofC
   for (const pr of proofChecks) {
     factStmts.push(["fact", ["ops/proof_check", ["quote", pr.name], ["quote", pr.kind], pr.holds, pr.valid, ["quote", pr.detail]]]);
   }
-  factStmts.push(["fact", ["ops/budget", snap.budget.spentTodayCents, snap.budget.dailyCapCents, snap.budget.spentWeekCents, snap.budget.weeklyCapCents]]);
   for (const bm of snap.board?.messages ?? []) {
     factStmts.push(["fact", ["ops/board_message", ["quote", bm.id], ["quote", bm.channel], ["quote", bm.kind], bm.resolved, ((bm.proof !== undefined) && bm.proof.holds && bm.proof.valid)]]);
   }
@@ -649,7 +648,7 @@ export const resolveOpsActionMeta = (actType: string, queryTab: OpsUiState["acti
 
 /** Builds CLI arguments for spawning a generic oldest-first FIFO Mission Control worker pool subprocess. */
 export const buildOpsWorkerCmdArgs = (d: OpsDraftState, conc: string, storePath: string | undefined): string[] => {
-  const cmdArgs = ["run", "worker", "--concurrency", conc, "--runner", d.workerRunner, "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (d.workerEffort ?? "high"), "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
+  const cmdArgs = ["run", "worker", "--concurrency", conc, "--runner", d.workerRunner, "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (((d.workerModel ?? "")).endsWith("-xhigh") ? "xhigh" : (((d.workerModel ?? "")).endsWith("-medium") ? "medium" : (((d.workerModel ?? "")).endsWith("-low") ? "low" : (((d.workerModel ?? "")).endsWith("-high") ? "high" : (d.workerEffort ?? "high"))))), "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
   if (storePath !== undefined) {
     cmdArgs.push("--store", storePath);
   }
@@ -740,7 +739,7 @@ export const evaluateOpsRequestAdmission = (req: IncomingMessage, boundPort: num
 
 /** Builds bounded single-wave CLI arguments for Mission Control's generic oldest-first FIFO background worker drain loop. */
 export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storePath: string | undefined): string[] => {
-  const cmdArgs = ["run", "worker", "--concurrency", String(slots), "--once", "--runner", d.workerRunner, "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (d.workerEffort ?? "high"), "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
+  const cmdArgs = ["run", "worker", "--concurrency", String(slots), "--once", "--runner", d.workerRunner, "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (((d.workerModel ?? "")).endsWith("-xhigh") ? "xhigh" : (((d.workerModel ?? "")).endsWith("-medium") ? "medium" : (((d.workerModel ?? "")).endsWith("-low") ? "low" : (((d.workerModel ?? "")).endsWith("-high") ? "high" : (d.workerEffort ?? "high"))))), "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
   if (storePath !== undefined) {
     cmdArgs.push("--store", storePath);
   }
@@ -798,27 +797,25 @@ export const serveOpsDocsAsset = (res: ServerResponse, repoRoot: string, fileNam
 
 /** Computes a deterministic tab-scoped fingerprint covering only the header counters and snapshot slices rendered by the given tab so unrelated worker log churn never re-evaluates app.lion.json on unchanged tabs. */
 export const computeOpsTabFingerprint = (snap: OpsSnapshot, state: OpsUiState, proofChecks: readonly OpsProofCheckResult[], tab: OpsUiState["activeTab"]): string => {
+  const normTab = tab === "merge" ? "queue" : tab;
   const cond = snap.conductor;
   const dbH = snap.dbHealth;
   const proofPassCount = (proofChecks.filter(((p) => p.holds && p.valid))).length;
   const header = { "activeTab": tab, "autonomyIdx": (snap.autonomyData !== undefined ? snap.autonomyData.alignedAutonomyIndexPct : -1), "autonomyEvents": (snap.autonomyData !== undefined ? snap.autonomyData.agentEvents.length : 0), "autonomyGoals": (snap.autonomyData !== undefined ? snap.autonomyData.goals.length : 0), "autonomyQaMedia": (snap.autonomyData !== undefined ? snap.autonomyData.qaArtifacts.length : 0), "pages": state.pages, "pageSizes": state.pageSizes, "autonomy": { "autoDrainCircuitTripped": (state.autonomy.autoDrainCircuitTripped === true), "autoDrainFastFailures": (state.autonomy.autoDrainFastFailures ?? 0), "autoDrainWorkers": state.autonomy.autoDrainWorkers, "autoLandBranches": state.autonomy.autoLandBranches, "autoPushMain": state.autonomy.autoPushMain, "autoUpgradeOnCodeChange": state.autonomy.autoUpgradeOnCodeChange, "researchCircuitTripped": (state.autonomy.researchCircuitTripped === true), "researchFastFailures": (state.autonomy.researchFastFailures ?? 0), "researchIntervalMin": state.autonomy.researchIntervalMin, "yieldBreakerTripped": (snap.budget.yieldBreakerTripped === true) }, "claimable": snap.claimableCount, "conductor": (cond === undefined ? undefined : { "isConductor": cond.isConductor, "ownerAlive": cond.ownerAlive, "ownerPid": cond.ownerPid, "ownerPort": cond.ownerPort }), "dailyDeepDiveCap": (snap.budget.dailyDeepDiveCap ?? 2), "inboxQueued": (snap.inboxItems.filter(((i) => (i.status === "pending") || (i.status === "queued")))).length, "runsToday": (snap.budget.runsToday ?? 0), "liveAlive": (((snap.liveWorkers ?? [])).filter(((w) => w.alive))).length, "mergeOpen": (snap.mergeItems.filter(((m) => (m.status !== "merged") && (m.status !== "dismissed")))).length, "proofPass": proofPassCount, "proofTotal": proofChecks.length, "proofsBadge": formatOpsProofsBadge(proofPassCount, proofChecks.length), "proofsWarming": isOpsProofsWarming(proofChecks.length), "runningProcs": (snap.processes.filter(((p) => p.status === "running"))).length, "spentToday": snap.budget.spentTodayCents, "toast": state.toast, "toasts": state.toasts, "totalTasks": snap.tasks.length };
-  if (tab === "proofs") {
-    return JSON.stringify({ "dbHealth": (dbH === undefined ? undefined : { "dbBytes": dbH.dbBytes, "lastCompactedAt": dbH.lastCompactedAt, "lastSavedBytes": dbH.lastSavedBytes, "needsCompact": dbH.needsCompact, "uncompactedRevisions": dbH.uncompactedRevisions, "walBytes": dbH.walBytes }), header, "proofSig": (proofChecks.map(((p) => `${p.name}:${p.holds}:${p.valid}`))).join("|"), "selfEval": snap.selfEval });
+  if (normTab === "proofs") {
+    return JSON.stringify({ "consolidation": snap.autonomyData?.consolidation, "dbHealth": (dbH === undefined ? undefined : { "dbBytes": dbH.dbBytes, "lastCompactedAt": dbH.lastCompactedAt, "lastSavedBytes": dbH.lastSavedBytes, "needsCompact": dbH.needsCompact, "uncompactedRevisions": dbH.uncompactedRevisions, "walBytes": dbH.walBytes }), header, "proofSig": (proofChecks.map(((p) => `${p.name}:${p.holds}:${p.valid}`))).join("|"), "selfEval": snap.selfEval });
   }
-  if (tab === "merge") {
-    return JSON.stringify({ "branches": snap.branches, header, "mergeItems": snap.mergeItems, "verificationGates": snap.verificationGates });
+  if (normTab === "overview") {
+    return JSON.stringify({ "alignment": snap.alignment, "consolidationScore": snap.autonomyData?.consolidation?.powerDensityScore, "drafts": state.drafts, "frontier": { "covered": snap.frontier.coveredNiches, "total": snap.frontier.totalNiches }, header, "liveSummary": ((snap.liveWorkers ?? [])).map(((w) => `${w.taskId}:${w.phase}:${w.alive}`)), "pendingApprovals": ((snap.pendingChildApprovals ?? [])).length, "procsSummary": snap.processes.map(((p) => `${p.id}:${p.status}:${p.exitCode ?? 0}`)), "tasksSummary": snap.tasks.map(((t) => `${t.id}:${t.status}:${t.hasExpiredLease}`)) });
   }
-  if (tab === "overview") {
-    return JSON.stringify({ "alignment": snap.alignment, "budget": snap.budget, "drafts": state.drafts, "dbHealth": dbH, "frontier": { "covered": snap.frontier.coveredNiches, "total": snap.frontier.totalNiches }, header, "liveSummary": ((snap.liveWorkers ?? [])).map(((w) => `${w.taskId}:${w.phase}:${w.alive}`)), "pendingApprovals": ((snap.pendingChildApprovals ?? [])).length, "procsSummary": snap.processes.map(((p) => `${p.id}:${p.status}:${p.exitCode ?? 0}`)), "selfEval": snap.selfEval, "tasksSummary": snap.tasks.map(((t) => `${t.id}:${t.status}:${t.hasExpiredLease}`)) });
+  if (normTab === "queue") {
+    return JSON.stringify({ "alignment": snap.alignment, "boardPosts": snap.boardPosts, "branches": snap.branches, "childApprovalDecisions": snap.childApprovalDecisions, "drafts": state.drafts, "expediteMaxStreak": (snap.expediteMaxStreak ?? 3), "expediteStreak": (snap.expediteStreak ?? 0), "expediteYielding": (snap.expediteYielding === true), header, "mergeItems": snap.mergeItems, "pendingChildApprovals": snap.pendingChildApprovals, "scopeLocks": snap.scopeLocks, "stalledTasks": snap.stalledTasks, "tasks": snap.tasks, "verificationGates": snap.verificationGates, "workBriefs": snap.workBriefs });
   }
-  if (tab === "queue") {
-    return JSON.stringify({ "alignment": snap.alignment, "branches": snap.branches, "drafts": state.drafts, "expediteMaxStreak": (snap.expediteMaxStreak ?? 3), "expediteStreak": (snap.expediteStreak ?? 0), "expediteYielding": (snap.expediteYielding === true), header, "mergeItems": snap.mergeItems, "scopeLocks": snap.scopeLocks, "stalledTasks": snap.stalledTasks, "tasks": snap.tasks, "verificationGates": snap.verificationGates });
-  }
-  if (tab === "researchers") {
+  if (normTab === "researchers") {
     return JSON.stringify({ "budget": snap.budget, "drafts": state.drafts, "frontier": snap.frontier, header, "inboxItems": snap.inboxItems, "researchRuns": snap.researchRuns, "roadmap": snap.roadmap, "roadmapLoaded": snap.roadmapLoaded, "roadmapLoading": state.roadmapLoading, "scoutLeads": snap.scoutLeads, "selectedResearchRunId": state.selectedResearchRunId });
   }
-  if (tab === "board") {
-    return JSON.stringify({ "board": snap.board, "boardPosts": snap.boardPosts, "childApprovalDecisions": snap.childApprovalDecisions, "drafts": state.drafts, header, "milestones": snap.milestones, "pendingChildApprovals": snap.pendingChildApprovals, "workBriefs": snap.workBriefs, "boardEvalResult": state.boardEvalResult });
+  if (normTab === "board") {
+    return JSON.stringify({ "board": snap.board, "boardEvalResult": state.boardEvalResult, "drafts": state.drafts, header });
   }
   return JSON.stringify({ "drafts": state.drafts, "frictionEvents": snap.frictionEvents, header, "liveWorkers": snap.liveWorkers, "processes": snap.processes, "selectedLiveWorkerId": state.selectedLiveWorkerId, "selectedProcessId": state.selectedProcessId, "selectedRunId": state.selectedRunId, "telemetry": snap.telemetry, "traceMemory": snap.traceMemory, "workerRuns": snap.workerRuns });
 };

@@ -283,6 +283,21 @@
           ]
         ],
         [
+          "if",
+          ["=", "metricName", ["quote", "power_density_score"]],
+          ["return", ["cond", [["!=", "consolidation", ["undefined"]], [".", "consolidation", "powerDensityScore"]], ["else", ["null"]]]]
+        ],
+        [
+          "if",
+          ["=", "metricName", ["quote", "dead_surface_count"]],
+          ["return", ["cond", [["!=", "consolidation", ["undefined"]], ["number/add", [".", [".", "consolidation", "complexityVector"], "deadSurfaceCount"], [".", [".", "consolidation", "complexityVector"], "uiDuplicationCount"]]], ["else", ["null"]]]]
+        ],
+        [
+          "if",
+          ["=", "metricName", ["quote", "ui_duplication_count"]],
+          ["return", ["cond", [["!=", "consolidation", ["undefined"]], [".", [".", "consolidation", "complexityVector"], "uiDuplicationCount"]], ["else", ["null"]]]]
+        ],
+        [
           "define",
           "s",
           [
@@ -344,6 +359,11 @@
         [
           "iterationSpeed",
           "OpsIterationSpeedSummary"
+        ],
+        [
+          "consolidation",
+          "OpsConsolidationSummary | undefined",
+          ["undefined"]
         ]
       ],
       "returns": "number | null",
@@ -1483,6 +1503,18 @@
           ]
         ],
         [
+          "let",
+          "consolidation",
+          ["undefined"],
+          "OpsConsolidationSummary | undefined"
+        ],
+        [
+          "try",
+          ["set!", "consolidation", ["summarizeConsolidationStateCached", "repoRoot", 30000]],
+          "_consErr",
+          ["set!", "consolidation", ["undefined"]]
+        ],
+        [
           "define",
           "goals",
           [
@@ -1522,7 +1554,8 @@
                     "agentFrictionCount"
                   ],
                   "latestSamples",
-                  "iterationSpeed"
+                  "iterationSpeed",
+                  "consolidation"
                 ],
                 "direction": [
                   ".",
@@ -1588,6 +1621,7 @@
           {
             "agentEvents": "agentEvents",
             "alignedAutonomyIndexPct": "alignedAutonomyIndexPct",
+            "consolidation": "consolidation",
             "dimensions": "dimensions",
             "featureWiring": "featureWiring",
             "goalFeedback": "goalFeedback",
@@ -1618,6 +1652,11 @@
         [
           "stats",
           "OpsAutonomyBaseStats"
+        ],
+        [
+          "repoRoot",
+          "string",
+          "REPOSITORY"
         ]
       ],
       "returns": "Promise<OpsAutonomySnapshotSlice>",
@@ -4216,13 +4255,23 @@
       "typeNames": [
         "OpsIterationSpeedSummary"
       ]
+    },
+    {
+      "from": "./consolidator.ts",
+      "fromSpec": "specs/metrics/consolidator.lion.json",
+      "names": ["summarizeConsolidationStateCached"],
+      "typeNames": ["OpsConsolidationSummary"]
+    },
+    {
+      "from": "./sources.ts",
+      "names": ["REPOSITORY"]
     }
   ],
   "interfaces": {
     "OpsGoalViewRow": "{\n  readonly currentValue: number | null;\n  readonly direction: WorkGoalDirection;\n  readonly feedbackCount: number;\n  readonly goalId: string;\n  readonly kind: string;\n  readonly metricName: string;\n  readonly status: string;\n  readonly targetValue: number;\n  readonly title: string;\n  readonly updatedMs: number;\n}",
     "OpsQaMediaSummary": "{\n  readonly passed: boolean;\n  readonly posterUrl?: string | undefined;\n  readonly summary: string;\n  readonly videoUrl?: string | undefined;\n}",
     "OpsAutonomyDimensions": "{\n  readonly activeAgents: number;\n  readonly autonomyRatePct: number;\n  readonly derivedClosureTasks: number;\n  readonly firstPassQaPct: number;\n  readonly intentAlignmentPct: number;\n  readonly totalEvents: number;\n  readonly totalTasks: number;\n  readonly zeroPromptClosurePct: number;\n}",
-    "OpsAutonomySnapshotSlice": "{\n  readonly agentEvents: readonly CoordAgentEventRecord[];\n  readonly alignedAutonomyIndexPct: number;\n  readonly dimensions: OpsAutonomyDimensions;\n  readonly featureWiring: readonly WorkFeatureWiringRow[];\n  readonly goalFeedback: readonly WorkGoalFeedbackRow[];\n  readonly goals: readonly OpsGoalViewRow[];\n  readonly iterationSpeed: OpsIterationSpeedSummary;\n  readonly liveLocks: readonly CoordLockRecord[];\n  readonly liveSessions: readonly CoordSessionRecord[];\n  readonly metricSamples: readonly WorkMetricSampleRow[];\n  readonly provenanceByTask: Readonly<Record<string, WorkTaskProvenanceRow>>;\n  readonly provenanceRows: readonly WorkTaskProvenanceRow[];\n  readonly qaArtifacts: readonly WorkQaArtifactRow[];\n  readonly qaMediaByTask: Readonly<Record<string, OpsQaMediaSummary>>;\n  readonly sessionCompletions?: readonly CoordSessionCompletionRecord[] | undefined;\n}",
+    "OpsAutonomySnapshotSlice": "{\n  readonly agentEvents: readonly CoordAgentEventRecord[];\n  readonly alignedAutonomyIndexPct: number;\n  readonly consolidation?: OpsConsolidationSummary | undefined;\n  readonly dimensions: OpsAutonomyDimensions;\n  readonly featureWiring: readonly WorkFeatureWiringRow[];\n  readonly goalFeedback: readonly WorkGoalFeedbackRow[];\n  readonly goals: readonly OpsGoalViewRow[];\n  readonly iterationSpeed: OpsIterationSpeedSummary;\n  readonly liveLocks: readonly CoordLockRecord[];\n  readonly liveSessions: readonly CoordSessionRecord[];\n  readonly metricSamples: readonly WorkMetricSampleRow[];\n  readonly provenanceByTask: Readonly<Record<string, WorkTaskProvenanceRow>>;\n  readonly provenanceRows: readonly WorkTaskProvenanceRow[];\n  readonly qaArtifacts: readonly WorkQaArtifactRow[];\n  readonly qaMediaByTask: Readonly<Record<string, OpsQaMediaSummary>>;\n  readonly sessionCompletions?: readonly CoordSessionCompletionRecord[] | undefined;\n}",
     "OpsAutonomyBaseStats": "{\n  readonly agentFrictionCount: number;\n  readonly completedTasks: number;\n  readonly firstPassQaPct: number | null;\n  readonly intentAlignmentPct: number | null;\n  readonly totalTasks: number;\n}",
     "OpsPaginatedSlice": "<T> {\n  readonly endIndex: number;\n  readonly items: readonly T[];\n  readonly page: number;\n  readonly pageSize: number;\n  readonly startIndex: number;\n  readonly total: number;\n  readonly totalPages: number;\n}",
     "OpsAutonomyActionContext": "{\n  readonly authToken?: string | undefined;\n  readonly opsBaseUrl?: string | undefined;\n  readonly repoRoot: string;\n  readonly storePath?: string | undefined;\n}",

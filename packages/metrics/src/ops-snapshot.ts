@@ -506,7 +506,7 @@ export const collectOpsSnapshot = async (options: {
         undefined;
       }
       try {
-        autonomyData = await collectOpsAutonomyData(handle.session, resolvedStore, { "agentFrictionCount": (fricRows.filter(((fr) => fr["source"] === "agent"))).length, "completedTasks": (tasks.filter(((t) => t.status === "done"))).length, "firstPassQaPct": (alignmentSnapshot !== undefined ? (alignmentSnapshot.firstPassQaPct ?? null) : null), "intentAlignmentPct": (alignmentSnapshot !== undefined ? (alignmentSnapshot.intentAlignmentPct ?? null) : null), "totalTasks": tasks.length });
+        autonomyData = await collectOpsAutonomyData(handle.session, resolvedStore, { "agentFrictionCount": (fricRows.filter(((fr) => fr["source"] === "agent"))).length, "completedTasks": (tasks.filter(((t) => t.status === "done"))).length, "firstPassQaPct": (alignmentSnapshot !== undefined ? (alignmentSnapshot.firstPassQaPct ?? null) : null), "intentAlignmentPct": (alignmentSnapshot !== undefined ? (alignmentSnapshot.intentAlignmentPct ?? null) : null), "totalTasks": tasks.length }, repoRoot);
       } catch (_autoErr) {
         undefined;
       }

@@ -1121,6 +1121,10 @@
       "target": "packages/metrics/capability.ts"
     },
     {
+      "spec": "specs/metrics/consolidator-entry.lion.json",
+      "target": "packages/metrics/consolidator.ts"
+    },
+    {
       "spec": "specs/metrics/efficacy-cli.lion.json",
       "target": "packages/metrics/efficacy.ts"
     },
@@ -1323,6 +1327,14 @@
     {
       "spec": "specs/metrics/compute-slots.lion.json",
       "target": "packages/metrics/src/compute-slots.ts"
+    },
+    {
+      "spec": "specs/metrics/consolidator-kernel.lion.json",
+      "target": "packages/metrics/src/consolidator-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/consolidator.lion.json",
+      "target": "packages/metrics/src/consolidator.ts"
     },
     {
       "spec": "specs/metrics/corpus-agents.lion.json",
@@ -1671,6 +1683,10 @@
     {
       "spec": "specs/metrics/policy-composite-vitest-tsconfig.lion.json",
       "target": "packages/metrics/src/policy/composite-vitest-tsconfig.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-continuous-consolidation.lion.json",
+      "target": "packages/metrics/src/policy/continuous-consolidation.ts"
     },
     {
       "spec": "specs/metrics/policy-docs-model-declarative-ui.lion.json",
@@ -3154,6 +3170,7 @@
     "packages/metrics/board.ts",
     "packages/metrics/bwc.ts",
     "packages/metrics/capability.ts",
+    "packages/metrics/consolidator.ts",
     "packages/metrics/efficacy.ts",
     "packages/metrics/git-hook-check.ts",
     "packages/metrics/jaz-eval.ts",
@@ -3205,6 +3222,8 @@
     "packages/metrics/src/component-boundaries-kernel.ts",
     "packages/metrics/src/component-cohesion.ts",
     "packages/metrics/src/compute-slots.ts",
+    "packages/metrics/src/consolidator-kernel.ts",
+    "packages/metrics/src/consolidator.ts",
     "packages/metrics/src/corpus-agents.ts",
     "packages/metrics/src/corpus-run.ts",
     "packages/metrics/src/dist-freshness.ts",
@@ -3292,6 +3311,7 @@
     "packages/metrics/src/policy/cli-flag-and-default-hygiene.ts",
     "packages/metrics/src/policy/component-boundaries.ts",
     "packages/metrics/src/policy/composite-vitest-tsconfig.ts",
+    "packages/metrics/src/policy/continuous-consolidation.ts",
     "packages/metrics/src/policy/docs-model-declarative-ui.ts",
     "packages/metrics/src/policy/docs-model-merge-safety.ts",
     "packages/metrics/src/policy/dom-boundary-hygiene.ts",

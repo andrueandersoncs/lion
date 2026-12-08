@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 712 questions have been decided, 445 records explain them, and of what the records assert, 2269 hold when Lion is run, 0 are broken, 887 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 713 questions have been decided, 446 records explain them, and of what the records assert, 2276 hold when Lion is run, 0 are broken, 888 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -718,6 +718,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`df-profiler-query-stats-and-autofix-dogfooding-design`](#df-profiler-query-stats-and-autofix-dogfooding-design) | `profiler-query-stats-autofix` | [Dogfood profileEvaluation, query stats slow-query diagnostics, and verified RFC 6902 suggestFixes autofix](#df-profiler-query-stats-and-autofix-dogfooding) |
 | 2026-12-07 | [`mission-control-research-loop-resilience-design`](#mission-control-research-loop-resilience-design) | `unified-research-allowance-half-open-breaker-universal-backoff-and-non-swallowing-diagnostics` | [Unified Mission Control research allowance parity, self-recovering yield breaker, universal fast-crash backoff, and non-swallowing audit diagnostics](#mission-control-research-loop-resilience) |
 | 2026-12-07 | [`df-proof-envelopes-constrained-schema-and-ingest-design`](#df-proof-envelopes-constrained-schema-and-ingest-design) | `proof-envelopes-constrained-schema-and-ingest` | [Dogfood Ed25519 ProofEnvelope, lion check-certificate, lionProgramJsonSchema constrained decoding, and typed lion ingest/ossie](#df-proof-envelopes-constrained-schema-and-ingest) |
+| 2026-12-08 | [`continuous-consolidation-engine-design`](#continuous-consolidation-engine-design) | `continuous-zero-loss-consolidation-engine` | [Continuous Zero-Loss Consolidation Engine and Mission Control Redundancy Collapse](#continuous-consolidation-engine) |
 
 <a id="program-representation"></a>
 
@@ -18410,3 +18411,39 @@ Recorded 2026-12-07 in `history/notes/df-proof-envelopes-constrained-schema-and-
 - Stated, not checked by running Lion: decided `df-proof-envelopes-constrained-schema-and-ingest-design`: `proof-envelopes-constrained-schema-and-ingest`. "Dogfood signed Ed25519 ProofEnvelope attestations and lion check-certificate across release, policy, and quality using ephemeral or env-supplied keys, opt-in Draft 2020-12 lionProgramJsonSchema constrained decoding in @lionlang/agent and research-runner, and typed lion ingest and OSSIE round-trip verification in repository collectors."
 - Holds when Lion is run: rule `df-proof-envelopes-constrained-schema-and-ingest-invariant` holds. "Dogfood signed Ed25519 ProofEnvelope attestations and lion check-certificate across release, policy, and quality using ephemeral or env-supplied keys, opt-in Draft 2020-12 lionProgramJsonSchema constrained decoding in @lionlang/agent and research-runner, and typed lion ingest and OSSIE round-trip verification in repository collectors."
 - Holds when Lion is run: `df-proof-envelopes-constrained-schema-and-ingest-ready` is `supported`. "Dogfood signed Ed25519 ProofEnvelope attestations and lion check-certificate across release, policy, and quality using ephemeral or env-supplied keys, opt-in Draft 2020-12 lionProgramJsonSchema constrained decoding in @lionlang/agent and research-runner, and typed lion ingest and OSSIE round-trip verification in repository collectors."
+
+<a id="continuous-consolidation-engine-design"></a>
+
+## continuous-consolidation-engine-design
+
+Now: `continuous-zero-loss-consolidation-engine`.
+
+- 2026-12-08 `continuous-consolidation-engine-design`: `continuous-zero-loss-consolidation-engine` over `one-off-manual-cleanups`, `unconstrained-loc-minimization`: "Add Lion's Continuous Zero-Loss Consolidation Engine (bun run consolidate) measuring whole-repo Power Density with a hard zero-loss capability floor, 6x5 MAP-Elites consolidation frontier, zero-click Conductor auto-draining, formal/TLA+ proofs, modular policy invariants, and a flagship single-home consolidation of Mission Control." (`continuous-consolidation-engine.json`)
+
+<a id="continuous-consolidation-engine"></a>
+
+### Continuous Zero-Loss Consolidation Engine and Mission Control Redundancy Collapse
+
+Recorded 2026-12-08 in `history/notes/continuous-consolidation-engine.json`.
+
+**Context.** Live human review of Lion Mission Control revealed widespread structural redundancy across tabs, duplicated KPI strips, verbatim cross-tab multi-table copies, dead toggles left behind by zero-click button removal, ghost static table columns, and dual messaging board surfaces. Existing metrics only covered @lionlang/core or code-level structure without continuously mining and hill-climbing whole-project simplification at zero capability loss.
+
+**Decision.** Add Lion's Continuous Zero-Loss Consolidation Engine (bun run consolidate) measuring whole-repo Power Density with a hard zero-loss capability floor, 6x5 MAP-Elites consolidation frontier, zero-click Conductor auto-draining, formal/TLA+ proofs, modular policy invariants, and a flagship single-home consolidation of Mission Control. Executable repo-wide Capability Manifest (policy/capabilities-manifest.json) enumerates preserved capabilities across all 6 repository layers. Formally verified Consolidator kernel, live whole-repo scanner/opportunity miner, and bun run consolidate CLI compute Power Density, Complexity Vector, 6x5 frontier, and strict keep-or-revert verdicts. Formal Lion proofs, TLA+ safety/BMC/liveness/refinement models, and modular policy invariant enforce zero-loss consolidation and zero dead UI controls. Mission Control's active Conductor automatically mines and drains bounded zero-click consolidation tasks traced to power-density-100 and zero-dead-surface goals. Mission Control UI is consolidated to single-owner-per-concept with zero dead toggles, zero verbatim cross-tab table copies, zero ghost action columns, fixed tab fingerprints, and live Power Density visibility.
+
+**Consequences.** Gives Lion an autonomous negative-entropy consolidation engine alongside research and worker loops, permanently ratchets Mission Control against UI multi-homing and dead controls, and adds 0 @lionlang/core LOC. AGENTS.md Goal #15, Mission Control guidelines, and a live website blog post document continuous zero-loss consolidation and Power Density hill-climbing.
+
+**Alternatives considered.**
+
+- Hand-edit Mission Control cards in one-off patches without a measurement or hill-climbing loop. Leaves the structural additive asymmetry intact so future workers and research runs re-introduce dead actions, multi-homed UI tables, and parallel schemas.
+- Optimize a single blended capability/LOC score without a hard zero-loss capability floor. Allows an autonomous optimizer to game the ratio by code-golfing or quietly dropping capabilities and test coverage.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `continuous-consolidation-engine-design`: `continuous-zero-loss-consolidation-engine`. "Add Lion's Continuous Zero-Loss Consolidation Engine (bun run consolidate) measuring whole-repo Power Density with a hard zero-loss capability floor, 6x5 MAP-Elites consolidation frontier, zero-click Conductor auto-draining, formal/TLA+ proofs, modular policy invariants, and a flagship single-home consolidation of Mission Control."
+- Holds when Lion is run: rule `continuous-consolidation-engine-invariant` holds. "Add Lion's Continuous Zero-Loss Consolidation Engine (bun run consolidate) measuring whole-repo Power Density with a hard zero-loss capability floor, 6x5 MAP-Elites consolidation frontier, zero-click Conductor auto-draining, formal/TLA+ proofs, modular policy invariants, and a flagship single-home consolidation of Mission Control."
+- Holds when Lion is run: `consolidate-capability-manifest` is `supported`. "Executable repo-wide Capability Manifest (policy/capabilities-manifest.json) enumerates preserved capabilities across all 6 repository layers."
+- Holds when Lion is run: `consolidate-verified-kernel-and-cli` is `supported`. "Formally verified Consolidator kernel, live whole-repo scanner/opportunity miner, and bun run consolidate CLI compute Power Density, Complexity Vector, 6x5 frontier, and strict keep-or-revert verdicts."
+- Holds when Lion is run: `consolidate-formal-tla-and-policy` is `supported`. "Formal Lion proofs, TLA+ safety/BMC/liveness/refinement models, and modular policy invariant enforce zero-loss consolidation and zero dead UI controls."
+- Holds when Lion is run: `consolidate-zero-click-conductor` is `supported`. "Mission Control's active Conductor automatically mines and drains bounded zero-click consolidation tasks traced to power-density-100 and zero-dead-surface goals."
+- Holds when Lion is run: `consolidate-mission-control-single-home` is `supported`. "Mission Control UI is consolidated to single-owner-per-concept with zero dead toggles, zero verbatim cross-tab table copies, zero ghost action columns, fixed tab fingerprints, and live Power Density visibility."
+- Holds when Lion is run: `consolidate-docs-and-blog` is `supported`. "AGENTS.md Goal #15, Mission Control guidelines, and a live website blog post document continuous zero-loss consolidation and Power Density hill-climbing."

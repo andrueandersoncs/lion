@@ -53,7 +53,7 @@
             ["string/includes", "lu", ["quote", "\"uiKey\": keyOf(node), \"uiKind\": \"code\""]],
             ["string/includes", "ap", ["quote", "64000"]],
             ["string/includes", "ap", ["quote", "format_domain"]],
-            ["string/includes", "ap", ["quote", "Audit required"]],
+            ["string/includes", "ap", ["quote", "ops-research-runs-card"]],
             ["string/includes", "ap", ["quote", "Open GitHub Repo"]]
           ],
           ["quote", "supported"]

@@ -1,0 +1,163 @@
+{
+  "module": "policy-continuous-consolidation",
+  "target": "packages/metrics/src/policy/continuous-consolidation.ts",
+  "tier": "compiled-module",
+  "description": "Modular Lion policy collector enforcing the shrink-only Capability Manifest floor, zero dead Mission Control UI toggles/ghost columns, single-home UI anti-duplication ratchets, Conductor consolidation wiring, formal/TLA+ proofs, and AGENTS.md Goal #15.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join", "resolve"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "constants": [
+    {
+      "name": "MIN_CAPABILITY_MANIFEST_FLOOR",
+      "export": true,
+      "type": "number",
+      "value": 28
+    },
+    {
+      "name": "FORBIDDEN_OPS_DEAD_UI_MARKERS",
+      "export": true,
+      "type": "readonly { readonly label: string; readonly needle: string }[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        { "label": ["quote", "dead-worker-watch-toggle"], "needle": ["quote", "workerWatch"] },
+        { "label": ["quote", "dead-worker-once-toggle"], "needle": ["quote", "workerOnce"] },
+        { "label": ["quote", "ghost-auto-dispatched-col"], "needle": ["quote", "Auto-dispatched"] },
+        { "label": ["quote", "ghost-audit-required-col"], "needle": ["quote", "Audit required · Auto-cleaned"] },
+        { "label": ["quote", "legacy-usd-budget-alert"], "needle": ["quote", "ops/budget_alert"] },
+        { "label": ["quote", "duplicate-overview-runs-table"], "needle": ["quote", "ops-ov-runs-table"] }
+      ]
+    },
+    {
+      "name": "REQUIRED_CONSOLIDATION_MARKERS",
+      "export": true,
+      "type": "readonly { readonly file: string; readonly label: string; readonly needle: string }[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        { "file": ["quote", "policy/capabilities-manifest.json"], "label": ["quote", "capability-manifest"], "needle": ["quote", "minCapabilityFloor"] },
+        { "file": ["quote", "packages/metrics/src/consolidator-kernel.ts"], "label": ["quote", "verified-kernel"], "needle": ["quote", "classifyConsolidationOutcome"] },
+        { "file": ["quote", "packages/metrics/src/consolidator.ts"], "label": ["quote", "live-scanner-and-drainer"], "needle": ["quote", "drainConsolidationOpportunitiesOnSession"] },
+        { "file": ["quote", "packages/metrics/consolidator.ts"], "label": ["quote", "cli-entrypoint"], "needle": ["quote", "runConsolidatorCli"] },
+        { "file": ["quote", "packages/metrics/src/ops-zero-click-autonomy.ts"], "label": ["quote", "conductor-auto-drain"], "needle": ["quote", "drainConsolidationOpportunitiesOnSession"] },
+        { "file": ["quote", "packages/metrics/src/work-provenance.ts"], "label": ["quote", "power-density-goal"], "needle": ["quote", "power-density-100"] },
+        { "file": ["quote", "packages/metrics/ops/app.lion.json"], "label": ["quote", "ops-consolidation-ui"], "needle": ["quote", "ops-consolidation-card"] },
+        { "file": ["quote", "packages/metrics/ops/proofs/continuous-consolidation.formal.lion.json"], "label": ["quote", "formal-dte-proof"], "needle": ["quote", "consolidator:define_then_enumerate_frontier"] },
+        { "file": ["quote", "packages/metrics/ops/proofs/continuous-consolidation.tla.lion.json"], "label": ["quote", "tla-refinement-proof"], "needle": ["quote", "tla:consolidation_refines"] },
+        { "file": ["quote", "AGENTS.md"], "label": ["quote", "agents-goal-15"], "needle": ["quote", "Power Density"] }
+      ]
+    },
+    {
+      "name": "CONTINUOUS_CONSOLIDATION_EXTENSION",
+      "export": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": ["lambda", ["repoRoot"], ["collectContinuousConsolidationAtoms", "repoRoot"]],
+        "formatHint": [
+          "lambda",
+          [["violation", "PolicyViolationHintInput"]],
+          [
+            "cond",
+            [
+              ["=", [".", "violation", "kind"], ["quote", "continuous-consolidation"]],
+              ["template", ["quote", "Restore continuous zero-loss consolidation invariants in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")."]]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ],
+        "name": ["quote", "continuous-consolidation"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "collectContinuousConsolidationAtoms",
+      "export": true,
+      "doc": "Verifies capability manifest shrink-only floor, zero dead/duplicated Mission Control UI surfaces, and full Conductor + formal/TLA+ consolidation wiring.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        ["define", "root", ["resolve", "repoRoot"]],
+        ["define", "manifestPath", ["join", "root", ["quote", "policy/capabilities-manifest.json"]]],
+        [
+          "if",
+          ["existsSync", "manifestPath"],
+          [
+            "try",
+            [
+              "begin",
+              ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "manifestPath", ["quote", "utf8"]]], "{ readonly capabilities?: readonly unknown[]; readonly minCapabilityFloor?: number }"]],
+              ["define", "capCount", ["cond", [[".call", ["global", "Array"], "isArray", [".", "parsed", "capabilities"]], [".", [".", "parsed", "capabilities"], "length"]], ["else", 0]]],
+              ["define", "floor", ["??", [".", "parsed", "minCapabilityFloor"], 0]],
+              ["if", ["number/lessThan", "capCount", "MIN_CAPABILITY_MANIFEST_FLOOR"], [".call", "atoms", "push", ["array/make", ["quote", "continuous_consolidation_problem"], ["array/make", ["quote", "quote"], ["quote", "policy/capabilities-manifest.json"]], ["array/make", ["quote", "quote"], ["quote", "capability-floor-regression"]], ["array/make", ["quote", "quote"], ["template", ["quote", "capabilities count "], "capCount", ["quote", " dropped below shrink-only floor "], "MIN_CAPABILITY_MANIFEST_FLOOR"]]]]],
+              ["if", ["number/lessThan", "floor", "MIN_CAPABILITY_MANIFEST_FLOOR"], [".call", "atoms", "push", ["array/make", ["quote", "continuous_consolidation_problem"], ["array/make", ["quote", "quote"], ["quote", "policy/capabilities-manifest.json"]], ["array/make", ["quote", "quote"], ["quote", "manifest-floor-weakened"]], ["array/make", ["quote", "quote"], ["template", ["quote", "minCapabilityFloor "], "floor", ["quote", " dropped below "], "MIN_CAPABILITY_MANIFEST_FLOOR"]]]]]
+            ],
+            "parseErr",
+            [".call", "atoms", "push", ["array/make", ["quote", "continuous_consolidation_problem"], ["array/make", ["quote", "quote"], ["quote", "policy/capabilities-manifest.json"]], ["array/make", ["quote", "quote"], ["quote", "manifest-parse-error"]], ["array/make", ["quote", "quote"], ["ts/call", ["global", "String"], "parseErr"]]]]
+          ]
+        ],
+        ["define", "appPath", ["join", "root", ["quote", "packages/metrics/ops/app.lion.json"]]],
+        [
+          "if",
+          ["existsSync", "appPath"],
+          [
+            "begin",
+            ["define", "appSrc", ["readFileSync", "appPath", ["quote", "utf8"]]],
+            [
+              "for-of",
+              "bad",
+              "FORBIDDEN_OPS_DEAD_UI_MARKERS",
+              ["if", [".call", "appSrc", "includes", [".", "bad", "needle"]], [".call", "atoms", "push", ["array/make", ["quote", "continuous_consolidation_problem"], ["array/make", ["quote", "quote"], ["quote", "packages/metrics/ops/app.lion.json"]], ["array/make", ["quote", "quote"], [".", "bad", "label"]], ["array/make", ["quote", "quote"], ["template", ["quote", "forbidden dead or duplicated UI marker \""], [".", "bad", "needle"], ["quote", "\" found in app.lion.json"]]]]]]
+            ],
+            ["define", "actCount", ["number/subtract", [".", [".call", "appSrc", "split", ["quote", "build_agent_activity_section"]], "length"], 1]],
+            ["if", ["number/greaterThan", "actCount", 2], [".call", "atoms", "push", ["array/make", ["quote", "continuous_consolidation_problem"], ["array/make", ["quote", "quote"], ["quote", "packages/metrics/ops/app.lion.json"]], ["array/make", ["quote", "quote"], ["quote", "duplicate-agent-activity-section"]], ["array/make", ["quote", "quote"], ["template", ["quote", "build_agent_activity_section referenced "], "actCount", ["quote", " times (must have single canonical home <= 2 occurrences: 1 def + 1 call)"]]]]]],
+            ["define", "intentLabelCount", ["number/subtract", [".", [".call", "appSrc", "split", ["quote", "\"Intent Alignment\""]], "length"], 1]],
+            ["if", ["number/greaterThan", "intentLabelCount", 1], [".call", "atoms", "push", ["array/make", ["quote", "continuous_consolidation_problem"], ["array/make", ["quote", "quote"], ["quote", "packages/metrics/ops/app.lion.json"]], ["array/make", ["quote", "quote"], ["quote", "duplicate-intent-alignment-kpi"]], ["array/make", ["quote", "quote"], ["template", ["quote", "Intent Alignment KPI label duplicated "], "intentLabelCount", ["quote", " times in app.lion.json"]]]]]]
+          ]
+        ],
+        [
+          "for-of",
+          "chk",
+          "REQUIRED_CONSOLIDATION_MARKERS",
+          [
+            "begin",
+            ["define", "full", ["join", "root", [".", "chk", "file"]]],
+            [
+              "if",
+              ["not", ["existsSync", "full"]],
+              [
+                "begin",
+                [".call", "atoms", "push", ["array/make", ["quote", "continuous_consolidation_problem"], ["array/make", ["quote", "quote"], [".", "chk", "file"]], ["array/make", ["quote", "quote"], [".", "chk", "label"]], ["array/make", ["quote", "quote"], ["quote", "required file is missing"]]]],
+                ["continue"]
+              ]
+            ],
+            ["define", "src", ["readFileSync", "full", ["quote", "utf8"]]],
+            [
+              "if",
+              ["not", [".call", "src", "includes", [".", "chk", "needle"]]],
+              [".call", "atoms", "push", ["array/make", ["quote", "continuous_consolidation_problem"], ["array/make", ["quote", "quote"], [".", "chk", "file"]], ["array/make", ["quote", "quote"], [".", "chk", "label"]], ["array/make", ["quote", "quote"], ["template", ["quote", "missing required marker \""], [".", "chk", "needle"], ["quote", "\""]]]]]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    }
+  ],
+  "theorems": []
+}

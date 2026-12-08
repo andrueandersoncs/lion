@@ -16,6 +16,8 @@ import { withSharedQueueRetry } from "./queue-cli.ts";
 import { DEFAULT_AUTONOMY_GOALS, enqueueWorkTask, queryTaskProvenance, queryWorkFeatureWiring, queryWorkGoalFeedback, queryWorkGoals, queryWorkMetricSamples, queryWorkQaArtifacts, recordWorkGoalFeedback, upsertWorkGoal, type WorkFeatureWiringRow, type WorkGoalDirection, type WorkGoalFeedbackAction, type WorkGoalFeedbackRow, type WorkGoalRow, type WorkMetricSampleRow, type WorkQaArtifactRow, type WorkTaskProvenanceRow } from "./work-queue.ts";
 import { sanitizeBranchSegment } from "./worker-cli-helpers.ts";
 import { type OpsIterationSpeedSummary, readIterationSpeedSummary, summarizeIterationSpeed } from "./iteration-speed-telemetry.ts";
+import { type OpsConsolidationSummary, summarizeConsolidationStateCached } from "./consolidator.ts";
+import { REPOSITORY } from "./sources.ts";
 
 export interface OpsGoalViewRow {
   readonly currentValue: number | null;
@@ -51,6 +53,7 @@ export interface OpsAutonomyDimensions {
 export interface OpsAutonomySnapshotSlice {
   readonly agentEvents: readonly CoordAgentEventRecord[];
   readonly alignedAutonomyIndexPct: number;
+  readonly consolidation?: OpsConsolidationSummary | undefined;
   readonly dimensions: OpsAutonomyDimensions;
   readonly featureWiring: readonly WorkFeatureWiringRow[];
   readonly goalFeedback: readonly WorkGoalFeedbackRow[];
@@ -109,7 +112,7 @@ export const sliceOpsPaginatedCollection = <T>(items: readonly T[], rawPage: num
   return { endIndex, "items": items.slice(startIndex, endIndex), page, pageSize, startIndex, total, totalPages };
 };
 
-const lookupLiveMetricValue = (metricName: string, alignedIdx: number, dims: OpsAutonomyDimensions, agentFrictionCount: number, latestSamples: ReadonlyMap<string, number>, iterationSpeed: OpsIterationSpeedSummary): number | null => {
+const lookupLiveMetricValue = (metricName: string, alignedIdx: number, dims: OpsAutonomyDimensions, agentFrictionCount: number, latestSamples: ReadonlyMap<string, number>, iterationSpeed: OpsIterationSpeedSummary, consolidation: OpsConsolidationSummary | undefined = undefined): number | null => {
   if (metricName === "aligned_autonomy_index_pct") {
     {
       return alignedIdx >= 0 ? alignedIdx : null;
@@ -149,11 +152,20 @@ const lookupLiveMetricValue = (metricName: string, alignedIdx: number, dims: Ops
     }
     return null;
   }
+  if (metricName === "power_density_score") {
+    return consolidation !== undefined ? consolidation.powerDensityScore : null;
+  }
+  if (metricName === "dead_surface_count") {
+    return consolidation !== undefined ? (consolidation.complexityVector.deadSurfaceCount + consolidation.complexityVector.uiDuplicationCount) : null;
+  }
+  if (metricName === "ui_duplication_count") {
+    return consolidation !== undefined ? consolidation.complexityVector.uiDuplicationCount : null;
+  }
   const s = latestSamples.get(metricName);
   return s !== undefined ? s : null;
 };
 
-export const collectOpsAutonomyData = async (session: LionRuntimeSession, storePath: string, stats: OpsAutonomyBaseStats): Promise<OpsAutonomySnapshotSlice> => {
+export const collectOpsAutonomyData = async (session: LionRuntimeSession, storePath: string, stats: OpsAutonomyBaseStats, repoRoot: string = REPOSITORY): Promise<OpsAutonomySnapshotSlice> => {
   let provenanceRows: readonly WorkTaskProvenanceRow[] = [] as readonly WorkTaskProvenanceRow[];
   let rawGoals: readonly WorkGoalRow[] = [] as readonly WorkGoalRow[];
   let metricSamples: readonly WorkMetricSampleRow[] = [] as readonly WorkMetricSampleRow[];
@@ -297,8 +309,14 @@ export const collectOpsAutonomyData = async (session: LionRuntimeSession, storeP
       mergedGoals.set(g.goalId, g);
     }
   }
-  const goals: OpsGoalViewRow[] = (Array.from(mergedGoals.values())).map(((g) => ({ "currentValue": lookupLiveMetricValue(g.metricName, alignedAutonomyIndexPct, dimensions, stats.agentFrictionCount, latestSamples, iterationSpeed), "direction": g.direction, "feedbackCount": (fbCounts.get(g.goalId) ?? 0), "goalId": g.goalId, "kind": g.kind, "metricName": g.metricName, "status": g.status, "targetValue": g.targetValue, "title": g.title, "updatedMs": g.updatedMs })));
-  return { agentEvents, alignedAutonomyIndexPct, dimensions, featureWiring, goalFeedback, goals, iterationSpeed, liveLocks, liveSessions, metricSamples, provenanceByTask, provenanceRows, qaArtifacts, qaMediaByTask, sessionCompletions };
+  let consolidation: OpsConsolidationSummary | undefined = undefined;
+  try {
+    consolidation = summarizeConsolidationStateCached(repoRoot, 30_000);
+  } catch (_consErr) {
+    consolidation = undefined;
+  }
+  const goals: OpsGoalViewRow[] = (Array.from(mergedGoals.values())).map(((g) => ({ "currentValue": lookupLiveMetricValue(g.metricName, alignedAutonomyIndexPct, dimensions, stats.agentFrictionCount, latestSamples, iterationSpeed, consolidation), "direction": g.direction, "feedbackCount": (fbCounts.get(g.goalId) ?? 0), "goalId": g.goalId, "kind": g.kind, "metricName": g.metricName, "status": g.status, "targetValue": g.targetValue, "title": g.title, "updatedMs": g.updatedMs })));
+  return { agentEvents, alignedAutonomyIndexPct, consolidation, dimensions, featureWiring, goalFeedback, goals, iterationSpeed, liveLocks, liveSessions, metricSamples, provenanceByTask, provenanceRows, qaArtifacts, qaMediaByTask, sessionCompletions };
 };
 
 const mimeForQaMedia = (filename: string): string => {

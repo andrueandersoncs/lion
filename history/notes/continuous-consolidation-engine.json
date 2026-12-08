@@ -1,0 +1,114 @@
+{
+  "alternatives": [
+    {
+      "option": "Hand-edit Mission Control cards in one-off patches without a measurement or hill-climbing loop",
+      "rejected": "Leaves the structural additive asymmetry intact so future workers and research runs re-introduce dead actions, multi-homed UI tables, and parallel schemas."
+    },
+    {
+      "option": "Optimize a single blended capability/LOC score without a hard zero-loss capability floor",
+      "rejected": "Allows an autonomous optimizer to game the ratio by code-golfing or quietly dropping capabilities and test coverage."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Add Lion's Continuous Zero-Loss Consolidation Engine (bun run consolidate) measuring whole-repo Power Density with a hard zero-loss capability floor, 6x5 MAP-Elites consolidation frontier, zero-click Conductor auto-draining, formal/TLA+ proofs, modular policy invariants, and a flagship single-home consolidation of Mission Control.",
+      "says": {
+        "area": "metrics",
+        "because": "Additive research and worker loops monotonically inflate surface area unless balanced by an autonomous consolidation engine gated by an ungameable zero-loss capability manifest and shrink-only ratchets.",
+        "chose": "continuous-zero-loss-consolidation-engine",
+        "decision": "continuous-consolidation-engine-design",
+        "over": [
+          "one-off-manual-cleanups",
+          "unconstrained-loc-minimization"
+        ]
+      }
+    },
+    {
+      "quote": "Add Lion's Continuous Zero-Loss Consolidation Engine (bun run consolidate) measuring whole-repo Power Density with a hard zero-loss capability floor, 6x5 MAP-Elites consolidation frontier, zero-click Conductor auto-draining, formal/TLA+ proofs, modular policy invariants, and a flagship single-home consolidation of Mission Control.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "consolidate-capability-manifest",
+            "is": "supported"
+          },
+          {
+            "behavior": "consolidate-verified-kernel-and-cli",
+            "is": "supported"
+          },
+          {
+            "behavior": "consolidate-formal-tla-and-policy",
+            "is": "supported"
+          },
+          {
+            "behavior": "consolidate-zero-click-conductor",
+            "is": "supported"
+          },
+          {
+            "behavior": "consolidate-mission-control-single-home",
+            "is": "supported"
+          },
+          {
+            "behavior": "consolidate-docs-and-blog",
+            "is": "supported"
+          }
+        ],
+        "rule": "continuous-consolidation-engine-invariant",
+        "statement": "Lion maintains an executable whole-repo capability manifest, formally verified zero-loss Pareto consolidator kernel and CLI (bun run consolidate), 6x5 frontier formal/TLA+ proofs and modular policy invariant, zero-click Conductor auto-draining into work/task, single-home zero-dead-control Mission Control UI, and updated docs/blog."
+      }
+    },
+    {
+      "quote": "Executable repo-wide Capability Manifest (policy/capabilities-manifest.json) enumerates preserved capabilities across all 6 repository layers.",
+      "says": {
+        "area": "metrics",
+        "behavior": "consolidate-capability-manifest",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Formally verified Consolidator kernel, live whole-repo scanner/opportunity miner, and bun run consolidate CLI compute Power Density, Complexity Vector, 6x5 frontier, and strict keep-or-revert verdicts.",
+      "says": {
+        "area": "metrics",
+        "behavior": "consolidate-verified-kernel-and-cli",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Formal Lion proofs, TLA+ safety/BMC/liveness/refinement models, and modular policy invariant enforce zero-loss consolidation and zero dead UI controls.",
+      "says": {
+        "area": "metrics",
+        "behavior": "consolidate-formal-tla-and-policy",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Mission Control's active Conductor automatically mines and drains bounded zero-click consolidation tasks traced to power-density-100 and zero-dead-surface goals.",
+      "says": {
+        "area": "metrics",
+        "behavior": "consolidate-zero-click-conductor",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Mission Control UI is consolidated to single-owner-per-concept with zero dead toggles, zero verbatim cross-tab table copies, zero ghost action columns, fixed tab fingerprints, and live Power Density visibility.",
+      "says": {
+        "area": "metrics",
+        "behavior": "consolidate-mission-control-single-home",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "AGENTS.md Goal #15, Mission Control guidelines, and a live website blog post document continuous zero-loss consolidation and Power Density hill-climbing.",
+      "says": {
+        "area": "metrics",
+        "behavior": "consolidate-docs-and-blog",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Gives Lion an autonomous negative-entropy consolidation engine alongside research and worker loops, permanently ratchets Mission Control against UI multi-homing and dead controls, and adds 0 @lionlang/core LOC. AGENTS.md Goal #15, Mission Control guidelines, and a live website blog post document continuous zero-loss consolidation and Power Density hill-climbing.",
+  "context": "Live human review of Lion Mission Control revealed widespread structural redundancy across tabs, duplicated KPI strips, verbatim cross-tab multi-table copies, dead toggles left behind by zero-click button removal, ghost static table columns, and dual messaging board surfaces. Existing metrics only covered @lionlang/core or code-level structure without continuously mining and hill-climbing whole-project simplification at zero capability loss.",
+  "decision": "Add Lion's Continuous Zero-Loss Consolidation Engine (bun run consolidate) measuring whole-repo Power Density with a hard zero-loss capability floor, 6x5 MAP-Elites consolidation frontier, zero-click Conductor auto-draining, formal/TLA+ proofs, modular policy invariants, and a flagship single-home consolidation of Mission Control. Executable repo-wide Capability Manifest (policy/capabilities-manifest.json) enumerates preserved capabilities across all 6 repository layers. Formally verified Consolidator kernel, live whole-repo scanner/opportunity miner, and bun run consolidate CLI compute Power Density, Complexity Vector, 6x5 frontier, and strict keep-or-revert verdicts. Formal Lion proofs, TLA+ safety/BMC/liveness/refinement models, and modular policy invariant enforce zero-loss consolidation and zero dead UI controls. Mission Control's active Conductor automatically mines and drains bounded zero-click consolidation tasks traced to power-density-100 and zero-dead-surface goals. Mission Control UI is consolidated to single-owner-per-concept with zero dead toggles, zero verbatim cross-tab table copies, zero ghost action columns, fixed tab fingerprints, and live Power Density visibility.",
+  "title": "Continuous Zero-Loss Consolidation Engine and Mission Control Redundancy Collapse"
+}
