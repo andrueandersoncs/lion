@@ -70,38 +70,24 @@ const SKIPPED_DIRS = new Set([".cache", ".claude", ".git", "node_modules"]);
 
 const scanDistReferences = (value: unknown, scan: DistReferenceScan): void => {
   if ((typeof value) === "string") {
-    {
-      if (DIST_PREFIX_RE.test(value) || value.startsWith("dist/")) {
-        {
-          scan.hasDistRef = true;
-          const normalized = value.startsWith("./") ? value.slice(2) : value;
-          if (!(normalized.includes("*"))) {
-            {
-              scan.entryPaths.add(normalized);
-            }
-          }
-        }
+    if (DIST_PREFIX_RE.test(value) || value.startsWith("dist/")) {
+      scan.hasDistRef = true;
+      const normalized = value.startsWith("./") ? value.slice(2) : value;
+      if (!(normalized.includes("*"))) {
+        scan.entryPaths.add(normalized);
       }
-      return;
     }
+    return;
   }
   if (Array.isArray(value)) {
-    {
-      for (const item of value) {
-        {
-          scanDistReferences(item, scan);
-        }
-      }
-      return;
+    for (const item of value) {
+      scanDistReferences(item, scan);
     }
+    return;
   }
   if (((typeof value) === "object") && (value !== null)) {
-    {
-      for (const child of Object.values(value)) {
-        {
-          scanDistReferences(child, scan);
-        }
-      }
+    for (const child of Object.values(value)) {
+      scanDistReferences(child, scan);
     }
   }
 };
@@ -111,13 +97,10 @@ const readDistExportingPackage = (repoRoot: string, pkgDirName: string): DistExp
   const fullDir = join(repoRoot, relDir);
   const pkgPath = join(fullDir, "package.json");
   if (!((existsSync(pkgPath) && existsSync(join(fullDir, "src"))))) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   try {
-    {
-      const parsed = JSON.parse(readFileSync(pkgPath, "utf8")) as {
+    const parsed = JSON.parse(readFileSync(pkgPath, "utf8")) as {
       readonly bin?: unknown;
       readonly exports?: unknown;
       readonly main?: unknown;
@@ -125,52 +108,37 @@ const readDistExportingPackage = (repoRoot: string, pkgDirName: string): DistExp
       readonly name?: unknown;
       readonly scripts?: Readonly<Record<string, unknown>>;
     };
-      const buildScript = parsed.scripts?.build;
-      if (((((typeof parsed.name) !== "string") || (parsed.name.length === 0)) || ((typeof buildScript) !== "string")) || ((buildScript.trim()).length === 0)) {
-        {
-          return undefined;
-        }
-      }
-      const scan: DistReferenceScan = { "entryPaths": new Set<string>(), "hasDistRef": false };
-      scanDistReferences(parsed.exports, scan);
-      scanDistReferences(parsed.main, scan);
-      scanDistReferences(parsed.module, scan);
-      scanDistReferences(parsed.bin, scan);
-      if (!(scan.hasDistRef)) {
-        {
-          return undefined;
-        }
-      }
-      return { "dir": relDir, "entryPaths": ([...(scan.entryPaths)]).sort(), "name": parsed.name };
-    }
-  } catch (_err) {
-    {
+    const buildScript = parsed.scripts?.build;
+    if (((((typeof parsed.name) !== "string") || (parsed.name.length === 0)) || ((typeof buildScript) !== "string")) || ((buildScript.trim()).length === 0)) {
       return undefined;
     }
+    const scan: DistReferenceScan = { "entryPaths": new Set<string>(), "hasDistRef": false };
+    scanDistReferences(parsed.exports, scan);
+    scanDistReferences(parsed.main, scan);
+    scanDistReferences(parsed.module, scan);
+    scanDistReferences(parsed.bin, scan);
+    if (!(scan.hasDistRef)) {
+      return undefined;
+    }
+    return { "dir": relDir, "entryPaths": ([...(scan.entryPaths)]).sort(), "name": parsed.name };
+  } catch (_err) {
+    return undefined;
   }
 };
 
 export const discoverDistExportingPackages = (repoRoot: string): readonly DistExportingPackage[] => {
   const packagesDir = join(repoRoot, "packages");
   if (!(existsSync(packagesDir))) {
-    {
-      return [];
-    }
+    return [];
   }
   const found: DistExportingPackage[] = [] as DistExportingPackage[];
   for (const entry of readdirSync(packagesDir, { "withFileTypes": true })) {
-    {
-      if (!(entry.isDirectory())) {
-        {
-          continue;
-        }
-      }
-      const pkg = readDistExportingPackage(repoRoot, entry.name);
-      if (pkg !== undefined) {
-        {
-          found.push(pkg);
-        }
-      }
+    if (!(entry.isDirectory())) {
+      continue;
+    }
+    const pkg = readDistExportingPackage(repoRoot, entry.name);
+    if (pkg !== undefined) {
+      found.push(pkg);
     }
   }
   return found.sort(((a, b) => a.dir < b.dir ? -1 : Number((a.dir > b.dir))));
@@ -179,41 +147,27 @@ export const discoverDistExportingPackages = (repoRoot: string): readonly DistEx
 export const discoverDistBuiltPackageNames = (repoRoot: string): readonly string[] => {
   const packagesDir = join(repoRoot, "packages");
   if (!(existsSync(packagesDir))) {
-    {
-      return [];
-    }
+    return [];
   }
   const found: string[] = [] as string[];
   for (const entry of readdirSync(packagesDir, { "withFileTypes": true })) {
-    {
-      if (!(entry.isDirectory())) {
-        {
-          continue;
-        }
-      }
-      const pkgPath = join(packagesDir, entry.name, "package.json");
-      if (!(existsSync(pkgPath))) {
-        {
-          continue;
-        }
-      }
-      try {
-        {
-          const parsed = JSON.parse(readFileSync(pkgPath, "utf8")) as {
+    if (!(entry.isDirectory())) {
+      continue;
+    }
+    const pkgPath = join(packagesDir, entry.name, "package.json");
+    if (!(existsSync(pkgPath))) {
+      continue;
+    }
+    try {
+      const parsed = JSON.parse(readFileSync(pkgPath, "utf8")) as {
         readonly scripts?: Readonly<Record<string, unknown>>;
       };
-          const buildScript = parsed.scripts?.build;
-          if (((typeof buildScript) === "string") && DIST_BUILD_RE.test(buildScript.trim())) {
-            {
-              found.push(entry.name);
-            }
-          }
-        }
-      } catch (_err) {
-        {
-
-        }
+      const buildScript = parsed.scripts?.build;
+      if (((typeof buildScript) === "string") && DIST_BUILD_RE.test(buildScript.trim())) {
+        found.push(entry.name);
       }
+    } catch (_err) {
+
     }
   }
   return found.sort();
@@ -230,9 +184,7 @@ const formatScannedPath = (full: string, repoRoot: string | undefined): string =
 
 export const scanDistTree = (dir: string, options: ScanDistTreeOptions = {  }): DistTreeScan => {
   if (!(existsSync(dir))) {
-    {
-      return { "count": 0, "maxMtimeMs": undefined };
-    }
+    return { "count": 0, "maxMtimeMs": undefined };
   }
   const skipTests = options.skipTests ?? false;
   const __d0 = options;
@@ -245,29 +197,19 @@ export const scanDistTree = (dir: string, options: ScanDistTreeOptions = {  }): 
   count += 1;
   const mtime = (statSync(full)).mtimeMs;
   if ((maxMtimeMs === undefined) || (mtime > maxMtimeMs)) {
-    {
-      maxMtimeMs = mtime;
-      newestFile = formatScannedPath(full, repoRoot);
-    }
+    maxMtimeMs = mtime;
+    newestFile = formatScannedPath(full, repoRoot);
   }
 };
   const visit = (current: string): void => {
   for (const entry of readdirSync(current, { "withFileTypes": true })) {
-    {
-      const full = join(current, entry.name);
-      if (entry.isDirectory()) {
-        {
-          if (!(shouldSkipDirectory(entry.name, skipTests))) {
-            {
-              visit(full);
-            }
-          }
-        }
-      } else if (entry.isFile() && matchesScannedFile(entry.name, skipTests, filePredicate)) {
-        {
-          recordFile(full);
-        }
+    const full = join(current, entry.name);
+    if (entry.isDirectory()) {
+      if (!(shouldSkipDirectory(entry.name, skipTests))) {
+        visit(full);
       }
+    } else if (entry.isFile() && matchesScannedFile(entry.name, skipTests, filePredicate)) {
+      recordFile(full);
     }
   }
 };
@@ -278,13 +220,9 @@ export const scanDistTree = (dir: string, options: ScanDistTreeOptions = {  }): 
 export const stampAllBuiltPackageDistHashes = (repoRoot: string): readonly string[] => {
   const stamped: string[] = [] as string[];
   for (const pkg of discoverDistBuiltPackageNames(repoRoot)) {
-    {
-      const digest = stampPackageDistHash(join(repoRoot, "packages", pkg));
-      if (digest !== undefined) {
-        {
-          stamped.push(pkg);
-        }
-      }
+    const digest = stampPackageDistHash(join(repoRoot, "packages", pkg));
+    if (digest !== undefined) {
+      stamped.push(pkg);
     }
   }
   return stamped;
@@ -294,48 +232,46 @@ export const stampAllBuiltPackageDistHashes = (repoRoot: string): readonly strin
 export const inspectDistFreshness = (repoRoot: string, targets: readonly DistInspectionTarget[]): readonly DistPackageInspection[] => {
   const results = [] as DistPackageInspection[];
   for (const target of targets) {
-    {
-      const srcScan = scanDistTree(join(repoRoot, target.srcDir), { repoRoot, "skipTests": true });
-      const distScan = scanDistTree(join(repoRoot, target.distDir), { "skipTests": false });
-      const pkgRoot = join(repoRoot, dirname(target.srcDir));
-      const entryPaths = target.entryPaths ?? ([] as readonly string[]);
-      const hasSrc = srcScan.count > 0;
-      const hasDist = (distScan.count > 0) && (distScan.maxMtimeMs !== undefined);
-      let hasMissingEntry: boolean = false;
-      for (const relEntry of entryPaths) {
-        if (!(existsSync(join(pkgRoot, relEntry)))) {
-          hasMissingEntry = true;
-          break;
-        }
+    const srcScan = scanDistTree(join(repoRoot, target.srcDir), { repoRoot, "skipTests": true });
+    const distScan = scanDistTree(join(repoRoot, target.distDir), { "skipTests": false });
+    const pkgRoot = join(repoRoot, dirname(target.srcDir));
+    const entryPaths = target.entryPaths ?? ([] as readonly string[]);
+    const hasSrc = srcScan.count > 0;
+    const hasDist = (distScan.count > 0) && (distScan.maxMtimeMs !== undefined);
+    let hasMissingEntry: boolean = false;
+    for (const relEntry of entryPaths) {
+      if (!(existsSync(join(pkgRoot, relEntry)))) {
+        hasMissingEntry = true;
+        break;
       }
-      let srcMtimeMs: number | undefined = hasSrc ? srcScan.maxMtimeMs : undefined;
-      let newestSrcFile: string | undefined = srcScan.newestFile;
-      if ((srcMtimeMs !== undefined) || (entryPaths.length > 0)) {
-        const pkgJsonPath = join(pkgRoot, "package.json");
-        if (existsSync(pkgJsonPath)) {
-          const pkgMtime = (statSync(pkgJsonPath)).mtimeMs;
-          if (pkgMtime > (srcMtimeMs ?? 0)) {
-            srcMtimeMs = pkgMtime;
-            newestSrcFile = (relative(repoRoot, pkgJsonPath)).replaceAll("\\", "/");
-          }
-        }
-      }
-      const contentFresh = isPackageDistContentFresh(pkgRoot);
-      const contentFreshCode = contentFresh === true ? 1 : (contentFresh === false ? -1 : 0);
-      const shouldCheck = hasSrc || (entryPaths.length > 0);
-      const stale = shouldCheck && isDistPackageStale(hasDist, hasMissingEntry, contentFreshCode, (srcMtimeMs ?? 0), (distScan.maxMtimeMs ?? 0));
-      const reason = !(stale) ? undefined : (!(hasDist) ? ("missing-dist" as StaleDistReason) : (hasMissingEntry ? ("missing-entry" as StaleDistReason) : ("src-newer" as StaleDistReason)));
-      let distMtimeMs: number | undefined = hasDist ? distScan.maxMtimeMs : undefined;
-      if ((distMtimeMs !== undefined) && (srcMtimeMs !== undefined)) {
-        if (contentFresh === true) {
-          distMtimeMs = Math.max(distMtimeMs, srcMtimeMs);
-        }
-        if (contentFresh === false) {
-          distMtimeMs = Math.min(distMtimeMs, (srcMtimeMs - 1));
-        }
-      }
-      results.push({ "dir": target.dir, distMtimeMs, "name": target.name, newestSrcFile, reason, srcMtimeMs, stale });
     }
+    let srcMtimeMs: number | undefined = hasSrc ? srcScan.maxMtimeMs : undefined;
+    let newestSrcFile: string | undefined = srcScan.newestFile;
+    if ((srcMtimeMs !== undefined) || (entryPaths.length > 0)) {
+      const pkgJsonPath = join(pkgRoot, "package.json");
+      if (existsSync(pkgJsonPath)) {
+        const pkgMtime = (statSync(pkgJsonPath)).mtimeMs;
+        if (pkgMtime > (srcMtimeMs ?? 0)) {
+          srcMtimeMs = pkgMtime;
+          newestSrcFile = (relative(repoRoot, pkgJsonPath)).replaceAll("\\", "/");
+        }
+      }
+    }
+    const contentFresh = isPackageDistContentFresh(pkgRoot);
+    const contentFreshCode = contentFresh === true ? 1 : (contentFresh === false ? -1 : 0);
+    const shouldCheck = hasSrc || (entryPaths.length > 0);
+    const stale = shouldCheck && isDistPackageStale(hasDist, hasMissingEntry, contentFreshCode, (srcMtimeMs ?? 0), (distScan.maxMtimeMs ?? 0));
+    const reason = !(stale) ? undefined : (!(hasDist) ? ("missing-dist" as StaleDistReason) : (hasMissingEntry ? ("missing-entry" as StaleDistReason) : ("src-newer" as StaleDistReason)));
+    let distMtimeMs: number | undefined = hasDist ? distScan.maxMtimeMs : undefined;
+    if ((distMtimeMs !== undefined) && (srcMtimeMs !== undefined)) {
+      if (contentFresh === true) {
+        distMtimeMs = Math.max(distMtimeMs, srcMtimeMs);
+      }
+      if (contentFresh === false) {
+        distMtimeMs = Math.min(distMtimeMs, (srcMtimeMs - 1));
+      }
+    }
+    results.push({ "dir": target.dir, distMtimeMs, "name": target.name, newestSrcFile, reason, srcMtimeMs, stale });
   }
   return results;
 };
@@ -364,15 +300,11 @@ export const buildFilteredTurboDirArgs = (dirNames: readonly string[]): readonly
 
 export const refreshStaleBuiltPackages = (repoRoot: string, stale: readonly StaleBuiltPackage[] = findStaleBuiltPackages(repoRoot)): { readonly ok: boolean; readonly rebuilt: readonly StaleBuiltPackage[] } => {
   if (stale.length === 0) {
-    {
-      return { "ok": true, "rebuilt": [] };
-    }
+    return { "ok": true, "rebuilt": [] };
   }
   const res = spawnSync("bun", [...(buildFilteredTurboArgs(stale))], { "cwd": repoRoot, "stdio": "inherit" });
   if (res.status === 0) {
-    {
-      stampAllBuiltPackageDistHashes(repoRoot);
-    }
+    stampAllBuiltPackageDistHashes(repoRoot);
   }
   return { "ok": (res.status === 0), "rebuilt": stale };
 };

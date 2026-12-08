@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 728 questions have been decided, 459 records explain them, and of what the records assert, 2326 hold when Lion is run, 0 are broken, 909 are stated but not checked by running Lion, and 64 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 732 questions have been decided, 463 records explain them, and of what the records assert, 2340 hold when Lion is run, 0 are broken, 915 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -723,6 +723,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-08 | [`no-backwards-compatibility`](#no-backwards-compatibility) | `zero-backwards-compatibility-policy` | [Codify zero-backwards-compatibility rule in AGENTS.md, CLAUDE.md, and guidelines/designing-features.md](#no-backwards-compatibility) |
 | 2026-12-08 | [`unify-smt-disequality-and-proof-spine-design`](#unify-smt-disequality-and-proof-spine-design) | `lazy-disequality-dpll-t-and-cdcl-first-spine` | [Unify TLA+ and proof obligations onto CDCL DPLL(T) with lazy certified disequality splitting](#unify-smt-disequality-and-proof-spine) |
 | 2026-12-08 | [`command-surface-parsimony-design`](#command-surface-parsimony-design) | `command-surface-parsimony` | [Command Surface Parsimony, Audit Remediation, and Mission Control Governance](#command-surface-parsimony) |
+| 2026-12-08 | [`progressive-disclosure-skill-router-and-validator-design`](#progressive-disclosure-skill-router-and-validator-design) | `progressive-disclosure-skill-router-and-mechanical-policy-validator` | [Progressive-disclosure skill router, opencode.json manifest, and mechanical Lion skill policy validator](#progressive-disclosure-skill-router-and-validator) |
+| 2026-12-08 | [`structural-lion-editing-merge-and-skills-cli-architecture`](#structural-lion-editing-merge-and-skills-cli-architecture) | `workspace-confined-structural-lion-ast-tools-and-lion-merge-file-driver` | [Dogfood Lion's 12 structural AST editing, merge-file, doc, and skill CLI subcommands across @lionlang/agent, .gitattributes, and worker workflows](#structural-lion-editing-merge-and-skills-cli) |
 | 2026-12-08 | [`session-velocity-optimizations-design`](#session-velocity-optimizations-design) | `session-velocity-optimizations-ready` | [Five-pillar session velocity optimizations: scoped probe dist cache, zero-echo AST patching, 38ms standalone hooks, parallel browser oracle, and sharded Mission Control](#session-velocity-optimizations) |
 | 2026-12-08 | [`always-commit-and-merge-to-main`](#always-commit-and-merge-to-main) | `always-commit-and-merge-to-main` | [Codify always-commit-and-merge-to-main rule in AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md](#always-commit-and-merge-to-main) |
 | 2026-12-08 | [`agy-turn-parser-json-first`](#agy-turn-parser-json-first) | `json-first-agy-turn-parser` | [Fix live worker worktree pruning and JSON-first Agy turn parser](#fix-worker-worktree-pruning-and-json-fence-parser) |
@@ -734,6 +736,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-08 | [`fast-code-and-tests-worker-reset`](#fast-code-and-tests-worker-reset) | `fast-code-and-tests-isolated-slot-workers` | [First-principles fast worker queue reset (Option A)](#first-principles-fast-worker-queue) |
 | 2026-12-08 | [`sqlite-operational-work-queue`](#sqlite-operational-work-queue) | `native-sqlite-operational-work-queue` | [First-principles fast worker queue reset (Option A)](#first-principles-fast-worker-queue) |
 | 2026-12-08 | [`ops-snapshot-sqlite-no-ghost-masking`](#ops-snapshot-sqlite-no-ghost-masking) | `sqlite-exclusive-live-heartbeats-and-lease-precedence` | [Prevent legacy lion_objects ghost heartbeats and expired leases from masking live SQLite workers](#ops-snapshot-sqlite-no-ghost-masking) |
+| 2026-12-08 | [`ops-live-qa-resilience-architecture`](#ops-live-qa-resilience-architecture) | `ops-live-qa-structural-resilience` | [Mission Control live QA structural resilience for queue burn-down, single-merger throughput, and self-healing research](#ops-live-qa-resilience) |
+| 2026-12-08 | [`pure-datalog-rpc-and-detached-hot-reload`](#pure-datalog-rpc-and-detached-hot-reload) | `single-writer-lion-datalog-rpc-and-detached-hot-reload` | [Single-writer Lion Datalog RPC (zero shadow SQLite tables) and zero-starvation detached hot-reload](#pure-datalog-rpc-and-detached-hot-reload) |
 
 <a id="program-representation"></a>
 
@@ -18591,6 +18595,75 @@ Recorded 2026-12-08 in `history/notes/command-surface-parsimony.json`.
 - Holds when Lion is run: rule `command-surface-parsimony-invariant` holds. "Every package.json script and top-level CLI subcommand must be justified by explicit need with zero unjustified bloat and zero live command/flag/hook defects."
 - Holds when Lion is run: `command-surface-parsimony` is `supported`. "Mission Control and bun run policy enforce command-surface-parsimony with zero unjustified scripts and zero CLI/hook/flag defects."
 
+<a id="progressive-disclosure-skill-router-and-validator-design"></a>
+
+## progressive-disclosure-skill-router-and-validator-design
+
+Now: `progressive-disclosure-skill-router-and-mechanical-policy-validator`.
+
+- 2026-12-08 `progressive-disclosure-skill-router-and-validator-design`: `progressive-disclosure-skill-router-and-mechanical-policy-validator` over `eager-full-skill-loading`, `unenforced-prose-skill-guidelines`: "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs" (`progressive-disclosure-skill-router-and-validator.json`)
+
+<a id="progressive-disclosure-skill-router-and-validator"></a>
+
+### Progressive-disclosure skill router, opencode.json manifest, and mechanical Lion skill policy validator
+
+Recorded 2026-12-08 in `history/notes/progressive-disclosure-skill-router-and-validator.json`.
+
+**Context.** The ibelick-skills architectural audit surfaced three concrete gaps in Lion's Agent Skills governance: no max-3-skill progressive-disclosure root router, missing opencode.json alongside drifted .claude-plugin manifests (0.25.0 vs @lionlang/core 0.27.0), and zero mechanical policy invariants enforcing Agent Skills frontmatter, supply-chain hygiene, or <=500-line SKILL.md budgets (violated by skills/lion-research/SKILL.md at 667 lines).
+
+**Decision.** We will add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs, adding 0 LOC to @lionlang/core.
+
+**Consequences.** Ships progressive-disclosure skill routing (max 3 active skills, deterministic ambiguity fallback, recall/latency benchmark), opencode.json plus version-synced Claude plugin manifests, <=500-line SKILL.md budgets, and mechanical Agent Skills frontmatter and supply-chain validation in bun run policy with 0 @lionlang/core LOC, flipping both ibelick-skills live capability probes to true.
+
+**Alternatives considered.**
+
+- Eagerly load all SKILL.md bodies into every agent prompt without a root router or policy gate. Eager loading scales linearly with catalog size (32,725 tokens for 14 skills vs 3,737-8,411 tokens under max-3 progressive disclosure, a 3.89x-8.76x context tax) and lets frontmatter, line budgets (lion-research at 667 lines), and manifest versions (0.25.0 vs 0.27.0) silently drift.
+- Add ad-hoc prose checklists in README without a compiled Lion kernel or modular policy invariant. Unenforced prose rules regress immediately; a verified Lion kernel plus modular policy/invariants/skill-progressive-disclosure.json enforces Agent Skills frontmatter, <=500-line SKILL.md budgets, supply-chain safety, and cross-harness manifest parity on every commit.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `progressive-disclosure-skill-router-and-validator-design`: `progressive-disclosure-skill-router-and-mechanical-policy-validator`. "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs"
+- Holds when Lion is run: rule `progressive-disclosure-skill-router-and-validator-invariant` holds. "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs"
+- Holds when Lion is run: `skill-router-verified-kernel` is `supported`. "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs"
+- Holds when Lion is run: `skill-root-router-and-manifests` is `supported`. "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs"
+- Holds when Lion is run: `skill-policy-validator-invariant` is `supported`. "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs"
+- Holds when Lion is run: `skill-router-cli-and-ops-proofs` is `supported`. "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs"
+
+<a id="structural-lion-editing-merge-and-skills-cli-architecture"></a>
+
+## structural-lion-editing-merge-and-skills-cli-architecture
+
+Now: `workspace-confined-structural-lion-ast-tools-and-lion-merge-file-driver`.
+
+- 2026-12-08 `structural-lion-editing-merge-and-skills-cli-architecture`: `workspace-confined-structural-lion-ast-tools-and-lion-merge-file-driver` over `cli-subprocess-shell-out-from-agent`, `replace-merge-generated-with-lion-merge-file`: "Implement formally verified workspace-confined structural Lion AST tools in @lionlang/agent (lion-view, lion-edit, lion-rename, lion-refs, lion-find, lion-holes, lion-move, lion-doc), wire lion merge-file into .gitattributes and installMergeDriver alongside lion-generated, surface structural AST/doc/skill commands in worker prompts and AGENTS.md, and back everything with Mission Control formal/TLA+ proofs, a modular policy invariant, property tests, and a live blog post." (`structural-lion-editing-merge-and-skills-cli.json`)
+
+<a id="structural-lion-editing-merge-and-skills-cli"></a>
+
+### Dogfood Lion's 12 structural AST editing, merge-file, doc, and skill CLI subcommands across @lionlang/agent, .gitattributes, and worker workflows
+
+Recorded 2026-12-08 in `history/notes/structural-lion-editing-merge-and-skills-cli.json`.
+
+**Context.** The dogfooding comprehensiveness research run (research/runs/dogfooding/report.md) identified that Lion ships 12 structural AST, refactoring, semantic merge-file, doc, and skill CLI subcommands (view, holes, edit, done, abort, rename, move, find, refs, merge-file, doc, skill), yet @lionlang/agent exposed zero structural Lion edit tools, .gitattributes never routed through lion merge-file, and worker prompts did not direct agents to lion doc/edit.
+
+**Decision.** Implement formally verified workspace-confined structural Lion AST tools in @lionlang/agent (lion-view, lion-edit, lion-rename, lion-refs, lion-find, lion-holes, lion-move, lion-doc), wire lion merge-file into .gitattributes and installMergeDriver alongside lion-generated, surface structural AST/doc/skill commands in worker prompts and AGENTS.md, and back everything with Mission Control formal/TLA+ proofs, a modular policy invariant, property tests, and a live blog post.
+
+**Consequences.** Flips both dogfooding capability probes (cap-df-agent-structural-lion-edit-tools and cap-df-gitattributes-lion-merge-file), gives @lionlang/agent native workspace-confined structural Lion AST inspection/editing/refactoring/docs tools, installs a working lion merge-file git merge driver alongside lion-generated, and locks in the wiring via modular policy, Mission Control formal/TLA+ proofs, property tests, AGENTS.md, and a live blog post.
+
+**Alternatives considered.**
+
+- Shell out from @lionlang/agent to the lion CLI subprocess for every AST edit. Breaks WorkspaceAdapter confinement and in-memory test workspaces, adds subprocess spawn latency on every read/edit, and bypasses declarative harness.json path/mutation checks.
+- Route generated TypeScript and manifest artifacts through lion merge-file instead of merge-generated.ts. Violates caveat df-c-structural-edit-overhead-and-merge-compat and breaks sentinel-based post-merge regeneration for generated TypeScript, docs, and manifest files.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `structural-lion-editing-merge-and-skills-cli-architecture`: `workspace-confined-structural-lion-ast-tools-and-lion-merge-file-driver`. "Implement formally verified workspace-confined structural Lion AST tools in @lionlang/agent (lion-view, lion-edit, lion-rename, lion-refs, lion-find, lion-holes, lion-move, lion-doc), wire lion merge-file into .gitattributes and installMergeDriver alongside lion-generated, surface structural AST/doc/skill commands in worker prompts and AGENTS.md, and back everything with Mission Control formal/TLA+ proofs, a modular policy invariant, property tests, and a live blog post."
+- Holds when Lion is run: rule `agent-structural-lion-ast-tools-invariant` holds. "workspace-confined structural Lion AST tools in @lionlang/agent (lion-view, lion-edit, lion-rename, lion-refs, lion-find, lion-holes, lion-move, lion-doc)"
+- Holds when Lion is run: rule `gitattributes-lion-merge-file-and-worker-prompts-invariant` holds. "wire lion merge-file into .gitattributes and installMergeDriver alongside lion-generated, surface structural AST/doc/skill commands in worker prompts and AGENTS.md"
+- Holds when Lion is run: rule `structural-editing-proofs-policy-and-blog-invariant` holds. "back everything with Mission Control formal/TLA+ proofs, a modular policy invariant, property tests, and a live blog post"
+- Holds when Lion is run: `agent-structural-lion-ast-tools-wired` is `supported`. "workspace-confined structural Lion AST tools in @lionlang/agent"
+- Holds when Lion is run: `gitattributes-lion-merge-file-and-worker-prompts-wired` is `supported`. "wire lion merge-file into .gitattributes and installMergeDriver alongside lion-generated"
+- Holds when Lion is run: `structural-editing-proofs-policy-and-blog-wired` is `supported`. "Mission Control formal/TLA+ proofs, a modular policy invariant, property tests, and a live blog post"
+
 <a id="session-velocity-optimizations-design"></a>
 
 ## session-velocity-optimizations-design
@@ -18886,7 +18959,7 @@ Recorded 2026-12-08 in `history/notes/first-principles-fast-worker-queue.json`.
 
 - Stated, not checked by running Lion: decided `sqlite-operational-work-queue`: `native-sqlite-operational-work-queue`. "We will store high-churn operational work-queue state in native SQLite WAL tables (lion_work_tasks, lion_work_leases, lion_work_merge_items, lion_work_meta) instead of replaying lion_objects behind .write.lock"
 - Stated, not checked by running Lion: decided `fast-code-and-tests-worker-reset`: `fast-code-and-tests-isolated-slot-workers`. "We will default autonomous workers to a fast code-and-tests workflow and isolate multi-slot pools into 1 OS child process per worker slot with path-aware merge regen"
-- Holds when Lion is run: rule `sqlite-operational-queue-invariant` holds. "Operational task claims, lease renewals, and merge handoffs run in <1ms via lion_work_* SQLite tables"
+- Replaced by a later word: rule `sqlite-operational-queue-invariant` holds. "Operational task claims, lease renewals, and merge handoffs run in <1ms via lion_work_* SQLite tables"
 - Holds when Lion is run: rule `fast-code-and-tests-worker-invariant` holds. "Workers default to the fast code-and-tests prompt and validation gate while keeping --strict-procedure as explicit opt-in"
 - Holds when Lion is run: rule `slot-isolation-and-selective-regen-invariant` holds. "Multi-slot worker pools spawn isolated OS child processes per slot and merge-queue skips untouched history/docs regen"
 
@@ -18921,4 +18994,66 @@ Recorded 2026-12-08 in `history/notes/ops-snapshot-sqlite-no-ghost-masking.json`
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `ops-snapshot-sqlite-no-ghost-masking`: `sqlite-exclusive-live-heartbeats-and-lease-precedence`. "Prevent legacy lion_objects ghost heartbeats and expired leases from masking live SQLite operational workers in Mission Control"
-- Holds when Lion is run: rule `ops-snapshot-sqlite-no-ghost-masking-invariant` holds. "Mission Control reports the exact count of live SQLite OS workers without letting historical dead journal rows trigger duplicate worker wave spawns"
+- Stated, not checked by running Lion: rule `ops-snapshot-sqlite-no-ghost-masking-invariant` holds. "Mission Control reports the exact count of live SQLite OS workers without letting historical dead journal rows trigger duplicate worker wave spawns"
+
+<a id="ops-live-qa-resilience-architecture"></a>
+
+## ops-live-qa-resilience-architecture
+
+Now: `ops-live-qa-structural-resilience`.
+
+- 2026-12-08 `ops-live-qa-resilience-architecture`: `ops-live-qa-structural-resilience` over `manual-restarts-and-point-cleanup`: "Eliminate live Mission Control research worktree crash loops, concurrent merge-lock contention, 4-minute selective regen stalls, mq-auto task closure failures, superseded epoch duplicates, quarantined residue, and duplicate regression task storms structurally across Lion specs." (`ops-live-qa-resilience.json`)
+
+<a id="ops-live-qa-resilience"></a>
+
+### Mission Control live QA structural resilience for queue burn-down, single-merger throughput, and self-healing research
+
+Recorded 2026-12-08 in `history/notes/ops-live-qa-resilience.json`.
+
+**Context.** Live QA of Lion Mission Control (http://127.0.0.1:3040) across backend telemetry, SQLite WAL state, OS processes, git worktrees, and all 6 browser tabs showed work backlog and merge backlog growing while done stayed flat at 175 and autonomous research crashed in 1 second on every dispatch due to an orphaned sibling worktree checkout, concurrent merge-queue lock steals, forced history write regen, mq-auto task-ID mismatches, and per-commit duplicate regression tasks.
+
+**Decision.** Eliminate live Mission Control research worktree crash loops, concurrent merge-lock contention, 4-minute selective regen stalls, mq-auto task closure failures, superseded epoch duplicates, quarantined residue, and duplicate regression task storms structurally across Lion specs.
+
+**Consequences.** Restores autonomous research execution by automatically releasing stale foreign .cache/research-worktrees branch locks and failing non-fatally to retrying on worktree errors; keeps a single heartbeated merge-queue holder with selective batch regen; closes tasks landed via mq-auto-* merge items; eliminates duplicate alignment/eval regression stacks and superseded active merge epochs; enforces zero quarantined tasks; and fixes HTML entity encoding and dead primary-source links in the Mission Control Researchers tab (0 @lionlang/core LOC).
+
+**Alternatives considered.**
+
+- Leave sibling .cache/research-worktrees branch locks, 30m non-heartbeated .merge.lock steals, unguarded worker merge drains, unconditional history write on generated conflicts, mq-auto task-ID mismatches, and per-commit duplicate regression tasks unaddressed. Causes 100% research fast-crash loops, 3 concurrent merge queues fighting over main, 4-minute history write stalls per batch, 0% task closure on mq-auto-* merges, 23 duplicate regression tasks burning worker slots, and monotonically growing queue/merge backlogs.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-live-qa-resilience-architecture`: `ops-live-qa-structural-resilience`. "Eliminate live Mission Control research worktree crash loops, concurrent merge-lock contention, 4-minute selective regen stalls, mq-auto task closure failures, superseded epoch duplicates, quarantined residue, and duplicate regression task storms structurally across Lion specs."
+- Holds when Lion is run: `ops-live-qa-resilience-ready` is `fixed`. "Eliminate live Mission Control research worktree crash loops, concurrent merge-lock contention, 4-minute selective regen stalls, mq-auto task closure failures, superseded epoch duplicates, quarantined residue, and duplicate regression task storms structurally across Lion specs."
+- Holds when Lion is run: rule `ops-live-qa-resilience-invariant` holds. "Eliminate live Mission Control research worktree crash loops, concurrent merge-lock contention, 4-minute selective regen stalls, mq-auto task closure failures, superseded epoch duplicates, quarantined residue, and duplicate regression task storms structurally across Lion specs."
+
+<a id="pure-datalog-rpc-and-detached-hot-reload"></a>
+
+## pure-datalog-rpc-and-detached-hot-reload
+
+Now: `single-writer-lion-datalog-rpc-and-detached-hot-reload`.
+
+- 2026-12-08 `pure-datalog-rpc-and-detached-hot-reload`: `single-writer-lion-datalog-rpc-and-detached-hot-reload` over `sqlite-shadow-tables-and-attached-hot-reload-drain`: "Replace raw SQLite shadow work-queue tables outright with an authenticated loopback single-writer Lion Datalog RPC hosted inside the active Mission Control Conductor over one hot in-memory JournaledDatabase, and spawn managed worker/merge/research processes detached with file-backed logs for zero-starvation hot-reload." (`pure-datalog-rpc-and-detached-hot-reload.json`)
+
+<a id="pure-datalog-rpc-and-detached-hot-reload"></a>
+
+### Single-writer Lion Datalog RPC (zero shadow SQLite tables) and zero-starvation detached hot-reload
+
+Recorded 2026-12-08 in `history/notes/pure-datalog-rpc-and-detached-hot-reload.json`.
+
+**Context.** Live QA of Mission Control uncovered two root architectural flaws: (1) raw SQLite shadow tables in work-queue-sqlite.ts bypassed Lion's unified Datalog database, hiding 100 worker merge items and dead-PID heartbeats from Lion Datalog queries and proofs; (2) attached child stdio pipes caused Mission Control's hot-reload drain gate to freeze all 16 worker slots and merge-queue for 15-20+ minutes whenever a code change landed during an active research run.
+
+**Decision.** Replace raw SQLite shadow work-queue tables outright with an authenticated loopback single-writer Lion Datalog RPC hosted inside the active Mission Control Conductor over one hot in-memory JournaledDatabase, and spawn managed worker/merge/research processes detached with file-backed logs for zero-starvation hot-reload.
+
+**Consequences.** Eliminates raw SQLite shadow-table split-brain completely (0 lion_work_* tables; every task, lease, heartbeat, and merge item is queryable and provable in Lion Datalog), cuts multi-worker queue latency to <2ms with 0 writer epoch fences, restores ops-auto-drain wall-clock expiry and dead-PID filtering, and eliminates 20-minute 0-worker hot-reload fleet freezes with 0 @lionlang/core LOC.
+
+**Alternatives considered.**
+
+- Keep raw SQLite shadow tables (lion_work_tasks, lion_work_leases, lion_work_merge_items, lion_work_meta) in work-queue-sqlite.ts alongside Lion's JournaledDatabase, and keep attached Mission Control child processes that force 20-minute 0-worker hot-reload drain pauses. Violates Lion's foundational single-unified-Datalog-database invariant, causes split-brain where worker merge items and heartbeats become invisible to Datalog queries, proofs, and recovery, and freezes the entire 16-worker fleet whenever a code change lands while any research run is active.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `pure-datalog-rpc-and-detached-hot-reload`: `single-writer-lion-datalog-rpc-and-detached-hot-reload`. "Replace raw SQLite shadow work-queue tables outright with an authenticated loopback single-writer Lion Datalog RPC hosted inside the active Mission Control Conductor over one hot in-memory JournaledDatabase, and spawn managed worker/merge/research processes detached with file-backed logs for zero-starvation hot-reload."
+- Holds when Lion is run: `pure-datalog-single-writer-rpc` is `supported`. "Replace raw SQLite shadow work-queue tables outright with an authenticated loopback single-writer Lion Datalog RPC hosted inside the active Mission Control Conductor over one hot in-memory JournaledDatabase, and spawn managed worker/merge/research processes detached with file-backed logs for zero-starvation hot-reload."
+- Stated, not checked by running Lion: rule `sqlite-operational-queue-invariant` is withdrawn. "Eliminates raw SQLite shadow-table split-brain completely (0 lion_work_* tables; every task, lease, heartbeat, and merge item is queryable and provable in Lion Datalog)"
+- Holds when Lion is run: rule `pure-datalog-single-writer-rpc-invariant` holds. "authenticated loopback single-writer Lion Datalog RPC hosted inside the active Mission Control Conductor over one hot in-memory JournaledDatabase"
+- Holds when Lion is run: rule `detached-zero-starvation-hot-reload-invariant` holds. "spawn managed worker/merge/research processes detached with file-backed logs for zero-starvation hot-reload."

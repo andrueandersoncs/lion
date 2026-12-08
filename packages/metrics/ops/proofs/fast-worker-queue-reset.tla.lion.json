@@ -170,7 +170,7 @@
   [
     "array/make",
     {
-      "detail": ["quote", "TLA+ safety invariant: isolated SQLite worker fast path keeps every task fenced (epoch >= 1 before merging/done) and skips history-write regen on code-only batches"],
+      "detail": ["quote", "TLA+ safety invariant: single-writer pure Lion Datalog RPC + isolated worker fast path keeps every task fenced (epoch >= 1 before merging/done) and skips history-write regen on code-only batches"],
       "holds": ["=", ["object/get", "p_tla_safety", "proved"], true],
       "kind": ["quote", "proof/invariant"],
       "name": ["quote", "tla:fast_worker_queue_safety"],
@@ -184,14 +184,14 @@
       "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_regen_caught", "trace", ["array/make"]]], 0]
     },
     {
-      "detail": ["quote", "TLA+ weak-fairness liveness: an open task in lion_work_tasks progresses through isolated claim, fast verification handoff, and batch merge landing"],
+      "detail": ["quote", "TLA+ weak-fairness liveness: an open work/task in Lion Datalog progresses through isolated claim, fast verification handoff, and batch merge landing"],
       "holds": ["=", ["object/get", "p_liveness", "proved"], true],
       "kind": ["quote", "proof/liveness"],
       "name": ["quote", "tla:fast_worker_queue_liveness"],
       "valid": ["proof/valid?", "p_liveness"]
     },
     {
-      "detail": ["quote", "TLA+ stuttering refinement: SQLite operational queue + isolated slot worker lifecycle refines fenced abstract task completion"],
+      "detail": ["quote", "TLA+ stuttering refinement: single-writer Lion Datalog RPC + isolated slot worker lifecycle refines fenced abstract task completion"],
       "holds": ["=", ["object/get", "p_refines", "proved"], true],
       "kind": ["quote", "proof/refines"],
       "name": ["quote", "tla:fast_worker_queue_refines"],

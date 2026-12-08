@@ -4,7 +4,7 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "policyTs", ["repo/read", "packages/metrics/src/policy.ts"]],
+      ["define", "policyTs", ["repo/read-closure", "packages/metrics/src/policy.ts"]],
       [
         "cond",
         [
@@ -47,7 +47,7 @@
     "kind": "capability",
     "program": [
       "begin",
-      ["define", "policyTs", ["repo/read", "packages/metrics/src/policy.ts"]],
+      ["define", "policyTs", ["repo/read-closure", "packages/metrics/src/policy.ts"]],
       [
         "and",
         ["string/includes", "policyTs", "export const extractModuleImports"],

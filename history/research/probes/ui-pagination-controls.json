@@ -28,7 +28,7 @@
     "program": [
       "begin",
       ["define", "styles_css", ["repo/read", ["quote", "packages/ui/src/styles.css"]]],
-      ["define", "verify_ts", ["repo/read", ["quote", "packages/ui/src/verify.ts"]]],
+      ["define", "verify_ts", ["repo/read-closure", ["quote", "packages/ui/src/verify.ts"]]],
       [
         "cond",
         [

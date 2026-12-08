@@ -126,12 +126,10 @@ const collectKeysAndNumerics = (rows: readonly Readonly<Record<string, unknown>>
   const numSet = new Set<string>();
   for (const row of rows) {
     for (const k of Object.keys(row)) {
-      {
-        keySet.add(k);
-        const v = row[k];
-        if (((typeof v) === "number") && Number.isFinite(v)) {
-          numSet.add(k);
-        }
+      keySet.add(k);
+      const v = row[k];
+      if (((typeof v) === "number") && Number.isFinite(v)) {
+        numSet.add(k);
       }
     }
   }
@@ -142,17 +140,15 @@ const buildGraphPayload = (rows: readonly Readonly<Record<string, unknown>>[]): 
   const nodeSet = new Set<string>();
   const edges = [] as MoldableGraphEdge[];
   for (const row of rows) {
-    {
-      const fromVal = formatCell((row["from"] || row["source"]));
-      const toVal = formatCell((row["to"] || row["target"]));
-      if ((fromVal === "—") || (toVal === "—")) {
-        continue;
-      }
-      nodeSet.add(fromVal);
-      nodeSet.add(toVal);
-      const rawLbl = row["label"] || row["relation"] || row["kind"];
-      edges.push({ "from": fromVal, "label": (rawLbl !== undefined ? formatCell(rawLbl) : ""), "to": toVal });
+    const fromVal = formatCell((row["from"] || row["source"]));
+    const toVal = formatCell((row["to"] || row["target"]));
+    if ((fromVal === "—") || (toVal === "—")) {
+      continue;
     }
+    nodeSet.add(fromVal);
+    nodeSet.add(toVal);
+    const rawLbl = row["label"] || row["relation"] || row["kind"];
+    edges.push({ "from": fromVal, "label": (rawLbl !== undefined ? formatCell(rawLbl) : ""), "to": toVal });
   }
   const nodes = (Array.from(nodeSet)).map(((nid: string) => ({ "id": nid, "label": nid })));
   return { edges, nodes };
@@ -167,17 +163,15 @@ const buildChartPayload = (rows: readonly Readonly<Record<string, unknown>>[], p
   const points = [] as MoldableChartPoint[];
   let idx = 0;
   for (const row of rows) {
-    {
-      idx += 1;
-      const rawNum = row[metricCol];
-      if (((typeof rawNum) !== "number") || !(Number.isFinite(rawNum))) {
-        continue;
-      }
-      const lbl = (labelCol !== undefined) && (row[labelCol] !== undefined) ? formatCell(row[labelCol]) : `Row ${idx}`;
-      const statusVal = row["status"] || row["verdict"];
-      const tone = (typeof statusVal) === "string" ? classifyVerdictTone(statusVal) : "accent";
-      points.push({ "display": String(rawNum), "label": lbl, tone, "value": rawNum });
+    idx += 1;
+    const rawNum = row[metricCol];
+    if (((typeof rawNum) !== "number") || !(Number.isFinite(rawNum))) {
+      continue;
     }
+    const lbl = (labelCol !== undefined) && (row[labelCol] !== undefined) ? formatCell(row[labelCol]) : `Row ${idx}`;
+    const statusVal = row["status"] || row["verdict"];
+    const tone = (typeof statusVal) === "string" ? classifyVerdictTone(statusVal) : "accent";
+    points.push({ "display": String(rawNum), "label": lbl, tone, "value": rawNum });
   }
   return { "chartData": points, "metricColumn": metricCol };
 };
@@ -190,14 +184,12 @@ const buildTimelinePayload = (rows: readonly Readonly<Record<string, unknown>>[]
   const titleCol = pickFirstKey(presentKeys, LABEL_KEYS) || presentKeys[0];
   const items = [] as MoldableTimelineEntry[];
   for (const row of rows) {
-    {
-      const tVal = formatCell(row[timeCol]);
-      const heading = (titleCol !== undefined) && (titleCol !== timeCol) ? formatCell(row[titleCol]) : tVal;
-      const detailVal = row["detail"] || row["summary"] || row["description"] || row["caveat"];
-      const statusVal = row["status"] || row["verdict"];
-      const tone = (typeof statusVal) === "string" ? classifyVerdictTone(statusVal) : "accent";
-      items.push({ "detail": (detailVal !== undefined ? formatCell(detailVal) : ""), "time": tVal, "title": heading, tone });
-    }
+    const tVal = formatCell(row[timeCol]);
+    const heading = (titleCol !== undefined) && (titleCol !== timeCol) ? formatCell(row[titleCol]) : tVal;
+    const detailVal = row["detail"] || row["summary"] || row["description"] || row["caveat"];
+    const statusVal = row["status"] || row["verdict"];
+    const tone = (typeof statusVal) === "string" ? classifyVerdictTone(statusVal) : "accent";
+    items.push({ "detail": (detailVal !== undefined ? formatCell(detailVal) : ""), "time": tVal, "title": heading, tone });
   }
   items.sort(((a: MoldableTimelineEntry, b: MoldableTimelineEntry) => {
   if (a.time < b.time) {
@@ -217,46 +209,42 @@ export const extractMoldableInspection = (value: unknown): MoldableInspection | 
     return null;
   }
   if (isRecord(value)) {
-    {
-      const decl = value["$moldable"] || value["$view"];
-      if (isRecord(decl)) {
-        {
-          const customKind = (typeof decl["kind"]) === "string" ? (decl["kind"] as string) : "table";
-          const title = (typeof decl["title"]) === "string" ? (decl["title"] as string) : "Custom Moldable View";
-          const subtitle = (typeof decl["subtitle"]) === "string" ? (decl["subtitle"] as string) : "Declared inline via $moldable descriptor";
-          const rawRows = value["rows"] || value["items"] || value["data"];
-          const rows = Array.isArray(rawRows) ? rawRows.filter(isRecord) : [];
-          const shape = collectKeysAndNumerics(rows);
-          const graphPayload = buildGraphPayload(rows);
-          const chartPayload = buildChartPayload(rows, shape.presentKeys, shape.numericKeys);
-          const timelineItems = buildTimelinePayload(rows, shape.presentKeys);
-          const rawAdded = value["added"];
-          const rawRemoved = value["removed"];
-          const diffAdded = Array.isArray(rawAdded) ? rawAdded.map(formatCell) : [];
-          const diffRemoved = Array.isArray(rawRemoved) ? rawRemoved.map(formatCell) : [];
-          const kvItems = [] as MoldableKvEntry[];
-          for (const k of Object.keys(value)) {
-            if ((k !== "$moldable") && (k !== "$view") && (k !== "rows") && (k !== "items") && (k !== "data")) {
-              kvItems.push({ "label": k, "mono": true, "value": formatCell(value[k]) });
-            }
-          }
-          const matched = [{ "id": "custom-declared", "kind": "custom_declared", "label": title, "score": 10_000 }] as MoldableMatchedView[];
-          if (rows.length > 0) {
-            matched.push({ "id": "relational-table", "kind": "relational_table", "label": "Table", "score": 5000 });
-          }
-          return { "chartData": chartPayload.chartData, "columns": shape.presentKeys, customKind, diffAdded, diffRemoved, "edges": graphPayload.edges, kvItems, "matchedViews": matched, "metricColumn": chartPayload.metricColumn, "nodes": graphPayload.nodes, "primaryKind": "custom_declared", "rowCount": rows.length, rows, subtitle, timelineItems, title };
+    const decl = value["$moldable"] || value["$view"];
+    if (isRecord(decl)) {
+      const customKind = (typeof decl["kind"]) === "string" ? (decl["kind"] as string) : "table";
+      const title = (typeof decl["title"]) === "string" ? (decl["title"] as string) : "Custom Moldable View";
+      const subtitle = (typeof decl["subtitle"]) === "string" ? (decl["subtitle"] as string) : "Declared inline via $moldable descriptor";
+      const rawRows = value["rows"] || value["items"] || value["data"];
+      const rows = Array.isArray(rawRows) ? rawRows.filter(isRecord) : [];
+      const shape = collectKeysAndNumerics(rows);
+      const graphPayload = buildGraphPayload(rows);
+      const chartPayload = buildChartPayload(rows, shape.presentKeys, shape.numericKeys);
+      const timelineItems = buildTimelinePayload(rows, shape.presentKeys);
+      const rawAdded = value["added"];
+      const rawRemoved = value["removed"];
+      const diffAdded = Array.isArray(rawAdded) ? rawAdded.map(formatCell) : [];
+      const diffRemoved = Array.isArray(rawRemoved) ? rawRemoved.map(formatCell) : [];
+      const kvItems = [] as MoldableKvEntry[];
+      for (const k of Object.keys(value)) {
+        if ((k !== "$moldable") && (k !== "$view") && (k !== "rows") && (k !== "items") && (k !== "data")) {
+          kvItems.push({ "label": k, "mono": true, "value": formatCell(value[k]) });
         }
       }
-      const objKeys = Object.keys(value);
-      if (objKeys.length < 2) {
-        return null;
+      const matched = [{ "id": "custom-declared", "kind": "custom_declared", "label": title, "score": 10_000 }] as MoldableMatchedView[];
+      if (rows.length > 0) {
+        matched.push({ "id": "relational-table", "kind": "relational_table", "label": "Table", "score": 5000 });
       }
-      const kvItems = [] as MoldableKvEntry[];
-      for (const k of objKeys) {
-        kvItems.push({ "label": k, "mono": true, "value": formatCell(value[k]) });
-      }
-      return { "chartData": [], "columns": objKeys, "customKind": undefined, "diffAdded": [], "diffRemoved": [], "edges": [], kvItems, "matchedViews": [{ "id": "key-value-card", "kind": "key_value_card", "label": "Record Inspector", "score": 3000 }], "metricColumn": undefined, "nodes": [], "primaryKind": "key_value_card", "rowCount": 1, "rows": [value], "subtitle": `${objKeys.length} structured fields`, "timelineItems": [], "title": "Record Inspector" };
+      return { "chartData": chartPayload.chartData, "columns": shape.presentKeys, customKind, diffAdded, diffRemoved, "edges": graphPayload.edges, kvItems, "matchedViews": matched, "metricColumn": chartPayload.metricColumn, "nodes": graphPayload.nodes, "primaryKind": "custom_declared", "rowCount": rows.length, rows, subtitle, timelineItems, title };
     }
+    const objKeys = Object.keys(value);
+    if (objKeys.length < 2) {
+      return null;
+    }
+    const kvItems = [] as MoldableKvEntry[];
+    for (const k of objKeys) {
+      kvItems.push({ "label": k, "mono": true, "value": formatCell(value[k]) });
+    }
+    return { "chartData": [], "columns": objKeys, "customKind": undefined, "diffAdded": [], "diffRemoved": [], "edges": [], kvItems, "matchedViews": [{ "id": "key-value-card", "kind": "key_value_card", "label": "Record Inspector", "score": 3000 }], "metricColumn": undefined, "nodes": [], "primaryKind": "key_value_card", "rowCount": 1, "rows": [value], "subtitle": `${objKeys.length} structured fields`, "timelineItems": [], "title": "Record Inspector" };
   }
   if (!(Array.isArray(value))) {
     return null;
@@ -279,29 +267,27 @@ export const extractMoldableInspection = (value: unknown): MoldableInspection | 
   let hasMetric = false;
   let hasTable = false;
   for (const rule of MOLDABLE_VIEW_REGISTRY) {
-    {
-      const ok = matchesMoldableRule(shape.presentKeys, shape.numericKeys, rows.length, rule.requiredKeys, rule.anyKeys, rule.minRows, rule.requireNumeric);
-      if (!(ok)) {
-        continue;
-      }
-      const matchedAny = (rule.anyKeys.filter(((ak: string) => shape.presentKeys.includes(ak)))).length;
-      const score = computeViewMatchScore(rule.priority, rule.requiredKeys.length, matchedAny, rows.length);
-      matched.push({ "id": rule.id, "kind": rule.kind, "label": rule.label, score });
-      if (rule.kind === "caveat_audit") {
-        hasCaveat = true;
-      }
-      if (rule.kind === "graph_edges") {
-        hasGraph = true;
-      }
-      if (rule.kind === "timeline") {
-        hasTimeline = true;
-      }
-      if (rule.kind === "metric_bars") {
-        hasMetric = true;
-      }
-      if (rule.kind === "relational_table") {
-        hasTable = true;
-      }
+    const ok = matchesMoldableRule(shape.presentKeys, shape.numericKeys, rows.length, rule.requiredKeys, rule.anyKeys, rule.minRows, rule.requireNumeric);
+    if (!(ok)) {
+      continue;
+    }
+    const matchedAny = (rule.anyKeys.filter(((ak: string) => shape.presentKeys.includes(ak)))).length;
+    const score = computeViewMatchScore(rule.priority, rule.requiredKeys.length, matchedAny, rows.length);
+    matched.push({ "id": rule.id, "kind": rule.kind, "label": rule.label, score });
+    if (rule.kind === "caveat_audit") {
+      hasCaveat = true;
+    }
+    if (rule.kind === "graph_edges") {
+      hasGraph = true;
+    }
+    if (rule.kind === "timeline") {
+      hasTimeline = true;
+    }
+    if (rule.kind === "metric_bars") {
+      hasMetric = true;
+    }
+    if (rule.kind === "relational_table") {
+      hasTable = true;
     }
   }
   matched.sort(((a: MoldableMatchedView, b: MoldableMatchedView) => b.score - a.score));
@@ -321,14 +307,12 @@ const buildTableNode = (id: string, title: string, columns: readonly string[], r
   const formattedRows = [] as Record<string, string>[];
   let idx = 0;
   for (const row of rows) {
-    {
-      idx += 1;
-      const out = { "_rowIdx": String(idx) } as Record<string, string>;
-      for (const col of columns) {
-        out[col] = formatCell(row[col]);
-      }
-      formattedRows.push(out);
+    idx += 1;
+    const out = { "_rowIdx": String(idx) } as Record<string, string>;
+    for (const col of columns) {
+      out[col] = formatCell(row[col]);
     }
+    formattedRows.push(out);
   }
   return ui("table", { "columns": colSpecs, id, "rowKey": "_rowIdx", "rows": formattedRows, title });
 };
@@ -340,23 +324,21 @@ const buildCaveatAuditBody = (inspection: MoldableInspection): UiNode => {
   const cards = [] as UiNode[];
   let idx = 0;
   for (const row of inspection.rows) {
-    {
-      idx += 1;
-      const cand = formatCell(row["candidate"]);
-      const verdictRaw = formatCell((row["verdict"] || row["status"]));
-      const tone = classifyVerdictTone(verdictRaw);
-      if (tone === "ok") {
-        okCount += 1;
-      }
-      if (tone === "warn") {
-        warnCount += 1;
-      }
-      if (tone === "error") {
-        errCount += 1;
-      }
-      const caveatVal = row["caveat"] || row["caveats"];
-      cards.push(ui("card", { "id": `moldable-audit-card-${idx}`, "title": cand, tone }, ui("row", { "gap": "sm", "id": `moldable-audit-badges-${idx}` }, ui("badge", { "id": `moldable-audit-verdict-${idx}`, tone }, verdictRaw), (row["core_loc"] !== undefined ? ui("badge", { "id": `moldable-audit-core-${idx}`, "tone": "muted" }, `core LOC: ${formatCell(row["core_loc"])}`) : null)), (caveatVal !== undefined ? ui("text", { "id": `moldable-audit-caveat-${idx}`, "tone": "muted" }, `Caveat / Gate: ${formatCell(caveatVal)}`) : null)));
+    idx += 1;
+    const cand = formatCell(row["candidate"]);
+    const verdictRaw = formatCell((row["verdict"] || row["status"]));
+    const tone = classifyVerdictTone(verdictRaw);
+    if (tone === "ok") {
+      okCount += 1;
     }
+    if (tone === "warn") {
+      warnCount += 1;
+    }
+    if (tone === "error") {
+      errCount += 1;
+    }
+    const caveatVal = row["caveat"] || row["caveats"];
+    cards.push(ui("card", { "id": `moldable-audit-card-${idx}`, "title": cand, tone }, ui("row", { "gap": "sm", "id": `moldable-audit-badges-${idx}` }, ui("badge", { "id": `moldable-audit-verdict-${idx}`, tone }, verdictRaw), (row["core_loc"] !== undefined ? ui("badge", { "id": `moldable-audit-core-${idx}`, "tone": "muted" }, `core LOC: ${formatCell(row["core_loc"])}`) : null)), (caveatVal !== undefined ? ui("text", { "id": `moldable-audit-caveat-${idx}`, "tone": "muted" }, `Caveat / Gate: ${formatCell(caveatVal)}`) : null)));
   }
   return ui("stack", { "gap": "sm", "id": "moldable-caveat-audit" }, ui("grid", { "columns": 3, "gap": "sm", "id": "moldable-audit-summary" }, ui("metric", { "id": "moldable-audit-m-ok", "label": "Ready / Built", "tone": "ok", "value": String(okCount) }), ui("metric", { "id": "moldable-audit-m-warn", "label": "Partial / Gated", "tone": "warn", "value": String(warnCount) }), ui("metric", { "id": "moldable-audit-m-err", "label": "Blocked / Rejected", "tone": "error", "value": String(errCount) })), ...(cards));
 };
@@ -365,11 +347,9 @@ const buildMetricBarsBody = (inspection: MoldableInspection): UiNode => {
   let total = 0;
   let maxVal = 0;
   for (const pt of inspection.chartData) {
-    {
-      total += pt.value;
-      if (pt.value > maxVal) {
-        maxVal = pt.value;
-      }
+    total += pt.value;
+    if (pt.value > maxVal) {
+      maxVal = pt.value;
     }
   }
   const colName = inspection.metricColumn || "value";
@@ -378,28 +358,26 @@ const buildMetricBarsBody = (inspection: MoldableInspection): UiNode => {
 
 const buildActiveLensBody = (inspection: MoldableInspection, selectedKind: MoldableViewKind): UiNode => {
   if (selectedKind === "custom_declared") {
-    {
-      const ck = inspection.customKind || "table";
-      if ((ck === "diff") && ((inspection.diffAdded.length > 0) || (inspection.diffRemoved.length > 0))) {
-        return ui("diff", { "added": inspection.diffAdded, "id": "moldable-custom-diff", "removed": inspection.diffRemoved, "title": inspection.title });
-      }
-      if ((ck === "graph") && (inspection.edges.length > 0)) {
-        return ui("graph", { "edges": inspection.edges, "id": "moldable-custom-graph", "nodes": inspection.nodes, "title": inspection.title });
-      }
-      if ((ck === "timeline") && (inspection.timelineItems.length > 0)) {
-        return ui("timeline", { "id": "moldable-custom-timeline", "items": inspection.timelineItems, "title": inspection.title });
-      }
-      if ((ck === "chart") && (inspection.chartData.length > 0)) {
-        return buildMetricBarsBody(inspection);
-      }
-      if ((ck === "kv") && (inspection.kvItems.length > 0)) {
-        return ui("kv", { "columns": 2, "id": "moldable-custom-kv", "items": inspection.kvItems, "title": inspection.title });
-      }
-      if (inspection.rows.length > 0) {
-        return buildTableNode("moldable-custom-table", inspection.title, inspection.columns, inspection.rows);
-      }
-      return ui("kv", { "columns": 2, "id": "moldable-custom-kv-fallback", "items": inspection.kvItems, "title": inspection.title });
+    const ck = inspection.customKind || "table";
+    if ((ck === "diff") && ((inspection.diffAdded.length > 0) || (inspection.diffRemoved.length > 0))) {
+      return ui("diff", { "added": inspection.diffAdded, "id": "moldable-custom-diff", "removed": inspection.diffRemoved, "title": inspection.title });
     }
+    if ((ck === "graph") && (inspection.edges.length > 0)) {
+      return ui("graph", { "edges": inspection.edges, "id": "moldable-custom-graph", "nodes": inspection.nodes, "title": inspection.title });
+    }
+    if ((ck === "timeline") && (inspection.timelineItems.length > 0)) {
+      return ui("timeline", { "id": "moldable-custom-timeline", "items": inspection.timelineItems, "title": inspection.title });
+    }
+    if ((ck === "chart") && (inspection.chartData.length > 0)) {
+      return buildMetricBarsBody(inspection);
+    }
+    if ((ck === "kv") && (inspection.kvItems.length > 0)) {
+      return ui("kv", { "columns": 2, "id": "moldable-custom-kv", "items": inspection.kvItems, "title": inspection.title });
+    }
+    if (inspection.rows.length > 0) {
+      return buildTableNode("moldable-custom-table", inspection.title, inspection.columns, inspection.rows);
+    }
+    return ui("kv", { "columns": 2, "id": "moldable-custom-kv-fallback", "items": inspection.kvItems, "title": inspection.title });
   }
   if (selectedKind === "caveat_audit") {
     return buildCaveatAuditBody(inspection);

@@ -46,34 +46,26 @@ const basenameFromSlashPath = (raw: string): string => {
 export const extractCopiedTargetsFromTsdown = (tsdownConfigRaw: string): readonly string[] => {
   const targets = new Set<string>();
   for (const blockMatch of tsdownConfigRaw.matchAll(COPY_BLOCK_RE)) {
-    {
-      const body = blockMatch[1] ?? "";
-      let matchedObj = false;
-      for (const objMatch of body.matchAll(COPY_OBJ_RE)) {
-        {
-          matchedObj = true;
-          const objText = objMatch[1] ?? "";
-          const renameMatch = RENAME_PROP_RE.exec(objText);
-          if ((renameMatch !== null) && ((typeof renameMatch[1]) === "string")) {
-            {
-              targets.add(basenameFromSlashPath(renameMatch[1]));
-              continue;
-            }
-          }
-          const fromMatch = FROM_PROP_RE.exec(objText);
-          if ((fromMatch !== null) && ((typeof fromMatch[1]) === "string")) {
-            targets.add(basenameFromSlashPath(fromMatch[1]));
-          }
-        }
+    const body = blockMatch[1] ?? "";
+    let matchedObj = false;
+    for (const objMatch of body.matchAll(COPY_OBJ_RE)) {
+      matchedObj = true;
+      const objText = objMatch[1] ?? "";
+      const renameMatch = RENAME_PROP_RE.exec(objText);
+      if ((renameMatch !== null) && ((typeof renameMatch[1]) === "string")) {
+        targets.add(basenameFromSlashPath(renameMatch[1]));
+        continue;
       }
-      if (!(matchedObj)) {
-        for (const strMatch of body.matchAll(STRING_ENTRY_RE)) {
-          {
-            const rawTarget = strMatch[1];
-            if ((typeof rawTarget) === "string") {
-              targets.add(basenameFromSlashPath(rawTarget));
-            }
-          }
+      const fromMatch = FROM_PROP_RE.exec(objText);
+      if ((fromMatch !== null) && ((typeof fromMatch[1]) === "string")) {
+        targets.add(basenameFromSlashPath(fromMatch[1]));
+      }
+    }
+    if (!(matchedObj)) {
+      for (const strMatch of body.matchAll(STRING_ENTRY_RE)) {
+        const rawTarget = strMatch[1];
+        if ((typeof rawTarget) === "string") {
+          targets.add(basenameFromSlashPath(rawTarget));
         }
       }
     }
@@ -89,23 +81,19 @@ const walkNonTestSourceFiles = (repoRoot: string, dir: string, out: BundledAsset
     return;
   }
   for (const entry of (readdirSync(dir, { "withFileTypes": true })).sort(((a, b) => a.name.localeCompare(b.name)))) {
-    {
-      const name = entry.name;
-      if ((name === "node_modules") || (name === "dist") || name.startsWith(".")) {
+    const name = entry.name;
+    if ((name === "node_modules") || (name === "dist") || name.startsWith(".")) {
+      continue;
+    }
+    const full = join(dir, name);
+    if (entry.isDirectory()) {
+      walkNonTestSourceFiles(repoRoot, full, out);
+    } else if (entry.isFile() && (name.endsWith(".ts") || name.endsWith(".tsx")) && !(name.endsWith(".d.ts"))) {
+      const relPath = (relative(repoRoot, full)).replaceAll("\\", "/");
+      if (isTestSourcePath(relPath)) {
         continue;
       }
-      const full = join(dir, name);
-      if (entry.isDirectory()) {
-        walkNonTestSourceFiles(repoRoot, full, out);
-      } else if (entry.isFile() && (name.endsWith(".ts") || name.endsWith(".tsx")) && !(name.endsWith(".d.ts"))) {
-        {
-          const relPath = (relative(repoRoot, full)).replaceAll("\\", "/");
-          if (isTestSourcePath(relPath)) {
-            continue;
-          }
-          out.push({ "path": relPath, "source": readFileSync(full, "utf8") });
-        }
-      }
+      out.push({ "path": relPath, "source": readFileSync(full, "utf8") });
     }
   }
 };
@@ -117,18 +105,16 @@ export const auditPackageBundledAssetUrls = (pkg: string, files: readonly Bundle
   const seen = new Set<string>();
   for (const file of files) {
     for (const m of file.source.matchAll(NEW_URL_IMPORT_META_RE)) {
-      {
-        const urlSpec = m[1];
-        if (((typeof urlSpec) !== "string") || !(isRelativeAssetUrl(urlSpec))) {
-          continue;
-        }
-        const dedupeKey = `${file.path}\u0000${urlSpec}`;
-        if (seen.has(dedupeKey)) {
-          continue;
-        }
-        seen.add(dedupeKey);
-        audits.push({ "file": file.path, pkg, "safe": isBundledAssetUrlSafe(urlSpec, copiedTargets), urlSpec });
+      const urlSpec = m[1];
+      if (((typeof urlSpec) !== "string") || !(isRelativeAssetUrl(urlSpec))) {
+        continue;
       }
+      const dedupeKey = `${file.path}\u0000${urlSpec}`;
+      if (seen.has(dedupeKey)) {
+        continue;
+      }
+      seen.add(dedupeKey);
+      audits.push({ "file": file.path, pkg, "safe": isBundledAssetUrlSafe(urlSpec, copiedTargets), urlSpec });
     }
   }
   return audits;
@@ -141,22 +127,20 @@ export const collectBundledAssetPathsAtoms = (repoRoot: string): readonly unknow
     return atoms;
   }
   for (const entry of (readdirSync(packagesDir, { "withFileTypes": true })).sort(((a, b) => a.name.localeCompare(b.name)))) {
-    {
-      if (!(entry.isDirectory())) {
-        continue;
-      }
-      const pkg = entry.name;
-      const tsdownPath = join(packagesDir, pkg, "tsdown.config.ts");
-      if (!(existsSync(tsdownPath))) {
-        continue;
-      }
-      const files = [] as BundledAssetSourceFile[];
-      walkNonTestSourceFiles(repoRoot, join(packagesDir, pkg, "src"), files);
-      const tsdownRaw = readFileSync(tsdownPath, "utf8");
-      const audits = auditPackageBundledAssetUrls(pkg, files, tsdownRaw);
-      for (const a of audits) {
-        atoms.push(["bundled_asset_url", ["quote", a.pkg], ["quote", a.file], ["quote", a.urlSpec], a.safe]);
-      }
+    if (!(entry.isDirectory())) {
+      continue;
+    }
+    const pkg = entry.name;
+    const tsdownPath = join(packagesDir, pkg, "tsdown.config.ts");
+    if (!(existsSync(tsdownPath))) {
+      continue;
+    }
+    const files = [] as BundledAssetSourceFile[];
+    walkNonTestSourceFiles(repoRoot, join(packagesDir, pkg, "src"), files);
+    const tsdownRaw = readFileSync(tsdownPath, "utf8");
+    const audits = auditPackageBundledAssetUrls(pkg, files, tsdownRaw);
+    for (const a of audits) {
+      atoms.push(["bundled_asset_url", ["quote", a.pkg], ["quote", a.file], ["quote", a.urlSpec], a.safe]);
     }
   }
   return atoms;

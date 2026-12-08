@@ -86,20 +86,16 @@ const pathExistsInJson = (root: unknown, pointer: string): boolean => {
   const segs = ((pointer.split("/")).slice(1)).map(((s) => (s.replaceAll("~1", "/")).replaceAll("~0", "~")));
   let cur: unknown = root;
   for (const seg of segs) {
-    {
-      if (Array.isArray(cur)) {
-        {
-          const idx = Number(seg);
-          if (!(Number.isInteger(idx)) || (idx < 0) || (idx >= cur.length)) {
-            return false;
-          }
-          cur = cur[idx];
-        }
-      } else if (isRecord(cur) && Object.hasOwn(cur, seg)) {
-        cur = cur[seg];
-      } else {
+    if (Array.isArray(cur)) {
+      const idx = Number(seg);
+      if (!(Number.isInteger(idx)) || (idx < 0) || (idx >= cur.length)) {
         return false;
       }
+      cur = cur[idx];
+    } else if (isRecord(cur) && Object.hasOwn(cur, seg)) {
+      cur = cur[seg];
+    } else {
+      return false;
     }
   }
   return true;
@@ -141,11 +137,9 @@ const collectUiNodes = (node: unknown, pointer: string, parentPointer: string, i
   }
   if (isRecord(node)) {
     for (const entry of Object.entries(node)) {
-      {
-        const k = entry[0];
-        const v = entry[1];
-        collectUiNodes(v, joinPointer(pointer, k), pointer, -1, out);
-      }
+      const k = entry[0];
+      const v = entry[1];
+      collectUiNodes(v, joinPointer(pointer, k), pointer, -1, out);
     }
   }
 };
@@ -164,23 +158,19 @@ const planNamedArraySectionOps = (root: Record<string, unknown>, section: string
   }
   const indexByName = new Map<string, number>();
   for (let i = 0; i < arr.length; i += 1) {
-    {
-      const item = arr[i];
-      if (isRecord(item) && ((typeof item[keyField]) === "string")) {
-        indexByName.set((item[keyField] as string), i);
-      }
+    const item = arr[i];
+    if (isRecord(item) && ((typeof item[keyField]) === "string")) {
+      indexByName.set((item[keyField] as string), i);
     }
   }
   const removeIndices = [] as number[];
   for (const rmName of removals) {
-    {
-      const found = indexByName.get(rmName);
-      if (found === undefined) {
-        errors.push(`Section /${section} has no entry with ${keyField}="${rmName}"`);
-      } else {
-        removeIndices.push(found);
-        summary.push(`remove /${section}/${rmName}`);
-      }
+    const found = indexByName.get(rmName);
+    if (found === undefined) {
+      errors.push(`Section /${section} has no entry with ${keyField}="${rmName}"`);
+    } else {
+      removeIndices.push(found);
+      summary.push(`remove /${section}/${rmName}`);
     }
   }
   for (const idx of removeIndices.sort(compareSiblingRemovalIndices)) {
@@ -188,20 +178,18 @@ const planNamedArraySectionOps = (root: Record<string, unknown>, section: string
   }
   const removedSet = new Set<string>(removals);
   for (const entry of upserts) {
-    {
-      const k = entry[keyField];
-      if (((typeof k) !== "string") || (k.length === 0)) {
-        errors.push(`Upsert for /${section} missing string field ${keyField}`);
+    const k = entry[keyField];
+    if (((typeof k) !== "string") || (k.length === 0)) {
+      errors.push(`Upsert for /${section} missing string field ${keyField}`);
+    } else {
+      const existing = indexByName.get(k);
+      if ((existing !== undefined) && !(removedSet.has(k))) {
+        const shift = (removeIndices.filter(((ri) => ri < existing))).length;
+        ops.push({ "op": ("replace" as "replace"), "path": `/${section}/${existing - shift}`, "value": entry });
+        summary.push(`replace /${section}/${k}`);
       } else {
-        const existing = indexByName.get(k);
-        if ((existing !== undefined) && !(removedSet.has(k))) {
-          const shift = (removeIndices.filter(((ri) => ri < existing))).length;
-          ops.push({ "op": ("replace" as "replace"), "path": `/${section}/${existing - shift}`, "value": entry });
-          summary.push(`replace /${section}/${k}`);
-        } else {
-          ops.push({ "op": ("add" as "add"), "path": `/${section}/-`, "value": entry });
-          summary.push(`add /${section}/${k}`);
-        }
+        ops.push({ "op": ("add" as "add"), "path": `/${section}/-`, "value": entry });
+        summary.push(`add /${section}/${k}`);
       }
     }
   }
@@ -217,33 +205,27 @@ export const buildCompactAstOutline = (root: unknown, maxItems = 250): CompactAs
     const fns = root["functions"];
     if (Array.isArray(fns)) {
       for (let i = 0; i < fns.length; i += 1) {
-        {
-          const fn = fns[i];
-          if (isRecord(fn) && ((typeof fn["name"]) === "string")) {
-            entries.push({ "detail": (fn["export"] === true ? "export" : "private"), "kind": "fn", "name": (fn["name"] as string), "pointer": `/functions/${i}` });
-          }
+        const fn = fns[i];
+        if (isRecord(fn) && ((typeof fn["name"]) === "string")) {
+          entries.push({ "detail": (fn["export"] === true ? "export" : "private"), "kind": "fn", "name": (fn["name"] as string), "pointer": `/functions/${i}` });
         }
       }
     }
     const consts = root["constants"];
     if (Array.isArray(consts)) {
       for (let i = 0; i < consts.length; i += 1) {
-        {
-          const c = consts[i];
-          if (isRecord(c) && ((typeof c["name"]) === "string")) {
-            entries.push({ "detail": (c["export"] === true ? "export" : "private"), "kind": "const", "name": (c["name"] as string), "pointer": `/constants/${i}` });
-          }
+        const c = consts[i];
+        if (isRecord(c) && ((typeof c["name"]) === "string")) {
+          entries.push({ "detail": (c["export"] === true ? "export" : "private"), "kind": "const", "name": (c["name"] as string), "pointer": `/constants/${i}` });
         }
       }
     }
     const thms = root["theorems"];
     if (Array.isArray(thms)) {
       for (let i = 0; i < thms.length; i += 1) {
-        {
-          const t = thms[i];
-          if (isRecord(t) && ((typeof t["name"]) === "string")) {
-            entries.push({ "kind": "theorem", "name": (t["name"] as string), "pointer": `/theorems/${i}` });
-          }
+        const t = thms[i];
+        if (isRecord(t) && ((typeof t["name"]) === "string")) {
+          entries.push({ "kind": "theorem", "name": (t["name"] as string), "pointer": `/theorems/${i}` });
         }
       }
     }
@@ -251,13 +233,11 @@ export const buildCompactAstOutline = (root: unknown, maxItems = 250): CompactAs
     fileKind = root[0] === "begin" ? "lion-program" : "json-array";
     if (fileKind === "lion-program") {
       for (let i = 1; i < root.length; i += 1) {
-        {
-          const form = root[i];
-          if (Array.isArray(form) && (form.length >= 2)) {
-            const h = form[0];
-            if (((h === "define") || (h === "relation") || (h === "schema")) && ((typeof form[1]) === "string")) {
-              entries.push({ "kind": (h as string), "name": (form[1] as string), "pointer": `/${i}` });
-            }
+        const form = root[i];
+        if (Array.isArray(form) && (form.length >= 2)) {
+          const h = form[0];
+          if (((h === "define") || (h === "relation") || (h === "schema")) && ((typeof form[1]) === "string")) {
+            entries.push({ "kind": (h as string), "name": (form[1] as string), "pointer": `/${i}` });
           }
         }
       }
@@ -302,51 +282,41 @@ export const applyStructuralPatch = (root: unknown, request: StructuralPatchRequ
       byId.set(u.id, u);
     }
     for (const rid of replaceKeys) {
-      {
-        const loc = byId.get(rid);
-        if (loc === undefined) {
-          errors.push(`UI node id not found for replace: ${rid}`);
-        } else {
-          uiOps.push({ "op": ("replace" as "replace"), "path": loc.pointer, "value": replaceUi[rid] });
-          summary.push(`replace ui#${rid} (${loc.pointer})`);
-        }
+      const loc = byId.get(rid);
+      if (loc === undefined) {
+        errors.push(`UI node id not found for replace: ${rid}`);
+      } else {
+        uiOps.push({ "op": ("replace" as "replace"), "path": loc.pointer, "value": replaceUi[rid] });
+        summary.push(`replace ui#${rid} (${loc.pointer})`);
       }
     }
     for (const pid of propKeys) {
-      {
-        const loc = byId.get(pid);
-        if (loc === undefined) {
-          errors.push(`UI node id not found for setUiProps: ${pid}`);
-        } else {
-          for (const propEntry of Object.entries((setUiProps[pid] ?? {  }))) {
-            {
-              const pk = propEntry[0];
-              const pv = propEntry[1];
-              uiOps.push({ "op": ("replace" as "replace"), "path": joinPointer(`${loc.pointer}/1`, pk), "value": pv });
-              summary.push(`set ui#${pid}.${pk}`);
-            }
-          }
+      const loc = byId.get(pid);
+      if (loc === undefined) {
+        errors.push(`UI node id not found for setUiProps: ${pid}`);
+      } else {
+        for (const propEntry of Object.entries((setUiProps[pid] ?? {  }))) {
+          const pk = propEntry[0];
+          const pv = propEntry[1];
+          uiOps.push({ "op": ("replace" as "replace"), "path": joinPointer(`${loc.pointer}/1`, pk), "value": pv });
+          summary.push(`set ui#${pid}.${pk}`);
         }
       }
     }
     const removeLocs = [] as UiNodeLocation[];
     for (const rmId of removeUiIds) {
-      {
-        const loc = byId.get(rmId);
-        if (loc === undefined) {
-          errors.push(`UI node id not found for remove: ${rmId}`);
-        } else {
-          removeLocs.push(loc);
-        }
+      const loc = byId.get(rmId);
+      if (loc === undefined) {
+        errors.push(`UI node id not found for remove: ${rmId}`);
+      } else {
+        removeLocs.push(loc);
       }
     }
     const prunedRemoveLocs = removeLocs.filter(((cand) => !(removeLocs.some(((other) => (other.pointer !== cand.pointer) && isAncestorPointer(other.pointer, cand.pointer))))));
     const sortedRemovals = ([...(prunedRemoveLocs)]).sort(((a, b) => a.parentPointer === b.parentPointer ? compareSiblingRemovalIndices(a.index, b.index) : ((b.pointer.split("/")).length - (a.pointer.split("/")).length)));
     for (const loc of sortedRemovals) {
-      {
-        uiOps.push({ "op": ("remove" as "remove"), "path": loc.pointer });
-        summary.push(`remove ui#${loc.id} (${loc.pointer})`);
-      }
+      uiOps.push({ "op": ("remove" as "remove"), "path": loc.pointer });
+      summary.push(`remove ui#${loc.id} (${loc.pointer})`);
     }
   }
   if (isRecord(root)) {
@@ -356,12 +326,10 @@ export const applyStructuralPatch = (root: unknown, request: StructuralPatchRequ
     planNamedArraySectionOps(root, "imports", (request.specAddImports ? request.specAddImports : []), [], "from", specOps, summary, errors);
   }
   for (const op of rawOps) {
-    {
-      if ((op.op === "remove") && !(pathExistsInJson(root, op.path))) {
-        errors.push(`RFC 6902 remove path does not exist: ${op.path}`);
-      } else {
-        summary.push(`${op.op} ${op.path}`);
-      }
+    if ((op.op === "remove") && !(pathExistsInJson(root, op.path))) {
+      errors.push(`RFC 6902 remove path does not exist: ${op.path}`);
+    } else {
+      summary.push(`${op.op} ${op.path}`);
     }
   }
   const allOps = [...(uiOps), ...(specOps), ...(rawOps)];

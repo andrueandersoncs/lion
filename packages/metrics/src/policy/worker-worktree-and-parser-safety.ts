@@ -18,16 +18,14 @@ export const WORKER_WORKTREE_AND_PARSER_SAFETY_EXTENSION: PolicyExtensionSpec = 
 const collectWorkerWorktreeAndParserSafetyAtoms = (repoRoot: string): readonly unknown[] => {
   const atoms: unknown[] = [];
   for (const m of REQUIRED_WORKTREE_PARSER_MARKERS) {
-    {
-      const abs = join(repoRoot, m.file);
-      if (!(existsSync(abs))) {
-        atoms.push(["worker_worktree_and_parser_safety_problem", ["quote", m.file], ["quote", `${"missing file for "}${m.label}`]]);
-        continue;
-      }
-      const text = readFileSync(abs, "utf8");
-      if (!(text.includes(m.needle))) {
-        atoms.push(["worker_worktree_and_parser_safety_problem", ["quote", m.file], ["quote", `${"missing marker "}${m.label}`]]);
-      }
+    const abs = join(repoRoot, m.file);
+    if (!(existsSync(abs))) {
+      atoms.push(["worker_worktree_and_parser_safety_problem", ["quote", m.file], ["quote", `${"missing file for "}${m.label}`]]);
+      continue;
+    }
+    const text = readFileSync(abs, "utf8");
+    if (!(text.includes(m.needle))) {
+      atoms.push(["worker_worktree_and_parser_safety_problem", ["quote", m.file], ["quote", `${"missing marker "}${m.label}`]]);
     }
   }
   return atoms;

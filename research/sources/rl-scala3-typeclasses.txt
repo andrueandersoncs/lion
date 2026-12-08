@@ -1,0 +1,508 @@
+Scala 3 Reference 3.10.1
+Learn Install Playground Find A Library Community Blog
+Scala 3 Reference
+Learn Install Playground Find A Library Community Blog
+Docs
+New Types Intersection Types
+Union Types
+Type Lambdas
+Match Types
+Dependent Function Types
+Polymorphic Function Types
+Enums Enumerations
+Algebraic Data Types
+Translation of Enums and ADTs
+Contextual Abstractions Given Instances
+Using Clauses
+Context Bounds
+Deferred Givens
+Importing Givens
+Other Forms Of Givens
+Extension Methods
+Right-Associative Extension Methods: Details
+Implementing Type classes
+Type Class Derivation
+How to write a type class `derived` method using macros
+Multiversal Equality
+Context Functions
+Implicit Conversions
+By-Name Context Parameters
+Relationship with Scala 2 Implicits
+Metaprogramming Inline
+Compile-time operations
+Macros
+The Meta-theory of Symmetric Metaprogramming
+Run-Time Multi-Stage Programming
+Reflection
+TASTy Inspection
+Other New Features Trait Parameters
+Transparent Traits and Classes
+Universal Apply Methods
+Export Clauses
+Opaque Type Aliases
+Opaque Type Aliases: More Details
+Named Tuples
+Open Classes
+Parameter Untupling
+Generalized Method Syntax
+Kind Polymorphism
+The Matchable Trait
+The @threadUnsafe annotation
+The @targetName annotation
+New Control Syntax
+Optional Braces
+Safe Initialization
+TypeTest
+Experimental Definitions
+Preview Definitions
+Binary Integer Literals
+Toplevel Definitions
+Better fors
+The runtimeChecked method
+The `into` Type and Modifier
+Other Changed Features Numeric Literals
+Programmatic Structural Types
+Rules for Operators
+Wildcard Arguments in Types
+Imports
+Changes in Type Inference
+Changes in Implicit Resolution
+Implicit Conversions
+Changes in Overload Resolution
+Match Expressions
+Vararg Splices
+Pattern Bindings
+Option-less pattern matching
+Automatic Eta Expansion
+Changes in Compiler Plugins
+Lazy Vals Initialization
+Main Methods
+Escapes in interpolations
+Dropped Features Dropped: DelayedInit
+Dropped: Scala 2 Macros
+Dropped: Existential Types
+Dropped: General Type Projection
+Dropped: Do-While
+Dropped: Procedure Syntax
+Dropped: Package Objects
+Dropped: Early Initializers
+Dropped: Class Shadowing
+Dropped: Limit 22
+Dropped: XML Literals
+Dropped: Symbol Literals
+Dropped: Auto-Application
+Dropped: Weak Conformance
+Deprecated: Nonlocal Returns
+Dropped: private[this] and protected[this]
+Dropped: Wildcard Initializer
+Preview Automatic Parameter Unrolling
+Relaxed Lambda Syntax
+Reference-able Package Objects
+Experimental CanThrow Capabilities
+Erased Definitions
+Named Type Arguments
+Numeric Literals
+Explicit Nulls
+MainAnnotation
+Capture Checking Tracked Capabilities Overview
+Capture Checking Basics
+Capture Checking of Classes
+Capability Polymorphism
+Scoped Capabilities
+Capability Classifiers
+Checked Exceptions
+Stateful Capabilities
+Separation Checking
+Safe Mode
+How to Use the Capture Checker
+Capture Checking Internals
+Pure Function Syntax
+Tupled Function
+Modularity Improvements
+Better Support for Type Classes
+Quoted Patterns with Polymorphic Functions
+Match Expressions with Sub Cases
+Dedented String Literals
+Spec Strings
+inline-traits
+specialized-traits
+Method Block End Markers
+Scala 3 Syntax Summary
+Language Versions Source Compatibility
+Binary Compatibility
+Soft Keywords
+A Classification of Proposed Language Features
+Error codes E001: Empty Catch Block
+E002: Empty Catch And Finally Block
+E003: Deprecated With Operator
+E004: Case Class Missing Param List
+E005: Duplicate Bind
+E006: Missing Ident
+E007: Type Mismatch
+E008: Not A Member
+E009: Early Definitions Not Supported
+E010: Top Level Implicit Class
+E011: Implicit Case Class
+E012: Implicit Class Primary Constructor Arity
+E013: Object May Not Have Self Type
+E014: Tuple Too Long
+E015: Repeated Modifier
+E016: Interpolated String Error
+E017: Unbound Placeholder Parameter
+E018: Illegal Start Simple Expr
+E019: Missing Return Type
+E020: Yield Or Do Expected In For Comprehension
+E021: Proper Definition Not Found
+E022: By Name Parameter Not Supported
+E023: Wrong Number Of Type Args
+E024: Illegal Variable In Pattern Alternative
+E025: Identifier Expected
+E026: Auxiliary Constructor Needs Non-Implicit Parameter
+E027: Varargs Parameter Must Come Last
+E028: Illegal Literal
+E029: Pattern Match Exhaustivity
+E030: Match Case Unreachable
+E031: Sequence Wildcard Pattern Position
+E032: Illegal Start Of Simple Pattern
+E033: Package Duplicate Symbol
+E034: Existential Types No Longer Supported
+E035: Unbound Wildcard Type
+E036: Dangling This In Path
+E037: Overrides Nothing
+E038: Overrides Nothing But Name Exists
+E039: Forward Reference Extends Over Definition
+E040: Expected Token But Found
+E041: Mixed Left And Right Associative Ops
+E042: Cannot Instantiate Abstract Class Or Trait
+E043: Unreducible Application
+E044: Overloaded Or Recursive Method Needs Result Type
+E045: Recursive Value Needs Result Type
+E046: Cyclic Reference Involving
+E047: Cyclic Reference Involving Implicit
+E048: Super Qualifier Must Be Parent
+E049: Ambiguous Reference
+E050: Method Does Not Take Parameters
+E051: Ambiguous Overload
+E052: Reassignment To Val
+E053: Type Does Not Take Parameters
+E054: Parameterized Type Lacks Arguments
+E055: Var Val Parameters May Not Be Call By Name
+E056: Missing Type Parameter For
+E057: Does Not Conform To Bound
+E058: Does Not Conform To Self Type
+E059: Does Not Conform To Self Type Cannot Be Instantiated
+E060: Abstract Member May Not Have Modifier
+E061: Top Level Can't Be Implicit
+E062: Types And Traits Cannot Be Implicit
+E063: Only Classes Can Be Abstract
+E064: Abstract Override Only In Traits
+E065: Traits May Not Be Final
+E066: Native Members May Not Have Implementation
+E067: Only Classes Can Have Declared But Undefined Members
+E068: Cannot Extend AnyVal
+E069: Cannot Have Same Name As
+E070: Value Classes May Not Define Inner Class
+E071: Value Classes May Not Define Non Parameter Field
+E072: Value Classes May Not Define A Secondary Constructor
+E073: Value Classes May Not Contain Initialization
+E074: Value Classes May Not Be Abstract
+E075: Value Classes May Not Be Contained
+E076: Value Classes May Not Wrap Another Value Class
+E077: Value Class Parameter May Not Be A Var
+E078: Value Class Needs Exactly One Val Parameter
+E079: Only Case Class Or Case Object Allowed
+E080: Expected Top Level Def
+E081: Anonymous Function Missing Parameter Type
+E082: Super Calls Not Allowed In Inlineable
+E083: Not A Path
+E084: Wildcard On Type Argument Not Allowed On New
+E085: Function Type Needs Non-Empty Parameter List
+E086: Wrong Number Of Parameters
+E087: Duplicate Private Protected Qualifier
+E088: Expected Start Of Top Level Definition
+E089: Missing Return Type With Return Statement
+E090: No Return From Inlineable
+E091: Return Outside Method Definition
+E092: Unchecked Type Pattern
+E093: Extend Final Class
+E094: Enum Case Definition In Non-Enum Owner
+E095: Expected Type Bound Or Equals
+E096: Class And Companion Name Clash
+E097: Tailrec Not Applicable
+E098: Failure To Eliminate Existential
+E099: Only Functions Can Be Followed By Underscore
+E100: Missing Empty Argument List
+E101: Duplicate Named Type Parameter
+E102: Undefined Named Type Parameter
+E103: Illegal Start of Statement
+E104: Trait Is Expected
+E105: Trait Redefined Final Method From AnyRef
+E106: Package Name Already Defined
+E107: Unapply Invalid Number of Arguments
+E108: Unapply Invalid Return Type
+E109: Static Fields Only Allowed in Objects
+E110: Cyclic Inheritance
+E111: Bad Symbolic Reference
+E112: Unable to Extend Sealed Class
+E113: Symbol Has Unparsable Version Number
+E114: Symbol Changed Semantics In Version
+E115: Unable to Emit Switch
+E116: Missing Companion for Static
+E117: Polymorphic Method Missing Type in Parent
+E118: Params No Inline
+E119: Symbol Is Not a Value
+E120: Double Definition
+E121: Match Case Only Null Warning
+E122: Imported Twice
+E123: Type Test Always Diverges
+E124: Term Member Needs Result Type for Implicit Search
+E125: Class Cannot Extend Enum
+E126: Value Class Parameter May Not Be Call-By-Name
+E127: Not An Extractor
+E128: Member With Same Name As Static
+E129: Pure Expression In Statement Position
+E130: Trait Companion With Mutable Static
+E131: Lazy Static Field
+E132: Static Overriding Non-Static Members
+E133: Overload In Refinement
+E134: No Matching Overload
+E135: Stable Identifier Pattern
+E136: Static Fields Should Precede Non-Static
+E137: Illegal Super Accessor
+E138: Trait Parameter Used As Parent Prefix
+E139: Unknown Named Enclosing Class Or Object
+E140: Illegal Cyclic Type Reference
+E141: Missing Type Parameter In Type App
+E142: Skolem in Inferred
+E143: Erased Types Can Only Be Function Types
+E144: Case Class Missing Non-Implicit Parameter List
+E145: Enumerations Should Not Be Empty
+E146: Illegal Parameter Initialization
+E147: Redundant Modifier
+E148: Typed Case Does Not Explicitly Extend Typed Enum
+E149: Illegal Redefinition Of Standard Kind
+E150: No Extension Method Allowed
+E151: Extension Method Cannot Have Type Parameters
+E152: Extension Can Only Have Defs
+E153: Unexpected Pattern For SummonFrom
+E154: Anonymous Instance Cannot Be Empty
+E155: Type Splice in Val Pattern
+E156: Modifier Not Allowed For Definition
+E157: Cannot Extend Java Enum
+E158: Invalid Reference In ImplicitNotFound Annotation
+E159: Trait May Not Define Native Method
+E160: Java Enum Parent Args
+E161: Already Defined
+E162: Case Class In Inlined Code
+E163: Override Type Mismatch Error
+E164: Override Error
+E165: Matchable Warning
+E166: Cannot Extend Function
+E167: Lossy Widening Constant Conversion
+E168: Implicit Search Too Large
+E169: TargetName On Top-Level Class
+E170: Not Class Type
+E171: Missing Argument
+E172: Missing Implicit Argument
+E173: Cannot Be Accessed
+E174: Inline Given Should Not Be Function
+E175: Value Discarding
+E176: Unused Non-Unit Value
+E177: Constructor Proxy Shadows
+E178: Missing Argument List
+E179: Match Type Scrutinee Cannot Be Higher-Kinded
+E180: Ambiguous Extension Method
+E181: Unqualified Call to AnyRef Method
+E182: Not Constant
+E183: Closure Cannot Have Internal Parameter Dependencies
+E184: Match Type No Cases
+E185: Unimported and Imported
+E186: Implausible Pattern Warning
+E187: Synchronized Call on Value Class
+E188: VarArgs Param Cannot Be Given
+E189: Extractor Not Found
+E190: Pure Unit Expression
+E191: Match Type Legacy Pattern
+E192: Unstable Inline Accessor
+E193: Volatile on Val
+E194: Extension Nullified by Member
+E195: Phantom Symbol Not Value
+E196: Context Bound Companion Not Value
+E197: Inlined Anonymous Class Warning
+E198: Unused Symbol
+E199: Tailrec Nested Call
+E200: Final Local Def
+E201: Non-Named Argument in Java Annotation
+E202: Quoted Type Missing
+E203: Deprecated Assignment Syntax
+E204: Deprecated Infix Named Argument Syntax
+E205: Given Search Priority Warning
+E206: Enum May Not Be Value Class
+E207: Illegal Unroll Placement
+E208: Extension Has Default Receiver
+E209: Format Interpolation Error
+E210: Value Class Cannot Extend Alias of AnyVal
+E211: Match Is Not Partial Function
+E212: Only Fully Dependent Applied Constructor Type
+E213: Pointless Applied Constructor Type
+E214: Illegal Context Bounds
+E215: Named Pattern Not Applicable
+E216: Unnecessary .nn
+E217: Erased Not Pure
+E218: Illegal Erased Definition
+E219: Cannot Instantiate Quoted Type Variable
+E220: Default Shadows Given
+E221: Recurse With Default
+E222: Encoded Package Name
+E223: Cannot Be Included in Capture Set
+E224: Override Class
+E225: Infer Union Warning
+E226: Type Parameter Shadows Type
+E227: Private Shadows Type
+E228: Names With Trailing Colon
+E229: Indentation Does Not Reflect Nesting
+E230: Illegal Identifier
+'E231: Concrete Class Has Unimplemented Methods'
+E232: Use of Interpolator from Any
+E233: Illegal Use of Specialized Error
+E234: Variance in Specialized Traits Limitation
+E235: Unreasonable Catch
+Scala 3 Reference / Contextual Abstractions / Implementing Type classes
+Edit this page on GitHub
+Implementing Type classes
+A type class is an abstract, parameterized type that lets you add new behavior to any closed data type without using sub-typing. This can be useful in multiple use-cases, for example:
+expressing how a type you don't own (from the standard or 3rd-party library) conforms to such behavior
+expressing such a behavior for multiple types without involving sub-typing relationships (one extends another) between those types (see: ad hoc polymorphism for instance)
+Therefore in Scala 3, type classes are just traits with one or more parameters whose implementations are not defined through the extends keyword, but by given instances . Here are some examples of common type classes:
+Semigroups and monoids
+Here's the Monoid type class definition:
+trait SemiGroup[T]:
+extension (x: T) def combine (y: T): T
+trait Monoid[T] extends SemiGroup[T]:
+def unit: T
+An implementation of this Monoid type class for the type String can be the following:
+given Monoid[String]:
+extension (x: String) def combine (y: String): String = x.concat(y)
+def unit: String = ""
+Whereas for the type Int one could write the following:
+given Monoid[Int]:
+extension (x: Int) def combine (y: Int): Int = x + y
+def unit: Int = 0
+This monoid can now be used as context bound in the following combineAll method:
+def combineAll[T: Monoid as m](xs: List[T]): T =
+xs.foldLeft(m.unit)(_.combine(_))
+Functors
+A Functor for a type provides the ability for its values to be "mapped over", i.e. apply a function that transforms inside a value while remembering its shape. For example, to modify every element of a collection without dropping or adding elements. We can represent all types that can be "mapped over" with F . It's a type constructor: the type of its values becomes concrete when provided a type argument. Therefore we write it F[_] , hinting that the type F takes another type as argument. The definition of a generic Functor would thus be written as:
+trait Functor[F[_]]:
+def map[A, B](x: F[A], f: A => B): F[B]
+Which could read as follows: "A Functor for the type constructor F[_] represents the ability to transform F[A] to F[B] through the application of function f with type A => B ". We call the Functor definition here a type class . This way, we could define an instance of Functor for the List type:
+given Functor[List]:
+def map[A, B](x: List[A], f: A => B): List[B] =
+x.map(f) // List already has a `map` method
+With this given instance in scope, everywhere a type with a Functor context bound is expected, the compiler will accept a List to be used.
+For instance, we may write such a testing method:
+def assertTransformation[F[_]: Functor, A, B](expected: F[B], original: F[A], mapping: A => B): Unit =
+assert(expected == summon[Functor[F]].map(original, mapping))
+And use it this way, for example:
+assertTransformation(List("a1", "b1"), List("a", "b"), elt => s"${elt}1")
+That's a first step, but in practice we probably would like the map function to be a method directly accessible on the type F . So that we can call map directly on instances of F , and get rid of the summon[Functor[F]] part. As in the previous example of Monoids, extension methods help achieving that. Let's re-define the Functor type class with extension methods.
+trait Functor[F[_]]:
+extension [A](x: F[A])
+def map[B](f: A => B): F[B]
+The instance of Functor for List now becomes:
+given Functor[List]:
+extension [A](xs: List[A])
+def map[B](f: A => B): List[B] =
+xs.map(f) // List already has a `map` method
+It simplifies the assertTransformation method:
+def assertTransformation[F[_]: Functor, A, B](expected: F[B], original: F[A], mapping: A => B): Unit =
+assert(expected == original.map(mapping))
+The map method is now directly used on original . It is available as an extension method since original 's type is F[A] and a given instance for Functor[F[A]] which defines map is in scope.
+Monads
+Applying map in Functor[List] to a mapping function of type A => B results in a List[B] . So applying it to a mapping function of type A => List[B] results in a List[List[B]] . To avoid managing lists of lists, we may want to "flatten" the values in a single list.
+That's where Monad comes in. A Monad for type F[_] is a Functor[F] with two more operations:
+flatMap , which turns an F[A] into an F[B] when given a function of type A => F[B] ,
+pure , which creates an F[A] from a single value A .
+Here is the translation of this definition in Scala 3:
+trait Monad[F[_]] extends Functor[F]:
+/** The unit value for a monad */
+def pure[A](x: A): F[A]
+extension [A](x: F[A])
+/** The fundamental composition operation */
+def flatMap[B](f: A => F[B]): F[B]
+/** The `map` operation can now be defined in terms of `flatMap` */
+def map[B](f: A => B) = x.flatMap(f.andThen(pure))
+end Monad
+List
+A List can be turned into a monad via this given instance:
+given listMonad: Monad[List]:
+def pure[A](x: A): List[A] =
+List(x)
+extension [A](xs: List[A])
+def flatMap[B](f: A => List[B]): List[B] =
+xs.flatMap(f) // rely on the existing `flatMap` method of `List`
+Since Monad is a subtype of Functor , List is also a functor. The Functor's map operation is already provided by the Monad trait, so the instance does not need to define it explicitly.
+Option
+Option is an other type having the same kind of behaviour:
+given optionMonad: Monad[Option]:
+def pure[A](x: A): Option[A] =
+Option(x)
+extension [A](xo: Option[A])
+def flatMap[B](f: A => Option[B]): Option[B] = xo match
+case Some(x) => f(x)
+case None => None
+Reader
+Another example of a Monad is the Reader Monad, which acts on functions instead of data types like List or Option . It can be used to combine multiple functions that all need the same parameter. For instance multiple functions needing access to some configuration, context, environment variables, etc.
+Let's define a Config type, and two functions using it:
+trait Config
+// ...
+def compute(i: Int)(config: Config): String = ???
+def show(str: String)(config: Config): Unit = ???
+We may want to combine compute and show into a single function, accepting a Config as parameter, and showing the result of the computation, and we'd like to use a monad to avoid passing the parameter explicitly multiple times. So postulating the right flatMap operation, we could write:
+def computeAndShow(i: Int): Config => Unit = compute(i).flatMap(show)
+instead of
+show(compute(i)(config))(config)
+Let's define this flatMap then. First, we are going to define a type named ConfigDependent representing a function that when passed a Config produces a Result .
+type ConfigDependent[Result] = Config => Result
+The monad instance will look like this:
+given configDependentMonad: Monad[ConfigDependent]:
+def pure[A](x: A): ConfigDependent[A] =
+config => x
+extension [A](x: ConfigDependent[A])
+def flatMap[B](f: A => ConfigDependent[B]): ConfigDependent[B] =
+config => f(x(config))(config)
+end configDependentMonad
+The type ConfigDependent can be written using type lambdas :
+type ConfigDependent = [Result] =>> Config => Result
+Using this syntax would turn the previous configDependentMonad into:
+given configDependentMonad: Monad[[Result] =>> Config => Result]:
+def pure[A](x: A): Config => A =
+config => x
+extension [A](x: Config => A)
+def flatMap[B](f: A => Config => B): Config => B =
+config => f(x(config))(config)
+end configDependentMonad
+It is likely that we would like to use this pattern with other kinds of environments than our Config trait. The Reader monad allows us to abstract away Config as a type parameter , named Ctx in the following definition:
+given readerMonad: [Ctx] => Monad[[X] =>> Ctx => X]:
+def pure[A](x: A): Ctx => A =
+ctx => x
+extension [A](x: Ctx => A)
+def flatMap[B](f: A => Ctx => B): Ctx => B =
+ctx => f(x(ctx))(ctx)
+end readerMonad
+Summary
+The definition of a type class is expressed with a parameterised type with abstract members, such as a trait . The main difference between subtype polymorphism and ad-hoc polymorphism with type classes is how the definition of the type class is implemented, in relation to the type it acts upon. In the case of a type class , its implementation for a concrete type is expressed through a given instance definition, which is supplied as an implicit argument alongside the value it acts upon. With subtype polymorphism, the implementation is mixed into the parents of a class, and only a single term is required to perform a polymorphic operation. The type class solution takes more effort to set up, but is more extensible: Adding a new interface to a class requires changing the source code of that class. But contrast, instances for type classes can be defined anywhere.
+To conclude, we have seen that traits and given instances, combined with other constructs like extension methods, context bounds and type lambdas allow a concise and natural expression of type classes .
+Previous Right-Associative Extension Methods: Details
+Next Type Class Derivation
+Contributors to this page
+Edit this page on GitHub
+In this article Semigroups and monoids
+Functors
+Monads List
+Option
+Reader
+Summary
+Generated with
+Copyright (c) 2002-2026, LAMP/EPFL
+Copyright (c) 2002-2026, LAMP/EPFL

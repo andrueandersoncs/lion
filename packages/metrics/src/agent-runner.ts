@@ -124,20 +124,16 @@ export const MAX_WORKER_CONCURRENCY: number = 16;
 export const parseAtifShellExitCode = (content: string, fallback: number): number => {
   let rawText: string = content;
   try {
-    {
-      const parsed = JSON.parse(content) as unknown;
-      if ((typeof parsed) === "string") {
-        rawText = parsed;
-      } else if (((typeof parsed) === "object") && (parsed !== null)) {
-        {
-          const obj = parsed as Record<string, unknown>;
-          if ((typeof obj.exitCode) === "number") {
-            return obj.exitCode as number;
-          }
-          if ((typeof obj.output) === "string") {
-            rawText = obj.output as string;
-          }
-        }
+    const parsed = JSON.parse(content) as unknown;
+    if ((typeof parsed) === "string") {
+      rawText = parsed;
+    } else if (((typeof parsed) === "object") && (parsed !== null)) {
+      const obj = parsed as Record<string, unknown>;
+      if ((typeof obj.exitCode) === "number") {
+        return obj.exitCode as number;
+      }
+      if ((typeof obj.output) === "string") {
+        rawText = obj.output as string;
       }
     }
   } catch (_jsonErr) {
@@ -145,11 +141,9 @@ export const parseAtifShellExitCode = (content: string, fallback: number): numbe
   }
   const footerMatch = rawText.match(/\[exit\s+(-?\d+),\s*[0-9.]+s\]\s*$/);
   if ((footerMatch !== null) && (footerMatch[1] !== undefined)) {
-    {
-      const codeVal = Number.parseInt(footerMatch[1], 10);
-      if (Number.isFinite(codeVal)) {
-        return codeVal;
-      }
+    const codeVal = Number.parseInt(footerMatch[1], 10);
+    if (Number.isFinite(codeVal)) {
+      return codeVal;
     }
   }
   if ((/\[killed after \d+s timeout\]\s*$/).test(rawText)) {
@@ -157,11 +151,9 @@ export const parseAtifShellExitCode = (content: string, fallback: number): numbe
   }
   const legacyMatch = rawText.match(/Command exited with code\s+(-?\d+)/);
   if ((legacyMatch !== null) && (legacyMatch[1] !== undefined)) {
-    {
-      const legacyCode = Number.parseInt(legacyMatch[1], 10);
-      if (Number.isFinite(legacyCode)) {
-        return legacyCode;
-      }
+    const legacyCode = Number.parseInt(legacyMatch[1], 10);
+    if (Number.isFinite(legacyCode)) {
+      return legacyCode;
     }
   }
   return fallback;
@@ -181,63 +173,47 @@ export const extractAtifBounceTelemetry = (atif: AtifTrajectoryExport, rolloutId
   let queriedBeforeFirstEdit: boolean = false;
   let stepIdx: number = 0;
   for (const step of atif.steps) {
-    {
-      if (step.toolCalls !== undefined) {
-        for (const tc of step.toolCalls) {
-          {
-            stepIdx += 1;
-            const tName = tc.tool;
-            const cmdStr = tName === "shell-exec" ? String((tc.args.command ?? "")) : "";
-            if (cmdStr.length > 0) {
-              cmdByCallId.set(tc.id, cmdStr);
-            }
-            if ((tName === "edit-file") || (tName === "multi-edit") || (tName === "write-file")) {
-              sawEdit = true;
-            } else if (!(sawEdit) && (((tName === "read-file") || (tName === "read-directory")) || ((tName === "glob-files") || (tName === "grep-files")) || ((tName === "memory-query") || (tName === "lion-eval")) || ((tName === "log-search") || (tName === "log-read")) || cmdStr.includes("project:prime") || cmdStr.includes("preflight"))) {
-              queriedBeforeFirstEdit = true;
-            }
-            toolCalls.push({ ...(cmdStr.length > 0 ? { "command": cmdStr } : {}), "name": tName, "stepIndex": stepIdx });
-          }
+    if (step.toolCalls !== undefined) {
+      for (const tc of step.toolCalls) {
+        stepIdx += 1;
+        const tName = tc.tool;
+        const cmdStr = tName === "shell-exec" ? String((tc.args.command ?? "")) : "";
+        if (cmdStr.length > 0) {
+          cmdByCallId.set(tc.id, cmdStr);
         }
+        if ((tName === "edit-file") || (tName === "multi-edit") || (tName === "write-file") || (tName === "lion-edit") || (tName === "lion-rename") || (tName === "lion-move")) {
+          sawEdit = true;
+        } else if (!(sawEdit) && (((tName === "read-file") || (tName === "read-directory")) || ((tName === "glob-files") || (tName === "grep-files")) || ((tName === "memory-query") || (tName === "lion-eval")) || ((tName === "log-search") || (tName === "log-read")) || ((tName === "lion-view") || (tName === "lion-refs") || (tName === "lion-find") || (tName === "lion-holes") || (tName === "lion-doc")) || cmdStr.includes("project:prime") || cmdStr.includes("preflight"))) {
+          queriedBeforeFirstEdit = true;
+        }
+        toolCalls.push({ ...(cmdStr.length > 0 ? { "command": cmdStr } : {}), "name": tName, "stepIndex": stepIdx });
       }
-      if (step.toolResult !== undefined) {
-        {
-          const tr = step.toolResult;
-          const resOk = tr.status === "ok";
-          if (tr.tool === "shell-exec") {
-            {
-              const cmdLine = cmdByCallId.get(tr.callId) ?? "";
-              const exitCode = parseAtifShellExitCode(step.content, (resOk ? 0 : 1));
-              const passed = resOk && (exitCode === 0);
-              commands.push({ passed, "rollout": rolloutId, "scope": "command", "step": step.seq, "text": (cmdLine.length > 0 ? cmdLine : "shell-exec") });
-              if (!(passed)) {
-                {
-                  const failMode = classifyCommandFailureMode(cmdLine, step.content);
-                  if (failMode === "lint-bounce") {
-                    {
-                      lintBounces += 1;
-                      events.push({ "mode": "lint-bounce", "recovered": true, "rollout": rolloutId, "step": step.seq });
-                    }
-                  } else if (failMode === "policy-bounce") {
-                    {
-                      policyBounces += 1;
-                      events.push({ "mode": "policy-bounce", "recovered": true, "rollout": rolloutId, "step": step.seq });
-                    }
-                  } else if (failMode === "extract-bounce") {
-                    {
-                      extractBounces += 1;
-                      events.push({ "mode": "extract-bounce", "recovered": true, "rollout": rolloutId, "step": step.seq });
-                    }
-                  } else {
-                    retries += 1;
-                  }
-                }
-              }
-            }
-          } else if (!(resOk)) {
+    }
+    if (step.toolResult !== undefined) {
+      const tr = step.toolResult;
+      const resOk = tr.status === "ok";
+      if (tr.tool === "shell-exec") {
+        const cmdLine = cmdByCallId.get(tr.callId) ?? "";
+        const exitCode = parseAtifShellExitCode(step.content, (resOk ? 0 : 1));
+        const passed = resOk && (exitCode === 0);
+        commands.push({ passed, "rollout": rolloutId, "scope": "command", "step": step.seq, "text": (cmdLine.length > 0 ? cmdLine : "shell-exec") });
+        if (!(passed)) {
+          const failMode = classifyCommandFailureMode(cmdLine, step.content);
+          if (failMode === "lint-bounce") {
+            lintBounces += 1;
+            events.push({ "mode": "lint-bounce", "recovered": true, "rollout": rolloutId, "step": step.seq });
+          } else if (failMode === "policy-bounce") {
+            policyBounces += 1;
+            events.push({ "mode": "policy-bounce", "recovered": true, "rollout": rolloutId, "step": step.seq });
+          } else if (failMode === "extract-bounce") {
+            extractBounces += 1;
+            events.push({ "mode": "extract-bounce", "recovered": true, "rollout": rolloutId, "step": step.seq });
+          } else {
             retries += 1;
           }
         }
+      } else if (!(resOk)) {
+        retries += 1;
       }
     }
   }
@@ -249,12 +225,10 @@ export const extractAtifBounceTelemetry = (atif: AtifTrajectoryExport, rolloutId
   let cacheReadTokens: number = 0;
   let thinkingTokens: number = 0;
   for (const u of atif.usage) {
-    {
-      inputTokens += u.promptTokens;
-      outputTokens += u.completionTokens;
-      cacheReadTokens += u.cachedTokens;
-      thinkingTokens += u.reasoningTokens;
-    }
+    inputTokens += u.promptTokens;
+    outputTokens += u.completionTokens;
+    cacheReadTokens += u.cachedTokens;
+    thinkingTokens += u.reasoningTokens;
   }
   return { cacheReadTokens, commands, events, extractBounces, inputTokens, lintBounces, outputTokens, policyBounces, queriedBeforeFirstEdit, retries, thinkingTokens, toolCalls, "totalTokens": (inputTokens + outputTokens + cacheReadTokens) };
 };
@@ -393,97 +367,79 @@ export const parseAgyStreamJson = (ndjson: string, rolloutId = "rollout#0", mode
     }
     const evName = obj.event;
     if (evName === "step_update") {
-      {
-        const su = (obj.step_update ?? {  }) as Record<string, unknown>;
-        const state = String((su.state ?? ""));
-        const stepType = String((su.step_type ?? ""));
-        const stepIndex = Number((su.step_index ?? 0));
-        if ((stepType === "agent_response") && (state === "DONE")) {
-          {
-            agentResponseTurns += 1;
-            const stepUsage = su.usage as Record<string, unknown> | undefined;
-            if ((stepUsage !== undefined) && (totalTokens === 0)) {
-              {
-                inputTokens += Number((stepUsage.input_tokens ?? 0));
-                outputTokens += Number((stepUsage.output_tokens ?? 0));
-                thinkingTokens += Number((stepUsage.thinking_tokens ?? 0));
-                cacheReadTokens += Number((stepUsage.cache_read_tokens ?? 0));
-              }
-            }
-          }
+      const su = (obj.step_update ?? {  }) as Record<string, unknown>;
+      const state = String((su.state ?? ""));
+      const stepType = String((su.step_type ?? ""));
+      const stepIndex = Number((su.step_index ?? 0));
+      if ((stepType === "agent_response") && (state === "DONE")) {
+        agentResponseTurns += 1;
+        const stepUsage = su.usage as Record<string, unknown> | undefined;
+        if ((stepUsage !== undefined) && (totalTokens === 0)) {
+          inputTokens += Number((stepUsage.input_tokens ?? 0));
+          outputTokens += Number((stepUsage.output_tokens ?? 0));
+          thinkingTokens += Number((stepUsage.thinking_tokens ?? 0));
+          cacheReadTokens += Number((stepUsage.cache_read_tokens ?? 0));
         }
-        if ((stepType === "tool") && (state === "DONE")) {
-          {
-            const toolInfo = (su.tool_info ?? {  }) as Record<string, unknown>;
-            const toolName = String((su.tool_name ?? (toolInfo.name ?? "")));
-            const params = (toolInfo.parameters ?? {  }) as Record<string, unknown>;
-            const rawCmd = params.CommandLine ?? params.command;
-            const cmdLine = (typeof rawCmd) === "string" ? rawCmd : undefined;
-            const output = String((toolInfo.output ?? ""));
-            const exitCode = parseExitCodeFromOutput(output);
-            toolCalls.push({ "command": cmdLine, exitCode, "name": toolName, stepIndex });
-            if (!(seenEdit) && ((toolName === "call_mcp_tool") || ((cmdLine !== undefined) && isDbQueryCommand(cmdLine)))) {
-              queriedBeforeFirstEdit = true;
-            }
-            if (isEditToolName(toolName) || ((cmdLine !== undefined) && isShellEditCommand(cmdLine))) {
-              seenEdit = true;
-            }
-            if (cmdLine !== undefined) {
-              {
-                const isExpectedPlanTodo = cmdLine.includes("history plan") && (output.includes("[TODO]") || output.includes("truncated"));
-                const passedCmd = (exitCode === undefined) || (exitCode === 0) || isExpectedPlanTodo;
-                commands.push({ "passed": passedCmd, "rollout": rolloutId, "scope": "command", "step": stepIndex, "text": cmdLine });
-                if (!(passedCmd)) {
-                  {
-                    const failMode = classifyCommandFailureMode(cmdLine, output);
-                    if (failMode === "lint-bounce") {
-                      lintBounces += 1;
-                    } else if (failMode === "policy-bounce") {
-                      policyBounces += 1;
-                    } else if (failMode === "extract-bounce") {
-                      extractBounces += 1;
-                    } else {
-                      retries += 1;
-                    }
-                    events.push({ "mode": failMode, "recovered": false, "rollout": rolloutId, "step": stepIndex });
-                  }
-                }
-              }
-            }
-          }
-        }
-        continue;
       }
-    }
-    if (evName === "result") {
-      {
-        const res = (obj.result ?? {  }) as Record<string, unknown>;
-        status = String((res.status ?? "SUCCESS"));
-        finalText = String((res.response ?? ""));
-        durationSeconds = Number((res.duration_seconds ?? 0));
-        resultNumTurns = Number((res.num_turns ?? 0));
-        const usage = res.usage as Record<string, unknown> | undefined;
-        if (usage !== undefined) {
-          {
-            inputTokens = Number((usage.input_tokens ?? 0));
-            outputTokens = Number((usage.output_tokens ?? 0));
-            thinkingTokens = Number((usage.thinking_tokens ?? 0));
-            cacheReadTokens = Number((usage.cache_read_tokens ?? 0));
-            totalTokens = Number((usage.total_tokens ?? 0));
-          }
-        }
-        continue;
-      }
-    }
-    if ((evName === undefined) && ((obj.num_turns !== undefined) || (obj.total_cost_usd !== undefined))) {
-      {
-        status = obj.is_error === true ? "ERROR" : "SUCCESS";
-        resultNumTurns = Number((obj.num_turns ?? 1));
-        costUsd = Number((obj.total_cost_usd ?? 0));
-        finalText = String((obj.result ?? ""));
-        if (ndjson.includes("project:prime") || ndjson.includes("work/preflight")) {
+      if ((stepType === "tool") && (state === "DONE")) {
+        const toolInfo = (su.tool_info ?? {  }) as Record<string, unknown>;
+        const toolName = String((su.tool_name ?? (toolInfo.name ?? "")));
+        const params = (toolInfo.parameters ?? {  }) as Record<string, unknown>;
+        const rawCmd = params.CommandLine ?? params.command;
+        const cmdLine = (typeof rawCmd) === "string" ? rawCmd : undefined;
+        const output = String((toolInfo.output ?? ""));
+        const exitCode = parseExitCodeFromOutput(output);
+        toolCalls.push({ "command": cmdLine, exitCode, "name": toolName, stepIndex });
+        if (!(seenEdit) && ((toolName === "call_mcp_tool") || ((cmdLine !== undefined) && isDbQueryCommand(cmdLine)))) {
           queriedBeforeFirstEdit = true;
         }
+        if (isEditToolName(toolName) || ((cmdLine !== undefined) && isShellEditCommand(cmdLine))) {
+          seenEdit = true;
+        }
+        if (cmdLine !== undefined) {
+          const isExpectedPlanTodo = cmdLine.includes("history plan") && (output.includes("[TODO]") || output.includes("truncated"));
+          const passedCmd = (exitCode === undefined) || (exitCode === 0) || isExpectedPlanTodo;
+          commands.push({ "passed": passedCmd, "rollout": rolloutId, "scope": "command", "step": stepIndex, "text": cmdLine });
+          if (!(passedCmd)) {
+            const failMode = classifyCommandFailureMode(cmdLine, output);
+            if (failMode === "lint-bounce") {
+              lintBounces += 1;
+            } else if (failMode === "policy-bounce") {
+              policyBounces += 1;
+            } else if (failMode === "extract-bounce") {
+              extractBounces += 1;
+            } else {
+              retries += 1;
+            }
+            events.push({ "mode": failMode, "recovered": false, "rollout": rolloutId, "step": stepIndex });
+          }
+        }
+      }
+      continue;
+    }
+    if (evName === "result") {
+      const res = (obj.result ?? {  }) as Record<string, unknown>;
+      status = String((res.status ?? "SUCCESS"));
+      finalText = String((res.response ?? ""));
+      durationSeconds = Number((res.duration_seconds ?? 0));
+      resultNumTurns = Number((res.num_turns ?? 0));
+      const usage = res.usage as Record<string, unknown> | undefined;
+      if (usage !== undefined) {
+        inputTokens = Number((usage.input_tokens ?? 0));
+        outputTokens = Number((usage.output_tokens ?? 0));
+        thinkingTokens = Number((usage.thinking_tokens ?? 0));
+        cacheReadTokens = Number((usage.cache_read_tokens ?? 0));
+        totalTokens = Number((usage.total_tokens ?? 0));
+      }
+      continue;
+    }
+    if ((evName === undefined) && ((obj.num_turns !== undefined) || (obj.total_cost_usd !== undefined))) {
+      status = obj.is_error === true ? "ERROR" : "SUCCESS";
+      resultNumTurns = Number((obj.num_turns ?? 1));
+      costUsd = Number((obj.total_cost_usd ?? 0));
+      finalText = String((obj.result ?? ""));
+      if (ndjson.includes("project:prime") || ndjson.includes("work/preflight")) {
+        queriedBeforeFirstEdit = true;
       }
     }
   }
@@ -508,34 +464,28 @@ const prepareAgentInvocation = (req: AgentRunRequest): { readonly argv: readonly
   let bin: string = "";
   let argv: string[] = [];
   if (runner === "agy") {
-    {
-      bin = resolveAgentBinary("agy", req.runnerBin);
-      argv = ["-p", req.prompt, "--output-format", "stream-json", "--model", (req.model ?? DEFAULT_AGENT_MODEL), "--dangerously-skip-permissions", "--print-timeout", (req.printTimeout ?? DEFAULT_PRINT_TIMEOUT)];
-      if ((req.effort !== undefined) && ((req.effort.trim()).length > 0)) {
-        {
-          const effStr = req.effort.trim();
-          const agyModel = req.model ?? DEFAULT_AGENT_MODEL;
-          const hasSuffix = (/-(?:low|medium|high|xhigh|max)$/i).test(agyModel);
-          const matchesSuffix = (agyModel.toLowerCase()).endsWith(`-${effStr.toLowerCase()}`);
-          if (!(hasSuffix) || matchesSuffix) {
-            argv.push("--effort", effStr);
-          }
-        }
+    bin = resolveAgentBinary("agy", req.runnerBin);
+    argv = ["-p", req.prompt, "--output-format", "stream-json", "--model", (req.model ?? DEFAULT_AGENT_MODEL), "--dangerously-skip-permissions", "--print-timeout", (req.printTimeout ?? DEFAULT_PRINT_TIMEOUT)];
+    if ((req.effort !== undefined) && ((req.effort.trim()).length > 0)) {
+      const effStr = req.effort.trim();
+      const agyModel = req.model ?? DEFAULT_AGENT_MODEL;
+      const hasSuffix = (/-(?:low|medium|high|xhigh|max)$/i).test(agyModel);
+      const matchesSuffix = (agyModel.toLowerCase()).endsWith(`-${effStr.toLowerCase()}`);
+      if (!(hasSuffix) || matchesSuffix) {
+        argv.push("--effort", effStr);
       }
-      if (req.settingsJson !== undefined) {
-        argv.push("--settings", req.settingsJson);
-      }
+    }
+    if (req.settingsJson !== undefined) {
+      argv.push("--settings", req.settingsJson);
     }
   } else {
-    {
-      const cmd = req.customCmd;
-      if ((cmd === undefined) || ((cmd.trim()).length === 0)) {
-        throw new Error("Runner `cmd` requires --cmd <shell-command>.");
-      }
-      env["LION_TASK_PROMPT"] = req.prompt;
-      bin = "sh";
-      argv = ["-c", cmd];
+    const cmd = req.customCmd;
+    if ((cmd === undefined) || ((cmd.trim()).length === 0)) {
+      throw new Error("Runner `cmd` requires --cmd <shell-command>.");
     }
+    env["LION_TASK_PROMPT"] = req.prompt;
+    bin = "sh";
+    argv = ["-c", cmd];
   }
   return { argv, bin, env, runner };
 };
@@ -555,15 +505,13 @@ export const runAgentPrompt = (req: AgentRunRequest): AgentRunResult => {
 export const runAgentPromptAsync = async (req: AgentRunRequest): Promise<AgentRunResult> => {
   const resolvedKind = resolveRunnerKind(req.runner);
   if (isLionAgentRunner(resolvedKind)) {
-    {
-      const startedAt = Date.now();
-      const lionRes = await runHeadlessAgent({ "agentId": req.agentId, "agyBin": req.runnerBin, "allowedTools": req.allowedTools, "blockedTools": req.blockedTools, "boardStorePath": req.boardStorePath, "cwd": req.cwd, "effort": req.effort, "maxBudgetUsd": req.maxBudgetUsd, "maxTurns": req.maxTurns, "modelAdapter": req.lionModelAdapter, "modelId": req.model, "onLogChunk": req.onLogChunk, "prompt": req.prompt, "provider": req.lionProvider, "quarantined": req.quarantined, "seedMemoryForms": req.seedMemoryForms, "timeoutMs": ((req.timeoutSeconds !== undefined) && (req.timeoutSeconds > 0) ? (req.timeoutSeconds * 1000) : 0) });
-      const durationSeconds = (Date.now() - startedAt) / 1000;
-      const tele = extractAtifBounceTelemetry(lionRes.atif, (req.rolloutId ?? "rollout#0"));
-      const totalTok = tele.totalTokens > 0 ? tele.totalTokens : lionRes.tokens;
-      const inTok = tele.inputTokens > 0 ? tele.inputTokens : lionRes.tokens;
-      return { "atifTrajectory": lionRes.atif, "commandLine": `@lionlang/agent (model=${req.model ?? "gemini-4-neon-medium"})`, "exitCode": (lionRes.ok ? 0 : 1), "parsed": { "cacheReadTokens": tele.cacheReadTokens, "commands": tele.commands, "costUsd": lionRes.costUsd, durationSeconds, "events": tele.events, "extractBounces": tele.extractBounces, "finalText": lionRes.finalText, "inputTokens": inTok, "lintBounces": tele.lintBounces, "outputTokens": tele.outputTokens, "policyBounces": tele.policyBounces, "queriedBeforeFirstEdit": tele.queriedBeforeFirstEdit, "retries": tele.retries, "status": (lionRes.ok ? "ok" : "error"), "thinkingTokens": tele.thinkingTokens, "toolCalls": tele.toolCalls, "totalTokens": totalTok, "turns": lionRes.turns }, "rawStderr": (lionRes.error ?? ""), "rawStdout": formatHeadlessAgentJsonOutput(lionRes), "runner": resolvedKind, "latency": lionRes.latency };
-    }
+    const startedAt = Date.now();
+    const lionRes = await runHeadlessAgent({ "agentId": req.agentId, "agyBin": req.runnerBin, "allowedTools": req.allowedTools, "blockedTools": req.blockedTools, "boardStorePath": req.boardStorePath, "cwd": req.cwd, "effort": req.effort, "maxBudgetUsd": req.maxBudgetUsd, "maxTurns": req.maxTurns, "modelAdapter": req.lionModelAdapter, "modelId": req.model, "onLogChunk": req.onLogChunk, "prompt": req.prompt, "provider": req.lionProvider, "quarantined": req.quarantined, "seedMemoryForms": req.seedMemoryForms, "timeoutMs": ((req.timeoutSeconds !== undefined) && (req.timeoutSeconds > 0) ? (req.timeoutSeconds * 1000) : 0) });
+    const durationSeconds = (Date.now() - startedAt) / 1000;
+    const tele = extractAtifBounceTelemetry(lionRes.atif, (req.rolloutId ?? "rollout#0"));
+    const totalTok = tele.totalTokens > 0 ? tele.totalTokens : lionRes.tokens;
+    const inTok = tele.inputTokens > 0 ? tele.inputTokens : lionRes.tokens;
+    return { "atifTrajectory": lionRes.atif, "commandLine": `@lionlang/agent (model=${req.model ?? "gemini-4-neon-medium"})`, "exitCode": (lionRes.ok ? 0 : 1), "parsed": { "cacheReadTokens": tele.cacheReadTokens, "commands": tele.commands, "costUsd": lionRes.costUsd, durationSeconds, "events": tele.events, "extractBounces": tele.extractBounces, "finalText": lionRes.finalText, "inputTokens": inTok, "lintBounces": tele.lintBounces, "outputTokens": tele.outputTokens, "policyBounces": tele.policyBounces, "queriedBeforeFirstEdit": tele.queriedBeforeFirstEdit, "retries": tele.retries, "status": (lionRes.ok ? "ok" : "error"), "thinkingTokens": tele.thinkingTokens, "toolCalls": tele.toolCalls, "totalTokens": totalTok, "turns": lionRes.turns }, "rawStderr": (lionRes.error ?? ""), "rawStdout": formatHeadlessAgentJsonOutput(lionRes), "runner": resolvedKind, "latency": lionRes.latency };
   }
   const inv = prepareAgentInvocation(req);
   return new Promise<AgentRunResult>(((resolvePromise) => {
@@ -580,29 +528,23 @@ export const runAgentPromptAsync = async (req: AgentRunRequest): Promise<AgentRu
     return;
   }
   try {
-    {
-      const obj = JSON.parse(t) as Record<string, unknown>;
-      if (obj["event"] === "step_update") {
-        {
-          const su = (obj["step_update"] ?? {  }) as Record<string, unknown>;
-          const st = String((su["state"] ?? ""));
-          const tp = String((su["step_type"] ?? ""));
-          const idx = Number((su["step_index"] ?? 0));
-          if ((tp === "tool") && (st === "DONE")) {
-            {
-              const ti = (su["tool_info"] ?? {  }) as Record<string, unknown>;
-              const tn = String((su["tool_name"] ?? (ti["name"] ?? "tool")));
-              const tp2 = (ti["parameters"] ?? {  }) as Record<string, unknown>;
-              const rawHint = (((tp2["toolSummary"] ?? tp2["CommandLine"]) ?? tp2["command"]) ?? tp2["Path"]) ?? (tp2["path"] ?? tp2["focus"]);
-              const hintClean = (typeof rawHint) === "string" ? (rawHint.replaceAll("\n", " ")).trim() : "";
-              const hintStr = hintClean.startsWith("/") && (hintClean.length > 68) ? `…${hintClean.slice(-67)}` : hintClean.slice(0, 72);
-              req.onProgress((hintStr.length > 0 ? `[step ${idx}] tool: ${tn} (${hintStr})` : `[step ${idx}] tool: ${tn}`));
-            }
-          }
-          if ((tp === "agent_response") && (st === "DONE")) {
-            req.onProgress(`[step ${idx}] agent turn completed`);
-          }
-        }
+    const obj = JSON.parse(t) as Record<string, unknown>;
+    if (obj["event"] === "step_update") {
+      const su = (obj["step_update"] ?? {  }) as Record<string, unknown>;
+      const st = String((su["state"] ?? ""));
+      const tp = String((su["step_type"] ?? ""));
+      const idx = Number((su["step_index"] ?? 0));
+      if ((tp === "tool") && (st === "DONE")) {
+        const ti = (su["tool_info"] ?? {  }) as Record<string, unknown>;
+        const tn = String((su["tool_name"] ?? (ti["name"] ?? "tool")));
+        const tp2 = (ti["parameters"] ?? {  }) as Record<string, unknown>;
+        const rawHint = (((tp2["toolSummary"] ?? tp2["CommandLine"]) ?? tp2["command"]) ?? tp2["Path"]) ?? (tp2["path"] ?? tp2["focus"]);
+        const hintClean = (typeof rawHint) === "string" ? (rawHint.replaceAll("\n", " ")).trim() : "";
+        const hintStr = hintClean.startsWith("/") && (hintClean.length > 68) ? `…${hintClean.slice(-67)}` : hintClean.slice(0, 72);
+        req.onProgress((hintStr.length > 0 ? `[step ${idx}] tool: ${tn} (${hintStr})` : `[step ${idx}] tool: ${tn}`));
+      }
+      if ((tp === "agent_response") && (st === "DONE")) {
+        req.onProgress(`[step ${idx}] agent turn completed`);
       }
     }
   } catch (progErr) {
@@ -637,13 +579,11 @@ export const runAgentPromptAsync = async (req: AgentRunRequest): Promise<AgentRu
     }
   }
   if (req.onProgress !== undefined) {
-    {
-      lineBuf = `${lineBuf}${txt}`;
-      const parts = lineBuf.split("\n");
-      lineBuf = parts.pop() ?? "";
-      for (const pl of parts) {
-        emitProgressLine(pl);
-      }
+    lineBuf = `${lineBuf}${txt}`;
+    const parts = lineBuf.split("\n");
+    lineBuf = parts.pop() ?? "";
+    for (const pl of parts) {
+      emitProgressLine(pl);
     }
   }
 }));

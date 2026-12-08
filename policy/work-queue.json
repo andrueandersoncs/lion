@@ -859,71 +859,96 @@
   ],
   [
     "relation",
-    "work/board_post",
+    "board/message",
     [
-      "post_id",
-      "task_id",
+      "id",
+      "channel",
       "author",
       "kind",
       "body",
-      "created_ms"
+      "reply_to",
+      "task_id",
+      "path",
+      "created_at_ms"
     ],
     {
       "certified": true,
-      "description": "Append-only CALM typed coordination board post (status|blocker|handoff|verifier|watchdog|human)",
+      "description": "Immutable-author message posted to the shared Lion agent messaging board (kind: note, question, answer, handoff, claim, decision, blocker, proof, alert, resolution)",
+      "fulltext": [
+        "body"
+      ],
       "key": [
-        "post_id"
+        "id"
+      ],
+      "synonyms": [
+        "board_msg",
+        "post",
+        "announcement"
       ]
     }
   ],
   [
     "relation",
-    "work/board_post_count",
+    "work/task_board_message_count",
     [
       "task_id",
       "count"
     ],
     {
       "certified": true,
-      "description": "Derived count of coordination board posts per task used to enforce bounded channel cap"
+      "description": "Derived count of task-scoped board/message facts per task used to enforce bounded channel cap"
     }
   ],
   [
     "rule",
     [
-      "work/board_post_count",
+      "work/task_board_message_count",
       "?task_id",
       [
         "aggregate/count",
-        "?pid"
+        "?id"
       ]
     ],
     [
-      "work/board_post",
-      "?pid",
-      "?task_id",
+      "board/message",
+      "?id",
+      "?_ch",
       "?_author",
       "?_kind",
       "?_body",
+      "?_reply",
+      "?task_id",
+      "?_path",
       "?_ts"
+    ],
+    [
+      "not",
+      [
+        "=",
+        "?task_id",
+        [
+          "quote",
+          ""
+        ]
+      ]
     ]
   ],
   [
     "relation",
-    "work/latest_board_post_ms",
+    "work/latest_task_board_message_ms",
     [
       "task_id",
       "ts"
     ],
     {
       "certified": true,
-      "description": "Derived latest timestamp of any coordination board post for a task"
+      "description": "Derived latest timestamp of any task-scoped board/message for a task"
     }
   ],
   [
     "rule",
     [
-      "work/latest_board_post_ms",
+      "work/latest_task_board_message_ms",
       "?task_id",
       [
         "aggregate/max",
@@ -931,13 +956,27 @@
       ]
     ],
     [
-      "work/board_post",
-      "?_pid",
-      "?task_id",
+      "board/message",
+      "?_id",
+      "?_ch",
       "?_author",
       "?_kind",
       "?_body",
+      "?_reply",
+      "?task_id",
+      "?_path",
       "?ts"
+    ],
+    [
+      "not",
+      [
+        "=",
+        "?task_id",
+        [
+          "quote",
+          ""
+        ]
+      ]
     ]
   ],
   [
@@ -1116,7 +1155,7 @@
       ]
     ],
     [
-      "work/latest_board_post_ms",
+      "work/latest_task_board_message_ms",
       "?t",
       "?last_ts"
     ],
@@ -1192,12 +1231,15 @@
     [
       "not",
       [
-        "work/board_post",
-        "?_pid",
-        "?t",
+        "board/message",
+        "?_id",
+        "?_ch",
         "?_au",
         "?_k",
         "?_b",
+        "?_rep",
+        "?t",
+        "?_path",
         "?_pts"
       ]
     ],
@@ -1237,7 +1279,7 @@
     [
       "and",
       [
-        "work/board_post_count",
+        "work/task_board_message_count",
         "?_t",
         "?c"
       ],

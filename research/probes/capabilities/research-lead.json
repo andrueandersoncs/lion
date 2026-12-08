@@ -1,0 +1,116 @@
+[
+  {
+    "feature": "open-world first-argument schema-dispatched overloading with untyped dynamic semantics and zero ambiguity",
+    "id": "cap-rl-lexical-first-arg-schema-dispatch",
+    "program": [
+      "begin",
+      ["define", "schemaMod", ["repo/read", "packages/core/src/modules/schema.ts"]],
+      ["define", "funcMod", ["repo/read", "packages/core/src/modules/func.ts"]],
+      [
+        "or",
+        ["string/includes", "schemaMod", ["quote", "overload"]],
+        ["string/includes", "funcMod", ["quote", "overload"]]
+      ]
+    ],
+    "run": "research-lead"
+  },
+  {
+    "feature": "reusable schema-contracted algebraic dictionary records with completeness checks and proof/valid? law certificates",
+    "id": "cap-rl-certified-dictionary-record-bundles",
+    "program": [
+      "begin",
+      ["define", "schemaMod", ["repo/read", "packages/core/src/modules/schema.ts"]],
+      ["define", "proofMod", ["repo/read", "packages/core/src/modules/proof.ts"]],
+      [
+        "or",
+        ["string/includes", "schemaMod", ["quote", "protocol"]],
+        ["string/includes", "proofMod", ["quote", "dictionary"]]
+      ]
+    ],
+    "run": "research-lead"
+  },
+  {
+    "feature": "static lion check verification of non-overlapping overload instances and structurally decreasing recursive dispatch",
+    "id": "cap-rl-static-instance-disjointness-and-decrease-lint",
+    "program": [
+      "begin",
+      ["define", "checks", ["repo/read", "packages/core/src/analysis/checks.ts"]],
+      [
+        "or",
+        ["string/includes", "checks", ["quote", "overloadDisjoint"]],
+        ["string/includes", "checks", ["quote", "instanceDisjoint"]]
+      ]
+    ],
+    "run": "research-lead"
+  },
+  {
+    "feature": "compile-time AST-site dictionary specialization eliding runtime tag dispatch when argument schemas are statically known",
+    "id": "cap-rl-ast-site-dictionary-specialization",
+    "program": [
+      "begin",
+      ["define", "elision", ["repo/read", "packages/core/src/evaluation/contract-elision-kernel.ts"]],
+      [
+        "or",
+        ["string/includes", "elision", ["quote", "specializeOverload"]],
+        ["string/includes", "elision", ["quote", "dictionarySpecialize"]]
+      ]
+    ],
+    "run": "research-lead"
+  },
+  {
+    "feature": "polymorphic open-record field access, structural record inclusion checking, and abstraction-preserving equality via scalarsets",
+    "id": "cap-rl-polymorphic-open-records-and-scalarsets",
+    "program": [
+      "begin",
+      ["define", "OpenPoint", ["schema/open", { "x": "value/number?", "y": "value/number?" }]],
+      ["define", "CPoint", { "color": "value/string?", "x": "value/number?", "y": "value/number?" }],
+      ["define", "S", ["schema/scalarset", ["quote", "S"], 2]],
+      ["define", "atoms", ["find", "?a", ["schema/fits?", "?a", "S"]]],
+      [
+        "and",
+        ["schema/fits?", { "color": "red", "x": 3, "y": 4 }, "OpenPoint"],
+        ["schema/includes?", "CPoint", "OpenPoint"],
+        ["=", ["array/length", "atoms"], 2]
+      ]
+    ],
+    "run": "research-lead"
+  },
+  {
+    "feature": "globally mutable runtime method registration mutating shared dispatch tables across modules and rules",
+    "id": "cap-rl-global-mutable-overload-registry",
+    "program": [
+      "begin",
+      ["define", "evalSchemas", ["repo/read", "packages/core/src/schemas/evaluation.ts"]],
+      [
+        "or",
+        ["string/includes", "evalSchemas", ["quote", "\"defmulti\""]],
+        ["string/includes", "evalSchemas", ["quote", "\"defmethod\""]]
+      ]
+    ],
+    "run": "research-lead"
+  },
+  {
+    "feature": "unrestricted overlapping overload instances resolved by runtime priority heuristics",
+    "id": "cap-rl-overlapping-non-disjoint-instances",
+    "program": [
+      "begin",
+      ["define", "funcMod", ["repo/read", "packages/core/src/modules/func.ts"]],
+      ["string/includes", "funcMod", ["quote", "prefer-method"]]
+    ],
+    "run": "research-lead"
+  },
+  {
+    "feature": "full ahead-of-time Hindley-Milner constrained type reconstruction inside @lionlang/core",
+    "id": "cap-rl-static-hm-constrained-unification-in-core",
+    "program": [
+      "begin",
+      ["define", "coreFiles", ["repo/files", "packages/core/src/analysis"]],
+      [
+        "or",
+        ["array/includes?", "coreFiles", ["quote", "packages/core/src/analysis/hm-unify.ts"]],
+        ["array/includes?", "coreFiles", ["quote", "packages/core/src/analysis/type-reconstruction.ts"]]
+      ]
+    ],
+    "run": "research-lead"
+  }
+]

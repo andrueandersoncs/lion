@@ -80,9 +80,7 @@ export const judge = (lion: Lion, c: Case): Effect.Effect<Judged> =>
   Effect.gen(function* () {
   const outcome = yield* evaluate(lion, programOf(c));
   if (!(outcome.ok)) {
-    {
-      return { "kind": "undecided", "why": outcome.error };
-    }
+    return { "kind": "undecided", "why": outcome.error };
   }
   const __d1 = outcome.value as {
       none: unknown[];
@@ -97,12 +95,8 @@ export const judge = (lion: Lion, c: Case): Effect.Effect<Judged> =>
   const met = plain.flatMap(((value, at) => value === true ? [samples[at]] : []));
   const wrong: unknown[] = [] as unknown[];
   for (const value of answers) {
-    {
-      if (!((yield* plainHolds(lion, c, value)))) {
-        {
-          wrong.push(value);
-        }
-      }
+    if (!((yield* plainHolds(lion, c, value)))) {
+      wrong.push(value);
     }
   }
   return verdictOf(proved, met.map(((point) => point?.written)), wrong);
@@ -110,14 +104,10 @@ export const judge = (lion: Lion, c: Case): Effect.Effect<Judged> =>
 
 export const verdictOf = (proved: boolean, met: readonly unknown[], wrong: readonly unknown[]): Judged => {
   if (proved && (met.length > 0)) {
-    {
-      return { "kind": "disagrees", "why": `the solver proves no value meets it, and plain code at ${JSON.stringify(met[0])} says one does` };
-    }
+    return { "kind": "disagrees", "why": `the solver proves no value meets it, and plain code at ${JSON.stringify(met[0])} says one does` };
   }
   if (wrong.length > 0) {
-    {
-      return { "kind": "disagrees", "why": `the solver gives ${JSON.stringify(wrong[0])}, and plain code says it does not meet the goal` };
-    }
+    return { "kind": "disagrees", "why": `the solver gives ${JSON.stringify(wrong[0])}, and plain code says it does not meet the goal` };
   }
   return { "kind": "agrees" };
 };

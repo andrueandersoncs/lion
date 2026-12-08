@@ -7,7 +7,7 @@ This document gives the essential rules, Unified Project Database procedure, com
 ## Project Overview
 
 Lion is a TypeScript monorepo. Its two main packages are:
-- **@lionlang/core**: Core library built with Effect v4 for functional programming; 166 of its 176 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (731 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
+- **@lionlang/core**: Core library built with Effect v4 for functional programming; 166 of its 176 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (756 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
 - **@lionlang/repl**: `@lionlang/ui` web application on plain Vite with `<lion-semantic-graph>` and `<lion-rex-canvas>` Custom Elements inside opaque `ui/island` boundaries
 
 It also holds **@lionlang/metrics** (complexity, speed, tests, unified project DB, work/merge queues, and procedure evals; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)) and **@lionlang/history** (changes, releases, and decisions as a Lion model; see [Recording Changes and Decisions](guidelines/recording-changes.md#recording-changes-and-decisions)), plus **@lionlang/cli**, **@lionlang/rex** (Superlogical Rex OSC 7501/7577, Lua workflows, Datalog conductor, `RexShellAdapter`, and infinite-canvas bridge/Web Component), **@lionlang/site-runtime**, **@lionlang/typesafe-ai**, `packages/agent`, and `packages/examples`.
@@ -78,6 +78,8 @@ bun run affected [--map|--run|--check] && bun run merge-main && bun run merge-ma
 bun run history <new-note|plan|write|check|ask|unclaimed> # reified Lion plans, CHANGELOG/DECISIONS, history DB
 bun run release <status|verify [--attest <dir>]> && bun run regen && bun run mcp:repo # release check, full regen, repo MCP server
 lion [--incomplete] <file> && lion holes --live <file> && lion ast view <file> --outline && lion ast edit <file> --patch <f>|--remove-ui-id <id>|--ops <j> [--dry-run] # Lion CLI (24 top-level commands, incl. zero-echo AST outline/patch)
+lion ast view|edit|rename|move|find|refs|done|abort <file> # structural AST inspection & atomic refactoring (mirrored in @lionlang/agent lion-view/lion-edit/lion-rename/lion-refs/lion-find/lion-holes/lion-move/lion-doc + lion-patch; keep text edit-file for TS/MD)
+lion ast merge-file <base> <ours> <theirs> --out <path> && lion doc [topic] && lion skill install # 3-way structural JSON-AST git merge driver (wired via .gitattributes merge=lion-merge-file + bun run prepare), offline Big-O docs, and skill sync
 # Internal metrics & autonomy CLIs (invoked directly — NO root package.json wrappers)
 bun run packages/metrics/project-prime.ts [--fast --files p1,p2] # prime shared SQLite WAL Project DB + work/preflight
 bun run packages/metrics/board.ts <status|post|inbox|ack|resolve|eval|verify> # shared Lion messaging board

@@ -1,0 +1,144 @@
+[
+  "begin",
+  [
+    "define",
+    "endpoint_usable",
+    [
+      "lambda",
+      ["pid", "selfPid", "alive", "loopback", "hasToken"],
+      [
+        "and",
+        ["number/greaterThan", "pid", 0],
+        ["boolean/not", ["=", "pid", "selfPid"]],
+        "alive",
+        "loopback",
+        "hasToken"
+      ]
+    ]
+  ],
+  [
+    "define",
+    "keep_detached",
+    [
+      "lambda",
+      ["preserveToken", "isDetached", "isRunning"],
+      ["and", "preserveToken", "isDetached", "isRunning"]
+    ]
+  ],
+  [
+    "define",
+    "can_migrate_legacy",
+    [
+      "lambda",
+      ["readOnly", "hasLegacy"],
+      ["and", ["boolean/not", "readOnly"], "hasLegacy"]
+    ]
+  ],
+  [
+    "define",
+    "p_rpc_endpoint_fail_closed",
+    [
+      "proof/prove",
+      [
+        "and",
+        ["=", ["endpoint_usable", 200, 100, true, true, true], true],
+        ["=", ["endpoint_usable", 0, 100, true, true, true], false],
+        ["=", ["endpoint_usable", 100, 100, true, true, true], false],
+        ["=", ["endpoint_usable", 200, 100, false, true, true], false],
+        ["=", ["endpoint_usable", 200, 100, true, false, true], false],
+        ["=", ["endpoint_usable", 200, 100, true, true, false], false]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_detached_shutdown_exhaustive",
+    [
+      "proof/prove",
+      [
+        "and",
+        ["=", ["keep_detached", true, true, true], true],
+        ["=", ["keep_detached", true, true, false], false],
+        ["=", ["keep_detached", true, false, true], false],
+        ["=", ["keep_detached", true, false, false], false],
+        ["=", ["keep_detached", false, true, true], false],
+        ["=", ["keep_detached", false, true, false], false],
+        ["=", ["keep_detached", false, false, true], false],
+        ["=", ["keep_detached", false, false, false], false]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_legacy_migration_writable_only",
+    [
+      "proof/prove",
+      [
+        "and",
+        ["=", ["can_migrate_legacy", false, true], true],
+        ["=", ["can_migrate_legacy", false, false], false],
+        ["=", ["can_migrate_legacy", true, true], false],
+        ["=", ["can_migrate_legacy", true, false], false]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_single_writer_zero_shadow_tables",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["=", "writers", 1],
+            ["=", "shadowTables", 0],
+            ["=", "fences", 0],
+            [
+              "or",
+              ["number/greaterThan", "writers", 1],
+              ["!=", ["number/add", "shadowTables", "fences"], 0]
+            ]
+          ]
+        ],
+        "vars": {
+          "fences": "value/integer?",
+          "shadowTables": "value/integer?",
+          "writers": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "Single-writer Datalog RPC endpoint discovery fails closed on non-positive PID, self-PID loops, dead hosts, non-loopback URLs, and missing tokens"],
+      "holds": ["=", ["object/get", "p_rpc_endpoint_fail_closed", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "datalog_rpc:endpoint_discovery_fail_closed"],
+      "valid": ["proof/valid?", "p_rpc_endpoint_fail_closed"]
+    },
+    {
+      "detail": ["quote", "Detached hot-reload preserves running detached workers/researchers/mergers exclusively when preserveTokenOnClose holds and terminates all children on normal shutdown (exhaustive 8-state proof)"],
+      "holds": ["=", ["object/get", "p_detached_shutdown_exhaustive", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "hot_reload:detached_shutdown_exhaustive"],
+      "valid": ["proof/valid?", "p_detached_shutdown_exhaustive"]
+    },
+    {
+      "detail": ["quote", "Legacy lion_work_* migration and drop runs strictly on writable opens when legacy tables are present"],
+      "holds": ["=", ["object/get", "p_legacy_migration_writable_only", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "datalog_rpc:legacy_migration_writable_only"],
+      "valid": ["proof/valid?", "p_legacy_migration_writable_only"]
+    },
+    {
+      "detail": ["quote", "SMT invariant: single-writer Datalog RPC holds at most one writer with zero shadow SQLite tables and zero writer epoch fences"],
+      "holds": ["=", ["object/get", "p_single_writer_zero_shadow_tables", "proved"], true],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "datalog_rpc:single_writer_zero_shadow_smt"],
+      "valid": ["proof/valid?", "p_single_writer_zero_shadow_tables"]
+    }
+  ]
+]

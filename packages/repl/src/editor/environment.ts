@@ -33,8 +33,7 @@ export const renderResult = (value: unknown): string => {
   const seen = new WeakSet<object>();
   let visited = 0;
   try {
-    {
-      const result = JSON.stringify(value, ((_key, item: unknown) => {
+    const result = JSON.stringify(value, ((_key, item: unknown) => {
   visited += 1;
   if (visited > 2000) {
     return "[truncated]";
@@ -46,17 +45,14 @@ export const renderResult = (value: unknown): string => {
     return `[function ${item.name || "anonymous"}]`;
   }
   if (item && ((typeof item) === "object")) {
-    {
-      if (seen.has(item)) {
-        return "[circular]";
-      }
-      seen.add(item);
+    if (seen.has(item)) {
+      return "[circular]";
     }
+    seen.add(item);
   }
   return item;
 }), 2);
-      return result ?? String(value);
-    }
+    return result ?? String(value);
   } catch (error) {
     return error instanceof Error ? error.message : String(value);
   }

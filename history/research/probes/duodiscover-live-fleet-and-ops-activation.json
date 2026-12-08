@@ -48,7 +48,7 @@
         "define",
         "uiv",
         [
-          "repo/read",
+          "repo/read-closure",
           "packages/ui/src/verify.ts"
         ]
       ],
@@ -149,7 +149,7 @@
         "define",
         "uiv",
         [
-          "repo/read",
+          "repo/read-closure",
           "packages/ui/src/verify.ts"
         ]
       ],
