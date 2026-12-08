@@ -8325,6 +8325,72 @@
       "body": [
         "begin",
         [
+          "if",
+          [
+            "number/lessThan",
+            [
+              ".",
+              "expr",
+              "length"
+            ],
+            2
+          ],
+          [
+            "return"
+          ]
+        ],
+        [
+          "define",
+          "typeArg",
+          [
+            "index",
+            "expr",
+            1
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "value/equals?",
+              [
+                ".",
+                "expr",
+                "length"
+              ],
+              2
+            ],
+            [
+              "value/equals?",
+              [
+                "typeof",
+                "typeArg"
+              ],
+              [
+                "quote",
+                "string"
+              ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                [
+                  ".call",
+                  "typeArg",
+                  "trim"
+                ],
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            "return"
+          ]
+        ],
+        [
           "define",
           "head",
           [
@@ -8335,6 +8401,37 @@
               0
             ],
             "string"
+          ]
+        ],
+        [
+          "define",
+          "desc",
+          [
+            "if",
+            [
+              "value/equals?",
+              "head",
+              [
+                "quote",
+                "set/new"
+              ]
+            ],
+            [
+              "quote",
+              "type-arg string (use [\"set/new\", \"T\"])"
+            ],
+            [
+              "template",
+              [
+                "quote",
+                "comma-separated type-args string (use [\""
+              ],
+              "head",
+              [
+                "quote",
+                "\", \"K, V\"])"
+              ]
+            ]
           ]
         ],
         [
@@ -8349,10 +8446,50 @@
             2
           ],
           [
+            ".call",
+            [
+              ".",
+              "ctx",
+              "errors"
+            ],
+            "push",
+            [
+              "template",
+              [
+                ".",
+                "ctx",
+                "where"
+              ],
+              [
+                "quote",
+                ": \""
+              ],
+              "head",
+              [
+                "quote",
+                "\" takes at most 1 "
+              ],
+              "desc",
+              [
+                "quote",
+                ", got "
+              ],
+              [
+                "number/subtract",
+                [
+                  ".",
+                  "expr",
+                  "length"
+                ],
+                1
+              ]
+            ]
+          ],
+          [
             "begin",
             [
               "define",
-              "desc",
+              "fromHint",
               [
                 "if",
                 [
@@ -8360,23 +8497,41 @@
                   "head",
                   [
                     "quote",
-                    "set/new"
+                    "weakmap/new"
                   ]
                 ],
                 [
                   "quote",
-                  "type-arg string (use [\"set/new\", \"T\"])"
+                  ""
                 ],
                 [
                   "template",
                   [
                     "quote",
-                    "comma-separated type-args string (use [\""
+                    " (for initial elements use [\""
                   ],
-                  "head",
+                  [
+                    "if",
+                    [
+                      "value/equals?",
+                      "head",
+                      [
+                        "quote",
+                        "set/new"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "set/from"
+                    ],
+                    [
+                      "quote",
+                      "map/from"
+                    ]
+                  ],
                   [
                     "quote",
-                    "\", \"K, V\"])"
+                    "\", ...])"
                   ]
                 ]
               ]
@@ -8403,22 +8558,10 @@
                 "head",
                 [
                   "quote",
-                  "\" takes at most 1 "
+                  "\" type-arg must be a non-empty "
                 ],
                 "desc",
-                [
-                  "quote",
-                  ", got "
-                ],
-                [
-                  "number/subtract",
-                  [
-                    ".",
-                    "expr",
-                    "length"
-                  ],
-                  1
-                ]
+                "fromHint"
               ]
             ]
           ]
