@@ -635,7 +635,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   const totalBounces = (extractBounces + policyBounces) + lintBounces;
   const cacheHitPct = (inputTokens + cacheReadTokens) > 0 ? (Math.round(((cacheReadTokens / (inputTokens + cacheReadTokens)) * 1000)) / 10) : 0;
   const contrastiveDistillEligible = shouldDistillContrastiveBounce(totalBounces, ok, (changedFiles.length > 0));
-  const reportPath = persistWorkerRunReport(repoRoot, storePath, receipt.taskId, receipt.epoch, { afi, agentId, blogUrls, branch, changedFiles, costUsd, "epoch": receipt.epoch, "error": errMsg, extractBounces, finalText, headSha, lintBounces, magnitude, missingDeliverables, ok, policyBounces, queriedBeforeFirstEdit, resumedFromBranch, selfRepairs, "taskId": receipt.taskId, taskTitle, tokens, turns, wipSaved, agentLatency, cacheHitPct, contrastiveDistillEligible });
+  const reportPath = persistWorkerRunReport(repoRoot, storePath, receipt.taskId, receipt.epoch, { afi, agentId, blogUrls, branch, changedFiles, costUsd, "epoch": receipt.epoch, "error": errMsg, extractBounces, finalText, headSha, lintBounces, magnitude, missingDeliverables, ok, policyBounces, queriedBeforeFirstEdit, resumedFromBranch, selfRepairs, "taskId": receipt.taskId, taskTitle, tokens, turns, wipSaved, agentLatency, cacheHitPct, contrastiveDistillEligible, "finishedAt": (new Date()).toISOString() });
   if (ok) {
     if (hasCommits) {
       markSqliteWorkTaskMerging(storePath, { agentId, baseSha, branch, "epoch": receipt.epoch, headSha, "taskId": receipt.taskId });
