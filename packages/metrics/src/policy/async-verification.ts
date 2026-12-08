@@ -30,16 +30,14 @@ export const collectAsyncVerificationAtoms = (repoRoot: string): readonly unknow
     }
   }
   for (const chk of REQUIRED_ASYNC_VERIFY_MARKERS) {
-    {
-      const full = join(root, chk.file);
-      if (!(existsSync(full))) {
-        atoms.push(["async_verification_problem", ["quote", chk.file], ["quote", chk.label], ["quote", "required file is missing"]]);
-        continue;
-      }
-      const src = readFileSync(full, "utf8");
-      if (!(src.includes(chk.needle))) {
-        atoms.push(["async_verification_problem", ["quote", chk.file], ["quote", chk.label], ["quote", `missing required marker "${chk.needle}"`]]);
-      }
+    const full = join(root, chk.file);
+    if (!(existsSync(full))) {
+      atoms.push(["async_verification_problem", ["quote", chk.file], ["quote", chk.label], ["quote", "required file is missing"]]);
+      continue;
+    }
+    const src = readFileSync(full, "utf8");
+    if (!(src.includes(chk.needle))) {
+      atoms.push(["async_verification_problem", ["quote", chk.file], ["quote", chk.label], ["quote", `missing required marker "${chk.needle}"`]]);
     }
   }
   return atoms;

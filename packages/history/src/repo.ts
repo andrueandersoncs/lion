@@ -78,9 +78,7 @@ const isWithinRoot = (rootReal: string, candidateReal: string): boolean => {
 
 const inside = (repository: string, path: string) => {
   if (path.includes("\\")) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const full = resolve(repository, path);
   const from = relative(repository, full);
@@ -90,23 +88,15 @@ const inside = (repository: string, path: string) => {
 const walkRepoSegments = (repository: string, relPath: string, walkParts: readonly string[], options: RepoSafeReadOptions): string | undefined => {
   let cur = repository;
   for (const part of walkParts) {
-    {
-      if ((options.exactCase && existsSync(cur)) && !((readdirSync(cur)).includes(part))) {
-        {
-          return `the repository has no file "${relPath}" (case mismatch).`;
-        }
-      }
-      cur = join(cur, part);
-      if (!(existsSync(cur))) {
-        {
-          return `the repository has no file "${relPath}".`;
-        }
-      }
-      if (options.rejectSymlinks && (lstatSync(cur)).isSymbolicLink()) {
-        {
-          return `"${relPath}" traverses a symbolic link.`;
-        }
-      }
+    if ((options.exactCase && existsSync(cur)) && !((readdirSync(cur)).includes(part))) {
+      return `the repository has no file "${relPath}" (case mismatch).`;
+    }
+    cur = join(cur, part);
+    if (!(existsSync(cur))) {
+      return `the repository has no file "${relPath}".`;
+    }
+    if (options.rejectSymlinks && (lstatSync(cur)).isSymbolicLink()) {
+      return `"${relPath}" traverses a symbolic link.`;
     }
   }
   return undefined;
@@ -114,13 +104,9 @@ const walkRepoSegments = (repository: string, relPath: string, walkParts: readon
 
 const checkDeniedRepoPrefix = (relPath: string, realRelPosix: string, denied: readonly string[]): string | undefined => {
   for (const prefix of denied) {
-    {
-      const cleanPrefix = prefix.replace(EDGE_SLASHES_RE, "");
-      if ((cleanPrefix.length > 0) && ((realRelPosix === cleanPrefix) || realRelPosix.startsWith(`${cleanPrefix}/`))) {
-        {
-          return `"${relPath}" is inside denied directory "${cleanPrefix}/".`;
-        }
-      }
+    const cleanPrefix = prefix.replace(EDGE_SLASHES_RE, "");
+    if ((cleanPrefix.length > 0) && ((realRelPosix === cleanPrefix) || realRelPosix.startsWith(`${cleanPrefix}/`))) {
+      return `"${relPath}" is inside denied directory "${cleanPrefix}/".`;
     }
   }
   return undefined;
@@ -129,42 +115,30 @@ const checkDeniedRepoPrefix = (relPath: string, realRelPosix: string, denied: re
 export const resolveRepoPathSafe = (repository: string, relPath: string, options: RepoSafeReadOptions = {  }): | { readonly ok: true; readonly fullPath: string }
   | { readonly ok: false; readonly reason: string } => {
   if (relPath.includes("\\")) {
-    {
-      return { "ok": false, "reason": `"${relPath}" must use / as its separator.` };
-    }
+    return { "ok": false, "reason": `"${relPath}" must use / as its separator.` };
   }
   const full = inside(repository, relPath);
   if (full === undefined) {
-    {
-      return { "ok": false, "reason": `"${relPath}" is outside the repository.` };
-    }
+    return { "ok": false, "reason": `"${relPath}" is outside the repository.` };
   }
   const repoReal = existsSync(repository) ? realpathSync(repository) : resolve(repository);
   const relFromRepo = relative(repository, full);
   const walkParts = relFromRepo.length === 0 ? [] : relFromRepo.split(sep);
   const walkErr = walkRepoSegments(repository, relPath, walkParts, options);
   if (walkErr !== undefined) {
-    {
-      return { "ok": false, "reason": walkErr };
-    }
+    return { "ok": false, "reason": walkErr };
   }
   const targetReal = realpathSync(full);
   if (!(isWithinRoot(repoReal, targetReal))) {
-    {
-      return { "ok": false, "reason": `"${relPath}" resolves outside the repository via symbolic link.` };
-    }
+    return { "ok": false, "reason": `"${relPath}" resolves outside the repository via symbolic link.` };
   }
   const realRelPosix = (relative(repoReal, targetReal)).replaceAll("\\", "/");
   const denyErr = checkDeniedRepoPrefix(relPath, realRelPosix, (options.denyPrefixes ?? []));
   if (denyErr !== undefined) {
-    {
-      return { "ok": false, "reason": denyErr };
-    }
+    return { "ok": false, "reason": denyErr };
   }
   if (!((statSync(full)).isFile())) {
-    {
-      return { "ok": false, "reason": `"${relPath}" is not a regular file.` };
-    }
+    return { "ok": false, "reason": `"${relPath}" is not a regular file.` };
   }
   return { "fullPath": full, "ok": true };
 };
@@ -173,9 +147,7 @@ export const readRepoFileSafe = (repository: string, relPath: string, options: R
   | { readonly ok: false; readonly reason: string } => {
   const resolved = resolveRepoPathSafe(repository, relPath, options);
   if (!(resolved.ok)) {
-    {
-      return resolved;
-    }
+    return resolved;
   }
   return { "ok": true, "text": readFileSync(resolved.fullPath, "utf8") };
 };
@@ -192,18 +164,12 @@ export const normalizeProbeSource = (text: string): string =>
 
 const collectBindingNames = (name: BindingName, out: Set<string>): void => {
   if (isIdentifier(name)) {
-    {
-      out.add(name.text);
-      return;
-    }
+    out.add(name.text);
+    return;
   }
   for (const el of name.elements) {
-    {
-      if (isBindingElement(el)) {
-        {
-          collectBindingNames(el.name, out);
-        }
-      }
+    if (isBindingElement(el)) {
+      collectBindingNames(el.name, out);
     }
   }
 };
@@ -211,51 +177,33 @@ const collectBindingNames = (name: BindingName, out: Set<string>): void => {
 const collectExportDeclarationNames = (stmt: ExportDeclaration, names: Set<string>): void => {
   const clause = stmt.exportClause;
   if (clause === undefined) {
-    {
-      return;
-    }
+    return;
   }
   if (isNamedExports(clause)) {
-    {
-      for (const spec of clause.elements) {
-        {
-          names.add(spec.name.text);
-        }
-      }
+    for (const spec of clause.elements) {
+      names.add(spec.name.text);
     }
   } else if (isNamespaceExport(clause)) {
-    {
-      names.add(clause.name.text);
-    }
+    names.add(clause.name.text);
   }
 };
 
 const collectExportedStatementNames = (stmt: Statement, names: Set<string>): void => {
   if (isExportDeclaration(stmt)) {
-    {
-      collectExportDeclarationNames(stmt, names);
-      return;
-    }
+    collectExportDeclarationNames(stmt, names);
+    return;
   }
   if (!((canHaveModifiers(stmt) && ((getModifiers(stmt))?.some(((m) => m.kind === SyntaxKind.ExportKeyword)) ?? false)))) {
-    {
-      return;
-    }
+    return;
   }
   if (isVariableStatement(stmt)) {
-    {
-      for (const decl of stmt.declarationList.declarations) {
-        {
-          collectBindingNames(decl.name, names);
-        }
-      }
-      return;
+    for (const decl of stmt.declarationList.declarations) {
+      collectBindingNames(decl.name, names);
     }
+    return;
   }
   if (((((isFunctionDeclaration(stmt) || isClassDeclaration(stmt)) || isInterfaceDeclaration(stmt)) || isTypeAliasDeclaration(stmt)) || isEnumDeclaration(stmt)) && (stmt.name !== undefined)) {
-    {
-      names.add(stmt.name.text);
-    }
+    names.add(stmt.name.text);
   }
 };
 
@@ -263,9 +211,7 @@ export const extractTsExports = (source: string): readonly string[] => {
   const sf = createSourceFile("module.ts", source, ScriptTarget.Latest, true);
   const names = new Set<string>();
   for (const stmt of sf.statements) {
-    {
-      collectExportedStatementNames(stmt, names);
-    }
+    collectExportedStatementNames(stmt, names);
   }
   return ([...(names)]).sort();
 };
@@ -286,39 +232,23 @@ export const includesAllTokens = (text: string, tokens: readonly string[]): bool
 const globToRegex = (pattern: string): RegExp => {
   let out = "^";
   for (let i = 0; i < pattern.length; i += 1) {
-    {
-      const ch = pattern[i] ?? "";
-      if ((ch === "*") && (pattern[(i + 1)] === "*")) {
-        {
-          if (pattern[(i + 2)] === "/") {
-            {
-              out += "(?:.*/)?";
-              i += 2;
-            }
-          } else {
-            {
-              out += ".*";
-              i += 1;
-            }
-          }
-        }
-      } else if (ch === "*") {
-        {
-          out += "[^/]*";
-        }
-      } else if (ch === "?") {
-        {
-          out += "[^/]";
-        }
-      } else if (("\\^$+?.()|[]{}").includes(ch)) {
-        {
-          out += `\\${ch}`;
-        }
+    const ch = pattern[i] ?? "";
+    if ((ch === "*") && (pattern[(i + 1)] === "*")) {
+      if (pattern[(i + 2)] === "/") {
+        out += "(?:.*/)?";
+        i += 2;
       } else {
-        {
-          out += ch;
-        }
+        out += ".*";
+        i += 1;
       }
+    } else if (ch === "*") {
+      out += "[^/]*";
+    } else if (ch === "?") {
+      out += "[^/]";
+    } else if (("\\^$+?.()|[]{}").includes(ch)) {
+      out += `\\${ch}`;
+    } else {
+      out += ch;
     }
   }
   return new RegExp(`${out}$`);
@@ -326,26 +256,18 @@ const globToRegex = (pattern: string): RegExp => {
 
 const filesAt = (repository: string, full: string): string[] => {
   if (!(existsSync(full))) {
-    {
-      return [];
-    }
+    return [];
   }
   const st = lstatSync(full);
   if (st.isSymbolicLink()) {
-    {
-      return [];
-    }
+    return [];
   }
   if (st.isFile()) {
-    {
-      return [relative(repository, full)];
-    }
+    return [relative(repository, full)];
   }
   return (((readdirSync(full, { "withFileTypes": true })).filter(((entry) => !(SKIPPED.has(entry.name))))).flatMap(((entry) => {
   if (entry.isDirectory()) {
-    {
-      return filesAt(repository, join(full, entry.name));
-    }
+    return filesAt(repository, join(full, entry.name));
   }
   return entry.isFile() ? [relative(repository, join(full, entry.name))] : [];
 }))).sort();
@@ -360,9 +282,7 @@ const readClosureText = (repository: string, entryPath: string) =>
 const readText = (repository: string, name: string, path: string) => {
   const safe = readRepoFileSafe(repository, path);
   if (!(safe.ok)) {
-    {
-      return logicError(`${name}: ${safe.reason}`);
-    }
+    return logicError(`${name}: ${safe.reason}`);
   }
   return Effect.succeed(safe.text);
 };
@@ -380,9 +300,7 @@ const spawnDeclaredCommand = (name: string, program: string, args: readonly stri
   const finish = (outcome: | { readonly ok: true; readonly ran: Ran }
         | { readonly error: string; readonly ok: false }) => {
   if (settled) {
-    {
-      return;
-    }
+    return;
   }
   settled = true;
   clearTimeout(timer);
@@ -405,10 +323,8 @@ const spawnDeclaredCommand = (name: string, program: string, args: readonly stri
 }));
   return child.on("close", ((code, signal) => {
   if (code === null) {
-    {
-      finish({ "error": `repo/run: the command "${name}" did not finish: ${signal ?? "stopped"}.`, "ok": false });
-      return;
-    }
+    finish({ "error": `repo/run: the command "${name}" did not finish: ${signal ?? "stopped"}.`, "ok": false });
+    return;
   }
   return finish({ "ok": true, "ran": { "exit": code, "output": `${stdout}${stderr}` } });
 }));
@@ -426,52 +342,38 @@ export const repositoryFunctions = (repository: string, commands: Readonly<Recor
   const program = __d0[0];
   const args = __d0.slice(1);
   if ((declared === undefined) || (program === undefined)) {
-    {
-      return logicError(`repo/run: no command "${name}" is declared in ${COMMANDS}.`);
-    }
+    return logicError(`repo/run: no command "${name}" is declared in ${COMMANDS}.`);
   }
   const cwd = inside(repository, (declared.cwd ?? "."));
   if (cwd === undefined) {
-    {
-      return logicError(`repo/run: the command "${name}" runs outside the repository.`);
-    }
+    return logicError(`repo/run: the command "${name}" runs outside the repository.`);
   }
   const before = ran.get(name);
   if (before !== undefined) {
-    {
-      return Effect.succeed(before);
-    }
+    return Effect.succeed(before);
   }
   let pending = inFlight.get(name);
   if (pending === undefined) {
-    {
-      pending = (spawnDeclaredCommand(name, program, args, cwd)).then(((res) => {
+    pending = (spawnDeclaredCommand(name, program, args, cwd)).then(((res) => {
   inFlight.delete(name);
   if (res.ok) {
-    {
-      ran.set(name, res.ran);
-    }
+    ran.set(name, res.ran);
   }
   return res;
 }));
-      inFlight.set(name, pending);
-    }
+    inFlight.set(name, pending);
   }
   return Effect.flatMap(Effect.promise((() => pending)), ((outcome) => outcome.ok ? Effect.succeed(outcome.ran) : logicError(outcome.error)));
 };
   return { "repo/exports": overEffect([Schema.String], ((path) => Effect.map(readText(repository, "repo/exports", path), ((src) => collectExportsWithStarReExports(repository, path, src, extractTsExports))))), "repo/files": overEffect([Schema.String], ((path) => {
   if (HAS_GLOB.test(path)) {
-    {
-      const base = globBaseDir(path);
-      const fullBase = inside(repository, base);
-      if (fullBase === undefined) {
-        {
-          return logicError(`repo/files: "${path}" is outside the repository.`);
-        }
-      }
-      const matcher = globToRegex(path.replace(LEADING_DOT_SLASH, ""));
-      return Effect.succeed((filesAt(repository, fullBase)).filter(((f) => matcher.test(f))));
+    const base = globBaseDir(path);
+    const fullBase = inside(repository, base);
+    if (fullBase === undefined) {
+      return logicError(`repo/files: "${path}" is outside the repository.`);
     }
+    const matcher = globToRegex(path.replace(LEADING_DOT_SLASH, ""));
+    return Effect.succeed((filesAt(repository, fullBase)).filter(((f) => matcher.test(f))));
   }
   const full = inside(repository, path);
   return full === undefined ? logicError(`repo/files: "${path}" is outside the repository.`) : Effect.succeed(filesAt(repository, full));

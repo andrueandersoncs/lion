@@ -96,30 +96,24 @@ const runPairedAgainst = (baseRef: string, baseCommit: string): Effect.Effect<vo
 const runMain = (): Effect.Effect<void> =>
   Effect.gen(function* () {
   if ((ref !== undefined) && (commit === undefined)) {
-    {
-      console.error(`git knows no commit called "${ref}".`);
-      process.exitCode = 1;
-      return;
-    }
+    console.error(`git knows no commit called "${ref}".`);
+    process.exitCode = 1;
+    return;
   }
   if (pairedMode && (ref !== undefined) && (commit !== undefined)) {
-    {
-      yield* runPairedAgainst(ref, commit);
-      return;
-    }
+    yield* runPairedAgainst(ref, commit);
+    return;
   }
   const before = (ref === undefined) || (commit === undefined) ? undefined : (yield* withCheckout(commit, ((directory) => times(join(directory, CORE)))));
   const now = yield* times(join(REPOSITORY, CORE));
   const profiles = shouldCollectEvaluationProfile(profileMode) ? (yield* Effect.forEach(chosen, ((bm) => (profileEvaluation(bm.program, { "goalDirected": (bm.goalDirected ?? true), "maxMs": maxMsOpt, "name": bm.name })).pipe(Effect.orElseSucceed((() => undefined)))))) : undefined;
   const compared = (ref !== undefined) && (before !== undefined);
   if (jsonMode) {
-    {
-      const items = chosen.map(((__b, index) => ({ "beforeMs": (before === undefined ? null : (before[index] ?? null)), "ms": (now[index] ?? null), "name": __b.name })));
-      const totalMs = Math.round((now.reduce(((sum: number, t: number | undefined) => sum + (t ?? 0)), 0) * 10)) / 10;
-      const jsonOut = profiles === undefined ? { "benchmarks": items, totalMs, "unit": "ms" } : { "benchmarks": items, "profiles": profiles.map(((p) => p === undefined ? null : { "durationMs": p.durationMs, "name": p.name, "recursiveStrata": p.recursiveStrata, "ruleCount": p.ruleCount, "steps": p.steps, "totalBaseFacts": p.totalBaseFacts, "totalDerivedRows": p.totalDerivedRows })), totalMs, "unit": "ms" };
-      console.log(JSON.stringify(jsonOut, null, 2));
-      return;
-    }
+    const items = chosen.map(((__b, index) => ({ "beforeMs": (before === undefined ? null : (before[index] ?? null)), "ms": (now[index] ?? null), "name": __b.name })));
+    const totalMs = Math.round((now.reduce(((sum: number, t: number | undefined) => sum + (t ?? 0)), 0) * 10)) / 10;
+    const jsonOut = profiles === undefined ? { "benchmarks": items, totalMs, "unit": "ms" } : { "benchmarks": items, "profiles": profiles.map(((p) => p === undefined ? null : { "durationMs": p.durationMs, "name": p.name, "recursiveStrata": p.recursiveStrata, "ruleCount": p.ruleCount, "steps": p.steps, "totalBaseFacts": p.totalBaseFacts, "totalDerivedRows": p.totalDerivedRows })), totalMs, "unit": "ms" };
+    console.log(JSON.stringify(jsonOut, null, 2));
+    return;
   }
   console.log(table([["benchmark", ...((compared ? [ref] : [])), "now", ...((compared ? ["speed"] : []))], ...(chosen.map(((__p0, index) => {
   const name = __p0.name;
@@ -129,15 +123,13 @@ const runMain = (): Effect.Effect<void> =>
     console.log("\nspeed: how many times as fast the working tree is.");
   }
   if (profiles !== undefined) {
-    {
-      console.log("\nEvaluation profile (--profile):");
-      console.log(table([["benchmark", "steps", "profileMs", "baseFacts", "derived", "rules", "recStrata"], ...(profiles.map(((prof, idx) => {
+    console.log("\nEvaluation profile (--profile):");
+    console.log(table([["benchmark", "steps", "profileMs", "baseFacts", "derived", "rules", "recStrata"], ...(profiles.map(((prof, idx) => {
   const p = prof as EvaluationProfileSummary | undefined;
   const bmItem = chosen[idx];
   const bmName = bmItem === undefined ? "" : bmItem.name;
   return p === undefined ? [bmName, "fails", "", "", "", "", ""] : [bmName, String(p.steps), milliseconds(p.durationMs), String(p.totalBaseFacts), String(p.totalDerivedRows), String(p.ruleCount), String(p.recursiveStrata)];
 })))]));
-    }
   }
 });
 
@@ -150,12 +142,8 @@ const initialRunsOpt = parsePositiveNumber(args.option("initial-runs"), "initial
 assertKnownFlags("bench", args, ["paired", "json", "profile"]);
 
 if (source === undefined) {
-  {
-    await Effect.runPromise(runMain());
-  }
+  await Effect.runPromise(runMain());
 } else {
-  {
-    const measured = await Effect.runPromise(timesHere(source, chosen));
-    console.log(JSON.stringify(measured.map(((time) => time ?? null))));
-  }
+  const measured = await Effect.runPromise(timesHere(source, chosen));
+  console.log(JSON.stringify(measured.map(((time) => time ?? null))));
 }

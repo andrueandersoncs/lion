@@ -46,10 +46,8 @@ export const holesCommand = (Command.make("holes", { "file": (Argument.String("f
   const prog = yield* (readJson(raw)).pipe(Effect.mapError(toUserError));
   const staticHoles = extractHoles(prog);
   if (args.live) {
-    {
-      const liveReport = yield* runIncomplete(prog, stdlib);
-      return yield* Console.log(JSON.stringify({ "holes": staticHoles, "live": liveReport }, null, 2));
-    }
+    const liveReport = yield* runIncomplete(prog, stdlib);
+    return yield* Console.log(JSON.stringify({ "holes": staticHoles, "live": liveReport }, null, 2));
   }
   return yield* Console.log(JSON.stringify(staticHoles, null, 2));
 })).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("List all unfilled typed, pending-change, and merge-conflict func/hole expressions in a Lion JSON program"));
@@ -59,25 +57,21 @@ const editCommand = (Command.make("edit", { "file": (Argument.String("file")).pi
   const removeUiIdText = Option.getOrUndefined(args.removeUiId);
   const opsText = Option.getOrUndefined(args.ops);
   if (!(((patchText) === undefined)) || !(((removeUiIdText) === undefined)) || !(((opsText) === undefined))) {
-    {
-      const rawFile = yield* Effect.tryPromise({ "catch": toUserError, "try": (() => readFile(args.file, "utf8")) });
-      const parsedDoc = yield* (readJson(rawFile)).pipe(Effect.mapError(toUserError));
-      const baseReq = !(((patchText) === undefined)) ? ((yield* (readJson(patchText)).pipe(Effect.mapError(toUserError))) as StructuralPatchRequest) : ({  } as StructuralPatchRequest);
-      const extraRmIds = !(((removeUiIdText) === undefined)) ? ((removeUiIdText.split(",")).map(((s) => s.trim()))).filter(((s) => s.length > 0)) : [];
-      const extraOps = !(((opsText) === undefined)) ? ((yield* (readJson(opsText)).pipe(Effect.mapError(toUserError))) as readonly { readonly op: "add" | "remove" | "replace"; readonly path: string; readonly value?: unknown }[]) : [];
-      const req = { "__spread_0": baseReq, "ops": [...((baseReq.ops ? baseReq.ops : [])), ...(extraOps)], "removeUiIds": [...((baseReq.removeUiIds ? baseReq.removeUiIds : [])), ...(extraRmIds)] } as StructuralPatchRequest;
-      const patchRes = applyStructuralPatch(parsedDoc, req);
-      if (!(patchRes.ok)) {
-        {
-          yield* Console.log(JSON.stringify({ "errors": patchRes.errors, "ok": false }, null, 2));
-          return yield* Effect.fail(new CliError.UserError({ "cause": new Error(patchRes.errors.join("; ")) }));
-        }
-      }
-      if (!(args.dryRun)) {
-        yield* Effect.tryPromise({ "catch": toUserError, "try": (() => writeFile(args.file, `${JSON.stringify(patchRes.next, null, 2)}\n`, "utf8")) });
-      }
-      return yield* Console.log(JSON.stringify({ "appliedOps": patchRes.appliedOps, "dryRun": args.dryRun, "file": args.file, "ok": true, "summary": patchRes.summary }, null, 2));
+    const rawFile = yield* Effect.tryPromise({ "catch": toUserError, "try": (() => readFile(args.file, "utf8")) });
+    const parsedDoc = yield* (readJson(rawFile)).pipe(Effect.mapError(toUserError));
+    const baseReq = !(((patchText) === undefined)) ? ((yield* (readJson(patchText)).pipe(Effect.mapError(toUserError))) as StructuralPatchRequest) : ({  } as StructuralPatchRequest);
+    const extraRmIds = !(((removeUiIdText) === undefined)) ? ((removeUiIdText.split(",")).map(((s) => s.trim()))).filter(((s) => s.length > 0)) : [];
+    const extraOps = !(((opsText) === undefined)) ? ((yield* (readJson(opsText)).pipe(Effect.mapError(toUserError))) as readonly { readonly op: "add" | "remove" | "replace"; readonly path: string; readonly value?: unknown }[]) : [];
+    const req = { "__spread_0": baseReq, "ops": [...((baseReq.ops ? baseReq.ops : [])), ...(extraOps)], "removeUiIds": [...((baseReq.removeUiIds ? baseReq.removeUiIds : [])), ...(extraRmIds)] } as StructuralPatchRequest;
+    const patchRes = applyStructuralPatch(parsedDoc, req);
+    if (!(patchRes.ok)) {
+      yield* Console.log(JSON.stringify({ "errors": patchRes.errors, "ok": false }, null, 2));
+      return yield* Effect.fail(new CliError.UserError({ "cause": new Error(patchRes.errors.join("; ")) }));
     }
+    if (!(args.dryRun)) {
+      yield* Effect.tryPromise({ "catch": toUserError, "try": (() => writeFile(args.file, `${JSON.stringify(patchRes.next, null, 2)}\n`, "utf8")) });
+    }
+    return yield* Console.log(JSON.stringify({ "appliedOps": patchRes.appliedOps, "dryRun": args.dryRun, "file": args.file, "ok": true, "summary": patchRes.summary }, null, 2));
   }
   const remove = Option.getOrUndefined(args.rm);
   const formText = Option.getOrUndefined(args.form);

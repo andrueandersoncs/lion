@@ -52,9 +52,7 @@ const truncate = (text: string) =>
 
 const replacer = (_key: string, value: unknown) => {
   if ((typeof value) === "function") {
-    {
-      return FUNCTION_MARKER;
-    }
+    return FUNCTION_MARKER;
   }
   return value === undefined ? null : value;
 };
@@ -69,16 +67,12 @@ const stringify = (value: unknown) => {
 
 export const formatValue = (value: unknown): string => {
   try {
-    {
-      return formatLionValue(value, { "compactLength": COMPACT_LENGTH, "inlineWidth": INLINE_WIDTH, "maxLength": MAX_OUTPUT_LENGTH });
-    }
+    return formatLionValue(value, { "compactLength": COMPACT_LENGTH, "inlineWidth": INLINE_WIDTH, "maxLength": MAX_OUTPUT_LENGTH });
   } catch (error) {
-    {
-      if (error instanceof NotJson) {
-        throw error;
-      }
-      return truncate(String(value));
+    if (error instanceof NotJson) {
+      throw error;
     }
+    return truncate(String(value));
   }
 };
 
@@ -87,15 +81,11 @@ const hasTag = (error: unknown, tag: string): error is Record<string, unknown> =
 
 export const describeError = (error: unknown): string => {
   if (hasTag(error, "InvalidFunctionCallError")) {
-    {
-      return `InvalidFunctionCallError: ${stringify(error.expression)} is not a valid call. The first element must be a special form or evaluate to a function.`;
-    }
+    return `InvalidFunctionCallError: ${stringify(error.expression)} is not a valid call. The first element must be a special form or evaluate to a function.`;
   }
   if (error instanceof Error) {
-    {
-      const name = hasTag(error, "SchemaError") ? "SchemaError" : error.name;
-      return `${name}: ${error.message}`;
-    }
+    const name = hasTag(error, "SchemaError") ? "SchemaError" : error.name;
+    return `${name}: ${error.message}`;
   }
   return String(error);
 };
@@ -103,17 +93,13 @@ export const describeError = (error: unknown): string => {
 const makeConsole = (logs: string[]): Console.Console => {
   const write = (...args: readonly unknown[]) => {
   if (logs.length < MAX_LOG_LINES) {
-    {
-      logs.push((args.map(((arg) => (typeof arg) === "string" ? arg : formatValue(arg)))).join(" "));
-    }
+    logs.push((args.map(((arg) => (typeof arg) === "string" ? arg : formatValue(arg)))).join(" "));
   }
 };
   const ignore = () => undefined;
   return { "assert": ((condition, args) => {
   if (!(condition)) {
-    {
-      write(...(args));
-    }
+    write(...(args));
   }
 }), "clear": ignore, "count": ignore, "countReset": ignore, "debug": write, "dir": write, "dirxml": write, "error": write, "group": write, "groupCollapsed": write, "groupEnd": ignore, "info": write, "log": write, "table": write, "time": ignore, "timeEnd": ignore, "timeLog": ignore, "trace": write, "warn": write };
 };
@@ -125,31 +111,21 @@ export const evaluateSource = async (__p0: EvaluateRequest): Promise<EvaluateRes
   const started = performance.now();
   const read = await Effect.runPromiseExit(readJson(source));
   if (Exit.isFailure(read)) {
-    {
-      return { id, "ok": false, "error": describeError(Cause.squash(read.cause)), logs };
-    }
+    return { id, "ok": false, "error": describeError(Cause.squash(read.cause)), logs };
   }
   const program = read.value;
   if (__p0.incomplete === true) {
-    {
-      const incReport = await Effect.runPromise((runIncomplete(program, stdlib)).pipe(Effect.provideService(Console.Console, makeConsole(logs)), Effect.provideService(Scheduler.PreventSchedulerYield, true)));
-      const incMs = performance.now() - started;
-      return { "holeReport": incReport, id, logs, "ms": incMs, "ok": true, "value": formatValue(incReport.partialResult) };
-    }
+    const incReport = await Effect.runPromise((runIncomplete(program, stdlib)).pipe(Effect.provideService(Console.Console, makeConsole(logs)), Effect.provideService(Scheduler.PreventSchedulerYield, true)));
+    const incMs = performance.now() - started;
+    return { "holeReport": incReport, id, logs, "ms": incMs, "ok": true, "value": formatValue(incReport.partialResult) };
   }
   const exit = await Effect.runPromiseExit((run(program, stdlib)).pipe(Effect.provideService(Console.Console, makeConsole(logs)), Effect.provideService(Scheduler.PreventSchedulerYield, true)));
   const ms = performance.now() - started;
   if (Exit.isSuccess(exit)) {
-    {
-      try {
-        {
-          return { id, "ok": true, "value": formatValue(exit.value), logs, ms };
-        }
-      } catch (error) {
-        {
-          return { id, "ok": false, "error": describeError(error), logs, ms };
-        }
-      }
+    try {
+      return { id, "ok": true, "value": formatValue(exit.value), logs, ms };
+    } catch (error) {
+      return { id, "ok": false, "error": describeError(error), logs, ms };
     }
   }
   return { id, "ok": false, "error": describeError(Cause.squash(exit.cause)), logs, ms };

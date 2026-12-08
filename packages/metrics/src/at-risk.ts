@@ -29,12 +29,10 @@ const readPathForCall = (op: string, named: string | undefined, commands: Readon
 export const pathsOf = (program: unknown, commands: Readonly<Record<string, { readonly cwd: string }>>, root?: string): string[] => {
   const found = [] as string[];
   for (const call of extractStaticProbeCalls(program, READS)) {
-    {
-      const base = readPathForCall(call.op, call.arg, commands);
-      found.push(base);
-      if ((root !== undefined) && (call.arg !== undefined) && ((call.op === "repo/read-closure") || (call.op === "repo/exports"))) {
-        found.push(...(resolveLocalTsClosure(root, call.arg)));
-      }
+    const base = readPathForCall(call.op, call.arg, commands);
+    found.push(base);
+    if ((root !== undefined) && (call.arg !== undefined) && ((call.op === "repo/read-closure") || (call.op === "repo/exports"))) {
+      found.push(...(resolveLocalTsClosure(root, call.arg)));
     }
   }
   return found.length === 0 ? [LION] : ([...(new Set(found))]).sort();
@@ -45,10 +43,8 @@ export const probeReads = (root: string): (readonly [string, string])[] => {
   const probesDir = join(root, "history/research/probes");
   if (existsSync(probesDir)) {
     for (const file of ((readdirSync(probesDir)).filter(((f) => f.endsWith(".json")))).sort()) {
-      {
-        const entries = JSON.parse(readFileSync(join(probesDir, file), "utf8")) as { case?: string; program: unknown }[];
-        probes.push(...(entries));
-      }
+      const entries = JSON.parse(readFileSync(join(probesDir, file), "utf8")) as { case?: string; program: unknown }[];
+      probes.push(...(entries));
     }
   }
   const single = join(root, "history/research/probes.json");

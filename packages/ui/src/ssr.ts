@@ -139,11 +139,9 @@ export const buildStaticPageHtml = (options: StaticPageOptions): string => {
     headParts.push(metaHtml);
   }
   if (options.preconnectFonts === true) {
-    {
-      headParts.push("    <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">");
-      headParts.push("    <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>");
-      headParts.push(`    <link href="${DEFAULT_GOOGLE_FONTS_HREF}" rel="stylesheet">`);
-    }
+    headParts.push("    <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">");
+    headParts.push("    <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>");
+    headParts.push(`    <link href="${DEFAULT_GOOGLE_FONTS_HREF}" rel="stylesheet">`);
   }
   for (const href of options.stylesheets ?? []) {
     headParts.push(`    <link rel="stylesheet" href="${escapeHtmlAttr(href)}">`);
@@ -159,11 +157,9 @@ export const buildStaticPageHtml = (options: StaticPageOptions): string => {
     headParts.push(options.headHtml);
   }
   for (const script of options.scripts ?? []) {
-    {
-      const typeAttr = script.type === "classic" ? "" : " type=\"module\"";
-      const deferAttr = script.defer === true ? " defer" : "";
-      headParts.push(`    <script${typeAttr}${deferAttr} src="${escapeHtmlAttr(script.src)}"></script>`);
-    }
+    const typeAttr = script.type === "classic" ? "" : " type=\"module\"";
+    const deferAttr = script.defer === true ? " defer" : "";
+    headParts.push(`    <script${typeAttr}${deferAttr} src="${escapeHtmlAttr(script.src)}"></script>`);
   }
   const renderedBody = isUiNode(options.body) ? renderUiToHtml(options.body, (options.ssrOptions ?? {  })) : (options.body as string);
   const bodyClassAttr = options.bodyClass ? ` class="${escapeHtmlAttr(options.bodyClass)}"` : "";
@@ -180,11 +176,9 @@ export const buildStaticPageHtml = (options: StaticPageOptions): string => {
   if (options.wrapMain === false) {
     bodyParts.push(renderedBody);
   } else {
-    {
-      const mClass = options.mainClass ? ` class="${escapeHtmlAttr(options.mainClass)}"` : "";
-      const mId = options.mainId ? ` id="${escapeHtmlAttr(options.mainId)}"` : "";
-      bodyParts.push(`    <main${mClass}${mId}>\n${renderedBody}\n    </main>`);
-    }
+    const mClass = options.mainClass ? ` class="${escapeHtmlAttr(options.mainClass)}"` : "";
+    const mId = options.mainId ? ` id="${escapeHtmlAttr(options.mainId)}"` : "";
+    bodyParts.push(`    <main${mClass}${mId}>\n${renderedBody}\n    </main>`);
   }
   if (options.footerHtml) {
     bodyParts.push(options.footerHtml);

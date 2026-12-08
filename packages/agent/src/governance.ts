@@ -486,15 +486,13 @@ const mergeDisjointPatches = <T extends object>(stage: HookStage, patches: reado
       const field = entry[0];
       const val = entry[1];
       if (val !== undefined) {
-        {
-          const nextJson = canonicalJson(val);
-          const prevJson = (seenKeyJson).get(field);
-          if ((prevJson !== undefined) && (prevJson !== nextJson)) {
-            throw new LLMResponseConflictError(stage, field);
-          }
-          (seenKeyJson).set(field, nextJson);
-          (merged)[field] = val;
+        const nextJson = canonicalJson(val);
+        const prevJson = (seenKeyJson).get(field);
+        if ((prevJson !== undefined) && (prevJson !== nextJson)) {
+          throw new LLMResponseConflictError(stage, field);
         }
+        (seenKeyJson).set(field, nextJson);
+        (merged)[field] = val;
       }
     }
   }
@@ -838,13 +836,11 @@ export const createWorkloadGovernanceFacade = (journal: JournaledDatabase, nowMs
   const rel = journal.database.facts.get("curation_proposal");
   if (rel !== undefined) {
     for (const row of rel.values()) {
-      {
-        const pStatus = String(row[5]) as ProposalStatus;
-        if ((status !== undefined) && (pStatus !== status)) {
-          continue;
-        }
-        out.push({ "allowAutoApply": Boolean(row[6]), "evidenceTx": Number((row[4] ?? 0)), "id": String(row[0]), "kind": String(row[2]), "payload": (((typeof row[3]) === "object") && (row[3] !== null) ? (row[3] as Readonly<Record<string, unknown>>) : {  }), "proposalKey": String(row[1]), "status": pStatus });
+      const pStatus = String(row[5]) as ProposalStatus;
+      if ((status !== undefined) && (pStatus !== status)) {
+        continue;
       }
+      out.push({ "allowAutoApply": Boolean(row[6]), "evidenceTx": Number((row[4] ?? 0)), "id": String(row[0]), "kind": String(row[2]), "payload": (((typeof row[3]) === "object") && (row[3] !== null) ? (row[3] as Readonly<Record<string, unknown>>) : {  }), "proposalKey": String(row[1]), "status": pStatus });
     }
   }
   return out;

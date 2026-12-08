@@ -48,17 +48,15 @@ export const walkTestFiles = (dir: string, out: string[]): void => {
   }
   const entries = (readdirSync(dir, { "withFileTypes": true })).sort(((a, b) => a.name.localeCompare(b.name)));
   for (const entry of entries) {
-    {
-      const name = entry.name;
-      if ((name === "node_modules") || (name === "dist") || name.startsWith(".")) {
-        continue;
-      }
-      const full = join(dir, name);
-      if (entry.isDirectory()) {
-        walkTestFiles(full, out);
-      } else if (TEST_FILE_RE.test(name)) {
-        out.push(full);
-      }
+    const name = entry.name;
+    if ((name === "node_modules") || (name === "dist") || name.startsWith(".")) {
+      continue;
+    }
+    const full = join(dir, name);
+    if (entry.isDirectory()) {
+      walkTestFiles(full, out);
+    } else if (TEST_FILE_RE.test(name)) {
+      out.push(full);
     }
   }
 };

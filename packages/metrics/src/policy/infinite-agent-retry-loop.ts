@@ -18,28 +18,24 @@ export const collectInfiniteAgentRetryLoopAtoms = (repoRoot: string): readonly u
   const root = resolve(repoRoot);
   const atoms = [] as unknown[];
   for (const chk of REQUIRED_INFINITE_RETRY_MARKERS) {
-    {
-      const full = join(root, chk.file);
-      if (!(existsSync(full))) {
-        atoms.push(["infinite_retry_loop_problem", ["quote", chk.file], ["quote", chk.label], ["quote", "required file is missing"]]);
-        continue;
-      }
-      const src = readFileSync(full, "utf8");
-      if (!(src.includes(chk.needle))) {
-        atoms.push(["infinite_retry_loop_problem", ["quote", chk.file], ["quote", chk.label], ["quote", `missing required marker "${chk.needle}"`]]);
-      }
+    const full = join(root, chk.file);
+    if (!(existsSync(full))) {
+      atoms.push(["infinite_retry_loop_problem", ["quote", chk.file], ["quote", chk.label], ["quote", "required file is missing"]]);
+      continue;
+    }
+    const src = readFileSync(full, "utf8");
+    if (!(src.includes(chk.needle))) {
+      atoms.push(["infinite_retry_loop_problem", ["quote", chk.file], ["quote", chk.label], ["quote", `missing required marker "${chk.needle}"`]]);
     }
   }
   for (const fchk of FORBIDDEN_TERMINAL_FAILURE_MARKERS) {
-    {
-      const full = join(root, fchk.file);
-      if (!(existsSync(full))) {
-        continue;
-      }
-      const src = readFileSync(full, "utf8");
-      if (src.includes(fchk.needle)) {
-        atoms.push(["infinite_retry_loop_problem", ["quote", fchk.file], ["quote", fchk.label], ["quote", `forbidden terminal failure marker "${fchk.needle}" present`]]);
-      }
+    const full = join(root, fchk.file);
+    if (!(existsSync(full))) {
+      continue;
+    }
+    const src = readFileSync(full, "utf8");
+    if (src.includes(fchk.needle)) {
+      atoms.push(["infinite_retry_loop_problem", ["quote", fchk.file], ["quote", fchk.label], ["quote", `forbidden terminal failure marker "${fchk.needle}" present`]]);
     }
   }
   return atoms;

@@ -32,32 +32,20 @@ export const extractRepoTargets = (program: unknown): readonly string[] => {
   const targets = new Set<string>();
   const visit = (node: unknown) => {
   if (Array.isArray(node)) {
-    {
-      if (((node.length >= 2) && ((typeof node[0]) === "string")) && REPO_FILE_CALLS.has(node[0])) {
-        {
-          const target = unwrapStringLiteral(node[1]);
-          if ((target !== undefined) && (target.length > 0)) {
-            {
-              targets.add(target);
-            }
-          }
-        }
+    if (((node.length >= 2) && ((typeof node[0]) === "string")) && REPO_FILE_CALLS.has(node[0])) {
+      const target = unwrapStringLiteral(node[1]);
+      if ((target !== undefined) && (target.length > 0)) {
+        targets.add(target);
       }
-      for (const child of node) {
-        {
-          visit(child);
-        }
-      }
-      return;
     }
+    for (const child of node) {
+      visit(child);
+    }
+    return;
   }
   if (((typeof node) === "object") && (node !== null)) {
-    {
-      for (const value of Object.values(node)) {
-        {
-          visit(value);
-        }
-      }
+    for (const value of Object.values(node)) {
+      visit(value);
     }
   }
 };
@@ -99,28 +87,20 @@ export const globToRegExp = (pattern: string): RegExp => {
 export const targetMatchesDocPath = (target: string, docPath: string): boolean => {
   const cleanTarget = target.replace(TRAILING_SLASH_RE, "");
   if (cleanTarget === docPath) {
-    {
-      return true;
-    }
+    return true;
   }
   if (cleanTarget.includes("*") || cleanTarget.includes("?")) {
-    {
-      return (globToRegExp(cleanTarget)).test(docPath);
-    }
+    return (globToRegExp(cleanTarget)).test(docPath);
   }
   return docPath.startsWith(`${cleanTarget}/`);
 };
 
 const probeNameOf = (probe: DocProbeEntry): string | undefined => {
   if (((typeof probe.case) === "string") && (probe.case.length > 0)) {
-    {
-      return probe.case;
-    }
+    return probe.case;
   }
   if (((typeof probe.feature) === "string") && (probe.feature.length > 0)) {
-    {
-      return probe.feature;
-    }
+    return probe.feature;
   }
   return undefined;
 };
@@ -130,30 +110,20 @@ export const findDocProbes = (probes: readonly DocProbeEntry[], changedPaths: re
   const parsed = probes.flatMap(((probe) => {
   const name = probeNameOf(probe);
   if (name === undefined) {
-    {
-      return [];
-    }
+    return [];
   }
   return [{ name, "targets": extractRepoTargets(probe.program) }];
 }));
   const results = [] as AffectedDocProbes[];
   for (const path of uniquePaths) {
-    {
-      const matched = new Set<string>();
-      for (const entry of parsed) {
-        {
-          if (entry.targets.some(((target) => targetMatchesDocPath(target, path)))) {
-            {
-              matched.add(entry.name);
-            }
-          }
-        }
+    const matched = new Set<string>();
+    for (const entry of parsed) {
+      if (entry.targets.some(((target) => targetMatchesDocPath(target, path)))) {
+        matched.add(entry.name);
       }
-      if (matched.size > 0) {
-        {
-          results.push({ path, "probes": ([...(matched)]).sort() });
-        }
-      }
+    }
+    if (matched.size > 0) {
+      results.push({ path, "probes": ([...(matched)]).sort() });
     }
   }
   return results;
@@ -170,17 +140,11 @@ export const readRepoDocProbes = (repoRoot: string): DocProbeEntry[] => {
   const out = [] as DocProbeEntry[];
   const dir = join(repoRoot, "history/research/probes");
   if (existsSync(dir)) {
-    {
-      const files = ((readdirSync(dir)).filter(((name) => name.endsWith(".json")))).sort();
-      for (const file of files) {
-        {
-          const parsed = JSON.parse(readFileSync(join(dir, file), "utf8")) as unknown;
-          if (Array.isArray(parsed)) {
-            {
-              out.push(...((parsed as DocProbeEntry[])));
-            }
-          }
-        }
+    const files = ((readdirSync(dir)).filter(((name) => name.endsWith(".json")))).sort();
+    for (const file of files) {
+      const parsed = JSON.parse(readFileSync(join(dir, file), "utf8")) as unknown;
+      if (Array.isArray(parsed)) {
+        out.push(...((parsed as DocProbeEntry[])));
       }
     }
   }

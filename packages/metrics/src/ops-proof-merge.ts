@@ -51,43 +51,41 @@ const extractProofCheckName = (entry: unknown): string | undefined => {
 
 const parseOpsProofProgram = (text: string): ParsedOpsProofProgram | undefined => {
   try {
-    {
-      const parsed = JSON.parse(text);
-      if (!(Array.isArray(parsed)) || (parsed[0] !== "begin") || (parsed.length < 2)) {
-        return undefined;
-      }
-      const last = parsed[(parsed.length - 1)];
-      if (!(Array.isArray(last)) || ((last[0] !== "array/make") && (last[0] !== "list"))) {
-        return undefined;
-      }
-      const tailHead = last[0] as "array/make" | "list";
-      const defines = [] as OpsProofKeyedItem[];
-      const seenDefines = new Set<string>();
-      for (let i = 1; i < parsed.length - 1; i += 1) {
-        const form = parsed[i];
-        if (!(Array.isArray(form)) || (form.length !== 3) || (form[0] !== "define") || ((typeof form[1]) !== "string") || (((form[1] as string)).length === 0)) {
-          return undefined;
-        }
-        const defName = form[1] as string;
-        if (seenDefines.has(defName)) {
-          return undefined;
-        }
-        seenDefines.add(defName);
-        defines.push({ "item": form, "key": defName });
-      }
-      const checks = [] as OpsProofKeyedItem[];
-      const seenChecks = new Set<string>();
-      for (let j = 1; j < last.length; j += 1) {
-        const entry = last[j];
-        const checkName = extractProofCheckName(entry);
-        if ((checkName === undefined) || seenChecks.has(checkName)) {
-          return undefined;
-        }
-        seenChecks.add(checkName);
-        checks.push({ "item": entry, "key": checkName });
-      }
-      return { checks, defines, tailHead };
+    const parsed = JSON.parse(text);
+    if (!(Array.isArray(parsed)) || (parsed[0] !== "begin") || (parsed.length < 2)) {
+      return undefined;
     }
+    const last = parsed[(parsed.length - 1)];
+    if (!(Array.isArray(last)) || ((last[0] !== "array/make") && (last[0] !== "list"))) {
+      return undefined;
+    }
+    const tailHead = last[0] as "array/make" | "list";
+    const defines = [] as OpsProofKeyedItem[];
+    const seenDefines = new Set<string>();
+    for (let i = 1; i < parsed.length - 1; i += 1) {
+      const form = parsed[i];
+      if (!(Array.isArray(form)) || (form.length !== 3) || (form[0] !== "define") || ((typeof form[1]) !== "string") || (((form[1] as string)).length === 0)) {
+        return undefined;
+      }
+      const defName = form[1] as string;
+      if (seenDefines.has(defName)) {
+        return undefined;
+      }
+      seenDefines.add(defName);
+      defines.push({ "item": form, "key": defName });
+    }
+    const checks = [] as OpsProofKeyedItem[];
+    const seenChecks = new Set<string>();
+    for (let j = 1; j < last.length; j += 1) {
+      const entry = last[j];
+      const checkName = extractProofCheckName(entry);
+      if ((checkName === undefined) || seenChecks.has(checkName)) {
+        return undefined;
+      }
+      seenChecks.add(checkName);
+      checks.push({ "item": entry, "key": checkName });
+    }
+    return { checks, defines, tailHead };
   } catch (_parseErr) {
     return undefined;
   }
@@ -95,41 +93,35 @@ const parseOpsProofProgram = (text: string): ParsedOpsProofProgram | undefined =
 
 const collectFreeSymbols = (node: unknown, bound: ReadonlySet<string>, out: Set<string>): void => {
   if ((typeof node) === "string") {
-    {
-      if (!(bound.has(node))) {
-        out.add(node);
-      }
-      return;
+    if (!(bound.has(node))) {
+      out.add(node);
     }
+    return;
   }
   if (Array.isArray(node)) {
-    {
-      if (node.length === 0) {
-        return;
-      }
-      const head = node[0];
-      if (head === "quote") {
-        return;
-      }
-      if ((head === "lambda") && (node.length >= 3) && Array.isArray(node[1])) {
-        {
-          const innerBound = new Set<string>(bound);
-          for (const p of node[1] as readonly unknown[]) {
-            if ((typeof p) === "string") {
-              innerBound.add(p);
-            }
-          }
-          for (let i = 2; i < node.length; i += 1) {
-            collectFreeSymbols(node[i], innerBound, out);
-          }
-          return;
+    if (node.length === 0) {
+      return;
+    }
+    const head = node[0];
+    if (head === "quote") {
+      return;
+    }
+    if ((head === "lambda") && (node.length >= 3) && Array.isArray(node[1])) {
+      const innerBound = new Set<string>(bound);
+      for (const p of node[1] as readonly unknown[]) {
+        if ((typeof p) === "string") {
+          innerBound.add(p);
         }
       }
-      for (const child of node) {
-        collectFreeSymbols(child, bound, out);
+      for (let i = 2; i < node.length; i += 1) {
+        collectFreeSymbols(node[i], innerBound, out);
       }
       return;
     }
+    for (const child of node) {
+      collectFreeSymbols(child, bound, out);
+    }
+    return;
   }
   if (((typeof node) === "object") && (node !== null)) {
     for (const val of Object.values((node as Record<string, unknown>))) {
@@ -166,16 +158,14 @@ const orderDefinesByDependencies = (entries: readonly OpsProofKeyedItem[]): read
     for (const sym of refs) {
       const depIdx = indexByKey.get(sym);
       if ((depIdx !== undefined) && (depIdx !== i)) {
-        {
-          if (depIdx > i) {
-            needsReorder = true;
-          }
-          const depList = dependents[depIdx];
-          if (depList !== undefined) {
-            depList.push(i);
-          }
-          inDegree[i] = (inDegree[i] ?? 0) + 1;
+        if (depIdx > i) {
+          needsReorder = true;
         }
+        const depList = dependents[depIdx];
+        if (depList !== undefined) {
+          depList.push(i);
+        }
+        inDegree[i] = (inDegree[i] ?? 0) + 1;
       }
     }
   }
@@ -254,11 +244,9 @@ const mergeKeyedAstList = (kindPrefix: string, baseEntries: readonly OpsProofKey
         merged.push(theirsEntry);
       }
     } else if (code === 2) {
-      {
-        const picked = oursEntry ?? theirsEntry;
-        if (picked !== undefined) {
-          merged.push(picked);
-        }
+      const picked = oursEntry ?? theirsEntry;
+      if (picked !== undefined) {
+        merged.push(picked);
       }
     } else {
       conflicts.push(`${kindPrefix}:${key}`);
@@ -295,38 +283,34 @@ export const mergeOpsProofProgramJson = (baseText: string | undefined, oursText:
     return { conflicts, "ok": false, "reason": `conflicting edits to ops proof program key(s): ${conflicts.join(", ")}` };
   }
   if (base !== undefined) {
-    {
-      const survivingDefs = new Set<string>();
+    const survivingDefs = new Set<string>();
+    for (const d of defRes.merged) {
+      survivingDefs.add(d.key);
+    }
+    const deletedDefs = new Set<string>();
+    for (const bd of base.defines) {
+      if (!(survivingDefs.has(bd.key))) {
+        deletedDefs.add(bd.key);
+      }
+    }
+    if (deletedDefs.size > 0) {
+      const emptyBound = new Set<string>();
+      const allRefs = new Set<string>();
       for (const d of defRes.merged) {
-        survivingDefs.add(d.key);
+        const form = d.item as readonly unknown[];
+        collectFreeSymbols(form[2], emptyBound, allRefs);
       }
-      const deletedDefs = new Set<string>();
-      for (const bd of base.defines) {
-        if (!(survivingDefs.has(bd.key))) {
-          deletedDefs.add(bd.key);
+      for (const c of checkRes.merged) {
+        collectFreeSymbols(c.item, emptyBound, allRefs);
+      }
+      const dangling = [] as string[];
+      for (const delKey of deletedDefs) {
+        if (allRefs.has(delKey)) {
+          dangling.push(`deleted-define-referenced:${delKey}`);
         }
       }
-      if (deletedDefs.size > 0) {
-        {
-          const emptyBound = new Set<string>();
-          const allRefs = new Set<string>();
-          for (const d of defRes.merged) {
-            const form = d.item as readonly unknown[];
-            collectFreeSymbols(form[2], emptyBound, allRefs);
-          }
-          for (const c of checkRes.merged) {
-            collectFreeSymbols(c.item, emptyBound, allRefs);
-          }
-          const dangling = [] as string[];
-          for (const delKey of deletedDefs) {
-            if (allRefs.has(delKey)) {
-              dangling.push(`deleted-define-referenced:${delKey}`);
-            }
-          }
-          if (dangling.length > 0) {
-            return { "conflicts": dangling, "ok": false, "reason": `merged ops proof program references deleted define(s): ${dangling.join(", ")}` };
-          }
-        }
+      if (dangling.length > 0) {
+        return { "conflicts": dangling, "ok": false, "reason": `merged ops proof program references deleted define(s): ${dangling.join(", ")}` };
       }
     }
   }

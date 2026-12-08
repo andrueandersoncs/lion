@@ -27,26 +27,18 @@ const layout = async (request: Extract<WorkerRequest, { readonly type: "layout" 
   const result = await elk.layout(graph);
   const positions = {  } as Record<string, { readonly x: number; readonly y: number }>;
   for (const child of result.children ?? []) {
-    {
-      positions[child.id] = { "x": (child.x ?? 0), "y": (child.y ?? 0) };
-    }
+    positions[child.id] = { "x": (child.x ?? 0), "y": (child.y ?? 0) };
   }
   return { "type": "layout", "requestId": request.requestId, "revision": request.revision, positions };
 };
 
 export const handleWorkerRequest = async (request: WorkerRequest): Promise<WorkerResponse> => {
   try {
-    {
-      if (request.type === "analyze") {
-        {
-          return { "type": "analysis", "requestId": request.requestId, "projection": analyzeSource(request.sourceText, request.revision, request.extraBindings) };
-        }
-      }
-      return await layout(request);
+    if (request.type === "analyze") {
+      return { "type": "analysis", "requestId": request.requestId, "projection": analyzeSource(request.sourceText, request.revision, request.extraBindings) };
     }
+    return await layout(request);
   } catch (error) {
-    {
-      return { "type": "failure", "requestId": request.requestId, "revision": request.revision, "message": (error instanceof Error ? error.message : "Editor worker failed.") };
-    }
+    return { "type": "failure", "requestId": request.requestId, "revision": request.revision, "message": (error instanceof Error ? error.message : "Editor worker failed.") };
   }
 };
