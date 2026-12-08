@@ -7,6 +7,7 @@
  * - [prove] classifyLiveStreamFailure never reports live when streamOpen is false or HTTP status is an error (proved: true, proof/valid?: true)
  * - [prove] livePillLabel and livePillTone map every connection state honestly and never show Live or ok when disconnected (proved: true, proof/valid?: true)
  * - [prove] formatLiveDisconnectBanner displays token re-auth guidance on 401 without bun run ops and preserves start bun run ops on offline (proved: true, proof/valid?: true)
+ * - [prove] isDeduplicatedActionType and formatOptimisticActionLabel guard mutating launch actions while leaving navigation and drafts non-deduplicated (proved: true, proof/valid?: true)
  * - [prove] shouldRetryCookieBootstrapOn401 allows at most one bounded retry on HTTP 401 with an auth token and never loops (proved: true, proof/valid?: true)
  */
 
@@ -19,6 +20,18 @@ export interface LiveUiPayload {
   readonly rev?: number | undefined;
   readonly tree?: UiNode | undefined;
 }
+
+export interface BusyButtonHandle {
+  readonly btn: HTMLButtonElement;
+  readonly origDisabled: boolean;
+  readonly origLabel: string;
+}
+
+const LAUNCH_ACTION_TYPES: readonly string[] = ["start-worker", "retry-run", "run-research-cycle", "run-inbox-research", "run-research-digest", "run-scout-harvest", "run-merge-queue", "run-jaz-eval"];
+
+const QUEUE_ACTION_TYPES: readonly string[] = ["enqueue-task", "promote-candidate", "promote-run", "enqueue-research-merge", "queue-branch", "queue-scout-lead"];
+
+const NON_DEDUP_ACTION_TYPES: readonly string[] = ["", "update-draft", "set-tab", "set-page", "set-page-size", "clear-toast"];
 
 /** Classifies live-shell connection state from an HTTP status code (0 for network disconnect / unknown) and SSE open flag, always failing closed to auth-required on HTTP 401. */
 export const classifyLiveStreamFailure = (httpStatus: number, streamOpen: boolean): "live" | "offline" | "auth-required" => {
@@ -67,6 +80,74 @@ export const formatLiveDisconnectBanner = (state: "live" | "offline" | "auth-req
     return "Authentication required (HTTP 401) — session token is missing or expired. Re-open the authenticated launch URL (?token=...) or reload with the active bearer token from .cache/ops-server/token-<port>.";
   }
   return `${"Disconnected from local server ("}${reason}${") — start `bun run ops` to reconnect (auto-reconnecting…)."}`;
+};
+
+/** Returns true iff a live-shell action type should suppress duplicate concurrent in-flight requests until the active POST settles. */
+export const isDeduplicatedActionType = (actType: string): boolean =>
+  !((NON_DEDUP_ACTION_TYPES).includes(actType));
+
+/** Returns an immediate optimistic button label while a clicked action is in flight (Launching… for Run/Start actions, Queueing… for Enqueue/Promote actions, Verifying… for verify-models, Compacting… for compact-db, else Working…). */
+export const formatOptimisticActionLabel = (actType: string, originalLabel: string): string => {
+  if ((LAUNCH_ACTION_TYPES).includes(actType)) {
+    return "Launching…";
+  }
+  if ((QUEUE_ACTION_TYPES).includes(actType)) {
+    return "Queueing…";
+  }
+  if (actType === "verify-models") {
+    return "Verifying…";
+  }
+  if (actType === "compact-db") {
+    return "Compacting…";
+  }
+  if ((originalLabel).startsWith("Run ") || (originalLabel).startsWith("Start ") || (originalLabel).startsWith("Launch ")) {
+    return "Launching…";
+  }
+  return "Working…";
+};
+
+/** Computes a deterministic in-flight deduplication key for a mutating live-shell action, or empty string for non-deduplicated navigation/draft actions. */
+export const actionFlightKey = (action: unknown): string => {
+  if (((typeof action) !== "object") || (action === null)) {
+    return "";
+  }
+  const rec = action as Record<string, unknown>;
+  const actType = String((rec["type"] ?? ""));
+  if (!(isDeduplicatedActionType(actType))) {
+    return "";
+  }
+  const target = String(((((rec["taskId"] ?? rec["runId"]) ?? (rec["branchName"] ?? rec["branch"])) ?? (rec["leadId"] ?? rec["id"])) ?? ""));
+  return `${actType}:${target}`;
+};
+
+const beginBusyButton = (el: Element | null, actType: string): BusyButtonHandle | null => {
+  if ((el === null) || (el.tagName !== "BUTTON")) {
+    return null;
+  }
+  const btn = el as HTMLButtonElement;
+  const origDisabled = btn.disabled === true;
+  const origLabel = btn.textContent ?? "";
+  btn.disabled = true;
+  btn.setAttribute("aria-busy", "true");
+  btn.setAttribute("data-lion-launching", "true");
+  btn.textContent = formatOptimisticActionLabel(actType, origLabel);
+  return { btn, origDisabled, origLabel };
+};
+
+const endBusyButton = (handle: BusyButtonHandle | null): void => {
+  if (handle === null) {
+    return;
+  }
+  const btn = handle.btn;
+  const wasLaunching = btn.getAttribute("data-lion-launching") === "true";
+  btn.removeAttribute("aria-busy");
+  btn.removeAttribute("data-lion-launching");
+  if (wasLaunching) {
+    {
+      btn.disabled = handle.origDisabled;
+      btn.textContent = handle.origLabel;
+    }
+  }
 };
 
 /** Returns true iff a 401 SSE probe may perform a single bounded same-origin cookie refresh using an available bearer authToken. */
@@ -294,6 +375,15 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   let draftFlushInFlight: Promise<void> | null = null;
   let scrollTargetKey: string | null = null;
   let pendingActions: number = 0;
+  const inFlightActionKeys = new Set<string>();
+  let lastClickedBtn: Element | null = null;
+  const onRootClickCapture = (ev: Event) => {
+  const tgt = ev.target;
+  if ((tgt !== null) && ((typeof ((tgt as Element)).closest) === "function")) {
+    lastClickedBtn = ((tgt as Element)).closest("button");
+  }
+};
+  root.addEventListener("click", onRootClickCapture, true);
   const scrollWindowTop = () => {
   if (((typeof window) !== "undefined") && ((typeof window.scrollTo) === "function")) {
     window.scrollTo(0, 0);
@@ -330,14 +420,22 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   if (closed) {
     return;
   }
-  const busyBtn = applyResponse && (root.ownerDocument !== null) ? root.ownerDocument.activeElement : null;
+  const flightKey = applyResponse ? actionFlightKey(action) : "";
+  if ((flightKey.length > 0) && inFlightActionKeys.has(flightKey)) {
+    return;
+  }
+  if (flightKey.length > 0) {
+    inFlightActionKeys.add(flightKey);
+  }
+  const actType = ((typeof action) === "object") && (action !== null) ? String((((action as Record<string, unknown>))["type"] ?? "")) : "";
+  const activeEl = root.ownerDocument !== null ? root.ownerDocument.activeElement : null;
+  const busyEl = applyResponse ? (lastClickedBtn || activeEl) : null;
   if (applyResponse) {
-    {
-      setActionBusy(1);
-      if ((busyBtn !== null) && (busyBtn.tagName === "BUTTON")) {
-        busyBtn.setAttribute("aria-busy", "true");
-      }
-    }
+    lastClickedBtn = null;
+  }
+  const busyHandle = applyResponse ? beginBusyButton(busyEl, actType) : null;
+  if (applyResponse) {
+    setActionBusy(1);
   }
   try {
     {
@@ -407,11 +505,12 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
       console.error("Lion live-shell action failed:", err);
     }
   }
+  if (flightKey.length > 0) {
+    inFlightActionKeys.delete(flightKey);
+  }
   if (applyResponse) {
     {
-      if ((busyBtn !== null) && (busyBtn.tagName === "BUTTON")) {
-        busyBtn.removeAttribute("aria-busy");
-      }
+      endBusyButton(busyHandle);
       setActionBusy(-1);
     }
   }
@@ -726,6 +825,8 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   scheduleInitialSse();
   return () => {
   closed = true;
+  root.removeEventListener("click", onRootClickCapture, true);
+  inFlightActionKeys.clear();
   if (tabHashEnabled && ((typeof window) !== "undefined") && ((typeof window.removeEventListener) === "function")) {
     window.removeEventListener("hashchange", onHashChange);
   }

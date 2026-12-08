@@ -115,12 +115,15 @@
       "names": [
         "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES",
         "HOT_RELOAD_EXIT_CODE",
+        "MAX_OPS_TOAST_STACK",
         "buildOpsJazEvalArgs",
         "clampOpsPort",
         "computeAutoDrainRetryCooldownMs",
         "computeAutoDrainSlots",
         "isAllowedOpsAction",
         "normalizeOpsJazEvalSuite",
+        "pruneExpiredOpsToasts",
+        "pushOpsToast",
         "shouldAdvanceWorkClock",
         "shouldAutoDrainWorkers",
         "shouldAutoLandMergeQueue",
@@ -1183,6 +1186,135 @@
           "number"
         ],
         [
+          "let",
+          "toastSeq",
+          0,
+          "number"
+        ],
+        [
+          "define",
+          "pushToast",
+          [
+            "lambda",
+            [
+              [
+                "msg",
+                "string"
+              ],
+              [
+                "tone",
+                "\"error\" | \"ok\" | \"warn\""
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "nowMs",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Date"
+                  ],
+                  "now"
+                ]
+              ],
+              [
+                "set!",
+                "toastSetAtMs",
+                "nowMs"
+              ],
+              [
+                "set!",
+                "toastSeq",
+                [
+                  "number/add",
+                  "toastSeq",
+                  1
+                ]
+              ],
+              [
+                "define",
+                "nextToasts",
+                [
+                  "pushOpsToast",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "uiState",
+                      "toasts"
+                    ],
+                    [
+                      "array/make"
+                    ]
+                  ],
+                  {
+                    "createdAtMs": "nowMs",
+                    "id": [
+                      "template",
+                      [
+                        "quote",
+                        "t-"
+                      ],
+                      "toastSeq"
+                    ],
+                    "message": "msg",
+                    "tone": "tone"
+                  },
+                  "MAX_OPS_TOAST_STACK"
+                ]
+              ],
+              [
+                "define",
+                "head",
+                [
+                  "index",
+                  "nextToasts",
+                  0
+                ]
+              ],
+              [
+                "set!",
+                "uiState",
+                [
+                  "object/spread",
+                  "uiState",
+                  {
+                    "toast": [
+                      "if",
+                      [
+                        "!=",
+                        "head",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      {
+                        "message": [
+                          ".",
+                          "head",
+                          "message"
+                        ],
+                        "tone": [
+                          ".",
+                          "head",
+                          "tone"
+                        ]
+                      },
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    "toasts": "nextToasts"
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
           "define",
           "syncRoadmapIfChanged",
           [
@@ -1510,21 +1642,44 @@
                             ".",
                             "cb",
                             "autonomy"
-                          ],
-                          "toast": [
-                            "??",
-                            [
-                              ".",
-                              "cb",
-                              "toast"
-                            ],
-                            [
-                              ".",
-                              "uiState",
-                              "toast"
-                            ]
                           ]
                         }
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "!=",
+                        [
+                          ".",
+                          "cb",
+                          "toast"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "ts/call",
+                        "pushToast",
+                        [
+                          ".",
+                          [
+                            ".",
+                            "cb",
+                            "toast"
+                          ],
+                          "message"
+                        ],
+                        [
+                          ".",
+                          [
+                            ".",
+                            "cb",
+                            "toast"
+                          ],
+                          "tone"
+                        ]
                       ]
                     ]
                   ]
@@ -1688,25 +1843,39 @@
                             "set!",
                             "uiState",
                             [
-                              "if",
-                              "withToast",
+                              "object/spread",
+                              "uiState",
+                              {
+                                "autonomy": "nextAuto"
+                              }
+                            ]
+                          ],
+                          [
+                            "if",
+                            "withToast",
+                            [
+                              "block",
                               [
-                                "object/spread",
-                                "uiState",
-                                {
-                                  "autonomy": "nextAuto",
-                                  "toast": [
-                                    "formatOpsSelfEvalToast",
-                                    "ev"
-                                  ]
-                                }
+                                "define",
+                                "seToast",
+                                [
+                                  "formatOpsSelfEvalToast",
+                                  "ev"
+                                ]
                               ],
                               [
-                                "object/spread",
-                                "uiState",
-                                {
-                                  "autonomy": "nextAuto"
-                                }
+                                "ts/call",
+                                "pushToast",
+                                [
+                                  ".",
+                                  "seToast",
+                                  "message"
+                                ],
+                                [
+                                  ".",
+                                  "seToast",
+                                  "tone"
+                                ]
                               ]
                             ]
                           ],
@@ -2783,34 +2952,36 @@
                               "object/spread",
                               "uiState",
                               {
-                                "roadmapLoading": false,
-                                "toast": {
-                                  "message": [
-                                    "template",
-                                    [
-                                      "quote",
-                                      "Loaded "
-                                    ],
-                                    [
-                                      ".",
-                                      [
-                                        ".",
-                                        "rm",
-                                        "items"
-                                      ],
-                                      "length"
-                                    ],
-                                    [
-                                      "quote",
-                                      " open to_build research candidates"
-                                    ]
-                                  ],
-                                  "tone": [
-                                    "quote",
-                                    "ok"
-                                  ]
-                                }
+                                "roadmapLoading": false
                               }
+                            ]
+                          ],
+                          [
+                            "ts/call",
+                            "pushToast",
+                            [
+                              "template",
+                              [
+                                "quote",
+                                "Loaded "
+                              ],
+                              [
+                                ".",
+                                [
+                                  ".",
+                                  "rm",
+                                  "items"
+                                ],
+                                "length"
+                              ],
+                              [
+                                "quote",
+                                " open to_build research candidates"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "ok"
                             ]
                           ],
                           [
@@ -2838,42 +3009,44 @@
                             "object/spread",
                             "uiState",
                             {
-                              "roadmapLoading": false,
-                              "toast": {
-                                "message": [
-                                  "template",
-                                  [
-                                    "quote",
-                                    "Roadmap refresh failed: "
-                                  ],
-                                  [
-                                    "if",
-                                    [
-                                      "instanceof",
-                                      "rmErr",
-                                      "Error"
-                                    ],
-                                    [
-                                      ".",
-                                      "rmErr",
-                                      "message"
-                                    ],
-                                    [
-                                      "ts/call",
-                                      [
-                                        "global",
-                                        "String"
-                                      ],
-                                      "rmErr"
-                                    ]
-                                  ]
-                                ],
-                                "tone": [
-                                  "quote",
-                                  "error"
-                                ]
-                              }
+                              "roadmapLoading": false
                             }
+                          ]
+                        ],
+                        [
+                          "ts/call",
+                          "pushToast",
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "Roadmap refresh failed: "
+                            ],
+                            [
+                              "if",
+                              [
+                                "instanceof",
+                                "rmErr",
+                                "Error"
+                              ],
+                              [
+                                ".",
+                                "rmErr",
+                                "message"
+                              ],
+                              [
+                                "ts/call",
+                                [
+                                  "global",
+                                  "String"
+                                ],
+                                "rmErr"
+                              ]
+                            ]
+                          ],
+                          [
+                            "quote",
+                            "error"
                           ]
                         ],
                         [
@@ -4415,33 +4588,10 @@
                                 ]
                               ],
                               [
-                                "begin",
-                                [
-                                  "set!",
-                                  "toastSetAtMs",
-                                  [
-                                    ".call",
-                                    [
-                                      "global",
-                                      "Date"
-                                    ],
-                                    "now"
-                                  ]
-                                ],
-                                [
-                                  "set!",
-                                  "uiState",
-                                  [
-                                    "object/spread",
-                                    "uiState",
-                                    {
-                                      "toast": {
-                                        "message": "m",
-                                        "tone": "t"
-                                      }
-                                    }
-                                  ]
-                                ]
+                                "ts/call",
+                                "pushToast",
+                                "m",
+                                "t"
                               ]
                             ],
                             "sseClients": "sseClients",
@@ -5175,66 +5325,197 @@
                 "boolean"
               ],
               [
+                "define",
+                "toastNowMs",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Date"
+                  ],
+                  "now"
+                ]
+              ],
+              [
+                "define",
+                "curToasts",
+                [
+                  "??",
+                  [
+                    ".",
+                    "uiState",
+                    "toasts"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ]
+              ],
+              [
                 "if",
                 [
-                  "and",
+                  "number/greaterThan",
                   [
-                    "!=",
-                    [
-                      ".",
-                      "uiState",
-                      "toast"
-                    ],
-                    [
-                      "undefined"
-                    ]
+                    ".",
+                    "curToasts",
+                    "length"
                   ],
-                  [
-                    "number/greaterThan",
-                    "toastSetAtMs",
-                    0
-                  ],
-                  [
-                    "number/greaterThanOrEqualTo",
-                    [
-                      "number/subtract",
-                      [
-                        ".call",
-                        [
-                          "global",
-                          "Date"
-                        ],
-                        "now"
-                      ],
-                      "toastSetAtMs"
-                    ],
-                    10000
-                  ]
+                  0
                 ],
                 [
                   "block",
                   [
-                    "set!",
-                    "toastSetAtMs",
-                    0
-                  ],
-                  [
-                    "set!",
-                    "uiState",
+                    "define",
+                    "freshToasts",
                     [
-                      "object/spread",
-                      "uiState",
-                      {
-                        "toast": [
-                          "undefined"
-                        ]
-                      }
+                      "pruneExpiredOpsToasts",
+                      "curToasts",
+                      "toastNowMs",
+                      10000
                     ]
                   ],
                   [
-                    "set!",
-                    "uiDirty",
-                    true
+                    "if",
+                    [
+                      "!=",
+                      [
+                        ".",
+                        "freshToasts",
+                        "length"
+                      ],
+                      [
+                        ".",
+                        "curToasts",
+                        "length"
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        "define",
+                        "headToast",
+                        [
+                          "index",
+                          "freshToasts",
+                          0
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "=",
+                          [
+                            ".",
+                            "freshToasts",
+                            "length"
+                          ],
+                          0
+                        ],
+                        [
+                          "set!",
+                          "toastSetAtMs",
+                          0
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "uiState",
+                        [
+                          "object/spread",
+                          "uiState",
+                          {
+                            "toast": [
+                              "if",
+                              [
+                                "!=",
+                                "headToast",
+                                [
+                                  "undefined"
+                                ]
+                              ],
+                              {
+                                "message": [
+                                  ".",
+                                  "headToast",
+                                  "message"
+                                ],
+                                "tone": [
+                                  ".",
+                                  "headToast",
+                                  "tone"
+                                ]
+                              },
+                              [
+                                "undefined"
+                              ]
+                            ],
+                            "toasts": "freshToasts"
+                          }
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "uiDirty",
+                        true
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "!=",
+                      [
+                        ".",
+                        "uiState",
+                        "toast"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "number/greaterThan",
+                      "toastSetAtMs",
+                      0
+                    ],
+                    [
+                      "number/greaterThanOrEqualTo",
+                      [
+                        "number/subtract",
+                        "toastNowMs",
+                        "toastSetAtMs"
+                      ],
+                      10000
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "set!",
+                      "toastSetAtMs",
+                      0
+                    ],
+                    [
+                      "set!",
+                      "uiState",
+                      [
+                        "object/spread",
+                        "uiState",
+                        {
+                          "toast": [
+                            "undefined"
+                          ]
+                        }
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "uiDirty",
+                      true
+                    ]
                   ]
                 ]
               ],
@@ -5698,31 +5979,23 @@
                 [
                   "begin",
                   [
-                    "set!",
-                    "uiState",
+                    "ts/call",
+                    "pushToast",
                     [
-                      "object/spread",
-                      "uiState",
-                      {
-                        "toast": {
-                          "message": [
-                            "template",
-                            [
-                              "quote",
-                              "Code upgrade ready — draining "
-                            ],
-                            "runningProcs",
-                            [
-                              "quote",
-                              " active run(s) before seamless reload"
-                            ]
-                          ],
-                          "tone": [
-                            "quote",
-                            "warn"
-                          ]
-                        }
-                      }
+                      "template",
+                      [
+                        "quote",
+                        "Code upgrade ready — draining "
+                      ],
+                      "runningProcs",
+                      [
+                        "quote",
+                        " active run(s) before seamless reload"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "warn"
                     ]
                   ],
                   [

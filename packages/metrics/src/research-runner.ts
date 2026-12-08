@@ -20,7 +20,7 @@ import { computeExploreQuota, computeFrontierPriority, isExplorationCandidate, n
 import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, loadResearchLedger, readResearchLedgerSnapshot, recordResearchLedgerEntry } from "./research-ledger.ts";
 import { loadResearchRoadmap, promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { collectDemandPullSignals, type DemandPullReport } from "./research-pull.ts";
-import { assertBranchIsolatedSafety, clampDailyDeepDiveCap, evaluateRunnerCycleAllowance, formatAutoBranchName } from "./research-runner-kernel.ts";
+import { assertBranchIsolatedSafety, clampDailyDeepDiveCap, classifyEmptyResearchTick, evaluateRunnerCycleAllowance, formatAutoBranchName } from "./research-runner-kernel.ts";
 import { harvestDiscoveryChannels, loadFrontierLocalData, type ScoutLead } from "./research-scout.ts";
 import { classifyTriageOutcome, evaluateAntiSlopGate } from "./research-triage-kernel.ts";
 import { computeLevelIsolatedScore } from "./research-yield-kernel.ts";
@@ -609,7 +609,19 @@ export const runResearchRunnerCli = async (options: RunnerCliOptions): Promise<v
           const planned = await planScheduledResearchCycle({ "cadence": options.cadence, "checkGitStaleness": options.checkGitStaleness, "ledgerPath": options.ledgerPath, "repoRoot": REPOSITORY, "requestedSlots": 1 });
           const top = planned.plannedRuns[0];
           if (top === undefined) {
-            throw new Error(formatNoPlannedResearchLeadError(planned.allowance, planned.spentTodayCents, planned.spentWeekCents, planned.slotsCap));
+            {
+              const tickClass = classifyEmptyResearchTick(planned.allowance, planned.plannedRuns.length);
+              const emptyMsg = formatNoPlannedResearchLeadError(planned.allowance, planned.spentTodayCents, planned.spentWeekCents, planned.slotsCap);
+              if (tickClass !== "idle_exit_ok") {
+                throw new Error(emptyMsg);
+              }
+              if (options.json) {
+                console.log(JSON.stringify({ "allowance": planned.allowance, "idle": true, "message": emptyMsg, "ok": true, "plannedRuns": 0, "skipped": true }, null, 2));
+              } else {
+                console.log(`Research tick idle (exit 0): ${emptyMsg}`);
+              }
+              return;
+            }
           }
           targetUrl = top.url;
           targetLeadId = top.id;

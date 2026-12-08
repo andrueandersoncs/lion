@@ -27,7 +27,7 @@
     { "from": "./research-pull.ts", "names": ["collectDemandPullSignals"], "typeNames": ["DemandPullReport"] },
     {
       "from": "./research-runner-kernel.ts",
-      "names": ["assertBranchIsolatedSafety", "clampDailyDeepDiveCap", "evaluateRunnerCycleAllowance", "formatAutoBranchName"]
+      "names": ["assertBranchIsolatedSafety", "clampDailyDeepDiveCap", "classifyEmptyResearchTick", "evaluateRunnerCycleAllowance", "formatAutoBranchName"]
     },
     { "from": "./research-scout.ts", "names": ["harvestDiscoveryChannels", "loadFrontierLocalData"], "typeNames": ["ScoutLead"] },
     { "from": "./research-triage-kernel.ts", "names": ["classifyTriageOutcome", "evaluateAntiSlopGate"] },
@@ -977,7 +977,23 @@
                 "block",
                 ["define", "planned", ["ts/await", ["planScheduledResearchCycle", { "cadence": [".", "options", "cadence"], "checkGitStaleness": [".", "options", "checkGitStaleness"], "ledgerPath": [".", "options", "ledgerPath"], "repoRoot": "REPOSITORY", "requestedSlots": 1 }]]],
                 ["define", "top", ["index", [".", "planned", "plannedRuns"], 0]],
-                ["if", ["=", "top", ["undefined"]], ["throw", ["new", "Error", ["formatNoPlannedResearchLeadError", [".", "planned", "allowance"], [".", "planned", "spentTodayCents"], [".", "planned", "spentWeekCents"], [".", "planned", "slotsCap"]]]]],
+                [
+                  "if",
+                  ["=", "top", ["undefined"]],
+                  [
+                    "block",
+                    ["define", "tickClass", ["classifyEmptyResearchTick", [".", "planned", "allowance"], [".", [".", "planned", "plannedRuns"], "length"]]],
+                    ["define", "emptyMsg", ["formatNoPlannedResearchLeadError", [".", "planned", "allowance"], [".", "planned", "spentTodayCents"], [".", "planned", "spentWeekCents"], [".", "planned", "slotsCap"]]],
+                    ["if", ["!=", "tickClass", ["quote", "idle_exit_ok"]], ["throw", ["new", "Error", "emptyMsg"]]],
+                    [
+                      "if",
+                      [".", "options", "json"],
+                      ["stmt", [".call", ["global", "console"], "log", [".call", ["global", "JSON"], "stringify", { "allowance": [".", "planned", "allowance"], "idle": true, "message": "emptyMsg", "ok": true, "plannedRuns": 0, "skipped": true }, null, 2]]],
+                      ["stmt", [".call", ["global", "console"], "log", ["template", ["quote", "Research tick idle (exit 0): "], "emptyMsg"]]]
+                    ],
+                    ["return"]
+                  ]
+                ],
                 ["set!", "targetUrl", [".", "top", "url"]],
                 ["set!", "targetLeadId", [".", "top", "id"]],
                 ["set!", "targetTitle", [".", "top", "title"]],

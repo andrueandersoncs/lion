@@ -11,7 +11,7 @@ import { Effect } from "effect";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
 import { pruneMergedResearchBranches, pruneStaleTempWorktrees, resolveMergeLockDir } from "./merge-queue-recovery.ts";
-import { classifyRejectedMergeItem, DEFAULT_AUTO_DRAIN_FAST_FAIL_MS, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, isSafeOpsDocRelPath, nextAutoDrainFastFailureStreak, shouldEvictManagedProc, shouldTripAutoDrainCircuitBreaker, validateInboxUrl } from "./ops-kernel.ts";
+import { classifyRejectedMergeItem, DEFAULT_AUTO_DRAIN_FAST_FAIL_MS, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, dismissOpsToast, isSafeOpsDocRelPath, nextAutoDrainFastFailureStreak, shouldEvictManagedProc, shouldTripAutoDrainCircuitBreaker, validateInboxUrl } from "./ops-kernel.ts";
 import { clearOpsBranchCache, type OpsManagedProcess, type OpsSnapshot, type OpsWorkerBranchDetail, readResearchInbox } from "./ops-snapshot.ts";
 import { archiveWorkerRunReportFiles, type OpsAutonomyState, type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, sendOpsJson as sendJson, sendOpsStaticAsset, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
 import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
@@ -188,7 +188,7 @@ export const runOpsQueueAndInboxActions = async (ctx: OpsQueueInboxActionContext
       const deps = ((d.taskBlockedBy.split(",")).map(((s: string) => s.trim()))).filter(((s: string) => s.length > 0));
       const mag = d.taskMagnitude as "XS" | "S" | "M" | "L" | "P-N";
       await withSharedQueueRetry(ctx.repoRoot, ctx.storePath, (async (h: SharedQueueSessionHandle) => await enqueueWorkTask(h.session, { "blockedBy": deps, "createdAtMs": Date.now(), "id": tid, "magnitude": mag, "provenance": { "enqueuedBy": "mission-control-operator", "goalId": (d.taskGoalId ?? "aligned-autonomy-100"), "originKind": normalizeTaskOriginKind(d.taskOriginKind, "human"), "originRef": ((d.taskOriginRef !== undefined) && ((d.taskOriginRef.trim()).length > 0) ? d.taskOriginRef.trim() : "ops-ui"), "rationale": ((d.taskRationale !== undefined) && ((d.taskRationale.trim()).length > 0) ? d.taskRationale.trim() : ttl) }, "title": ttl })));
-      return { "drafts": { ...(d), "taskBlockedBy": "", "taskId": "", "taskTitle": "" }, "message": `Enqueued task ${tid} [${mag}]` };
+      return { "drafts": { ...(d), "taskBlockedBy": "", "taskGoalId": "aligned-autonomy-100", "taskId": "", "taskMagnitude": "M", "taskOriginKind": "human", "taskOriginRef": "", "taskRationale": "", "taskTitle": "" }, "message": `Enqueued task ${tid} [${mag}]` };
     }
   }
   if (type === "expedite-task") {
@@ -749,8 +749,10 @@ export const trimManagedProcs = (procs: ManagedProcRecord[], maxEntries = 20): n
 export const applyOpsUiLocalAction = (uiState: OpsUiState, type: string, value: unknown, action: Readonly<Record<string, unknown>>): { readonly clearToastTimer?: boolean; readonly handled: boolean; readonly message?: string; readonly uiState: OpsUiState } => {
   if (type === "set-tab") {
     const nextTab = String(((action["tab"] ?? value) ?? "overview")) as OpsUiState["activeTab"];
-    const keepToast = (uiState.toast !== undefined) && (uiState.toast.tone === "error") ? uiState.toast : undefined;
-    return { "handled": true, "message": "Switched view", "uiState": { ...(uiState), "activeTab": nextTab, "toast": keepToast } };
+    const keptToasts = ((uiState.toasts ?? [])).filter(((t) => t.tone === "error"));
+    const firstKept = keptToasts[0];
+    const keepToast = firstKept !== undefined ? { "message": firstKept.message, "tone": firstKept.tone } : ((uiState.toast !== undefined) && (uiState.toast.tone === "error") ? uiState.toast : undefined);
+    return { "handled": true, "message": "Switched view", "uiState": { ...(uiState), "activeTab": nextTab, "toast": keepToast, "toasts": keptToasts } };
   }
   if (type === "update-draft") {
     const field = String((action["field"] ?? ""));
@@ -772,7 +774,11 @@ export const applyOpsUiLocalAction = (uiState: OpsUiState, type: string, value: 
     return { "handled": true, "message": "Opened process log", "uiState": { ...(uiState), "activeTab": "workers", "selectedProcessId": String((action["processId"] ?? "")) } };
   }
   if (type === "clear-toast") {
-    return { "clearToastTimer": true, "handled": true, "message": "Cleared notice", "uiState": { ...(uiState), "toast": undefined } };
+    const rawToastId = action["toastId"];
+    const toastId = (typeof rawToastId) === "string" ? rawToastId : "";
+    const nextToasts = dismissOpsToast((uiState.toasts ?? []), toastId);
+    const headToast = nextToasts[0];
+    return { "clearToastTimer": (nextToasts.length === 0), "handled": true, "message": "Cleared notice", "uiState": { ...(uiState), "toast": headToast !== undefined ? { "message": headToast.message, "tone": headToast.tone } : undefined, "toasts": nextToasts } };
   }
   return { "handled": false, uiState };
 };

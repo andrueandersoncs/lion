@@ -213,9 +213,36 @@
           ["else", ["quote", "allow"]]
         ]
       ]
+    },
+    {
+      "name": "classifyEmptyResearchTick",
+      "doc": "Classifies a scheduled research-runner execute tick with respect to charter allowance and planned run count: executes when plannedCount > 0, exits 0 cleanly (idle_exit_ok) when plannedCount <= 0 and allowance === \"allow\", and fails closed (charter_blocked) when allowance !== \"allow\".",
+      "params": [
+        ["allowance", "string"],
+        ["plannedCount", "number"]
+      ],
+      "returns": "\"execute\" | \"idle_exit_ok\" | \"charter_blocked\"",
+      "body": [
+        "cond",
+        [["number/greaterThan", "plannedCount", 0], ["quote", "execute"]],
+        [["=", "allowance", ["quote", "allow"]], ["quote", "idle_exit_ok"]],
+        ["else", ["quote", "charter_blocked"]]
+      ]
     }
   ],
   "theorems": [
+    {
+      "name": "classifyEmptyResearchTick exits 0 cleanly on allowed empty frontier while keeping charter allowance denials fail-closed",
+      "goal": [
+        "and",
+        ["=", ["classifyEmptyResearchTick", ["quote", "allow"], 2], ["quote", "execute"]],
+        ["=", ["classifyEmptyResearchTick", ["quote", "allow"], 0], ["quote", "idle_exit_ok"]],
+        ["=", ["classifyEmptyResearchTick", ["quote", "pause_daily_cap"], 0], ["quote", "charter_blocked"]],
+        ["=", ["classifyEmptyResearchTick", ["quote", "pause_weekly_cap"], 0], ["quote", "charter_blocked"]],
+        ["=", ["classifyEmptyResearchTick", ["quote", "pause_per_run_cap"], 0], ["quote", "charter_blocked"]],
+        ["=", ["classifyEmptyResearchTick", ["quote", "pause_yield_circuit_breaker"], 0], ["quote", "charter_blocked"]]
+      ]
+    },
     {
       "name": "assertBranchIsolatedSafety enforces research/auto/* isolation and canAutoLandResearchBranch requires 12/12 gates",
       "goal": [

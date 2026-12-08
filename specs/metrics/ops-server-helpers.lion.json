@@ -55,6 +55,7 @@
         "classifyRejectedMergeItem",
         "DEFAULT_AUTO_DRAIN_FAST_FAIL_MS",
         "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES",
+        "dismissOpsToast",
         "isSafeOpsDocRelPath",
         "nextAutoDrainFastFailureStreak",
         "shouldEvictManagedProc",
@@ -1484,7 +1485,27 @@
                       "quote",
                       ""
                     ],
+                    "taskGoalId": [
+                      "quote",
+                      "aligned-autonomy-100"
+                    ],
                     "taskId": [
+                      "quote",
+                      ""
+                    ],
+                    "taskMagnitude": [
+                      "quote",
+                      "M"
+                    ],
+                    "taskOriginKind": [
+                      "quote",
+                      "human"
+                    ],
+                    "taskOriginRef": [
+                      "quote",
+                      ""
+                    ],
+                    "taskRationale": [
                       "quote",
                       ""
                     ],
@@ -8132,31 +8153,31 @@
             ],
             [
               "define",
-              "keepToast",
+              "keptToasts",
               [
-                "if",
+                ".call",
                 [
-                  "and",
+                  "??",
                   [
-                    "!=",
-                    [
-                      ".",
-                      "uiState",
-                      "toast"
-                    ],
-                    [
-                      "undefined"
-                    ]
+                    ".",
+                    "uiState",
+                    "toasts"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
+                "filter",
+                [
+                  "lambda",
+                  [
+                    "t"
                   ],
                   [
                     "=",
                     [
                       ".",
-                      [
-                        ".",
-                        "uiState",
-                        "toast"
-                      ],
+                      "t",
                       "tone"
                     ],
                     [
@@ -8164,14 +8185,82 @@
                       "error"
                     ]
                   ]
-                ],
+                ]
+              ]
+            ],
+            [
+              "define",
+              "firstKept",
+              [
+                "index",
+                "keptToasts",
+                0
+              ]
+            ],
+            [
+              "define",
+              "keepToast",
+              [
+                "if",
                 [
-                  ".",
-                  "uiState",
-                  "toast"
+                  "!=",
+                  "firstKept",
+                  [
+                    "undefined"
+                  ]
                 ],
+                {
+                  "message": [
+                    ".",
+                    "firstKept",
+                    "message"
+                  ],
+                  "tone": [
+                    ".",
+                    "firstKept",
+                    "tone"
+                  ]
+                },
                 [
-                  "undefined"
+                  "if",
+                  [
+                    "and",
+                    [
+                      "!=",
+                      [
+                        ".",
+                        "uiState",
+                        "toast"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "uiState",
+                          "toast"
+                        ],
+                        "tone"
+                      ],
+                      [
+                        "quote",
+                        "error"
+                      ]
+                    ]
+                  ],
+                  [
+                    ".",
+                    "uiState",
+                    "toast"
+                  ],
+                  [
+                    "undefined"
+                  ]
                 ]
               ]
             ],
@@ -8188,7 +8277,8 @@
                   "uiState",
                   {
                     "activeTab": "nextTab",
-                    "toast": "keepToast"
+                    "toast": "keepToast",
+                    "toasts": "keptToasts"
                   }
                 ]
               }
@@ -8551,24 +8641,121 @@
             ]
           ],
           [
-            "return",
-            {
-              "clearToastTimer": true,
-              "handled": true,
-              "message": [
-                "quote",
-                "Cleared notice"
-              ],
-              "uiState": [
-                "object/spread",
-                "uiState",
-                {
-                  "toast": [
-                    "undefined"
-                  ]
-                }
+            "begin",
+            [
+              "define",
+              "rawToastId",
+              [
+                "index",
+                "action",
+                [
+                  "quote",
+                  "toastId"
+                ]
               ]
-            }
+            ],
+            [
+              "define",
+              "toastId",
+              [
+                "if",
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "rawToastId"
+                  ],
+                  [
+                    "quote",
+                    "string"
+                  ]
+                ],
+                "rawToastId",
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "define",
+              "nextToasts",
+              [
+                "dismissOpsToast",
+                [
+                  "??",
+                  [
+                    ".",
+                    "uiState",
+                    "toasts"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
+                "toastId"
+              ]
+            ],
+            [
+              "define",
+              "headToast",
+              [
+                "index",
+                "nextToasts",
+                0
+              ]
+            ],
+            [
+              "return",
+              {
+                "clearToastTimer": [
+                  "=",
+                  [
+                    ".",
+                    "nextToasts",
+                    "length"
+                  ],
+                  0
+                ],
+                "handled": true,
+                "message": [
+                  "quote",
+                  "Cleared notice"
+                ],
+                "uiState": [
+                  "object/spread",
+                  "uiState",
+                  {
+                    "toast": [
+                      "if",
+                      [
+                        "!=",
+                        "headToast",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      {
+                        "message": [
+                          ".",
+                          "headToast",
+                          "message"
+                        ],
+                        "tone": [
+                          ".",
+                          "headToast",
+                          "tone"
+                        ]
+                      },
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    "toasts": "nextToasts"
+                  }
+                ]
+              }
+            ]
           ]
         ],
         [

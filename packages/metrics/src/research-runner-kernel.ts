@@ -3,6 +3,7 @@
  * Verified safety and scheduling kernel for branch-isolated nonstop research execution enforcing research/auto/* branch isolation, 12-gate verified auto-landing governance, daily caps, and budget/yield pause gates.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] classifyEmptyResearchTick exits 0 cleanly on allowed empty frontier while keeping charter allowance denials fail-closed (proved: true, proof/valid?: true)
  * - [prove] assertBranchIsolatedSafety enforces research/auto/* isolation and canAutoLandResearchBranch requires 12/12 gates (proved: true, proof/valid?: true)
  * - [prove] formatAutoBranchName yields a safety-verified branch for valid date+slug and rejects invalid inputs (proved: true, proof/valid?: true)
  * - [prove] clampDailyDeepDiveCap caps daily deep dives to [0, 3] and halts on budget denial (proved: true, proof/valid?: true)
@@ -84,4 +85,15 @@ export const evaluateRunnerCycleAllowance = (runCostCents: number, perRunMaxCent
     return "pause_yield_circuit_breaker";
   }
   return "allow";
+};
+
+/** Classifies a scheduled research-runner execute tick with respect to charter allowance and planned run count: executes when plannedCount > 0, exits 0 cleanly (idle_exit_ok) when plannedCount <= 0 and allowance === "allow", and fails closed (charter_blocked) when allowance !== "allow". */
+export const classifyEmptyResearchTick = (allowance: string, plannedCount: number): "execute" | "idle_exit_ok" | "charter_blocked" => {
+  if (plannedCount > 0) {
+    return "execute";
+  }
+  if (allowance === "allow") {
+    return "idle_exit_ok";
+  }
+  return "charter_blocked";
 };

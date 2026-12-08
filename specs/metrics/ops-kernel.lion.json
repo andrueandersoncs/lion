@@ -9,9 +9,16 @@
     "OpsQaMismatchKind": "\"none\" | \"wrong_intent\" | \"mental_model_gap\" | \"defect_regression\" | \"overengineered_scope\"",
     "OpsQaSurface": "\"ui\" | \"cli\" | \"user-facing\" | \"internal\"",
     "OpsTaskLane": "\"urgent\" | \"roadmap\" | \"followup\"",
+    "OpsToastItem": "{ readonly createdAtMs: number; readonly id: string; readonly message: string; readonly tone: \"error\" | \"ok\" | \"warn\" }",
     "OpsWorkerBranchStatus": "\"active-lease\" | \"queued-merge\" | \"orphan\""
   },
   "constants": [
+    {
+      "name": "MAX_OPS_TOAST_STACK",
+      "export": true,
+      "type": "number",
+      "value": 4
+    },
     {
       "name": "ALLOWED_OPS_ACTIONS",
       "export": true,
@@ -4696,9 +4703,596 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "isOpsProofsWarming",
+      "doc": "Returns true iff startup formal proof verification has not yet populated any proof check results (totalCount <= 0).",
+      "params": [
+        [
+          "totalCount",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "number/lessThanOrEqualTo",
+        "totalCount",
+        0
+      ]
+    },
+    {
+      "name": "formatOpsProofsBadge",
+      "doc": "Formats the Mission Control Proofs tab badge: returns Warming… during startup verification (totalCount <= 0) instead of a misleading 0/0, otherwise passingCount/totalCount.",
+      "params": [
+        [
+          "passingCount",
+          "number"
+        ],
+        [
+          "totalCount",
+          "number"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          [
+            "isOpsProofsWarming",
+            "totalCount"
+          ],
+          [
+            "quote",
+            "Warming…"
+          ]
+        ],
+        [
+          "else",
+          [
+            "string/concat",
+            [
+              "number/toString",
+              "passingCount"
+            ],
+            [
+              "quote",
+              "/"
+            ],
+            [
+              "number/toString",
+              "totalCount"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "pushOpsToast",
+      "doc": "Prepends a toast onto the Mission Control notification stack, deduplicating identical (message, tone) entries and capping stack height to [1, maxCount] (default 4) so notifications stack without overlapping or unbounded growth.",
+      "params": [
+        [
+          "existing",
+          "readonly OpsToastItem[]"
+        ],
+        [
+          "next",
+          "OpsToastItem"
+        ],
+        [
+          "maxCount",
+          "number = 4"
+        ]
+      ],
+      "returns": "readonly OpsToastItem[]",
+      "body": [
+        "begin",
+        [
+          "define",
+          "cap",
+          [
+            "cond",
+            [
+              [
+                "number/lessThan",
+                "maxCount",
+                1
+              ],
+              1
+            ],
+            [
+              "else",
+              [
+                "number/floor",
+                "maxCount"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "nextMsg",
+          [
+            "object/get",
+            "next",
+            [
+              "quote",
+              "message"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "nextTone",
+          [
+            "object/get",
+            "next",
+            [
+              "quote",
+              "tone"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "deduped",
+          [
+            "array/filter",
+            "existing",
+            [
+              "lambda",
+              [
+                "item"
+              ],
+              [
+                "not",
+                [
+                  "and",
+                  [
+                    "=",
+                    [
+                      "object/get",
+                      "item",
+                      [
+                        "quote",
+                        "message"
+                      ]
+                    ],
+                    "nextMsg"
+                  ],
+                  [
+                    "=",
+                    [
+                      "object/get",
+                      "item",
+                      [
+                        "quote",
+                        "tone"
+                      ]
+                    ],
+                    "nextTone"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "merged",
+          [
+            "array/concat",
+            [
+              "array/make",
+              "next"
+            ],
+            "deduped"
+          ]
+        ],
+        [
+          "cond",
+          [
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "merged"
+              ],
+              "cap"
+            ],
+            [
+              "array/slice",
+              "merged",
+              0,
+              "cap"
+            ]
+          ],
+          [
+            "else",
+            "merged"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "dismissOpsToast",
+      "doc": "Dismisses a single toast by id from the Mission Control toast stack, or clears all toasts when toastId is absent or empty.",
+      "params": [
+        [
+          "existing",
+          "readonly OpsToastItem[]"
+        ],
+        [
+          "toastId",
+          "string = \"\""
+        ]
+      ],
+      "returns": "readonly OpsToastItem[]",
+      "body": [
+        "cond",
+        [
+          [
+            "=",
+            [
+              "string/length",
+              "toastId"
+            ],
+            0
+          ],
+          [
+            "array/make"
+          ]
+        ],
+        [
+          "else",
+          [
+            "array/filter",
+            "existing",
+            [
+              "lambda",
+              [
+                "item"
+              ],
+              [
+                "!=",
+                [
+                  "object/get",
+                  "item",
+                  [
+                    "quote",
+                    "id"
+                  ]
+                ],
+                "toastId"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "pruneExpiredOpsToasts",
+      "doc": "Removes toasts whose createdAtMs timestamp has exceeded ttlMs while preserving fresh and untimed notifications.",
+      "params": [
+        [
+          "existing",
+          "readonly OpsToastItem[]"
+        ],
+        [
+          "nowMs",
+          "number"
+        ],
+        [
+          "ttlMs",
+          "number = 10000"
+        ]
+      ],
+      "returns": "readonly OpsToastItem[]",
+      "body": [
+        "array/filter",
+        "existing",
+        [
+          "lambda",
+          [
+            "item"
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "ts",
+              [
+                "object/get",
+                "item",
+                [
+                  "quote",
+                  "createdAtMs"
+                ],
+                0
+              ]
+            ],
+            [
+              "or",
+              [
+                "number/lessThanOrEqualTo",
+                "ts",
+                0
+              ],
+              [
+                "number/lessThan",
+                [
+                  "number/subtract",
+                  "nowMs",
+                  "ts"
+                ],
+                "ttlMs"
+              ]
+            ]
+          ]
+        ]
+      ]
     }
   ],
   "theorems": [
+    {
+      "name": "formatOpsProofsBadge displays Warming… when totalCount <= 0 and passing/total once verified",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "isOpsProofsWarming",
+            0
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isOpsProofsWarming",
+            42
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "formatOpsProofsBadge",
+            0,
+            0
+          ],
+          [
+            "quote",
+            "Warming…"
+          ]
+        ],
+        [
+          "=",
+          [
+            "formatOpsProofsBadge",
+            12,
+            12
+          ],
+          [
+            "quote",
+            "12/12"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "pushOpsToast caps stack size to 4, deduplicates identical message+tone, and dismissOpsToast removes target or all",
+      "goal": [
+        "begin",
+        [
+          "define",
+          "s1",
+          [
+            "pushOpsToast",
+            [
+              "array/make"
+            ],
+            {
+              "createdAtMs": 1000,
+              "id": [
+                "quote",
+                "t1"
+              ],
+              "message": [
+                "quote",
+                "First"
+              ],
+              "tone": [
+                "quote",
+                "ok"
+              ]
+            },
+            4
+          ]
+        ],
+        [
+          "define",
+          "s2",
+          [
+            "pushOpsToast",
+            "s1",
+            {
+              "createdAtMs": 2000,
+              "id": [
+                "quote",
+                "t2"
+              ],
+              "message": [
+                "quote",
+                "Second"
+              ],
+              "tone": [
+                "quote",
+                "warn"
+              ]
+            },
+            4
+          ]
+        ],
+        [
+          "define",
+          "s2dup",
+          [
+            "pushOpsToast",
+            "s2",
+            {
+              "createdAtMs": 2500,
+              "id": [
+                "quote",
+                "t2b"
+              ],
+              "message": [
+                "quote",
+                "Second"
+              ],
+              "tone": [
+                "quote",
+                "warn"
+              ]
+            },
+            4
+          ]
+        ],
+        [
+          "define",
+          "s3",
+          [
+            "pushOpsToast",
+            "s2dup",
+            {
+              "createdAtMs": 3000,
+              "id": [
+                "quote",
+                "t3"
+              ],
+              "message": [
+                "quote",
+                "Third"
+              ],
+              "tone": [
+                "quote",
+                "ok"
+              ]
+            },
+            4
+          ]
+        ],
+        [
+          "define",
+          "s4",
+          [
+            "pushOpsToast",
+            "s3",
+            {
+              "createdAtMs": 4000,
+              "id": [
+                "quote",
+                "t4"
+              ],
+              "message": [
+                "quote",
+                "Fourth"
+              ],
+              "tone": [
+                "quote",
+                "error"
+              ]
+            },
+            4
+          ]
+        ],
+        [
+          "define",
+          "s5",
+          [
+            "pushOpsToast",
+            "s4",
+            {
+              "createdAtMs": 5000,
+              "id": [
+                "quote",
+                "t5"
+              ],
+              "message": [
+                "quote",
+                "Fifth"
+              ],
+              "tone": [
+                "quote",
+                "ok"
+              ]
+            },
+            4
+          ]
+        ],
+        [
+          "and",
+          [
+            "=",
+            [
+              "array/length",
+              "s2dup"
+            ],
+            2
+          ],
+          [
+            "=",
+            [
+              "array/length",
+              "s5"
+            ],
+            4
+          ],
+          [
+            "=",
+            [
+              "array/length",
+              [
+                "dismissOpsToast",
+                "s5",
+                [
+                  "quote",
+                  "t5"
+                ]
+              ]
+            ],
+            3
+          ],
+          [
+            "=",
+            [
+              "array/length",
+              [
+                "dismissOpsToast",
+                "s5",
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            0
+          ],
+          [
+            "=",
+            [
+              "array/length",
+              [
+                "pruneExpiredOpsToasts",
+                "s5",
+                14500,
+                10000
+              ]
+            ],
+            1
+          ]
+        ]
+      ]
+    },
     {
       "name": "clampOpsPort always yields a port inside [1024, 65535]",
       "goal": [
