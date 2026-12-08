@@ -16,10 +16,13 @@ const { commit: head, coreVersion } = probeHeader(REPO);
 const PROOF_MODULE_EXPORT_RE =
   /"([a-z?-]+)":\s*(?:takes|goalProofForm|withDb|over)\(/g;
 const KINDED_KEY_RE = /"([a-z-]+)":\s*(?:\(proof\)|verify|check)/g;
+const THEORY_CERT_KEY_RE = /"([a-z-]+)":\s*check/g;
 const PROOF_SOLVER_IMPORT_RE =
-  /from\s+"@\/logic\/(?:solver|smt|model|compile)"/g;
+  /from\s+"@\/logic\/(?:solver|smt|model|compile|symbolic|explain)"/g;
 const VERIFIER_SOLVER_IMPORT_RE =
-  /from\s+"@\/logic\/(?:proof|solver|smt|model|compile)"/g;
+  /from\s+"@\/logic\/(?:proof|solver|smt|model|compile|symbolic|bmc|pdr|symbolic-temporal)"/g;
+const CORE_HOST_LOC_CEILING_RE =
+  /\["package_host_loc_ceiling",\s*"core",\s*(\d+)\]/;
 const WHOLE_MODEL_CLOSURE_RE =
   /closed_world|ranked_completeness|wholeModelClosure|verifyDatalogClosure/i;
 const IMPL_IDENTITY_RE =
@@ -76,10 +79,21 @@ const verifySrc = readText("packages/core/src/logic/verify.ts");
 const compileSrc = readText("packages/core/src/logic/compile.ts");
 const modelSrc = readText("packages/core/src/logic/model.ts");
 const weightsSrc = readText("packages/core/src/logic/weights.ts");
+const certificateSrc = readText("packages/core/src/logic/certificate.ts");
+const ltlSrc = readText("packages/core/src/logic/ltl.ts");
+const temporalSrc = readText("packages/core/src/logic/temporal.ts");
+const symbolicTemporalSrc = readText(
+  "packages/core/src/logic/symbolic-temporal.ts"
+);
+const simpSrc = readText("packages/core/src/logic/simp.ts");
+const traceSrc = readText("packages/core/src/logic/trace.ts");
 const sandboxSrc = readText("packages/core/src/evaluation/sandbox.ts");
 const columnarSrc = readText("packages/core/src/logic/columnar-block-codec.ts");
 const exactSrc = readText("packages/core/src/numbers/exact.ts");
 const corePkgJson = readText("packages/core/package.json");
+const outerHostPolicySrc = readText(
+  "policy/invariants/outer-host-boundary.json"
+);
 const cliAstCmdsSrc = readText("packages/cli/src/ast-commands.ts");
 const benchSrc = readText("packages/metrics/src/benchmarks.ts");
 const pairedKernelSrc = readText("packages/metrics/src/paired-bench-kernel.ts");
@@ -91,7 +105,18 @@ const proofPrimitivesCount = [...proofModSrc.matchAll(PROOF_MODULE_EXPORT_RE)]
 const kindedStart = proofLogicSrc.indexOf("const KINDED_PROOF_VERIFIERS");
 const kindedSlice =
   kindedStart >= 0 ? proofLogicSrc.slice(kindedStart, kindedStart + 1600) : "";
-const kindedVerifiersCount = [...kindedSlice.matchAll(KINDED_KEY_RE)].length;
+const kindedVerifiersLiteralCount = [...kindedSlice.matchAll(KINDED_KEY_RE)]
+  .length;
+const theoryCertStart = smtSrc.indexOf("export const THEORY_CERT_VERIFIERS");
+const theoryCertSlice =
+  theoryCertStart >= 0
+    ? smtSrc.slice(theoryCertStart, theoryCertStart + 600)
+    : "";
+const theoryCertVerifiersCount = [
+  ...theoryCertSlice.matchAll(THEORY_CERT_KEY_RE),
+].length;
+const kindedVerifiersTotalCount =
+  kindedVerifiersLiteralCount + theoryCertVerifiersCount;
 const proofSolverImportsCount = [
   ...proofLogicSrc.matchAll(PROOF_SOLVER_IMPORT_RE),
 ].length;
@@ -101,6 +126,43 @@ const verifySolverImportsCount = [
 const envelopeSolverImportsCount = [
   ...envelopeSrc.matchAll(VERIFIER_SOLVER_IMPORT_RE),
 ].length;
+const proofHasModuleLoadProverRegistration = proofLogicSrc.includes(
+  "registerModelProvers("
+);
+const subverifierSources = [
+  { name: "certificate.ts", src: certificateSrc },
+  { name: "smt.ts", src: smtSrc },
+  { name: "ltl.ts", src: ltlSrc },
+  { name: "temporal.ts", src: temporalSrc },
+  { name: "symbolic-temporal.ts", src: symbolicTemporalSrc },
+  { name: "simp.ts", src: simpSrc },
+];
+const subverifierSolverCoupledCount = subverifierSources.filter(
+  ({ name, src }) =>
+    name === "smt.ts"
+      ? src.includes("export const solveSmt") &&
+        src.includes("export const THEORY_CERT_VERIFIERS")
+      : [...src.matchAll(VERIFIER_SOLVER_IMPORT_RE)].length > 0
+).length;
+const subverifierKernelReexportWrappersCount = [
+  symbolicTemporalSrc.includes(
+    "export const checkSymbolicLivenessCertificate = checkSymbolicLivenessKernel"
+  ),
+  traceSrc.includes("export const checkTraceCertificate = checkTraceKernel"),
+].filter(Boolean).length;
+const coreSpecGeneratedFilesCount = coreSrcFiles.filter((rel) =>
+  readText(`packages/core/src/${rel}`).startsWith("// Generated from specs/")
+).length;
+const coreHandwrittenHostFilesCount =
+  coreSrcFiles.length - coreSpecGeneratedFilesCount;
+const coreHostLocCeilingMatch =
+  CORE_HOST_LOC_CEILING_RE.exec(outerHostPolicySrc);
+const coreHostLocCeiling = coreHostLocCeilingMatch
+  ? Number(coreHostLocCeilingMatch[1])
+  : 0;
+const coreHasTemporalScalarsetSymmetryGuard = temporalSrc.includes(
+  "canonicalizeScalarsets"
+);
 
 const coreLicenseMatch = CORE_PKG_LICENSE_RE.exec(corePkgJson);
 const coreLicense = coreLicenseMatch ? coreLicenseMatch[1] : "unknown";
@@ -140,7 +202,8 @@ const hasSolverFreeVerifierPackage =
   workspacePackages.includes("verify") ||
   (proofSolverImportsCount === 0 &&
     verifySolverImportsCount === 0 &&
-    envelopeSolverImportsCount === 0);
+    envelopeSolverImportsCount === 0 &&
+    subverifierSolverCoupledCount === 0);
 const hasOpaqueAdmissionAndCegar = OPAQUE_ADMISSION_RE.test(
   `${proofLogicSrc}\n${verifySrc}\n${evolutionSrc}\n${metaOptSrc}`
 );
@@ -182,19 +245,28 @@ const lines = [
   `workspace_packages_count=${workspacePackages.length}`,
   `workspace_packages=${workspacePackages.join(",")}`,
   `core_non_test_ts_files=${coreSrcFiles.length}`,
+  `core_spec_generated_ts_files=${coreSpecGeneratedFilesCount}`,
+  `core_handwritten_host_ts_files=${coreHandwrittenHostFilesCount}`,
+  `core_host_loc_ceiling=${coreHostLocCeiling}`,
   `core_logic_ts_files=${coreLogicFiles.length}`,
   `core_logic_kernel_files=${coreLogicKernelFiles.length}`,
   `core_license=${coreLicense}`,
   `core_proof_module_primitives=${proofPrimitivesCount}`,
-  `core_kinded_proof_verifiers=${kindedVerifiersCount}`,
+  `core_kinded_proof_verifiers_literal=${kindedVerifiersLiteralCount}`,
+  `core_theory_cert_verifiers=${theoryCertVerifiersCount}`,
+  `core_kinded_proof_verifiers_total=${kindedVerifiersTotalCount}`,
   `core_proof_ts_is_spec_generated=${proofTsIsSpecGenerated}`,
   `core_proof_ts_has_weakmap_capability=${proofTsHasWeakMapCapability}`,
+  `core_proof_ts_has_module_load_prover_registration=${proofHasModuleLoadProverRegistration}`,
   `core_proof_ts_solver_imports=${proofSolverImportsCount}`,
   `core_verify_ts_solver_imports=${verifySolverImportsCount}`,
   `core_envelope_ts_solver_imports=${envelopeSolverImportsCount}`,
+  `core_subverifier_modules_with_solver_imports=${subverifierSolverCoupledCount}`,
+  `core_subverifier_kernel_reexport_wrappers=${subverifierKernelReexportWrappersCount}`,
   `core_has_exact_bigint_numbers=${hasExactBigIntNumbers}`,
   `core_has_execution_meter=${coreHasExecutionMeter}`,
   `core_has_zset_weights_engine=${coreHasZsetWeightsEngine}`,
+  `core_has_temporal_scalarset_symmetry_guard=${coreHasTemporalScalarsetSymmetryGuard}`,
   `core_has_in_memory_datalog_smt_proof_kernel=${hasInMemoryDatalogSmtProofKernel}`,
   `core_has_solver_free_verifier_package=${hasSolverFreeVerifierPackage}`,
   `core_native_daemon_or_agpl_files=${coreNativeOrAgplFiles.length}`,
@@ -221,6 +293,6 @@ const lines = [
 
 emitOrSnapshot(
   REPO,
-  "research/sources/lion-host-weif-20261208.txt",
+  "research/sources/lion-host-weif-20261208-v3.txt",
   `${lines.join("\n")}\n`
 );
