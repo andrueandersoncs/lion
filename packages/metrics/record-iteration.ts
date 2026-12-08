@@ -20,17 +20,15 @@ export const parsePhasePairs = (rawPhases: string, loopKind: string, ok: boolean
     return out;
   }
   for (const part of trimmed.split(",")) {
-    {
-      const tok = part.trim();
-      const sep = tok.indexOf(":");
-      if (sep <= 0) {
-        continue;
-      }
-      const phase = (tok.slice(0, sep)).trim();
-      const ms = Number((tok.slice((sep + 1))).trim());
-      if ((phase.length > 0) && Number.isFinite(ms) && (ms >= 0)) {
-        out.push({ branch, detail, "durationMs": Math.round(ms), loopKind, ok, phase, recordedAtMs, source });
-      }
+    const tok = part.trim();
+    const sep = tok.indexOf(":");
+    if (sep <= 0) {
+      continue;
+    }
+    const phase = (tok.slice(0, sep)).trim();
+    const ms = Number((tok.slice((sep + 1))).trim());
+    if ((phase.length > 0) && Number.isFinite(ms) && (ms >= 0)) {
+      out.push({ branch, detail, "durationMs": Math.round(ms), loopKind, ok, phase, recordedAtMs, source });
     }
   }
   return out;

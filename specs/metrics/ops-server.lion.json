@@ -2688,7 +2688,28 @@
                           "drafts"
                         ],
                         1,
-                        "storePath"
+                        "storePath",
+                        [
+                          ".",
+                          [
+                            ".",
+                            "uiState",
+                            "autonomy"
+                          ],
+                          "autoLandBranches"
+                        ],
+                        [
+                          "template",
+                          [
+                            "quote",
+                            "worker-w"
+                          ],
+                          [
+                            "number/add",
+                            "procSeq",
+                            1
+                          ]
+                        ]
                       ]
                     ]
                   ],
@@ -5102,7 +5123,24 @@
                     "drafts"
                   ],
                   "slots",
-                  "storePath"
+                  "storePath",
+                  [
+                    ".",
+                    "autoCfg",
+                    "autoLandBranches"
+                  ],
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "worker-w"
+                    ],
+                    [
+                      "number/add",
+                      "procSeq",
+                      1
+                    ]
+                  ]
                 ],
                 "slots"
               ],

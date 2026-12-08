@@ -20,27 +20,19 @@ const SKIPPED = new Set(["node_modules", "dist", "out", ".git"]);
 
 const filesUnder = (folder: string, keep: (name: string) => boolean): string[] => {
   if (!(existsSync(folder))) {
-    {
-      return [];
-    }
+    return [];
   }
   if ((statSync(folder)).isFile()) {
-    {
-      return keep(folder) ? [folder] : [];
-    }
+    return keep(folder) ? [folder] : [];
   }
   return (((readdirSync(folder)).filter(((name) => !(SKIPPED.has(name))))).sort()).flatMap(((name) => filesUnder(join(folder, name), keep)));
 };
 
 const parsed = (text: string): unknown => {
   try {
-    {
-      return JSON.parse(text) as unknown;
-    }
+    return JSON.parse(text) as unknown;
   } catch (_err) {
-    {
-      return;
-    }
+    return;
   }
 };
 
@@ -53,33 +45,21 @@ export const examplesIn = (html: string): unknown[] =>
 export const docModelExamplesIn = (text: string): unknown[] => {
   const doc = parsed(text);
   if (!(Array.isArray(doc))) {
-    {
-      return [];
-    }
+    return [];
   }
   const out = [] as unknown[];
   for (const stmt of doc.slice(1)) {
-    {
-      if (!(((((Array.isArray(stmt) && (stmt[0] === "fact")) && Array.isArray(stmt[1])) && (stmt[1][0] === "doc_block")) && (stmt[1][3] === "example")))) {
-        {
-          continue;
-        }
-      }
-      const rawPayload = stmt[1][4];
-      const payload = Array.isArray(rawPayload) && (rawPayload[0] === "quote") ? (rawPayload[1] as Record<string, unknown>) : (rawPayload as Record<string, unknown>);
-      if ((payload && Object.hasOwn(payload, "program")) && (payload.program !== undefined)) {
-        {
-          out.push(payload.program);
-        }
-      } else if ((typeof payload?.source) === "string") {
-        {
-          const program = parsed(payload.source.trim());
-          if (program !== undefined) {
-            {
-              out.push(program);
-            }
-          }
-        }
+    if (!(((((Array.isArray(stmt) && (stmt[0] === "fact")) && Array.isArray(stmt[1])) && (stmt[1][0] === "doc_block")) && (stmt[1][3] === "example")))) {
+      continue;
+    }
+    const rawPayload = stmt[1][4];
+    const payload = Array.isArray(rawPayload) && (rawPayload[0] === "quote") ? (rawPayload[1] as Record<string, unknown>) : (rawPayload as Record<string, unknown>);
+    if ((payload && Object.hasOwn(payload, "program")) && (payload.program !== undefined)) {
+      out.push(payload.program);
+    } else if ((typeof payload?.source) === "string") {
+      const program = parsed(payload.source.trim());
+      if (program !== undefined) {
+        out.push(program);
       }
     }
   }

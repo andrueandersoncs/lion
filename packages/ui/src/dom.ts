@@ -50,35 +50,27 @@ const toggleSelect = (root: HTMLElement): void => {
   }
   menu.hidden = !(opening);
   if (opening) {
-    {
-      const rect = (typeof trigger.getBoundingClientRect) === "function" ? trigger.getBoundingClientRect() : undefined;
-      const vh = ((typeof window) !== "undefined") && (window.innerHeight > 0) ? window.innerHeight : 0;
-      const dropup = (rect !== undefined) && (vh > 0) && ((vh - rect.bottom) < 240) && (rect.top > (vh - rect.bottom));
-      root.classList.toggle("is-dropup", dropup);
-    }
+    const rect = (typeof trigger.getBoundingClientRect) === "function" ? trigger.getBoundingClientRect() : undefined;
+    const vh = ((typeof window) !== "undefined") && (window.innerHeight > 0) ? window.innerHeight : 0;
+    const dropup = (rect !== undefined) && (vh > 0) && ((vh - rect.bottom) < 240) && (rect.top > (vh - rect.bottom));
+    root.classList.toggle("is-dropup", dropup);
   } else {
     root.classList.remove("is-dropup");
   }
   root.classList.toggle("is-open", opening);
   trigger.setAttribute("aria-expanded", String(opening));
   if (opening) {
-    {
-      if ((typeof trigger.getBoundingClientRect) === "function") {
-        {
-          const rect = trigger.getBoundingClientRect();
-          const winH = ((globalThis as { readonly innerHeight?: number })).innerHeight ?? 800;
-          const spaceBelow = winH - rect.bottom;
-          const flipUp = (spaceBelow < 260) && (rect.top > spaceBelow);
-          root.classList.toggle("is-flip-up", flipUp);
-        }
-      }
-      OPEN_SELECTS.add(root);
+    if ((typeof trigger.getBoundingClientRect) === "function") {
+      const rect = trigger.getBoundingClientRect();
+      const winH = ((globalThis as { readonly innerHeight?: number })).innerHeight ?? 800;
+      const spaceBelow = winH - rect.bottom;
+      const flipUp = (spaceBelow < 260) && (rect.top > spaceBelow);
+      root.classList.toggle("is-flip-up", flipUp);
     }
+    OPEN_SELECTS.add(root);
   } else {
-    {
-      root.classList.remove("is-flip-up");
-      OPEN_SELECTS.delete(root);
-    }
+    root.classList.remove("is-flip-up");
+    OPEN_SELECTS.delete(root);
   }
 };
 
@@ -115,16 +107,14 @@ export const renderUi = (node: UiNode, container: HTMLElement, options: RenderUi
     if (openRoot.isConnected === false) {
       OPEN_SELECTS.delete(openRoot);
     } else {
-      {
-        openRoot.classList.add("is-open");
-        const openTrigger = openRoot.querySelector<HTMLButtonElement>("[data-select-trigger]");
-        if (openTrigger) {
-          openTrigger.setAttribute("aria-expanded", "true");
-        }
-        const openMenu = openRoot.querySelector<HTMLElement>("[data-select-menu]");
-        if (openMenu) {
-          openMenu.hidden = false;
-        }
+      openRoot.classList.add("is-open");
+      const openTrigger = openRoot.querySelector<HTMLButtonElement>("[data-select-trigger]");
+      if (openTrigger) {
+        openTrigger.setAttribute("aria-expanded", "true");
+      }
+      const openMenu = openRoot.querySelector<HTMLElement>("[data-select-menu]");
+      if (openMenu) {
+        openMenu.hidden = false;
       }
     }
   }

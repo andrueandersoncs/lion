@@ -134,21 +134,17 @@ const readBindings = (binds: readonly string[], bindFiles: readonly string[]) =>
   Effect.gen(function* () {
   const out: Record<string, unknown> = {  } as Record<string, unknown>;
   for (const spec of bindFiles) {
-    {
-      const __d2 = yield* splitBinding("--bind-file", spec);
-      const name = __d2[0];
-      const filePath = __d2[1];
-      const text = yield* Effect.tryPromise({ "try": (() => readFile(filePath, "utf8")), "catch": ((cause) => cause) });
-      out[name] = yield* (readJson(text)).pipe(Effect.mapError(((cause) => new Error(`${filePath}: ${cause.message}`))));
-    }
+    const __d2 = yield* splitBinding("--bind-file", spec);
+    const name = __d2[0];
+    const filePath = __d2[1];
+    const text = yield* Effect.tryPromise({ "try": (() => readFile(filePath, "utf8")), "catch": ((cause) => cause) });
+    out[name] = yield* (readJson(text)).pipe(Effect.mapError(((cause) => new Error(`${filePath}: ${cause.message}`))));
   }
   for (const spec of binds) {
-    {
-      const __d3 = yield* splitBinding("--bind", spec);
-      const name = __d3[0];
-      const raw = __d3[1];
-      out[name] = yield* (readJson(raw)).pipe(Effect.mapError(((cause) => new Error(`--bind ${name}: ${cause.message}`))));
-    }
+    const __d3 = yield* splitBinding("--bind", spec);
+    const name = __d3[0];
+    const raw = __d3[1];
+    out[name] = yield* (readJson(raw)).pipe(Effect.mapError(((cause) => new Error(`--bind ${name}: ${cause.message}`))));
   }
   return out;
 });
@@ -157,9 +153,7 @@ const readStdin = () =>
   Effect.tryPromise({ "try": (async () => {
   const chunks: Buffer[] = [] as Buffer[];
   for await (const chunk of process.stdin) {
-    {
-      chunks.push(((typeof chunk) === "string" ? Buffer.from(chunk) : chunk));
-    }
+    chunks.push(((typeof chunk) === "string" ? Buffer.from(chunk) : chunk));
   }
   return (Buffer.concat(chunks)).toString("utf8");
 }), "catch": ((cause) => cause) });
@@ -168,29 +162,19 @@ const readProgramSource = (fileOption: Option.Option<string>, evalOption: Option
   const filePath = Option.getOrUndefined(fileOption);
   const inline = Option.getOrUndefined(evalOption);
   if ((filePath !== undefined) && (inline !== undefined)) {
-    {
-      return Effect.fail(new Error("Give either a program file or --eval, not both."));
-    }
+    return Effect.fail(new Error("Give either a program file or --eval, not both."));
   }
   if (inline !== undefined) {
-    {
-      return Effect.succeed(inline);
-    }
+    return Effect.succeed(inline);
   }
   if (filePath === "-") {
-    {
-      return readStdin();
-    }
+    return readStdin();
   }
   if (filePath !== undefined) {
-    {
-      return Effect.tryPromise({ "try": (() => readFile(filePath, "utf8")), "catch": ((cause) => cause) });
-    }
+    return Effect.tryPromise({ "try": (() => readFile(filePath, "utf8")), "catch": ((cause) => cause) });
   }
   if (!(process.stdin.isTTY)) {
-    {
-      return readStdin();
-    }
+    return readStdin();
   }
   return Effect.fail(new Error("Give a program file, - for standard input, or --eval '<json>'."));
 };
@@ -201,24 +185,16 @@ const readProgramSources = (fileList: readonly string[], evalOption: Option.Opti
 > => {
   const inline = Option.getOrUndefined(evalOption);
   if ((fileList.length > 0) && (inline !== undefined)) {
-    {
-      return Effect.fail(new Error("Give either a program file or --eval, not both."));
-    }
+    return Effect.fail(new Error("Give either a program file or --eval, not both."));
   }
   if (inline !== undefined) {
-    {
-      return Effect.succeed([[undefined, inline]]);
-    }
+    return Effect.succeed([[undefined, inline]]);
   }
   if (fileList.length === 0) {
-    {
-      if (!(process.stdin.isTTY)) {
-        {
-          return Effect.map(readStdin(), ((text) => [[undefined, text]] as const));
-        }
-      }
-      return Effect.fail(new Error("Give a program file, - for standard input, or --eval '<json>'."));
+    if (!(process.stdin.isTTY)) {
+      return Effect.map(readStdin(), ((text) => [[undefined, text]] as const));
     }
+    return Effect.fail(new Error("Give a program file, - for standard input, or --eval '<json>'."));
   }
   return Effect.forEach(fileList, ((filePath) => filePath === "-" ? Effect.map(readStdin(), ((text) => ["-", text] as const)) : (Effect.tryPromise({ "try": (() => readFile(filePath, "utf8")), "catch": ((cause) => cause) })).pipe(Effect.map(((text) => [filePath, text] as const)))));
 };
@@ -241,15 +217,11 @@ export const findings = (program: unknown, environment: Readonly<Record<string, 
 const readBaselineModelForLink = (link: boolean, gitRef: string | undefined, beforePath: string): Effect.Effect<unknown> =>
   Effect.gen(function* () {
   if (!(link)) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const rawBase = gitRef === undefined ? (yield* (Effect.tryPromise((() => readFile(beforePath, "utf8")))).pipe(Effect.orElseSucceed((() => undefined)))) : loadGitBaseText(process.cwd(), gitRef, beforePath);
   if (rawBase === undefined) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   return yield* (Effect.try((() => JSON.parse(rawBase)))).pipe(Effect.orElseSucceed((() => undefined)));
 });
@@ -258,22 +230,18 @@ const readBaselineModelForLink = (link: boolean, gitRef: string | undefined, bef
 const loadSummarizeProfiles = (filePath: string | undefined, dbPath: string | undefined, inline: string | undefined, relation: string | undefined, derived: boolean, bind: readonly string[], bindFile: readonly string[]): Effect.Effect<readonly import("@lionlang/ui/duckbox").SummarizeColumnProfile[], unknown> =>
   Effect.gen((function* () {
   if (inline !== undefined) {
-    {
-      const store = dbPath === undefined ? new LogicDatabase() : ((yield* readDatabase(dbPath))).store;
-      const bindings = yield* readBindings(bind, bindFile);
-      const program = yield* (readJson(inline)).pipe(Effect.mapError(((cause) => new Error(formatJsonParseErrorWithCaret(inline, cause.message, undefined)))));
-      const val = yield* run(program, { ...(stdlib), ...(bindings) }, { "database": store });
-      if (Array.isArray(val)) {
-        {
-          const recs = val.map(((item) => ((typeof item) === "object") && (item !== null) && !(Array.isArray(item)) ? (item as Record<string, unknown>) : { "value": item }));
-          return summarizeRecords(recs, relation);
-        }
-      }
-      if (((typeof val) === "object") && (val !== null)) {
-        return summarizeRecords([(val as Record<string, unknown>)], relation);
-      }
-      return summarizeRecords([{ "value": val }], relation);
+    const store = dbPath === undefined ? new LogicDatabase() : ((yield* readDatabase(dbPath))).store;
+    const bindings = yield* readBindings(bind, bindFile);
+    const program = yield* (readJson(inline)).pipe(Effect.mapError(((cause) => new Error(formatJsonParseErrorWithCaret(inline, cause.message, undefined)))));
+    const val = yield* run(program, { ...(stdlib), ...(bindings) }, { "database": store });
+    if (Array.isArray(val)) {
+      const recs = val.map(((item) => ((typeof item) === "object") && (item !== null) && !(Array.isArray(item)) ? (item as Record<string, unknown>) : { "value": item }));
+      return summarizeRecords(recs, relation);
     }
+    if (((typeof val) === "object") && (val !== null)) {
+      return summarizeRecords([(val as Record<string, unknown>)], relation);
+    }
+    return summarizeRecords([{ "value": val }], relation);
   }
   const target = filePath ?? dbPath;
   if (target === undefined) {
@@ -281,10 +249,8 @@ const loadSummarizeProfiles = (filePath: string | undefined, dbPath: string | un
   }
   const ext = (extname(target)).toLowerCase();
   if ((ext === ".csv") || (ext === ".tsv") || (ext === ".jsonl") || (ext === ".ndjson")) {
-    {
-      const rawText = yield* Effect.tryPromise({ "catch": ((cause) => cause), "try": (() => readFile(target, "utf8")) });
-      return summarizeTextFile(rawText, ext, target);
-    }
+    const rawText = yield* Effect.tryPromise({ "catch": ((cause) => cause), "try": (() => readFile(target, "utf8")) });
+    return summarizeTextFile(rawText, ext, target);
   }
   const loadedDb = yield* (loadExistingDatabase(target)).pipe(Effect.option);
   if (Option.isSome(loadedDb)) {
@@ -328,35 +294,25 @@ const evaluateCommand = (Command.make("lion", { files, "eval": evalFlag, databas
   const tracker = createMonotonicProgressTracker(sources.length, "evaluating");
   let stepIdx = 0;
   for (const __item5 of sources) {
-    {
-      const label = __item5[0];
-      const text = __item5[1];
-      const program = yield* (readJson(text)).pipe(Effect.mapError(((cause) => new Error(formatJsonParseErrorWithCaret(text, cause.message, label)))));
-      result = yield* ((incompleteMode ? runIncomplete(program, { ...(stdlib), ...(bindings) }, (execLimits === undefined ? { "database": store } : { "database": store, "limits": execLimits })) : run(program, { ...(stdlib), ...(bindings) }, (execLimits === undefined ? { "database": store } : { "database": store, "limits": execLimits })))).pipe(Effect.mapError(((cause) => (sources.length > 1) && (label !== undefined) ? new Error(`${label}: ${cause instanceof Error ? cause.message : String(cause)}`) : cause)));
-      stepIdx += 1;
-      if (showProgress) {
-        {
-          const pState = tracker.advance(stepIdx, (label ?? "eval"));
-          yield* Console.error(renderMonotonicProgressBar(pState, {  }));
-        }
-      }
+    const label = __item5[0];
+    const text = __item5[1];
+    const program = yield* (readJson(text)).pipe(Effect.mapError(((cause) => new Error(formatJsonParseErrorWithCaret(text, cause.message, label)))));
+    result = yield* ((incompleteMode ? runIncomplete(program, { ...(stdlib), ...(bindings) }, (execLimits === undefined ? { "database": store } : { "database": store, "limits": execLimits })) : run(program, { ...(stdlib), ...(bindings) }, (execLimits === undefined ? { "database": store } : { "database": store, "limits": execLimits })))).pipe(Effect.mapError(((cause) => (sources.length > 1) && (label !== undefined) ? new Error(`${label}: ${cause instanceof Error ? cause.message : String(cause)}`) : cause)));
+    stepIdx += 1;
+    if (showProgress) {
+      const pState = tracker.advance(stepIdx, (label ?? "eval"));
+      yield* Console.error(renderMonotonicProgressBar(pState, {  }));
     }
   }
   if (profileTree && isQueryStatsEnvelope(result)) {
-    {
-      const treeRes = renderQueryStatsTree(result.stats, { noFold });
-      yield* Console.log(treeRes.rendered);
-    }
+    const treeRes = renderQueryStatsTree(result.stats, { noFold });
+    yield* Console.log(treeRes.rendered);
   } else {
-    {
-      const formattedOut = yield* formatCliOutput(result, { "explicitFormat": Option.getOrUndefined(formatOpt), "largeNumberMode": parseLargeNumberMode(largeNumbers), maxRows, maxWidth, "ttyOptIn": ttyBox });
-      yield* Console.log(formattedOut);
-    }
+    const formattedOut = yield* formatCliOutput(result, { "explicitFormat": Option.getOrUndefined(formatOpt), "largeNumberMode": parseLargeNumberMode(largeNumbers), maxRows, maxWidth, "ttyOptIn": ttyBox });
+    yield* Console.log(formattedOut);
   }
   if (((path !== undefined) && !(readOnly)) && (!(existed) || (store.revision !== before))) {
-    {
-      yield* writeDatabase(path, store);
-    }
+    yield* writeDatabase(path, store);
   }
 }), Effect.mapError(((cause) => new CliError.UserError({ cause })))))).pipe(Command.withDescription("Evaluate one or more Lion JSON programs"));
 
@@ -378,10 +334,8 @@ const checkCommand = (Command.make("check", { file, "eval": evalFlag, "database"
   const found = [...(findings(program, environment)), ...((yield* lint(program, declared, store, { claims })))];
   yield* Console.log(JSON.stringify(found, null, 2));
   if (found.some(((each) => "error" in each))) {
-    {
-      const caretSummary = formatAnalysisFindingsWithCarets(text, found, checkLabel);
-      return yield* new CliError.UserError({ "cause": new Error((caretSummary.length > 0 ? `${"The program has parts that fail when they run.\n"}${caretSummary}` : "The program has parts that fail when they run.")) });
-    }
+    const caretSummary = formatAnalysisFindingsWithCarets(text, found, checkLabel);
+    return yield* new CliError.UserError({ "cause": new Error((caretSummary.length > 0 ? `${"The program has parts that fail when they run.\n"}${caretSummary}` : "The program has parts that fail when they run.")) });
   }
 }), Effect.mapError(((cause) => cause instanceof CliError.UserError ? cause : new CliError.UserError({ cause })))))).pipe(Command.withDescription("Read a Lion JSON program without running it, and print what is wrong with it: parts that fail when they run, parts that are wrong though nothing fails, such as a match case no value can reach, and what the lints written as Lion rules find, such as a list written as a call"));
 
@@ -392,15 +346,11 @@ const inspectCommand = (Command.make("inspect", { "file": inspectFile, "database
   const filePath = Option.getOrUndefined(fileOption);
   const dbPath = Option.getOrUndefined(dbOption);
   if ((filePath !== undefined) && (dbPath !== undefined)) {
-    {
-      return yield* Effect.fail(new Error("Give either a database file or --database, not both."));
-    }
+    return yield* Effect.fail(new Error("Give either a database file or --database, not both."));
   }
   const target = filePath ?? dbPath;
   if (target === undefined) {
-    {
-      return yield* Effect.fail(new Error("Give a database file to inspect, as `lion inspect model.json`."));
-    }
+    return yield* Effect.fail(new Error("Give a database file to inspect, as `lion inspect model.json`."));
   }
   const store = yield* loadExistingDatabase(target);
   const summary = yield* inspectDatabase(store, { derived });
@@ -437,51 +387,37 @@ const diffCommand = (Command.make("diff", { "before": diffBeforeFile, "after": d
   const gitRef = Option.getOrUndefined(gitBase);
   const hasPreview = (applyFiles.length > 0) || Option.isSome(inline);
   if ((afterPath !== undefined) && hasPreview) {
-    {
-      return yield* Effect.fail(new Error("Give either a second database file or --apply/--eval, not both."));
-    }
+    return yield* Effect.fail(new Error("Give either a second database file or --apply/--eval, not both."));
   }
   if (((afterPath === undefined) && !(hasPreview)) && (gitRef === undefined)) {
-    {
-      return yield* Effect.fail(new Error("Give a second database file, --git-base <ref>, or --apply/--eval."));
-    }
+    return yield* Effect.fail(new Error("Give a second database file, --git-base <ref>, or --apply/--eval."));
   }
   let beforeStore: LogicDatabase;
   let afterStore: LogicDatabase;
   if (gitRef !== undefined) {
-    {
-      afterStore = yield* loadExistingDatabase(beforePath);
-      const baseText = loadGitBaseText(process.cwd(), gitRef, beforePath);
-      beforeStore = baseText === undefined ? new LogicDatabase() : (yield* (readJson(baseText)).pipe(Effect.flatMap(((saved) => loadDatabase(saved, stdlib)))));
-    }
+    afterStore = yield* loadExistingDatabase(beforePath);
+    const baseText = loadGitBaseText(process.cwd(), gitRef, beforePath);
+    beforeStore = baseText === undefined ? new LogicDatabase() : (yield* (readJson(baseText)).pipe(Effect.flatMap(((saved) => loadDatabase(saved, stdlib)))));
   } else if (afterPath === undefined) {
-    {
-      beforeStore = yield* loadExistingDatabase(beforePath);
-      afterStore = yield* loadExistingDatabase(beforePath);
-      const bindings = yield* readBindings(bind, bindFile);
-      const sources = yield* readProgramSources(applyFiles, inline);
-      for (const __item6 of sources) {
-        {
-          const label = __item6[0];
-          const text = __item6[1];
-          const program = yield* (readJson(text)).pipe(Effect.mapError(withOptionalLabel(label)));
-          yield* run(program, { ...(stdlib), ...(bindings) }, { "database": afterStore });
-        }
-      }
+    beforeStore = yield* loadExistingDatabase(beforePath);
+    afterStore = yield* loadExistingDatabase(beforePath);
+    const bindings = yield* readBindings(bind, bindFile);
+    const sources = yield* readProgramSources(applyFiles, inline);
+    for (const __item6 of sources) {
+      const label = __item6[0];
+      const text = __item6[1];
+      const program = yield* (readJson(text)).pipe(Effect.mapError(withOptionalLabel(label)));
+      yield* run(program, { ...(stdlib), ...(bindings) }, { "database": afterStore });
     }
   } else {
-    {
-      beforeStore = yield* loadExistingDatabase(beforePath);
-      afterStore = yield* loadExistingDatabase(afterPath);
-    }
+    beforeStore = yield* loadExistingDatabase(beforePath);
+    afterStore = yield* loadExistingDatabase(afterPath);
   }
   const diff = yield* diffDatabases(beforeStore, afterStore, { derived });
   const baselineModel = yield* readBaselineModelForLink(link, gitRef, beforePath);
   const rendered = formatDiffCliOutput(((diff as unknown) as Record<string, unknown>), { "afterEvidencePath": Option.getOrUndefined(evidenceAfter), "baseLabel": (gitRef ?? beforePath), baselineModel, "beforeEvidencePath": Option.getOrUndefined(evidenceBefore), format, "gitBase": gitRef, "headLabel": (afterPath ?? (hasPreview ? (applyFiles.join(",") || "proposal") : beforePath)), link, "lionVersion": VERSION, viewerUrl });
   if (rendered.warning !== undefined) {
-    {
-      yield* Console.error(rendered.warning);
-    }
+    yield* Console.error(rendered.warning);
   }
   return yield* Console.log(rendered.output);
 }), Effect.mapError(((cause) => new CliError.UserError({ cause })))))).pipe(Command.withDescription("Compute the semantic diff between two Lion databases (or --git-base / --apply / --eval), as json or markdown with --derived and --link"));

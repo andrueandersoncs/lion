@@ -104,11 +104,9 @@ export const formatUnknownSpecOperatorError = (where: string, head: string, sugg
   }
   const inNamespace = operatorsInNamespace(head);
   if (inNamespace.length > 0) {
-    {
-      const slash = head.indexOf("/");
-      const prefix = head.slice(0, (slash + 1));
-      return `${where}: unknown Lion spec operator "${head}" (available ${prefix}* operators: ${inNamespace.join(", ")})`;
-    }
+    const slash = head.indexOf("/");
+    const prefix = head.slice(0, (slash + 1));
+    return `${where}: unknown Lion spec operator "${head}" (available ${prefix}* operators: ${inNamespace.join(", ")})`;
   }
   return `${where}: unknown Lion spec operator "${head}" (not in extract-ts-core SUPPORTED_SPEC_OPERATORS)`;
 };
@@ -123,44 +121,38 @@ const checkObjectKeys = (section: string, where: string, obj: unknown, errors: s
   }
   const rec = obj as Record<string, unknown>;
   for (const key of Object.keys(rec)) {
-    {
-      const fieldKey = `${section}.${key}`;
-      if (allowed.includes(key)) {
-        {
-          const allowedEnum = SPEC_SCHEMA_ALLOWED_ENUMS[fieldKey];
-          if (allowedEnum === undefined) {
-            continue;
-          }
-          const enumVal = rec[key];
-          if (enumVal === undefined) {
-            continue;
-          }
-          if (((typeof enumVal) === "string") && allowedEnum.includes(enumVal)) {
-            continue;
-          }
-          const enumHint = (typeof enumVal) === "string" ? SPEC_SCHEMA_ENUM_HINTS[`${fieldKey}=${enumVal}`] : undefined;
-          const enumSuffix = enumHint !== undefined ? ` (${enumHint})` : (() => {
+    const fieldKey = `${section}.${key}`;
+    if (allowed.includes(key)) {
+      const allowedEnum = SPEC_SCHEMA_ALLOWED_ENUMS[fieldKey];
+      if (allowedEnum === undefined) {
+        continue;
+      }
+      const enumVal = rec[key];
+      if (enumVal === undefined) {
+        continue;
+      }
+      if (((typeof enumVal) === "string") && allowedEnum.includes(enumVal)) {
+        continue;
+      }
+      const enumHint = (typeof enumVal) === "string" ? SPEC_SCHEMA_ENUM_HINTS[`${fieldKey}=${enumVal}`] : undefined;
+      const enumSuffix = enumHint !== undefined ? ` (${enumHint})` : (() => {
   const enumSuggestion = (typeof enumVal) === "string" ? nearestNameInSorted(enumVal, allowedEnum, 3) : null;
   if (enumSuggestion !== null) {
     return ` (did you mean "${enumSuggestion}"?)`;
   }
   return ` (allowed: ${allowedEnum.join(", ")})`;
 })();
-          errors.push(`${where}: invalid ${fieldKey} ${JSON.stringify(enumVal)}${enumSuffix}`);
-          continue;
-        }
-      }
-      const explicitHint = SPEC_SCHEMA_KEY_HINTS[fieldKey];
-      if (explicitHint !== undefined) {
-        {
-          errors.push(`${where}: unknown ${section} key "${key}" (${explicitHint})`);
-          continue;
-        }
-      }
-      const suggestion = nearestNameInSorted(key, allowed, 3);
-      const suffix = suggestion !== null ? ` (did you mean "${suggestion}"?)` : ` (allowed: ${allowed.join(", ")})`;
-      errors.push(`${where}: unknown ${section} key "${key}"${suffix}`);
+      errors.push(`${where}: invalid ${fieldKey} ${JSON.stringify(enumVal)}${enumSuffix}`);
+      continue;
     }
+    const explicitHint = SPEC_SCHEMA_KEY_HINTS[fieldKey];
+    if (explicitHint !== undefined) {
+      errors.push(`${where}: unknown ${section} key "${key}" (${explicitHint})`);
+      continue;
+    }
+    const suggestion = nearestNameInSorted(key, allowed, 3);
+    const suffix = suggestion !== null ? ` (did you mean "${suggestion}"?)` : ` (allowed: ${allowed.join(", ")})`;
+    errors.push(`${where}: unknown ${section} key "${key}"${suffix}`);
   }
 };
 
@@ -169,10 +161,8 @@ const checkArraySectionKeys = (section: string, label: string, items: unknown, e
     return;
   }
   for (let i = 0; i < items.length; i += 1) {
-    {
-      const item = items[i];
-      checkObjectKeys(section, `${label}[${i}]`, item, errors);
-    }
+    const item = items[i];
+    checkObjectKeys(section, `${label}[${i}]`, item, errors);
   }
 };
 
@@ -190,20 +180,16 @@ export const validateSpecSchema = (spec: unknown): readonly string[] => {
   checkArraySectionKeys("theorem", "theorems", rec.theorems, errors);
   if (Array.isArray(rec.theorems)) {
     for (let ti = 0; ti < ((rec.theorems as readonly unknown[])).length; ti += 1) {
-      {
-        const th = ((rec.theorems as readonly unknown[]))[ti];
-        if (((typeof th) === "object") && (th !== null) && !(Array.isArray(th))) {
-          {
-            const tr = th as Record<string, unknown>;
-            const tName = tr.name;
-            const tKind = tr.kind;
-            if (((typeof tName) !== "string") || (((tName as string)).length === 0)) {
-              errors.push(`theorems[${ti}]: theorem requires a non-empty string "name"`);
-            }
-            if (((tKind === undefined) || (tKind === "prove")) && (!(Array.isArray(tr.goal)) || (((tr.goal as readonly unknown[])).length === 0))) {
-              errors.push(`theorems[${ti}]: prove theorem requires a non-empty array "goal" (e.g. ["not", ["exists", [...], ...]])`);
-            }
-          }
+      const th = ((rec.theorems as readonly unknown[]))[ti];
+      if (((typeof th) === "object") && (th !== null) && !(Array.isArray(th))) {
+        const tr = th as Record<string, unknown>;
+        const tName = tr.name;
+        const tKind = tr.kind;
+        if (((typeof tName) !== "string") || (((tName as string)).length === 0)) {
+          errors.push(`theorems[${ti}]: theorem requires a non-empty string "name"`);
+        }
+        if (((tKind === undefined) || (tKind === "prove")) && (!(Array.isArray(tr.goal)) || (((tr.goal as readonly unknown[])).length === 0))) {
+          errors.push(`theorems[${ti}]: prove theorem requires a non-empty array "goal" (e.g. ["not", ["exists", [...], ...]])`);
         }
       }
     }
@@ -212,28 +198,22 @@ export const validateSpecSchema = (spec: unknown): readonly string[] => {
   checkArraySectionKeys("registerIn", "registerIn", rec.registerIn, errors);
   const barrel = rec.barrel;
   if (((typeof barrel) === "object") && (barrel !== null) && !(Array.isArray(barrel))) {
-    {
-      const bRec = barrel as Record<string, unknown>;
-      checkObjectKeys("barrel", "barrel", bRec, errors);
-      checkArraySectionKeys("barrelEntry", "barrel.entries", bRec.entries, errors);
-      checkArraySectionKeys("barrelRegistry", "barrel.registries", bRec.registries, errors);
-    }
+    const bRec = barrel as Record<string, unknown>;
+    checkObjectKeys("barrel", "barrel", bRec, errors);
+    checkArraySectionKeys("barrelEntry", "barrel.entries", bRec.entries, errors);
+    checkArraySectionKeys("barrelRegistry", "barrel.registries", bRec.registries, errors);
   }
   const classes = rec.classes;
   if (Array.isArray(classes)) {
-    {
-      checkArraySectionKeys("class", "classes", classes, errors);
-      for (let i = 0; i < classes.length; i += 1) {
-        {
-          const cls = classes[i];
-          if (((typeof cls) !== "object") || (cls === null) || Array.isArray(cls)) {
-            continue;
-          }
-          const cRec = cls as Record<string, unknown>;
-          checkArraySectionKeys("classField", `classes[${i}].fields`, cRec.fields, errors);
-          checkArraySectionKeys("classMethod", `classes[${i}].methods`, cRec.methods, errors);
-        }
+    checkArraySectionKeys("class", "classes", classes, errors);
+    for (let i = 0; i < classes.length; i += 1) {
+      const cls = classes[i];
+      if (((typeof cls) !== "object") || (cls === null) || Array.isArray(cls)) {
+        continue;
       }
+      const cRec = cls as Record<string, unknown>;
+      checkArraySectionKeys("classField", `classes[${i}].fields`, cRec.fields, errors);
+      checkArraySectionKeys("classMethod", `classes[${i}].methods`, cRec.methods, errors);
     }
   }
   return errors;
@@ -287,18 +267,14 @@ const collectDeclaredNames = (spec: LionModuleSpec): ReadonlySet<string> => {
     names.add(cls.name);
   }
   for (const imp of spec.imports ?? []) {
-    {
-      if ((typeof (imp.defaultName) === "string") && (imp.defaultName.length > 0)) {
-        names.add(imp.defaultName);
-      }
-      for (const rawName of imp.names ?? []) {
-        {
-          const parts = rawName.split(IMPORT_ALIAS_SPLIT_REGEX);
-          const localName = ((parts[1] ?? (parts[0] ?? ""))).trim();
-          if (localName.length > 0) {
-            names.add(localName);
-          }
-        }
+    if ((typeof (imp.defaultName) === "string") && (imp.defaultName.length > 0)) {
+      names.add(imp.defaultName);
+    }
+    for (const rawName of imp.names ?? []) {
+      const parts = rawName.split(IMPORT_ALIAS_SPLIT_REGEX);
+      const localName = ((parts[1] ?? (parts[0] ?? ""))).trim();
+      if (localName.length > 0) {
+        names.add(localName);
       }
     }
   }
@@ -329,21 +305,17 @@ const findDirectControlFlow = (expr: unknown): string | undefined => {
   }
   const head = expr[0];
   if ((typeof head) === "string") {
-    {
-      if (CONTROL_FLOW_HEADS.has(head)) {
-        return head;
-      }
-      if (SKIP_SPEC_HEADS.has(head) || FUNCTION_BOUNDARY_HEADS.has(head)) {
-        return undefined;
-      }
+    if (CONTROL_FLOW_HEADS.has(head)) {
+      return head;
+    }
+    if (SKIP_SPEC_HEADS.has(head) || FUNCTION_BOUNDARY_HEADS.has(head)) {
+      return undefined;
     }
   }
   for (let i = 1; i < expr.length; i += 1) {
-    {
-      const nested = findDirectControlFlow(expr[i]);
-      if (nested !== undefined) {
-        return nested;
-      }
+    const nested = findDirectControlFlow(expr[i]);
+    if (nested !== undefined) {
+      return nested;
     }
   }
   return undefined;
@@ -351,11 +323,9 @@ const findDirectControlFlow = (expr: unknown): string | undefined => {
 
 const walkBeginForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext, inStmtPos: boolean): void => {
   if (!(inStmtPos)) {
-    {
-      const flow = findDirectControlFlow(expr);
-      if (flow !== undefined) {
-        ctx.errors.push(`${ctx.where}: expression-position ["begin", ...] compiles as an IIFE and captures/breaks "${flow}" (move into statement position or return a final expression instead)`);
-      }
+    const flow = findDirectControlFlow(expr);
+    if (flow !== undefined) {
+      ctx.errors.push(`${ctx.where}: expression-position ["begin", ...] compiles as an IIFE and captures/breaks "${flow}" (move into statement position or return a final expression instead)`);
     }
   }
   walkSequential(expr.slice(1), shadowed, ctx);
@@ -364,72 +334,54 @@ const walkBeginForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, 
 const walkSequential = (items: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
   let current = shadowed;
   for (const item of items) {
-    {
-      walkSpecExpr(item, current, ctx, true);
-      current = withBindings(current, bindingsFromDecl(item));
-    }
+    walkSpecExpr(item, current, ctx, true);
+    current = withBindings(current, bindingsFromDecl(item));
   }
 };
 
 const walkObjectSpread = (entries: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
   for (const entry of entries) {
-    {
-      if ((entry !== null) && ((typeof entry) === "object") && !(Array.isArray(entry))) {
-        {
-          for (const val of Object.values(entry)) {
-            walkSpecExpr(val, shadowed, ctx, false);
-          }
-          continue;
-        }
+    if ((entry !== null) && ((typeof entry) === "object") && !(Array.isArray(entry))) {
+      for (const val of Object.values(entry)) {
+        walkSpecExpr(val, shadowed, ctx, false);
       }
-      if (!(Array.isArray(entry)) || (entry.length < 2)) {
-        {
-          walkSpecExpr(entry, shadowed, ctx, false);
-          continue;
-        }
-      }
-      const tag = entry[0];
-      if (tag === "...") {
-        walkSpecExpr(entry[1], shadowed, ctx, false);
-      } else if (tag === "computed") {
-        {
-          walkSpecExpr(entry[1], shadowed, ctx, false);
-          walkSpecExpr(entry[2], shadowed, ctx, false);
-        }
-      } else if ((tag === "when") || (tag === "unless")) {
-        {
-          walkSpecExpr(entry[1], shadowed, ctx, false);
-          walkSpecExpr(entry[3], shadowed, ctx, false);
-        }
-      } else if ((tag === "kv") || (tag === "prop") || (tag === "getter")) {
-        walkSpecExpr(entry[2], shadowed, ctx, (tag === "getter"));
-      } else {
-        walkSpecExpr(entry, shadowed, ctx, false);
-      }
+      continue;
+    }
+    if (!(Array.isArray(entry)) || (entry.length < 2)) {
+      walkSpecExpr(entry, shadowed, ctx, false);
+      continue;
+    }
+    const tag = entry[0];
+    if (tag === "...") {
+      walkSpecExpr(entry[1], shadowed, ctx, false);
+    } else if (tag === "computed") {
+      walkSpecExpr(entry[1], shadowed, ctx, false);
+      walkSpecExpr(entry[2], shadowed, ctx, false);
+    } else if ((tag === "when") || (tag === "unless")) {
+      walkSpecExpr(entry[1], shadowed, ctx, false);
+      walkSpecExpr(entry[3], shadowed, ctx, false);
+    } else if ((tag === "kv") || (tag === "prop") || (tag === "getter")) {
+      walkSpecExpr(entry[2], shadowed, ctx, (tag === "getter"));
+    } else {
+      walkSpecExpr(entry, shadowed, ctx, false);
     }
   }
 };
 
 const walkBranches = (branches: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext, branchInStmtPos: boolean): void => {
   for (const branch of branches) {
-    {
-      if (Array.isArray(branch) && (branch.length >= 2)) {
-        {
-          if (branch[0] !== "else") {
-            walkSpecExpr(branch[0], shadowed, ctx, false);
-          }
-          walkSpecExpr(branch[1], shadowed, ctx, branchInStmtPos);
-        }
+    if (Array.isArray(branch) && (branch.length >= 2)) {
+      if (branch[0] !== "else") {
+        walkSpecExpr(branch[0], shadowed, ctx, false);
       }
+      walkSpecExpr(branch[1], shadowed, ctx, branchInStmtPos);
     }
   }
 };
 
 const walkSlice = (items: readonly unknown[], start: number, shadowed: ReadonlySet<string>, ctx: WalkContext, inStmtPos: boolean): void => {
   for (let i = start; i < items.length; i += 1) {
-    {
-      walkSpecExpr(items[i], shadowed, ctx, inStmtPos);
-    }
+    walkSpecExpr(items[i], shadowed, ctx, inStmtPos);
   }
 };
 
@@ -443,10 +395,8 @@ const walkLambdaForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>,
 const walkAsForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
   const inner = expr[1];
   if (Array.isArray(inner) && (inner[0] === "new")) {
-    {
-      walkSlice(inner, 2, shadowed, ctx, false);
-      return;
-    }
+    walkSlice(inner, 2, shadowed, ctx, false);
+    return;
   }
   walkSpecExpr(inner, shadowed, ctx, false);
 };
@@ -466,10 +416,8 @@ const walkEffectGenSelfForm = (expr: readonly unknown[], shadowed: ReadonlySet<s
 
 const walkForForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
   if ((expr.length < 5) || ((typeof expr[1]) === "string")) {
-    {
-      ctx.errors.push(`${ctx.where}: bare "for" requires C-style init/cond/step clauses (e.g. ["for", ["let", "i", 0], ...]), not a variable name — use ["for-range", "i", start, end, ...body] for range loops`);
-      return;
-    }
+    ctx.errors.push(`${ctx.where}: bare "for" requires C-style init/cond/step clauses (e.g. ["for", ["let", "i", 0], ...]), not a variable name — use ["for-range", "i", start, end, ...body] for range loops`);
+    return;
   }
   walkSpecExpr(expr[1], shadowed, ctx, true);
   const loopShadowed = withBindings(shadowed, bindingsFromDecl(expr[1]));
@@ -493,10 +441,8 @@ const walkForRangeForm = (expr: readonly unknown[], shadowed: ReadonlySet<string
 
 const walkIfForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext, inStmtPos: boolean): void => {
   if (!(inStmtPos) && (expr.length < 4)) {
-    {
-      ctx.errors.push(formatStatementInExprError(ctx.where, "if"));
-      return;
-    }
+    ctx.errors.push(formatStatementInExprError(ctx.where, "if"));
+    return;
   }
   walkSpecExpr(expr[1], shadowed, ctx, false);
   walkSpecExpr(expr[2], shadowed, ctx, inStmtPos);
@@ -513,18 +459,14 @@ const walkWhileForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, 
 const walkSwitchForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
   walkSpecExpr(expr[1], shadowed, ctx, false);
   for (const branch of expr.slice(2)) {
-    {
-      if (!(Array.isArray(branch)) || (branch.length < 2) || ((branch[0] !== "case") && (branch[0] !== "default"))) {
-        ctx.errors.push(`${ctx.where}: switch clause must start with "case" or "default" (use ["case", ["label"], ...stmts] or ["default", ...stmts])`);
-      } else {
-        {
-          if ((branch[0] === "case") && ((branch.length < 3) || !(Array.isArray(branch[1])))) {
-            ctx.errors.push(`${ctx.where}: switch "case" requires a label array and body statements (use ["case", ["label"], ...stmts])`);
-          }
-          const start = branch[0] === "case" ? 2 : 1;
-          walkSequential(branch.slice(start), shadowed, ctx);
-        }
+    if (!(Array.isArray(branch)) || (branch.length < 2) || ((branch[0] !== "case") && (branch[0] !== "default"))) {
+      ctx.errors.push(`${ctx.where}: switch clause must start with "case" or "default" (use ["case", ["label"], ...stmts] or ["default", ...stmts])`);
+    } else {
+      if ((branch[0] === "case") && ((branch.length < 3) || !(Array.isArray(branch[1])))) {
+        ctx.errors.push(`${ctx.where}: switch "case" requires a label array and body statements (use ["case", ["label"], ...stmts])`);
       }
+      const start = branch[0] === "case" ? 2 : 1;
+      walkSequential(branch.slice(start), shadowed, ctx);
     }
   }
 };
@@ -552,32 +494,24 @@ const walkCallForm = (head: string, expr: readonly unknown[], shadowed: Readonly
   } else if (Object.hasOwn(INVALID_OPERATOR_HINTS, head)) {
     ctx.errors.push(`${ctx.where}: invalid Lion spec operator "${head}" (${INVALID_OPERATOR_HINTS[head]})`);
   } else if (genericMatch !== null) {
-    {
-      const fnName = genericMatch[1];
-      const typeArgs = genericMatch[2];
-      ctx.errors.push(`${ctx.where}: generic call head "${head}" is rejected by the self-hosted compiler (use ["ts/call-t", "${fnName}", "${typeArgs}", ...])`);
-    }
+    const fnName = genericMatch[1];
+    const typeArgs = genericMatch[2];
+    ctx.errors.push(`${ctx.where}: generic call head "${head}" is rejected by the self-hosted compiler (use ["ts/call-t", "${fnName}", "${typeArgs}", ...])`);
   } else if (Object.hasOwn(JS_RESERVED_KEYWORD_HINTS, head) && unshadowed) {
     ctx.errors.push(`${ctx.where}: JS reserved keyword "${head}" cannot be called as a Lion spec head (${JS_RESERVED_KEYWORD_HINTS[head]})`);
   } else if (Object.hasOwn(BARE_GLOBAL_HINTS, head) && unshadowed) {
     ctx.errors.push(`${ctx.where}: bare JS global "${head}" cannot be called directly in a Lion spec (${BARE_GLOBAL_HINTS[head]})`);
   } else if (head.startsWith("global/") && unshadowed) {
-    {
-      const globalName = head.slice(7);
-      const globalHint = BARE_GLOBAL_HINTS[globalName] ?? `use ["ts/call", ["global", "${globalName}"], ...] or [".call", ["global", "${globalName}"], ...]`;
-      ctx.errors.push(`${ctx.where}: invalid Lion spec operator "${head}" (${globalHint})`);
-    }
+    const globalName = head.slice(7);
+    const globalHint = BARE_GLOBAL_HINTS[globalName] ?? `use ["ts/call", ["global", "${globalName}"], ...] or [".call", ["global", "${globalName}"], ...]`;
+    ctx.errors.push(`${ctx.where}: invalid Lion spec operator "${head}" (${globalHint})`);
   } else if (head.includes("/") && !(SUPPORTED_SPEC_OPERATOR_SET.has(head)) && unshadowed) {
-    {
-      const suggestion = nearestNameInSorted(head, SUPPORTED_SPEC_OPERATORS, 4);
-      ctx.errors.push(formatUnknownSpecOperatorError(ctx.where, head, suggestion));
-    }
+    const suggestion = nearestNameInSorted(head, SUPPORTED_SPEC_OPERATORS, 4);
+    ctx.errors.push(formatUnknownSpecOperatorError(ctx.where, head, suggestion));
   } else if (head.includes("-") && !(head.includes("/")) && (/^[A-Za-z_$][A-Za-z0-9_$-]*$/).test(head) && !(HYPHENATED_SPEC_HEAD_SET.has(head)) && unshadowed) {
-    {
-      const hyphenSuggestion = nearestNameInSorted(head, HYPHENATED_SPEC_HEADS, 4);
-      const hyphenSuffix = hyphenSuggestion !== null ? ` (did you mean "${hyphenSuggestion}"? JS identifiers cannot contain "-")` : " (JS identifiers cannot contain \"-\"; run `bun run extract --forms` to list valid Lion spec forms)";
-      ctx.errors.push(`${ctx.where}: unknown hyphenated Lion spec form "${head}"${hyphenSuffix}`);
-    }
+    const hyphenSuggestion = nearestNameInSorted(head, HYPHENATED_SPEC_HEADS, 4);
+    const hyphenSuffix = hyphenSuggestion !== null ? ` (did you mean "${hyphenSuggestion}"? JS identifiers cannot contain "-")` : " (JS identifiers cannot contain \"-\"; run `bun run extract --forms` to list valid Lion spec forms)";
+    ctx.errors.push(`${ctx.where}: unknown hyphenated Lion spec form "${head}"${hyphenSuffix}`);
   } else if (ctx.inConst && unshadowed && !(CONSTANT_BUILTIN_HEADS.has(head))) {
     ctx.errors.push(`${ctx.where}: raw array literal starting with "${head}" inside a constant compiles as a function call (wrap static data in ["quote", ...] or use ["array/make", ...])`);
   } else if (unshadowed && !(head.includes("/")) && !(VALID_SYMBOLIC_SPEC_HEADS.has(head)) && !(IDENT_HEAD_REGEX.test(head))) {
@@ -595,60 +529,44 @@ const walkCallForm = (head: string, expr: readonly unknown[], shadowed: Readonly
 
 const walkSpecExpr = (expr: unknown, shadowed: ReadonlySet<string>, ctx: WalkContext, inStmtPos: boolean): void => {
   if (!(Array.isArray(expr))) {
-    {
-      if ((typeof expr) === "string") {
-        {
-          const dotMatch = DOTTED_IDENT_REGEX.exec(expr);
-          if ((dotMatch !== null) && shadowed.has((dotMatch[1] ?? ""))) {
-            ctx.errors.push(`${ctx.where}: bare dotted string "${expr}" looks like property access on local "${dotMatch[1]}" (use [".", "${dotMatch[1]}", "${dotMatch[2]}"] or ["quote", "${expr}"] for a literal string)`);
-          }
-        }
+    if ((typeof expr) === "string") {
+      const dotMatch = DOTTED_IDENT_REGEX.exec(expr);
+      if ((dotMatch !== null) && shadowed.has((dotMatch[1] ?? ""))) {
+        ctx.errors.push(`${ctx.where}: bare dotted string "${expr}" looks like property access on local "${dotMatch[1]}" (use [".", "${dotMatch[1]}", "${dotMatch[2]}"] or ["quote", "${expr}"] for a literal string)`);
       }
-      if ((expr !== null) && ((typeof expr) === "object")) {
-        {
-          if (Object.hasOwn(expr, "spread") && Array.isArray(((expr as Record<string, unknown>)).spread)) {
-            ctx.errors.push(`${ctx.where}: object literal key "spread" with an expression array compiles as a literal property { spread: ... }, not object spread — use ["object/spread", ["...", expr], ...]`);
-          }
-          for (const value of Object.values(expr)) {
-            {
-              walkSpecExpr(value, shadowed, ctx, false);
-            }
-          }
-        }
-      }
-      return;
     }
+    if ((expr !== null) && ((typeof expr) === "object")) {
+      if (Object.hasOwn(expr, "spread") && Array.isArray(((expr as Record<string, unknown>)).spread)) {
+        ctx.errors.push(`${ctx.where}: object literal key "spread" with an expression array compiles as a literal property { spread: ... }, not object spread — use ["object/spread", ["...", expr], ...]`);
+      }
+      for (const value of Object.values(expr)) {
+        walkSpecExpr(value, shadowed, ctx, false);
+      }
+    }
+    return;
   }
   if (expr.length === 0) {
     return;
   }
   const head = expr[0];
   if (((typeof head) === "number") || ((typeof head) === "boolean") || (head === null)) {
-    {
-      ctx.errors.push(`${ctx.where}: raw array literal starting with ${JSON.stringify(head)} compiles as a function call in a Lion spec (use ["array/make", ...] or ["quote", ...])`);
-      return;
-    }
+    ctx.errors.push(`${ctx.where}: raw array literal starting with ${JSON.stringify(head)} compiles as a function call in a Lion spec (use ["array/make", ...] or ["quote", ...])`);
+    return;
   }
   if ((typeof head) === "string") {
-    {
-      if (SKIP_SPEC_HEADS.has(head)) {
-        return;
-      }
-      if (!(inStmtPos) && STATEMENT_ONLY_FORMS.has(head)) {
-        {
-          ctx.errors.push(formatStatementInExprError(ctx.where, head));
-          return;
-        }
-      }
-      const special = SPECIAL_WALKERS[head];
-      if (special !== undefined) {
-        {
-          special(expr, shadowed, ctx, inStmtPos);
-          return;
-        }
-      }
-      walkCallForm(head, expr, shadowed, ctx);
+    if (SKIP_SPEC_HEADS.has(head)) {
+      return;
     }
+    if (!(inStmtPos) && STATEMENT_ONLY_FORMS.has(head)) {
+      ctx.errors.push(formatStatementInExprError(ctx.where, head));
+      return;
+    }
+    const special = SPECIAL_WALKERS[head];
+    if (special !== undefined) {
+      special(expr, shadowed, ctx, inStmtPos);
+      return;
+    }
+    walkCallForm(head, expr, shadowed, ctx);
   }
   walkSlice(expr, 1, shadowed, ctx, false);
 };
@@ -662,15 +580,13 @@ const checkBareNullishLiteral = (val: unknown, ctx: WalkContext): void => {
 const checkParamDefaults = (params: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): ReadonlySet<string> => {
   let paramShadowed: ReadonlySet<string> = shadowed;
   for (const p of params) {
-    {
-      if (Array.isArray(p) && (p.length >= 3) && (p[0] !== "destr")) {
-        if (p[1] !== "string") {
-          checkBareNullishLiteral(p[2], ctx);
-        }
-        walkSpecExpr(p[2], paramShadowed, ctx, false);
+    if (Array.isArray(p) && (p.length >= 3) && (p[0] !== "destr")) {
+      if (p[1] !== "string") {
+        checkBareNullishLiteral(p[2], ctx);
       }
-      paramShadowed = withBindings(paramShadowed, extractBoundNames(p));
+      walkSpecExpr(p[2], paramShadowed, ctx, false);
     }
+    paramShadowed = withBindings(paramShadowed, extractBoundNames(p));
   }
   return paramShadowed;
 };
@@ -750,10 +666,8 @@ const walkSetPropForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>
     walkSpecExpr(expr[1], shadowed, ctx, false);
   }
   if (expr.length > 3) {
-    {
-      checkBareNullishLiteral(expr[3], ctx);
-      walkSpecExpr(expr[3], shadowed, ctx, false);
-    }
+    checkBareNullishLiteral(expr[3], ctx);
+    walkSpecExpr(expr[3], shadowed, ctx, false);
   }
 };
 

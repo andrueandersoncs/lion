@@ -109,6 +109,14 @@
       "target": "packages/agent/src/runtime.ts"
     },
     {
+      "spec": "specs/agent/structural-ast-kernel.lion.json",
+      "target": "packages/agent/src/structural-ast-kernel.ts"
+    },
+    {
+      "spec": "specs/agent/structural-ast-tools.lion.json",
+      "target": "packages/agent/src/structural-ast-tools.ts"
+    },
+    {
       "spec": "specs/agent/subagent-worktree.lion.json",
       "target": "packages/agent/src/subagent-worktree.ts"
     },
@@ -1213,6 +1221,10 @@
       "target": "packages/metrics/scale.ts"
     },
     {
+      "spec": "specs/metrics/skills-entry.lion.json",
+      "target": "packages/metrics/skills.ts"
+    },
+    {
       "spec": "specs/metrics/affected-check-scope.lion.json",
       "target": "packages/metrics/src/affected-check-scope.ts"
     },
@@ -1359,6 +1371,10 @@
     {
       "spec": "specs/metrics/docs-model-merge.lion.json",
       "target": "packages/metrics/src/docs-model-merge.ts"
+    },
+    {
+      "spec": "specs/metrics/efficacy-tasks.lion.json",
+      "target": "packages/metrics/src/efficacy-tasks.ts"
     },
     {
       "spec": "specs/metrics/eval-gates.lion.json",
@@ -1861,6 +1877,10 @@
       "target": "packages/metrics/src/policy/site-nav-hygiene.ts"
     },
     {
+      "spec": "specs/metrics/policy-skill-progressive-disclosure.lion.json",
+      "target": "packages/metrics/src/policy/skill-progressive-disclosure.ts"
+    },
+    {
       "spec": "specs/metrics/policy-spec-default-call.lion.json",
       "target": "packages/metrics/src/policy/spec-default-call.ts"
     },
@@ -1891,6 +1911,10 @@
     {
       "spec": "specs/metrics/policy-spec-unused-symbols.lion.json",
       "target": "packages/metrics/src/policy/spec-unused-symbols.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-structural-lion-editing-merge-skills.lion.json",
+      "target": "packages/metrics/src/policy/structural-lion-editing-merge-skills.ts"
     },
     {
       "spec": "specs/metrics/policy-test-determinism-guards.lion.json",
@@ -2215,6 +2239,14 @@
     {
       "spec": "specs/metrics/skill-eval.lion.json",
       "target": "packages/metrics/src/skill-eval.ts"
+    },
+    {
+      "spec": "specs/metrics/skill-router-kernel.lion.json",
+      "target": "packages/metrics/src/skill-router-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/skill-router.lion.json",
+      "target": "packages/metrics/src/skill-router.ts"
     },
     {
       "spec": "specs/metrics/spec-dsl-hints.lion.json",
@@ -2953,6 +2985,8 @@
     "packages/agent/src/runtime-kernel.ts",
     "packages/agent/src/runtime-tools.ts",
     "packages/agent/src/runtime.ts",
+    "packages/agent/src/structural-ast-kernel.ts",
+    "packages/agent/src/structural-ast-tools.ts",
     "packages/agent/src/subagent-worktree.ts",
     "packages/agent/src/tool-and-status-helpers.ts",
     "packages/agent/src/tool-batch-kernel.ts",
@@ -3229,6 +3263,7 @@
     "packages/metrics/research-runner.ts",
     "packages/metrics/research-scout.ts",
     "packages/metrics/scale.ts",
+    "packages/metrics/skills.ts",
     "packages/metrics/src/affected-check-scope.ts",
     "packages/metrics/src/affected-cli.ts",
     "packages/metrics/src/affected-modes.ts",
@@ -3266,6 +3301,7 @@
     "packages/metrics/src/dist-hash.ts",
     "packages/metrics/src/doc-programs.ts",
     "packages/metrics/src/docs-model-merge.ts",
+    "packages/metrics/src/efficacy-tasks.ts",
     "packages/metrics/src/eval-gates.ts",
     "packages/metrics/src/evolution-search.ts",
     "packages/metrics/src/extract-batch.ts",
@@ -3391,6 +3427,7 @@
     "packages/metrics/src/policy/session-bottleneck-autonomy.ts",
     "packages/metrics/src/policy/site-catalog-sync.ts",
     "packages/metrics/src/policy/site-nav-hygiene.ts",
+    "packages/metrics/src/policy/skill-progressive-disclosure.ts",
     "packages/metrics/src/policy/spec-default-call.ts",
     "packages/metrics/src/policy/spec-lambda-return.ts",
     "packages/metrics/src/policy/spec-native-policy.ts",
@@ -3399,6 +3436,7 @@
     "packages/metrics/src/policy/spec-unused-imports-constants.ts",
     "packages/metrics/src/policy/spec-unused-private-types.ts",
     "packages/metrics/src/policy/spec-unused-symbols.ts",
+    "packages/metrics/src/policy/structural-lion-editing-merge-skills.ts",
     "packages/metrics/src/policy/test-determinism-guards.ts",
     "packages/metrics/src/policy/tooling-file-size-ceiling.ts",
     "packages/metrics/src/policy/tsdown-asset-exports.ts",
@@ -3480,6 +3518,8 @@
     "packages/metrics/src/session-bottleneck.ts",
     "packages/metrics/src/shared-merge-lock.ts",
     "packages/metrics/src/skill-eval.ts",
+    "packages/metrics/src/skill-router-kernel.ts",
+    "packages/metrics/src/skill-router.ts",
     "packages/metrics/src/spec-dsl-hints.ts",
     "packages/metrics/src/spec-expr-refs.ts",
     "packages/metrics/src/spec-grammar-helpers.ts",

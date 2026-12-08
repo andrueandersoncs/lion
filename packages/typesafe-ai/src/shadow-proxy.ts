@@ -147,19 +147,17 @@ export const predictStudent = (exactRules: Readonly<Record<string, ExactRuleEntr
   let bestScore = 0;
   let totalScore = 0;
   for (const lbl of labels) {
-    {
-      const tokMap = tokenCounts[lbl] ?? {  };
-      let hits = 0;
-      for (const tok of tokens) {
-        hits += (tokMap[tok] ?? 0);
-      }
-      const lblTotal = labelCounts[lbl] ?? 1;
-      const score = hits / (tokens.length * lblTotal);
-      totalScore += score;
-      if (score > bestScore) {
-        bestScore = score;
-        bestLabel = lbl;
-      }
+    const tokMap = tokenCounts[lbl] ?? {  };
+    let hits = 0;
+    for (const tok of tokens) {
+      hits += (tokMap[tok] ?? 0);
+    }
+    const lblTotal = labelCounts[lbl] ?? 1;
+    const score = hits / (tokens.length * lblTotal);
+    totalScore += score;
+    if (score > bestScore) {
+      bestScore = score;
+      bestLabel = lbl;
     }
   }
   if ((bestLabel === null) || (totalScore <= 0)) {
@@ -175,11 +173,9 @@ export const exportGraduatedLionRules = (exactRules: Readonly<Record<string, Exa
   const forms = ["begin", ["relation", relationName, ["input_key", "label", "support"], { "key": ["input_key"] }]] as unknown[];
   const keys = (Object.keys(exactRules)).sort();
   for (const key of keys) {
-    {
-      const entry = exactRules[key];
-      if ((entry !== undefined) && (entry.agreements === entry.total) && (entry.total > 0)) {
-        forms.push(["fact", [relationName, ["quote", key], ["quote", entry.label], entry.total]]);
-      }
+    const entry = exactRules[key];
+    if ((entry !== undefined) && (entry.agreements === entry.total) && (entry.total > 0)) {
+      forms.push(["fact", [relationName, ["quote", key], ["quote", entry.label], entry.total]]);
     }
   }
   return forms;

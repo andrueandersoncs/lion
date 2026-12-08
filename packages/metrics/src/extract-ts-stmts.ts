@@ -435,6 +435,18 @@ const emitCondStatementsWith = (
   return lines.join("\n");
 };
 
+const unwrapBlockForms = (forms: readonly unknown[]): readonly unknown[] => {
+  let cur = forms;
+  while (
+    cur.length === 1 &&
+    Array.isArray(cur[0]) &&
+    (cur[0][0] === "block" || cur[0][0] === "begin")
+  ) {
+    cur = cur[0].slice(1);
+  }
+  return cur;
+};
+
 const emitStmtBlockWith = (
   compileExpr: ExprCompiler,
   form: unknown,
@@ -442,10 +454,10 @@ const emitStmtBlockWith = (
   indent: string,
   tailTarget?: TailTarget
 ): string => {
-  if (Array.isArray(form) && form[0] === "begin" && form.length >= 2) {
+  if (Array.isArray(form) && (form[0] === "begin" || form[0] === "block")) {
     return emitStmtSequenceWith(
       compileExpr,
-      form.slice(1),
+      unwrapBlockForms(form.slice(1)),
       env,
       indent,
       tailTarget
@@ -544,7 +556,7 @@ const emitForOfStmtWith = (
   const loopEnv: CompileEnv = { ...env, locals: loopLocals };
   const bodyTs = emitStmtSequenceWith(
     compileExpr,
-    form.slice(3),
+    unwrapBlockForms(form.slice(3)),
     loopEnv,
     `${indent}  `,
     tailTarget
@@ -568,7 +580,7 @@ const emitForRangeStmtWith = (
   const loopEnv: CompileEnv = { ...env, locals: loopLocals };
   const bodyTs = emitStmtSequenceWith(
     compileExpr,
-    form.slice(4),
+    unwrapBlockForms(form.slice(4)),
     loopEnv,
     `${indent}  `,
     tailTarget
@@ -628,7 +640,7 @@ const emitForStmtWith = (
   const updTs = emitForUpdate(compileExpr, form[3], loopEnv);
   const bodyTs = emitStmtSequenceWith(
     compileExpr,
-    form.slice(4),
+    unwrapBlockForms(form.slice(4)),
     loopEnv,
     `${indent}  `,
     tailTarget
@@ -697,7 +709,7 @@ const emitControlStmtWith = (
     const condTs = stripOuterParens(compileExpr(form[1], env));
     const bodyTs = emitStmtSequenceWith(
       compileExpr,
-      form.slice(2),
+      unwrapBlockForms(form.slice(2)),
       env,
       `${indent}  `,
       tailTarget
@@ -741,7 +753,7 @@ const emitStmtWith = (
     return assigned;
   }
   if (head === "block" || head === "begin") {
-    return `${indent}{\n${emitStmtSequenceWith(compileExpr, form.slice(1), env, `${indent}  `, tailTarget)}\n${indent}}`;
+    return `${indent}{\n${emitStmtSequenceWith(compileExpr, unwrapBlockForms(form.slice(1)), env, `${indent}  `, tailTarget)}\n${indent}}`;
   }
   if (head === "stmt" && form.length === 2) {
     return `${indent}${stripOuterParens(compileExpr(form[1], env))};`;
@@ -825,7 +837,12 @@ const emitStmtOrBlockBodyWith = (
   }
   if (Array.isArray(body) && body[0] === "block") {
     return body.length >= 2
-      ? emitStmtSequenceWith(compileExpr, body.slice(1), env, indent)
+      ? emitStmtSequenceWith(
+          compileExpr,
+          unwrapBlockForms(body.slice(1)),
+          env,
+          indent
+        )
       : "";
   }
   if (isFnStmtBody(body)) {

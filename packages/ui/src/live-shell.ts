@@ -143,10 +143,8 @@ const endBusyButton = (handle: BusyButtonHandle | null): void => {
   btn.removeAttribute("aria-busy");
   btn.removeAttribute("data-lion-launching");
   if (wasLaunching) {
-    {
-      btn.disabled = handle.origDisabled;
-      btn.textContent = handle.origLabel;
-    }
+    btn.disabled = handle.origDisabled;
+    btn.textContent = handle.origLabel;
   }
 };
 
@@ -185,20 +183,16 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   }
   if (((typeof window) !== "undefined") && (window.location !== undefined)) {
     try {
-      {
-        const sp = new URLSearchParams(window.location.search);
-        const qTok = sp.get("token") ?? "";
-        if ((qTok.trim()).length > 0) {
-          {
-            sp.delete("token");
-            const remQ = sp.toString();
-            const cleanUrl = `${window.location.pathname}${remQ.length > 0 ? `?${remQ}` : ""}${window.location.hash}`;
-            if ((window.history !== undefined) && ((typeof window.history.replaceState) === "function")) {
-              window.history.replaceState(null, "", cleanUrl);
-            }
-            return qTok.trim();
-          }
+      const sp = new URLSearchParams(window.location.search);
+      const qTok = sp.get("token") ?? "";
+      if ((qTok.trim()).length > 0) {
+        sp.delete("token");
+        const remQ = sp.toString();
+        const cleanUrl = `${window.location.pathname}${remQ.length > 0 ? `?${remQ}` : ""}${window.location.hash}`;
+        if ((window.history !== undefined) && ((typeof window.history.replaceState) === "function")) {
+          window.history.replaceState(null, "", cleanUrl);
         }
+        return qTok.trim();
       }
     } catch (tokErr) {
       undefined;
@@ -209,14 +203,12 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   const authToken = resolveAuthToken();
   if ((authToken.length > 0) && ((typeof window) !== "undefined") && (window.location !== undefined) && window.location.search.includes("token=")) {
     try {
-      {
-        const spClean = new URLSearchParams(window.location.search);
-        spClean.delete("token");
-        const remQ2 = spClean.toString();
-        const cleanUrl2 = `${window.location.pathname}${remQ2.length > 0 ? `?${remQ2}` : ""}${window.location.hash}`;
-        if ((window.history !== undefined) && ((typeof window.history.replaceState) === "function")) {
-          window.history.replaceState(null, "", cleanUrl2);
-        }
+      const spClean = new URLSearchParams(window.location.search);
+      spClean.delete("token");
+      const remQ2 = spClean.toString();
+      const cleanUrl2 = `${window.location.pathname}${remQ2.length > 0 ? `?${remQ2}` : ""}${window.location.hash}`;
+      if ((window.history !== undefined) && ((typeof window.history.replaceState) === "function")) {
+        window.history.replaceState(null, "", cleanUrl2);
       }
     } catch (scrubErr) {
       undefined;
@@ -251,44 +243,38 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   let fetchTabUi: () => Promise<void> = async () => undefined;
   const findLivePillEl = () => {
   if ((typeof root.querySelector) === "function") {
-    {
-      const byAttr = root.querySelector("[data-lion-live-pill]");
-      if (byAttr !== null) {
-        return byAttr;
-      }
-      const byCls = root.querySelector(".lion-live-pill");
-      if (byCls !== null) {
-        return byCls;
-      }
-      const byKey = root.querySelector("[data-ui-key=\"ops-live-badge\"]");
-      if (byKey !== null) {
-        return byKey;
-      }
+    const byAttr = root.querySelector("[data-lion-live-pill]");
+    if (byAttr !== null) {
+      return byAttr;
+    }
+    const byCls = root.querySelector(".lion-live-pill");
+    if (byCls !== null) {
+      return byCls;
+    }
+    const byKey = root.querySelector("[data-ui-key=\"ops-live-badge\"]");
+    if (byKey !== null) {
+      return byKey;
     }
   }
   const stack = [root];
   while (stack.length > 0) {
-    {
-      const cur = stack.pop();
-      if ((cur === undefined) || (cur === null)) {
-        continue;
+    const cur = stack.pop();
+    if ((cur === undefined) || (cur === null)) {
+      continue;
+    }
+    const kids = cur.children;
+    if (kids === undefined) {
+      continue;
+    }
+    for (const child of kids) {
+      const childEl = child as HTMLElement;
+      const ds = childEl.dataset;
+      const hasPillCls = (childEl.classList !== undefined) && ((typeof childEl.classList.contains) === "function") && childEl.classList.contains("lion-live-pill");
+      const isMatch = (childEl.getAttribute("data-lion-live-pill") !== null) || (childEl.getAttribute("data-ui-key") === "ops-live-badge") || ((ds !== undefined) && (ds.uiKey === "ops-live-badge")) || hasPillCls;
+      if (isMatch) {
+        return childEl;
       }
-      const kids = cur.children;
-      if (kids === undefined) {
-        continue;
-      }
-      for (const child of kids) {
-        {
-          const childEl = child as HTMLElement;
-          const ds = childEl.dataset;
-          const hasPillCls = (childEl.classList !== undefined) && ((typeof childEl.classList.contains) === "function") && childEl.classList.contains("lion-live-pill");
-          const isMatch = (childEl.getAttribute("data-lion-live-pill") !== null) || (childEl.getAttribute("data-ui-key") === "ops-live-badge") || ((ds !== undefined) && (ds.uiKey === "ops-live-badge")) || hasPillCls;
-          if (isMatch) {
-            return childEl;
-          }
-          stack.push(childEl);
-        }
-      }
+      stack.push(childEl);
     }
   }
   return null;
@@ -306,12 +292,10 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   pill.textContent = label;
   pill.setAttribute("data-lion-live-state", state);
   if (pill.classList !== undefined) {
-    {
-      pill.classList.remove("is-ok");
-      pill.classList.remove("is-warn");
-      pill.classList.remove("is-error");
-      pill.classList.add(`is-${tone}`);
-    }
+    pill.classList.remove("is-ok");
+    pill.classList.remove("is-warn");
+    pill.classList.remove("is-error");
+    pill.classList.add(`is-${tone}`);
   }
 };
   const setConnectionStatus = (nextState: "live" | "offline" | "auth-required", reason: string | undefined) => {
@@ -321,33 +305,25 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   connectionState = nextState;
   syncLivePill(nextState);
   if (nextState === "live") {
-    {
-      if (bannerEl !== null) {
-        bannerEl.remove();
-      }
-      bannerEl = null;
-      return;
+    if (bannerEl !== null) {
+      bannerEl.remove();
     }
+    bannerEl = null;
+    return;
   }
   if (nextState === "auth-required") {
-    {
-      sseGen += 1;
-      if (probeAbort !== null) {
-        {
-          try {
-            probeAbort.abort();
-          } catch (abAuthErr) {
-            undefined;
-          }
-          probeAbort = null;
-        }
+    sseGen += 1;
+    if (probeAbort !== null) {
+      try {
+        probeAbort.abort();
+      } catch (abAuthErr) {
+        undefined;
       }
-      if (eventSource !== null) {
-        {
-          eventSource.close();
-          eventSource = null;
-        }
-      }
+      probeAbort = null;
+    }
+    if (eventSource !== null) {
+      eventSource.close();
+      eventSource = null;
     }
   }
   const doc = root.ownerDocument;
@@ -355,13 +331,11 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
     return;
   }
   if (bannerEl === null) {
-    {
-      bannerEl = doc.createElement("div");
-      bannerEl.setAttribute("role", "alert");
-      const parent = root.parentNode;
-      if (parent !== null) {
-        parent.insertBefore(bannerEl, root);
-      }
+    bannerEl = doc.createElement("div");
+    bannerEl.setAttribute("role", "alert");
+    const parent = root.parentNode;
+    if (parent !== null) {
+      parent.insertBefore(bannerEl, root);
     }
   }
   bannerEl.setAttribute("data-lion-live-status", liveBannerStatusAttr(nextState));
@@ -392,19 +366,15 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   const autoTailLogBoxes = () => {
   const logKeys = ["ops-proc-log-code", "ops-live-worker-log-code"];
   for (const lk of logKeys) {
-    {
-      const el = root.querySelector(`[data-ui-key="${lk}"]`);
-      if (el !== null) {
-        {
-          const prevLen = Number((el.getAttribute("data-lion-tail-len") ?? "0"));
-          const curLen = ((el.textContent ?? "")).length;
-          const nearBottom = (prevLen === 0) || (((el.scrollHeight - el.scrollTop) - el.clientHeight) <= 80);
-          if ((curLen > 0) && (curLen !== prevLen) && nearBottom) {
-            el.scrollTop = el.scrollHeight;
-          }
-          el.setAttribute("data-lion-tail-len", String(curLen));
-        }
+    const el = root.querySelector(`[data-ui-key="${lk}"]`);
+    if (el !== null) {
+      const prevLen = Number((el.getAttribute("data-lion-tail-len") ?? "0"));
+      const curLen = ((el.textContent ?? "")).length;
+      const nearBottom = (prevLen === 0) || (((el.scrollHeight - el.scrollTop) - el.clientHeight) <= 80);
+      if ((curLen > 0) && (curLen !== prevLen) && nearBottom) {
+        el.scrollTop = el.scrollHeight;
       }
+      el.setAttribute("data-lion-tail-len", String(curLen));
     }
   }
 };
@@ -438,89 +408,67 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
     setActionBusy(1);
   }
   try {
-    {
-      const res = await fetch(withTabQuery(`${apiBase}/action`), { "body": JSON.stringify({ action, value }), "credentials": "same-origin", "headers": (authToken.length > 0 ? { "Authorization": `Bearer ${authToken}`, "Content-Type": "application/json", "X-Lion-Ops": "1" } : { "Content-Type": "application/json", "X-Lion-Ops": "1" }), "method": "POST" });
-      const resStatus = (typeof res.status) === "number" ? res.status : 200;
-      if (resStatus === 401) {
-        {
-          cookieRefreshAttempted = true;
-          setConnectionStatus("auth-required", "HTTP 401");
+    const res = await fetch(withTabQuery(`${apiBase}/action`), { "body": JSON.stringify({ action, value }), "credentials": "same-origin", "headers": (authToken.length > 0 ? { "Authorization": `Bearer ${authToken}`, "Content-Type": "application/json", "X-Lion-Ops": "1" } : { "Content-Type": "application/json", "X-Lion-Ops": "1" }), "method": "POST" });
+    const resStatus = (typeof res.status) === "number" ? res.status : 200;
+    if (resStatus === 401) {
+      cookieRefreshAttempted = true;
+      setConnectionStatus("auth-required", "HTTP 401");
+    } else if (resStatus >= 400) {
+      setConnectionStatus("offline", `HTTP ${resStatus}`);
+    } else {
+      const payload = (await res.json()) as LiveUiPayload;
+      if (connectionState !== "auth-required") {
+        setConnectionStatus("live", undefined);
+      }
+      if (tabHashEnabled && ((typeof payload.activeTab) === "string") && (payload.activeTab !== currentTab)) {
+        currentTab = payload.activeTab;
+        syncHashToTab(payload.activeTab);
+        lastRev = 0;
+        reconnectSse();
+        if (payload.activeTab === "workers") {
+          scrollTargetKey = "ops-proc-log-card";
+        } else {
+          scrollWindowTop();
         }
-      } else if (resStatus >= 400) {
-        setConnectionStatus("offline", `HTTP ${resStatus}`);
-      } else {
-        {
-          const payload = (await res.json()) as LiveUiPayload;
-          if (connectionState !== "auth-required") {
-            setConnectionStatus("live", undefined);
-          }
-          if (tabHashEnabled && ((typeof payload.activeTab) === "string") && (payload.activeTab !== currentTab)) {
-            {
-              currentTab = payload.activeTab;
-              syncHashToTab(payload.activeTab);
-              lastRev = 0;
-              reconnectSse();
-              if (payload.activeTab === "workers") {
-                scrollTargetKey = "ops-proc-log-card";
-              } else {
-                scrollWindowTop();
-              }
-            }
-          }
-          if (applyResponse) {
-            {
-              applyTree(payload.tree, payload.rev);
-              if (((typeof action) === "object") && (action !== null)) {
-                {
-                  const scrollId = ((action as Record<string, unknown>))["scrollTo"];
-                  if (((typeof scrollId) === "string") && (scrollId.length > 0)) {
-                    {
-                      const sDoc = root.ownerDocument;
-                      let sEl: Element | null = sDoc !== null ? sDoc.getElementById(scrollId) : null;
-                      if (sEl === null) {
-                        for (const cand of Array.from(root.querySelectorAll("[data-ui-key]"))) {
-                          if (cand.getAttribute("data-ui-key") === scrollId) {
-                            {
-                              sEl = cand;
-                              break;
-                            }
-                          }
-                        }
-                      }
-                      if ((sEl !== null) && ((typeof sEl.scrollIntoView) === "function")) {
-                        sEl.scrollIntoView({ "behavior": "smooth", "block": "start" });
-                      }
-                    }
-                  }
+      }
+      if (applyResponse) {
+        applyTree(payload.tree, payload.rev);
+        if (((typeof action) === "object") && (action !== null)) {
+          const scrollId = ((action as Record<string, unknown>))["scrollTo"];
+          if (((typeof scrollId) === "string") && (scrollId.length > 0)) {
+            const sDoc = root.ownerDocument;
+            let sEl: Element | null = sDoc !== null ? sDoc.getElementById(scrollId) : null;
+            if (sEl === null) {
+              for (const cand of Array.from(root.querySelectorAll("[data-ui-key]"))) {
+                if (cand.getAttribute("data-ui-key") === scrollId) {
+                  sEl = cand;
+                  break;
                 }
               }
+            }
+            if ((sEl !== null) && ((typeof sEl.scrollIntoView) === "function")) {
+              sEl.scrollIntoView({ "behavior": "smooth", "block": "start" });
             }
           }
         }
       }
     }
   } catch (err) {
-    {
-      setConnectionStatus("offline", "server unreachable");
-      console.error("Lion live-shell action failed:", err);
-    }
+    setConnectionStatus("offline", "server unreachable");
+    console.error("Lion live-shell action failed:", err);
   }
   if (flightKey.length > 0) {
     inFlightActionKeys.delete(flightKey);
   }
   if (applyResponse) {
-    {
-      endBusyButton(busyHandle);
-      setActionBusy(-1);
-    }
+    endBusyButton(busyHandle);
+    setActionBusy(-1);
   }
 };
   const flushPendingDrafts = async () => {
   if (draftTimer !== null) {
-    {
-      clearTimeout(draftTimer);
-      draftTimer = null;
-    }
+    clearTimeout(draftTimer);
+    draftTimer = null;
   }
   if (draftFlushInFlight !== null) {
     await draftFlushInFlight;
@@ -547,27 +495,23 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   }
   const actRec = ((typeof action) === "object") && (action !== null) ? (action as Record<string, unknown>) : {  };
   if ((actRec["debounce"] === true) && ((typeof actRec["field"]) === "string")) {
-    {
-      pendingDrafts.set((actRec["field"] as string), { action, value });
-      if (draftTimer !== null) {
-        clearTimeout(draftTimer);
-      }
-      draftTimer = setTimeout((() => flushPendingDrafts()), 180);
-      return;
+    pendingDrafts.set((actRec["field"] as string), { action, value });
+    if (draftTimer !== null) {
+      clearTimeout(draftTimer);
     }
+    draftTimer = setTimeout((() => flushPendingDrafts()), 180);
+    return;
   }
   if (tabHashEnabled && (actRec["type"] === "set-tab")) {
-    {
-      const nextTab = readTabFromHash(String(((actRec["tab"] ?? value) ?? "overview"))) ?? "overview";
-      await flushPendingDrafts();
-      currentTab = nextTab;
-      syncHashToTab(nextTab);
-      lastRev = 0;
-      reconnectSse();
-      scrollWindowTop();
-      await fetchTabUi();
-      return;
-    }
+    const nextTab = readTabFromHash(String(((actRec["tab"] ?? value) ?? "overview"))) ?? "overview";
+    await flushPendingDrafts();
+    currentTab = nextTab;
+    syncHashToTab(nextTab);
+    lastRev = 0;
+    reconnectSse();
+    scrollWindowTop();
+    await fetchTabUi();
+    return;
   }
   await flushPendingDrafts();
   return await postActionNow(action, value, true);
@@ -586,15 +530,13 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   syncLivePill(connectionState);
   autoTailLogBoxes();
   if (scrollTargetKey !== null) {
-    {
-      const tKey = scrollTargetKey;
-      scrollTargetKey = null;
-      const tEl = root.querySelector(`[data-ui-key="${tKey}"]`);
-      if ((tEl !== null) && ((typeof tEl.scrollIntoView) === "function")) {
-        tEl.scrollIntoView({ "behavior": "smooth", "block": "start" });
-      } else {
-        scrollWindowTop();
-      }
+    const tKey = scrollTargetKey;
+    scrollTargetKey = null;
+    const tEl = root.querySelector(`[data-ui-key="${tKey}"]`);
+    if ((tEl !== null) && ((typeof tEl.scrollIntoView) === "function")) {
+      tEl.scrollIntoView({ "behavior": "smooth", "block": "start" });
+    } else {
+      scrollWindowTop();
     }
   }
 };
@@ -604,38 +546,30 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   }
   inFlight = true;
   try {
-    {
-      const uiUrl = withTabQuery(`${apiBase}/ui`);
-      const res = await (authToken.length > 0 ? fetch(uiUrl, { "credentials": "same-origin", "headers": { "Authorization": `Bearer ${authToken}` } }) : fetch(uiUrl, { "credentials": "same-origin" }));
-      const resStatus = (typeof res.status) === "number" ? res.status : 200;
-      if (resStatus === 401) {
-        {
-          inFlight = false;
-          cookieRefreshAttempted = true;
-          setConnectionStatus("auth-required", "HTTP 401");
-          return;
-        }
-      }
-      if (resStatus >= 400) {
-        {
-          inFlight = false;
-          setConnectionStatus("offline", `HTTP ${resStatus}`);
-          return;
-        }
-      }
-      const payload = (await res.json()) as LiveUiPayload;
-      if (connectionState !== "auth-required") {
-        setConnectionStatus("live", undefined);
-      }
-      applyTree(payload.tree, payload.rev);
+    const uiUrl = withTabQuery(`${apiBase}/ui`);
+    const res = await (authToken.length > 0 ? fetch(uiUrl, { "credentials": "same-origin", "headers": { "Authorization": `Bearer ${authToken}` } }) : fetch(uiUrl, { "credentials": "same-origin" }));
+    const resStatus = (typeof res.status) === "number" ? res.status : 200;
+    if (resStatus === 401) {
       inFlight = false;
+      cookieRefreshAttempted = true;
+      setConnectionStatus("auth-required", "HTTP 401");
+      return;
     }
+    if (resStatus >= 400) {
+      inFlight = false;
+      setConnectionStatus("offline", `HTTP ${resStatus}`);
+      return;
+    }
+    const payload = (await res.json()) as LiveUiPayload;
+    if (connectionState !== "auth-required") {
+      setConnectionStatus("live", undefined);
+    }
+    applyTree(payload.tree, payload.rev);
+    inFlight = false;
   } catch (err) {
-    {
-      inFlight = false;
-      setConnectionStatus("offline", "server unreachable");
-      console.error("Lion live-shell load failed:", err);
-    }
+    inFlight = false;
+    setConnectionStatus("offline", "server unreachable");
+    console.error("Lion live-shell load failed:", err);
   }
 };
   fetchTabUi = fetchInitial;
@@ -644,103 +578,83 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
     return;
   }
   if (probeAbort !== null) {
-    {
-      try {
-        probeAbort.abort();
-      } catch (abPrevErr) {
-        undefined;
-      }
-      probeAbort = null;
+    try {
+      probeAbort.abort();
+    } catch (abPrevErr) {
+      undefined;
     }
+    probeAbort = null;
   }
   const ctrl = (typeof AbortController) !== "undefined" ? new AbortController() : null;
   probeAbort = ctrl;
   try {
-    {
-      const probeRes = await (ctrl !== null ? fetch(probeUrl, { "credentials": "same-origin", "headers": { "Accept": "text/event-stream" }, "method": "GET", "signal": ctrl.signal }) : fetch(probeUrl, { "credentials": "same-origin", "headers": { "Accept": "text/event-stream" }, "method": "GET" }));
-      if (ctrl !== null) {
+    const probeRes = await (ctrl !== null ? fetch(probeUrl, { "credentials": "same-origin", "headers": { "Accept": "text/event-stream" }, "method": "GET", "signal": ctrl.signal }) : fetch(probeUrl, { "credentials": "same-origin", "headers": { "Accept": "text/event-stream" }, "method": "GET" }));
+    if (ctrl !== null) {
+      try {
+        ctrl.abort();
+      } catch (abAfterErr) {
+        undefined;
+      }
+    }
+    if (probeAbort === ctrl) {
+      probeAbort = null;
+    }
+    if (closed || (gen !== sseGen) || (connectionState === "live")) {
+      return;
+    }
+    const st = (typeof probeRes.status) === "number" ? probeRes.status : 0;
+    const classified = classifyLiveStreamFailure(st, false);
+    if (classified === "auth-required") {
+      if (shouldRetryCookieBootstrapOn401(st, (authToken.length > 0), cookieRefreshAttempted)) {
+        cookieRefreshAttempted = true;
         try {
-          ctrl.abort();
-        } catch (abAfterErr) {
-          undefined;
-        }
-      }
-      if (probeAbort === ctrl) {
-        probeAbort = null;
-      }
-      if (closed || (gen !== sseGen) || (connectionState === "live")) {
-        return;
-      }
-      const st = (typeof probeRes.status) === "number" ? probeRes.status : 0;
-      const classified = classifyLiveStreamFailure(st, false);
-      if (classified === "auth-required") {
-        {
-          if (shouldRetryCookieBootstrapOn401(st, (authToken.length > 0), cookieRefreshAttempted)) {
-            {
-              cookieRefreshAttempted = true;
-              try {
-                {
-                  const bootRes = await fetch("/", { "credentials": "same-origin", "headers": { "Authorization": `Bearer ${authToken}` }, "method": "GET" });
-                  if (closed || (gen !== sseGen)) {
-                    return;
-                  }
-                  const bootSt = (typeof bootRes.status) === "number" ? bootRes.status : 0;
-                  if ((bootSt >= 200) && (bootSt < 300)) {
-                    {
-                      reconnectSse();
-                      return;
-                    }
-                  }
-                }
-              } catch (bootErr) {
-                {
-                  if (closed || (gen !== sseGen)) {
-                    return;
-                  }
-                  setConnectionStatus("offline", "server unreachable");
-                  return;
-                }
-              }
-            }
+          const bootRes = await fetch("/", { "credentials": "same-origin", "headers": { "Authorization": `Bearer ${authToken}` }, "method": "GET" });
+          if (closed || (gen !== sseGen)) {
+            return;
           }
-          setConnectionStatus("auth-required", "HTTP 401");
+          const bootSt = (typeof bootRes.status) === "number" ? bootRes.status : 0;
+          if ((bootSt >= 200) && (bootSt < 300)) {
+            reconnectSse();
+            return;
+          }
+        } catch (bootErr) {
+          if (closed || (gen !== sseGen)) {
+            return;
+          }
+          setConnectionStatus("offline", "server unreachable");
           return;
         }
       }
-      if (st >= 400) {
-        setConnectionStatus("offline", `HTTP ${st}`);
-      }
+      setConnectionStatus("auth-required", "HTTP 401");
+      return;
+    }
+    if (st >= 400) {
+      setConnectionStatus("offline", `HTTP ${st}`);
     }
   } catch (probeErr) {
-    {
-      if (probeAbort === ctrl) {
-        probeAbort = null;
-      }
-      if (closed || (gen !== sseGen) || (connectionState === "live")) {
-        return;
-      }
-      setConnectionStatus("offline", "server unreachable");
+    if (probeAbort === ctrl) {
+      probeAbort = null;
     }
+    if (closed || (gen !== sseGen) || (connectionState === "live")) {
+      return;
+    }
+    setConnectionStatus("offline", "server unreachable");
   }
 };
   reconnectSse = () => {
   sseGen += 1;
   const myGen = sseGen;
   if (probeAbort !== null) {
-    {
-      try {
-        probeAbort.abort();
-      } catch (abReconnErr) {
-        undefined;
-      }
-      probeAbort = null;
+    try {
+      probeAbort.abort();
+    } catch (abReconnErr) {
+      undefined;
     }
+    probeAbort = null;
   }
   if (eventSource !== null) {
-    {
-      eventSource.close();
-      eventSource = null;
-    }
+    eventSource.close();
+    eventSource = null;
   }
   if (closed || ((typeof EventSource) === "undefined")) {
     return;
@@ -764,16 +678,14 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
 }));
   return eventSource.addEventListener("ui", ((ev: Event) => {
   try {
-    {
-      if (closed || (myGen !== sseGen)) {
-        return;
-      }
-      const msg = ev as MessageEvent;
-      const payload = JSON.parse(String(msg.data)) as LiveUiPayload;
-      cookieRefreshAttempted = false;
-      setConnectionStatus("live", undefined);
-      applyTree(payload.tree, payload.rev);
+    if (closed || (myGen !== sseGen)) {
+      return;
     }
+    const msg = ev as MessageEvent;
+    const payload = JSON.parse(String(msg.data)) as LiveUiPayload;
+    cookieRefreshAttempted = false;
+    setConnectionStatus("live", undefined);
+    applyTree(payload.tree, payload.rev);
   } catch (parseErr) {
     undefined;
   }
@@ -800,26 +712,22 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   if (((typeof document) === "undefined") || (document.readyState === "complete")) {
     reconnectSse();
   } else {
-    {
-      let started: boolean = false;
-      const startOnce = () => {
+    let started: boolean = false;
+    const startOnce = () => {
   if (closed || started) {
     return;
   }
   started = true;
   if (sseBootTimer !== null) {
-    {
-      clearTimeout(sseBootTimer);
-      sseBootTimer = null;
-    }
+    clearTimeout(sseBootTimer);
+    sseBootTimer = null;
   }
   return reconnectSse();
 };
-      if (((typeof window) !== "undefined") && ((typeof window.addEventListener) === "function")) {
-        window.addEventListener("load", startOnce, { "once": true });
-      }
-      sseBootTimer = setTimeout(startOnce, 250);
+    if (((typeof window) !== "undefined") && ((typeof window.addEventListener) === "function")) {
+      window.addEventListener("load", startOnce, { "once": true });
     }
+    sseBootTimer = setTimeout(startOnce, 250);
   }
 };
   scheduleInitialSse();
@@ -831,27 +739,21 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
     window.removeEventListener("hashchange", onHashChange);
   }
   if (sseBootTimer !== null) {
-    {
-      clearTimeout(sseBootTimer);
-      sseBootTimer = null;
-    }
+    clearTimeout(sseBootTimer);
+    sseBootTimer = null;
   }
   if (draftTimer !== null) {
-    {
-      clearTimeout(draftTimer);
-      draftTimer = null;
-    }
+    clearTimeout(draftTimer);
+    draftTimer = null;
   }
   pendingDrafts.clear();
   if (probeAbort !== null) {
-    {
-      try {
-        probeAbort.abort();
-      } catch (abDisposeErr) {
-        undefined;
-      }
-      probeAbort = null;
+    try {
+      probeAbort.abort();
+    } catch (abDisposeErr) {
+      undefined;
     }
+    probeAbort = null;
   }
   if (bannerEl !== null) {
     bannerEl.remove();

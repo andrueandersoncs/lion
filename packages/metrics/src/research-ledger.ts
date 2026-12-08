@@ -66,19 +66,15 @@ export const loadResearchLedger = (ledgerPath: string): readonly LedgerEntry[] =
     return [];
   }
   try {
-    {
-      const parsed = JSON.parse(readFileSync(ledgerPath, "utf8")) as unknown;
-      if (Array.isArray(parsed)) {
-        return parsed as readonly LedgerEntry[];
-      }
-      const obj = parsed as { readonly entries?: readonly LedgerEntry[] } | null;
-      return (obj !== null) && Array.isArray(obj.entries) ? obj.entries : [];
+    const parsed = JSON.parse(readFileSync(ledgerPath, "utf8")) as unknown;
+    if (Array.isArray(parsed)) {
+      return parsed as readonly LedgerEntry[];
     }
+    const obj = parsed as { readonly entries?: readonly LedgerEntry[] } | null;
+    return (obj !== null) && Array.isArray(obj.entries) ? obj.entries : [];
   } catch (err) {
-    {
-      err;
-      return [];
-    }
+    err;
+    return [];
   }
 };
 
@@ -89,19 +85,15 @@ export const loadResearchLedgerFromSqlite = async (sqlitePath: string): Promise<
   }
   const sqlite = await Effect.runPromise(SqliteObjectStore.open(sqlitePath));
   try {
-    {
-      const jStore = new ObjectStoreJournalStore(sqlite, RESEARCH_LEDGER_PREFIX);
-      const replica = await Effect.runPromise(openReadReplica(jStore, safeStdlib));
-      if (!(replica.database.relations.has("research/ledger_entry"))) {
-        return [];
-      }
-      const rows = (await Effect.runPromise(replica.read(["query", ["research/ledger_entry", "?id", "?date_compact", "?week_key", "?domain", "?level", "?channel", "?outcome", "?branch_name", "?cost_cents", "?tokens", "?promoted"]]))) as readonly Record<string, unknown>[];
-      return rows.map(((r: Record<string, unknown>) => ({ "branchName": String((r["branch_name"] ?? "")), "channel": String((r["channel"] ?? "")), "costCents": Number((r["cost_cents"] ?? 0)), "dateCompact": String((r["date_compact"] ?? "")), "domain": String((r["domain"] ?? "")), "id": String((r["id"] ?? "")), "level": String((r["level"] ?? "")), "outcome": String((r["outcome"] ?? "")), "promoted": (r["promoted"] === true), "tokens": Number((r["tokens"] ?? 0)), "weekKey": String((r["week_key"] ?? "")) })));
+    const jStore = new ObjectStoreJournalStore(sqlite, RESEARCH_LEDGER_PREFIX);
+    const replica = await Effect.runPromise(openReadReplica(jStore, safeStdlib));
+    if (!(replica.database.relations.has("research/ledger_entry"))) {
+      return [];
     }
+    const rows = (await Effect.runPromise(replica.read(["query", ["research/ledger_entry", "?id", "?date_compact", "?week_key", "?domain", "?level", "?channel", "?outcome", "?branch_name", "?cost_cents", "?tokens", "?promoted"]]))) as readonly Record<string, unknown>[];
+    return rows.map(((r: Record<string, unknown>) => ({ "branchName": String((r["branch_name"] ?? "")), "channel": String((r["channel"] ?? "")), "costCents": Number((r["cost_cents"] ?? 0)), "dateCompact": String((r["date_compact"] ?? "")), "domain": String((r["domain"] ?? "")), "id": String((r["id"] ?? "")), "level": String((r["level"] ?? "")), "outcome": String((r["outcome"] ?? "")), "promoted": (r["promoted"] === true), "tokens": Number((r["tokens"] ?? 0)), "weekKey": String((r["week_key"] ?? "")) })));
   } finally {
-    {
-      sqlite.close();
-    }
+    sqlite.close();
   }
 };
 
@@ -111,20 +103,16 @@ export const recordResearchLedgerEntrySqlite = async (ledgerPath: string, entry:
   mkdirSync(dirname(sqlitePath), { "recursive": true });
   const sqlite = await Effect.runPromise(SqliteObjectStore.open(sqlitePath));
   try {
-    {
-      const jStore = await Effect.runPromise(openObjectStoreJournal(sqlite, RESEARCH_LEDGER_PREFIX));
-      const journal = await Effect.runPromise(openJournal(jStore, safeStdlib));
-      const factAtom = ["research/ledger_entry", ["quote", entry.id], ["quote", entry.dateCompact], ["quote", entry.weekKey], ["quote", entry.domain], ["quote", entry.level], ["quote", entry.channel], ["quote", entry.outcome], ["quote", entry.branchName], entry.costCents, (entry.tokens ?? 0), entry.promoted];
-      const program = journal.database.relations.has("research/ledger_entry") ? ["fact", factAtom] : ["begin", RESEARCH_LEDGER_SCHEMA, ["fact", factAtom]];
-      await Effect.runPromise(journal.commit(program));
-      if ((journal.revision > 0) && ((journal.revision % 20) === 0)) {
-        await Effect.runPromise(journal.compact());
-      }
+    const jStore = await Effect.runPromise(openObjectStoreJournal(sqlite, RESEARCH_LEDGER_PREFIX));
+    const journal = await Effect.runPromise(openJournal(jStore, safeStdlib));
+    const factAtom = ["research/ledger_entry", ["quote", entry.id], ["quote", entry.dateCompact], ["quote", entry.weekKey], ["quote", entry.domain], ["quote", entry.level], ["quote", entry.channel], ["quote", entry.outcome], ["quote", entry.branchName], entry.costCents, (entry.tokens ?? 0), entry.promoted];
+    const program = journal.database.relations.has("research/ledger_entry") ? ["fact", factAtom] : ["begin", RESEARCH_LEDGER_SCHEMA, ["fact", factAtom]];
+    await Effect.runPromise(journal.commit(program));
+    if ((journal.revision > 0) && ((journal.revision % 20) === 0)) {
+      await Effect.runPromise(journal.compact());
     }
   } finally {
-    {
-      sqlite.close();
-    }
+    sqlite.close();
   }
   if (ledgerPath.endsWith(".json")) {
     return recordResearchLedgerEntry(ledgerPath, entry, maxEntries);

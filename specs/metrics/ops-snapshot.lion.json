@@ -1859,24 +1859,48 @@
             [
               "if",
               [
-                ".call",
+                "or",
                 [
-                  ".",
+                  ".call",
                   [
                     ".",
                     [
                       ".",
-                      "handle",
-                      "session"
+                      [
+                        ".",
+                        "handle",
+                        "session"
+                      ],
+                      "database"
                     ],
-                    "database"
+                    "relations"
                   ],
-                  "relations"
+                  "has",
+                  [
+                    "quote",
+                    "board/message"
+                  ]
                 ],
-                "has",
                 [
-                  "quote",
-                  "work/board_post"
+                  ".call",
+                  [
+                    ".",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "handle",
+                        "session"
+                      ],
+                      "database"
+                    ],
+                    "relations"
+                  ],
+                  "has",
+                  [
+                    "quote",
+                    "work/board_post"
+                  ]
                 ]
               ],
               [

@@ -83,10 +83,8 @@ const checkBatchInvariance = <T>(evaluate: (items: readonly T[]) => readonly num
   const secondHalf = evaluate(sampled.slice(mid));
   const combined = firstHalf.concat(secondHalf);
   if (whole.length !== combined.length) {
-    {
-      problems.push("Row-independence invariance failed: output length differs between whole batch and split halves.");
-      return { "checked": true, "maxDelta": Number.POSITIVE_INFINITY };
-    }
+    problems.push("Row-independence invariance failed: output length differs between whole batch and split halves.");
+    return { "checked": true, "maxDelta": Number.POSITIVE_INFINITY };
   }
   let maxDelta = 0;
   for (let i = 0; i < whole.length; i += 1) {
@@ -147,11 +145,9 @@ const lineOverlapScore = (aLines: readonly string[], bLines: readonly string[]):
 
 const resolveBasedOnAncestor = (experiment: ExperimentSnapshot, ancestors: readonly ExperimentSnapshot[]): { readonly base: ExperimentSnapshot | undefined; readonly resolution: "baseline" | "closest-ancestor" | "parent" } => {
   if (experiment.basedOn !== undefined) {
-    {
-      const explicitParent = ancestors.find(((a) => a.id === experiment.basedOn));
-      if (explicitParent !== undefined) {
-        return { "base": explicitParent, "resolution": ("parent" as const) };
-      }
+    const explicitParent = ancestors.find(((a) => a.id === experiment.basedOn));
+    if (explicitParent !== undefined) {
+      return { "base": explicitParent, "resolution": ("parent" as const) };
     }
   }
   if (ancestors.length === 0) {
@@ -166,10 +162,8 @@ const resolveBasedOnAncestor = (experiment: ExperimentSnapshot, ancestors: reado
     }
     const score = lineOverlapScore(expLines, cand.code.split("\n"));
     if (score > bestScore) {
-      {
-        bestScore = score;
-        best = cand;
-      }
+      bestScore = score;
+      best = cand;
     }
   }
   return { "base": best, "resolution": (best === undefined ? ("baseline" as const) : ("closest-ancestor" as const)) };

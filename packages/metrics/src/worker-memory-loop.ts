@@ -125,24 +125,20 @@ export const selectPromptGuardrailsForTask = async (db: LogicDatabase, queryText
   const demotedIds = new Set<string>();
   const utilityById = new Map<string, number>();
   for (const ur of utilityRows) {
-    {
-      if (ur.demoted) {
-        demotedIds.add(ur.id);
-      }
-      utilityById.set(ur.id, ur.utilityPermille);
+    if (ur.demoted) {
+      demotedIds.add(ur.id);
     }
+    utilityById.set(ur.id, ur.utilityPermille);
   }
   const guardRows = [] as Record<string, unknown>[];
   const guardRel = db.facts.get("failure_guardrail");
   if (guardRel !== undefined) {
     for (const row of guardRel.values()) {
-      {
-        const id = String(row[0]);
-        const tier = String((row[4] ?? "untrusted"));
-        const srcRun = String((row[9] ?? ""));
-        if (!(contamRuns.has(srcRun)) && !(demotedIds.has(id)) && ((tier === "host_attested") || approvedIds.has(id))) {
-          guardRows.push({ "avoidance_rule": String((row[3] ?? "")), id, "kind": "failure_guardrail", "symptom": String((row[2] ?? "")), "topic": String((row[1] ?? "general")), "trust_tier": tier });
-        }
+      const id = String(row[0]);
+      const tier = String((row[4] ?? "untrusted"));
+      const srcRun = String((row[9] ?? ""));
+      if (!(contamRuns.has(srcRun)) && !(demotedIds.has(id)) && ((tier === "host_attested") || approvedIds.has(id))) {
+        guardRows.push({ "avoidance_rule": String((row[3] ?? "")), id, "kind": "failure_guardrail", "symptom": String((row[2] ?? "")), "topic": String((row[1] ?? "general")), "trust_tier": tier });
       }
     }
   }
@@ -150,13 +146,11 @@ export const selectPromptGuardrailsForTask = async (db: LogicDatabase, queryText
   const procRel = db.facts.get("procedural_memory");
   if (procRel !== undefined) {
     for (const row of procRel.values()) {
-      {
-        const id = String(row[0]);
-        const tier = String((row[5] ?? "untrusted"));
-        const srcRun = String((row[10] ?? ""));
-        if (!(contamRuns.has(srcRun)) && !(demotedIds.has(id)) && ((tier === "host_attested") || approvedIds.has(id))) {
-          procRows.push({ "guidance": String((row[4] ?? "")), id, "kind": "procedural_memory", "topic": String((row[1] ?? "general")), "trigger_pattern": String((row[3] ?? "*")), "trust_tier": tier });
-        }
+      const id = String(row[0]);
+      const tier = String((row[5] ?? "untrusted"));
+      const srcRun = String((row[10] ?? ""));
+      if (!(contamRuns.has(srcRun)) && !(demotedIds.has(id)) && ((tier === "host_attested") || approvedIds.has(id))) {
+        procRows.push({ "guidance": String((row[4] ?? "")), id, "kind": "procedural_memory", "topic": String((row[1] ?? "general")), "trigger_pattern": String((row[3] ?? "*")), "trust_tier": tier });
       }
     }
   }
@@ -164,11 +158,9 @@ export const selectPromptGuardrailsForTask = async (db: LogicDatabase, queryText
   const qClean = queryText.trim();
   const candidateCap = Math.max(12, (cap * 4));
   if ((guardRows.length > 0) && (qClean.length > 0)) {
-    {
-      const gh = await Effect.runPromise(hybridSearchMemoryRows(db, guardRows, { "limit": candidateCap, "queryText": qClean, "relation": "failure_guardrail" }));
-      for (const h of gh.hits) {
-        scored.push({ "id": h.id, "kind": "failure_guardrail", "score": h.score, "text": `Avoid ${String((h.row["symptom"] ?? "failure"))}: ${String((h.row["avoidance_rule"] ?? ""))}`, "topic": String((h.row["topic"] ?? "general")), "trustTier": String((h.row["trust_tier"] ?? "host_attested")) });
-      }
+    const gh = await Effect.runPromise(hybridSearchMemoryRows(db, guardRows, { "limit": candidateCap, "queryText": qClean, "relation": "failure_guardrail" }));
+    for (const h of gh.hits) {
+      scored.push({ "id": h.id, "kind": "failure_guardrail", "score": h.score, "text": `Avoid ${String((h.row["symptom"] ?? "failure"))}: ${String((h.row["avoidance_rule"] ?? ""))}`, "topic": String((h.row["topic"] ?? "general")), "trustTier": String((h.row["trust_tier"] ?? "host_attested")) });
     }
   } else {
     for (const r of guardRows.slice(0, candidateCap)) {
@@ -176,11 +168,9 @@ export const selectPromptGuardrailsForTask = async (db: LogicDatabase, queryText
     }
   }
   if ((procRows.length > 0) && (qClean.length > 0)) {
-    {
-      const ph = await Effect.runPromise(hybridSearchMemoryRows(db, procRows, { "limit": candidateCap, "queryText": qClean, "relation": "procedural_memory" }));
-      for (const h of ph.hits) {
-        scored.push({ "id": h.id, "kind": "procedural_memory", "score": h.score, "text": String((h.row["guidance"] ?? "")), "topic": String((h.row["topic"] ?? "general")), "trustTier": String((h.row["trust_tier"] ?? "approved")) });
-      }
+    const ph = await Effect.runPromise(hybridSearchMemoryRows(db, procRows, { "limit": candidateCap, "queryText": qClean, "relation": "procedural_memory" }));
+    for (const h of ph.hits) {
+      scored.push({ "id": h.id, "kind": "procedural_memory", "score": h.score, "text": String((h.row["guidance"] ?? "")), "topic": String((h.row["topic"] ?? "general")), "trustTier": String((h.row["trust_tier"] ?? "approved")) });
     }
   } else {
     for (const r of procRows.slice(0, candidateCap)) {
@@ -231,11 +221,9 @@ export const buildAutoDistilledWorkerMemoryProgram = (input: WorkerAutoDistillIn
   const forms = [] as unknown[];
   for (const decl of MEMORY_SURFACE_SCHEMA_FORMS) {
     if (Array.isArray(decl)) {
-      {
-        const relName = decl[1];
-        if (((typeof relName) === "string") && ((existingRelations === undefined) || !(existingRelations.has(relName)))) {
-          forms.push(decl);
-        }
+      const relName = decl[1];
+      if (((typeof relName) === "string") && ((existingRelations === undefined) || !(existingRelations.has(relName)))) {
+        forms.push(decl);
       }
     }
   }
@@ -244,31 +232,25 @@ export const buildAutoDistilledWorkerMemoryProgram = (input: WorkerAutoDistillIn
   let guardrailId = undefined as string | undefined;
   let memoryId = undefined as string | undefined;
   if (promoteGuard) {
-    {
-      guardrailId = `fg:worker:${input.runId}`;
-      const symptom = (input.error !== undefined) && (input.error.length > 0) ? input.error.slice(0, 140) : (input.missingDeliverables.length > 0 ? `missing deliverables: ${input.missingDeliverables.join(", ")}` : `worker bounces (afi=${input.afi})`);
-      const avoidance = `Before committing on ${topic}, run project:prime preflight, bun run extract --changed, bun run policy, and bun run check cleanly (observed on ${input.runId}).`;
-      forms.push(["fact", ["failure_guardrail", quoteData(guardrailId), quoteData(topic), quoteData(symptom), quoteData(avoidance), quoteData("host_attested"), nowMs, null, 0, nowMs, quoteData(input.runId), quoteData([0])]]);
-      forms.push(["fact", ["l0_entry", quoteData(`tm:${guardrailId}`), quoteData(topic), quoteData(`[guardrail] ${avoidance}`), quoteData([0]), 1, 0, null]]);
-    }
+    guardrailId = `fg:worker:${input.runId}`;
+    const symptom = (input.error !== undefined) && (input.error.length > 0) ? input.error.slice(0, 140) : (input.missingDeliverables.length > 0 ? `missing deliverables: ${input.missingDeliverables.join(", ")}` : `worker bounces (afi=${input.afi})`);
+    const avoidance = `Before committing on ${topic}, run project:prime preflight, bun run extract --changed, bun run policy, and bun run check cleanly (observed on ${input.runId}).`;
+    forms.push(["fact", ["failure_guardrail", quoteData(guardrailId), quoteData(topic), quoteData(symptom), quoteData(avoidance), quoteData("host_attested"), nowMs, null, 0, nowMs, quoteData(input.runId), quoteData([0])]]);
+    forms.push(["fact", ["l0_entry", quoteData(`tm:${guardrailId}`), quoteData(topic), quoteData(`[guardrail] ${avoidance}`), quoteData([0]), 1, 0, null]]);
   }
   if (storeProc) {
-    {
-      const procId = `proc:worker:${input.runId}`;
-      memoryId = procId;
-      const guidance = `Zero-bounce workflow on ${(input.changedFiles.slice(0, 4)).join(", ")} completed task ${input.taskTitle ?? input.taskId} cleanly.`;
-      forms.push(["fact", ["procedural_memory", quoteData(procId), quoteData(topic), quoteData("validated_strategy"), quoteData(topic), quoteData(guidance), quoteData("host_attested"), nowMs, null, 0, nowMs, quoteData(input.runId), quoteData([0])]]);
-      forms.push(["fact", ["l0_entry", quoteData(`tm:${procId}`), quoteData(topic), quoteData(`[strategy] ${guidance}`), quoteData([0]), 1, 0, null]]);
-    }
+    const procId = `proc:worker:${input.runId}`;
+    memoryId = procId;
+    const guidance = `Zero-bounce workflow on ${(input.changedFiles.slice(0, 4)).join(", ")} completed task ${input.taskTitle ?? input.taskId} cleanly.`;
+    forms.push(["fact", ["procedural_memory", quoteData(procId), quoteData(topic), quoteData("validated_strategy"), quoteData(topic), quoteData(guidance), quoteData("host_attested"), nowMs, null, 0, nowMs, quoteData(input.runId), quoteData([0])]]);
+    forms.push(["fact", ["l0_entry", quoteData(`tm:${procId}`), quoteData(topic), quoteData(`[strategy] ${guidance}`), quoteData([0]), 1, 0, null]]);
   }
   if (storeContrastive && !(storeProc)) {
-    {
-      const cId = `proc:contrastive:${input.runId}`;
-      memoryId = cId;
-      const cGuidance = `Contrastive repair after ${totalBounces} gate bounce(s) on ${(input.changedFiles.slice(0, 4)).join(", ")}: verify spec extraction, policy, and tests early on ${input.taskTitle ?? input.taskId}.`;
-      forms.push(["fact", ["procedural_memory", quoteData(cId), quoteData(topic), quoteData("contrastive_repair"), quoteData(topic), quoteData(cGuidance), quoteData("host_attested"), nowMs, null, 0, nowMs, quoteData(input.runId), quoteData([0])]]);
-      forms.push(["fact", ["l0_entry", quoteData(`tm:${cId}`), quoteData(topic), quoteData(`[strategy] ${cGuidance}`), quoteData([0]), 1, 0, null]]);
-    }
+    const cId = `proc:contrastive:${input.runId}`;
+    memoryId = cId;
+    const cGuidance = `Contrastive repair after ${totalBounces} gate bounce(s) on ${(input.changedFiles.slice(0, 4)).join(", ")}: verify spec extraction, policy, and tests early on ${input.taskTitle ?? input.taskId}.`;
+    forms.push(["fact", ["procedural_memory", quoteData(cId), quoteData(topic), quoteData("contrastive_repair"), quoteData(topic), quoteData(cGuidance), quoteData("host_attested"), nowMs, null, 0, nowMs, quoteData(input.runId), quoteData([0])]]);
+    forms.push(["fact", ["l0_entry", quoteData(`tm:${cId}`), quoteData(topic), quoteData(`[strategy] ${cGuidance}`), quoteData([0]), 1, 0, null]]);
   }
   return { ...(guardrailId !== undefined ? { guardrailId } : {}), ...(memoryId !== undefined ? { memoryId } : {}), "program": ["begin", ...(forms)], "wroteFacts": true };
 };
@@ -328,12 +310,10 @@ export const collectGuardrailUtilityRows = (db: LogicDatabase): readonly Guardra
   const outRel = db.facts.get("proc/guardrail_outcome");
   if (outRel !== undefined) {
     for (const orow of outRel.values()) {
-      {
-        const gid = String(orow[0]);
-        const outcome = String(orow[2]);
-        const cur = stats.get(gid) ?? { "applied": 0, "bounces": 0, "passes": 0 };
-        stats.set(gid, { "applied": (cur.applied + 1), "bounces": (outcome === "bounce" ? (cur.bounces + 1) : cur.bounces), "passes": (outcome === "pass" ? (cur.passes + 1) : cur.passes) });
-      }
+      const gid = String(orow[0]);
+      const outcome = String(orow[2]);
+      const cur = stats.get(gid) ?? { "applied": 0, "bounces": 0, "passes": 0 };
+      stats.set(gid, { "applied": (cur.applied + 1), "bounces": (outcome === "bounce" ? (cur.bounces + 1) : cur.bounces), "passes": (outcome === "pass" ? (cur.passes + 1) : cur.passes) });
     }
   }
   const approvedIds = new Set<string>();
@@ -362,24 +342,20 @@ export const collectGuardrailUtilityRows = (db: LogicDatabase): readonly Guardra
   const guardRel = db.facts.get("failure_guardrail");
   if (guardRel !== undefined) {
     for (const row of guardRel.values()) {
-      {
-        const id = String(row[0]);
-        const tier = String((row[4] ?? "untrusted"));
-        if ((tier === "host_attested") || approvedIds.has(id)) {
-          pushRow(id, "failure_guardrail", String((row[1] ?? "general")));
-        }
+      const id = String(row[0]);
+      const tier = String((row[4] ?? "untrusted"));
+      if ((tier === "host_attested") || approvedIds.has(id)) {
+        pushRow(id, "failure_guardrail", String((row[1] ?? "general")));
       }
     }
   }
   const procRel = db.facts.get("procedural_memory");
   if (procRel !== undefined) {
     for (const row of procRel.values()) {
-      {
-        const id = String(row[0]);
-        const tier = String((row[5] ?? "untrusted"));
-        if ((tier === "host_attested") || approvedIds.has(id)) {
-          pushRow(id, "procedural_memory", String((row[1] ?? "general")));
-        }
+      const id = String(row[0]);
+      const tier = String((row[5] ?? "untrusted"));
+      if ((tier === "host_attested") || approvedIds.has(id)) {
+        pushRow(id, "procedural_memory", String((row[1] ?? "general")));
       }
     }
   }
@@ -484,14 +460,10 @@ export const buildAutonomousMemoryReconcileProgram = (db: LogicDatabase): Autono
   const ensureDecls = (schemaForms: readonly unknown[]) => {
   for (const decl of schemaForms) {
     if (Array.isArray(decl)) {
-      {
-        const relName = decl[1];
-        if (((typeof relName) === "string") && !(db.relations.has(relName)) && !(addedDecls.has(relName))) {
-          {
-            addedDecls.add(relName);
-            forms.push(decl);
-          }
-        }
+      const relName = decl[1];
+      if (((typeof relName) === "string") && !(db.relations.has(relName)) && !(addedDecls.has(relName))) {
+        addedDecls.add(relName);
+        forms.push(decl);
       }
     }
   }
@@ -499,55 +471,47 @@ export const buildAutonomousMemoryReconcileProgram = (db: LogicDatabase): Autono
   const propRel = db.facts.get("curation_proposal");
   if (propRel !== undefined) {
     for (const prow of propRel.values()) {
-      {
-        const status = String((prow[5] ?? ""));
-        const proposalId = String(prow[0]);
-        const propKey = String((prow[1] ?? ""));
-        const propKind = String((prow[2] ?? ""));
-        const propPayload = prow[3];
-        const evidenceTx = Number((prow[4] ?? 0));
-        const allowAuto = prow[6] === true;
-        const payloadObj = ((typeof propPayload) === "object") && (propPayload !== null) ? (propPayload as Record<string, unknown>) : ({  } as Record<string, unknown>);
-        const rawMemId = payloadObj["memoryId"];
-        const memoryId = ((typeof rawMemId) === "string") && (((rawMemId as string)).length > 0) ? (rawMemId as string) : proposalId;
-        const info = memInfo.get(memoryId);
-        const rawSrcRun = payloadObj["sourceRunId"];
-        const srcRun = ((typeof rawSrcRun) === "string") && (((rawSrcRun as string)).length > 0) ? (rawSrcRun as string) : (info !== undefined ? info.sourceRunId : "");
-        const rawTier = payloadObj["trustTier"];
-        const trustTier = (typeof rawTier) === "string" ? (rawTier as string) : "untrusted";
-        const isContaminated = (srcRun.length > 0) && contamRuns.has(srcRun);
-        const isHostVerifiedOrigin = (trustTier !== "untrusted") && ((trustTier === "host_attested") || propKey.startsWith("worker-memory:") || propKey.startsWith("contrastive-repair:") || propKey.startsWith("meta-optimize:"));
-        const action = classifyPendingMemoryProposalAction((status === "pending"), isContaminated, isHostVerifiedOrigin, allowAuto);
-        if (action === "auto_approve") {
-          {
-            ensureDecls(MEMORY_SURFACE_SCHEMA_FORMS);
-            forms.push(["fact", ["curation_proposal", quoteData(proposalId), quoteData(propKey), quoteData(propKind), quoteData(propPayload), evidenceTx, "approved", true]]);
-            forms.push(["fact", ["memory_approval", quoteData(memoryId), quoteData("approved"), quoteData("autonomous-memory-host"), nowMs, quoteData("auto-stored verified host memory")]]);
-            if (info !== undefined) {
-              forms.push(["fact", ["l0_entry", quoteData(`tm:${memoryId}`), quoteData(info.topic), quoteData(info.content), quoteData([0]), 1, 0, null]]);
-            }
-            autoApprovedIds.push(proposalId);
-          }
+      const status = String((prow[5] ?? ""));
+      const proposalId = String(prow[0]);
+      const propKey = String((prow[1] ?? ""));
+      const propKind = String((prow[2] ?? ""));
+      const propPayload = prow[3];
+      const evidenceTx = Number((prow[4] ?? 0));
+      const allowAuto = prow[6] === true;
+      const payloadObj = ((typeof propPayload) === "object") && (propPayload !== null) ? (propPayload as Record<string, unknown>) : ({  } as Record<string, unknown>);
+      const rawMemId = payloadObj["memoryId"];
+      const memoryId = ((typeof rawMemId) === "string") && (((rawMemId as string)).length > 0) ? (rawMemId as string) : proposalId;
+      const info = memInfo.get(memoryId);
+      const rawSrcRun = payloadObj["sourceRunId"];
+      const srcRun = ((typeof rawSrcRun) === "string") && (((rawSrcRun as string)).length > 0) ? (rawSrcRun as string) : (info !== undefined ? info.sourceRunId : "");
+      const rawTier = payloadObj["trustTier"];
+      const trustTier = (typeof rawTier) === "string" ? (rawTier as string) : "untrusted";
+      const isContaminated = (srcRun.length > 0) && contamRuns.has(srcRun);
+      const isHostVerifiedOrigin = (trustTier !== "untrusted") && ((trustTier === "host_attested") || propKey.startsWith("worker-memory:") || propKey.startsWith("contrastive-repair:") || propKey.startsWith("meta-optimize:"));
+      const action = classifyPendingMemoryProposalAction((status === "pending"), isContaminated, isHostVerifiedOrigin, allowAuto);
+      if (action === "auto_approve") {
+        ensureDecls(MEMORY_SURFACE_SCHEMA_FORMS);
+        forms.push(["fact", ["curation_proposal", quoteData(proposalId), quoteData(propKey), quoteData(propKind), quoteData(propPayload), evidenceTx, "approved", true]]);
+        forms.push(["fact", ["memory_approval", quoteData(memoryId), quoteData("approved"), quoteData("autonomous-memory-host"), nowMs, quoteData("auto-stored verified host memory")]]);
+        if (info !== undefined) {
+          forms.push(["fact", ["l0_entry", quoteData(`tm:${memoryId}`), quoteData(info.topic), quoteData(info.content), quoteData([0]), 1, 0, null]]);
         }
-        if (action === "auto_reject") {
-          {
-            ensureDecls(MEMORY_SURFACE_SCHEMA_FORMS);
-            forms.push(["fact", ["curation_proposal", quoteData(proposalId), quoteData(propKey), quoteData(propKind), quoteData(propPayload), evidenceTx, "rejected", false]]);
-            forms.push(["fact", ["proposal_rejection", quoteData(propKey), nowMs, quoteData("auto-rejected contaminated trace")]]);
-            autoRejectedIds.push(proposalId);
-          }
-        }
+        autoApprovedIds.push(proposalId);
+      }
+      if (action === "auto_reject") {
+        ensureDecls(MEMORY_SURFACE_SCHEMA_FORMS);
+        forms.push(["fact", ["curation_proposal", quoteData(proposalId), quoteData(propKey), quoteData(propKind), quoteData(propPayload), evidenceTx, "rejected", false]]);
+        forms.push(["fact", ["proposal_rejection", quoteData(propKey), nowMs, quoteData("auto-rejected contaminated trace")]]);
+        autoRejectedIds.push(proposalId);
       }
     }
   }
   const utilRows = collectGuardrailUtilityRows(db);
   for (const ur of utilRows) {
     if (shouldAutoDemoteNoisyGuardrail(ur.appliedCount, ur.passAfterInject, ur.bounceAfterInject, ur.demoted)) {
-      {
-        ensureDecls(GUARDRAIL_UTILITY_SCHEMA_FORMS);
-        forms.push(["fact", ["proc/guardrail_demoted", quoteData(ur.id), quoteData("auto-demoted: post-injection utility below threshold"), quoteData("autonomous-memory-decay"), nowMs]]);
-        autoDemotedIds.push(ur.id);
-      }
+      ensureDecls(GUARDRAIL_UTILITY_SCHEMA_FORMS);
+      forms.push(["fact", ["proc/guardrail_demoted", quoteData(ur.id), quoteData("auto-demoted: post-injection utility below threshold"), quoteData("autonomous-memory-decay"), nowMs]]);
+      autoDemotedIds.push(ur.id);
     }
   }
   if (forms.length === 0) {

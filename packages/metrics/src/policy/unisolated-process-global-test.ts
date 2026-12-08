@@ -33,23 +33,15 @@ const FAILPOINT_CALLS = new Set(["armFailpoint", "clearFailpoints", "resetFailpo
 
 const booleanPropertyValue = (obj: ObjectLiteralExpression, key: string): boolean | undefined => {
   for (const prop of obj.properties) {
-    {
-      if (!(isPropertyAssignment(prop)) || (propNameText(prop.name) !== key)) {
-        {
-          continue;
-        }
-      }
-      const init = unwrapExpr(prop.initializer);
-      if (init.kind === SyntaxKind.TrueKeyword) {
-        {
-          return true;
-        }
-      }
-      if (init.kind === SyntaxKind.FalseKeyword) {
-        {
-          return false;
-        }
-      }
+    if (!(isPropertyAssignment(prop)) || (propNameText(prop.name) !== key)) {
+      continue;
+    }
+    const init = unwrapExpr(prop.initializer);
+    if (init.kind === SyntaxKind.TrueKeyword) {
+      return true;
+    }
+    if (init.kind === SyntaxKind.FalseKeyword) {
+      return false;
     }
   }
   return undefined;
@@ -60,19 +52,13 @@ export const vitestConfigEnablesConcurrency = (vitestConfigSource: string): bool
   let enabled = false;
   const visit = (node: Node) => {
   if (enabled) {
-    {
-      return;
-    }
+    return;
   }
   if (isPropertyAssignment(node) && (propNameText(node.name) === "sequence")) {
-    {
-      const init = unwrapExpr(node.initializer);
-      if (isObjectLiteralExpression(init) && (booleanPropertyValue(init, "concurrent") === true)) {
-        {
-          enabled = true;
-          return;
-        }
-      }
+    const init = unwrapExpr(node.initializer);
+    if (isObjectLiteralExpression(init) && (booleanPropertyValue(init, "concurrent") === true)) {
+      enabled = true;
+      return;
     }
   }
   forEachChild(node, visit);
@@ -85,27 +71,19 @@ const analyzeCalleeChain = (rawExpr: Expression): CalleeChainInfo => {
   const modifiers = [] as string[];
   let cur = unwrapExpr(rawExpr);
   while (true) {
-    {
-      if (isIdentifier(cur)) {
-        {
-          return { modifiers, "root": cur.text };
-        }
-      }
-      if (isPropertyAccessExpression(cur)) {
-        {
-          modifiers.push(cur.name.text);
-          cur = unwrapExpr(cur.expression);
-          continue;
-        }
-      }
-      if (isCallExpression(cur)) {
-        {
-          cur = unwrapExpr(cur.expression);
-          continue;
-        }
-      }
-      return { modifiers, "root": undefined };
+    if (isIdentifier(cur)) {
+      return { modifiers, "root": cur.text };
     }
+    if (isPropertyAccessExpression(cur)) {
+      modifiers.push(cur.name.text);
+      cur = unwrapExpr(cur.expression);
+      continue;
+    }
+    if (isCallExpression(cur)) {
+      cur = unwrapExpr(cur.expression);
+      continue;
+    }
+    return { modifiers, "root": undefined };
   }
 };
 
@@ -117,9 +95,7 @@ const isProcessMember = (expr: Expression, member: string): boolean => {
 const isProcessEnvTarget = (expr: Expression): boolean => {
   const cur = unwrapExpr(expr);
   if (isPropertyAccessExpression(cur) || isElementAccessExpression(cur)) {
-    {
-      return isProcessMember(cur.expression, "env");
-    }
+    return isProcessMember(cur.expression, "env");
   }
   return false;
 };
@@ -130,38 +106,24 @@ const isAssignmentOperator = (kind: SyntaxKind): boolean =>
 const directCallHazard = (node: CallExpression): string | undefined => {
   const callee = unwrapExpr(node.expression);
   if (isIdentifier(callee) && FAILPOINT_CALLS.has(callee.text)) {
-    {
-      return `${callee.text}()`;
-    }
+    return `${callee.text}()`;
   }
   if (!(isPropertyAccessExpression(callee))) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const obj = unwrapExpr(callee.expression);
   const method = callee.name.text;
   if (isIdentifier(obj) && (obj.text === "process")) {
-    {
-      return PROCESS_GLOBAL_METHODS.has(method) ? `process.${method}()` : undefined;
-    }
+    return PROCESS_GLOBAL_METHODS.has(method) ? `process.${method}()` : undefined;
   }
   if (isIdentifier(obj) && (obj.text === "vi")) {
-    {
-      if (VI_GLOBAL_METHODS.has(method)) {
-        {
-          return `vi.${method}()`;
-        }
-      }
-      if (method === "spyOn") {
-        {
-          const firstArg = node.arguments[0];
-          if (((firstArg !== undefined) && isIdentifier(unwrapExpr(firstArg))) && (((unwrapExpr(firstArg) as Identifier)).text === "process")) {
-            {
-              return "vi.spyOn(process, ...)";
-            }
-          }
-        }
+    if (VI_GLOBAL_METHODS.has(method)) {
+      return `vi.${method}()`;
+    }
+    if (method === "spyOn") {
+      const firstArg = node.arguments[0];
+      if (((firstArg !== undefined) && isIdentifier(unwrapExpr(firstArg))) && (((unwrapExpr(firstArg) as Identifier)).text === "process")) {
+        return "vi.spyOn(process, ...)";
       }
     }
   }
@@ -170,28 +132,18 @@ const directCallHazard = (node: CallExpression): string | undefined => {
 
 const directNodeHazard = (node: Node): string | undefined => {
   if (isCallExpression(node)) {
-    {
-      return directCallHazard(node);
-    }
+    return directCallHazard(node);
   }
   if (isBinaryExpression(node) && isAssignmentOperator(node.operatorToken.kind)) {
-    {
-      if (isProcessEnvTarget(node.left)) {
-        {
-          return "process.env mutation";
-        }
-      }
-      if (isProcessMember(node.left, "exitCode")) {
-        {
-          return "process.exitCode mutation";
-        }
-      }
+    if (isProcessEnvTarget(node.left)) {
+      return "process.env mutation";
+    }
+    if (isProcessMember(node.left, "exitCode")) {
+      return "process.exitCode mutation";
     }
   }
   if (isDeleteExpression(node) && isProcessEnvTarget(node.expression)) {
-    {
-      return "delete process.env";
-    }
+    return "delete process.env";
   }
   return undefined;
 };
@@ -200,15 +152,11 @@ const firstDirectHazardInSubtree = (root: Node): string | undefined => {
   let found: string | undefined;
   const visit = (node: Node) => {
   if (found !== undefined) {
-    {
-      return;
-    }
+    return;
   }
   found = directNodeHazard(node);
   if (found === undefined) {
-    {
-      forEachChild(node, visit);
-    }
+    forEachChild(node, visit);
   }
 };
   visit(root);
@@ -217,34 +165,22 @@ const firstDirectHazardInSubtree = (root: Node): string | undefined => {
 
 const recordStatementHelperHazards = (stmt: Statement, helpers: Map<string, string>): void => {
   if (isFunctionDeclaration(stmt) && (stmt.name !== undefined)) {
-    {
-      const hazard = firstDirectHazardInSubtree(stmt);
-      if (hazard !== undefined) {
-        {
-          helpers.set(stmt.name.text, hazard);
-        }
-      }
-      return;
+    const hazard = firstDirectHazardInSubtree(stmt);
+    if (hazard !== undefined) {
+      helpers.set(stmt.name.text, hazard);
     }
+    return;
   }
   if (!(isVariableStatement(stmt))) {
-    {
-      return;
-    }
+    return;
   }
   for (const decl of stmt.declarationList.declarations) {
-    {
-      if (!(isIdentifier(decl.name)) || (decl.initializer === undefined)) {
-        {
-          continue;
-        }
-      }
-      const hazard = firstDirectHazardInSubtree(decl.initializer);
-      if (hazard !== undefined) {
-        {
-          helpers.set(decl.name.text, hazard);
-        }
-      }
+    if (!(isIdentifier(decl.name)) || (decl.initializer === undefined)) {
+      continue;
+    }
+    const hazard = firstDirectHazardInSubtree(decl.initializer);
+    if (hazard !== undefined) {
+      helpers.set(decl.name.text, hazard);
     }
   }
 };
@@ -252,9 +188,7 @@ const recordStatementHelperHazards = (stmt: Statement, helpers: Map<string, stri
 const collectHelperHazards = (sf: SourceFile): ReadonlyMap<string, string> => {
   const helpers = new Map<string, string>();
   for (const stmt of sf.statements) {
-    {
-      recordStatementHelperHazards(stmt, helpers);
-    }
+    recordStatementHelperHazards(stmt, helpers);
   }
   return helpers;
 };
@@ -264,27 +198,17 @@ const nextConcurrencyForCall = (node: CallExpression, current: boolean): boolean
   const modifiers = __d0.modifiers;
   let next = current;
   if (modifiers.includes("concurrent")) {
-    {
-      next = true;
-    }
+    next = true;
   }
   if (modifiers.includes("sequential")) {
-    {
-      next = false;
-    }
+    next = false;
   }
   for (const arg of node.arguments) {
-    {
-      const unwrapped = unwrapExpr(arg);
-      if (isObjectLiteralExpression(unwrapped)) {
-        {
-          const explicit = booleanPropertyValue(unwrapped, "concurrent");
-          if (explicit !== undefined) {
-            {
-              next = explicit;
-            }
-          }
-        }
+    const unwrapped = unwrapExpr(arg);
+    if (isObjectLiteralExpression(unwrapped)) {
+      const explicit = booleanPropertyValue(unwrapped, "concurrent");
+      if (explicit !== undefined) {
+        next = explicit;
       }
     }
   }
@@ -294,15 +218,11 @@ const nextConcurrencyForCall = (node: CallExpression, current: boolean): boolean
 const hazardForNode = (node: Node, helperHazards: ReadonlyMap<string, string>): string | undefined => {
   const direct = directNodeHazard(node);
   if (direct !== undefined) {
-    {
-      return direct;
-    }
+    return direct;
   }
   if (isIdentifier(node)) {
-    {
-      const helperHazard = helperHazards.get(node.text);
-      return helperHazard === undefined ? undefined : `${node.text} (${helperHazard})`;
-    }
+    const helperHazard = helperHazards.get(node.text);
+    return helperHazard === undefined ? undefined : `${node.text} (${helperHazard})`;
   }
   return undefined;
 };
@@ -311,14 +231,10 @@ const childScopeForVitestCall = (node: CallExpression, concurrent: boolean): boo
   const __d1 = analyzeCalleeChain(node.expression);
   const root = __d1.root;
   if (root === undefined) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   if (VITEST_SUITE_OR_TEST_ROOTS.has(root)) {
-    {
-      return nextConcurrencyForCall(node, concurrent);
-    }
+    return nextConcurrencyForCall(node, concurrent);
   }
   return VITEST_HOOK_ROOTS.has(root) ? concurrent : undefined;
 };
@@ -336,36 +252,24 @@ export const findUnisolatedProcessGlobalTests = (sourceText: string, options: {
   const line = lineNumberOf(sf, node);
   const key = `${line}:${hazard}`;
   if (!(seen.has(key))) {
-    {
-      seen.add(key);
-      findings.push({ hazard, line });
-    }
+    seen.add(key);
+    findings.push({ hazard, line });
   }
 };
   const visit = (node: Node, inTestBody: boolean, concurrent: boolean) => {
   if (isCallExpression(node)) {
-    {
-      const childConcurrent = childScopeForVitestCall(node, concurrent);
-      if (childConcurrent !== undefined) {
-        {
-          for (const arg of node.arguments) {
-            {
-              visit(arg, true, childConcurrent);
-            }
-          }
-          return;
-        }
+    const childConcurrent = childScopeForVitestCall(node, concurrent);
+    if (childConcurrent !== undefined) {
+      for (const arg of node.arguments) {
+        visit(arg, true, childConcurrent);
       }
+      return;
     }
   }
   if (inTestBody && concurrent) {
-    {
-      const hazard = hazardForNode(node, helperHazards);
-      if (hazard !== undefined) {
-        {
-          record(node, hazard);
-        }
-      }
+    const hazard = hazardForNode(node, helperHazards);
+    if (hazard !== undefined) {
+      record(node, hazard);
     }
   }
   forEachChild(node, ((child) => visit(child, inTestBody, concurrent)));
@@ -377,22 +281,16 @@ export const findUnisolatedProcessGlobalTests = (sourceText: string, options: {
 export const unisolatedProcessGlobalTestExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string, workspacePkgs: readonly WorkspacePackageLike[]) => {
   const atoms = [] as unknown[];
   for (const pkg of workspacePkgs) {
-    {
-      const pkgRoot = join(repoRoot, pkg.dir);
-      const vitestConfigPath = join(pkgRoot, "vitest.config.ts");
-      const defaultConcurrent = existsSync(vitestConfigPath) && vitestConfigEnablesConcurrency(readFileSync(vitestConfigPath, "utf8"));
-      const testFiles = [] as string[];
-      walkTestFiles(join(pkgRoot, "src"), testFiles);
-      for (const file of testFiles) {
-        {
-          const rel = ((relative(repoRoot, file)).split("\\")).join("/");
-          const findings = findUnisolatedProcessGlobalTests(readFileSync(file, "utf8"), { defaultConcurrent, "fileName": rel });
-          for (const hit of findings) {
-            {
-              atoms.push(["unisolated_process_global_test", ["quote", rel], ["quote", `line ${hit.line}: ${hit.hazard}`]]);
-            }
-          }
-        }
+    const pkgRoot = join(repoRoot, pkg.dir);
+    const vitestConfigPath = join(pkgRoot, "vitest.config.ts");
+    const defaultConcurrent = existsSync(vitestConfigPath) && vitestConfigEnablesConcurrency(readFileSync(vitestConfigPath, "utf8"));
+    const testFiles = [] as string[];
+    walkTestFiles(join(pkgRoot, "src"), testFiles);
+    for (const file of testFiles) {
+      const rel = ((relative(repoRoot, file)).split("\\")).join("/");
+      const findings = findUnisolatedProcessGlobalTests(readFileSync(file, "utf8"), { defaultConcurrent, "fileName": rel });
+      for (const hit of findings) {
+        atoms.push(["unisolated_process_global_test", ["quote", rel], ["quote", `line ${hit.line}: ${hit.hazard}`]]);
       }
     }
   }

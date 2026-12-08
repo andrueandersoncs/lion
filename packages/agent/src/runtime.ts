@@ -19,6 +19,7 @@ import { watchQuery } from "@lionlang/core/logic/watch";
 import { safeStdlib, stdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
 import { createOsc7501Reporter, createOsc7577Reporter } from "@lionlang/rex/osc";
+import { runStructuralAstTool } from "./structural-ast-tools.ts";
 import { Effect, Exit, Semaphore } from "effect";
 import { type AgentBoardAdapter, type BoardCommitResult, type BoardEvalResult, type BoardPostRequest, type BoardPostResult, type BoardSnapshot, type BoardSnapshotOptions, createSharedBoardSlot, runBoardCommitTool, runBoardEvalTool, runBoardPostTool, type SharedBoardSlot } from "./board.ts";
 import { computeEpochMemory, enrichContextMessages, executeLionPatchWorkspaceTool, type FrozenMemoryEpoch, omitUndefined, parseJsonIfString, type StoredReasoningRow, type StoredToolRequestRow, type StoredToolResultRow, tryParseJsonValue } from "./context-helpers.ts";
@@ -418,28 +419,20 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   const clipped = fullText.length > options.maxSpillBytes ? fullText.slice(0, options.maxSpillBytes) : fullText;
   const forms: unknown[] = [] as unknown[];
   while ((spillOrder.length >= options.maxSpillEntries) || ((spillOrder.length > 0) && ((totalSpillBytes + clipped.length) > options.maxSpillBytes))) {
-    {
-      const oldest = spillOrder.shift();
-      if (oldest === undefined) {
-        {
-          break;
-        }
-      }
-      totalSpillBytes = Math.max(0, (totalSpillBytes - oldest.bytes));
-      forms.push(["retract", ["tool_output_spill", oldest.id, "?t", "?n", "?c"], { "where": ["tool_output_spill", oldest.id, "?t", "?n", "?c"] }]);
+    const oldest = spillOrder.shift();
+    if (oldest === undefined) {
+      break;
     }
+    totalSpillBytes = Math.max(0, (totalSpillBytes - oldest.bytes));
+    forms.push(["retract", ["tool_output_spill", oldest.id, "?t", "?n", "?c"], { "where": ["tool_output_spill", oldest.id, "?t", "?n", "?c"] }]);
   }
   forms.push(["fact", ["tool_output_spill", spillId, quoteData(toolName), fullText.length, quoteData(clipped)]]);
   try {
-    {
-      Effect.runSync(journal.commit(["begin", ...(forms)]));
-      spillOrder.push({ "bytes": clipped.length, "id": spillId });
-      totalSpillBytes += clipped.length;
-    }
+    Effect.runSync(journal.commit(["begin", ...(forms)]));
+    spillOrder.push({ "bytes": clipped.length, "id": spillId });
+    totalSpillBytes += clipped.length;
   } catch (_err) {
-    {
 
-    }
   }
 };
   const capAndSpillOutput = (toolName: string, value: unknown): unknown => {
@@ -471,91 +464,63 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   const childHosts = new Map<string, AgentHost>();
   const hostCommit = (program: unknown) => {
   try {
-    {
-      const committed = Effect.runSync(journal.commit(program));
-      return { "ok": true, "revision": committed.revision, "value": committed.value };
-    }
+    const committed = Effect.runSync(journal.commit(program));
+    return { "ok": true, "revision": committed.revision, "value": committed.value };
   } catch (err) {
-    {
-      return { "error": (err instanceof Error ? err.message : String(err)), "ok": false, "revision": journal.revision };
-    }
+    return { "error": (err instanceof Error ? err.message : String(err)), "ok": false, "revision": journal.revision };
   }
 };
   const commitMemoryRestricted = (programOrJson: unknown) => {
   try {
-    {
-      const program = parseJsonIfString(programOrJson);
-      const forbiddenRelation = containsHostOnlyRelationWrite(program);
-      if (forbiddenRelation !== undefined) {
-        {
-          return { "error": `Relation "${forbiddenRelation}" is host-only and cannot be mutated via memory-commit.`, "ok": false, "revision": journal.revision };
-        }
-      }
-      const writableRelations = ([...(journal.database.relations.keys())]).filter(((rel) => !(HOST_ONLY_TRACE_RELATIONS.has(rel))));
-      const committed = Effect.runSync(journal.commit(program, { "permissions": { "declareRelations": false, "declareSchemas": false, "mutateInvariants": false, "mutateRules": false, "persistDefinitions": false, writableRelations } }));
-      return { "ok": true, "revision": committed.revision, "value": committed.value };
+    const program = parseJsonIfString(programOrJson);
+    const forbiddenRelation = containsHostOnlyRelationWrite(program);
+    if (forbiddenRelation !== undefined) {
+      return { "error": `Relation "${forbiddenRelation}" is host-only and cannot be mutated via memory-commit.`, "ok": false, "revision": journal.revision };
     }
+    const writableRelations = ([...(journal.database.relations.keys())]).filter(((rel) => !(HOST_ONLY_TRACE_RELATIONS.has(rel))));
+    const committed = Effect.runSync(journal.commit(program, { "permissions": { "declareRelations": false, "declareSchemas": false, "mutateInvariants": false, "mutateRules": false, "persistDefinitions": false, writableRelations } }));
+    return { "ok": true, "revision": committed.revision, "value": committed.value };
   } catch (err) {
-    {
-      return { "error": (err instanceof Error ? err.message : String(err)), "ok": false, "revision": journal.revision };
-    }
+    return { "error": (err instanceof Error ? err.message : String(err)), "ok": false, "revision": journal.revision };
   }
 };
   const bubbleApproval = (event: ChildPendingApprovalEvent): void => {
   hostCommit(["fact", ["child_pending_approval", quoteData(event.childRunId), quoteData(event.callId), quoteData(event.tool), quoteData(event.args), "pending"]]);
   if (options.onPendingApproval !== undefined) {
-    {
-      options.onPendingApproval(event);
-    }
+    options.onPendingApproval(event);
   }
   if (options.bubbleApproval !== undefined) {
-    {
-      options.bubbleApproval(event);
-    }
+    options.bubbleApproval(event);
   }
 };
   const emitPendingApprovalsToParent = (st: AgentStatus): void => {
   if (options.bubbleApproval === undefined) {
-    {
-      return;
-    }
+    return;
   }
   for (const p of st.pendingApprovals) {
-    {
-      options.bubbleApproval({ "args": p.args, "callId": p.id, "childRunId": (options.subagentRunId ?? "subagent"), "depth": options.depth, "tool": p.tool, "turnSeq": p.turnSeq });
-    }
+    options.bubbleApproval({ "args": p.args, "callId": p.id, "childRunId": (options.subagentRunId ?? "subagent"), "depth": options.depth, "tool": p.tool, "turnSeq": p.turnSeq });
   }
 };
   const commitMemory = (programOrJson: unknown, idempotencyKey?: string) => {
   try {
-    {
-      const program = parseJsonIfString(programOrJson);
-      const forbiddenRelation = containsHostOnlyRelationWrite(program);
-      if (forbiddenRelation !== undefined) {
-        {
-          return { "error": `Relation "${forbiddenRelation}" is host-only and cannot be mutated via commitMemory/memory-commit.`, "ok": false, "revision": journal.revision };
-        }
-      }
-      const committed = Effect.runSync(journal.commit(program, { ...((idempotencyKey === undefined ? {  } : { idempotencyKey })) }));
-      return { ...((committed.deduplicated === true ? { "deduplicated": true } : {  })), "ok": true, "revision": committed.revision, "value": committed.value };
+    const program = parseJsonIfString(programOrJson);
+    const forbiddenRelation = containsHostOnlyRelationWrite(program);
+    if (forbiddenRelation !== undefined) {
+      return { "error": `Relation "${forbiddenRelation}" is host-only and cannot be mutated via commitMemory/memory-commit.`, "ok": false, "revision": journal.revision };
     }
+    const committed = Effect.runSync(journal.commit(program, { ...((idempotencyKey === undefined ? {  } : { idempotencyKey })) }));
+    return { ...((committed.deduplicated === true ? { "deduplicated": true } : {  })), "ok": true, "revision": committed.revision, "value": committed.value };
   } catch (err) {
-    {
-      return { "error": (err instanceof Error ? err.message : String(err)), "ok": false, "revision": journal.revision };
-    }
+    return { "error": (err instanceof Error ? err.message : String(err)), "ok": false, "revision": journal.revision };
   }
 };
   const queryMemory = (programOrJson: unknown, incomplete = false) => {
   try {
-    {
-      const program = parseJsonIfString(programOrJson);
-      const value = Effect.runSync((incomplete ? runIncomplete(program, safeStdlib, { "database": journal.database, "limits": options.queryLimits, "permissions": { "readOnly": true } }) : run(program, safeStdlib, { "database": journal.database, "limits": options.queryLimits, "permissions": { "readOnly": true } })));
-      return { "ok": true, "revision": journal.revision, value };
-    }
+    const program = parseJsonIfString(programOrJson);
+    const value = Effect.runSync((incomplete ? runIncomplete(program, safeStdlib, { "database": journal.database, "limits": options.queryLimits, "permissions": { "readOnly": true } }) : run(program, safeStdlib, { "database": journal.database, "limits": options.queryLimits, "permissions": { "readOnly": true } })));
+    return { "ok": true, "revision": journal.revision, value };
   } catch (err) {
-    {
-      return { "error": (err instanceof Error ? err.message : String(err)), "ok": false, "revision": journal.revision };
-    }
+    return { "error": (err instanceof Error ? err.message : String(err)), "ok": false, "revision": journal.revision };
   }
 };
   const getL0Context = (): {
@@ -564,17 +529,13 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   } => computeL0Context(journal, options.l0MaxEntries, options.l0MaxChars);
   const previewAssuming = (changesOrJson: unknown, goalOrJson: unknown) => {
   try {
-    {
-      const rawChanges = parseJsonIfString(changesOrJson);
-      const changes = Array.isArray(rawChanges) ? rawChanges : [rawChanges];
-      const goal = parseJsonIfString(goalOrJson);
-      const value = Effect.runSync(journal.read(["assuming", ...(changes), goal]));
-      return { "ok": true, "revision": journal.revision, value };
-    }
+    const rawChanges = parseJsonIfString(changesOrJson);
+    const changes = Array.isArray(rawChanges) ? rawChanges : [rawChanges];
+    const goal = parseJsonIfString(goalOrJson);
+    const value = Effect.runSync(journal.read(["assuming", ...(changes), goal]));
+    return { "ok": true, "revision": journal.revision, value };
   } catch (err) {
-    {
-      return { "error": (err instanceof Error ? err.message : String(err)), "ok": false, "revision": journal.revision };
-    }
+    return { "error": (err instanceof Error ? err.message : String(err)), "ok": false, "revision": journal.revision };
   }
 };
   const getContext = (limit = options.contextLimit) => readAgentContext(journal, limit);
@@ -592,26 +553,18 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
 };
   const applyForkBootstrapFacts = async (childJournal: JournaledDatabase, forkOpts: SubagentForkOptions): Promise<void> => {
   if (forkOpts.systemPrompt !== undefined) {
-    {
-      const nextEpoch = readLatestSystemPromptEpoch(childJournal) + 1;
-      await Effect.runPromise(childJournal.commit(["fact", ["system_prompt", nextEpoch, quoteData(forkOpts.systemPrompt)]]));
-    }
+    const nextEpoch = readLatestSystemPromptEpoch(childJournal) + 1;
+    await Effect.runPromise(childJournal.commit(["fact", ["system_prompt", nextEpoch, quoteData(forkOpts.systemPrompt)]]));
   }
   if (forkOpts.maxToolSteps !== undefined) {
-    {
-      await Effect.runPromise(childJournal.commit(["fact", ["config", "max_tool_steps", forkOpts.maxToolSteps]]));
-    }
+    await Effect.runPromise(childJournal.commit(["fact", ["config", "max_tool_steps", forkOpts.maxToolSteps]]));
   }
   const blockedTools = computeBlockedToolsForFork(forkOpts.allowedTools, forkOpts.blockedTools);
   if (blockedTools.length > 0) {
-    {
-      await Effect.runPromise(childJournal.commit(["fact", ...(blockedTools.map(((toolName) => ["policy_blocked_tool", quoteData(toolName)])))]));
-    }
+    await Effect.runPromise(childJournal.commit(["fact", ...(blockedTools.map(((toolName) => ["policy_blocked_tool", quoteData(toolName)])))]));
   }
   for (const defForm of forkOpts.scopedDefinitions ?? []) {
-    {
-      await Effect.runPromise(childJournal.commit(parseJsonIfString(defForm)));
-    }
+    await Effect.runPromise(childJournal.commit(parseJsonIfString(defForm)));
   }
 };
   const forkSubagent = async (nameOrOptions: string | SubagentForkOptions = "subagent", extraForkOptions?: ForkSubagentOptions): Promise<{ readonly branch: Branch; readonly host: AgentHost }> => {
@@ -633,60 +586,46 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
     readonly trajectoryJson: string;
   }): void => {
   try {
-    {
-      Effect.runSync(journal.commit(["fact", ["subagent_run", params.runId, params.parentSeq, params.depth, params.status, quoteData(params.modelLabel), quoteData(params.summary), quoteData(params.trajectoryJson)]]));
-    }
+    Effect.runSync(journal.commit(["fact", ["subagent_run", params.runId, params.parentSeq, params.depth, params.status, quoteData(params.modelLabel), quoteData(params.summary), quoteData(params.trajectoryJson)]]));
   } catch (_err) {
-    {
 
-    }
   }
 };
   const executeSubagentFork = async (runId: string, parentSeq: number, request: SubagentInvokeRequest): Promise<SubagentInvokeResult> => {
   const childDepth = options.depth + 1;
   const wtHandle: SubagentWorktreeHandle | undefined = request.workspaceMode === "worktree" ? createSubagentWorktree((request.workspaceRoot ?? (options.workspaceRoot ?? process.cwd())), runId) : undefined;
   try {
-    {
-      const __d0 = await forkSubagent({ ...(omitUndefined({ "allowedTools": request.allowedTools, "blockedTools": request.blockedTools, "model": request.model, "pricingPerMillionTokens": request.pricingPerMillionTokens, "returnSchema": request.returnSchema, "scopedDefinitions": request.helperDefinitions, "systemPrompt": request.instructions, "validateReturn": request.validateReturn, "workspaceRoot": (wtHandle !== undefined ? wtHandle.worktreeDir : request.workspaceRoot) })), "name": request.name ?? runId });
-      const childHost = __d0.host;
-      const promptText = request.inputs === undefined ? request.task : `${request.task}\n\n<structured_inputs>\n${renderStructuredInput(request.inputs)}\n</structured_inputs>`;
-      const sendEffects = await Effect.runPromise(runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": childDepth, "stage": "SubagentInvokeSend", "subagentInput": { runId, "task": request.task } }, hookBlackboard));
-      if (sendEffects.suppliedSubagentResult !== undefined) {
-        {
-          if (wtHandle !== undefined) {
-            cleanupSubagentWorktree(wtHandle, { "reason": "hook_short_circuit", "saveWipOnDirty": true });
-          }
-          return sendEffects.suppliedSubagentResult;
-        }
-      }
-      if ((parentSeq > 0) && (request.inheritConversation !== true)) {
-        {
-          const compRows = Effect.runSync(childHost.journal.read(["query", ["compaction", "?seq", "?_u", "?_s", "?_t"], { "limit": 1, "order": "-seq" }])) as readonly { readonly seq?: number }[];
-          const nextCompSeq = (compRows[0]?.seq ?? 0) + 1;
-          await Effect.runPromise(childHost.journal.commit(["fact", ["compaction", nextCompSeq, parentSeq, quoteData("Isolated subagent context boundary (parent L2 history remains queryable via lion-eval)."), 1]]));
-        }
-      }
-      const turn = await childHost.submitUserMessage(promptText, omitUndefined({ "maxSteps": request.maxSteps }));
-      const finalReply = (turn.assistantMessages.at(-1))?.content ?? "";
-      const trajectory = captureChildTrajectory(childHost.journal, (request.inheritConversation === true ? 0 : parentSeq));
-      const wtCleanup = wtHandle !== undefined ? cleanupSubagentWorktree(wtHandle, { "reason": "completed", "saveWipOnDirty": true }) : undefined;
-      recordSubagentRunFact({ "depth": childDepth, "modelLabel": (request.name ?? "subagent"), parentSeq, runId, "status": turn.status, "summary": finalReply.slice(0, 500), "trajectoryJson": (JSON.stringify(trajectory)).slice(0, 16_000) });
-      return { "answer": finalReply, "depth": childDepth, "ok": true, "parsed": tryParseJsonValue(finalReply), runId, "status": turn.status, ...((request.includeTrajectory === true ? { trajectory } : {  })), ...((wtCleanup !== undefined ? { "wipSaved": wtCleanup.wipSaved, "worktreeBranch": wtCleanup.branch } : {  })), "usage": childHost.getUsageSummary() };
-    }
-  } catch (subErr) {
-    {
+    const __d0 = await forkSubagent({ ...(omitUndefined({ "allowedTools": request.allowedTools, "blockedTools": request.blockedTools, "model": request.model, "pricingPerMillionTokens": request.pricingPerMillionTokens, "returnSchema": request.returnSchema, "scopedDefinitions": request.helperDefinitions, "systemPrompt": request.instructions, "validateReturn": request.validateReturn, "workspaceRoot": (wtHandle !== undefined ? wtHandle.worktreeDir : request.workspaceRoot) })), "name": request.name ?? runId });
+    const childHost = __d0.host;
+    const promptText = request.inputs === undefined ? request.task : `${request.task}\n\n<structured_inputs>\n${renderStructuredInput(request.inputs)}\n</structured_inputs>`;
+    const sendEffects = await Effect.runPromise(runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": childDepth, "stage": "SubagentInvokeSend", "subagentInput": { runId, "task": request.task } }, hookBlackboard));
+    if (sendEffects.suppliedSubagentResult !== undefined) {
       if (wtHandle !== undefined) {
-        cleanupSubagentWorktree(wtHandle, { "reason": "failed_or_cancelled", "saveWipOnDirty": true });
+        cleanupSubagentWorktree(wtHandle, { "reason": "hook_short_circuit", "saveWipOnDirty": true });
       }
-      throw subErr;
+      return sendEffects.suppliedSubagentResult;
     }
+    if ((parentSeq > 0) && (request.inheritConversation !== true)) {
+      const compRows = Effect.runSync(childHost.journal.read(["query", ["compaction", "?seq", "?_u", "?_s", "?_t"], { "limit": 1, "order": "-seq" }])) as readonly { readonly seq?: number }[];
+      const nextCompSeq = (compRows[0]?.seq ?? 0) + 1;
+      await Effect.runPromise(childHost.journal.commit(["fact", ["compaction", nextCompSeq, parentSeq, quoteData("Isolated subagent context boundary (parent L2 history remains queryable via lion-eval)."), 1]]));
+    }
+    const turn = await childHost.submitUserMessage(promptText, omitUndefined({ "maxSteps": request.maxSteps }));
+    const finalReply = (turn.assistantMessages.at(-1))?.content ?? "";
+    const trajectory = captureChildTrajectory(childHost.journal, (request.inheritConversation === true ? 0 : parentSeq));
+    const wtCleanup = wtHandle !== undefined ? cleanupSubagentWorktree(wtHandle, { "reason": "completed", "saveWipOnDirty": true }) : undefined;
+    recordSubagentRunFact({ "depth": childDepth, "modelLabel": (request.name ?? "subagent"), parentSeq, runId, "status": turn.status, "summary": finalReply.slice(0, 500), "trajectoryJson": (JSON.stringify(trajectory)).slice(0, 16_000) });
+    return { "answer": finalReply, "depth": childDepth, "ok": true, "parsed": tryParseJsonValue(finalReply), runId, "status": turn.status, ...((request.includeTrajectory === true ? { trajectory } : {  })), ...((wtCleanup !== undefined ? { "wipSaved": wtCleanup.wipSaved, "worktreeBranch": wtCleanup.branch } : {  })), "usage": childHost.getUsageSummary() };
+  } catch (subErr) {
+    if (wtHandle !== undefined) {
+      cleanupSubagentWorktree(wtHandle, { "reason": "failed_or_cancelled", "saveWipOnDirty": true });
+    }
+    throw subErr;
   }
 };
   const invokeSubagent = async (request: SubagentInvokeRequest): Promise<SubagentInvokeResult> => {
   if (!(canSpawnSubagentDepth(options.depth, options.maxDepth))) {
-    {
-      throw new RecursionLimitError((options.depth + 1), options.maxDepth);
-    }
+    throw new RecursionLimitError((options.depth + 1), options.maxDepth);
   }
   subagentCounter += 1;
   const runId = `subagent:${options.depth + 1}:${journal.revision}:${subagentCounter}`;
@@ -695,31 +634,21 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   const enterEffects = await Effect.runPromise(runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": (options.depth + 1), "stage": "SubagentInvokeEnter", subagentInput }, hookBlackboard));
   let result: SubagentInvokeResult;
   try {
-    {
-      if (enterEffects.suppliedSubagentResult === undefined) {
-        {
-          result = await Effect.runPromise((options.concurrencySemaphore.withPermits(1))(Effect.tryPromise({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => executeSubagentFork(runId, parentSeq, request)) })));
-        }
-      } else {
-        {
-          result = enterEffects.suppliedSubagentResult;
-        }
-      }
-      const completeEffects = await Effect.runPromise(runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": (options.depth + 1), "stage": "SubagentInvokeComplete", subagentInput, "subagentResult": result }, hookBlackboard));
-      if (completeEffects.subagentResultPatch !== undefined) {
-        {
-          result = { ...(result), ...(completeEffects.subagentResultPatch) };
-        }
-      }
-      await Effect.runPromise(runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": (options.depth + 1), "stage": "SubagentInvokeExit", subagentInput, "subagentResult": result }, hookBlackboard));
-      return result;
+    if (enterEffects.suppliedSubagentResult === undefined) {
+      result = await Effect.runPromise((options.concurrencySemaphore.withPermits(1))(Effect.tryPromise({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => executeSubagentFork(runId, parentSeq, request)) })));
+    } else {
+      result = enterEffects.suppliedSubagentResult;
     }
+    const completeEffects = await Effect.runPromise(runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": (options.depth + 1), "stage": "SubagentInvokeComplete", subagentInput, "subagentResult": result }, hookBlackboard));
+    if (completeEffects.subagentResultPatch !== undefined) {
+      result = { ...(result), ...(completeEffects.subagentResultPatch) };
+    }
+    await Effect.runPromise(runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": (options.depth + 1), "stage": "SubagentInvokeExit", subagentInput, "subagentResult": result }, hookBlackboard));
+    return result;
   } catch (err) {
-    {
-      const errorObj = err instanceof Error ? err : new Error(String(err));
-      await (Effect.runPromise(runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": (options.depth + 1), "error": errorObj, "stage": "SubagentInvokeExit", subagentInput }, hookBlackboard))).catch((() => undefined));
-      throw errorObj;
-    }
+    const errorObj = err instanceof Error ? err : new Error(String(err));
+    await (Effect.runPromise(runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": (options.depth + 1), "error": errorObj, "stage": "SubagentInvokeExit", subagentInput }, hookBlackboard))).catch((() => undefined));
+    throw errorObj;
   }
 };
   const runSubagentInvokeTool = (args: Readonly<Record<string, unknown>>): Effect.Effect<unknown, Error> => Effect.tryPromise({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (async () => {
@@ -753,6 +682,22 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
       return options.workspace.grepFiles === undefined ? Effect.fail(new Error("grep-files is not supported by the configured WorkspaceAdapter.")) : Effect.map(options.workspace.grepFiles(String((args.pattern ?? "")), ((args.path === undefined) || (args.path === null) ? "." : String(args.path)), ((typeof args.maxMatches) === "number" ? args.maxMatches : 50), ((typeof args.contextLines) === "number" ? args.contextLines : undefined), ((typeof args.maxBytes) === "number" ? args.maxBytes : undefined)), ((hits) => capAndSpillOutput("grep-files", formatGrepFilesOutput(hits, ((typeof args.maxBytes) === "number" ? args.maxBytes : undefined)))));
     case "lion-check":
       return Effect.succeed(capAndSpillOutput("lion-check", checkLion(args.programJson, (args.applyFixes === true))));
+    case "lion-view":
+      return runStructuralAstTool("lion-view", options.workspace, args, capAndSpillOutput);
+    case "lion-edit":
+      return runStructuralAstTool("lion-edit", options.workspace, args, capAndSpillOutput);
+    case "lion-rename":
+      return runStructuralAstTool("lion-rename", options.workspace, args, capAndSpillOutput);
+    case "lion-refs":
+      return runStructuralAstTool("lion-refs", options.workspace, args, capAndSpillOutput);
+    case "lion-find":
+      return runStructuralAstTool("lion-find", options.workspace, args, capAndSpillOutput);
+    case "lion-holes":
+      return runStructuralAstTool("lion-holes", options.workspace, args, capAndSpillOutput);
+    case "lion-move":
+      return runStructuralAstTool("lion-move", options.workspace, args, capAndSpillOutput);
+    case "lion-doc":
+      return runStructuralAstTool("lion-doc", options.workspace, args, capAndSpillOutput);
     case "lion-eval":
       return Effect.succeed(capAndSpillOutput("lion-eval", queryMemory((args.programJson ?? args.program), (args.incomplete === true))));
     case "board-post":
@@ -792,9 +737,7 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   const recordFatalIfUncatchable = (err: unknown): Error => {
   const errorObj = err instanceof Error ? err : new Error(String(err));
   if (isFatalHarnessError(errorObj) || (errorObj instanceof ReturnValidationError)) {
-    {
-      pendingFatalError = errorObj;
-    }
+    pendingFatalError = errorObj;
   }
   return errorObj;
 };
@@ -803,20 +746,16 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   const outcome = applyAgentReturnGuards({ ...(omitUndefined({ "returnSchema": options.returnSchema, "validateReturn": options.validateReturn })), "attempts": returnValidationAttempts, "database": journal.database, "limits": options.queryLimits, "maxReturnValidationRetries": options.maxReturnValidationRetries, "rejectFinishOnUnobservedOutput": options.rejectFinishOnUnobservedOutput, res });
   returnValidationAttempts = outcome.attempts;
   if (outcome.fatalError !== undefined) {
-    {
-      pendingFatalError = outcome.fatalError;
-      return Effect.fail(outcome.fatalError);
-    }
+    pendingFatalError = outcome.fatalError;
+    return Effect.fail(outcome.fatalError);
   }
   return Effect.succeed((outcome.result ?? res));
 }));
   const dispatchModelWithBudget = (llmRequest: AgentModelRequest): Effect.Effect<AgentModelResponse, Error> => Effect.gen(function* () {
   const response = yield* (options.model.generate(llmRequest)).pipe(Effect.tapError(((err) => (runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": options.depth, "error": err, llmRequest, "stage": "LLMQueryExit" }, hookBlackboard)).pipe(Effect.ignore))), Effect.mapError(recordFatalIfUncatchable));
   if (options.budgetPool !== undefined) {
-    {
-      const callCost = computeUsageCostUsd(response.usage, options.pricingPerMillionTokens);
-      options.budgetPool.recordCall(omitUndefined({ "costUsd": callCost, "usage": response.usage }));
-    }
+    const callCost = computeUsageCostUsd(response.usage, options.pricingPerMillionTokens);
+    options.budgetPool.recordCall(omitUndefined({ "costUsd": callCost, "usage": response.usage }));
   }
   return response;
 });
@@ -827,75 +766,53 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   tailWarnings.push(...(enterEffects.tailMessages));
   let response: AgentModelResponse;
   if (enterEffects.suppliedLlmResponse === undefined) {
-    {
-      const sendEffects = yield* (runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": options.depth, "llmRequest": withTail(), "stage": "LLMQuerySend" }, hookBlackboard)).pipe(Effect.mapError(recordFatalIfUncatchable));
-      tailWarnings.push(...(sendEffects.tailMessages));
-      response = sendEffects.suppliedLlmResponse ?? (yield* dispatchModelWithBudget(withTail()));
-    }
+    const sendEffects = yield* (runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": options.depth, "llmRequest": withTail(), "stage": "LLMQuerySend" }, hookBlackboard)).pipe(Effect.mapError(recordFatalIfUncatchable));
+    tailWarnings.push(...(sendEffects.tailMessages));
+    response = sendEffects.suppliedLlmResponse ?? (yield* dispatchModelWithBudget(withTail()));
   } else {
-    {
-      response = enterEffects.suppliedLlmResponse;
-    }
+    response = enterEffects.suppliedLlmResponse;
   }
   const finalReq = withTail();
   const completeEffects = yield* (runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": options.depth, "llmRequest": finalReq, "llmResponse": response, "stage": "LLMQueryComplete" }, hookBlackboard)).pipe(Effect.mapError(recordFatalIfUncatchable));
   if (completeEffects.llmResponsePatch !== undefined) {
-    {
-      response = { ...(response), ...(completeEffects.llmResponsePatch) };
-    }
+    response = { ...(response), ...(completeEffects.llmResponsePatch) };
   }
   yield* (runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": options.depth, "llmRequest": finalReq, "llmResponse": response, "stage": "LLMQueryExit" }, hookBlackboard)).pipe(Effect.mapError(recordFatalIfUncatchable));
   return yield* applyReturnAndOutputGuards(response);
 });
   const executeGuardedTool = (toolName: string, toolArgs: Readonly<Record<string, unknown>>): Effect.Effect<unknown, Error> => Effect.gen(function* () {
   if (pendingFatalError !== undefined) {
-    {
-      return yield* Effect.fail(pendingFatalError);
-    }
+    return yield* Effect.fail(pendingFatalError);
   }
   const stepRows = (yield* (journal.read(["find", "?c", ["turn_tool_step_count", "?c"]])).pipe(Effect.mapError(((e) => new Error(String(e)))))) as readonly number[];
   const maxRows = (yield* (journal.read(["find", "?m", ["config", "max_tool_steps", "?m"]])).pipe(Effect.mapError(((e) => new Error(String(e)))))) as readonly number[];
   const completedSteps = stepRows[0] ?? 0;
   const maxStepsCfg = maxRows[0] ?? 0;
   if (isToolStepLimitExceeded(completedSteps, maxStepsCfg)) {
-    {
-      return yield* Effect.fail(new Error(`Tool step limit exceeded (max_tool_steps=${maxStepsCfg}).`));
-    }
+    return yield* Effect.fail(new Error(`Tool step limit exceeded (max_tool_steps=${maxStepsCfg}).`));
   }
   const enterEffects = yield* (runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": options.depth, "stage": "ToolExecEnter", toolArgs, toolName }, hookBlackboard)).pipe(Effect.mapError(recordFatalIfUncatchable));
   let result: unknown;
   if (enterEffects.suppliedToolResult === undefined) {
-    {
-      const sendEffects = yield* (runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": options.depth, "stage": "ToolExecSend", toolArgs, toolName }, hookBlackboard)).pipe(Effect.mapError(recordFatalIfUncatchable));
-      if (sendEffects.suppliedToolResult === undefined) {
-        {
-          result = yield* (runTool(toolName, toolArgs)).pipe(Effect.tapError(((err) => (runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": options.depth, "error": err, "stage": "ToolExecExit", toolArgs, toolName }, hookBlackboard)).pipe(Effect.ignore))), Effect.mapError(recordFatalIfUncatchable));
-        }
-      } else {
-        {
-          result = sendEffects.suppliedToolResult.value;
-        }
-      }
+    const sendEffects = yield* (runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": options.depth, "stage": "ToolExecSend", toolArgs, toolName }, hookBlackboard)).pipe(Effect.mapError(recordFatalIfUncatchable));
+    if (sendEffects.suppliedToolResult === undefined) {
+      result = yield* (runTool(toolName, toolArgs)).pipe(Effect.tapError(((err) => (runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": options.depth, "error": err, "stage": "ToolExecExit", toolArgs, toolName }, hookBlackboard)).pipe(Effect.ignore))), Effect.mapError(recordFatalIfUncatchable));
+    } else {
+      result = sendEffects.suppliedToolResult.value;
     }
   } else {
-    {
-      result = enterEffects.suppliedToolResult.value;
-    }
+    result = enterEffects.suppliedToolResult.value;
   }
   const completeEffects = yield* (runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": options.depth, "stage": "ToolExecComplete", toolArgs, toolName, "toolResult": result }, hookBlackboard)).pipe(Effect.mapError(recordFatalIfUncatchable));
   if (completeEffects.toolResultOverride !== undefined) {
-    {
-      result = completeEffects.toolResultOverride.value;
-    }
+    result = completeEffects.toolResultOverride.value;
   }
   yield* (runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": options.depth, "stage": "ToolExecExit", toolArgs, toolName, "toolResult": result }, hookBlackboard)).pipe(Effect.mapError(recordFatalIfUncatchable));
   return result;
 });
   const handlers: ActHandlers = { "codelet": ((payload) => {
   if (pendingFatalError !== undefined) {
-    {
-      return Effect.fail(pendingFatalError);
-    }
+    return Effect.fail(pendingFatalError);
   }
   const rec = payload as {
         readonly kind?: string;
@@ -905,16 +822,12 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
         readonly turn_seq?: number;
       };
   if (options.codelet === undefined) {
-    {
-      return Effect.fail(new Error(`No CodeletAdapter configured for reflex "${rec.reflex ?? "unknown"}".`));
-    }
+    return Effect.fail(new Error(`No CodeletAdapter configured for reflex "${rec.reflex ?? "unknown"}".`));
   }
   return options.codelet.runReflex({ "kind": (rec.kind ?? "reflex"), "priority": Number((rec.priority ?? 0)), "prompt": (rec.prompt ?? ""), "reflex": (rec.reflex ?? "unknown"), "turnSeq": Number((rec.turn_seq ?? 0)) });
 }), "compact": ((payload) => Effect.gen(function* () {
   if (pendingFatalError !== undefined) {
-    {
-      return yield* Effect.fail(pendingFatalError);
-    }
+    return yield* Effect.fail(pendingFatalError);
   }
   const upTo = Number((((payload as { readonly up_to?: number })).up_to ?? 0));
   const rows = (yield* journal.read(["query", ["active_message", "?seq", "?role", "?content", "?tokens"], { "order": "seq" }])) as readonly AgentContextMessage[];
@@ -923,9 +836,7 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   return { "coveredUpTo": upTo, summary, "tokens": estimateTokens(summary) };
 })), "infer": ((payload) => Effect.gen(function* () {
   if (pendingFatalError !== undefined) {
-    {
-      return yield* Effect.fail(pendingFatalError);
-    }
+    return yield* Effect.fail(pendingFatalError);
   }
   const turnSeq = Number((((payload as { readonly turn_seq?: number })).turn_seq ?? 0));
   const ctx = getContext();
@@ -978,58 +889,54 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   return { modelMs, parallelReadCalls, parallelReadWaves, reconcileMs, toolMs, totalTurns } as AgentPhaseLatency;
 };
   for (let step = 0; step < cap; step += 1) {
-    {
-      const proposals = yield* listProposedActs(journal, protocol);
-      if (proposals.length === 0) {
-        return { executed, "latency": buildLatency(), "revision": journal.revision, "status": ("idle" as "idle"), "steps": step };
-      }
-      const allRead = proposals.every(((p) => (p.kind === "tool") && isReadOnlyParallelAct(String(((((p.payload ?? {  }) as { readonly args?: { readonly command?: unknown }; readonly tool?: string })).tool ?? "")), String((((((p.payload ?? {  }) as { readonly args?: { readonly command?: unknown }; readonly tool?: string })).args)?.command ?? "")))));
-      const anyMut = proposals.some(((p) => !(((p.kind === "tool") && isReadOnlyParallelAct(String(((((p.payload ?? {  }) as { readonly args?: { readonly command?: unknown }; readonly tool?: string })).tool ?? "")), String((((((p.payload ?? {  }) as { readonly args?: { readonly command?: unknown }; readonly tool?: string })).args)?.command ?? "")))))));
-      const wrapTimed = (fn: ActHandler | undefined, onDone: (ms: number) => void) => ((payload, act) => Effect.gen(function* () {
+    const proposals = yield* listProposedActs(journal, protocol);
+    if (proposals.length === 0) {
+      return { executed, "latency": buildLatency(), "revision": journal.revision, "status": ("idle" as "idle"), "steps": step };
+    }
+    const allRead = proposals.every(((p) => (p.kind === "tool") && isReadOnlyParallelAct(String(((((p.payload ?? {  }) as { readonly args?: { readonly command?: unknown }; readonly tool?: string })).tool ?? "")), String((((((p.payload ?? {  }) as { readonly args?: { readonly command?: unknown }; readonly tool?: string })).args)?.command ?? "")))));
+    const anyMut = proposals.some(((p) => !(((p.kind === "tool") && isReadOnlyParallelAct(String(((((p.payload ?? {  }) as { readonly args?: { readonly command?: unknown }; readonly tool?: string })).tool ?? "")), String((((((p.payload ?? {  }) as { readonly args?: { readonly command?: unknown }; readonly tool?: string })).args)?.command ?? "")))))));
+    const wrapTimed = (fn: ActHandler | undefined, onDone: (ms: number) => void) => ((payload, act) => Effect.gen(function* () {
   const t0 = options.nowMs();
   const ex = yield* Effect.exit((fn === undefined ? Effect.fail(new Error("Missing act handler.")) : fn(payload, act)));
   onDone(Math.max(0, (options.nowMs() - t0)));
   return yield* ex;
 })) as ActHandler;
-      const timedInfer = wrapTimed(handlers["infer"], ((ms) => {
+    const timedInfer = wrapTimed(handlers["infer"], ((ms) => {
   totalTurns += 1;
   modelMs += ms;
 }));
-      const timedTool = wrapTimed(handlers["tool"], ((ms) => {
+    const timedTool = wrapTimed(handlers["tool"], ((ms) => {
   toolMs += ms;
 }));
-      let stepHandlers: ActHandlers = { ...(handlers), "infer": timedInfer, "tool": timedTool };
-      if (canPrefetchReadOnlyBatch(proposals.length, allRead, anyMut)) {
-        {
-          const concurrency = clampToolBatchConcurrency(proposals.length, 8);
-          const prefetched = new Map<string, Exit.Exit<unknown, Error>>();
-          const waveT0 = options.nowMs();
-          const entries = yield* Effect.forEach(proposals, ((p) => Effect.gen(function* () {
+    let stepHandlers: ActHandlers = { ...(handlers), "infer": timedInfer, "tool": timedTool };
+    if (canPrefetchReadOnlyBatch(proposals.length, allRead, anyMut)) {
+      const concurrency = clampToolBatchConcurrency(proposals.length, 8);
+      const prefetched = new Map<string, Exit.Exit<unknown, Error>>();
+      const waveT0 = options.nowMs();
+      const entries = yield* Effect.forEach(proposals, ((p) => Effect.gen(function* () {
   const ex = yield* Effect.exit(executeGuardedTool(String(((((p.payload ?? {  }) as { readonly args?: Record<string, unknown>; readonly tool?: string })).tool ?? "")), ((((p.payload ?? {  }) as { readonly args?: Record<string, unknown>; readonly tool?: string })).args ?? {  })));
   return { ex, "id": p.id };
 })), { concurrency });
-          toolMs += Math.max(0, (options.nowMs() - waveT0));
-          parallelReadWaves += 1;
-          parallelReadCalls += proposals.length;
-          for (const entry of entries) {
-            prefetched.set(entry.id, entry.ex);
-          }
-          stepHandlers = { ...(handlers), "infer": timedInfer, "tool": (payload, act) => {
+      toolMs += Math.max(0, (options.nowMs() - waveT0));
+      parallelReadWaves += 1;
+      parallelReadCalls += proposals.length;
+      for (const entry of entries) {
+        prefetched.set(entry.id, entry.ex);
+      }
+      stepHandlers = { ...(handlers), "infer": timedInfer, "tool": (payload, act) => {
   const cached = prefetched.get(act.id);
   if (cached !== undefined) {
     return cached;
   }
   return timedTool(payload, act);
 } };
-        }
-      }
-      const res = yield* reconcileOnce(journal, stepHandlers, protocol);
-      for (const item of res.executed) {
-        executed.push(item);
-      }
-      if (res.executed.length === 0) {
-        return { executed, "latency": buildLatency(), "revision": res.revision, "status": ("idle" as "idle"), "steps": (step + 1) };
-      }
+    }
+    const res = yield* reconcileOnce(journal, stepHandlers, protocol);
+    for (const item of res.executed) {
+      executed.push(item);
+    }
+    if (res.executed.length === 0) {
+      return { executed, "latency": buildLatency(), "revision": res.revision, "status": ("idle" as "idle"), "steps": (step + 1) };
     }
   }
   return { executed, "latency": buildLatency(), "revision": journal.revision, "status": ("bounded" as "bounded"), "steps": cap };
@@ -1044,26 +951,20 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   returnValidationAttempts = 0;
   osc7501.reportAgentPhase("inferring", "Running agent turn");
   if (options.osc7577Resume && process.env.OSC7577_TOKEN) {
-    {
-      osc7577.reportResume(options.osc7577Resume.argv, options.osc7577Resume.cwd);
-    }
+    osc7577.reportResume(options.osc7577Resume.argv, options.osc7577Resume.cwd);
   }
   const beforeSeq = nextMessageSeq() - 1;
   const existingReceipt = submitOptions.idempotencyKey === undefined ? undefined : (await Effect.runPromise(journal.getReceipt(submitOptions.idempotencyKey)));
   if (existingReceipt === undefined) {
-    {
-      const userSeq = beforeSeq + 1;
-      const tokens = estimateTokens(text);
-      await Effect.runPromise(journal.commit(["fact", ["message", userSeq, "user", quoteData(text), tokens]], { ...((submitOptions.idempotencyKey === undefined ? {  } : { "idempotencyKey": submitOptions.idempotencyKey })) }));
-    }
+    const userSeq = beforeSeq + 1;
+    const tokens = estimateTokens(text);
+    await Effect.runPromise(journal.commit(["fact", ["message", userSeq, "user", quoteData(text), tokens]], { ...((submitOptions.idempotencyKey === undefined ? {  } : { "idempotencyKey": submitOptions.idempotencyKey })) }));
   }
   const runResult = await Effect.runPromise(reconcileWithParallelReads((submitOptions.maxSteps ?? 16)));
   if (pendingFatalError !== undefined) {
-    {
-      const fatal = pendingFatalError;
-      pendingFatalError = undefined;
-      throw fatal;
-    }
+    const fatal = pendingFatalError;
+    pendingFatalError = undefined;
+    throw fatal;
   }
   const allAfter = (await Effect.runPromise(journal.read(["query", ["message", "?seq", "assistant", "?content", "?tokens"], { "order": "seq" }]))) as readonly {
       readonly content: string;
@@ -1074,13 +975,9 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   const status = getStatus();
   emitPendingApprovalsToParent(status);
   if (status.unsafeTools.length > 0) {
-    {
-      osc7501.report({ "kind": "permission", "msg": (status.unsafeTools[0]?.reason ?? "Tool blocked by Lion policy"), "state": "blocked" });
-    }
+    osc7501.report({ "kind": "permission", "msg": (status.unsafeTools[0]?.reason ?? "Tool blocked by Lion policy"), "state": "blocked" });
   } else {
-    {
-      osc7501.reportAgentPhase(status.phase);
-    }
+    osc7501.reportAgentPhase(status.phase);
   }
   return { assistantMessages, "executedActs": runResult.executed, "phase": status.phase, "revision": runResult.revision, "status": runResult.status, "steps": runResult.steps, "unsafeTools": status.unsafeTools, "latency": runResult.latency };
 };
@@ -1109,19 +1006,13 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
     readonly promotionError?: string;
   }> => {
   if (winnerBranch === undefined) {
-    {
-      return { "promoted": false };
-    }
+    return { "promoted": false };
   }
   try {
-    {
-      await Effect.runPromise(journal.merge(winnerBranch, { "requireBaseRevision": true }));
-      return { "promoted": true };
-    }
+    await Effect.runPromise(journal.merge(winnerBranch, { "requireBaseRevision": true }));
+    return { "promoted": true };
   } catch (err) {
-    {
-      return { "promoted": false, "promotionError": (err instanceof Error ? err.message : String(err)) };
-    }
+    return { "promoted": false, "promotionError": (err instanceof Error ? err.message : String(err)) };
   }
 };
   const consolidateMemory = (request: {
@@ -1136,18 +1027,14 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   const verifySignedSteer = (framedText: string): { readonly ok: boolean; readonly text?: string } => {
   const match = SIGNED_STEER_RE.exec(framedText);
   if (match === null) {
-    {
-      return { "ok": false };
-    }
+    return { "ok": false };
   }
   const candidateHex = match[1] ?? "";
   const body = match[2] ?? "";
   const expectedBuf = Buffer.from(steeringNonce, "utf8");
   const candidateBuf = Buffer.from(candidateHex, "utf8");
   if ((expectedBuf.length !== candidateBuf.length) || !(timingSafeEqual(expectedBuf, candidateBuf))) {
-    {
-      return { "ok": false };
-    }
+    return { "ok": false };
   }
   return { "ok": true, "text": body };
 };
@@ -1170,10 +1057,8 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   const res = commitMemory(["retract", ["control_paused", "?r"], { "where": ["control_paused", "?r"] }]);
   let steps = 0;
   if (res.ok && (resumeOptions.reconcile !== false)) {
-    {
-      const runResult = await Effect.runPromise(reconcileWithParallelReads((resumeOptions.maxSteps ?? 16)));
-      steps = runResult.steps;
-    }
+    const runResult = await Effect.runPromise(reconcileWithParallelReads((resumeOptions.maxSteps ?? 16)));
+    steps = runResult.steps;
   }
   const status = getStatus();
   emitPendingApprovalsToParent(status);
@@ -1182,9 +1067,7 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   const setApprovalMode = (mode: AgentApprovalMode) => {
   const forms: unknown[] = [["retract", ["approval_mode", "?m"], { "where": ["approval_mode", "?m"] }]];
   if (mode !== "none") {
-    {
-      forms.push(["fact", ["approval_mode", quoteData(mode)]]);
-    }
+    forms.push(["fact", ["approval_mode", quoteData(mode)]]);
   }
   const res = hostCommit(["begin", ...(forms)]);
   return { mode, "ok": res.ok, "revision": res.revision };
@@ -1215,38 +1098,24 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
       readonly steps: number;
     } | undefined = undefined;
   if (directChild !== undefined) {
-    {
-      childRes = await directChild.decideApproval(callId, action, decideOptions);
-    }
+    childRes = await directChild.decideApproval(callId, action, decideOptions);
   } else {
-    {
-      for (const candidate of childHosts.values()) {
-        {
-          const nested = await candidate.decideChildApproval(childRunId, callId, action, decideOptions);
-          if (nested.ok) {
-            {
-              childRes = nested;
-              break;
-            }
-          }
-        }
+    for (const candidate of childHosts.values()) {
+      const nested = await candidate.decideChildApproval(childRunId, callId, action, decideOptions);
+      if (nested.ok) {
+        childRes = nested;
+        break;
       }
     }
   }
   if (childRes === undefined) {
-    {
-      const cur = getStatus();
-      return { "error": `No active child host found for "${childRunId}" (call "${callId}").`, "ok": false, "phase": cur.phase, "revision": cur.revision, "steps": 0 };
-    }
+    const cur = getStatus();
+    return { "error": `No active child host found for "${childRunId}" (call "${callId}").`, "ok": false, "phase": cur.phase, "revision": cur.revision, "steps": 0 };
   }
   if (childRes.ok) {
-    {
-      const row = ((getStatus()).pendingChildApprovals).find(((c) => (c.childRunId === childRunId) && (c.callId === callId)));
-      if (row !== undefined) {
-        {
-          hostCommit(["fact", ["child_pending_approval", quoteData(childRunId), quoteData(callId), quoteData(row.tool), quoteData(row.args), quoteData(resolvedStatus)]]);
-        }
-      }
+    const row = ((getStatus()).pendingChildApprovals).find(((c) => (c.childRunId === childRunId) && (c.callId === callId)));
+    if (row !== undefined) {
+      hostCommit(["fact", ["child_pending_approval", quoteData(childRunId), quoteData(callId), quoteData(row.tool), quoteData(row.args), quoteData(resolvedStatus)]]);
     }
   }
   return childRes;
@@ -1259,25 +1128,19 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
     } = {  }) => {
   const pending = ((getStatus()).pendingApprovals).find(((p) => p.id === callId));
   if (pending === undefined) {
-    {
-      const current = getStatus();
-      const bubbled = current.pendingChildApprovals.find(((c) => c.callId === callId));
-      if (bubbled !== undefined) {
-        {
-          return await decideChildApproval(bubbled.childRunId, callId, action, decideOptions);
-        }
-      }
-      return { "error": `No pending approval found for call "${callId}".`, "ok": false, "phase": current.phase, "revision": current.revision, "steps": 0 };
+    const current = getStatus();
+    const bubbled = current.pendingChildApprovals.find(((c) => c.callId === callId));
+    if (bubbled !== undefined) {
+      return await decideChildApproval(bubbled.childRunId, callId, action, decideOptions);
     }
+    return { "error": `No pending approval found for call "${callId}".`, "ok": false, "phase": current.phase, "revision": current.revision, "steps": 0 };
   }
   const forms = buildApprovalCommitForms(pending, action, decideOptions.editedArgs, (decideOptions.note ?? ""), nextMessageSeq);
   const committed = hostCommit(["begin", ...(forms)]);
   let steps = 0;
   if (committed.ok && (decideOptions.reconcile !== false)) {
-    {
-      const runResult = await Effect.runPromise(reconcileWithParallelReads((decideOptions.maxSteps ?? 16)));
-      steps = runResult.steps;
-    }
+    const runResult = await Effect.runPromise(reconcileWithParallelReads((decideOptions.maxSteps ?? 16)));
+    steps = runResult.steps;
   }
   const after = getStatus();
   emitPendingApprovalsToParent(after);
@@ -1295,9 +1158,7 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   const waitForAgentEvent = (predicate: (status: AgentStatus) => boolean, timeoutMs = 5000): Promise<AgentStatus> => {
   const current = getStatus();
   if (predicate(current)) {
-    {
-      return Promise.resolve(current);
-    }
+    return Promise.resolve(current);
   }
   const boundedTimeoutMs = Math.max(1, Math.floor(timeoutMs));
   return new Promise<AgentStatus>(((resolvePromise, rejectPromise) => {
@@ -1307,17 +1168,13 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   const cleanup = () => {
   clearTimeout(timer);
   if (unlisten !== undefined) {
-    {
-      unlisten();
-      unlisten = undefined;
-    }
+    unlisten();
+    unlisten = undefined;
   }
 };
   timer = setTimeout((() => {
   if (settled) {
-    {
-      return;
-    }
+    return;
   }
   settled = true;
   cleanup();
@@ -1325,17 +1182,13 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
 }), boundedTimeoutMs);
   unlisten = listenDatabase(journal.database, (() => {
   if (settled) {
-    {
-      return;
-    }
+    return;
   }
   const nextStatus = getStatus();
   if (predicate(nextStatus)) {
-    {
-      settled = true;
-      cleanup();
-      resolvePromise(nextStatus);
-    }
+    settled = true;
+    cleanup();
+    resolvePromise(nextStatus);
   }
 }));
 }));
@@ -1369,11 +1222,9 @@ export const createAgentHost = (storeOrOptions?: JournalStore | AgentHostOptions
   const opts: AgentHostOptions = isJournalStore(storeOrOptions) ? { "store": storeOrOptions } : (storeOrOptions ?? {  });
   const journal = yield* openJournal((opts.store ?? new MemoryJournalStore()), stdlib);
   if (journal.revision === 0) {
-    {
-      const configFacts = buildInitialAgentConfigFacts(opts);
-      const bootstrapProgram = configFacts.length > 0 ? ["begin", AGENT_HARNESS_PROGRAM, ["fact", ...(configFacts)]] : AGENT_HARNESS_PROGRAM;
-      yield* journal.commit(bootstrapProgram);
-    }
+    const configFacts = buildInitialAgentConfigFacts(opts);
+    const bootstrapProgram = configFacts.length > 0 ? ["begin", AGENT_HARNESS_PROGRAM, ["fact", ...(configFacts)]] : AGENT_HARNESS_PROGRAM;
+    yield* journal.commit(bootstrapProgram);
   }
   return buildAgentHost(journal, resolveHostBuildOptions(opts));
 });
