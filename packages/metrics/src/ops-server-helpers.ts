@@ -830,7 +830,7 @@ export const buildOpsAutoLandSpawnArgs = (repoRoot: string, branchDetails: reado
       gitExec(repoRoot, ["branch", "-d", b.branch]);
     }
   }
-  const mqArgs = ["run", "merge-queue", "--drain-all", "--auto-resolve-conflicts"];
+  const mqArgs = ["run", "packages/metrics/merge-queue.ts", "--drain-all", "--auto-resolve-conflicts"];
   if (autoPushMain) {
     mqArgs.push("--auto-push");
   }

@@ -8,12 +8,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import { readOpsAppSourceBundle } from "../ops-app-loader.ts";
 
-export const MIN_CAPABILITY_MANIFEST_FLOOR: number = 28;
+export const MIN_CAPABILITY_MANIFEST_FLOOR: number = 29;
 
 export const FORBIDDEN_OPS_DEAD_UI_MARKERS: readonly { readonly label: string; readonly needle: string }[] = [{ "label": "dead-worker-watch-toggle", "needle": "workerWatch" }, { "label": "dead-worker-once-toggle", "needle": "workerOnce" }, { "label": "ghost-auto-dispatched-col", "needle": "Auto-dispatched" }, { "label": "ghost-audit-required-col", "needle": "Audit required · Auto-cleaned" }, { "label": "legacy-usd-budget-alert", "needle": "ops/budget_alert" }, { "label": "duplicate-overview-runs-table", "needle": "ops-ov-runs-table" }];
 
-export const REQUIRED_CONSOLIDATION_MARKERS: readonly { readonly file: string; readonly label: string; readonly needle: string }[] = [{ "file": "policy/capabilities-manifest.json", "label": "capability-manifest", "needle": "minCapabilityFloor" }, { "file": "packages/metrics/src/consolidator-kernel.ts", "label": "verified-kernel", "needle": "classifyConsolidationOutcome" }, { "file": "packages/metrics/src/consolidator.ts", "label": "live-scanner-and-drainer", "needle": "drainConsolidationOpportunitiesOnSession" }, { "file": "packages/metrics/consolidator.ts", "label": "cli-entrypoint", "needle": "runConsolidatorCli" }, { "file": "packages/metrics/src/ops-zero-click-autonomy.ts", "label": "conductor-auto-drain", "needle": "drainConsolidationOpportunitiesOnSession" }, { "file": "packages/metrics/src/work-provenance.ts", "label": "power-density-goal", "needle": "power-density-100" }, { "file": "packages/metrics/ops/app.lion.json", "label": "ops-consolidation-ui", "needle": "ops-consolidation-card" }, { "file": "packages/metrics/ops/proofs/continuous-consolidation.formal.lion.json", "label": "formal-dte-proof", "needle": "consolidator:define_then_enumerate_frontier" }, { "file": "packages/metrics/ops/proofs/continuous-consolidation.tla.lion.json", "label": "tla-refinement-proof", "needle": "tla:consolidation_refines" }, { "file": "AGENTS.md", "label": "agents-goal-15", "needle": "Power Density" }];
+export const REQUIRED_CONSOLIDATION_MARKERS: readonly { readonly file: string; readonly label: string; readonly needle: string }[] = [{ "file": "policy/capabilities-manifest.json", "label": "capability-manifest", "needle": "minCapabilityFloor" }, { "file": "packages/metrics/src/consolidator-kernel.ts", "label": "verified-kernel", "needle": "classifyConsolidationOutcome" }, { "file": "packages/metrics/src/consolidator.ts", "label": "live-scanner-and-drainer", "needle": "drainConsolidationOpportunitiesOnSession" }, { "file": "packages/metrics/src/command-surface.ts", "label": "command-surface-parsimony", "needle": "auditCommandSurface" }, { "file": "policy/command-surface-manifest.json", "label": "command-surface-manifest", "needle": "maxRootPackageScripts" }, { "file": "packages/metrics/src/ops-zero-click-autonomy.ts", "label": "conductor-auto-drain", "needle": "drainConsolidationOpportunitiesOnSession" }, { "file": "packages/metrics/src/work-provenance.ts", "label": "power-density-goal", "needle": "power-density-100" }, { "file": "packages/metrics/ops/tabs/proofs.lion.json", "label": "ops-consolidation-ui", "needle": "ops-consolidation-card" }, { "file": "packages/metrics/ops/proofs/continuous-consolidation.formal.lion.json", "label": "formal-dte-proof", "needle": "consolidator:define_then_enumerate_frontier" }, { "file": "packages/metrics/ops/proofs/continuous-consolidation.tla.lion.json", "label": "tla-refinement-proof", "needle": "tla:consolidation_refines" }, { "file": "AGENTS.md", "label": "agents-goal-15", "needle": "Power Density" }];
 
 /** Verifies capability manifest shrink-only floor, zero dead/duplicated Mission Control UI surfaces, and full Conductor + formal/TLA+ consolidation wiring. */
 export const collectContinuousConsolidationAtoms = (repoRoot: string): readonly unknown[] => {
@@ -37,7 +38,7 @@ export const collectContinuousConsolidationAtoms = (repoRoot: string): readonly 
   }
   const appPath = join(root, "packages/metrics/ops/app.lion.json");
   if (existsSync(appPath)) {
-    const appSrc = readFileSync(appPath, "utf8");
+    const appSrc = (readOpsAppSourceBundle(root)).combinedText;
     for (const bad of FORBIDDEN_OPS_DEAD_UI_MARKERS) {
       if (appSrc.includes(bad.needle)) {
         atoms.push(["continuous_consolidation_problem", ["quote", "packages/metrics/ops/app.lion.json"], ["quote", bad.label], ["quote", `forbidden dead or duplicated UI marker "${bad.needle}" found in app.lion.json`]]);

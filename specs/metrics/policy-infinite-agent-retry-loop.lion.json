@@ -21,7 +21,7 @@
         { "file": ["quote", "packages/metrics/src/worker-cli.ts"], "label": ["quote", "worker-continuous-repair"], "needle": ["quote", "classifyWorkerRepairWaveAction"] },
         { "file": ["quote", "packages/metrics/src/worker-cli.ts"], "label": ["quote", "worker-continuous-reopen"], "needle": ["quote", "reopenWorkTaskForContinuousRetry"] },
         { "file": ["quote", "packages/metrics/src/merge-queue.ts"], "label": ["quote", "merge-continuous-reopen"], "needle": ["quote", "reopenWorkTaskForContinuousRetry"] },
-        { "file": ["quote", "packages/metrics/ops/app.lion.json"], "label": ["quote", "ops-ui-retrying-status"], "needle": ["quote", "\"retrying\""] },
+        { "file": ["quote", "packages/metrics/ops/tabs/researchers.lion.json"], "label": ["quote", "ops-ui-retrying-status"], "needle": ["quote", "\"retrying\""] },
         { "file": ["quote", "packages/metrics/ops/proofs/infinite-agent-retry-loop.formal.lion.json"], "label": ["quote", "formal-proof"], "needle": ["quote", "infinite_retry:comprehensiveness_all_three_loops"] },
         { "file": ["quote", "packages/metrics/ops/proofs/infinite-agent-retry-loop.tla.lion.json"], "label": ["quote", "tla-proof"], "needle": ["quote", "tla:infinite_retry_refines_monotonic_completion"] }
       ]

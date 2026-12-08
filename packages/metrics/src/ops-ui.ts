@@ -7,7 +7,7 @@
 
 import { spawn } from "node:child_process";
 import { timingSafeEqual } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
 import { classifyLoopbackHttpAdmission, isAllowedCorsOrigin, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isSameLoopbackOrigin, type LionRuntimeSession, parseCookieValue } from "@lionlang/cli/runtime";
@@ -26,6 +26,7 @@ import { REPOSITORY } from "./sources.ts";
 import { approveWorkBrief, decideWorkChildApproval, dismissMergeItem, postBoardMessage, requeueMergeItem } from "./work-queue.ts";
 import { formatOpsProofsBadge, isOpsProofsWarming, type OpsToastItem, shouldBroadcastTabUpdate } from "./ops-kernel.ts";
 import { computeCoreVerifierFingerprint, readCachedOpsProofProgram, runCachedOpsProofProgram } from "./ops-proof-cache.ts";
+import { loadOpsAppProgram } from "./ops-app-loader.ts";
 
 export interface OpsAutonomyState {
   readonly autoDrainCircuitTripped?: boolean | undefined;
@@ -146,8 +147,6 @@ export interface OpsUiState {
 
 const UI_BINDINGS: Record<string, unknown> = makeUiBindings();
 
-const CACHED_LION_PROGRAMS: Map<string, { readonly mtimeMs: number; readonly program: unknown }> = new Map<string, { readonly mtimeMs: number; readonly program: unknown }>();
-
 const INFLIGHT_PROOF_RUNS: Map<string, Promise<readonly OpsProofCheckResult[]>> = new Map<string, Promise<readonly OpsProofCheckResult[]>>();
 
 export const OPS_INDEX_HTML: string = "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n  <title>Lion Mission Control</title>\n  <link rel=\"stylesheet\" href=\"/ui-styles.css\" />\n</head>\n<body>\n  <main id=\"lion-live-root\" data-api-base=\"/api/ops\" data-lion-tab-hash=\"1\" data-theme=\"light\"></main>\n  <script src=\"/ops-shell.js\" defer></script>\n</body>\n</html>\n";
@@ -157,21 +156,6 @@ export const OPS_EXTRA_CSS: string = "\nbody { margin: 0; background: var(--lion
 const resolveLionProgramPath = (repoRoot: string, relPath: string): string => {
   const localPath = join(repoRoot, relPath);
   return existsSync(localPath) ? localPath : join(REPOSITORY, relPath);
-};
-
-const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
-  const fullPath = resolveLionProgramPath(repoRoot, relPath);
-  const mtimeMs = existsSync(fullPath) ? (statSync(fullPath)).mtimeMs : 0;
-  const cached = CACHED_LION_PROGRAMS.get(fullPath);
-  if ((cached !== undefined) && (cached.mtimeMs === mtimeMs)) {
-    return cached.program;
-  }
-  const program = JSON.parse(readFileSync(fullPath, "utf8"));
-  if (CACHED_LION_PROGRAMS.size > 16) {
-    CACHED_LION_PROGRAMS.clear();
-  }
-  CACHED_LION_PROGRAMS.set(fullPath, { mtimeMs, program });
-  return program;
 };
 
 /** Returns the initial interactive form and tab state for Lion Mission Control. */
@@ -292,7 +276,7 @@ export const runOpsFormalVerificationAsync = async (repoRoot: string = REPOSITOR
 
 /** Evaluates Lion Mission Control (packages/metrics/ops/app.lion.json) directly inside Lion's in-memory LogicDatabase + @lionlang/ui bindings over the live snapshot and formal proof verdicts. */
 export const buildOpsDashboardUi = (snap: OpsSnapshot, state: OpsUiState, proofChecks: readonly OpsProofCheckResult[] = [], repoRoot: string = REPOSITORY): UiNode => {
-  const appProg = loadLionProgram(repoRoot, "packages/metrics/ops/app.lion.json") as readonly unknown[];
+  const appProg = loadOpsAppProgram((existsSync(join(repoRoot, "packages/metrics/ops/app.lion.json")) ? repoRoot : REPOSITORY));
   const factStmts = [] as unknown[];
   for (const t of snap.tasks) {
     factStmts.push(["fact", ["ops/task", ["quote", t.id], ["quote", t.status], t.isBlocked, t.hasExpiredLease, (t.leaseAgent !== undefined)]]);
@@ -648,7 +632,7 @@ export const resolveOpsActionMeta = (actType: string, queryTab: OpsUiState["acti
 
 /** Builds CLI arguments for spawning a generic oldest-first FIFO Mission Control worker pool subprocess. */
 export const buildOpsWorkerCmdArgs = (d: OpsDraftState, conc: string, storePath: string | undefined): string[] => {
-  const cmdArgs = ["run", "worker", "--concurrency", conc, "--runner", "lion", "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (((d.workerModel ?? "")).endsWith("-xhigh") ? "xhigh" : (((d.workerModel ?? "")).endsWith("-medium") ? "medium" : (((d.workerModel ?? "")).endsWith("-low") ? "low" : (((d.workerModel ?? "")).endsWith("-high") ? "high" : (d.workerEffort ?? "high"))))), "--print-timeout", "0s"];
+  const cmdArgs = ["run", "packages/metrics/worker.ts", "--concurrency", conc, "--runner", "lion", "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (((d.workerModel ?? "")).endsWith("-xhigh") ? "xhigh" : (((d.workerModel ?? "")).endsWith("-medium") ? "medium" : (((d.workerModel ?? "")).endsWith("-low") ? "low" : (((d.workerModel ?? "")).endsWith("-high") ? "high" : (d.workerEffort ?? "high"))))), "--print-timeout", "0s"];
   if (storePath !== undefined) {
     cmdArgs.push("--store", storePath);
   }
@@ -671,7 +655,7 @@ export const buildOpsWorkerCmdArgs = (d: OpsDraftState, conc: string, storePath:
 
 /** Builds and validates CLI arguments for running or auto-resolving the speculative merge queue from Mission Control. */
 export const buildOpsMergeQueueArgs = (type: string, action: Record<string, unknown>, storePath: string | undefined, autoPushMain: boolean = false): readonly string[] => {
-  const mqArgs = ["run", "merge-queue", "--drain-all"];
+  const mqArgs = ["run", "packages/metrics/merge-queue.ts", "--drain-all"];
   if (storePath !== undefined) {
     mqArgs.push("--store", storePath);
   }
@@ -739,7 +723,7 @@ export const evaluateOpsRequestAdmission = (req: IncomingMessage, boundPort: num
 
 /** Builds bounded single-wave CLI arguments for Mission Control's generic oldest-first FIFO background worker drain loop. */
 export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storePath: string | undefined): string[] => {
-  const cmdArgs = ["run", "worker", "--concurrency", String(slots), "--once", "--runner", "lion", "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (((d.workerModel ?? "")).endsWith("-xhigh") ? "xhigh" : (((d.workerModel ?? "")).endsWith("-medium") ? "medium" : (((d.workerModel ?? "")).endsWith("-low") ? "low" : (((d.workerModel ?? "")).endsWith("-high") ? "high" : (d.workerEffort ?? "high"))))), "--print-timeout", "0s"];
+  const cmdArgs = ["run", "packages/metrics/worker.ts", "--concurrency", String(slots), "--once", "--runner", "lion", "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (((d.workerModel ?? "")).endsWith("-xhigh") ? "xhigh" : (((d.workerModel ?? "")).endsWith("-medium") ? "medium" : (((d.workerModel ?? "")).endsWith("-low") ? "low" : (((d.workerModel ?? "")).endsWith("-high") ? "high" : (d.workerEffort ?? "high"))))), "--print-timeout", "0s"];
   if (storePath !== undefined) {
     cmdArgs.push("--store", storePath);
   }
@@ -878,7 +862,7 @@ export const computeDirtyOpsSseTabs = (sseClients: Map<ServerResponse, OpsUiStat
 /** Builds managed subprocess spawn arguments and operator message for Mission Control research/scout/digest actions. */
 export const buildOpsResearchSpawnSpec = (type: string, drafts: OpsUiState["drafts"], action: Record<string, unknown>, storePath: string | undefined): { readonly args: readonly string[]; readonly kind: "digest" | "research" | "scout"; readonly label: string; readonly openWorkersTab: boolean } | undefined => {
   if (type === "run-research-cycle") {
-    const rcArgs = ["run", "research-runner", "execute", "--runner", "lion", "--model", drafts.researchModel, "--print-timeout", "0s"];
+    const rcArgs = ["run", "packages/metrics/research-runner.ts", "execute", "--runner", "lion", "--model", drafts.researchModel, "--print-timeout", "0s"];
     if (storePath !== undefined) {
       rcArgs.push("--store", storePath);
     }
@@ -886,7 +870,7 @@ export const buildOpsResearchSpawnSpec = (type: string, drafts: OpsUiState["draf
   }
   if (type === "run-inbox-research") {
     const lid = String((action["leadId"] ?? ""));
-    const execArgs = ["run", "research-runner", "execute", "--runner", "lion", "--model", drafts.researchModel, "--print-timeout", "0s"];
+    const execArgs = ["run", "packages/metrics/research-runner.ts", "execute", "--runner", "lion", "--model", drafts.researchModel, "--print-timeout", "0s"];
     if (lid.length > 0) {
       execArgs.push("--lead-id", lid);
     }
@@ -896,10 +880,10 @@ export const buildOpsResearchSpawnSpec = (type: string, drafts: OpsUiState["draf
     return { "args": execArgs, "kind": "research", "label": `autonomous deep research for ${lid}`, "openWorkersTab": true };
   }
   if (type === "run-scout-harvest") {
-    return { "args": ["run", "research-scout", "harvest", "--limit", "5"], "kind": "scout", "label": "research scout harvest", "openWorkersTab": false };
+    return { "args": ["run", "packages/metrics/research-scout.ts", "harvest", "--limit", "5"], "kind": "scout", "label": "research scout harvest", "openWorkersTab": false };
   }
   if (type === "run-research-digest") {
-    return { "args": ["run", "research-runner", "digest", "--cadence", "daily"], "kind": "digest", "label": "daily research digest", "openWorkersTab": false };
+    return { "args": ["run", "packages/metrics/research-runner.ts", "digest", "--cadence", "daily"], "kind": "digest", "label": "daily research digest", "openWorkersTab": false };
   }
   return undefined;
 };

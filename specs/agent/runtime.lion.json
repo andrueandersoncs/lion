@@ -5093,6 +5093,28 @@
                   [
                     [
                       "quote",
+                      "lion-patch"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "executeLionPatchWorkspaceTool",
+                      [
+                        ".",
+                        "options",
+                        "workspace"
+                      ],
+                      "args",
+                      "capAndSpillOutput"
+                    ]
+                  ]
+                ],
+                [
+                  "case",
+                  [
+                    [
+                      "quote",
                       "write-file"
                     ]
                   ],
@@ -14225,6 +14247,7 @@
       "names": [
         "computeEpochMemory",
         "enrichContextMessages",
+        "executeLionPatchWorkspaceTool",
         "omitUndefined",
         "parseJsonIfString",
         "tryParseJsonValue"

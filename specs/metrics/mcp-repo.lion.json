@@ -5323,6 +5323,14 @@
                   ],
                   [
                     "if",
+                    ["not", ["=", [".", "args", "ossieDir"], ["undefined"]]],
+                    [
+                      "stmt",
+                      ["exportAndVerifyProjectOssie", "session", [".", "args", "ossieDir"]]
+                    ]
+                  ],
+                  [
+                    "if",
                     [
                       ".",
                       "args",
@@ -5390,14 +5398,6 @@
                     [
                       "formatProjectPrimeHuman",
                       "summary"
-                    ]
-                  ],
-                  [
-                    "if",
-                    ["not", ["=", [".", "args", "ossieDir"], ["undefined"]]],
-                    [
-                      "stmt",
-                      ["exportAndVerifyProjectOssie", "session", [".", "args", "ossieDir"]]
                     ]
                   ],
                   [

@@ -161,6 +161,12 @@ const lookupLiveMetricValue = (metricName: string, alignedIdx: number, dims: Ops
   if (metricName === "ui_duplication_count") {
     return consolidation !== undefined ? consolidation.complexityVector.uiDuplicationCount : null;
   }
+  if (metricName === "command_surface_parsimony_pct") {
+    return (consolidation !== undefined) && (consolidation.surfaceParsimony !== undefined) ? consolidation.surfaceParsimony.parsimonyPct : null;
+  }
+  if (metricName === "unjustified_package_scripts") {
+    return (consolidation !== undefined) && (consolidation.surfaceParsimony !== undefined) ? (consolidation.surfaceParsimony.unjustifiedTotalCount + consolidation.surfaceParsimony.defectCount) : null;
+  }
   const s = latestSamples.get(metricName);
   return s !== undefined ? s : null;
 };

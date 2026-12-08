@@ -15,6 +15,11 @@
     {
       "from": "./types.ts",
       "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    },
+    {
+      "from": "../ops-app-loader.ts",
+      "fromSpec": "specs/metrics/ops-app-loader.lion.json",
+      "names": ["readOpsAppSourceBundle"]
     }
   ],
   "constants": [
@@ -22,7 +27,7 @@
       "name": "MIN_CAPABILITY_MANIFEST_FLOOR",
       "export": true,
       "type": "number",
-      "value": 28
+      "value": 29
     },
     {
       "name": "FORBIDDEN_OPS_DEAD_UI_MARKERS",
@@ -49,10 +54,11 @@
         { "file": ["quote", "policy/capabilities-manifest.json"], "label": ["quote", "capability-manifest"], "needle": ["quote", "minCapabilityFloor"] },
         { "file": ["quote", "packages/metrics/src/consolidator-kernel.ts"], "label": ["quote", "verified-kernel"], "needle": ["quote", "classifyConsolidationOutcome"] },
         { "file": ["quote", "packages/metrics/src/consolidator.ts"], "label": ["quote", "live-scanner-and-drainer"], "needle": ["quote", "drainConsolidationOpportunitiesOnSession"] },
-        { "file": ["quote", "packages/metrics/consolidator.ts"], "label": ["quote", "cli-entrypoint"], "needle": ["quote", "runConsolidatorCli"] },
+        { "file": ["quote", "packages/metrics/src/command-surface.ts"], "label": ["quote", "command-surface-parsimony"], "needle": ["quote", "auditCommandSurface"] },
+        { "file": ["quote", "policy/command-surface-manifest.json"], "label": ["quote", "command-surface-manifest"], "needle": ["quote", "maxRootPackageScripts"] },
         { "file": ["quote", "packages/metrics/src/ops-zero-click-autonomy.ts"], "label": ["quote", "conductor-auto-drain"], "needle": ["quote", "drainConsolidationOpportunitiesOnSession"] },
         { "file": ["quote", "packages/metrics/src/work-provenance.ts"], "label": ["quote", "power-density-goal"], "needle": ["quote", "power-density-100"] },
-        { "file": ["quote", "packages/metrics/ops/app.lion.json"], "label": ["quote", "ops-consolidation-ui"], "needle": ["quote", "ops-consolidation-card"] },
+        { "file": ["quote", "packages/metrics/ops/tabs/proofs.lion.json"], "label": ["quote", "ops-consolidation-ui"], "needle": ["quote", "ops-consolidation-card"] },
         { "file": ["quote", "packages/metrics/ops/proofs/continuous-consolidation.formal.lion.json"], "label": ["quote", "formal-dte-proof"], "needle": ["quote", "consolidator:define_then_enumerate_frontier"] },
         { "file": ["quote", "packages/metrics/ops/proofs/continuous-consolidation.tla.lion.json"], "label": ["quote", "tla-refinement-proof"], "needle": ["quote", "tla:consolidation_refines"] },
         { "file": ["quote", "AGENTS.md"], "label": ["quote", "agents-goal-15"], "needle": ["quote", "Power Density"] }
@@ -118,7 +124,7 @@
           ["existsSync", "appPath"],
           [
             "begin",
-            ["define", "appSrc", ["readFileSync", "appPath", ["quote", "utf8"]]],
+            ["define", "appSrc", [".", ["readOpsAppSourceBundle", "root"], "combinedText"]],
             [
               "for-of",
               "bad",

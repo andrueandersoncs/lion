@@ -35,7 +35,7 @@
             ["string/includes", "uic", "applyLoopbackHttpTimeouts"],
             ["number/greaterThan", ["array/length", "pf"], 1],
             ["number/greaterThan", ["array/length", "blog"], 0],
-            ["string/includes", "agents", "DiskCachedObjectStore"]
+            ["string/includes", "agents", "mcp:repo"]
           ],
           ["quote", "supported"]
         ],

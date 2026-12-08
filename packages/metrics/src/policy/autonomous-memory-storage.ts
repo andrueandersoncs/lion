@@ -8,6 +8,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import { readOpsAppSourceBundle } from "../ops-app-loader.ts";
 
 export interface AutonomousMemoryStorageFinding {
   readonly detail: string;
@@ -55,7 +56,7 @@ export const collectAutonomousMemoryStorageFindings = (repoRoot: string): readon
   const appAbs = join(repoRoot, appRel);
   if (existsSync(appAbs)) {
     {
-      const appText = readFileSync(appAbs, "utf8");
+      const appText = (readOpsAppSourceBundle(repoRoot)).combinedText;
       for (const tok of ["Autonomous Trace Memory", "Automatic storage active"]) {
         if (!(appText.includes(tok))) {
           findings.push({ "detail": `ops/app.lion.json missing autonomous trace memory UI token: ${tok}`, "subject": appRel });

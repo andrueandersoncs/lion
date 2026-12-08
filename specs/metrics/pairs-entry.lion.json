@@ -66,6 +66,18 @@
         "effect/gen",
         [
           "define",
+          "cliArgs",
+          [
+            "runMetricsCli",
+            {
+              "knownFlags": ["array/make", ["quote", "json"]],
+              "name": ["quote", "pairs"]
+            },
+            [".call", [".", ["global", "process"], "argv"], "slice", 2]
+          ]
+        ],
+        [
+          "define",
           "lion",
           [
             "yield*",
@@ -176,18 +188,6 @@
                 "singles"
               ]
             ]
-          ]
-        ],
-        [
-          "define",
-          "cliArgs",
-          [
-            "runMetricsCli",
-            {
-              "knownFlags": ["array/make", ["quote", "json"]],
-              "name": ["quote", "pairs"]
-            },
-            [".call", [".", ["global", "process"], "argv"], "slice", 2]
           ]
         ],
         [

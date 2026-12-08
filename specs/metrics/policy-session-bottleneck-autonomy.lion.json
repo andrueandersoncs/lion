@@ -6,15 +6,24 @@
   "imports": [
     {
       "from": "node:fs",
-      "names": ["existsSync", "readFileSync"]
+      "names": [
+        "existsSync",
+        "readFileSync"
+      ]
     },
     {
       "from": "node:path",
-      "names": ["join", "resolve"]
+      "names": [
+        "join",
+        "resolve"
+      ]
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": [
+        "PolicyExtensionSpec",
+        "PolicyViolationHintInput"
+      ]
     }
   ],
   "constants": [
@@ -25,18 +34,174 @@
       "runtimeOnly": true,
       "value": [
         "array/make",
-        { "file": ["quote", "packages/cli/src/agent-coord-sqlite.ts"], "label": ["quote", "sqlite-completions-table"], "needle": ["quote", "lion_session_completions"] },
-        { "file": ["quote", "packages/cli/src/agent-coord-sqlite.ts"], "label": ["quote", "stop-and-worker-auto-record"], "needle": ["quote", "recordCoordSessionCompletionOnDb"] },
-        { "file": ["quote", "packages/cli/src/hook-runner.ts"], "label": ["quote", "interactive-stop-hook"], "needle": ["quote", "releaseCoordSessionLocks"] },
-        { "file": ["quote", "packages/metrics/src/worker-cli.ts"], "label": ["quote", "worker-session-completion"], "needle": ["quote", "releaseCoordSessionLocks"] },
-        { "file": ["quote", "packages/metrics/src/session-bottleneck.ts"], "label": ["quote", "verified-kernel-and-drainer"], "needle": ["quote", "drainPendingSessionBottlenecksOnSession"] },
-        { "file": ["quote", "packages/metrics/src/ops-zero-click-autonomy.ts"], "label": ["quote", "conductor-auto-drain"], "needle": ["quote", "drainPendingSessionBottlenecksOnSession"] },
-        { "file": ["quote", "packages/metrics/src/merge-queue-cli.ts"], "label": ["quote", "merge-queue-session-boundary"], "needle": ["quote", "finalizeAndQueueSessionSlowestAspect"] },
-        { "file": ["quote", "packages/metrics/src/research-execute.ts"], "label": ["quote", "research-session-boundary"], "needle": ["quote", "finalizeAndQueueSessionSlowestAspect"] },
-        { "file": ["quote", "packages/metrics/ops/app.lion.json"], "label": ["quote", "ops-session-bottlenecks-ui"], "needle": ["quote", "ops-session-bottlenecks-table"] },
-        { "file": ["quote", "packages/metrics/ops/proofs/session-bottleneck.formal.lion.json"], "label": ["quote", "formal-define-then-enumerate-proof"], "needle": ["quote", "session_bottleneck:define_then_enumerate_boundaries"] },
-        { "file": ["quote", "packages/metrics/ops/proofs/session-bottleneck.tla.lion.json"], "label": ["quote", "tla-refinement-proof"], "needle": ["quote", "tla:session_bottleneck_refines"] },
-        { "file": ["quote", "AGENTS.md"], "label": ["quote", "agents-goal-14"], "needle": ["quote", "slowest aspect"] }
+        {
+          "file": [
+            "quote",
+            "packages/cli/src/agent-coord-sqlite.ts"
+          ],
+          "label": [
+            "quote",
+            "sqlite-completions-table"
+          ],
+          "needle": [
+            "quote",
+            "lion_session_completions"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/cli/src/agent-coord-sqlite.ts"
+          ],
+          "label": [
+            "quote",
+            "stop-and-worker-auto-record"
+          ],
+          "needle": [
+            "quote",
+            "recordCoordSessionCompletionOnDb"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/cli/src/hook-runner.ts"
+          ],
+          "label": [
+            "quote",
+            "interactive-stop-hook"
+          ],
+          "needle": [
+            "quote",
+            "releaseCoordSessionLocks"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/worker-cli.ts"
+          ],
+          "label": [
+            "quote",
+            "worker-session-completion"
+          ],
+          "needle": [
+            "quote",
+            "releaseCoordSessionLocks"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/session-bottleneck.ts"
+          ],
+          "label": [
+            "quote",
+            "verified-kernel-and-drainer"
+          ],
+          "needle": [
+            "quote",
+            "drainPendingSessionBottlenecksOnSession"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/ops-zero-click-autonomy.ts"
+          ],
+          "label": [
+            "quote",
+            "conductor-auto-drain"
+          ],
+          "needle": [
+            "quote",
+            "drainPendingSessionBottlenecksOnSession"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/merge-queue-cli.ts"
+          ],
+          "label": [
+            "quote",
+            "merge-queue-session-boundary"
+          ],
+          "needle": [
+            "quote",
+            "finalizeAndQueueSessionSlowestAspect"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/research-execute.ts"
+          ],
+          "label": [
+            "quote",
+            "research-session-boundary"
+          ],
+          "needle": [
+            "quote",
+            "finalizeAndQueueSessionSlowestAspect"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/ops/tabs/overview.lion.json"
+          ],
+          "label": [
+            "quote",
+            "ops-session-bottlenecks-ui"
+          ],
+          "needle": [
+            "quote",
+            "ops-session-bottlenecks-table"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/ops/proofs/session-bottleneck.formal.lion.json"
+          ],
+          "label": [
+            "quote",
+            "formal-define-then-enumerate-proof"
+          ],
+          "needle": [
+            "quote",
+            "session_bottleneck:define_then_enumerate_boundaries"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/ops/proofs/session-bottleneck.tla.lion.json"
+          ],
+          "label": [
+            "quote",
+            "tla-refinement-proof"
+          ],
+          "needle": [
+            "quote",
+            "tla:session_bottleneck_refines"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "AGENTS.md"
+          ],
+          "label": [
+            "quote",
+            "agents-goal-14"
+          ],
+          "needle": [
+            "quote",
+            "slowest aspect"
+          ]
+        }
       ]
     },
     {
@@ -46,20 +211,77 @@
       "runtimeOnly": true,
       "afterFunctions": true,
       "value": {
-        "collectAtoms": ["lambda", ["repoRoot"], ["collectSessionBottleneckAutonomyAtoms", "repoRoot"]],
+        "collectAtoms": [
+          "lambda",
+          [
+            "repoRoot"
+          ],
+          [
+            "collectSessionBottleneckAutonomyAtoms",
+            "repoRoot"
+          ]
+        ],
         "formatHint": [
           "lambda",
-          [["violation", "PolicyViolationHintInput"]],
+          [
+            [
+              "violation",
+              "PolicyViolationHintInput"
+            ]
+          ],
           [
             "cond",
             [
-              ["=", [".", "violation", "kind"], ["quote", "session-bottleneck-autonomy"]],
-              ["template", ["quote", "Restore post-session slowest-aspect auto-queueing (AGENTS.md Goal #14) in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")."]]
+              [
+                "=",
+                [
+                  ".",
+                  "violation",
+                  "kind"
+                ],
+                [
+                  "quote",
+                  "session-bottleneck-autonomy"
+                ]
+              ],
+              [
+                "template",
+                [
+                  "quote",
+                  "Restore post-session slowest-aspect auto-queueing (AGENTS.md Goal #14) in "
+                ],
+                [
+                  ".",
+                  "violation",
+                  "subject"
+                ],
+                [
+                  "quote",
+                  " ("
+                ],
+                [
+                  ".",
+                  "violation",
+                  "detail"
+                ],
+                [
+                  "quote",
+                  ")."
+                ]
+              ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ],
-        "name": ["quote", "session-bottleneck-autonomy"]
+        "name": [
+          "quote",
+          "session-bottleneck-autonomy"
+        ]
       }
     }
   ],
@@ -68,38 +290,210 @@
       "name": "collectSessionBottleneckAutonomyAtoms",
       "export": true,
       "doc": "Verifies every enumerated session completion boundary, Mission Control visibility, formal/TLA+ proofs, and AGENTS.md Goal #14 remain wired.",
-      "params": [["repoRoot", "string"]],
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ]
+      ],
       "returns": "readonly unknown[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
-        ["define", "root", ["resolve", "repoRoot"]],
+        [
+          "define",
+          "atoms",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "unknown[]"
+          ]
+        ],
+        [
+          "define",
+          "root",
+          [
+            "resolve",
+            "repoRoot"
+          ]
+        ],
         [
           "for-of",
           "chk",
           "REQUIRED_SESSION_BOTTLENECK_MARKERS",
           [
             "begin",
-            ["define", "full", ["join", "root", [".", "chk", "file"]]],
             [
-              "if",
-              ["not", ["existsSync", "full"]],
+              "define",
+              "full",
               [
-                "begin",
-                [".call", "atoms", "push", ["array/make", ["quote", "session_bottleneck_autonomy_problem"], ["array/make", ["quote", "quote"], [".", "chk", "file"]], ["array/make", ["quote", "quote"], [".", "chk", "label"]], ["array/make", ["quote", "quote"], ["quote", "required file is missing"]]]],
-                ["continue"]
+                "join",
+                "root",
+                [
+                  ".",
+                  "chk",
+                  "file"
+                ]
               ]
             ],
-            ["define", "src", ["readFileSync", "full", ["quote", "utf8"]]],
             [
               "if",
-              ["not", [".call", "src", "includes", [".", "chk", "needle"]]],
-              [".call", "atoms", "push", ["array/make", ["quote", "session_bottleneck_autonomy_problem"], ["array/make", ["quote", "quote"], [".", "chk", "file"]], ["array/make", ["quote", "quote"], [".", "chk", "label"]], ["array/make", ["quote", "quote"], ["template", ["quote", "missing required marker \""], [".", "chk", "needle"], ["quote", "\""]]]]]
+              [
+                "not",
+                [
+                  "existsSync",
+                  "full"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "atoms",
+                  "push",
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "session_bottleneck_autonomy_problem"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "quote"
+                      ],
+                      [
+                        ".",
+                        "chk",
+                        "file"
+                      ]
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "quote"
+                      ],
+                      [
+                        ".",
+                        "chk",
+                        "label"
+                      ]
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "quote"
+                      ],
+                      [
+                        "quote",
+                        "required file is missing"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "src",
+              [
+                "readFileSync",
+                "full",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".call",
+                  "src",
+                  "includes",
+                  [
+                    ".",
+                    "chk",
+                    "needle"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "atoms",
+                "push",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "session_bottleneck_autonomy_problem"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "quote"
+                    ],
+                    [
+                      ".",
+                      "chk",
+                      "file"
+                    ]
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "quote"
+                    ],
+                    [
+                      ".",
+                      "chk",
+                      "label"
+                    ]
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "quote"
+                    ],
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "missing required marker \""
+                      ],
+                      [
+                        ".",
+                        "chk",
+                        "needle"
+                      ],
+                      [
+                        "quote",
+                        "\""
+                      ]
+                    ]
+                  ]
+                ]
+              ]
             ]
           ]
         ],
-        ["return", "atoms"]
+        [
+          "return",
+          "atoms"
+        ]
       ]
     }
   ],

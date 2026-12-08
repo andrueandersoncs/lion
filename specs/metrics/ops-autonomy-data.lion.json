@@ -298,6 +298,16 @@
           ["return", ["cond", [["!=", "consolidation", ["undefined"]], [".", [".", "consolidation", "complexityVector"], "uiDuplicationCount"]], ["else", ["null"]]]]
         ],
         [
+          "if",
+          ["=", "metricName", ["quote", "command_surface_parsimony_pct"]],
+          ["return", ["cond", [["and", ["!=", "consolidation", ["undefined"]], ["!=", [".", "consolidation", "surfaceParsimony"], ["undefined"]]], [".", [".", "consolidation", "surfaceParsimony"], "parsimonyPct"]], ["else", ["null"]]]]
+        ],
+        [
+          "if",
+          ["=", "metricName", ["quote", "unjustified_package_scripts"]],
+          ["return", ["cond", [["and", ["!=", "consolidation", ["undefined"]], ["!=", [".", "consolidation", "surfaceParsimony"], ["undefined"]]], ["number/add", [".", [".", "consolidation", "surfaceParsimony"], "unjustifiedTotalCount"], [".", [".", "consolidation", "surfaceParsimony"], "defectCount"]]], ["else", ["null"]]]]
+        ],
+        [
           "define",
           "s",
           [

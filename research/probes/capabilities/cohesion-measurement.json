@@ -30,13 +30,12 @@
     "feature": "unified 6-cell literal and conceptual redundancy, consistency, and cohesion measurement CLI (bun run quality) in @lionlang/metrics",
     "program": [
       "begin",
-      ["define", "pkg", ["repo/json", "package.json"]],
-      ["define", "pkgScripts", ["object/get", "pkg", ["quote", "scripts"]]],
       ["define", "cliFiles", ["repo/files", "packages/metrics/quality.ts"]],
+      ["define", "srcFiles", ["repo/files", "packages/metrics/src/quality.ts"]],
       [
         "and",
         ["number/greaterThan", ["array/length", "cliFiles"], 0],
-        ["value/string?", ["object/get", "pkgScripts", ["quote", "quality"]]]
+        ["number/greaterThan", ["array/length", "srcFiles"], 0]
       ]
     ]
   },

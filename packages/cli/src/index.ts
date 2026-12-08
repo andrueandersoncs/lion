@@ -20,15 +20,15 @@ import { Console, Effect, Option } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 import cliPackageJson from "../package.json";
 import { buildAnchorCommand, buildArtifactCommand, buildFmtCommand, formatDiffCliOutput, loadGitBaseText } from "./arch-commands.ts";
-import { abortCommand, checkCertificateCommand, docCommand, doneCommand, editCommand, findCommand, holesCommand, mergeFileCommand, moveCommand, refsCommand, renameCommand, skillCommand, verifyCommand, viewCommand } from "./ast-commands.ts";
+import { astCommand, docCommand, holesCommand, skillCommand, verifyCommand } from "./ast-commands.ts";
 import { diffDatabases, inspectDatabase } from "./db-diff-ops.ts";
 import { buildExecutionLimits, validateExecutionLimits } from "./execution-limits-kernel.ts";
 import { formatCliOutput, formatCliTableOutput, parseLargeNumberMode } from "./duckbox.ts";
 import { createMonotonicProgressTracker, isQueryStatsEnvelope, renderMonotonicProgressBar, renderQueryStatsTree } from "./profiler-tree.ts";
 import { summarizeDatabase, summarizeProfilesToTable, summarizeRecords, summarizeTextFile } from "./summarize.ts";
-import { hookCommand, hooksCommand } from "./hook-commands.ts";
+import { hookCommand } from "./hook-commands.ts";
 import { memoryCommand } from "./memory-commands.ts";
-import { contractDiffCommand, ingestCommand, mcpCommand, ossieCommand, schemaCommand, serveCommand, traceCommand } from "./runtime-commands.ts";
+import { contractDiffCommand, ingestCommand, mcpCommand, ossieCommand, schemaCommand, serveCommand } from "./runtime-commands.ts";
 import { formatAnalysisFindingsWithCarets, formatJsonParseErrorWithCaret } from "./span-caret.ts";
 import { launchBuiltRepl, rexCommandFlags, runRexSubcommand, uiCommand } from "./ui-commands.ts";
 
@@ -486,7 +486,7 @@ const diffCommand = (Command.make("diff", { "before": diffBeforeFile, "after": d
   return yield* Console.log(rendered.output);
 }), Effect.mapError(((cause) => new CliError.UserError({ cause })))))).pipe(Command.withDescription("Compute the semantic diff between two Lion databases (or --git-base / --apply / --eval), as json or markdown with --derived and --link"));
 
-export const CLI_SUBCOMMAND_REGISTRY = [{ "command": replCommand, "name": "repl" }, { "command": workerCommand, "name": "worker" }, { "command": artifactCommand, "name": "artifact" }, { "command": uiCommand, "name": "ui" }, { "command": anchorCommand, "name": "anchor" }, { "command": fmtCommand, "name": "fmt" }, { "command": checkCommand, "name": "check" }, { "command": viewCommand, "name": "view" }, { "command": holesCommand, "name": "holes" }, { "command": editCommand, "name": "edit" }, { "command": doneCommand, "name": "done" }, { "command": abortCommand, "name": "abort" }, { "command": renameCommand, "name": "rename" }, { "command": moveCommand, "name": "move" }, { "command": findCommand, "name": "find" }, { "command": refsCommand, "name": "refs" }, { "command": mergeFileCommand, "name": "merge-file" }, { "command": verifyCommand, "name": "verify" }, { "command": checkCertificateCommand, "name": "check-certificate" }, { "command": docCommand, "name": "doc" }, { "command": skillCommand, "name": "skill" }, { "command": rexCommand, "name": "rex" }, { "command": schemaCommand, "name": "schema" }, { "command": ossieCommand, "name": "ossie" }, { "command": ingestCommand, "name": "ingest" }, { "command": contractDiffCommand, "name": "contract-diff" }, { "command": traceCommand, "name": "trace" }, { "command": memoryCommand, "name": "memory" }, { "command": inspectCommand, "name": "inspect" }, { "command": summarizeCommand, "name": "summarize" }, { "command": diffCommand, "name": "diff" }, { "command": serveCommand, "name": "serve" }, { "command": mcpCommand, "name": "mcp" }, { "command": hookCommand, "name": "hook" }, { "command": hooksCommand, "name": "hooks" }] as const;
+export const CLI_SUBCOMMAND_REGISTRY = [{ "command": replCommand, "name": "repl" }, { "command": workerCommand, "name": "worker" }, { "command": artifactCommand, "name": "artifact" }, { "command": uiCommand, "name": "ui" }, { "command": anchorCommand, "name": "anchor" }, { "command": fmtCommand, "name": "fmt" }, { "command": checkCommand, "name": "check" }, { "command": holesCommand, "name": "holes" }, { "command": astCommand, "name": "ast" }, { "command": verifyCommand, "name": "verify" }, { "command": docCommand, "name": "doc" }, { "command": skillCommand, "name": "skill" }, { "command": rexCommand, "name": "rex" }, { "command": schemaCommand, "name": "schema" }, { "command": ossieCommand, "name": "ossie" }, { "command": ingestCommand, "name": "ingest" }, { "command": contractDiffCommand, "name": "contract-diff" }, { "command": memoryCommand, "name": "memory" }, { "command": inspectCommand, "name": "inspect" }, { "command": summarizeCommand, "name": "summarize" }, { "command": diffCommand, "name": "diff" }, { "command": serveCommand, "name": "serve" }, { "command": mcpCommand, "name": "mcp" }, { "command": hookCommand, "name": "hook" }] as const;
 
 export const command = evaluateCommand.pipe(Command.withSubcommands(CLI_SUBCOMMAND_REGISTRY.map(((entry) => entry.command))), Command.withDescription("Evaluate Lion programs, inspect and diff databases, serve the graph editor or HTTP/MCP server, and print Lion for a browser"));
 

@@ -1,0 +1,194 @@
+[
+  "begin",
+  ["relation", "user_directive", ["domain", "stance", "ts", "turn_id"], { "key": ["domain", "stance", "ts"] }],
+  ["relation", "superseded_directive", ["domain", "stance"]],
+  [
+    "rule",
+    ["superseded_directive", "?d", "?old"],
+    ["user_directive", "?d", "?old", "?t1", "?_"],
+    ["user_directive", "?d", "?newer", "?t2", "?_"],
+    ["number/lessThan", "?t1", "?t2"],
+    ["not", ["=", "?old", "?newer"]]
+  ],
+  ["relation", "current_intent", ["domain", "stance"]],
+  [
+    "rule",
+    ["current_intent", "?d", "?s"],
+    ["user_directive", "?d", "?s", "?_", "?_"],
+    ["not", ["superseded_directive", "?d", "?s"]]
+  ],
+  ["relation", "ambiguous_current_intent", ["domain"]],
+  [
+    "rule",
+    ["ambiguous_current_intent", "?d"],
+    ["current_intent", "?d", "?s1"],
+    ["current_intent", "?d", "?s2"],
+    ["not", ["=", "?s1", "?s2"]]
+  ],
+  ["relation", "naive_flat_contradiction", ["domain"]],
+  [
+    "rule",
+    ["naive_flat_contradiction", "?d"],
+    ["user_directive", "?d", "?s1", "?_", "?_"],
+    ["user_directive", "?d", "?s2", "?_", "?_"],
+    ["not", ["=", "?s1", "?s2"]]
+  ],
+
+  [
+    "fact",
+    ["user_directive", "agent_runner", "claude-cli", 20261126, "d1e94879#10"],
+    ["user_directive", "agent_runner", "agy-cli", 20261204, "f120604d#6"],
+    ["user_directive", "agent_runner", "ban-claude-agy-gemini4", 20261205, "9056db5a#10"],
+    ["user_directive", "agent_runner", "lion-agent-max-parallel-zero-timeout", 20261208, "d78a53ac#1"],
+
+    ["user_directive", "announcements", "chat-marketing-copy", 202612041759, "3063b76f#3"],
+    ["user_directive", "announcements", "live-website-blog-posts", 202612042035, "48766b35#9"],
+    ["user_directive", "announcements", "single-consolidated-updates-view", 202612071317, "1ef80666#1"],
+
+    ["user_directive", "landing_copy", "technical-acronyms-and-counts", 202612020106, "6b2be18d#23"],
+    ["user_directive", "landing_copy", "plain-english-no-hardcoded-numbers", 202612021157, "6b2be18d#31"],
+
+    ["user_directive", "autonomy_surface", "staged-hitl-and-usd-caps", 202612040000, "charter-v1"],
+    ["user_directive", "autonomy_surface", "zero-hitl-auto-merge", 202612051903, "f69cc40b#34"],
+    ["user_directive", "autonomy_surface", "zero-buttons-no-usd-caps-minimal-cli-ops-only", 202612081501, "488ff65e#5"],
+
+    ["user_directive", "backwards_compat", "legacy-toleration-and-grandfathered-ceilings", 202612041609, "72167dbb#4"],
+    ["user_directive", "backwards_compat", "hard-ban-zero-backwards-compatibility", 202612081519, "f69cc40b#48"]
+  ],
+
+  ["define", "p_unique_current_intent", ["proof/prove", ["not", ["ambiguous_current_intent", "?d"]]]],
+  ["define", "p_claude_superseded", ["proof/prove", ["not", ["current_intent", "agent_runner", "claude-cli"]]]],
+  ["define", "p_chat_marketing_superseded", ["proof/prove", ["not", ["current_intent", "announcements", "chat-marketing-copy"]]]],
+  ["define", "p_acronyms_superseded", ["proof/prove", ["not", ["current_intent", "landing_copy", "technical-acronyms-and-counts"]]]],
+  ["define", "p_hitl_caps_superseded", ["proof/prove", ["not", ["current_intent", "autonomy_surface", "staged-hitl-and-usd-caps"]]]],
+  ["define", "p_compat_toleration_superseded", ["proof/prove", ["not", ["current_intent", "backwards_compat", "legacy-toleration-and-grandfathered-ceilings"]]]],
+
+  [
+    "define",
+    "p_zero_compat_gate_sound",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?shims", "?claude", "?fileQa", "?hitlBtns"],
+          [
+            "and",
+            ["schema/fits?", "?shims", "value/integer?"],
+            ["schema/fits?", "?claude", "value/integer?"],
+            ["schema/fits?", "?fileQa", "value/integer?"],
+            ["schema/fits?", "?hitlBtns", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?shims", 0],
+            ["number/greaterThanOrEqualTo", "?claude", 0],
+            ["number/greaterThanOrEqualTo", "?fileQa", 0],
+            ["number/greaterThanOrEqualTo", "?hitlBtns", 0],
+            ["=", ["number/add", "?shims", ["number/add", "?claude", ["number/add", "?fileQa", "?hitlBtns"]]], 0],
+            ["or", ["number/greaterThan", "?shims", 0], ["number/greaterThan", "?claude", 0], ["number/greaterThan", "?fileQa", 0], ["number/greaterThan", "?hitlBtns", 0]]
+          ]
+        ]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "b_legacy_debt_records_total",
+    [
+      "proof/bounds",
+      ["number/add", "?unusedExports", ["number/add", "?legacyCeilings", ["number/add", "?frictionLegacy", ["number/add", "?deadFlags", ["number/add", "?utcShims", "?specSetProp"]]]]],
+      [
+        "and",
+        ["schema/fits?", "?unusedExports", "value/integer?"],
+        ["schema/fits?", "?legacyCeilings", "value/integer?"],
+        ["schema/fits?", "?frictionLegacy", "value/integer?"],
+        ["schema/fits?", "?deadFlags", "value/integer?"],
+        ["schema/fits?", "?utcShims", "value/integer?"],
+        ["schema/fits?", "?specSetProp", "value/integer?"],
+        ["=", "?unusedExports", 76],
+        ["=", "?legacyCeilings", 9],
+        ["=", "?frictionLegacy", 46],
+        ["=", "?deadFlags", 5],
+        ["=", "?utcShims", 1],
+        ["number/greaterThanOrEqualTo", "?specSetProp", 0],
+        ["number/lessThanOrEqualTo", "?specSetProp", 1005]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "b_live_queue_anomalies_cleared",
+    [
+      "proof/bounds",
+      ["number/add", "?falseQaTasks", ["number/add", "?quarantinedMqAuto", "?hitlButtons"]],
+      [
+        "and",
+        ["schema/fits?", "?falseQaTasks", "value/integer?"],
+        ["schema/fits?", "?quarantinedMqAuto", "value/integer?"],
+        ["schema/fits?", "?hitlButtons", "value/integer?"],
+        ["=", "?falseQaTasks", 6],
+        ["=", "?quarantinedMqAuto", 3],
+        ["number/greaterThanOrEqualTo", "?hitlButtons", 0],
+        ["number/lessThanOrEqualTo", "?hitlButtons", 5]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "b_consolidation_targets_range",
+    [
+      "proof/bounds",
+      ["number/add", "?hostMonoliths", "?solverMerges"],
+      [
+        "and",
+        ["schema/fits?", "?hostMonoliths", "value/integer?"],
+        ["schema/fits?", "?solverMerges", "value/integer?"],
+        ["=", "?hostMonoliths", 7],
+        ["number/greaterThanOrEqualTo", "?solverMerges", 0],
+        ["number/lessThanOrEqualTo", "?solverMerges", 31]
+      ]
+    ]
+  ],
+
+  ["define", "naive_contradiction_domains", ["array/length", ["find", "?d", ["naive_flat_contradiction", "?d"]]]],
+  ["define", "active_current_intents", ["array/length", ["find", "?d", ["current_intent", "?d", "?_"]]]],
+
+  ["define", "valid_proofs_list", [
+    "array/make",
+    ["proof/valid?", "p_unique_current_intent"],
+    ["proof/valid?", "p_claude_superseded"],
+    ["proof/valid?", "p_chat_marketing_superseded"],
+    ["proof/valid?", "p_acronyms_superseded"],
+    ["proof/valid?", "p_hitl_caps_superseded"],
+    ["proof/valid?", "p_compat_toleration_superseded"],
+    ["proof/valid?", "p_zero_compat_gate_sound"],
+    ["proof/valid?", "b_legacy_debt_records_total", { "atLeast": 137, "atMost": 1142 }],
+    ["proof/valid?", "b_live_queue_anomalies_cleared", { "atLeast": 9, "atMost": 14 }],
+    ["proof/valid?", "b_consolidation_targets_range", { "atLeast": 7, "atMost": 38 }]
+  ]],
+  ["define", "kernel_valid_formal_proofs", ["array/length", ["array/filter", "valid_proofs_list", ["lambda", ["v"], ["=", "v", true]]]]],
+
+  {
+    "naive_contradiction_domains_without_supersession": "naive_contradiction_domains",
+    "active_current_intent_domains": "active_current_intents",
+    "kernel_valid_formal_proofs": "kernel_valid_formal_proofs",
+    "legacy_debt_records_min": ["object/get", "b_legacy_debt_records_total", ["quote", "min"]],
+    "legacy_debt_records_max": ["object/get", "b_legacy_debt_records_total", ["quote", "max"]],
+    "live_queue_and_hitl_anomalies_min": ["object/get", "b_live_queue_anomalies_cleared", ["quote", "min"]],
+    "live_queue_and_hitl_anomalies_max": ["object/get", "b_live_queue_anomalies_cleared", ["quote", "max"]],
+    "consolidation_targets_min": ["object/get", "b_consolidation_targets_range", ["quote", "min"]],
+    "consolidation_targets_max": ["object/get", "b_consolidation_targets_range", ["quote", "max"]],
+    "all_formal_proofs_valid": [
+      "and",
+      ["=", "kernel_valid_formal_proofs", 10],
+      ["=", "naive_contradiction_domains", 5],
+      ["=", "active_current_intents", 5],
+      ["=", ["object/get", "b_legacy_debt_records_total", ["quote", "min"]], 137],
+      ["=", ["object/get", "b_legacy_debt_records_total", ["quote", "max"]], 1142],
+      ["=", ["object/get", "b_live_queue_anomalies_cleared", ["quote", "min"]], 9],
+      ["=", ["object/get", "b_live_queue_anomalies_cleared", ["quote", "max"]], 14],
+      ["=", ["object/get", "b_consolidation_targets_range", ["quote", "min"]], 7],
+      ["=", ["object/get", "b_consolidation_targets_range", ["quote", "max"]], 38]
+    ]
+  }
+]

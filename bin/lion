@@ -11,7 +11,7 @@ if [ -n "${LION_VERSION:-}" ]; then
 elif [ -f "$VERSION_FILE" ]; then
   PINNED_VERSION=$(tr -d ' \t\r\n' < "$VERSION_FILE")
 else
-  PINNED_VERSION="0.25.0"
+  PINNED_VERSION="0.27.0"
 fi
 
 verify_sha256() {

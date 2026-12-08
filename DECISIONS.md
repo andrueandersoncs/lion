@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 717 questions have been decided, 450 records explain them, and of what the records assert, 2295 hold when Lion is run, 0 are broken, 892 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 720 questions have been decided, 453 records explain them, and of what the records assert, 2305 hold when Lion is run, 0 are broken, 895 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -722,6 +722,9 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-08 | [`max-parallelism-lion-runner-design`](#max-parallelism-lion-runner-design) | `max-parallelism-lion-runner-ready` | [Enforce maximum parallelism, Lion Agent runner, and zero timeout in Mission Control and @lionlang/agent](#max-parallelism-lion-runner) |
 | 2026-12-08 | [`no-backwards-compatibility`](#no-backwards-compatibility) | `zero-backwards-compatibility-policy` | [Codify zero-backwards-compatibility rule in AGENTS.md, CLAUDE.md, and guidelines/designing-features.md](#no-backwards-compatibility) |
 | 2026-12-08 | [`unify-smt-disequality-and-proof-spine-design`](#unify-smt-disequality-and-proof-spine-design) | `lazy-disequality-dpll-t-and-cdcl-first-spine` | [Unify TLA+ and proof obligations onto CDCL DPLL(T) with lazy certified disequality splitting](#unify-smt-disequality-and-proof-spine) |
+| 2026-12-08 | [`command-surface-parsimony-design`](#command-surface-parsimony-design) | `command-surface-parsimony` | [Command Surface Parsimony, Audit Remediation, and Mission Control Governance](#command-surface-parsimony) |
+| 2026-12-08 | [`session-velocity-optimizations-design`](#session-velocity-optimizations-design) | `session-velocity-optimizations-ready` | [Five-pillar session velocity optimizations: scoped probe dist cache, zero-echo AST patching, 38ms standalone hooks, parallel browser oracle, and sharded Mission Control](#session-velocity-optimizations) |
+| 2026-12-08 | [`always-commit-and-merge-to-main`](#always-commit-and-merge-to-main) | `always-commit-and-merge-to-main` | [Codify always-commit-and-merge-to-main rule in AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md](#always-commit-and-merge-to-main) |
 | 2026-12-08 | [`infinite-agent-retry-loop-design`](#infinite-agent-retry-loop-design) | `universal-infinite-wip-resuming-round-robin-retry-loop` | [Eliminate terminal failed and quarantined states with universal WIP-resuming continuous retry loops across Research, Workers, and Merge Queue](#infinite-agent-retry-loop) |
 
 <a id="program-representation"></a>
@@ -18549,6 +18552,102 @@ Recorded 2026-12-08 in `history/notes/unify-smt-disequality-and-proof-spine.json
 - Holds when Lion is run: `solver-convex-fast-path` is `supported`. "short-circuit convex infeasibility before eager disequality splitting in solver.ts"
 - Holds when Lion is run: `cdcl-first-obligation-discharge` is `supported`. "route pure SMT verification obligations in bmc.ts through CDCL solveSmt before falling back to DNF symbolic execution and add SMT fallback for DNF overflow in proof.ts"
 - Holds when Lion is run: `unified-smt-formal-tla-and-policy` is `supported`. "ship formal proofs, a full unsplit 10-var 8-action TLA+ safety invariant, property tests, and modular policy invariant policy/invariants/unified-smt-proof-spine.json"
+
+<a id="command-surface-parsimony-design"></a>
+
+## command-surface-parsimony-design
+
+Now: `command-surface-parsimony`.
+
+- 2026-12-08 `command-surface-parsimony-design`: `command-surface-parsimony` over `ad-hoc-script-pruning`: "Define the problems, enumerate them, fix them, prove they are fixed, and prove they will not come back with Mission Control parsimony metrics comparing actual package.json scripts and CLI commands to explicit need." (`command-surface-parsimony.json`)
+
+<a id="command-surface-parsimony"></a>
+
+### Command Surface Parsimony, Audit Remediation, and Mission Control Governance
+
+Recorded 2026-12-08 in `history/notes/command-surface-parsimony.json`.
+
+**Context.** Define the problems, enumerate them, fix them, prove they are fixed, and prove they will not come back with Mission Control parsimony metrics comparing actual package.json scripts and CLI commands to explicit need. A comprehensive audit of all 136 package.json scripts, 50 @lionlang/cli command nodes, 43 packages/metrics entrypoints, IDE/git hooks, and docs across git history and agent traces uncovered 7 structural problem classes (36 concrete instances), including 38 1:1 metrics script mirrors, 35 unjustified/internal root package.json scripts (even an unused bun run consolidate CLI wrapper policy-locked inside capabilities-manifest.json), flat Strata/trace/hooks/certificate CLI sprawl, 4 scrambled positional-arg commands caused by alphabetical spec key sorting, broken &&-chained IDE formatter hooks, dead flags, mismatched research-scout channels, and CLI-doc drift.
+
+**Decision.** Every package.json script and top-level CLI subcommand must be justified by explicit need with zero unjustified bloat and zero live command/flag/hook defects. We will define and enumerate all 7 problem classes in policy/command-surface-manifest.json and formal Lion proofs, consolidate package.json and @lionlang/cli down to their minimal explicit-need surface with zero capability loss, fix every enumerated defect structurally, and wire live Command Surface Parsimony metrics/goals into Mission Control, the Continuous Consolidator, bun run policy, and TLA+ proofs so the entire failure class can never recur.
+
+**Consequences.** Mission Control and bun run policy enforce command-surface-parsimony with zero unjustified scripts and zero CLI/hook/flag defects. Reduces root package.json from 51 to 16 explicitly needed scripts (-69%), packages/metrics/package.json from 41 to 3 (-93%), packages/repl/package.json from 9 to 6 (-33%, removing duplicate @biomejs/biome), and @lionlang/cli from 35 to 24 top-level subcommands (-31%) with zero capability loss; eliminates 4 unused metrics entrypoints (including 233 handwritten host LOC from scaling.ts); fixes all live CLI positional-arg, hook, scout channel, metrics flag, agent bin, probe runner, version-pin, and CLI-doc defects; and wires live command_surface_parsimony_pct and unjustified_package_scripts goals into Mission Control, Continuous Consolidation, modular policy, and formal/TLA+ proofs.
+
+**Alternatives considered.**
+
+- Delete individual bloated scripts and patch bugs one file at a time without a Mission Control parsimony metric or policy gate. Autonomous workers and agent sessions would immediately re-introduce unused package.json wrappers (like bun run consolidate), 1:1 metrics mirrors, scrambled spec positional args, and dead flags on future tasks.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `command-surface-parsimony-design`: `command-surface-parsimony`. "Define the problems, enumerate them, fix them, prove they are fixed, and prove they will not come back with Mission Control parsimony metrics comparing actual package.json scripts and CLI commands to explicit need."
+- Holds when Lion is run: rule `command-surface-parsimony-invariant` holds. "Every package.json script and top-level CLI subcommand must be justified by explicit need with zero unjustified bloat and zero live command/flag/hook defects."
+- Holds when Lion is run: `command-surface-parsimony` is `supported`. "Mission Control and bun run policy enforce command-surface-parsimony with zero unjustified scripts and zero CLI/hook/flag defects."
+
+<a id="session-velocity-optimizations-design"></a>
+
+## session-velocity-optimizations-design
+
+Now: `session-velocity-optimizations-ready`.
+
+- 2026-12-08 `session-velocity-optimizations-design`: `session-velocity-optimizations-ready` over `keep-global-dist-hash-and-monolithic-ops-app`, `add-new-top-level-cli-commands-for-patching`: "Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding." (`session-velocity-optimizations.json`)
+
+<a id="session-velocity-optimizations"></a>
+
+### Five-pillar session velocity optimizations: scoped probe dist cache, zero-echo AST patching, 38ms standalone hooks, parallel browser oracle, and sharded Mission Control
+
+Recorded 2026-12-08 in `history/notes/session-velocity-optimizations.json`.
+
+**Context.** A 29.5-minute interactive session trace and record-iteration telemetry revealed five class-level velocity bottlenecks: 84.5% of output tokens echoing JSON blocks into edit_file, global packages/*/dist cache-busting on all 1,736 history probes, 230ms Effect CLI cold-boot on every hook including read_file, unbounded stale reach-map retraces + serial 95s Playwright sweeps, and a 36,322-line monolithic Mission Control app.lion.json.
+
+**Decision.** Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding.
+
+**Consequences.** Non-core package edits hit 94-99.8% of the history probe cache (e.g. @lionlang/agent invalidates 82/1,736 probes instead of 1,736/1,736); agents inspect and mutate large Lion specs and UI modules via lion ast view --outline, lion ast edit --patch/--remove-ui-id/--ops, MCP lion_patch, and @lionlang/agent lion-patch with zero JSON echo; lifecycle hooks execute in ~38ms via standalone 62 KB dist/hook.mjs (6.1x faster than 230ms bin.mjs) and no longer fire PostToolUse on read_file/Read; stale affected --map --changed retraces cap at 40 tests and browser-overflow.test.ts runs 4x faster (95.2s -> 23.7s); Mission Control's UI is cleanly sharded across 6 per-tab files with a bounded mtime cache; and 13 new kernel, formal/SMT, and TLA+ proofs verify all invariants live in Mission Control.
+
+**Alternatives considered.**
+
+- Keep global packages/*/dist hashing in history probe cache, keep 36k-line monolithic ops/app.lion.json, and keep invoking 1.32 MB bin.mjs on every hook including read_file. Leaves every non-core edit busting all 1,736 history probes (221s), keeps 84.5% of agent output tokens burned echoing JSON Target blocks in edit_file, keeps 230ms cold-boot hook latency on every read, and keeps 95s serial browser-overflow runs.
+- Add separate new top-level CLI subcommands and package.json scripts for structural patching and hook acceleration. Bloats Lion's command surface unnecessarily; extending existing `lion ast view --outline` and `lion ast edit --patch/--remove-ui-id/--ops`, exposing MCP `lion_patch` and @lionlang/agent `lion-patch`, and switching hook-install to prefer dist/hook.mjs delivers zero-echo patching and 6.1x faster hooks with 0 new top-level commands.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `session-velocity-optimizations-design`: `session-velocity-optimizations-ready`. "Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding."
+- Holds when Lion is run: rule `session-velocity-optimizations-invariant` holds. "Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding."
+- Holds when Lion is run: `history-probe-scoped-dist-cache-ready` is `supported`. "Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding."
+- Holds when Lion is run: `zero-echo-structural-ast-patch-ready` is `supported`. "Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding."
+- Holds when Lion is run: `standalone-fast-hook-and-trimmed-posttool-ready` is `supported`. "Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding."
+- Holds when Lion is run: `bounded-stale-affected-and-parallel-browser-oracle-ready` is `supported`. "Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding."
+- Holds when Lion is run: `sharded-mission-control-tabs-ready` is `supported`. "Eliminate all five structural session-velocity bottlenecks via scoped history probe dist caching, a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI/MCP/@lionlang/agent, a standalone zero-Effect dist/hook.mjs runner with trimmed PostToolUse matchers, bounded stale affected retracing + parallel browser-overflow oracle, and 6-tab Mission Control sharding."
+
+<a id="always-commit-and-merge-to-main"></a>
+
+## always-commit-and-merge-to-main
+
+Now: `always-commit-and-merge-to-main`.
+
+- 2026-12-08 `always-commit-and-merge-to-main`: `always-commit-and-merge-to-main` over `leave-uncommitted-work-on-branch`, `defer-merge-until-asked`: "NEVER leave uncommitted work on a branch — always commit and merge into main when work is completed" (`always-commit-and-merge-to-main.json`)
+
+<a id="always-commit-and-merge-to-main"></a>
+
+### Codify always-commit-and-merge-to-main rule in AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md
+
+Recorded 2026-12-08 in `history/notes/always-commit-and-merge-to-main.json`.
+
+**Context.** In multi-agent worktree development, stopping after edits or local commits without merging onto main strands completed work on side branches and forces extra human follow-up prompts to finish landing.
+
+**Decision.** NEVER leave uncommitted work on a branch — always commit and merge into main when work is completed. Codify Goal #17 and commit-workflow guidance in docs-model/repo/agents.json (generating AGENTS.md and CLAUDE.md under 200 lines) and update Land & Reflect in docs-model/repo/guidelines.json (generating guidelines/operating-procedure.md).
+
+**Consequences.** AGENTS.md Goal #17, CLAUDE.md, and guidelines/operating-procedure.md forbid leaving uncommitted work on a branch and require committing cleanly and merging into main whenever work is completed.
+
+**Alternatives considered.**
+
+- Leave completed changes uncommitted in a worktree or stranded on an unmerged topic branch until explicitly asked to commit and merge. Uncommitted worktree edits and unmerged branches rot quickly as parallel agents advance main, cause avoidable merge conflicts, and leave verified changes invisible to Mission Control and subsequent sessions.
+- Hand-edit AGENTS.md without updating docs-model/repo/agents.json and docs-model/repo/guidelines.json. AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md are generated from docs-model/repo/ by bun run docs; hand edits are overwritten on regeneration and violate docs parity.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `always-commit-and-merge-to-main`: `always-commit-and-merge-to-main`. "NEVER leave uncommitted work on a branch — always commit and merge into main when work is completed"
+- Holds when Lion is run: rule `always-commit-and-merge-to-main-guideline` holds. "AGENTS.md Goal #17, CLAUDE.md, and guidelines/operating-procedure.md forbid leaving uncommitted work on a branch and require committing cleanly and merging into main whenever work is completed"
+- Holds when Lion is run: `always-commit-and-merge-to-main-rule` is `enforced`. "Codify always-commit-and-merge-to-main rule in AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md"
 
 <a id="infinite-agent-retry-loop-design"></a>
 

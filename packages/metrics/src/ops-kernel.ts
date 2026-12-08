@@ -453,7 +453,7 @@ export const shouldSpawnOpsJazEval = (inFlightCount: number, isValidSuite: boole
 
 /** Pure kernel builder for Mission Control `bun run jaz-eval --provider agy --stage-proposals` CLI arguments with optional isolated SQLite store path. */
 export const buildOpsJazEvalArgs = (suite: "meta-optimize" | "trace-memory", model: string, storePath = ""): readonly string[] => {
-  const baseArgs = ["run", "jaz-eval", "--suite", suite, "--provider", "agy", "--model", model, "--rounds", "1", "--stage-proposals"];
+  const baseArgs = ["run", "packages/metrics/jaz-eval.ts", "--suite", suite, "--provider", "agy", "--model", model, "--rounds", "1", "--stage-proposals"];
   const trimmedStore = (storePath).trim();
   if ((trimmedStore).length > 0) {
     return [...(baseArgs), "--store", trimmedStore];
@@ -563,7 +563,7 @@ const matchesPackageOrSpecPrefix = (p: string, pkgName: string): boolean => {
 
 /** Returns true iff normalized path p belongs to a visual UI package (ui, repl) or Mission Control visual UI files (app.lion.json, ops-ui). */
 const isVisualUiSurfacePath = (p: string): boolean =>
-  matchesPackageOrSpecPrefix(p, "ui") || matchesPackageOrSpecPrefix(p, "repl") || (p === "packages/metrics/ops/app.lion.json") || (p === "specs/metrics/ops-ui.lion.json") || (p === "packages/metrics/src/ops-ui.ts");
+  (matchesPackageOrSpecPrefix(p, "ui") || matchesPackageOrSpecPrefix(p, "repl") || (p === "packages/metrics/ops/app.lion.json") || (p === "specs/metrics/ops-ui.lion.json") || (p === "packages/metrics/src/ops-ui.ts")) || (p).startsWith("packages/metrics/ops/tabs/");
 
 const QA_SURFACE_PRIORITY_TABLE: Readonly<Record<string, number>> = {
   "cli": 2,

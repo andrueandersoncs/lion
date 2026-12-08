@@ -81,7 +81,7 @@
     "case": "infinite-retry-proofs-ui-and-policy",
     "program": [
       "begin",
-      ["define", "app", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
+      ["define", "app", ["repo/read", ["quote", "packages/metrics/ops/tabs/researchers.lion.json"]]],
       ["define", "formal", ["repo/read", ["quote", "packages/metrics/ops/proofs/infinite-agent-retry-loop.formal.lion.json"]]],
       ["define", "tla", ["repo/read", ["quote", "packages/metrics/ops/proofs/infinite-agent-retry-loop.tla.lion.json"]]],
       ["define", "inv", ["repo/read", ["quote", "policy/invariants/infinite-agent-retry-loop.json"]]],

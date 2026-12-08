@@ -452,7 +452,7 @@
                         [
                           "block",
                           ["if", ["number/greaterThanOrEqualTo", [".", "enqueuedGoalTasks", "length"], "MAX_AUTO_GOAL_TASKS_PER_TICK"], ["break"]],
-                          ["if", ["or", ["=", [".", "g", "goalId"], ["quote", "iteration-speed-fast"]], ["=", [".", "g", "goalId"], ["quote", "iteration-landing-latency-sla"]], ["=", [".", "g", "goalId"], ["quote", "power-density-100"]], ["=", [".", "g", "goalId"], ["quote", "zero-dead-surface"]]], ["continue"]],
+                          ["if", ["or", ["=", [".", "g", "goalId"], ["quote", "iteration-speed-fast"]], ["=", [".", "g", "goalId"], ["quote", "iteration-landing-latency-sla"]], ["=", [".", "g", "goalId"], ["quote", "power-density-100"]], ["=", [".", "g", "goalId"], ["quote", "zero-dead-surface"]], ["=", [".", "g", "goalId"], ["quote", "command-surface-parsimony-100"]], ["=", [".", "g", "goalId"], ["quote", "zero-unjustified-scripts"]]], ["continue"]],
                           ["define", "cur", ["cond", [["=", [".", "g", "currentValue"], null], -1], ["else", [".", "g", "currentValue"]]]],
                           ["define", "dirCode", ["cond", [["=", [".", "g", "direction"], ["quote", "down"]], -1], ["else", 1]]],
                           ["define", "slug", [".call", ["normalizeBranchSlug", [".", "g", "goalId"]], "slice", 0, 28]],

@@ -110,7 +110,7 @@
             "return",
             {
               "allowance": "allowance",
-              "args": ["array/make", ["quote", "run"], ["quote", "research-scout"], ["quote", "harvest"], ["quote", "--limit"], ["quote", "5"]],
+              "args": ["array/make", ["quote", "run"], ["quote", "packages/metrics/research-scout.ts"], ["quote", "harvest"], ["quote", "--limit"], ["quote", "5"]],
               "dailyDeepDiveCap": "dailyDeepDiveCap",
               "dailyDeepDivesToday": "dailyDeepDivesToday",
               "eligibleLeadCount": "eligibleLeadCount",
@@ -148,7 +148,7 @@
               ]
             ],
             ["define", "firstPending", "readyPending"],
-            ["define", "execArgs", ["array/make", ["quote", "run"], ["quote", "research-runner"], ["quote", "execute"], ["quote", "--runner"], ["quote", "lion"], ["quote", "--model"], [".", "options", "researchModel"], ["quote", "--print-timeout"], ["quote", "0s"]]],
+            ["define", "execArgs", ["array/make", ["quote", "run"], ["quote", "packages/metrics/research-runner.ts"], ["quote", "execute"], ["quote", "--runner"], ["quote", "lion"], ["quote", "--model"], [".", "options", "researchModel"], ["quote", "--print-timeout"], ["quote", "0s"]]],
             ["if", ["!=", "firstPending", ["undefined"]], [".call", "execArgs", "push", ["quote", "--lead-id"], [".", "firstPending", "id"]]],
             ["if", ["and", ["!=", [".", "options", "storePath"], ["undefined"]], ["number/greaterThan", [".", [".", "options", "storePath"], "length"], 0]], [".call", "execArgs", "push", ["quote", "--store"], [".", "options", "storePath"]]],
             [

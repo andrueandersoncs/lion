@@ -25,7 +25,6 @@
         "readdirSync",
         "readFileSync",
         "renameSync",
-        "statSync",
         "writeFileSync"
       ]
     },
@@ -161,6 +160,13 @@
         "readCachedOpsProofProgram",
         "runCachedOpsProofProgram"
       ]
+    },
+    {
+      "from": "./ops-app-loader.ts",
+      "fromSpec": "specs/metrics/ops-app-loader.lion.json",
+      "names": [
+        "loadOpsAppProgram"
+      ]
     }
   ],
   "interfaces": {
@@ -176,16 +182,6 @@
       "type": "Record<string, unknown>",
       "value": [
         "makeUiBindings"
-      ]
-    },
-    {
-      "name": "CACHED_LION_PROGRAMS",
-      "export": false,
-      "runtimeOnly": true,
-      "type": "Map<string, { readonly mtimeMs: number; readonly program: unknown }>",
-      "value": [
-        "new",
-        "Map<string, { readonly mtimeMs: number; readonly program: unknown }>"
       ]
     },
     {
@@ -259,145 +255,6 @@
               "relPath"
             ]
           ]
-        ]
-      ]
-    },
-    {
-      "name": "loadLionProgram",
-      "export": false,
-      "params": [
-        [
-          "repoRoot",
-          "string"
-        ],
-        [
-          "relPath",
-          "string"
-        ]
-      ],
-      "returns": "unknown",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "fullPath",
-          [
-            "resolveLionProgramPath",
-            "repoRoot",
-            "relPath"
-          ]
-        ],
-        [
-          "define",
-          "mtimeMs",
-          [
-            "if",
-            [
-              "existsSync",
-              "fullPath"
-            ],
-            [
-              ".",
-              [
-                "statSync",
-                "fullPath"
-              ],
-              "mtimeMs"
-            ],
-            0
-          ]
-        ],
-        [
-          "define",
-          "cached",
-          [
-            ".call",
-            "CACHED_LION_PROGRAMS",
-            "get",
-            "fullPath"
-          ]
-        ],
-        [
-          "if",
-          [
-            "and",
-            [
-              "!=",
-              "cached",
-              [
-                "undefined"
-              ]
-            ],
-            [
-              "=",
-              [
-                ".",
-                "cached",
-                "mtimeMs"
-              ],
-              "mtimeMs"
-            ]
-          ],
-          [
-            "return",
-            [
-              ".",
-              "cached",
-              "program"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "program",
-          [
-            ".call",
-            [
-              "global",
-              "JSON"
-            ],
-            "parse",
-            [
-              "readFileSync",
-              "fullPath",
-              [
-                "quote",
-                "utf8"
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "number/greaterThan",
-            [
-              ".",
-              "CACHED_LION_PROGRAMS",
-              "size"
-            ],
-            16
-          ],
-          [
-            ".call",
-            "CACHED_LION_PROGRAMS",
-            "clear"
-          ]
-        ],
-        [
-          ".call",
-          "CACHED_LION_PROGRAMS",
-          "set",
-          "fullPath",
-          {
-            "mtimeMs": "mtimeMs",
-            "program": "program"
-          }
-        ],
-        [
-          "return",
-          "program"
         ]
       ]
     },
@@ -776,14 +633,47 @@
         [
           "for-of",
           "coreProofRel",
-          ["array/make", ["quote", "packages/core/typed-hole/formal-spec.lion.json"], ["quote", "packages/core/typed-hole/tla-model.lion.json"]],
+          [
+            "array/make",
+            [
+              "quote",
+              "packages/core/typed-hole/formal-spec.lion.json"
+            ],
+            [
+              "quote",
+              "packages/core/typed-hole/tla-model.lion.json"
+            ]
+          ],
           [
             "begin",
-            ["define", "coreProofAbs", ["join", "repoRoot", "coreProofRel"]],
-            ["if", ["existsSync", "coreProofAbs"], [".call", "paths", "push", "coreProofAbs"]]
+            [
+              "define",
+              "coreProofAbs",
+              [
+                "join",
+                "repoRoot",
+                "coreProofRel"
+              ]
+            ],
+            [
+              "if",
+              [
+                "existsSync",
+                "coreProofAbs"
+              ],
+              [
+                ".call",
+                "paths",
+                "push",
+                "coreProofAbs"
+              ]
+            ]
           ]
         ],
-        ["return", "paths"]
+        [
+          "return",
+          "paths"
+        ]
       ]
     },
     {
@@ -1492,16 +1382,28 @@
           "define",
           "appProg",
           [
-            "as",
+            "loadOpsAppProgram",
             [
-              "loadLionProgram",
-              "repoRoot",
+              "cond",
               [
-                "quote",
-                "packages/metrics/ops/app.lion.json"
+                [
+                  "existsSync",
+                  [
+                    "join",
+                    "repoRoot",
+                    [
+                      "quote",
+                      "packages/metrics/ops/app.lion.json"
+                    ]
+                  ]
+                ],
+                "repoRoot"
+              ],
+              [
+                "else",
+                "REPOSITORY"
               ]
-            ],
-            "readonly unknown[]"
+            ]
           ]
         ],
         [
@@ -5202,7 +5104,7 @@
             ],
             [
               "quote",
-              "worker"
+              "packages/metrics/worker.ts"
             ],
             [
               "quote",
@@ -5239,11 +5141,125 @@
             ],
             [
               "cond",
-              [[".call", ["??", [".", "d", "workerModel"], ["quote", ""]], "endsWith", ["quote", "-xhigh"]], ["quote", "xhigh"]],
-              [[".call", ["??", [".", "d", "workerModel"], ["quote", ""]], "endsWith", ["quote", "-medium"]], ["quote", "medium"]],
-              [[".call", ["??", [".", "d", "workerModel"], ["quote", ""]], "endsWith", ["quote", "-low"]], ["quote", "low"]],
-              [[".call", ["??", [".", "d", "workerModel"], ["quote", ""]], "endsWith", ["quote", "-high"]], ["quote", "high"]],
-              ["else", ["??", [".", "d", "workerEffort"], ["quote", "high"]]]
+              [
+                [
+                  ".call",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "d",
+                      "workerModel"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ],
+                  "endsWith",
+                  [
+                    "quote",
+                    "-xhigh"
+                  ]
+                ],
+                [
+                  "quote",
+                  "xhigh"
+                ]
+              ],
+              [
+                [
+                  ".call",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "d",
+                      "workerModel"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ],
+                  "endsWith",
+                  [
+                    "quote",
+                    "-medium"
+                  ]
+                ],
+                [
+                  "quote",
+                  "medium"
+                ]
+              ],
+              [
+                [
+                  ".call",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "d",
+                      "workerModel"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ],
+                  "endsWith",
+                  [
+                    "quote",
+                    "-low"
+                  ]
+                ],
+                [
+                  "quote",
+                  "low"
+                ]
+              ],
+              [
+                [
+                  ".call",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "d",
+                      "workerModel"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ],
+                  "endsWith",
+                  [
+                    "quote",
+                    "-high"
+                  ]
+                ],
+                [
+                  "quote",
+                  "high"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "??",
+                  [
+                    ".",
+                    "d",
+                    "workerEffort"
+                  ],
+                  [
+                    "quote",
+                    "high"
+                  ]
+                ]
+              ]
             ],
             [
               "quote",
@@ -5411,7 +5427,7 @@
             ],
             [
               "quote",
-              "merge-queue"
+              "packages/metrics/merge-queue.ts"
             ],
             [
               "quote",
@@ -6371,7 +6387,7 @@
             ],
             [
               "quote",
-              "worker"
+              "packages/metrics/worker.ts"
             ],
             [
               "quote",
@@ -6419,11 +6435,125 @@
             ],
             [
               "cond",
-              [[".call", ["??", [".", "d", "workerModel"], ["quote", ""]], "endsWith", ["quote", "-xhigh"]], ["quote", "xhigh"]],
-              [[".call", ["??", [".", "d", "workerModel"], ["quote", ""]], "endsWith", ["quote", "-medium"]], ["quote", "medium"]],
-              [[".call", ["??", [".", "d", "workerModel"], ["quote", ""]], "endsWith", ["quote", "-low"]], ["quote", "low"]],
-              [[".call", ["??", [".", "d", "workerModel"], ["quote", ""]], "endsWith", ["quote", "-high"]], ["quote", "high"]],
-              ["else", ["??", [".", "d", "workerEffort"], ["quote", "high"]]]
+              [
+                [
+                  ".call",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "d",
+                      "workerModel"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ],
+                  "endsWith",
+                  [
+                    "quote",
+                    "-xhigh"
+                  ]
+                ],
+                [
+                  "quote",
+                  "xhigh"
+                ]
+              ],
+              [
+                [
+                  ".call",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "d",
+                      "workerModel"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ],
+                  "endsWith",
+                  [
+                    "quote",
+                    "-medium"
+                  ]
+                ],
+                [
+                  "quote",
+                  "medium"
+                ]
+              ],
+              [
+                [
+                  ".call",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "d",
+                      "workerModel"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ],
+                  "endsWith",
+                  [
+                    "quote",
+                    "-low"
+                  ]
+                ],
+                [
+                  "quote",
+                  "low"
+                ]
+              ],
+              [
+                [
+                  ".call",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "d",
+                      "workerModel"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ],
+                  "endsWith",
+                  [
+                    "quote",
+                    "-high"
+                  ]
+                ],
+                [
+                  "quote",
+                  "high"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "??",
+                  [
+                    ".",
+                    "d",
+                    "workerEffort"
+                  ],
+                  [
+                    "quote",
+                    "high"
+                  ]
+                ]
+              ]
             ],
             [
               "quote",
@@ -7076,7 +7206,27 @@
         [
           "define",
           "normTab",
-          ["cond", [["=", "tab", ["quote", "merge"]], ["quote", "queue"]], ["else", "tab"]]
+          [
+            "cond",
+            [
+              [
+                "=",
+                "tab",
+                [
+                  "quote",
+                  "merge"
+                ]
+              ],
+              [
+                "quote",
+                "queue"
+              ]
+            ],
+            [
+              "else",
+              "tab"
+            ]
+          ]
         ],
         [
           "define",
@@ -7133,12 +7283,124 @@
           "header",
           {
             "activeTab": "tab",
-            "autonomyIdx": ["if", ["!=", [".", "snap", "autonomyData"], ["undefined"]], [".", [".", "snap", "autonomyData"], "alignedAutonomyIndexPct"], -1],
-            "autonomyEvents": ["if", ["!=", [".", "snap", "autonomyData"], ["undefined"]], [".", [".", [".", "snap", "autonomyData"], "agentEvents"], "length"], 0],
-            "autonomyGoals": ["if", ["!=", [".", "snap", "autonomyData"], ["undefined"]], [".", [".", [".", "snap", "autonomyData"], "goals"], "length"], 0],
-            "autonomyQaMedia": ["if", ["!=", [".", "snap", "autonomyData"], ["undefined"]], [".", [".", [".", "snap", "autonomyData"], "qaArtifacts"], "length"], 0],
-            "pages": [".", "state", "pages"],
-            "pageSizes": [".", "state", "pageSizes"],
+            "autonomyIdx": [
+              "if",
+              [
+                "!=",
+                [
+                  ".",
+                  "snap",
+                  "autonomyData"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  "snap",
+                  "autonomyData"
+                ],
+                "alignedAutonomyIndexPct"
+              ],
+              -1
+            ],
+            "autonomyEvents": [
+              "if",
+              [
+                "!=",
+                [
+                  ".",
+                  "snap",
+                  "autonomyData"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  [
+                    ".",
+                    "snap",
+                    "autonomyData"
+                  ],
+                  "agentEvents"
+                ],
+                "length"
+              ],
+              0
+            ],
+            "autonomyGoals": [
+              "if",
+              [
+                "!=",
+                [
+                  ".",
+                  "snap",
+                  "autonomyData"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  [
+                    ".",
+                    "snap",
+                    "autonomyData"
+                  ],
+                  "goals"
+                ],
+                "length"
+              ],
+              0
+            ],
+            "autonomyQaMedia": [
+              "if",
+              [
+                "!=",
+                [
+                  ".",
+                  "snap",
+                  "autonomyData"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  [
+                    ".",
+                    "snap",
+                    "autonomyData"
+                  ],
+                  "qaArtifacts"
+                ],
+                "length"
+              ],
+              0
+            ],
+            "pages": [
+              ".",
+              "state",
+              "pages"
+            ],
+            "pageSizes": [
+              ".",
+              "state",
+              "pageSizes"
+            ],
             "autonomy": {
               "autoDrainCircuitTripped": [
                 "=",
@@ -7291,7 +7553,19 @@
                 ]
               }
             ],
-            "dailyDeepDiveCap": ["??", [".", [".", "snap", "budget"], "dailyDeepDiveCap"], 2],
+            "dailyDeepDiveCap": [
+              "??",
+              [
+                ".",
+                [
+                  ".",
+                  "snap",
+                  "budget"
+                ],
+                "dailyDeepDiveCap"
+              ],
+              2
+            ],
             "inboxQueued": [
               ".",
               [
@@ -7309,15 +7583,60 @@
                   ],
                   [
                     "or",
-                    ["=", [".", "i", "status"], ["quote", "pending"]],
-                    ["=", [".", "i", "status"], ["quote", "queued"]],
-                    ["=", [".", "i", "status"], ["quote", "retrying"]]
+                    [
+                      "=",
+                      [
+                        ".",
+                        "i",
+                        "status"
+                      ],
+                      [
+                        "quote",
+                        "pending"
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        ".",
+                        "i",
+                        "status"
+                      ],
+                      [
+                        "quote",
+                        "queued"
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        ".",
+                        "i",
+                        "status"
+                      ],
+                      [
+                        "quote",
+                        "retrying"
+                      ]
+                    ]
                   ]
                 ]
               ],
               "length"
             ],
-            "runsToday": ["??", [".", [".", "snap", "budget"], "runsToday"], 0],
+            "runsToday": [
+              "??",
+              [
+                ".",
+                [
+                  ".",
+                  "snap",
+                  "budget"
+                ],
+                "runsToday"
+              ],
+              0
+            ],
             "liveAlive": [
               ".",
               [
@@ -8600,7 +8919,7 @@
                 ],
                 [
                   "quote",
-                  "research-runner"
+                  "packages/metrics/research-runner.ts"
                 ],
                 [
                   "quote",
@@ -8730,7 +9049,7 @@
                 ],
                 [
                   "quote",
-                  "research-runner"
+                  "packages/metrics/research-runner.ts"
                 ],
                 [
                   "quote",
@@ -8850,7 +9169,7 @@
                 ],
                 [
                   "quote",
-                  "research-scout"
+                  "packages/metrics/research-scout.ts"
                 ],
                 [
                   "quote",
@@ -8898,7 +9217,7 @@
                 ],
                 [
                   "quote",
-                  "research-runner"
+                  "packages/metrics/research-runner.ts"
                 ],
                 [
                   "quote",

@@ -19,7 +19,7 @@
       "name": "KNOWN_QUALITY_FLAGS",
       "export": false,
       "type": "readonly string[]",
-      "value": ["array/make", ["quote", "json"], ["quote", "no-proof"], ["quote", "proof"]]
+      "value": ["array/make", ["quote", "json"], ["quote", "no-proof"]]
     }
   ],
   "functions": [
