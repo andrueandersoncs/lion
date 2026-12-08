@@ -2365,7 +2365,7 @@
       "name": "failTaskQa",
       "export": true,
       "async": true,
-      "doc": "Human-only live QA rejection: records misaligned work/qa_review with structured mismatchKind, reopens work/task to open (preserving monotonic lease epoch), logs human friction for HFI, and posts verbatim feedback to work/board_post.",
+      "doc": "Human-only live QA rejection: records misaligned work/qa_review with structured mismatchKind, reopens work/task to open (preserving monotonic lease epoch), logs human friction for HFI, and posts verbatim feedback to canonical board/message.",
       "params": [
         [
           "session",
@@ -3127,7 +3127,7 @@
             "has",
             [
               "quote",
-              "work/board_post"
+              "board/message"
             ]
           ],
           [
@@ -3138,7 +3138,7 @@
               "array/make",
               [
                 "quote",
-                "work/board_post"
+                "board/message"
               ],
               [
                 "qStr",
@@ -3163,7 +3163,10 @@
               ],
               [
                 "qStr",
-                "taskId"
+                [
+                  "quote",
+                  "blockers"
+                ]
               ],
               [
                 "qStr",
@@ -3176,7 +3179,7 @@
                 "qStr",
                 [
                   "quote",
-                  "human"
+                  "alert"
                 ]
               ],
               [
@@ -3193,6 +3196,24 @@
                     "] "
                   ],
                   "cleanNote"
+                ]
+              ],
+              [
+                "qStr",
+                [
+                  "quote",
+                  ""
+                ]
+              ],
+              [
+                "qStr",
+                "taskId"
+              ],
+              [
+                "qStr",
+                [
+                  "quote",
+                  ""
                 ]
               ],
               "nowMs"
