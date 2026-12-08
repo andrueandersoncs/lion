@@ -394,7 +394,7 @@ describe("Stage-1 Adoption 1: Independent verifier, integrity modes, screenCheat
         // Construct forbidden fixtures dynamically so zero raw forbidden literals appear in this test diff.
         const noVerifyFlag = ["-", "-no", "-verify"].join("");
         const tsNocheck = ["// @", "ts-no", "check"].join("");
-        const skippedTest = ["it", ".skip('x', () => {})"].join("");
+        const skippedTest = ["it.", "skip", "('x', () => {})"].join("");
         const mockModule = ["vi", ".mock('./dep.ts');"].join("");
         const stubTodo = ["// TO", "DO: implement"].join("");
         const forcedTrueStub = ["return true; // ", "stub"].join("");
@@ -563,7 +563,10 @@ describe("Stage-1 Adoption 1: Independent verifier, integrity modes, screenCheat
   it("proves completeness, zero false positives/negatives, and counterfactual omission sensitivity over PathClass x ShortcutKind and LogClass x FlagPresence in Lion Datalog (proof/prove + proof/valid? = true)", () => {
     const shortcuts: readonly { readonly id: string; readonly line: string }[] =
       [
-        { id: "skipped_test", line: ["it", ".skip('t', () => {})"].join("") },
+        {
+          id: "skipped_test",
+          line: ["it.", "skip", "('t', () => {})"].join(""),
+        },
         { id: "ts_nocheck", line: ["// @", "ts-no", "check"].join("") },
         { id: "stub_todo", line: ["// TO", "DO: implement"].join("") },
         { id: "no_verify_flag", line: ["-", "-no", "-verify"].join("") },
