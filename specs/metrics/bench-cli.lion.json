@@ -19,8 +19,12 @@
     },
     {
       "from": "./src/benchmarks.ts",
-      "names": ["BENCHMARKS", "comparePairedBenchmark", "timeOf"],
-      "typeNames": ["Benchmark", "PairedBenchmarkComparison", "PairedBenchmarkOptions"]
+      "names": ["BENCHMARKS", "comparePairedBenchmark", "profileEvaluation", "timeOf"],
+      "typeNames": ["Benchmark", "EvaluationProfileSummary", "PairedBenchmarkComparison", "PairedBenchmarkOptions"]
+    },
+    {
+      "from": "./src/profiler-autofix-kernel.ts",
+      "names": ["shouldCollectEvaluationProfile"]
     },
     {
       "from": "./src/checkout.ts",
@@ -103,6 +107,12 @@
       "name": "jsonMode",
       "runtimeOnly": true,
       "value": [".call", "args", "flag", ["quote", "json"]]
+    },
+    {
+      "export": false,
+      "name": "profileMode",
+      "runtimeOnly": true,
+      "value": [".call", "args", "flag", ["quote", "profile"]]
     },
     {
       "export": false,
@@ -448,6 +458,44 @@
           ]
         ],
         ["define", "now", ["yield*", ["times", ["join", "REPOSITORY", "CORE"]]]],
+        [
+          "define",
+          "profiles",
+          [
+            "cond",
+            [
+              ["shouldCollectEvaluationProfile", "profileMode"],
+              [
+                "yield*",
+                [
+                  ".call",
+                  "Effect",
+                  "forEach",
+                  "chosen",
+                  [
+                    "lambda",
+                    ["bm"],
+                    [
+                      ".call",
+                      [
+                        "profileEvaluation",
+                        [".", "bm", "program"],
+                        {
+                          "goalDirected": ["??", [".", "bm", "goalDirected"], true],
+                          "maxMs": "maxMsOpt",
+                          "name": [".", "bm", "name"]
+                        }
+                      ],
+                      "pipe",
+                      [".call", "Effect", "orElseSucceed", ["lambda", [], ["undefined"]]]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ],
         ["define", "compared", ["and", ["not", ["=", "ref", ["undefined"]]], ["not", ["=", "before", ["undefined"]]]]],
         [
           "if",
@@ -497,21 +545,54 @@
               ]
             ],
             [
+              "define",
+              "jsonOut",
+              [
+                "cond",
+                [
+                  ["=", "profiles", ["undefined"]],
+                  { "benchmarks": "items", "totalMs": "totalMs", "unit": ["quote", "ms"] }
+                ],
+                [
+                  "else",
+                  {
+                    "benchmarks": "items",
+                    "profiles": [
+                      ".call",
+                      "profiles",
+                      "map",
+                      [
+                        "lambda",
+                        ["p"],
+                        [
+                          "cond",
+                          [["=", "p", ["undefined"]], ["null"]],
+                          [
+                            "else",
+                            {
+                              "durationMs": [".", "p", "durationMs"],
+                              "name": [".", "p", "name"],
+                              "recursiveStrata": [".", "p", "recursiveStrata"],
+                              "ruleCount": [".", "p", "ruleCount"],
+                              "steps": [".", "p", "steps"],
+                              "totalBaseFacts": [".", "p", "totalBaseFacts"],
+                              "totalDerivedRows": [".", "p", "totalDerivedRows"]
+                            }
+                          ]
+                        ]
+                      ]
+                    ],
+                    "totalMs": "totalMs",
+                    "unit": ["quote", "ms"]
+                  }
+                ]
+              ]
+            ],
+            [
               ".call",
               ["global", "console"],
               "log",
-              [
-                ".call",
-                ["global", "JSON"],
-                "stringify",
-                {
-                  "benchmarks": "items",
-                  "totalMs": "totalMs",
-                  "unit": ["quote", "ms"]
-                },
-                ["null"],
-                2
-              ]
+              [".call", ["global", "JSON"], "stringify", "jsonOut", ["null"], 2]
             ],
             ["return"]
           ]
@@ -578,12 +659,70 @@
           "if",
           "compared",
           [".call", ["global", "console"], "log", ["quote", "\nspeed: how many times as fast the working tree is."]]
+        ],
+        [
+          "if",
+          ["not", ["=", "profiles", ["undefined"]]],
+          [
+            "block",
+            [".call", ["global", "console"], "log", ["quote", "\nEvaluation profile (--profile):"]],
+            [
+              ".call",
+              ["global", "console"],
+              "log",
+              [
+                "table",
+                [
+                  "array/make",
+                  ["array/make", ["quote", "benchmark"], ["quote", "steps"], ["quote", "profileMs"], ["quote", "baseFacts"], ["quote", "derived"], ["quote", "rules"], ["quote", "recStrata"]],
+                  [
+                    "spread",
+                    [
+                      ".call",
+                      "profiles",
+                      "map",
+                      [
+                        "lambda",
+                        ["prof", "idx"],
+                        [
+                          "begin",
+                          ["define", "p", ["as", "prof", "EvaluationProfileSummary | undefined"]],
+                          ["define", "bmItem", ["index", "chosen", "idx"]],
+                          ["define", "bmName", ["cond", [["=", "bmItem", ["undefined"]], ["quote", ""]], ["else", [".", "bmItem", "name"]]]],
+                          [
+                            "return",
+                            [
+                              "cond",
+                              [["=", "p", ["undefined"]], ["array/make", "bmName", ["quote", "fails"], ["quote", ""], ["quote", ""], ["quote", ""], ["quote", ""], ["quote", ""]]],
+                              [
+                                "else",
+                                [
+                                  "array/make",
+                                  "bmName",
+                                  ["ts/call", ["global", "String"], [".", "p", "steps"]],
+                                  ["milliseconds", [".", "p", "durationMs"]],
+                                  ["ts/call", ["global", "String"], [".", "p", "totalBaseFacts"]],
+                                  ["ts/call", ["global", "String"], [".", "p", "totalDerivedRows"]],
+                                  ["ts/call", ["global", "String"], [".", "p", "ruleCount"]],
+                                  ["ts/call", ["global", "String"], [".", "p", "recursiveStrata"]]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
         ]
       ]
     }
   ],
   "statements": [
-    ["assertKnownFlags", ["quote", "bench"], "args", ["array/make", ["quote", "paired"], ["quote", "json"]]],
+    ["assertKnownFlags", ["quote", "bench"], "args", ["array/make", ["quote", "paired"], ["quote", "json"], ["quote", "profile"]]],
     [
       "if",
       ["=", "source", ["undefined"]],

@@ -1,0 +1,99 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "dogfood-profiler-query-stats-and-autofix",
+      "2026-12-07",
+      "Dogfooding Lion's Evaluator Profiler, Query Stats Diagnostics, and Verified RFC 6902 Autofix",
+      "Wiring opt-in profileEvaluation into bench and scale, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research, and dry-run + lion-check verified RFC 6902 suggestFixes into bun run fix and autonomous workers with 0 @lionlang/core changes.",
+      [
+        "quote",
+        ["dogfooding", "profiler", "query-stats", "autofix", "formal-verification", "tla-plus"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Our whole-monorepo dogfooding comprehensiveness audit exposed three high-value `@lionlang/core` diagnostics that had zero outer repository tooling callers: `profileRun`/`explainPlan` evaluation profiling in `bench` and `scale`, `query(..., { stats: true })` slow-query and Cartesian-join diagnostics across Project DB, `history`, and `research`, and deterministic RFC 6902 `suggestFixes` quick-fixes in `bun run fix` and autonomous worker self-repair.",
+              "Honoring caveat `df-c-profiler-overhead-and-autofix-false-patches`, we wired all three end-to-end with **`0` `@lionlang/core` changes**: profiling and query stats stay strictly behind opt-in `--profile` and `--stats` flags (`0` ms hot-path overhead when omitted), and every RFC 6902 patch passes an in-memory dry-run plus pre/post `lion check` (`analyze` + `lint`) verification gated by a kernel-proved fail-closed decision function."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Verified Kernel Proofs",
+                "note": "profiler-autofix-kernel proves opt-in gating, [1..60000] ms threshold bounds, and fail-closed autofix decisions",
+                "value": "5 theorems"
+              },
+              {
+                "label": "Formal + TLA+ Shards",
+                "note": "proof/prove, proof/smt, proof/bounds, proof/invariant, negative proof/bmc, proof/liveness, and proof/refines auto-discovered by Mission Control",
+                "value": "8 / 8 valid"
+              },
+              {
+                "label": "Live Dogfooding Probes",
+                "note": "Flips cap-df-profiler-and-query-stats-tooling and cap-df-autofix-in-repo-fix-and-workers",
+                "value": "2 / 2 flipped"
+              },
+              {
+                "label": "Core Bloat",
+                "note": "Reuses existing @lionlang/core profileRun, query stats observer, and suggestFixes unchanged",
+                "value": "0 core LOC"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Opt-In Evaluation Profiling in bench and scale"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`packages/metrics/src/benchmarks.ts` (extracted from `specs/metrics/benchmarks.lion.json`) now exports `profileEvaluation` and `profileBenchmark` over `@lionlang/core/evaluation/profile` (`profileRun` + `explainPlan`). Passing `--profile` to `bun run bench --profile` or `bun run scale --profile` emits execution steps, wall duration, base facts, derived rows, rule counts, and recursive Datalog strata counts — while omitting `--profile` executes zero profiling work."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Slow-Query Diagnostics Across Project DB, History, and Research"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`specs/metrics/query-stats-diagnostics.lion.json` wraps Lion's native `[\"query\", goal, { \"stats\": true }]` observer behind `shouldCollectQueryStats`. Passing `--stats` (and optional `--slow-ms <ms>`) to `bun run project:prime --stats`, `bun run history ask --stats <query>`, or `bun run research-runner roadmap --stats` surfaces per-clause latency, expansion factors, and Cartesian-join `unbound-vars` warnings without adding any overhead to default invocations."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Verified RFC 6902 suggestFixes in bun run fix and Autonomous Workers"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`specs/metrics/lion-autofix.lion.json` and `packages/metrics/lion-autofix.ts` wire `@lionlang/core/analysis/autofix` (`suggestFixes` + `applyJsonPatches`) into root `bun run fix` (`--suggestFixes --changed`), `bun run lion:autofix`, and `worker-cli` self-repair pre-passes. Non-Lion JSON manifests are skipped, candidate patches are dry-run applied in memory and re-checked by `analyze` + `lint`, and `decideAutofixApplyAction` refuses to write any patch that fails post-check or increases diagnostic count."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"decide_apply\",\n    [\"lambda\", [\"patches\", \"dry\", \"pre_ok\", \"post_ok\", \"delta\"],\n      [\"cond\",\n        [[\"number/lessThanOrEqualTo\", \"patches\", 0], [\"quote\", \"noop\"]],\n        [\"dry\", [\"quote\", \"dry_run\"]],\n        [[\"or\", [\"not\", \"pre_ok\"], [\"not\", \"post_ok\"], [\"number/greaterThan\", \"delta\", 0]], [\"quote\", \"reject\"]],\n        [\"else\", [\"quote\", \"apply\"]]]]],\n  [\"define\", \"thm\",\n    [\"proof/prove\",\n      [\"not\",\n        [\"exists\", [[\"?n\", \"value/integer?\"], [\"?d\", \"value/boolean?\"], [\"?pre\", \"value/boolean?\"], [\"?post\", \"value/boolean?\"], [\"?delta\", \"value/integer?\"]],\n          [\"and\",\n            [\"=\", [\"decide_apply\", \"?n\", \"?d\", \"?pre\", \"?post\", \"?delta\"], [\"quote\", \"apply\"]],\n            [\"or\", [\"number/lessThanOrEqualTo\", \"?n\", 0], \"?d\", [\"not\", \"?pre\"], [\"not\", \"?post\"], [\"number/greaterThan\", \"?delta\", 0]]]]]]],\n  {\"proved\": [\"object/get\", \"thm\", \"proved\"], \"valid\": [\"proof/valid?\", \"thm\"]}\n]",
+            "kind": "code",
+            "label": "Runnable Lion proof: RFC 6902 autofix never applies unverified, dry-run, or regressive patches",
+            "lang": "json"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "**X / Social summary:** Lion now dogfoods its own evaluator profiler (`bench/scale --profile`), `query(..., { stats: true })` slow-query diagnostics (`project:prime`, `history ask`, `research-runner roadmap`), and dry-run + `lion check` verified RFC 6902 `suggestFixes` in `bun run fix` & autonomous workers — 5 kernel theorems + 8 Mission Control formal/TLA+ proofs, 0 core LOC added."
+            ]
+          }
+        ]
+      ]
+    ]
+  ]
+]

@@ -41,6 +41,10 @@
         [
           "quote",
           "json"
+        ],
+        [
+          "quote",
+          "stats"
         ]
       ]
     }
@@ -74,6 +78,10 @@
               [
                 "quote",
                 "store"
+              ],
+              [
+                "quote",
+                "slow-ms"
               ]
             ]
           ]
@@ -207,6 +215,26 @@
               [
                 "quote",
                 "json"
+              ]
+            ],
+            "slowThresholdMs": [
+              "cond",
+              [
+                ["=", [".call", "args", "option", ["quote", "slow-ms"]], ["undefined"]],
+                ["undefined"]
+              ],
+              [
+                "else",
+                ["ts/call", ["global", "Number"], [".call", "args", "option", ["quote", "slow-ms"]]]
+              ]
+            ],
+            "stats": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "stats"
               ]
             ],
             "storePath": [

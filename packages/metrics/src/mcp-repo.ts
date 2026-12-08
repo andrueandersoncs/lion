@@ -12,6 +12,8 @@ import { run } from "@lionlang/core/evaluation/evaluate";
 import type { DatabasePermissions } from "@lionlang/core/evaluation/sandbox";
 import { isObjectStoreFenceError, openObjectStoreJournal } from "@lionlang/core/logic/object-store";
 import { watchQuery } from "@lionlang/core/logic/watch";
+import { shouldCollectQueryStats } from "./profiler-autofix-kernel.ts";
+import { formatQueryStatsDiagnostics, type QueryStatsDiagnostic, runQueryWithOptionalStats } from "./query-stats-diagnostics.ts";
 import { canRoleRefreshDerivedFacts, clampCompactEvery, clampSpillThreshold, normalizeTemporalTxCutoff } from "./reactive-journal-kernel.ts";
 import { Effect, Result } from "effect";
 import { exportOssieBundle, handleMcpRequest, type JsonRpcRequest, type JsonRpcResponse, type LionMcpOptions, LionRuntimeSession, OSSIE_EXPORT_FILES, type OssieBundle } from "@lionlang/cli/runtime";
@@ -67,6 +69,8 @@ export interface ProjectPrimeCliOptions {
   readonly files: readonly string[];
   readonly help: boolean;
   readonly json: boolean;
+  readonly slowThresholdMs?: number | undefined;
+  readonly stats?: boolean | undefined;
   readonly storePath?: string | undefined;
   readonly unknownFlags: readonly string[];
 }
@@ -85,7 +89,7 @@ const EVALUATOR_WRITABLE_RELATIONS: readonly string[] = ["eval/run", "work/telem
 
 const SQLITE_BUSY_RE = /SQLITE_BUSY|database is locked/i;
 
-const PRIME_USAGE = "Usage: bun run project:prime [options]\n\nOptions:\n  --files <p1,p2,...>  Target repo paths to run work/preflight against\n  --fast               Fast path for XS/trivial tasks (skips full policy/reach scan)\n  --ephemeral          Use an isolated in-memory store instead of the shared SQLite WAL\n  --json               Emit structured JSON briefing\n  --store <path>       Override persistent SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --help               Show this help message\n";
+const PRIME_USAGE = "Usage: bun run project:prime [options]\n\nOptions:\n  --files <p1,p2,...>  Target repo paths to run work/preflight against\n  --fast               Fast path for XS/trivial tasks (skips full policy/reach scan)\n  --ephemeral          Use an isolated in-memory store instead of the shared SQLite WAL\n  --json               Emit structured JSON briefing\n  --stats              Collect opt-in query(..., { stats: true }) slow-query diagnostics\n  --slow-ms <ms>       Slow-query threshold in milliseconds (default: 25, requires --stats)\n  --store <path>       Override persistent SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --help               Show this help message\n";
 
 export const projectDbPermissionsForRole = (role: ProjectDbRole): DatabasePermissions => {
   if (role === "worker") {
@@ -592,13 +596,38 @@ export const runProjectPrimeCli = async (args: ProjectPrimeCliOptions): Promise<
       const snapRows = ((yield* session.evalReadOnly(["query", ["code/snapshot", q("head"), "?tree_sha", "?schema_version", "?_"]]))).value as readonly Record<string, unknown>[];
       const memoryGuardrails = yield* Effect.catch(Effect.tryPromise((() => selectPromptGuardrailsForTask(session.database, targetFiles.join(" "), 4))), (() => Effect.succeed(([] as readonly PromptMemoryGuardrailItem[]))));
       const summary = { "counts": { "docGuidelines": countRel("doc/guideline"), "docPages": countRel("doc/page"), "histDecisions": countRel("hist/decision"), "histNotes": countRel("hist/note"), "histRules": countRel("hist/rule"), "impNotes": countRel("imp/note"), "polFriction": countRel("pol/friction"), "polInvariants": countRel("pol/invariant_file"), "resCandidates": countRel("res/candidate"), "resSources": countRel("res/source"), "specTargets": countRel("code/spec_target") }, "fast": args.fast, memoryGuardrails, preflight, "revision": session.revision, "snapshot": (snapRows[0] ?? null), staleObservations, "storePath": (storePath ?? "ephemeral"), targetFiles };
+      const queryStats = shouldCollectQueryStats((args.stats === true)) ? (yield* Effect.gen(function* () {
+  const diags = [] as QueryStatsDiagnostic[];
+  const slowMs = args.slowThresholdMs ?? 25;
+  const snapStat = yield* (runQueryWithOptionalStats(session.database, ["code/snapshot", q("head"), "?tree_sha", "?schema_version", "?_"], { "environment": session.environment, "label": "project-db:code/snapshot", "slowThresholdMs": slowMs, "stats": true })).pipe(Effect.orElseSucceed((() => ({ "diagnostic": undefined, "rows": [] }))));
+  if (snapStat.diagnostic !== undefined) {
+    diags.push(snapStat.diagnostic);
+  }
+  const obsStat = yield* (runQueryWithOptionalStats(session.database, ["work/observation", "?agent", "?path", "?obs", "?_"], { "environment": session.environment, "label": "project-db:work/observation", "slowThresholdMs": slowMs, "stats": true })).pipe(Effect.orElseSucceed((() => ({ "diagnostic": undefined, "rows": [] }))));
+  if (obsStat.diagnostic !== undefined) {
+    diags.push(obsStat.diagnostic);
+  }
+  for (const pfPath of targetFiles.slice(0, 8)) {
+    {
+      const pfStat = yield* (runQueryWithOptionalStats(session.database, ["work/preflight", q(pfPath), "?kind", "?ref", "?detail"], { "environment": session.environment, "label": `project-db:work/preflight(${pfPath})`, "slowThresholdMs": slowMs, "stats": true })).pipe(Effect.orElseSucceed((() => ({ "diagnostic": undefined, "rows": [] }))));
+      if (pfStat.diagnostic !== undefined) {
+        diags.push(pfStat.diagnostic);
+      }
+    }
+  }
+  return diags;
+})) : undefined;
       if (args.json) {
         {
-          process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
+          const jsonSummary = queryStats === undefined ? summary : Object.assign({  }, summary, { queryStats });
+          process.stdout.write(`${JSON.stringify(jsonSummary, null, 2)}\n`);
           return;
         }
       }
       process.stdout.write(formatProjectPrimeHuman(summary));
+      if (queryStats !== undefined) {
+        process.stdout.write(`\n${formatQueryStatsDiagnostics(queryStats, false)}`);
+      }
     }
   } finally {
     {

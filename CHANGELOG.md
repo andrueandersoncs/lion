@@ -321,14 +321,7 @@
 - Unblock and harden Mission Control autonomous research pipeline (`research-autonomy-pipeline-ready` is `supported`)
 - Remove USD spend caps from Mission Control research and default @lionlang/agent runs (`research-spend-caps-removed` is `supported`)
 - Flips all 3 live capability probes for df-reactive-journal-temporal-db-and-shared-server to true while keeping POSIX mkdir compute-slots outside SQLite (`reactive-journal-temporal-db-shared-server-ready` is `supported`)
-- disable clicked Run and action buttons immediately in live-shell with optimistic launching labels and duplicate-flight suppression (`live-shell-optimistic-launch-disable` is `supported`)
-- collapse and cap the #queue Dependency Graph inside a closed-by-default ui/accordion above Enqueue Task (`ops-dag-collapsed-capped` is `supported`)
-- display an honest Proofs Warming state instead of 0/0 in Mission Control while background formal verification initializes (`ops-proofs-warming-state` is `supported`)
-- keep #queue FIFO subtitle and SSE tab fingerprints synchronized with live expedite count, streak, and yield state (`ops-queue-fifo-subtitle-and-sse-sync` is `supported`)
-- elevate open select dropdowns above sticky bars and reset all 8 Enqueue Task draft fields on successful enqueue-task (`ops-select-elevation-and-enqueue-reset` is `supported`)
-- stack up to 4 non-overlapping toasts in Mission Control with individual dismiss and TTL pruning (`ops-toast-stack-non-overlapping` is `supported`)
-- verify all 7 Mission Control UX and idle research-runner invariants with modular Lion formal proofs, TLA+ models, property-based tests, and a published blog post (`ops-ux-formal-proofs-tla-and-tests` is `supported`)
-- exit 0 cleanly on empty-frontier research-runner execute ticks when charter allowance is allow while remaining fail-closed on charter allowance blocks (`research-runner-idle-empty-frontier-exit-zero` is `supported`)
+- Dogfood profileEvaluation in bench and scale behind opt-in --profile, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research behind opt-in --stats, and dry-run plus lion-check verified RFC 6902 suggestFixes autofix in bun run fix and autonomous workers. (`profiler-query-stats-autofix` is `supported`)
 
 ### Documentation
 
@@ -506,13 +499,7 @@
 - Eliminate all five structural autonomous research pipeline failure classes in Mission Control with formally verified Lion kernels, TLA+ progress/safety models, zombie watchdog recovery, and live charter budget enforcement (`research-autonomy-pipeline-design`: `verified-autonomous-research-pipeline` over `harvest-only-empty-inbox-deadlock`, `dead-end-scout-harvest-cache`, `overloaded-queued-inbox-status`, `unmonitored-zombie-research-runs`, `unenforced-live-per-run-budgets`)
 - Remove USD spend caps across Mission Control research, research/charter.json, and @lionlang/agent default worktree execution because agy runs on a Google Gemini subscription with no measurable dollar spend (`remove-research-spend-caps-design`: `subscription-uncapped-run-and-turn-bounds` over `arbitrary-charter-usd-caps`, `silent-dogfood-15-usd-default-cap`)
 - Introduce a formally verified pure-Lion reactive-journal-kernel, wire live role ACLs, ReadReplica syncReplica + watchQuery, db/pull, db/since, compactEvery, and spillThreshold across mcp-repo and queue-cli (`reactive-journal-temporal-db-shared-server-design`: `reactive-journal-temporal-db-shared-server` over `ad-hoc-polling-and-duplicate-http-servers`)
-- disable clicked Run and action buttons immediately in live-shell with optimistic launching labels and duplicate-flight suppression (`live-shell-optimistic-launch-disable-design`: `live-shell-optimistic-launch-disable` over `aria-busy-only-without-disable-or-dedup`)
-- collapse and cap the #queue Dependency Graph inside a closed-by-default ui/accordion above Enqueue Task (`ops-dag-collapsed-capped-design`: `ops-dag-collapsed-capped` over `always-open-unbounded-dag`)
-- display an honest Proofs Warming state instead of 0/0 in Mission Control while background formal verification initializes (`ops-proofs-warming-state-design`: `ops-proofs-warming-state` over `zero-of-zero-startup-badge`)
-- keep #queue FIFO subtitle and SSE tab fingerprints synchronized with live expedite count, streak, and yield state (`ops-queue-fifo-subtitle-and-sse-sync-design`: `ops-queue-fifo-subtitle-and-sse-sync` over `stale-fifo-subtitle-and-incomplete-fingerprint`)
-- elevate open select dropdowns above sticky bars and reset all 8 Enqueue Task draft fields on successful enqueue-task (`ops-select-elevation-and-enqueue-reset-design`: `ops-select-elevation-and-enqueue-reset` over `z40-select-and-partial-3-field-reset`)
-- stack up to 4 non-overlapping toasts in Mission Control with individual dismiss and TTL pruning (`ops-toast-stack-non-overlapping-design`: `ops-toast-stack-non-overlapping` over `single-overwriting-toast`)
-- exit 0 cleanly on empty-frontier research-runner execute ticks when charter allowance is allow while remaining fail-closed on charter allowance blocks (`research-runner-idle-empty-frontier-exit-zero-design`: `research-runner-idle-empty-frontier-exit-zero` over `throw-on-empty-frontier`)
+- Dogfood profileEvaluation in bench and scale behind opt-in --profile, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research behind opt-in --stats, and dry-run plus lion-check verified RFC 6902 suggestFixes autofix in bun run fix and autonomous workers. (`df-profiler-query-stats-and-autofix-dogfooding-design`: `profiler-query-stats-autofix` over `leave-profiler-stats-and-autofix-undogfooded`, `always-on-profiling-and-unverified-autofix`)
 
 ### Rules
 
@@ -709,7 +696,7 @@
 - Mission Control autonomously refreshes stale research harvests, feeds latest-harvest leads into frontier execution, dispatches pending inbox leads with preserved relatedUrls/notes using disjoint 'pending' vs 'queued_merge' statuses, recovers zombie research runs with WIP checkpoints, orphan worktree cleanup and idempotent ledger recording, enforces live per-run maxBudgetUsd/maxTurns caps, and proves all properties in Lion formal specs, TLA+, and policy/invariants/research-autonomy-pipeline.json (rule `research-autonomy-pipeline-invariant`)
 - Mission Control, research/charter.json, research-execute, research-watchdog, ops-kernel, ops-zero-click-autonomy, and @lionlang/agent never block subscription runs on USD spend caps, bounding autonomous runs strictly by maxTurns, maxCalls, daily/weekly run-count caps, zero-overlap concurrency, and yield circuit breakers (rule `subscription-no-usd-spend-caps-invariant`)
 - migrate research-scout onto DiskCachedObjectStore and research-ledger onto SqliteObjectStore + JournaledDatabase, unify ops-server and ui-commands onto shared @lionlang/cli admission/readBody/timeout/listen primitives (rule `reactive-journal-temporal-db-shared-server-invariant`)
-- verify all 7 Mission Control UX and idle research-runner invariants with modular Lion formal proofs, TLA+ models, property-based tests, and a published blog post (rule `ops-queue-layout-launch-ux-and-idle-research-exit-invariant`)
+- Dogfood profileEvaluation in bench and scale behind opt-in --profile, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research behind opt-in --stats, and dry-run plus lion-check verified RFC 6902 suggestFixes autofix in bun run fix and autonomous workers. (rule `df-profiler-query-stats-and-autofix-dogfooding-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

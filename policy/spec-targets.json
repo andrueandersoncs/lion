@@ -1129,6 +1129,10 @@
       "target": "packages/metrics/jaz-eval.ts"
     },
     {
+      "spec": "specs/metrics/lion-autofix-cli.lion.json",
+      "target": "packages/metrics/lion-autofix.ts"
+    },
+    {
       "spec": "specs/metrics/lion-gates-cli.lion.json",
       "target": "packages/metrics/lion-gates.ts"
     },
@@ -1435,6 +1439,10 @@
     {
       "spec": "specs/metrics/jaz-eval.lion.json",
       "target": "packages/metrics/src/jaz-eval.ts"
+    },
+    {
+      "spec": "specs/metrics/lion-autofix.lion.json",
+      "target": "packages/metrics/src/lion-autofix.ts"
     },
     {
       "spec": "specs/metrics/lion-cli-gates.lion.json",
@@ -1909,6 +1917,10 @@
       "target": "packages/metrics/src/proc-eval.ts"
     },
     {
+      "spec": "specs/metrics/profiler-autofix-kernel.lion.json",
+      "target": "packages/metrics/src/profiler-autofix-kernel.ts"
+    },
+    {
       "spec": "specs/metrics/project-db-collectors.lion.json",
       "target": "packages/metrics/src/project-db-collectors.ts"
     },
@@ -1939,6 +1951,10 @@
     {
       "spec": "specs/metrics/quality.lion.json",
       "target": "packages/metrics/src/quality.ts"
+    },
+    {
+      "spec": "specs/metrics/query-stats-diagnostics.lion.json",
+      "target": "packages/metrics/src/query-stats-diagnostics.ts"
     },
     {
       "spec": "specs/metrics/queue-cli.lion.json",
@@ -3120,6 +3136,7 @@
     "packages/metrics/efficacy.ts",
     "packages/metrics/git-hook-check.ts",
     "packages/metrics/jaz-eval.ts",
+    "packages/metrics/lion-autofix.ts",
     "packages/metrics/lion-gates.ts",
     "packages/metrics/mcp-repo.ts",
     "packages/metrics/merge-queue.ts",
@@ -3197,6 +3214,7 @@
     "packages/metrics/src/jaz-eval-cli.ts",
     "packages/metrics/src/jaz-eval-kernel.ts",
     "packages/metrics/src/jaz-eval.ts",
+    "packages/metrics/src/lion-autofix.ts",
     "packages/metrics/src/lion-cli-gates.ts",
     "packages/metrics/src/lion-compiler.ts",
     "packages/metrics/src/lockfile-workspace-versions.ts",
@@ -3315,6 +3333,7 @@
     "packages/metrics/src/post-landing-closure.ts",
     "packages/metrics/src/probe-ast.ts",
     "packages/metrics/src/proc-eval.ts",
+    "packages/metrics/src/profiler-autofix-kernel.ts",
     "packages/metrics/src/project-db-collectors.ts",
     "packages/metrics/src/qa-video-capture.ts",
     "packages/metrics/src/qa-video-kernel.ts",
@@ -3323,6 +3342,7 @@
     "packages/metrics/src/quality-inventory.ts",
     "packages/metrics/src/quality-metrics-kernel.ts",
     "packages/metrics/src/quality.ts",
+    "packages/metrics/src/query-stats-diagnostics.ts",
     "packages/metrics/src/queue-cli.ts",
     "packages/metrics/src/ratchet-baseline-engine.ts",
     "packages/metrics/src/ratchet-floor-kernel.ts",

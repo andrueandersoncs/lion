@@ -1,0 +1,54 @@
+{
+  "alternatives": [
+    {
+      "option": "Leave profileEvaluation, query(..., { stats: true }), and RFC 6902 suggestFixes unused across repo workflows",
+      "rejected": "Leaves core profiling, slow-query diagnostics, and deterministic JSON Patch remediation undogfooded across bench, scale, Project DB, history, research, bun run fix, and workers."
+    },
+    {
+      "option": "Enable profiling and query stats unconditionally on hot paths or apply suggestFixes patches without dry-run verification",
+      "rejected": "Violates caveat df-c-profiler-overhead-and-autofix-false-patches by adding hot-path overhead and risking unverified patches on Lion JSON models."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Dogfood profileEvaluation in bench and scale behind opt-in --profile, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research behind opt-in --stats, and dry-run plus lion-check verified RFC 6902 suggestFixes autofix in bun run fix and autonomous workers.",
+      "says": {
+        "area": "metrics",
+        "because": "Opt-in --profile and --stats flags preserve zero hot-path overhead while verified dry-run plus lint/analyze checking prevents false RFC 6902 patches.",
+        "chose": "profiler-query-stats-autofix",
+        "decision": "df-profiler-query-stats-and-autofix-dogfooding-design",
+        "over": [
+          "leave-profiler-stats-and-autofix-undogfooded",
+          "always-on-profiling-and-unverified-autofix"
+        ]
+      }
+    },
+    {
+      "quote": "Dogfood profileEvaluation in bench and scale behind opt-in --profile, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research behind opt-in --stats, and dry-run plus lion-check verified RFC 6902 suggestFixes autofix in bun run fix and autonomous workers.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "profiler-query-stats-autofix",
+            "is": "supported"
+          }
+        ],
+        "rule": "df-profiler-query-stats-and-autofix-dogfooding-invariant",
+        "statement": "Opt-in profileEvaluation, query stats slow-query diagnostics, and dry-run verified RFC 6902 suggestFixes autofix are wired across bench, scale, Project DB, history, research, bun run fix, autonomous workers, and Mission Control proofs with zero @lionlang/core changes."
+      }
+    },
+    {
+      "quote": "Dogfood profileEvaluation in bench and scale behind opt-in --profile, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research behind opt-in --stats, and dry-run plus lion-check verified RFC 6902 suggestFixes autofix in bun run fix and autonomous workers.",
+      "says": {
+        "area": "metrics",
+        "behavior": "profiler-query-stats-autofix",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Flips live dogfooding capability probes cap-df-profiler-and-query-stats-tooling and cap-df-autofix-in-repo-fix-and-workers with zero @lionlang/core changes, verified by profiler-autofix-kernel theorems, standalone formal/TLA+ proofs auto-discovered by Mission Control, and property-based tests.",
+  "context": "The dogfooding comprehensiveness audit found zero outer callers of evaluator profiling and query(..., { stats: true }) across bench, scale, Project DB, history, and research, and zero usage of RFC 6902 suggestFixes in bun run fix or worker Lion-JSON remediation, subject to caveat df-c-profiler-overhead-and-autofix-false-patches requiring opt-in --profile/--stats flags and dry-run plus lion check verification before applying patches.",
+  "decision": "Dogfood profileEvaluation in bench and scale behind opt-in --profile, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research behind opt-in --stats, and dry-run plus lion-check verified RFC 6902 suggestFixes autofix in bun run fix and autonomous workers.",
+  "title": "Dogfood profileEvaluation, query stats slow-query diagnostics, and verified RFC 6902 suggestFixes autofix"
+}
