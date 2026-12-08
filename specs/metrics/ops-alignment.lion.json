@@ -56,7 +56,7 @@
     }
   ],
   "interfaces": {
-    "OpsQaSurfaceClassification": "{\n  readonly requiresManualQa: boolean;\n  readonly surface: OpsQaSurface;\n  readonly touchedSummary: string;\n  readonly userFacingFiles: readonly string[];\n}",
+    "OpsQaSurfaceClassification": "{\n  readonly inspectedPathCount?: number | undefined;\n  readonly requiresManualQa: boolean;\n  readonly surface: OpsQaSurface;\n  readonly touchedSummary: string;\n  readonly userFacingFiles: readonly string[];\n}",
     "OpsPendingQaItem": "{\n  readonly blogPath?: string | undefined;\n  readonly changedFiles: readonly string[];\n  readonly commitSha: string;\n  readonly commitSubject: string;\n  readonly diffPreview: string;\n  readonly diffStat: string;\n  readonly epoch: number;\n  readonly fileStat: string;\n  readonly landedMs: number;\n  readonly surface: string;\n  readonly taskId: string;\n  readonly title: string;\n  readonly touchedSummary: string;\n  readonly verifyTarget: string;\n}",
     "OpsQaCommitInspection": "{\n  readonly blogPath?: string | undefined;\n  readonly changedFiles: readonly string[];\n  readonly commitSubject: string;\n  readonly diffPreview: string;\n  readonly diffStat: string;\n  readonly fileStat: string;\n  readonly verifyTarget: string;\n}",
     "OpsQaReviewItem": "{\n  readonly epoch: number;\n  readonly mismatchKind: string;\n  readonly note: string;\n  readonly reviewedMs: number;\n  readonly taskId: string;\n  readonly verdict: string;\n}",
@@ -760,6 +760,12 @@
           "OpsQaSurface"
         ],
         [
+          "let",
+          "inspectedPathCount",
+          0,
+          "number"
+        ],
+        [
           "define",
           "ufSet",
           [
@@ -795,6 +801,15 @@
               ],
               [
                 "block",
+                [
+                  "set!",
+                  "inspectedPathCount",
+                  [
+                    "number/add",
+                    "inspectedPathCount",
+                    1
+                  ]
+                ],
                 [
                   "define",
                   "surf",
@@ -953,6 +968,7 @@
         [
           "return",
           {
+            "inspectedPathCount": "inspectedPathCount",
             "requiresManualQa": "requiresManualQa",
             "surface": "bestSurface",
             "touchedSummary": "touchedSummary",
@@ -9585,9 +9601,9 @@
     },
     {
       "name": "reconcileFalsePositivePendingQa",
-      "doc": "Re-classifies existing awaiting_qa tasks against the tightened visual UI/CLI classifier using each landed commit's git diff and atomically graduates internal-only false positives to done (work/qa_gate mode = auto_done).",
       "export": true,
       "async": true,
+      "doc": "Re-classifies existing awaiting_qa tasks against the tightened visual UI/CLI classifier using each landed branch's full git diff via classifyBranchQaSurface (with matching work/merge_item base_sha when present) and atomically graduates internal-only false positives to done (work/qa_gate mode = auto_done).",
       "params": [
         [
           "session",
@@ -9863,23 +9879,27 @@
                     "tid",
                     {
                       "commitSha": [
-                        "ts/call",
+                        ".call",
                         [
-                          "global",
-                          "String"
-                        ],
-                        [
-                          "??",
+                          "ts/call",
                           [
-                            ".",
-                            "g",
-                            "sha"
+                            "global",
+                            "String"
                           ],
                           [
-                            "quote",
-                            ""
+                            "??",
+                            [
+                              ".",
+                              "g",
+                              "sha"
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
                           ]
-                        ]
+                        ],
+                        "trim"
                       ],
                       "epoch": "ep",
                       "landedMs": [
@@ -9897,6 +9917,253 @@
                           ],
                           0
                         ]
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "mergeItems",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "{ readonly baseSha: string; readonly epoch: number; readonly headSha: string; readonly status: string; readonly taskId: string | undefined }[]"
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            [
+              ".",
+              [
+                ".",
+                "session",
+                "database"
+              ],
+              "relations"
+            ],
+            "has",
+            [
+              "quote",
+              "work/merge_item"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "mRows",
+              [
+                "ts/await",
+                [
+                  "queryRows",
+                  "session",
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "query"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "work/merge_item"
+                      ],
+                      [
+                        "quote",
+                        "?id"
+                      ],
+                      [
+                        "quote",
+                        "?branch"
+                      ],
+                      [
+                        "quote",
+                        "?base"
+                      ],
+                      [
+                        "quote",
+                        "?head"
+                      ],
+                      [
+                        "quote",
+                        "?ep"
+                      ],
+                      [
+                        "quote",
+                        "?st"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "m",
+              "mRows",
+              [
+                "block",
+                [
+                  "define",
+                  "mid",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "m",
+                        "id"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "mbranch",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "m",
+                        "branch"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "mbase",
+                  [
+                    ".call",
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      [
+                        "??",
+                        [
+                          ".",
+                          "m",
+                          "base"
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ],
+                    "trim"
+                  ]
+                ],
+                [
+                  "define",
+                  "mhead",
+                  [
+                    ".call",
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      [
+                        "??",
+                        [
+                          ".",
+                          "m",
+                          "head"
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ],
+                    "trim"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "isValidGitCommitSha",
+                    "mbase"
+                  ],
+                  [
+                    ".call",
+                    "mergeItems",
+                    "push",
+                    {
+                      "baseSha": "mbase",
+                      "epoch": [
+                        "ts/call",
+                        [
+                          "global",
+                          "Number"
+                        ],
+                        [
+                          "??",
+                          [
+                            ".",
+                            "m",
+                            "ep"
+                          ],
+                          0
+                        ]
+                      ],
+                      "headSha": "mhead",
+                      "status": [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        [
+                          "??",
+                          [
+                            ".",
+                            "m",
+                            "st"
+                          ],
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ]
+                      ],
+                      "taskId": [
+                        "extractTaskIdFromMergeItem",
+                        "mid",
+                        "mbranch"
                       ]
                     }
                   ]
@@ -10108,109 +10375,36 @@
             ],
             [
               "define",
-              "sRes",
+              "baseSha",
               [
-                "gitExec",
-                "repoRoot",
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "show"
-                  ],
-                  [
-                    "quote",
-                    "-m"
-                  ],
-                  [
-                    "quote",
-                    "--first-parent"
-                  ],
-                  [
-                    "quote",
-                    "--pretty=format:"
-                  ],
-                  [
-                    "quote",
-                    "--name-only"
-                  ],
-                  [
-                    ".",
-                    "gate",
-                    "commitSha"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "not",
+                "findMatchingMergeBaseSha",
+                "mergeItems",
+                "tid",
                 [
                   ".",
-                  "sRes",
-                  "ok"
+                  "gate",
+                  "commitSha"
+                ],
+                [
+                  ".",
+                  "gate",
+                  "epoch"
                 ]
-              ],
-              [
-                "continue"
               ]
             ],
             [
               "define",
-              "paths",
+              "cls",
               [
-                ".call",
+                "classifyBranchQaSurface",
+                "repoRoot",
+                "baseSha",
                 [
-                  ".call",
-                  [
-                    ".call",
-                    [
-                      ".",
-                      "sRes",
-                      "stdout"
-                    ],
-                    "split",
-                    [
-                      "quote",
-                      "\n"
-                    ]
-                  ],
-                  "map",
-                  [
-                    "lambda",
-                    [
-                      [
-                        "l",
-                        "string"
-                      ]
-                    ],
-                    [
-                      ".call",
-                      "l",
-                      "trim"
-                    ]
-                  ]
+                  ".",
+                  "gate",
+                  "commitSha"
                 ],
-                "filter",
-                [
-                  "lambda",
-                  [
-                    [
-                      "l",
-                      "string"
-                    ]
-                  ],
-                  [
-                    "number/greaterThan",
-                    [
-                      ".",
-                      "l",
-                      "length"
-                    ],
-                    0
-                  ]
-                ]
+                "title"
               ]
             ],
             [
@@ -10218,23 +10412,18 @@
               [
                 "=",
                 [
-                  ".",
-                  "paths",
-                  "length"
+                  "??",
+                  [
+                    ".",
+                    "cls",
+                    "inspectedPathCount"
+                  ],
+                  0
                 ],
                 0
               ],
               [
                 "continue"
-              ]
-            ],
-            [
-              "define",
-              "cls",
-              [
-                "classifyPathsQaSurface",
-                "paths",
-                "title"
               ]
             ],
             [
@@ -10402,6 +10591,345 @@
             "checked": "checked",
             "graduated": "graduated"
           }
+        ]
+      ]
+    },
+    {
+      "name": "findMatchingMergeBaseSha",
+      "export": true,
+      "doc": "Selects the best matching work/merge_item base_sha for an awaiting_qa task and qa_gate (preferring matching taskId + headSha + merged status + epoch while never cross-matching distinct tasks).",
+      "params": [
+        [
+          "mergeItems",
+          "readonly { readonly baseSha: string; readonly epoch: number; readonly headSha: string; readonly status: string; readonly taskId: string | undefined }[]"
+        ],
+        [
+          "taskId",
+          "string"
+        ],
+        [
+          "commitSha",
+          "string"
+        ],
+        [
+          "epoch",
+          "number"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "let",
+          "bestBase",
+          [
+            "quote",
+            ""
+          ],
+          "string"
+        ],
+        [
+          "let",
+          "bestScore",
+          -1,
+          "number"
+        ],
+        [
+          "let",
+          "bestDistinct",
+          -1,
+          "number"
+        ],
+        [
+          "let",
+          "bestEpoch",
+          -1,
+          "number"
+        ],
+        [
+          "for-of",
+          "m",
+          "mergeItems",
+          [
+            "block",
+            [
+              "if",
+              [
+                "not",
+                [
+                  "isValidGitCommitSha",
+                  [
+                    ".",
+                    "m",
+                    "baseSha"
+                  ]
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "!=",
+                  [
+                    ".",
+                    "m",
+                    "taskId"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "!=",
+                  [
+                    ".",
+                    "m",
+                    "taskId"
+                  ],
+                  "taskId"
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
+              "sameTask",
+              [
+                "=",
+                [
+                  ".",
+                  "m",
+                  "taskId"
+                ],
+                "taskId"
+              ]
+            ],
+            [
+              "define",
+              "sameHead",
+              [
+                "=",
+                [
+                  ".",
+                  "m",
+                  "headSha"
+                ],
+                "commitSha"
+              ]
+            ],
+            [
+              "define",
+              "isMerged",
+              [
+                "=",
+                [
+                  ".",
+                  "m",
+                  "status"
+                ],
+                [
+                  "quote",
+                  "merged"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "sameEpoch",
+              [
+                "=",
+                [
+                  ".",
+                  "m",
+                  "epoch"
+                ],
+                "epoch"
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "or",
+                  [
+                    "and",
+                    "sameTask",
+                    "sameHead"
+                  ],
+                  [
+                    "and",
+                    "sameTask",
+                    [
+                      "and",
+                      "sameEpoch",
+                      "isMerged"
+                    ]
+                  ],
+                  [
+                    "and",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "m",
+                        "taskId"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    "sameHead"
+                  ]
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
+              "score",
+              [
+                "number/add",
+                [
+                  "number/add",
+                  [
+                    "if",
+                    "sameTask",
+                    8,
+                    0
+                  ],
+                  [
+                    "if",
+                    "sameHead",
+                    4,
+                    0
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "if",
+                    "isMerged",
+                    2,
+                    0
+                  ],
+                  [
+                    "if",
+                    "sameEpoch",
+                    1,
+                    0
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "distinct",
+              [
+                "if",
+                [
+                  "!=",
+                  [
+                    ".",
+                    "m",
+                    "baseSha"
+                  ],
+                  "commitSha"
+                ],
+                1,
+                0
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                [
+                  "number/greaterThan",
+                  "score",
+                  "bestScore"
+                ],
+                [
+                  "and",
+                  [
+                    "=",
+                    "score",
+                    "bestScore"
+                  ],
+                  [
+                    "or",
+                    [
+                      "number/greaterThan",
+                      "distinct",
+                      "bestDistinct"
+                    ],
+                    [
+                      "and",
+                      [
+                        "=",
+                        "distinct",
+                        "bestDistinct"
+                      ],
+                      [
+                        "number/greaterThanOrEqualTo",
+                        [
+                          ".",
+                          "m",
+                          "epoch"
+                        ],
+                        "bestEpoch"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "set!",
+                  "bestBase",
+                  [
+                    ".",
+                    "m",
+                    "baseSha"
+                  ]
+                ],
+                [
+                  "set!",
+                  "bestScore",
+                  "score"
+                ],
+                [
+                  "set!",
+                  "bestDistinct",
+                  "distinct"
+                ],
+                [
+                  "set!",
+                  "bestEpoch",
+                  [
+                    ".",
+                    "m",
+                    "epoch"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "bestBase"
         ]
       ]
     }
