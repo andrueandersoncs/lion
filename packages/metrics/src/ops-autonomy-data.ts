@@ -283,7 +283,7 @@ export const collectOpsAutonomyData = async (session: LionRuntimeSession, storeP
     {
       const prev = qaMediaByTask[art.taskId];
       const url = `/api/ops/qa-media/${encodeURIComponent(art.relFile)}`;
-      qaMediaByTask[art.taskId] = { "passed": (art.kind === "video" ? art.passed : (prev?.passed ?? art.passed)), "posterUrl": (art.kind === "poster" ? url : prev?.posterUrl), "summary": ((art.summary || prev?.summary) || ""), "videoUrl": (art.kind === "video" ? url : prev?.videoUrl) };
+      qaMediaByTask[art.taskId] = { "passed": (prev?.videoUrl !== undefined ? (prev?.passed ?? art.passed) : (art.kind === "video" ? art.passed : (prev?.passed ?? art.passed))), "posterUrl": (prev?.posterUrl ?? (art.kind === "poster" ? url : undefined)), "summary": ((prev?.summary || art.summary) || ""), "videoUrl": (prev?.videoUrl ?? (art.kind === "video" ? url : undefined)) };
     }
   }
   const autonomyRatePct = stats.totalTasks > 0 ? Math.min(100, Math.round(((stats.completedTasks * 100) / stats.totalTasks))) : 100;
