@@ -3,7 +3,6 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -46,6 +45,7 @@ import { executeAutonomousResearchLead } from "../research-execute.ts";
 import {
   pickNextEligibleInboxLead,
   prepareResearchWorktreeForRun,
+  readMergedResearchInboxRecords,
   sortEligibleInboxLeads,
 } from "../research-execute-helpers.ts";
 import { extractRecentPromotions } from "../research-ledger-kernel.ts";
@@ -386,29 +386,26 @@ describe("infinite agent retry loop across research, workers, and merge queue", 
           expect(rep.phase).toBe("retrying");
           expect(rep.wipSaved).toBe(true);
 
-          const inboxAfter = JSON.parse(readFileSync(inboxPath, "utf8")) as {
-            readonly items: readonly {
-              readonly branchName?: string;
-              readonly id: string;
-              readonly lastAttemptAt?: string;
-              readonly retryCount?: number;
-              readonly status?: string;
-            }[];
-          };
-          const leadA = inboxAfter.items.find((i) => i.id === `lead-a-${slug}`);
+          // Runtime status transition lives in shared untracked storage; git-tracked research/inbox.json stays untouched
+          expect(git(repo, ["status", "--porcelain", "-uno"])).toBe("");
+          const mergedItems = readMergedResearchInboxRecords(repo) as readonly {
+            readonly branchName?: string;
+            readonly id: string;
+            readonly lastAttemptAt?: string;
+            readonly retryCount?: number;
+            readonly status?: string;
+          }[];
+          const leadA = mergedItems.find((i) => i.id === `lead-a-${slug}`);
           expect(leadA?.status).toBe("retrying");
           expect(leadA?.retryCount).toBe(1);
           expect(typeof leadA?.lastAttemptAt).toBe("string");
           expect(leadA?.branchName).toBe(rep.branchName);
 
           // Round-robin fairness: waiting never-attempted Lead B is picked strictly ahead of rotated Lead A!
-          const sorted = sortEligibleInboxLeads(inboxAfter.items);
+          const sorted = sortEligibleInboxLeads(mergedItems);
           expect(sorted[0]?.id).toBe(`lead-b-${slug}`);
           expect(sorted[1]?.id).toBe(`lead-a-${slug}`);
-          const nextPick = pickNextEligibleInboxLead(
-            inboxAfter.items,
-            Date.now()
-          );
+          const nextPick = pickNextEligibleInboxLead(mergedItems, Date.now());
           expect(nextPick?.id).toBe(`lead-b-${slug}`);
 
           // Worktree resumption: prepareResearchWorktreeForRun preserves existing WIP branch commits!
