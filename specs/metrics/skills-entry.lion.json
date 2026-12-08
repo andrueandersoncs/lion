@@ -1,0 +1,157 @@
+{
+  "module": "metrics-skills-entry",
+  "target": "packages/metrics/skills.ts",
+  "tier": "compiled-module",
+  "description": "CLI entrypoint for progressive-disclosure Agent Skills discovery, deterministic max-3 routing, mechanical frontmatter/budget/manifest auditing, and recall/latency benchmarking.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "./src/report.ts",
+      "names": ["assertKnownFlags", "readArguments"]
+    },
+    {
+      "from": "./src/skill-router.ts",
+      "names": [
+        "auditSkillDocument",
+        "auditSkillManifests",
+        "benchmarkSkillRouter",
+        "discoverSkills",
+        "routeSkillsDeterministic"
+      ]
+    },
+    {
+      "from": "./src/skill-router-kernel.ts",
+      "names": ["MAX_ACTIVE_SKILLS"]
+    },
+    {
+      "from": "./src/sources.ts",
+      "names": ["REPOSITORY"]
+    }
+  ],
+  "constants": [
+    {
+      "name": "KNOWN_SKILLS_FLAGS",
+      "export": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", "help"],
+        ["quote", "json"]
+      ]
+    },
+    {
+      "name": "SKILLS_CLI_USAGE",
+      "export": false,
+      "type": "string",
+      "value": [
+        "quote",
+        "Usage: bun run packages/metrics/skills.ts <list|route|audit|benchmark> [args] [--max <1..3>] [--json] [--help]"
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "runSkillsCli",
+      "doc": "Executes the progressive-disclosure skills CLI over the repository catalog.",
+      "export": true,
+      "params": [
+        ["argv", "readonly string[]"],
+        ["repoRoot", "string", "REPOSITORY"]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "args", ["readArguments", "argv", ["array/make", ["quote", "max"]]]],
+        ["assertKnownFlags", ["quote", "skills"], "args", "KNOWN_SKILLS_FLAGS"],
+        ["define", "asJson", [".call", "args", "flag", ["quote", "json"]]],
+        ["define", "cmd", ["cond", [["!=", ["index", [".", "args", "rest"], 0], ["undefined"]], ["index", [".", "args", "rest"], 0]], ["else", ["quote", "list"]]]],
+        [
+          "if",
+          ["or", [".call", "args", "flag", ["quote", "help"]], ["value/equals?", "cmd", ["quote", "help"]]],
+          [
+            "block",
+            [".call", ["global", "console"], "log", "SKILLS_CLI_USAGE"],
+            ["return", 0]
+          ]
+        ],
+        ["define", "catalog", ["discoverSkills", "repoRoot"]],
+        [
+          "if",
+          ["value/equals?", "cmd", ["quote", "list"]],
+          [
+            "block",
+            [
+              "if",
+              "asJson",
+              [".call", ["global", "console"], "log", [".call", ["global", "JSON"], "stringify", "catalog", null, 2]],
+              [
+                "for-of",
+                "s",
+                "catalog",
+                [".call", ["global", "console"], "log", ["template", [".", "s", "name"], ["quote", " ("], [".", "s", "lineCount"], ["quote", " lines) — "], [".", "s", "path"]]]
+              ]
+            ],
+            ["return", 0]
+          ]
+        ],
+        [
+          "if",
+          ["value/equals?", "cmd", ["quote", "route"]],
+          [
+            "block",
+            ["define", "query", [".call", [".call", [".", "args", "rest"], "slice", 1], "join", ["quote", " "]]],
+            ["define", "maxOpt", [".call", "args", "option", ["quote", "max"]]],
+            ["define", "maxNum", ["cond", [["!=", "maxOpt", ["undefined"]], ["ts/call", ["global", "Number"], "maxOpt"]], ["else", "MAX_ACTIVE_SKILLS"]]],
+            ["define", "res", ["routeSkillsDeterministic", "query", "catalog", "maxNum"]],
+            [".call", ["global", "console"], "log", [".call", ["global", "JSON"], "stringify", "res", null, 2]],
+            ["return", 0]
+          ]
+        ],
+        [
+          "if",
+          ["value/equals?", "cmd", ["quote", "benchmark"]],
+          [
+            "block",
+            ["define", "report", ["benchmarkSkillRouter", "catalog"]],
+            [".call", ["global", "console"], "log", [".call", ["global", "JSON"], "stringify", "report", null, 2]],
+            ["return", 0]
+          ]
+        ],
+        [
+          "if",
+          ["value/equals?", "cmd", ["quote", "audit"]],
+          [
+            "block",
+            ["define", "docAudits", [".call", "catalog", "map", ["lambda", ["s"], ["auditSkillDocument", [".", "s", "dirName"], [".", "s", "path"], ["readFileSync", ["join", "repoRoot", [".", "s", "path"]], ["quote", "utf8"]]]]]],
+            ["define", "manifestAudit", ["auditSkillManifests", "repoRoot", [".call", "catalog", "map", ["lambda", ["s"], [".", "s", "dirName"]]]]],
+            ["define", "ok", ["and", [".call", "docAudits", "every", ["lambda", ["a"], [".", "a", "ok"]]], [".", "manifestAudit", "ok"]]],
+            [".call", ["global", "console"], "log", [".call", ["global", "JSON"], "stringify", { "docAudits": "docAudits", "manifestAudit": "manifestAudit", "ok": "ok" }, null, 2]],
+            ["return", ["cond", ["ok", 0], ["else", 1]]]
+          ]
+        ],
+        [".call", ["global", "console"], "error", ["template", ["quote", "Unknown skills subcommand: "], "cmd", ["quote", "\n"], "SKILLS_CLI_USAGE"]],
+        ["return", 1]
+      ]
+    }
+  ],
+  "statements": [
+    [
+      "if",
+      [".", ["global", "import.meta"], "main"],
+      [
+        "assign",
+        [".", ["global", "process"], "exitCode"],
+        "=",
+        ["runSkillsCli", [".call", [".", ["global", "process"], "argv"], "slice", 2]]
+      ]
+    ]
+  ]
+}

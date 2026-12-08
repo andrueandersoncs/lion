@@ -22,10 +22,8 @@ const checkRequiredTokens = (repoRoot: string, relPath: string, tokens: readonly
   const text = readFileSync(fullPath, "utf8");
   for (const tok of tokens) {
     if (!(text.includes(tok))) {
-      {
-        findings.push({ "detail": `${detail} (missing: ${tok})`, "subject": relPath });
-        return;
-      }
+      findings.push({ "detail": `${detail} (missing: ${tok})`, "subject": relPath });
+      return;
     }
   }
   return;
@@ -39,10 +37,8 @@ const checkForbiddenTokens = (repoRoot: string, relPath: string, tokens: readonl
   const text = readFileSync(fullPath, "utf8");
   for (const tok of tokens) {
     if (text.includes(tok)) {
-      {
-        findings.push({ "detail": `${detail} (forbidden: ${tok})`, "subject": relPath });
-        return;
-      }
+      findings.push({ "detail": `${detail} (forbidden: ${tok})`, "subject": relPath });
+      return;
     }
   }
   return;
@@ -57,24 +53,20 @@ const checkOpsServerAutonomyStructure = (repoRoot: string, findings: WorkerAuton
   const text = readFileSync(fullPath, "utf8");
   const bgIdx = text.indexOf("const runBackgroundTick");
   if (bgIdx >= 0) {
-    {
-      const bgSlice = text.slice(bgIdx);
-      const hrIdx = bgSlice.indexOf("evaluateOpsHotReloadTick(");
-      const drainIdx = bgSlice.indexOf("maybeAutoDrainWorkers()");
-      if ((hrIdx >= 0) && (drainIdx >= 0) && (hrIdx > drainIdx)) {
-        findings.push({ "detail": "runBackgroundTick must evaluate evaluateOpsHotReloadTick before maybeAutoDrainWorkers so active Conductors never starve self-upgrades", "subject": relPath });
-      }
+    const bgSlice = text.slice(bgIdx);
+    const hrIdx = bgSlice.indexOf("evaluateOpsHotReloadTick(");
+    const drainIdx = bgSlice.indexOf("maybeAutoDrainWorkers()");
+    if ((hrIdx >= 0) && (drainIdx >= 0) && (hrIdx > drainIdx)) {
+      findings.push({ "detail": "runBackgroundTick must evaluate evaluateOpsHotReloadTick before maybeAutoDrainWorkers so active Conductors never starve self-upgrades", "subject": relPath });
     }
   }
   const resIdx = text.indexOf("const maybeTriggerScheduledResearch");
   const resEndIdx = text.indexOf("const maybeAutoDrainWorkers");
   if ((resIdx >= 0) && (resEndIdx > resIdx)) {
-    {
-      const resSlice = text.slice(resIdx, resEndIdx);
-      const spawnCalls = (resSlice.split("spawnManaged(")).length - 1;
-      if (spawnCalls > 1) {
-        findings.push({ "detail": `maybeTriggerScheduledResearch must call spawnManaged at most once per scheduled cycle (found ${spawnCalls})`, "subject": relPath });
-      }
+    const resSlice = text.slice(resIdx, resEndIdx);
+    const spawnCalls = (resSlice.split("spawnManaged(")).length - 1;
+    if (spawnCalls > 1) {
+      findings.push({ "detail": `maybeTriggerScheduledResearch must call spawnManaged at most once per scheduled cycle (found ${spawnCalls})`, "subject": relPath });
     }
   }
   return;

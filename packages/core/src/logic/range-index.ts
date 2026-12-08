@@ -87,14 +87,12 @@ export class SortedColumnIndex {
     const entry: SortedEntry = { key, slot, tuple, value };
     const at = findInsertAt(this.entries, entry);
     if ((at < this.entries.length) && (((this.entries[at] as SortedEntry)).key === key)) {
-      {
-        this.entries.splice(at, 1);
-        if (!(isNumber(value))) {
-          this.nonNumbers = this.nonNumbers - 1;
-        }
-        if ((typeof value) !== "string") {
-          this.nonStrings = this.nonStrings - 1;
-        }
+      this.entries.splice(at, 1);
+      if (!(isNumber(value))) {
+        this.nonNumbers = this.nonNumbers - 1;
+      }
+      if ((typeof value) !== "string") {
+        this.nonStrings = this.nonStrings - 1;
       }
     }
   }
@@ -113,12 +111,10 @@ export class SortedColumnIndex {
     }
     const span = end - start;
     if ((boundPositions !== undefined) && (boundValues !== undefined) && (boundPositions.length > 0)) {
-      {
-        if ((maxCount !== undefined) && !(shouldUseKeyedRange(span, maxCount))) {
-          return undefined;
-        }
-        return filterSliceByBound(this.entries, start, end, boundPositions, boundValues);
+      if ((maxCount !== undefined) && !(shouldUseKeyedRange(span, maxCount))) {
+        return undefined;
       }
+      return filterSliceByBound(this.entries, start, end, boundPositions, boundValues);
     }
     if ((span * 2) > len) {
       return undefined;
@@ -193,22 +189,20 @@ const resolveOperand = (arg: unknown, vars: ReadonlyMap<string, unknown>, depth 
     return vars.has(arg.name) ? { "bound": true, "value": vars.get(arg.name) } : { "bound": false, "value": undefined };
   }
   if (arg instanceof DeferredCall) {
-    {
-      if (depth >= MAX_MONOTONE_DEPTH) {
-        return { "bound": false, "value": undefined };
-      }
-      const op = nameOf(arg.fn);
-      if ((op === undefined) || (arg.args.length !== 2)) {
-        return { "bound": false, "value": undefined };
-      }
-      const r0 = resolveOperand(arg.args[0], vars, (depth + 1));
-      const r1 = resolveOperand(arg.args[1], vars, (depth + 1));
-      if (!(r0.bound) || !(r1.bound) || !(isNumber(r0.value)) || !(isNumber(r1.value))) {
-        return { "bound": false, "value": undefined };
-      }
-      const val = evalGroundArith(op, r0.value, r1.value);
-      return val === undefined ? { "bound": false, "value": undefined } : { "bound": true, "value": val };
+    if (depth >= MAX_MONOTONE_DEPTH) {
+      return { "bound": false, "value": undefined };
     }
+    const op = nameOf(arg.fn);
+    if ((op === undefined) || (arg.args.length !== 2)) {
+      return { "bound": false, "value": undefined };
+    }
+    const r0 = resolveOperand(arg.args[0], vars, (depth + 1));
+    const r1 = resolveOperand(arg.args[1], vars, (depth + 1));
+    if (!(r0.bound) || !(r1.bound) || !(isNumber(r0.value)) || !(isNumber(r1.value))) {
+      return { "bound": false, "value": undefined };
+    }
+    const val = evalGroundArith(op, r0.value, r1.value);
+    return val === undefined ? { "bound": false, "value": undefined } : { "bound": true, "value": val };
   }
   return { "bound": true, "value": arg };
 };
@@ -279,10 +273,8 @@ export const monotonePreimage = (expr: unknown, cmpOp: string, boundVal: unknown
   }
   const nextDepth = depth + 1;
   if ((arithOp === "number/subtract") && (call.args.length === 1)) {
-    {
-      const flipped = flipComparisonOp(cmpOp);
-      return flipped === undefined ? undefined : monotonePreimage(call.args[0], flipped, difference(0, (boundVal as LionNumber)), unboundPos, vars, nextDepth);
-    }
+    const flipped = flipComparisonOp(cmpOp);
+    return flipped === undefined ? undefined : monotonePreimage(call.args[0], flipped, difference(0, (boundVal as LionNumber)), unboundPos, vars, nextDepth);
   }
   const step = invertBinaryStep(call.args, arithOp, cmpOp, (boundVal as LionNumber), vars, nextDepth);
   if (step === undefined) {
@@ -294,11 +286,9 @@ export const monotonePreimage = (expr: unknown, cmpOp: string, boundVal: unknown
 const orientComparison = (a0: unknown, a1: unknown, rawOp: string, unboundPos: ReadonlyMap<string, number>, vars: ReadonlyMap<string, unknown>): { readonly boundVal: unknown; readonly op: string; readonly varName: string } | undefined => {
   const r1 = resolveOperand(a1, vars);
   if (r1.bound) {
-    {
-      const inv0 = monotonePreimage(a0, rawOp, r1.value, unboundPos, vars);
-      if (inv0 !== undefined) {
-        return inv0;
-      }
+    const inv0 = monotonePreimage(a0, rawOp, r1.value, unboundPos, vars);
+    if (inv0 !== undefined) {
+      return inv0;
     }
   }
   const r0 = resolveOperand(a0, vars);
@@ -334,18 +324,14 @@ export const tightenRangeBounds = (cur: { hasLower: boolean; hasUpper: boolean; 
   const inc = isInclusiveRangeOp(op);
   if (isLowerBoundOp(op)) {
     if (!(cur.hasLower) || (compareValues(boundVal, cur.lower) > 0) || ((compareValues(boundVal, cur.lower) === 0) && !(inc))) {
-      {
-        cur.hasLower = true;
-        cur.lower = boundVal;
-        cur.lowerInclusive = inc;
-      }
+      cur.hasLower = true;
+      cur.lower = boundVal;
+      cur.lowerInclusive = inc;
     }
   } else if (!(cur.hasUpper) || (compareValues(boundVal, cur.upper) < 0) || ((compareValues(boundVal, cur.upper) === 0) && !(inc))) {
-    {
-      cur.hasUpper = true;
-      cur.upper = boundVal;
-      cur.upperInclusive = inc;
-    }
+    cur.hasUpper = true;
+    cur.upper = boundVal;
+    cur.upperInclusive = inc;
   }
 };
 
@@ -390,10 +376,8 @@ export const extractRangeBounds = (atom: Atom, body: readonly Literal[], at: num
     }
     let cur = boundsByVar.get(parsed.varName);
     if (cur === undefined) {
-      {
-        cur = { "hasLower": false, "hasUpper": false, "kind": parsed.kind, "lower": undefined, "lowerInclusive": false, "position": (unboundPos.get(parsed.varName) as number), "upper": undefined, "upperInclusive": false };
-        boundsByVar.set(parsed.varName, cur);
-      }
+      cur = { "hasLower": false, "hasUpper": false, "kind": parsed.kind, "lower": undefined, "lowerInclusive": false, "position": (unboundPos.get(parsed.varName) as number), "upper": undefined, "upperInclusive": false };
+      boundsByVar.set(parsed.varName, cur);
     }
     if (cur.kind === parsed.kind) {
       tightenRangeBounds(cur, parsed.op, parsed.boundVal);

@@ -34,24 +34,22 @@ const extractFollowupTokens = (text: string): ReadonlySet<string> => {
 export const isNearDuplicateFollowup = (candidateId: string, candidateTitle: string, existingTasks: readonly { readonly id: string; readonly title: string }[]): boolean => {
   const candTokens = extractFollowupTokens(`${candidateId} ${candidateTitle}`);
   for (const ex of existingTasks) {
-    {
-      if (ex.id === candidateId) {
-        return true;
+    if (ex.id === candidateId) {
+      return true;
+    }
+    if (candidateId.startsWith("followup-") && ex.id.startsWith("followup-") && (candidateId.length >= 36) && (ex.id.length >= 36) && (candidateId.slice(0, 36) === ex.id.slice(0, 36))) {
+      return true;
+    }
+    const exTokens = extractFollowupTokens(`${ex.id} ${ex.title}`);
+    let shared: number = 0;
+    for (const tok of candTokens) {
+      if (exTokens.has(tok)) {
+        shared += 1;
       }
-      if (candidateId.startsWith("followup-") && ex.id.startsWith("followup-") && (candidateId.length >= 36) && (ex.id.length >= 36) && (candidateId.slice(0, 36) === ex.id.slice(0, 36))) {
-        return true;
-      }
-      const exTokens = extractFollowupTokens(`${ex.id} ${ex.title}`);
-      let shared: number = 0;
-      for (const tok of candTokens) {
-        if (exTokens.has(tok)) {
-          shared += 1;
-        }
-      }
-      const unionSize = (candTokens.size + exTokens.size) - shared;
-      if ((shared >= 3) && (unionSize > 0) && ((shared * 10) >= (unionSize * 6))) {
-        return true;
-      }
+    }
+    const unionSize = (candTokens.size + exTokens.size) - shared;
+    if ((shared >= 3) && (unionSize > 0) && ((shared * 10) >= (unionSize * 6))) {
+      return true;
     }
   }
   return false;
@@ -67,52 +65,44 @@ export const extractFollowupTasks = (finalText: string, parentTaskId: string, ma
   const parentNorm = ((parentTaskId.toLowerCase()).replace(/[^a-z0-9-]+/g, "-")).replace(/^-+|-+$/g, "");
   const seen = new Set<string>([parentTaskId, parentNorm, `followup-${parentNorm}`]);
   for (const rawLine of finalText.split("\n")) {
-    {
-      if (out.length >= cap) {
-        break;
-      }
-      const stripped = (((rawLine.trim()).replace(/^(?:[-*]|\d+[.)])\s+/, "")).replace(/^`+|`+$/g, "")).trim();
-      const m = (/^FOLLOWUP:\s*(.+)$/i).exec(stripped);
-      if ((m === null) || (m[1] === undefined)) {
-        continue;
-      }
-      const payload = m[1].trim();
-      const parts = (payload.split("|")).map(((p: string) => p.trim()));
-      let rawSlug: string = "";
-      let rawMag: string = "M";
-      let rawTitle: string = "";
-      if (parts.length >= 3) {
-        {
-          rawSlug = parts[0] ?? "";
-          rawMag = ((parts[1] ?? "M")).toUpperCase();
-          rawTitle = ((parts.slice(2)).join(" | ")).trim();
-        }
-      } else if (parts.length === 2) {
-        {
-          rawSlug = parts[0] ?? "";
-          rawTitle = parts[1] ?? "";
-        }
-      } else {
-        {
-          rawTitle = parts[0] ?? "";
-          rawSlug = rawTitle.slice(0, 48);
-        }
-      }
-      if (rawTitle.length < 4) {
-        continue;
-      }
-      const mag = ((rawMag === "XS") || (rawMag === "S") || (rawMag === "M") || (rawMag === "L") ? rawMag : "M") as "XS" | "S" | "M" | "L";
-      const cleanSlug = (((rawSlug.toLowerCase()).replace(/[^a-z0-9-]+/g, "-")).replace(/^-+|-+$/g, "")).slice(0, 48);
-      if (cleanSlug.length === 0) {
-        continue;
-      }
-      const id = cleanSlug.startsWith("followup-") || cleanSlug.startsWith("reconcile-") ? cleanSlug : `followup-${cleanSlug}`;
-      if (seen.has(id)) {
-        continue;
-      }
-      seen.add(id);
-      out.push({ id, "magnitude": mag, "title": rawTitle.slice(0, 240) });
+    if (out.length >= cap) {
+      break;
     }
+    const stripped = (((rawLine.trim()).replace(/^(?:[-*]|\d+[.)])\s+/, "")).replace(/^`+|`+$/g, "")).trim();
+    const m = (/^FOLLOWUP:\s*(.+)$/i).exec(stripped);
+    if ((m === null) || (m[1] === undefined)) {
+      continue;
+    }
+    const payload = m[1].trim();
+    const parts = (payload.split("|")).map(((p: string) => p.trim()));
+    let rawSlug: string = "";
+    let rawMag: string = "M";
+    let rawTitle: string = "";
+    if (parts.length >= 3) {
+      rawSlug = parts[0] ?? "";
+      rawMag = ((parts[1] ?? "M")).toUpperCase();
+      rawTitle = ((parts.slice(2)).join(" | ")).trim();
+    } else if (parts.length === 2) {
+      rawSlug = parts[0] ?? "";
+      rawTitle = parts[1] ?? "";
+    } else {
+      rawTitle = parts[0] ?? "";
+      rawSlug = rawTitle.slice(0, 48);
+    }
+    if (rawTitle.length < 4) {
+      continue;
+    }
+    const mag = ((rawMag === "XS") || (rawMag === "S") || (rawMag === "M") || (rawMag === "L") ? rawMag : "M") as "XS" | "S" | "M" | "L";
+    const cleanSlug = (((rawSlug.toLowerCase()).replace(/[^a-z0-9-]+/g, "-")).replace(/^-+|-+$/g, "")).slice(0, 48);
+    if (cleanSlug.length === 0) {
+      continue;
+    }
+    const id = cleanSlug.startsWith("followup-") || cleanSlug.startsWith("reconcile-") ? cleanSlug : `followup-${cleanSlug}`;
+    if (seen.has(id)) {
+      continue;
+    }
+    seen.add(id);
+    out.push({ id, "magnitude": mag, "title": rawTitle.slice(0, 240) });
   }
   return out;
 };
@@ -166,14 +156,12 @@ export const enqueueDiscoveredFollowups = async (session: LionRuntimeSession, fi
   const existingTasks = [] as { readonly id: string; readonly title: string }[];
   let parentTitle: string = "";
   for (const row of existingRows) {
-    {
-      const rid = String((row["id"] ?? ""));
-      const rt = String((row["title"] ?? ""));
-      if (rid === parentTaskId) {
-        parentTitle = rt;
-      }
-      existingTasks.push({ "id": rid, "title": rt });
+    const rid = String((row["id"] ?? ""));
+    const rt = String((row["title"] ?? ""));
+    if (rid === parentTaskId) {
+      parentTitle = rt;
     }
+    existingTasks.push({ "id": rid, "title": rt });
   }
   const parentDepth = inferFollowupChainDepth(parentTaskId, parentTitle);
   for (const fu of parsed) {
@@ -181,11 +169,9 @@ export const enqueueDiscoveredFollowups = async (session: LionRuntimeSession, fi
       const candText = `${fu.id} ${fu.title}`;
       let maxOv: number = 0;
       for (const ex of existingTasks) {
-        {
-          const ov = computeTaskTokenOverlapPct(candText, `${ex.id} ${ex.title}`);
-          if (ov > maxOv) {
-            maxOv = ov;
-          }
+        const ov = computeTaskTokenOverlapPct(candText, `${ex.id} ${ex.title}`);
+        if (ov > maxOv) {
+          maxOv = ov;
         }
       }
       if (shouldAcceptFollowupEnqueue(parentDepth, maxChainDepth, maxOv, maxOverlapPct)) {

@@ -15,10 +15,8 @@ const AUTOFIX_USAGE: string = "Usage: bun run packages/metrics/lion-autofix.ts [
 export const runLionAutofixCli = (argv: readonly string[]): number => {
   const args = readArguments(argv, []);
   if (args.flag("help")) {
-    {
-      process.stdout.write(AUTOFIX_USAGE);
-      return 0;
-    }
+    process.stdout.write(AUTOFIX_USAGE);
+    return 0;
   }
   assertKnownFlags("lion-autofix", args, ["dry-run", "json", "help"]);
   const dryRun = args.flag("dry-run");

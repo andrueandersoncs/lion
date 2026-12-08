@@ -21,18 +21,16 @@ export const collectSpecUnusedSymbols = (repoRoot: string): readonly SpecUnusedS
   const files = listSpecFilesRecursive(repoRoot);
   const records = [] as SpecUnusedSymbolRecord[];
   for (const absPath of files) {
-    {
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(readFileSync(absPath, "utf8"));
-      } catch (_err) {
-        continue;
-      }
-      const specRef = (relative(repoRoot, absPath)).replaceAll("\\", "/");
-      const hits = findUnusedSpecSymbols(parsed);
-      for (const hit of hits) {
-        (records).push({ "detail": formatUnusedSpecSymbolDiagnostic(hit), specRef });
-      }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(readFileSync(absPath, "utf8"));
+    } catch (_err) {
+      continue;
+    }
+    const specRef = (relative(repoRoot, absPath)).replaceAll("\\", "/");
+    const hits = findUnusedSpecSymbols(parsed);
+    for (const hit of hits) {
+      (records).push({ "detail": formatUnusedSpecSymbolDiagnostic(hit), specRef });
     }
   }
   return records;

@@ -14,16 +14,10 @@ export const parseBoardArgs = (argv: readonly string[]): BoardCliOptions => {
   const args = readArguments(argv, ["ack", "agent", "author", "body", "by-msg", "channel", "claim-statement", "claim-topic", "contradicts", "expected-rev", "id", "kind", "limit", "mention", "note", "path", "program", "proof", "reply-to", "resolve", "role", "status", "store", "supersedes", "task"]);
   const mentions: string[] = [] as string[];
   for (const entry of args.optionAll("mention")) {
-    {
-      for (const part of entry.split(",")) {
-        {
-          const trimmed = part.trim();
-          if (trimmed.length > 0) {
-            {
-              mentions.push(trimmed);
-            }
-          }
-        }
+    for (const part of entry.split(",")) {
+      const trimmed = part.trim();
+      if (trimmed.length > 0) {
+        mentions.push(trimmed);
       }
     }
   }

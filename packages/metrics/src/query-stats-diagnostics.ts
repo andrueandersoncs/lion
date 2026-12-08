@@ -76,11 +76,9 @@ export const injectStatsOptionIntoQueryForm = (program: unknown): unknown => {
     return ["query", program[1], { "stats": true }];
   }
   if (program.length === 3) {
-    {
-      const opt = program[2];
-      if (((typeof opt) === "object") && (opt !== null) && !(Array.isArray(opt))) {
-        return ["query", program[1], Object.assign({  }, (opt as Record<string, unknown>), { "stats": true })];
-      }
+    const opt = program[2];
+    if (((typeof opt) === "object") && (opt !== null) && !(Array.isArray(opt))) {
+      return ["query", program[1], Object.assign({  }, (opt as Record<string, unknown>), { "stats": true })];
     }
   }
   return program;
@@ -92,10 +90,8 @@ export const runQueryWithOptionalStats = (database: LogicDatabase, goal: unknown
   const env = (options.environment ?? stdlib) as Record<string, unknown>;
   const collect = shouldCollectQueryStats((options.stats === true));
   if (!(collect)) {
-    {
-      const plainRows = yield* run((["query", goal] as never), env, { database });
-      return { "rows": ((plainRows ?? []) as readonly Record<string, unknown>[]) };
-    }
+    const plainRows = yield* run((["query", goal] as never), env, { database });
+    return { "rows": ((plainRows ?? []) as readonly Record<string, unknown>[]) };
   }
   const envelope = yield* run((["query", goal, { "stats": true }] as never), env, { database });
   const rec = envelope as { readonly rows?: readonly Record<string, unknown>[]; readonly stats?: QueryStatsReport };
@@ -115,11 +111,9 @@ export const formatQueryStatsDiagnostics = (diagnostics: readonly QueryStatsDiag
   }
   const lines = [`Query stats (${items.length} queries):`] as string[];
   for (const d of items) {
-    {
-      const tag = d.slow ? "[SLOW]" : "[ok]";
-      const warnText = d.warningCount > 0 ? ` warnings=${d.warnings.join("; ")}` : "";
-      lines.push(`  ${tag} ${d.label}: ${d.totalMs.toFixed(2)}ms rows=${d.resultCount} clauses=${d.clauseCount} maxExp=x${d.topExpansion.toFixed(2)}${warnText}`);
-    }
+    const tag = d.slow ? "[SLOW]" : "[ok]";
+    const warnText = d.warningCount > 0 ? ` warnings=${d.warnings.join("; ")}` : "";
+    lines.push(`  ${tag} ${d.label}: ${d.totalMs.toFixed(2)}ms rows=${d.resultCount} clauses=${d.clauseCount} maxExp=x${d.topExpansion.toFixed(2)}${warnText}`);
   }
   return `${lines.join("\n")}\n`;
 };

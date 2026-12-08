@@ -162,14 +162,12 @@ const extractCommonPrefix = (keys: readonly string[]): string => {
   }
   let prefix = keys[0] ?? "";
   for (let i = 1; i < keys.length; i += 1) {
-    {
-      const k = keys[i] ?? "";
-      while ((prefix.length > 0) && !(k.startsWith(prefix))) {
-        prefix = prefix.slice(0, (prefix.length - 1));
-      }
-      if (prefix.length === 0) {
-        return "";
-      }
+    const k = keys[i] ?? "";
+    while ((prefix.length > 0) && !(k.startsWith(prefix))) {
+      prefix = prefix.slice(0, (prefix.length - 1));
+    }
+    if (prefix.length === 0) {
+      return "";
     }
   }
   return prefix;
@@ -185,19 +183,15 @@ const tryEncodeRle = (values: readonly unknown[]): RleColumn | undefined => {
   let curKey = JSON.stringify(curVal);
   let curCount = 1;
   for (let i = 1; i < n; i += 1) {
-    {
-      const val = values[i];
-      const key = JSON.stringify(val);
-      if (key === curKey) {
-        curCount += 1;
-      } else {
-        {
-          runs.push([curVal, curCount]);
-          curVal = val;
-          curKey = key;
-          curCount = 1;
-        }
-      }
+    const val = values[i];
+    const key = JSON.stringify(val);
+    if (key === curKey) {
+      curCount += 1;
+    } else {
+      runs.push([curVal, curCount]);
+      curVal = val;
+      curKey = key;
+      curCount = 1;
     }
   }
   runs.push([curVal, curCount]);
@@ -212,18 +206,16 @@ const tryEncodeDelta = (values: readonly unknown[]): DeltaColumn | undefined => 
   const deltas = [] as number[];
   let prev = 0;
   for (let i = 0; i < n; i += 1) {
-    {
-      const val = values[i];
-      if (((typeof val) !== "number") || !(Number.isSafeInteger(val))) {
-        return undefined;
-      }
-      const delta = deltaStepEncode(prev, val);
-      if (!(Number.isSafeInteger(delta))) {
-        return undefined;
-      }
-      deltas.push(delta);
-      prev = val;
+    const val = values[i];
+    if (((typeof val) !== "number") || !(Number.isSafeInteger(val))) {
+      return undefined;
     }
+    const delta = deltaStepEncode(prev, val);
+    if (!(Number.isSafeInteger(delta))) {
+      return undefined;
+    }
+    deltas.push(delta);
+    prev = val;
   }
   return { "enc": "delta", "vals": deltas };
 };
@@ -234,19 +226,15 @@ const tryEncodeDict = (values: readonly unknown[]): DictColumn | undefined => {
   const idx = [] as number[];
   const seen = new Map<string, number>();
   for (let i = 0; i < n; i += 1) {
-    {
-      const val = values[i];
-      const key = JSON.stringify(val);
-      let slot = seen.get(key);
-      if (slot === undefined) {
-        {
-          slot = dict.length;
-          seen.set(key, slot);
-          dict.push(val);
-        }
-      }
-      idx.push(slot);
+    const val = values[i];
+    const key = JSON.stringify(val);
+    let slot = seen.get(key);
+    if (slot === undefined) {
+      slot = dict.length;
+      seen.set(key, slot);
+      dict.push(val);
     }
+    idx.push(slot);
   }
   return isDictWorthwhile(dict.length, n) ? { dict, "enc": "dict", idx } : undefined;
 };
@@ -273,18 +261,16 @@ const decodeRleColumn = (col: RleColumn, expectedLen: number, label: string): Ef
   }
   const out = [] as unknown[];
   for (const run of col.runs) {
-    {
-      if (!(Array.isArray(run)) || (run.length !== 2)) {
-        return Effect.fail(corruptBlockError(label, "malformed RLE run"));
-      }
-      const val = run[0];
-      const count = run[1];
-      if (((typeof count) !== "number") || !(Number.isInteger(count)) || (count <= 0) || ((out.length + count) > expectedLen)) {
-        return Effect.fail(corruptBlockError(label, "invalid RLE count"));
-      }
-      for (let j = 0; j < count; j += 1) {
-        out.push(val);
-      }
+    if (!(Array.isArray(run)) || (run.length !== 2)) {
+      return Effect.fail(corruptBlockError(label, "malformed RLE run"));
+    }
+    const val = run[0];
+    const count = run[1];
+    if (((typeof count) !== "number") || !(Number.isInteger(count)) || (count <= 0) || ((out.length + count) > expectedLen)) {
+      return Effect.fail(corruptBlockError(label, "invalid RLE count"));
+    }
+    for (let j = 0; j < count; j += 1) {
+      out.push(val);
     }
   }
   if (out.length !== expectedLen) {
@@ -300,13 +286,11 @@ const decodeDeltaColumn = (col: DeltaColumn, expectedLen: number, label: string)
   const out = [] as unknown[];
   let prev = 0;
   for (const d of col.vals) {
-    {
-      if ((typeof d) !== "number") {
-        return Effect.fail(corruptBlockError(label, "non-numeric delta"));
-      }
-      prev = deltaStepDecode(prev, d);
-      out.push(prev);
+    if ((typeof d) !== "number") {
+      return Effect.fail(corruptBlockError(label, "non-numeric delta"));
     }
+    prev = deltaStepDecode(prev, d);
+    out.push(prev);
   }
   return Effect.succeed(out);
 };
@@ -318,12 +302,10 @@ const decodeDictColumn = (col: DictColumn, expectedLen: number, label: string): 
   const out = [] as unknown[];
   const dictLen = col.dict.length;
   for (const slot of col.idx) {
-    {
-      if (((typeof slot) !== "number") || !(Number.isInteger(slot)) || (slot < 0) || (slot >= dictLen)) {
-        return Effect.fail(corruptBlockError(label, "dict index bounds"));
-      }
-      out.push(col.dict[slot]);
+    if (((typeof slot) !== "number") || !(Number.isInteger(slot)) || (slot < 0) || (slot >= dictLen)) {
+      return Effect.fail(corruptBlockError(label, "dict index bounds"));
     }
+    out.push(col.dict[slot]);
   }
   return Effect.succeed(out);
 };
@@ -350,35 +332,31 @@ const decodeColumn = (col: EncodedColumn, expectedLen: number, label: string): E
 const transposeEncodeColumns = (rows: readonly (readonly unknown[])[], arity: number): EncodedColumn[] => {
   const cols = [] as EncodedColumn[];
   for (let c = 0; c < arity; c += 1) {
-    {
-      const colVals = [] as unknown[];
-      for (const row of rows) {
-        colVals.push(row[c]);
-      }
-      cols.push(encodeColumn(colVals));
+    const colVals = [] as unknown[];
+    for (const row of rows) {
+      colVals.push(row[c]);
     }
+    cols.push(encodeColumn(colVals));
   }
   return cols;
 };
 
 const parseSpineRowExact = (raw: string): ParsedSpineRow | undefined => {
   try {
-    {
-      const parsed = JSON.parse(raw) as Record<string, unknown>;
-      if ((parsed === null) || ((typeof parsed) !== "object") || Array.isArray(parsed)) {
-        return undefined;
-      }
-      const k = parsed["k"];
-      const t = parsed["t"];
-      const w = parsed["w"];
-      if (((typeof k) !== "string") || !(Array.isArray(t)) || ((typeof w) !== "number")) {
-        return undefined;
-      }
-      if (JSON.stringify({ k, t, w }) !== raw) {
-        return undefined;
-      }
-      return { k, t, w };
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if ((parsed === null) || ((typeof parsed) !== "object") || Array.isArray(parsed)) {
+      return undefined;
     }
+    const k = parsed["k"];
+    const t = parsed["t"];
+    const w = parsed["w"];
+    if (((typeof k) !== "string") || !(Array.isArray(t)) || ((typeof w) !== "number")) {
+      return undefined;
+    }
+    if (JSON.stringify({ k, t, w }) !== raw) {
+      return undefined;
+    }
+    return { k, t, w };
   } catch (_err) {
     return undefined;
   }
@@ -389,22 +367,20 @@ const tryBuildSpinePayload = (entries: readonly ProllyEntry[], kp: string, ks: r
   let arity = -1;
   let kSame = true;
   for (const entry of entries) {
-    {
-      const row = parseSpineRowExact(entry.value);
-      if (row === undefined) {
-        return undefined;
-      }
-      if (arity === -1) {
-        arity = row.t.length;
-      }
-      if (row.t.length !== arity) {
-        return undefined;
-      }
-      if (row.k !== entry.key) {
-        kSame = false;
-      }
-      rows.push(row);
+    const row = parseSpineRowExact(entry.value);
+    if (row === undefined) {
+      return undefined;
     }
+    if (arity === -1) {
+      arity = row.t.length;
+    }
+    if (row.t.length !== arity) {
+      return undefined;
+    }
+    if (row.k !== entry.key) {
+      kSame = false;
+    }
+    rows.push(row);
   }
   const cols = transposeEncodeColumns(rows.map(((r) => r.t)), Math.max(0, arity));
   const wCol = encodeColumn(rows.map(((r) => r.w)));
@@ -413,16 +389,14 @@ const tryBuildSpinePayload = (entries: readonly ProllyEntry[], kp: string, ks: r
 
 const parseFactRowExact = (raw: string): readonly unknown[] | undefined => {
   try {
-    {
-      const parsed = JSON.parse(raw);
-      if (!(Array.isArray(parsed)) || (parsed.length === 0)) {
-        return undefined;
-      }
-      if (JSON.stringify(parsed) !== raw) {
-        return undefined;
-      }
-      return parsed as readonly unknown[];
+    const parsed = JSON.parse(raw);
+    if (!(Array.isArray(parsed)) || (parsed.length === 0)) {
+      return undefined;
     }
+    if (JSON.stringify(parsed) !== raw) {
+      return undefined;
+    }
+    return parsed as readonly unknown[];
   } catch (_err) {
     return undefined;
   }
@@ -432,19 +406,17 @@ const tryBuildFactPayload = (entries: readonly ProllyEntry[], kp: string, ks: re
   const rows = [] as (readonly unknown[])[];
   let arity = -1;
   for (const entry of entries) {
-    {
-      const row = parseFactRowExact(entry.value);
-      if (row === undefined) {
-        return undefined;
-      }
-      if (arity === -1) {
-        arity = row.length;
-      }
-      if (row.length !== arity) {
-        return undefined;
-      }
-      rows.push(row);
+    const row = parseFactRowExact(entry.value);
+    if (row === undefined) {
+      return undefined;
     }
+    if (arity === -1) {
+      arity = row.length;
+    }
+    if (row.length !== arity) {
+      return undefined;
+    }
+    rows.push(row);
   }
   const cols = transposeEncodeColumns(rows, Math.max(0, arity));
   return { cols, kp, ks, "mode": "fact", "n": entries.length, "v": COLUMNAR_BLOCK_VERSION as 2 };
@@ -485,18 +457,16 @@ const decodeSpinePayload = (payload: SpineColumnarPayload, keys: readonly string
   const rowKeys = payload.rk === undefined ? keys : (yield* decodeColumn(payload.rk, n, label));
   const entries = [] as ProllyEntry[];
   for (let i = 0; i < n; i += 1) {
-    {
-      const tuple = [] as unknown[];
-      for (const col of cols) {
-        tuple.push(col[i]);
-      }
-      const rk = rowKeys[i];
-      const w = weights[i];
-      if (((typeof rk) !== "string") || ((typeof w) !== "number")) {
-        return yield* Effect.fail(corruptBlockError(label, "invalid spine row"));
-      }
-      entries.push({ "key": keys[i] ?? "", "value": JSON.stringify({ "k": rk, "t": tuple, w }) });
+    const tuple = [] as unknown[];
+    for (const col of cols) {
+      tuple.push(col[i]);
     }
+    const rk = rowKeys[i];
+    const w = weights[i];
+    if (((typeof rk) !== "string") || ((typeof w) !== "number")) {
+      return yield* Effect.fail(corruptBlockError(label, "invalid spine row"));
+    }
+    entries.push({ "key": keys[i] ?? "", "value": JSON.stringify({ "k": rk, "t": tuple, w }) });
   }
   return entries;
 });
@@ -507,13 +477,11 @@ const decodeFactPayload = (payload: FactColumnarPayload, keys: readonly string[]
   const cols = yield* decodeColumnMatrix(payload.cols, n, label);
   const entries = [] as ProllyEntry[];
   for (let i = 0; i < n; i += 1) {
-    {
-      const row = [] as unknown[];
-      for (const col of cols) {
-        row.push(col[i]);
-      }
-      entries.push({ "key": keys[i] ?? "", "value": JSON.stringify(row) });
+    const row = [] as unknown[];
+    for (const col of cols) {
+      row.push(col[i]);
     }
+    entries.push({ "key": keys[i] ?? "", "value": JSON.stringify(row) });
   }
   return entries;
 });
@@ -523,13 +491,11 @@ const decodeKvPayload = (payload: KvColumnarPayload, keys: readonly string[], la
   const vals = yield* decodeColumn(payload.vals, payload.n, label);
   const entries = [] as ProllyEntry[];
   for (let i = 0; i < payload.n; i += 1) {
-    {
-      const val = vals[i];
-      if ((typeof val) !== "string") {
-        return yield* Effect.fail(corruptBlockError(label, "non-string kv value"));
-      }
-      entries.push({ "key": keys[i] ?? "", "value": val });
+    const val = vals[i];
+    if ((typeof val) !== "string") {
+      return yield* Effect.fail(corruptBlockError(label, "non-string kv value"));
     }
+    entries.push({ "key": keys[i] ?? "", "value": val });
   }
   return entries;
 });
@@ -544,12 +510,10 @@ const decodeColumnarPayload = (payload: ColumnarLeafPayload, label: string): Eff
   }
   const keys = [] as string[];
   for (const suffix of payload.ks) {
-    {
-      if ((typeof suffix) !== "string") {
-        return yield* Effect.fail(corruptBlockError(label, "non-string key suffix"));
-      }
-      keys.push(`${payload.kp}${suffix}`);
+    if ((typeof suffix) !== "string") {
+      return yield* Effect.fail(corruptBlockError(label, "non-string key suffix"));
     }
+    keys.push(`${payload.kp}${suffix}`);
   }
   if (payload.mode === "spine") {
     return { "entries": yield* decodeSpinePayload(payload, keys, label), "kind": "leaf" };
@@ -589,14 +553,10 @@ export const encodeProllyBlock = (node: ProllyNode, options: ColumnarBlockCodecO
   let payloadBytes = columnarBytes as Uint8Array;
   let compressed = false;
   if (options.deflate !== false) {
-    {
-      const deflated = yield* deflateRawBytes(columnarBytes);
-      if ((deflated !== undefined) && shouldAcceptCompressedBytes(deflated.byteLength, columnarBytes.byteLength)) {
-        {
-          payloadBytes = deflated;
-          compressed = true;
-        }
-      }
+    const deflated = yield* deflateRawBytes(columnarBytes);
+    if ((deflated !== undefined) && shouldAcceptCompressedBytes(deflated.byteLength, columnarBytes.byteLength)) {
+      payloadBytes = deflated;
+      compressed = true;
     }
   }
   const framed = frameV2Block(payloadBytes, compressed);

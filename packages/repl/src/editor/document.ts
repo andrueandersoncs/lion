@@ -120,10 +120,8 @@ const moveSubtree = (sourceText: string, tree: JsonNode, intent: Extract<EditInt
   let targetPath: (number | string)[];
   let isArrayInsertion = false;
   if ((targetParent.type === "array") && (intent.index !== undefined)) {
-    {
-      targetPath = [...(targetParentPath), intent.index];
-      isArrayInsertion = true;
-    }
+    targetPath = [...(targetParentPath), intent.index];
+    isArrayInsertion = true;
   } else if ((targetParent.type === "object") && (intent.key !== undefined)) {
     targetPath = [...(targetParentPath), intent.key];
   } else {
@@ -143,41 +141,31 @@ const compileValueIntent = (sourceText: string, tree: JsonNode, intent: Exclude<
   let value: unknown;
   let isArrayInsertion = false;
   if (intent.type === "replace") {
-    {
-      path = [...(intent.path)];
-      value = intent.value;
-    }
+    path = [...(intent.path)];
+    value = intent.value;
   } else if (intent.type === "remove") {
-    {
-      if (intent.path.length === 0) {
-        throw new InvalidEditError("The root cannot be deleted; replace it instead.");
-      }
-      path = [...(intent.path)];
-      value = undefined;
+    if (intent.path.length === 0) {
+      throw new InvalidEditError("The root cannot be deleted; replace it instead.");
     }
+    path = [...(intent.path)];
+    value = undefined;
   } else {
-    {
-      const parent = findNodeAtLocation(tree, [...(intent.parentPath)]);
-      if (!(parent)) {
-        throw new InvalidEditError("The insertion target no longer exists.");
-      }
-      if ((parent.type === "array") && (intent.index !== undefined)) {
-        {
-          path = [...(intent.parentPath), intent.index];
-          isArrayInsertion = true;
-        }
-      } else if ((parent.type === "object") && (intent.key !== undefined)) {
-        {
-          if (!(intent.key) || (intent.key === "__proto__")) {
-            throw new InvalidEditError("Enter a property name other than __proto__.");
-          }
-          path = [...(intent.parentPath), intent.key];
-        }
-      } else {
-        throw new InvalidEditError("Choose an array position or object key for insertion.");
-      }
-      value = intent.value;
+    const parent = findNodeAtLocation(tree, [...(intent.parentPath)]);
+    if (!(parent)) {
+      throw new InvalidEditError("The insertion target no longer exists.");
     }
+    if ((parent.type === "array") && (intent.index !== undefined)) {
+      path = [...(intent.parentPath), intent.index];
+      isArrayInsertion = true;
+    } else if ((parent.type === "object") && (intent.key !== undefined)) {
+      if (!(intent.key) || (intent.key === "__proto__")) {
+        throw new InvalidEditError("Enter a property name other than __proto__.");
+      }
+      path = [...(intent.parentPath), intent.key];
+    } else {
+      throw new InvalidEditError("Choose an array position or object key for insertion.");
+    }
+    value = intent.value;
   }
   const existing = findNodeAtLocation(tree, path);
   const affectedRange = existing ? { "from": existing.offset, "to": (existing.offset + existing.length) } : { "from": tree.offset, "to": (tree.offset + tree.length) };
@@ -188,22 +176,18 @@ const compileValueIntent = (sourceText: string, tree: JsonNode, intent: Exclude<
 export const compileEditIntent = (sourceText: string, intent: EditIntent): { readonly sourceText: string; readonly affectedRange: SourceRange } => {
   const tree = parseStrictTree(sourceText);
   if (intent.type === "reorder") {
-    {
-      const arrayNode = findNodeAtLocation(tree, [...(intent.parentPath)]);
-      if (!(arrayNode)) {
-        throw new InvalidEditError("The reorder target no longer exists.");
-      }
-      return { "sourceText": reorderArray(sourceText, tree, intent), "affectedRange": { "from": arrayNode.offset, "to": (arrayNode.offset + arrayNode.length) } };
+    const arrayNode = findNodeAtLocation(tree, [...(intent.parentPath)]);
+    if (!(arrayNode)) {
+      throw new InvalidEditError("The reorder target no longer exists.");
     }
+    return { "sourceText": reorderArray(sourceText, tree, intent), "affectedRange": { "from": arrayNode.offset, "to": (arrayNode.offset + arrayNode.length) } };
   }
   if (intent.type === "move") {
-    {
-      const sourceNode = findNodeAtLocation(tree, [...(intent.path)]);
-      if (!(sourceNode)) {
-        throw new InvalidEditError("The moved subtree no longer exists.");
-      }
-      return { "sourceText": moveSubtree(sourceText, tree, intent), "affectedRange": { "from": sourceNode.offset, "to": (sourceNode.offset + sourceNode.length) } };
+    const sourceNode = findNodeAtLocation(tree, [...(intent.path)]);
+    if (!(sourceNode)) {
+      throw new InvalidEditError("The moved subtree no longer exists.");
     }
+    return { "sourceText": moveSubtree(sourceText, tree, intent), "affectedRange": { "from": sourceNode.offset, "to": (sourceNode.offset + sourceNode.length) } };
   }
   return compileValueIntent(sourceText, tree, intent);
 };

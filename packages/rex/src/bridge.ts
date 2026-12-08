@@ -79,9 +79,7 @@ const sendJson = (res: ServerResponse, status: number, body: unknown, corsOrigin
 const extractToken = (req: IncomingMessage): string => {
   const auth = req.headers.authorization;
   if (((typeof auth) === "string") && auth.startsWith("Bearer ")) {
-    {
-      return (auth.slice(("Bearer ").length)).trim();
-    }
+    return (auth.slice(("Bearer ").length)).trim();
   }
   return "";
 };
@@ -104,34 +102,22 @@ const attachPtySocketSession = async (socket: Duplex, head: Buffer, wsKey: strin
     return;
   }
   try {
-    {
-      socket.write(encodeWsFrame(2, encodeBridgePtyFrame(frameType, payloadUtf8), false));
-    }
+    socket.write(encodeWsFrame(2, encodeBridgePtyFrame(frameType, payloadUtf8), false));
   } catch (_err) {
-    {
 
-    }
   }
 };
   const pushSnapshotOnce = async () => {
   let screen = mirrorCache.get(mirrorKey) ?? "";
   if (connected) {
-    {
-      try {
-        {
-          const captured = await client.captureTerminalFormat(rawSessionId, rawBlockId, "vt");
-          screen = sanitizePtyDeltaChunk(captured);
-        }
-      } catch (_err) {
-        {
-          screen = sanitizePtyDeltaChunk(screen);
-        }
-      }
-    }
-  } else {
-    {
+    try {
+      const captured = await client.captureTerminalFormat(rawSessionId, rawBlockId, "vt");
+      screen = sanitizePtyDeltaChunk(captured);
+    } catch (_err) {
       screen = sanitizePtyDeltaChunk(screen);
     }
+  } else {
+    screen = sanitizePtyDeltaChunk(screen);
   }
   if (screen.length > 0) {
     sendPtyFrame(REX_BRIDGE_PTY_FRAME_SNAPSHOT, screen);
@@ -148,48 +134,34 @@ const attachPtySocketSession = async (socket: Duplex, head: Buffer, wsKey: strin
 };
   const handleClientInput = async (rawJson: string) => {
   try {
-    {
-      const msg = JSON.parse(rawJson) as { readonly approved?: boolean; readonly data?: string; readonly type?: string };
-      if (msg.type !== "input") {
-        return;
-      }
-      const data = msg.data ?? "";
-      const decision = await conductor.proposeWrite(`pty-ws-${Date.now()}`, blockId, data, (msg.approved === true));
-      if (!(decision.allowed)) {
-        {
-          sendPtyFrame(REX_BRIDGE_PTY_FRAME_MODE, JSON.stringify({ decision, "error": "unsafe_rex_write", "type": "write_denied" }));
-          return;
-        }
-      }
-      if (connected) {
-        {
-          await client.writeTerminal(rawSessionId, rawBlockId, data);
-        }
-      } else {
-        {
-          sendPtyFrame(REX_BRIDGE_PTY_FRAME_DELTA, sanitizePtyDeltaChunk(`\r\n[38;2;56;189;248m>[0m ${data.trim()}`));
-        }
-      }
+    const msg = JSON.parse(rawJson) as { readonly approved?: boolean; readonly data?: string; readonly type?: string };
+    if (msg.type !== "input") {
+      return;
+    }
+    const data = msg.data ?? "";
+    const decision = await conductor.proposeWrite(`pty-ws-${Date.now()}`, blockId, data, (msg.approved === true));
+    if (!(decision.allowed)) {
+      sendPtyFrame(REX_BRIDGE_PTY_FRAME_MODE, JSON.stringify({ decision, "error": "unsafe_rex_write", "type": "write_denied" }));
+      return;
+    }
+    if (connected) {
+      await client.writeTerminal(rawSessionId, rawBlockId, data);
+    } else {
+      sendPtyFrame(REX_BRIDGE_PTY_FRAME_DELTA, sanitizePtyDeltaChunk(`\r\n[38;2;56;189;248m>[0m ${data.trim()}`));
     }
   } catch (_err) {
-    {
 
-    }
   }
 };
   const decoder = createWsFrameDecoder(REX_DATA_MAX_BYTES, ((opcode: number, payload: Buffer) => {
   if (opcode === 9) {
-    {
-      socket.write(encodeWsFrame(10, payload, false));
-      return;
-    }
+    socket.write(encodeWsFrame(10, payload, false));
+    return;
   }
   if (opcode === 8) {
-    {
-      cleanup();
-      socket.end();
-      return;
-    }
+    cleanup();
+    socket.end();
+    return;
   }
   if (opcode === 1) {
     (handleClientInput(payload.toString("utf8"))).catch((() => "undefined"));
@@ -208,30 +180,22 @@ const attachPtySocketSession = async (socket: Duplex, head: Buffer, wsKey: strin
   let wsHandshakeOk = false;
   let fallbackReason = "";
   if (connected && (tier === "tier2-live")) {
-    {
-      try {
-        {
-          const ticketRes = (await client.callApi("data.connect", { "block_id": rawBlockId, "data_ref_id": "terminal", "session_id": rawSessionId, "subprotocol": REX_DATA_SUBPROTOCOL })) as { readonly ticket?: string };
-          const ticket = (typeof ticketRes?.ticket) === "string" ? (ticketRes.ticket as string) : "";
-          ticketIssued = ticket.length > 0;
-          if (ticketIssued) {
-            {
-              const endpoint = dataEndpoint ?? { "socketPath": defaultRexSocketPath() };
-              upstream = await openRexDataStream({ endpoint, "flushIntervalMs": REX_PTY_FLUSH_INTERVAL_MS, "onChunk": ((chunk: string) => sendPtyFrame(REX_BRIDGE_PTY_FRAME_DELTA, chunk)), "onClose": ((reason: string) => {
+    try {
+      const ticketRes = (await client.callApi("data.connect", { "block_id": rawBlockId, "data_ref_id": "terminal", "session_id": rawSessionId, "subprotocol": REX_DATA_SUBPROTOCOL })) as { readonly ticket?: string };
+      const ticket = (typeof ticketRes?.ticket) === "string" ? (ticketRes.ticket as string) : "";
+      ticketIssued = ticket.length > 0;
+      if (ticketIssued) {
+        const endpoint = dataEndpoint ?? { "socketPath": defaultRexSocketPath() };
+        upstream = await openRexDataStream({ endpoint, "flushIntervalMs": REX_PTY_FLUSH_INTERVAL_MS, "onChunk": ((chunk: string) => sendPtyFrame(REX_BRIDGE_PTY_FRAME_DELTA, chunk)), "onClose": ((reason: string) => {
   if (!(closed)) {
     sendPtyFrame(REX_BRIDGE_PTY_FRAME_MODE, JSON.stringify({ "block_id": blockId, "mode": "tier1-vt-snapshot", reason, "session_id": sessionId, "tier": "tier1-documented", "transport": "sse-vt-snapshot", "type": "mode" }));
   }
 }), "onGhosttySnapshot": (() => (pushSnapshotOnce()).catch((() => "undefined"))), "subprotocol": REX_DATA_SUBPROTOCOL, ticket });
-              wsHandshakeOk = true;
-            }
-          }
-        }
-      } catch (err) {
-        {
-          wsHandshakeOk = false;
-          fallbackReason = err instanceof Error ? err.message : String(err);
-        }
+        wsHandshakeOk = true;
       }
+    } catch (err) {
+      wsHandshakeOk = false;
+      fallbackReason = err instanceof Error ? err.message : String(err);
     }
   }
   const transport = classifyPtyTransportState(connected, tier, ticketIssued, wsHandshakeOk, wsHandshakeOk);
@@ -245,9 +209,7 @@ const attachPtySocketSession = async (socket: Duplex, head: Buffer, wsKey: strin
 export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<RexBridgeHandle> => {
   const host = options.host ?? "127.0.0.1";
   if (!(isLoopbackHost(host))) {
-    {
-      throw new Error(`Refusing to bind Rex bridge on non-loopback host "${host}". Use Tailscale Serve or an SSH tunnel in front of 127.0.0.1.`);
-    }
+    throw new Error(`Refusing to bind Rex bridge on non-loopback host "${host}". Use Tailscale Serve or an SSH tunnel in front of 127.0.0.1.`);
   }
   const port = options.port ?? 0;
   const authToken = options.authToken ?? (randomBytes(24)).toString("base64url");
@@ -263,34 +225,24 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
   const cacheMirror = (key: string, text: string) => {
   let bounded = text;
   if (Buffer.byteLength(bounded, "utf8") > REX_MIRROR_PER_PANE_BYTES) {
-    {
-      bounded = bounded.slice((0 - REX_MIRROR_PER_PANE_BYTES));
-    }
+    bounded = bounded.slice((0 - REX_MIRROR_PER_PANE_BYTES));
   }
   const nextBytes = Buffer.byteLength(bounded, "utf8");
   if (!(isDataFrameWithinCeiling(nextBytes))) {
-    {
-      bounded = bounded.slice((0 - REX_DATA_MAX_BYTES));
-    }
+    bounded = bounded.slice((0 - REX_DATA_MAX_BYTES));
   }
   const prev = mirrorCache.get(key);
   if (prev !== undefined) {
-    {
-      mirrorTotalBytes -= Buffer.byteLength(prev, "utf8");
-    }
+    mirrorTotalBytes -= Buffer.byteLength(prev, "utf8");
   }
   while ((mirrorCache.size > 0) && ((mirrorTotalBytes + Buffer.byteLength(bounded, "utf8")) > REX_MIRROR_TOTAL_BYTES)) {
-    {
-      const oldestKey = ((mirrorCache.keys()).next()).value;
-      if (oldestKey === undefined) {
-        {
-          break;
-        }
-      }
-      const oldestVal = mirrorCache.get(oldestKey) ?? "";
-      mirrorCache.delete(oldestKey);
-      mirrorTotalBytes -= Buffer.byteLength(oldestVal, "utf8");
+    const oldestKey = ((mirrorCache.keys()).next()).value;
+    if (oldestKey === undefined) {
+      break;
     }
+    const oldestVal = mirrorCache.get(oldestKey) ?? "";
+    mirrorCache.delete(oldestKey);
+    mirrorTotalBytes -= Buffer.byteLength(oldestVal, "utf8");
   }
   mirrorCache.set(key, bounded);
   mirrorTotalBytes += Buffer.byteLength(bounded, "utf8");
@@ -303,16 +255,12 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
 };
   const broadcastState = async () => {
   if (sseClients.size === 0) {
-    {
-      return;
-    }
+    return;
   }
   const payload = await buildStatePayload();
   const frame = `event: state\ndata: ${JSON.stringify(payload)}\n\n`;
   for (const res of sseClients) {
-    {
-      res.write(frame);
-    }
+    res.write(frame);
   }
 };
   triggerBroadcast = () => (broadcastState()).catch((() => undefined));
@@ -327,11 +275,9 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
   const switchHost = async (serverArg: string, label: string | undefined) => {
   const res = await federation.registerAndSwitchHost(serverArg, label);
   if (res.ok && res.host) {
-    {
-      lastApiRev = res.host.apiRevision;
-      lastConnected = res.host.connected;
-      lastTier = res.host.tier;
-    }
+    lastApiRev = res.host.apiRevision;
+    lastConnected = res.host.connected;
+    lastTier = res.host.tier;
   }
   await broadcastState();
   return res;
@@ -347,17 +293,11 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
   let effectiveTier = target.tier;
   let ticketIssued = false;
   if ((effectiveTier === "tier2-live") && target.connected) {
-    {
-      try {
-        {
-          const ticketRes = (await target.client.callApi("data.connect", { "block_id": target.rawBlockId, "data_ref_id": "terminal", "session_id": target.rawSessionId, "subprotocol": "rex.data.terminal.v1" })) as { readonly ticket?: string };
-          ticketIssued = (typeof ticketRes?.ticket) === "string";
-        }
-      } catch (_err) {
-        {
-          effectiveTier = "tier1-documented";
-        }
-      }
+    try {
+      const ticketRes = (await target.client.callApi("data.connect", { "block_id": target.rawBlockId, "data_ref_id": "terminal", "session_id": target.rawSessionId, "subprotocol": "rex.data.terminal.v1" })) as { readonly ticket?: string };
+      ticketIssued = (typeof ticketRes?.ticket) === "string";
+    } catch (_err) {
+      effectiveTier = "tier1-documented";
     }
   }
   res.writeHead(200, { "cache-control": "no-cache", "connection": "keep-alive", "content-type": "text/event-stream; charset=utf-8", "cross-origin-resource-policy": "same-origin", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff", "x-frame-options": "DENY" });
@@ -365,32 +305,20 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
   let screen = mirrorCache.get(mirrorKey) ?? "";
   let hasVtPayload = false;
   if (target.connected) {
-    {
+    try {
+      const captured = await target.client.captureTerminalFormat(target.rawSessionId, target.rawBlockId, "vt");
+      screen = cacheMirror(mirrorKey, capVtChunk(stripUnsafeOsc52(captured), REX_VT_BUFFER_MAX_BYTES));
+      hasVtPayload = true;
+    } catch (_err) {
       try {
-        {
-          const captured = await target.client.captureTerminalFormat(target.rawSessionId, target.rawBlockId, "vt");
-          screen = cacheMirror(mirrorKey, capVtChunk(stripUnsafeOsc52(captured), REX_VT_BUFFER_MAX_BYTES));
-          hasVtPayload = true;
-        }
-      } catch (_err) {
-        {
-          try {
-            {
-              const fallback = await target.client.captureTerminalFormat(target.rawSessionId, target.rawBlockId, "text");
-              screen = cacheMirror(mirrorKey, capVtChunk(stripUnsafeOsc52(fallback), REX_VT_BUFFER_MAX_BYTES));
-            }
-          } catch (_err2) {
-            {
-              effectiveTier = "tier1-documented";
-            }
-          }
-        }
+        const fallback = await target.client.captureTerminalFormat(target.rawSessionId, target.rawBlockId, "text");
+        screen = cacheMirror(mirrorKey, capVtChunk(stripUnsafeOsc52(fallback), REX_VT_BUFFER_MAX_BYTES));
+      } catch (_err2) {
+        effectiveTier = "tier1-documented";
       }
     }
   } else {
-    {
-      screen = capVtChunk(stripUnsafeOsc52(screen), REX_VT_BUFFER_MAX_BYTES);
-    }
+    screen = capVtChunk(stripUnsafeOsc52(screen), REX_VT_BUFFER_MAX_BYTES);
   }
   const mode = chooseVtStreamMode(target.connected, effectiveTier, ticketIssued, hasVtPayload);
   return res.write(`event: frame\ndata: ${JSON.stringify({ "block_id": blockId, "format": "vt", "host_id": target.hostId, mode, screen, "session_id": sessionId, ticketIssued, "tier": effectiveTier })}\n\n`);
@@ -407,23 +335,15 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
   let screen = mirrorCache.get(mirrorKey) ?? "";
   let hasVtPayload = false;
   if (target.connected) {
-    {
-      try {
-        {
-          const captured = await target.client.captureTerminalFormat(target.rawSessionId, target.rawBlockId, requestedFormat);
-          screen = cacheMirror(mirrorKey, capVtChunk(stripUnsafeOsc52(captured), REX_VT_BUFFER_MAX_BYTES));
-          hasVtPayload = requestedFormat === "vt";
-        }
-      } catch (_err) {
-        {
+    try {
+      const captured = await target.client.captureTerminalFormat(target.rawSessionId, target.rawBlockId, requestedFormat);
+      screen = cacheMirror(mirrorKey, capVtChunk(stripUnsafeOsc52(captured), REX_VT_BUFFER_MAX_BYTES));
+      hasVtPayload = requestedFormat === "vt";
+    } catch (_err) {
 
-        }
-      }
     }
   } else {
-    {
-      screen = capVtChunk(stripUnsafeOsc52(screen), REX_VT_BUFFER_MAX_BYTES);
-    }
+    screen = capVtChunk(stripUnsafeOsc52(screen), REX_VT_BUFFER_MAX_BYTES);
   }
   return sendJson(res, 200, { "block_id": blockId, "format": requestedFormat, "host_id": target.hostId, "mode": chooseVtStreamMode(target.connected, target.tier, false, hasVtPayload), "ok": true, screen, "session_id": sessionId, "tier": target.tier });
 };
@@ -433,20 +353,14 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
   const data = body.data ?? "";
   const decision = await conductor.proposeWrite(`bridge-${Date.now()}`, blockId, data, (body.approved === true));
   if (!(decision.allowed)) {
-    {
-      sendJson(res, 403, { decision, "error": "unsafe_rex_write", "host_id": target.hostId, "ok": false });
-      return;
-    }
+    sendJson(res, 403, { decision, "error": "unsafe_rex_write", "host_id": target.hostId, "ok": false });
+    return;
   }
   if (target.connected) {
-    {
-      await target.client.writeTerminal(target.rawSessionId, target.rawBlockId, data);
-    }
+    await target.client.writeTerminal(target.rawSessionId, target.rawBlockId, data);
   } else {
-    {
-      const prev = mirrorCache.get(mirrorKey) ?? "";
-      cacheMirror(mirrorKey, `${prev}\n> ${data.trim()}`);
-    }
+    const prev = mirrorCache.get(mirrorKey) ?? "";
+    cacheMirror(mirrorKey, `${prev}\n> ${data.trim()}`);
   }
   await broadcastState();
   return sendJson(res, 200, { decision, "host_id": target.hostId, "ok": true });
@@ -457,34 +371,24 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
   const action = match[3];
   const mirrorKey = `${sessionId}/${blockId}`;
   if ((action === "format") && (req.method === "GET")) {
-    {
-      await handleBlockFormat(req, res, sessionId, blockId, mirrorKey);
-      return true;
-    }
+    await handleBlockFormat(req, res, sessionId, blockId, mirrorKey);
+    return true;
   }
   if ((action === "stream") && (req.method === "GET")) {
-    {
-      await handleBlockStream(req, res, sessionId, blockId, mirrorKey);
-      return true;
-    }
+    await handleBlockStream(req, res, sessionId, blockId, mirrorKey);
+    return true;
   }
   if ((action === "write") && (req.method === "POST")) {
-    {
-      await handleBlockWrite(req, res, sessionId, blockId, mirrorKey);
-      return true;
-    }
+    await handleBlockWrite(req, res, sessionId, blockId, mirrorKey);
+    return true;
   }
   if ((action === "focus") && (req.method === "POST")) {
-    {
-      const target = federation.resolveBlockTarget(sessionId, blockId);
-      if (target.connected) {
-        {
-          await target.client.focusBlock(target.rawSessionId, target.rawBlockId);
-        }
-      }
-      sendJson(res, 200, { "block_id": blockId, "focused": true, "ok": true });
-      return true;
+    const target = federation.resolveBlockTarget(sessionId, blockId);
+    if (target.connected) {
+      await target.client.focusBlock(target.rawSessionId, target.rawBlockId);
     }
+    sendJson(res, 200, { "block_id": blockId, "focused": true, "ok": true });
+    return true;
   }
   return false;
 };
@@ -501,14 +405,10 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
       readonly tiles?: readonly RexCanvasTileFact[];
     };
   for (const tile of body.tiles ?? []) {
-    {
-      await conductor.upsertCanvasTile(tile);
-    }
+    await conductor.upsertCanvasTile(tile);
   }
   for (const edge of body.edges ?? []) {
-    {
-      await conductor.upsertCanvasEdge(edge);
-    }
+    await conductor.upsertCanvasEdge(edge);
   }
   await broadcastState();
   const state = await conductor.getCanvasState();
@@ -550,65 +450,45 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
   const dispatchAuthedRoute = async (req: IncomingMessage, res: ServerResponse, pathname: string) => {
   const routeKey = `${req.method ?? "GET"} ${pathname}`;
   if (routeKey === "GET /rex/hosts") {
-    {
-      const st = await conductor.getCanvasState();
-      sendJson(res, 200, { "activeHostId": federation.getActiveHostId(), "attentionNeeded": st.attentionNeeded, "hosts": federation.getHostViews(st), "ok": true, "revision": st.revision });
-      return;
-    }
+    const st = await conductor.getCanvasState();
+    sendJson(res, 200, { "activeHostId": federation.getActiveHostId(), "attentionNeeded": st.attentionNeeded, "hosts": federation.getHostViews(st), "ok": true, "revision": st.revision });
+    return;
   }
   if ((routeKey === "POST /rex/host") || (routeKey === "POST /rex/hosts/select")) {
-    {
-      await handleHostSwitchPost(req, res);
-      return;
-    }
+    await handleHostSwitchPost(req, res);
+    return;
   }
   if (routeKey === "POST /rex/hosts/remove") {
-    {
-      await handleHostRemovePost(req, res);
-      return;
-    }
+    await handleHostRemovePost(req, res);
+    return;
   }
   if (routeKey === "GET /rex/state") {
-    {
-      sendJson(res, 200, (await buildStatePayload()));
-      return;
-    }
+    sendJson(res, 200, (await buildStatePayload()));
+    return;
   }
   if (routeKey === "POST /rex/sync") {
-    {
-      sendJson(res, 200, { "ok": true, ...((await syncFromRex())) });
-      return;
-    }
+    sendJson(res, 200, { "ok": true, ...((await syncFromRex())) });
+    return;
   }
   if (routeKey === "POST /rex/simulate-approval") {
-    {
-      await handleSimulateApproval(req, res);
-      return;
-    }
+    await handleSimulateApproval(req, res);
+    return;
   }
   if (routeKey === "GET /rex/events") {
-    {
-      await handleEventsSse(req, res);
-      return;
-    }
+    await handleEventsSse(req, res);
+    return;
   }
   if (routeKey === "POST /rex/layout") {
-    {
-      await handleLayoutPost(req, res);
-      return;
-    }
+    await handleLayoutPost(req, res);
+    return;
   }
   if (routeKey === "POST /rex/callback") {
-    {
-      await handleCallbackPost(req, res);
-      return;
-    }
+    await handleCallbackPost(req, res);
+    return;
   }
   const blockMatch = pathname.match(BLOCK_ACTION_RE);
   if (blockMatch && (await handleBlockAction(req, res, blockMatch))) {
-    {
-      return;
-    }
+    return;
   }
   return sendJson(res, 404, { "error": "not_found", "ok": false });
 };
@@ -632,40 +512,28 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
   const tokenOk = requireAuth ? timingSafeTokenEqual(authToken, extractToken(req)) : true;
   const verdict = classifyLoopbackHttpAdmission(hostOk, crossSite, hasOrigin, originSame, originAllowedCors, requireAuth, tokenOk);
   if (verdict !== "admit") {
-    {
-      sendJson(res, loopbackAdmissionStatusCode(verdict), { "error": verdict, "ok": false }, corsOrigin);
-      return;
-    }
+    sendJson(res, loopbackAdmissionStatusCode(verdict), { "error": verdict, "ok": false }, corsOrigin);
+    return;
   }
   if (corsOrigin !== undefined) {
-    {
-      res.setHeader("access-control-allow-origin", corsOrigin);
-      res.setHeader("access-control-allow-headers", "authorization, content-type");
-      res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
-      res.setHeader("vary", "Origin");
-    }
+    res.setHeader("access-control-allow-origin", corsOrigin);
+    res.setHeader("access-control-allow-headers", "authorization, content-type");
+    res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
+    res.setHeader("vary", "Origin");
   }
   if (isPreflight) {
-    {
-      sendJson(res, 204, {  }, corsOrigin);
-      return;
-    }
+    sendJson(res, 204, {  }, corsOrigin);
+    return;
   }
   if (isHealth) {
-    {
-      const state = await conductor.getCanvasState();
-      sendJson(res, 200, { "apiRevision": lastApiRev, "blocksCount": state.blocks.length, "connected": lastConnected, "ok": true, "revision": state.revision, "sessionsCount": state.sessions.length, "tier": lastTier }, corsOrigin);
-      return;
-    }
+    const state = await conductor.getCanvasState();
+    sendJson(res, 200, { "apiRevision": lastApiRev, "blocksCount": state.blocks.length, "connected": lastConnected, "ok": true, "revision": state.revision, "sessionsCount": state.sessions.length, "tier": lastTier }, corsOrigin);
+    return;
   }
   try {
-    {
-      await dispatchAuthedRoute(req, res, pathname);
-    }
+    await dispatchAuthedRoute(req, res, pathname);
   } catch (error) {
-    {
-      sendJson(res, 400, { "error": (error instanceof Error ? error.message : String(error)), "ok": false }, corsOrigin);
-    }
+    sendJson(res, 400, { "error": (error instanceof Error ? error.message : String(error)), "ok": false }, corsOrigin);
   }
 }));
   applyLoopbackHttpTimeouts(server);
@@ -691,23 +559,17 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
   const tokenOk = timingSafeTokenEqual(authToken, presentedTok);
   const verdict = classifyLoopbackHttpAdmission(hostOk, crossSite, hasOrigin, originSame, originAllowedCors, true, tokenOk);
   if (verdict !== "admit") {
-    {
-      rejectWsUpgrade(socket, loopbackAdmissionStatusCode(verdict), verdict);
-      return;
-    }
+    rejectWsUpgrade(socket, loopbackAdmissionStatusCode(verdict), verdict);
+    return;
   }
   const ptyMatch = pathname.match(BLOCK_PTY_WS_RE);
   if (ptyMatch === null) {
-    {
-      rejectWsUpgrade(socket, 404, "Not Found");
-      return;
-    }
+    rejectWsUpgrade(socket, 404, "Not Found");
+    return;
   }
   if ((wsKey.length === 0) || !(hasTerminalV1Subprotocol(wsProtoHdr))) {
-    {
-      rejectWsUpgrade(socket, 400, "Bad Request");
-      return;
-    }
+    rejectWsUpgrade(socket, 400, "Bad Request");
+    return;
   }
   const sessionId = decodeURIComponent((ptyMatch[1] ?? ""));
   const blockId = decodeURIComponent((ptyMatch[2] ?? ""));
@@ -721,15 +583,11 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
   return { authToken, "close": (async () => {
   federation.dispose();
   for (const res of sseClients) {
-    {
-      res.end();
-    }
+    res.end();
   }
   sseClients.clear();
   for (const sock of activePtySockets) {
-    {
-      sock.destroy();
-    }
+    sock.destroy();
   }
   activePtySockets.clear();
   return await new Promise<void>(((resolve) => server.close((() => resolve()))));
@@ -745,14 +603,10 @@ const execRexStatusTool = async (serverArg: string | undefined, rexBlockEnv: str
   let sessions = [] as unknown;
   let connected = false;
   try {
-    {
-      sessions = await client.listSessions();
-      connected = true;
-    }
+    sessions = await client.listSessions();
+    connected = true;
   } catch (_err) {
-    {
-      connected = false;
-    }
+    connected = false;
   }
   return { "apiRevision": ver.apiRevision, "binary": client.binary, connected, "env": { "REX_BLOCK": (rexBlockEnv ?? null), "REX_SERVER": (process.env.REX_SERVER ?? null) }, sessions, "tier": chooseRexAttachmentTier((ver.apiRevision ?? -1), false, REX_SUPPORTED_MIN_API_REV, REX_SUPPORTED_MAX_API_REV), "versionBanner": ver.banner };
 };
@@ -762,23 +616,17 @@ const execRexAttentionTool = async (serverArg: string | undefined, rexBlockEnv: 
   const client = createRexClient({ "autostart": false, ...((serverArg ? { "server": serverArg } : {  })) });
   let connected = false;
   try {
-    {
-      const raw = (await client.listSessions()) as unknown;
-      const list = Array.isArray(raw) ? (raw as readonly Record<string, unknown>[]) : (((raw as {
+    const raw = (await client.listSessions()) as unknown;
+    const list = Array.isArray(raw) ? (raw as readonly Record<string, unknown>[]) : (((raw as {
             readonly sessions?: readonly Record<string, unknown>[];
           } | null))?.sessions ?? []);
-      connected = true;
-      for (const s of list) {
-        {
-          const id = String(((s.id ?? s.name) ?? "default"));
-          await conductor.upsertSession({ "host": String(((s.host ?? serverArg) ?? "local")), id, "label": String(((s.label ?? s.name) ?? id)) });
-        }
-      }
+    connected = true;
+    for (const s of list) {
+      const id = String(((s.id ?? s.name) ?? "default"));
+      await conductor.upsertSession({ "host": String(((s.host ?? serverArg) ?? "local")), id, "label": String(((s.label ?? s.name) ?? id)) });
     }
   } catch (_err) {
-    {
-      connected = false;
-    }
+    connected = false;
   }
   return { "attentionQueue": (await conductor.getAttentionQueue()), connected, "rexBlock": (rexBlockEnv ?? null) };
 };
@@ -796,11 +644,9 @@ const execRexProposeWriteTool = async (args: Readonly<Record<string, unknown>>, 
   const decision = await conductor.proposeWrite(`mcp-write-${Date.now()}`, targetBlock, data, (args.userApproved === true));
   let sent = false;
   if (((args.execute === true) && decision.allowed) && (blockId.length > 0)) {
-    {
-      const client = createRexClient({ "autostart": false });
-      await client.writeTerminal(sessionId, blockId, data);
-      sent = true;
-    }
+    const client = createRexClient({ "autostart": false });
+    await client.writeTerminal(sessionId, blockId, data);
+    sent = true;
   }
   return { ...(decision), "rexBlock": rexBlockEnv ?? null, sent };
 };
@@ -808,54 +654,38 @@ const execRexProposeWriteTool = async (args: Readonly<Record<string, unknown>>, 
 export const executeRexMcpTool = (name: string, args: Readonly<Record<string, unknown>>, rexBlockEnv: string | undefined = process.env.REX_BLOCK): Promise<unknown> => {
   const serverArg = optStr(args.server);
   if (name === "lion_rex_status") {
-    {
-      return execRexStatusTool(serverArg, rexBlockEnv);
-    }
+    return execRexStatusTool(serverArg, rexBlockEnv);
   }
   if (name === "lion_rex_attention") {
-    {
-      return execRexAttentionTool(serverArg, rexBlockEnv);
-    }
+    return execRexAttentionTool(serverArg, rexBlockEnv);
   }
   return execRexProposeWriteTool(args, rexBlockEnv);
 };
 
 export const runRexCliAction = async (opts: RexCliActionOptions): Promise<{ readonly keepAlive?: boolean; readonly output: string }> => {
   if (opts.action === "lua") {
-    {
-      return { "output": renderLionRexLuaPlugin("lion", opts.bridgeUrl) };
-    }
+    return { "output": renderLionRexLuaPlugin("lion", opts.bridgeUrl) };
   }
   if (opts.action === "setup") {
-    {
-      const res = await setupRexLuaConfig({ "bridgeUrl": opts.bridgeUrl, ...((opts.configPath ? { "configPath": opts.configPath } : {  })), "skipReload": opts.skipReload });
-      return { "output": JSON.stringify(res, null, 2) };
-    }
+    const res = await setupRexLuaConfig({ "bridgeUrl": opts.bridgeUrl, ...((opts.configPath ? { "configPath": opts.configPath } : {  })), "skipReload": opts.skipReload });
+    return { "output": JSON.stringify(res, null, 2) };
   }
   if (opts.action === "remove") {
-    {
-      const res = await removeRexLuaConfig({ ...((opts.configPath ? { "configPath": opts.configPath } : {  })) });
-      return { "output": JSON.stringify(res, null, 2) };
-    }
+    const res = await removeRexLuaConfig({ ...((opts.configPath ? { "configPath": opts.configPath } : {  })) });
+    return { "output": JSON.stringify(res, null, 2) };
   }
   if (opts.action === "bridge") {
-    {
-      const parsedServers = parseServerFlagList(opts.server);
-      const bridge = await startRexBridge({ "host": opts.host, "port": opts.port, "seedDemoIfNoServer": true, "streamEvents": true, ...((parsedServers.length > 0 ? { "activeServer": parsedServers[(parsedServers.length - 1)], "servers": parsedServers } : {  })) });
-      return { "keepAlive": true, "output": JSON.stringify({ "activeHostId": bridge.activeHostId(), "authToken": bridge.authToken, "servers": parsedServers, "url": bridge.url }, null, 2) };
-    }
+    const parsedServers = parseServerFlagList(opts.server);
+    const bridge = await startRexBridge({ "host": opts.host, "port": opts.port, "seedDemoIfNoServer": true, "streamEvents": true, ...((parsedServers.length > 0 ? { "activeServer": parsedServers[(parsedServers.length - 1)], "servers": parsedServers } : {  })) });
+    return { "keepAlive": true, "output": JSON.stringify({ "activeHostId": bridge.activeHostId(), "authToken": bridge.authToken, "servers": parsedServers, "url": bridge.url }, null, 2) };
   }
   if (opts.action === "status") {
-    {
-      const status = await executeRexMcpTool("lion_rex_status", (opts.server ? { "server": opts.server } : {  }));
-      return { "output": JSON.stringify({ ...((status as Record<string, unknown>)), "env": { ...((((status as { readonly env?: Record<string, unknown> })).env ?? {  })), "BROWSER": process.env.BROWSER ?? null, "OSC7577_TOKEN_SET": Boolean(process.env.OSC7577_TOKEN) } }, null, 2) };
-    }
+    const status = await executeRexMcpTool("lion_rex_status", (opts.server ? { "server": opts.server } : {  }));
+    return { "output": JSON.stringify({ ...((status as Record<string, unknown>)), "env": { ...((((status as { readonly env?: Record<string, unknown> })).env ?? {  })), "BROWSER": process.env.BROWSER ?? null, "OSC7577_TOKEN_SET": Boolean(process.env.OSC7577_TOKEN) } }, null, 2) };
   }
   if (opts.action === "verify-contracts") {
-    {
-      const report = await verifyRexLiveContracts(createRexClient({ ...((opts.server ? { "server": opts.server } : {  })) }));
-      return { "output": JSON.stringify(report, null, 2) };
-    }
+    const report = await verifyRexLiveContracts(createRexClient({ ...((opts.server ? { "server": opts.server } : {  })) }));
+    return { "output": JSON.stringify(report, null, 2) };
   }
   throw new Error(`Unknown lion rex action "${opts.action}". Expected: status, setup, remove, lua, bridge, or verify-contracts.`);
 };

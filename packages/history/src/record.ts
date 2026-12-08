@@ -88,46 +88,30 @@ export const SHIPPED_CLAIMS_QUERY = ["find", ["array/make", "?c", "?r"], ["and",
 
 const loadGuidelineSlugs = (): readonly string[] => {
   try {
-    {
-      const raw = JSON.parse(readFileSync(join(REPOSITORY, "docs-model/repo/guidelines.json"), "utf8")) as unknown;
-      const slugs = [] as string[];
-      const walk = (node: unknown) => {
+    const raw = JSON.parse(readFileSync(join(REPOSITORY, "docs-model/repo/guidelines.json"), "utf8")) as unknown;
+    const slugs = [] as string[];
+    const walk = (node: unknown) => {
   if (!(Array.isArray(node))) {
-    {
-      return;
-    }
+    return;
   }
   if (node[0] === "fact") {
-    {
-      for (const atom of node.slice(1)) {
-        {
-          if ((Array.isArray(atom) && (atom[0] === "guideline")) && ((typeof atom[1]) === "string")) {
-            {
-              slugs.push(atom[1]);
-            }
-          }
-        }
+    for (const atom of node.slice(1)) {
+      if ((Array.isArray(atom) && (atom[0] === "guideline")) && ((typeof atom[1]) === "string")) {
+        slugs.push(atom[1]);
       }
-      return;
     }
+    return;
   }
   for (const child of node) {
-    {
-      walk(child);
-    }
+    walk(child);
   }
 };
-      walk(raw);
-      if (slugs.length > 0) {
-        {
-          return slugs;
-        }
-      }
+    walk(raw);
+    if (slugs.length > 0) {
+      return slugs;
     }
   } catch (_err) {
-    {
 
-    }
   }
   return FALLBACK_GUIDELINES;
 };
@@ -135,20 +119,12 @@ const loadGuidelineSlugs = (): readonly string[] => {
 export const normalizeCommitReferences = (refs: readonly Reference[] | undefined): readonly NormalizedCommitReference[] => {
   const out = [] as NormalizedCommitReference[];
   for (const ref of refs ?? []) {
-    {
-      if ((typeof ref) === "string") {
-        {
-          if (ref.length > 0) {
-            {
-              out.push({ "prefix": ref });
-            }
-          }
-        }
-      } else if (((((typeof ref) === "object") && (ref !== null)) && ((typeof ref.commit) === "string")) && (ref.commit.length > 0)) {
-        {
-          out.push({ "prefix": ref.commit, "quote": ref.quote });
-        }
+    if ((typeof ref) === "string") {
+      if (ref.length > 0) {
+        out.push({ "prefix": ref });
       }
+    } else if (((((typeof ref) === "object") && (ref !== null)) && ((typeof ref.commit) === "string")) && (ref.commit.length > 0)) {
+      out.push({ "prefix": ref.commit, "quote": ref.quote });
     }
   }
   return out;
@@ -157,12 +133,8 @@ export const normalizeCommitReferences = (refs: readonly Reference[] | undefined
 export const noteCommitPrefixes = (notes: Partial<Notes>): readonly string[] => {
   const prefixes = new Set<string>();
   for (const claim of notes.claims ?? []) {
-    {
-      for (const ref of normalizeCommitReferences((claim.commits ?? notes.commits))) {
-        {
-          prefixes.add(ref.prefix);
-        }
-      }
+    for (const ref of normalizeCommitReferences((claim.commits ?? notes.commits))) {
+      prefixes.add(ref.prefix);
     }
   }
   return [...(prefixes)];
@@ -170,25 +142,17 @@ export const noteCommitPrefixes = (notes: Partial<Notes>): readonly string[] => 
 
 const walk = (directory: string): string[] => {
   try {
-    {
-      return walkDirectory(directory);
-    }
+    return walkDirectory(directory);
   } catch (_err) {
-    {
-      return [];
-    }
+    return [];
   }
 };
 
 const readJson = (file: string): unknown => {
   try {
-    {
-      return JSON.parse(readFileSync(file, "utf8")) as unknown;
-    }
+    return JSON.parse(readFileSync(file, "utf8")) as unknown;
   } catch (cause) {
-    {
-      throw new Error(`${file} is not valid JSON: ${String(cause)}`);
-    }
+    throw new Error(`${file} is not valid JSON: ${String(cause)}`);
   }
 };
 
@@ -278,83 +242,55 @@ const isLogicVar = (value: unknown): value is string =>
 
 const collectVars = (form: unknown, out: Set<string>): void => {
   if (isLogicVar(form)) {
-    {
-      out.add(form);
-      return;
-    }
+    out.add(form);
+    return;
   }
   if (Array.isArray(form)) {
-    {
-      if ((form[0] === "not") || (form[0] === "quote")) {
-        {
-          return;
-        }
-      }
-      for (const item of form) {
-        {
-          collectVars(item, out);
-        }
-      }
+    if ((form[0] === "not") || (form[0] === "quote")) {
       return;
     }
+    for (const item of form) {
+      collectVars(item, out);
+    }
+    return;
   }
   if (((typeof form) === "object") && (form !== null)) {
-    {
-      for (const value of Object.values(form)) {
-        {
-          collectVars(value, out);
-        }
-      }
+    for (const value of Object.values(form)) {
+      collectVars(value, out);
     }
   }
 };
 
 const containsSchemaOpen = (form: unknown): boolean => {
   if (Array.isArray(form)) {
-    {
-      return (form[0] === "schema/open") || form.some(containsSchemaOpen);
-    }
+    return (form[0] === "schema/open") || form.some(containsSchemaOpen);
   }
   if (((typeof form) === "object") && (form !== null)) {
-    {
-      return (Object.values(form)).some(containsSchemaOpen);
-    }
+    return (Object.values(form)).some(containsSchemaOpen);
   }
   return false;
 };
 
 const scanNegatedAtom = (node: unknown, ruleName: string, boundOuter: ReadonlySet<string>, boundInner: Set<string>, hits: UnindexedNegatedSchemaScan[]): void => {
   if (!(Array.isArray(node)) || (node.length === 0)) {
-    {
-      return;
-    }
+    return;
   }
   if ((node[0] === "and") || (node[0] === "or")) {
-    {
-      for (const child of node.slice(1)) {
-        {
-          scanNegatedAtom(child, ruleName, boundOuter, boundInner, hits);
-        }
-      }
-      return;
+    for (const child of node.slice(1)) {
+      scanNegatedAtom(child, ruleName, boundOuter, boundInner, hits);
     }
+    return;
   }
   if (node[0] === "not") {
-    {
-      for (const child of node.slice(1)) {
-        {
-          scanNegatedAtom(child, ruleName, new Set([...(boundOuter), ...(boundInner)]), new Set(), hits);
-        }
-      }
-      return;
+    for (const child of node.slice(1)) {
+      scanNegatedAtom(child, ruleName, new Set([...(boundOuter), ...(boundInner)]), new Set(), hits);
     }
+    return;
   }
   const rel = (typeof node[0]) === "string" ? node[0] : undefined;
   const keyArg = node[1];
   if (((rel !== undefined) && containsSchemaOpen(node.slice(1))) && ((keyArg === "?_") || ((isLogicVar(keyArg) && !(boundOuter.has(keyArg))) && !(boundInner.has(keyArg))))) {
-    {
-      hits.push({ "relation": rel, "rule": ruleName });
-    }
+    hits.push({ "relation": rel, "rule": ruleName });
   }
   collectVars(node, boundInner);
 };
@@ -363,31 +299,19 @@ export const findUnindexedNegatedSchemaScans = (program: unknown): UnindexedNega
   const forms = formsOf(program);
   const hits = [] as UnindexedNegatedSchemaScan[];
   for (const form of forms) {
-    {
-      if ((!(Array.isArray(form)) || (form[0] !== "rule")) || (form.length < 3)) {
-        {
-          continue;
+    if ((!(Array.isArray(form)) || (form[0] !== "rule")) || (form.length < 3)) {
+      continue;
+    }
+    const head = form[1];
+    const ruleName = Array.isArray(head) && ((typeof head[0]) === "string") ? head[0] : String(head);
+    const bound = new Set<string>();
+    for (const literal of form.slice(2)) {
+      if (Array.isArray(literal) && (literal[0] === "not")) {
+        for (const inner of literal.slice(1)) {
+          scanNegatedAtom(inner, ruleName, bound, new Set(), hits);
         }
-      }
-      const head = form[1];
-      const ruleName = Array.isArray(head) && ((typeof head[0]) === "string") ? head[0] : String(head);
-      const bound = new Set<string>();
-      for (const literal of form.slice(2)) {
-        {
-          if (Array.isArray(literal) && (literal[0] === "not")) {
-            {
-              for (const inner of literal.slice(1)) {
-                {
-                  scanNegatedAtom(inner, ruleName, bound, new Set(), hits);
-                }
-              }
-            }
-          } else {
-            {
-              collectVars(literal, bound);
-            }
-          }
-        }
+      } else {
+        collectVars(literal, bound);
       }
     }
   }
@@ -406,22 +330,16 @@ export const askCached = (repository: string, sources: Sources, expression: unkn
   const fingerprint = canCache ? historyQueryFingerprint(repository, expression) : undefined;
   const key = fingerprint === undefined ? undefined : JSON.stringify(expression);
   if ((fingerprint !== undefined) && (key !== undefined)) {
-    {
-      const cached = (readQueryCache(repository))[key];
-      if ((cached !== undefined) && (cached.fingerprint === fingerprint)) {
-        {
-          return cached.value;
-        }
-      }
+    const cached = (readQueryCache(repository))[key];
+    if ((cached !== undefined) && (cached.fingerprint === fingerprint)) {
+      return cached.value;
     }
   }
   const value = yield* ask(sources, expression, folder);
   if ((fingerprint !== undefined) && (key !== undefined)) {
-    {
-      const entries = readQueryCache(repository);
-      entries[key] = { fingerprint, value };
-      writeQueryCache(repository, entries);
-    }
+    const entries = readQueryCache(repository);
+    entries[key] = { fingerprint, value };
+    writeQueryCache(repository, entries);
   }
   return value;
 });

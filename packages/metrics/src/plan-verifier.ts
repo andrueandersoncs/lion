@@ -45,14 +45,12 @@ const pushDefect = (defects: PlanDefect[], pass: PlanDefect["pass"], subject: st
 const verifySingleCompiledRule = (database: LogicDatabase, rule: CompiledRule, defects: PlanDefect[]): void => {
   const ruleName = rule.head.relation.name;
   for (const head of headsOf(rule)) {
-    {
-      const hName = head.relation.name;
-      const relInfo = database.relations.get(hName);
-      if (relInfo === undefined) {
-        pushDefect(defects, "compile-rules", hName, "rule head references undeclared relation");
-      } else if (head.args.length !== relInfo.columns.length) {
-        pushDefect(defects, "compile-rules", hName, "rule head arity does not match declared relation columns");
-      }
+    const hName = head.relation.name;
+    const relInfo = database.relations.get(hName);
+    if (relInfo === undefined) {
+      pushDefect(defects, "compile-rules", hName, "rule head references undeclared relation");
+    } else if (head.args.length !== relInfo.columns.length) {
+      pushDefect(defects, "compile-rules", hName, "rule head arity does not match declared relation columns");
     }
   }
   const planned = planLiterals(rule.body);
@@ -61,17 +59,13 @@ const verifySingleCompiledRule = (database: LogicDatabase, rule: CompiledRule, d
   }
   const bound = new Set<string>();
   for (const lit of rule.body) {
-    {
-      if (lit instanceof Atom) {
-        {
-          const bRel = database.relations.get(lit.relation.name);
-          if ((bRel !== undefined) && (lit.args.length !== bRel.columns.length)) {
-            pushDefect(defects, "compile-rules", lit.relation.name, "body atom arity does not match declared relation columns");
-          }
-        }
+    if (lit instanceof Atom) {
+      const bRel = database.relations.get(lit.relation.name);
+      if ((bRel !== undefined) && (lit.args.length !== bRel.columns.length)) {
+        pushDefect(defects, "compile-rules", lit.relation.name, "body atom arity does not match declared relation columns");
       }
-      bindVariables(lit, bound);
     }
+    bindVariables(lit, bound);
   }
   if ((rule.invents === undefined) && (rule.aggregates.length === 0) && !(rule.equates)) {
     for (const arg of rule.head.args) {
@@ -101,25 +95,21 @@ export const verifyStrataSccPass = (database: LogicDatabase): PassVerificationRe
   const strataMap = strataOf(database.rules);
   const stratumIndex = new Map<string, number>();
   for (let idx = 0; idx < plan.strata.length; idx += 1) {
-    {
-      const stratum = plan.strata[idx];
-      if (stratum === undefined) {
-        continue;
+    const stratum = plan.strata[idx];
+    if (stratum === undefined) {
+      continue;
+    }
+    if ((stratum.relations.length > 1) && !(stratum.recursive)) {
+      pushDefect(defects, "strata-scc", stratum.relations.join(","), "multi-relation SCC missing recursive flag");
+    }
+    for (const relName of stratum.relations) {
+      if (stratumIndex.has(relName)) {
+        pushDefect(defects, "strata-scc", relName, "relation appears in multiple strata");
       }
-      if ((stratum.relations.length > 1) && !(stratum.recursive)) {
-        pushDefect(defects, "strata-scc", stratum.relations.join(","), "multi-relation SCC missing recursive flag");
-      }
-      for (const relName of stratum.relations) {
-        {
-          if (stratumIndex.has(relName)) {
-            pushDefect(defects, "strata-scc", relName, "relation appears in multiple strata");
-          }
-          stratumIndex.set(relName, idx);
-          const selfEdges = edges.get(relName);
-          if ((selfEdges !== undefined) && selfEdges.has(relName) && !(stratum.recursive)) {
-            pushDefect(defects, "strata-scc", relName, "self-recursive relation missing recursive flag");
-          }
-        }
+      stratumIndex.set(relName, idx);
+      const selfEdges = edges.get(relName);
+      if ((selfEdges !== undefined) && selfEdges.has(relName) && !(stratum.recursive)) {
+        pushDefect(defects, "strata-scc", relName, "self-recursive relation missing recursive flag");
       }
     }
   }
@@ -129,30 +119,24 @@ export const verifyStrataSccPass = (database: LogicDatabase): PassVerificationRe
     }
   }
   for (const edgeEntry of edges.entries()) {
-    {
-      const fromRel = edgeEntry[0];
-      const targets = edgeEntry[1];
-      const fromIdx = stratumIndex.get(fromRel);
-      if (fromIdx === undefined) {
-        continue;
-      }
-      for (const toRel of targets) {
-        {
-          const toIdx = stratumIndex.get(toRel);
-          if ((toIdx !== undefined) && (toIdx > fromIdx)) {
-            pushDefect(defects, "strata-scc", fromRel, `stratum order violated: depends on later stratum relation ${toRel}`);
-          }
-        }
+    const fromRel = edgeEntry[0];
+    const targets = edgeEntry[1];
+    const fromIdx = stratumIndex.get(fromRel);
+    if (fromIdx === undefined) {
+      continue;
+    }
+    for (const toRel of targets) {
+      const toIdx = stratumIndex.get(toRel);
+      if ((toIdx !== undefined) && (toIdx > fromIdx)) {
+        pushDefect(defects, "strata-scc", fromRel, `stratum order violated: depends on later stratum relation ${toRel}`);
       }
     }
   }
   for (const stEntry of strataMap.entries()) {
-    {
-      const stRel = stEntry[0];
-      const stVal = stEntry[1];
-      if (stVal.rules.length === 0) {
-        pushDefect(defects, "strata-scc", stRel, "strataOf entry contains zero rules");
-      }
+    const stRel = stEntry[0];
+    const stVal = stEntry[1];
+    if (stVal.rules.length === 0) {
+      pushDefect(defects, "strata-scc", stRel, "strataOf entry contains zero rules");
     }
   }
   return { "checkedCount": plan.strata.length, defects, "ok": (defects.length === 0), "pass": "strata-scc" };
@@ -160,20 +144,18 @@ export const verifyStrataSccPass = (database: LogicDatabase): PassVerificationRe
 
 const buildMagicProbeBody = (database: LogicDatabase): readonly Literal[] | undefined => {
   for (const rule of database.rules) {
-    {
-      if ((rule.aggregates.length > 0) || (rule.invents !== undefined) || rule.equates) {
-        continue;
-      }
-      const rel = rule.head.relation;
-      if (rel.columns.length === 0) {
-        continue;
-      }
-      const args = ["__magic_probe__"] as unknown[];
-      for (let i = 1; i < rel.columns.length; i += 1) {
-        args.push(new LogicVariable(`?p${i}`));
-      }
-      return [new Atom(rel, args)];
+    if ((rule.aggregates.length > 0) || (rule.invents !== undefined) || rule.equates) {
+      continue;
     }
+    const rel = rule.head.relation;
+    if (rel.columns.length === 0) {
+      continue;
+    }
+    const args = ["__magic_probe__"] as unknown[];
+    for (let i = 1; i < rel.columns.length; i += 1) {
+      args.push(new LogicVariable(`?p${i}`));
+    }
+    return [new Atom(rel, args)];
   }
   return undefined;
 };
@@ -202,19 +184,15 @@ export const verifyMagicSetsPass = (database: LogicDatabase, probeBody: readonly
   }
   const magicPrefix = `${REWRITTEN_PREFIX}${MAGIC_TAG}`;
   for (const mRule of magic.rules) {
-    {
-      const hName = mRule.head.relation.name;
-      const orig = originalName(hName);
-      if (!(database.relations.has(orig))) {
-        pushDefect(defects, "magic-sets", hName, `originalName(${orig}) is not a declared relation`);
-      }
-      if (!(mRule.demand) && hName.startsWith(REWRITTEN_PREFIX) && !(hName.startsWith(magicPrefix))) {
-        {
-          const hasGuard = mRule.body.some(((lit: Literal) => (lit instanceof Atom) && lit.relation.name.startsWith(magicPrefix)));
-          if (!(hasGuard)) {
-            pushDefect(defects, "magic-sets", orig, "adorned magic rule is missing its magic demand guard atom");
-          }
-        }
+    const hName = mRule.head.relation.name;
+    const orig = originalName(hName);
+    if (!(database.relations.has(orig))) {
+      pushDefect(defects, "magic-sets", hName, `originalName(${orig}) is not a declared relation`);
+    }
+    if (!(mRule.demand) && hName.startsWith(REWRITTEN_PREFIX) && !(hName.startsWith(magicPrefix))) {
+      const hasGuard = mRule.body.some(((lit: Literal) => (lit instanceof Atom) && lit.relation.name.startsWith(magicPrefix)));
+      if (!(hasGuard)) {
+        pushDefect(defects, "magic-sets", orig, "adorned magic rule is missing its magic demand guard atom");
       }
     }
   }
@@ -246,20 +224,18 @@ export const verifyWireStatementRoundTrip = (program: unknown, environment: Read
   if (Exit.isSuccess(origEval) !== Exit.isSuccess(rtEval)) {
     pushDefect(defects, "wire-roundtrip", "eval-exit", "round-tripped statement diverged in success/failure status");
   } else if (Exit.isSuccess(origEval) && Exit.isSuccess(rtEval)) {
-    {
-      const v1 = origEval.value;
-      const v2 = rtEval.value;
-      if (canonical(v1) !== canonical(v2)) {
-        pushDefect(defects, "wire-roundtrip", "eval-value", "round-tripped statement produced different evaluated value");
-      }
-      const valWire = yield* (parseWire(stringifyWire(v1))).pipe(Effect.catch(((err) => Effect.succeed({ "__wireErr": String.call(null, err) }))));
-      if (canonical(valWire) !== canonical(v1)) {
-        pushDefect(defects, "wire-roundtrip", "value-wire", "stringifyWire/parseWire altered evaluated value");
-      }
-      const valDag = yield* (parseWireDag(stringifyWireDag(v1))).pipe(Effect.catch(((err) => Effect.succeed({ "__wireErr": String.call(null, err) }))));
-      if (canonical(valDag) !== canonical(v1)) {
-        pushDefect(defects, "wire-roundtrip", "value-wire-dag", "stringifyWireDag/parseWireDag altered evaluated value");
-      }
+    const v1 = origEval.value;
+    const v2 = rtEval.value;
+    if (canonical(v1) !== canonical(v2)) {
+      pushDefect(defects, "wire-roundtrip", "eval-value", "round-tripped statement produced different evaluated value");
+    }
+    const valWire = yield* (parseWire(stringifyWire(v1))).pipe(Effect.catch(((err) => Effect.succeed({ "__wireErr": String.call(null, err) }))));
+    if (canonical(valWire) !== canonical(v1)) {
+      pushDefect(defects, "wire-roundtrip", "value-wire", "stringifyWire/parseWire altered evaluated value");
+    }
+    const valDag = yield* (parseWireDag(stringifyWireDag(v1))).pipe(Effect.catch(((err) => Effect.succeed({ "__wireErr": String.call(null, err) }))));
+    if (canonical(valDag) !== canonical(v1)) {
+      pushDefect(defects, "wire-roundtrip", "value-wire-dag", "stringifyWireDag/parseWireDag altered evaluated value");
     }
   }
   return { "checkedCount": 5, defects, "ok": (defects.length === 0), "pass": "wire-roundtrip" };

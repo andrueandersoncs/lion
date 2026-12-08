@@ -236,9 +236,7 @@ export const toAgentToolCall = (call: {
 
 export const normalizeMaxOutputTokens = (requested: number | undefined, minTokens: number): number | undefined => {
   if (requested === undefined) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   return Math.max(minTokens, Math.floor(requested));
 };
@@ -254,9 +252,7 @@ export const runWithRetry = <A>(operation: () => Effect.Effect<A, Error>, option
   }, attempt = 0): Effect.Effect<A, Error> =>
   Effect.catch(operation(), ((error) => {
   if ((attempt >= options.maxRetries) || !(isRetryableSubqError(error))) {
-    {
-      return Effect.fail(error);
-    }
+    return Effect.fail(error);
   }
   const delayMs = computeBackoffMs(attempt, options.baseRetryDelayMs, options.maxRetryDelayMs, options.random());
   const next = runWithRetry(operation, options, (attempt + 1));
@@ -266,33 +262,27 @@ export const runWithRetry = <A>(operation: () => Effect.Effect<A, Error>, option
 /** Attempts to parse a single JSON object candidate as an AgentModelResponse (toolCalls or answer), returning undefined when invalid or missing both fields. */
 const tryParseAgyTurnJson = (candidate: string): AgentModelResponse | undefined => {
   try {
-    {
-      const parsed = JSON.parse(candidate);
-      if ((parsed === null) || (((typeof parsed) !== "object") || Array.isArray(parsed))) {
-        return undefined;
-      }
-      const obj = parsed as Record<string, unknown>;
-      const rawCalls = obj.toolCalls;
-      if (Array.isArray(rawCalls) && (rawCalls.length > 0)) {
-        {
-          const calls = [] as AgentToolCall[];
-          for (let ci = 0; ci < rawCalls.length; ci += 1) {
-            {
-              const rc = rawCalls[ci] as Record<string, unknown>;
-              const tName = String(((rc.tool ?? rc.name) ?? ""));
-              if (tName.length > 0) {
-                calls.push({ "args": (((rc.args !== null) && ((typeof rc.args) === "object") ? rc.args : {  }) as Readonly<Record<string, unknown>>), "id": String((rc.id ?? `agy-call-${ci}`)), "tool": tName });
-              }
-            }
-          }
-          if (calls.length > 0) {
-            return { "text": String(((obj.thought ?? obj.text) ?? "")), "toolCalls": calls };
-          }
+    const parsed = JSON.parse(candidate);
+    if ((parsed === null) || (((typeof parsed) !== "object") || Array.isArray(parsed))) {
+      return undefined;
+    }
+    const obj = parsed as Record<string, unknown>;
+    const rawCalls = obj.toolCalls;
+    if (Array.isArray(rawCalls) && (rawCalls.length > 0)) {
+      const calls = [] as AgentToolCall[];
+      for (let ci = 0; ci < rawCalls.length; ci += 1) {
+        const rc = rawCalls[ci] as Record<string, unknown>;
+        const tName = String(((rc.tool ?? rc.name) ?? ""));
+        if (tName.length > 0) {
+          calls.push({ "args": (((rc.args !== null) && ((typeof rc.args) === "object") ? rc.args : {  }) as Readonly<Record<string, unknown>>), "id": String((rc.id ?? `agy-call-${ci}`)), "tool": tName });
         }
       }
-      if (obj.answer !== undefined) {
-        return { "text": String(obj.answer) };
+      if (calls.length > 0) {
+        return { "text": String(((obj.thought ?? obj.text) ?? "")), "toolCalls": calls };
       }
+    }
+    if (obj.answer !== undefined) {
+      return { "text": String(obj.answer) };
     }
   } catch (jsonErr) {
     undefined;
@@ -309,30 +299,24 @@ export const parseAgyStructuredTurn = (rawResult: string): AgentModelResponse =>
   }
   const anchored = AGY_ANCHORED_JSON_FENCE_RE.exec(clean);
   if ((anchored !== null) && (anchored[1] !== undefined)) {
-    {
-      const fromAnchored = tryParseAgyTurnJson(anchored[1].trim());
-      if (fromAnchored !== undefined) {
-        return fromAnchored;
-      }
+    const fromAnchored = tryParseAgyTurnJson(anchored[1].trim());
+    if (fromAnchored !== undefined) {
+      return fromAnchored;
     }
   }
   const firstBrace = clean.indexOf("{");
   const lastBrace = clean.lastIndexOf("}");
   if ((firstBrace >= 0) && (lastBrace > firstBrace)) {
-    {
-      const fromBraces = tryParseAgyTurnJson(clean.slice(firstBrace, (lastBrace + 1)));
-      if (fromBraces !== undefined) {
-        return fromBraces;
-      }
+    const fromBraces = tryParseAgyTurnJson(clean.slice(firstBrace, (lastBrace + 1)));
+    if (fromBraces !== undefined) {
+      return fromBraces;
     }
   }
   const fenced = AGY_JSON_FENCE_RE.exec(clean);
   if ((fenced !== null) && (fenced[1] !== undefined)) {
-    {
-      const fromFenced = tryParseAgyTurnJson(fenced[1].trim());
-      if (fromFenced !== undefined) {
-        return fromFenced;
-      }
+    const fromFenced = tryParseAgyTurnJson(fenced[1].trim());
+    if (fromFenced !== undefined) {
+      return fromFenced;
     }
   }
   return { "text": clean };

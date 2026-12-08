@@ -21,23 +21,19 @@ export const walkRepoFiles = (repoRoot: string, relDir: string): string[] => {
   }
   const stack: string[] = [start];
   while (stack.length > 0) {
-    {
-      const cur = stack.pop();
-      if (cur === undefined) {
+    const cur = stack.pop();
+    if (cur === undefined) {
+      continue;
+    }
+    for (const entry of readdirSync(cur, { "withFileTypes": true })) {
+      if (SKIP_DIRS.has(entry.name)) {
         continue;
       }
-      for (const entry of readdirSync(cur, { "withFileTypes": true })) {
-        {
-          if (SKIP_DIRS.has(entry.name)) {
-            continue;
-          }
-          const full = join(cur, entry.name);
-          if (entry.isDirectory()) {
-            stack.push(full);
-          } else {
-            out.push((relative(repoRoot, full)).replaceAll("\\", "/"));
-          }
-        }
+      const full = join(cur, entry.name);
+      if (entry.isDirectory()) {
+        stack.push(full);
+      } else {
+        out.push((relative(repoRoot, full)).replaceAll("\\", "/"));
       }
     }
   }
@@ -48,22 +44,18 @@ export const walkRepoFiles = (repoRoot: string, relDir: string): string[] => {
 /** Counts total JSON AST nodes in a Lion expression. */
 export const countJsonNodes = (node: unknown): number => {
   if (Array.isArray(node)) {
-    {
-      let sum: number = 1;
-      for (const item of node) {
-        sum += countJsonNodes(item);
-      }
-      return sum;
+    let sum: number = 1;
+    for (const item of node) {
+      sum += countJsonNodes(item);
     }
+    return sum;
   }
   if ((node !== null) && ((typeof node) === "object")) {
-    {
-      let sum: number = 1;
-      for (const val of Object.values((node as Record<string, unknown>))) {
-        sum += countJsonNodes(val);
-      }
-      return sum;
+    let sum: number = 1;
+    for (const val of Object.values((node as Record<string, unknown>))) {
+      sum += countJsonNodes(val);
     }
+    return sum;
   }
   return 1;
 };
@@ -74,65 +66,53 @@ export const normalizeSpecExpr = (node: unknown, paramMap: ReadonlyMap<string, s
     return paramMap.has(node) ? paramMap.get(node) : node;
   }
   if (Array.isArray(node)) {
-    {
-      if (node[0] === "quote") {
-        return node;
-      }
-      if ((node[0] === "lambda") && Array.isArray(node[1])) {
-        {
-          const next = new Map<string, string>(paramMap);
-          const rawParams = node[1] as readonly unknown[];
-          const normParams: string[] = [];
-          let idx: number = 0;
-          for (const p of rawParams) {
-            {
-              const key = (typeof p) === "string" ? p : (Array.isArray(p) ? String(p[0]) : String(p));
-              const alias = `$l${paramMap.size + idx}`;
-              next.set(key, alias);
-              normParams.push(alias);
-              idx += 1;
-            }
-          }
-          const rest: unknown[] = ["lambda", normParams];
-          for (const part of node.slice(2)) {
-            rest.push(normalizeSpecExpr(part, next));
-          }
-          return rest;
-        }
-      }
-      return node.map(((x) => normalizeSpecExpr(x, paramMap)));
+    if (node[0] === "quote") {
+      return node;
     }
+    if ((node[0] === "lambda") && Array.isArray(node[1])) {
+      const next = new Map<string, string>(paramMap);
+      const rawParams = node[1] as readonly unknown[];
+      const normParams: string[] = [];
+      let idx: number = 0;
+      for (const p of rawParams) {
+        const key = (typeof p) === "string" ? p : (Array.isArray(p) ? String(p[0]) : String(p));
+        const alias = `$l${paramMap.size + idx}`;
+        next.set(key, alias);
+        normParams.push(alias);
+        idx += 1;
+      }
+      const rest: unknown[] = ["lambda", normParams];
+      for (const part of node.slice(2)) {
+        rest.push(normalizeSpecExpr(part, next));
+      }
+      return rest;
+    }
+    return node.map(((x) => normalizeSpecExpr(x, paramMap)));
   }
   if ((node !== null) && ((typeof node) === "object")) {
-    {
-      const entries = (Object.entries((node as Record<string, unknown>))).sort(((a, b) => a[0].localeCompare(b[0])));
-      const outObj: Record<string, unknown> = {  };
-      for (const pair of entries) {
-        outObj[pair[0]] = normalizeSpecExpr(pair[1], paramMap);
-      }
-      return outObj;
+    const entries = (Object.entries((node as Record<string, unknown>))).sort(((a, b) => a[0].localeCompare(b[0])));
+    const outObj: Record<string, unknown> = {  };
+    for (const pair of entries) {
+      outObj[pair[0]] = normalizeSpecExpr(pair[1], paramMap);
     }
+    return outObj;
   }
   return node;
 };
 
 export const collectIdentifiers = (node: unknown, out: Set<string>): void => {
   if ((typeof node) === "string") {
-    {
-      out.add(node);
-      return;
-    }
+    out.add(node);
+    return;
   }
   if (Array.isArray(node)) {
-    {
-      if (node[0] === "quote") {
-        return;
-      }
-      for (const item of node) {
-        collectIdentifiers(item, out);
-      }
+    if (node[0] === "quote") {
       return;
     }
+    for (const item of node) {
+      collectIdentifiers(item, out);
+    }
+    return;
   }
   if ((node !== null) && ((typeof node) === "object")) {
     for (const val of Object.values((node as Record<string, unknown>))) {
@@ -151,43 +131,33 @@ export const connectedComponentsCount = (nodes: readonly string[], edges: readon
     adj.set(n, new Set<string>());
   }
   for (const edge of edges) {
-    {
-      const a = edge[0];
-      const b = edge[1];
-      const sa = adj.get(a);
-      const sb = adj.get(b);
-      if ((a !== b) && (sa !== undefined) && (sb !== undefined)) {
-        {
-          sa.add(b);
-          sb.add(a);
-        }
-      }
+    const a = edge[0];
+    const b = edge[1];
+    const sa = adj.get(a);
+    const sb = adj.get(b);
+    if ((a !== b) && (sa !== undefined) && (sb !== undefined)) {
+      sa.add(b);
+      sb.add(a);
     }
   }
   const visited = new Set<string>();
   let components: number = 0;
   for (const n of nodes) {
-    {
-      if (visited.has(n)) {
+    if (visited.has(n)) {
+      continue;
+    }
+    components += 1;
+    const stack: string[] = [n];
+    visited.add(n);
+    while (stack.length > 0) {
+      const cur = stack.pop();
+      if (cur === undefined) {
         continue;
       }
-      components += 1;
-      const stack: string[] = [n];
-      visited.add(n);
-      while (stack.length > 0) {
-        {
-          const cur = stack.pop();
-          if (cur === undefined) {
-            continue;
-          }
-          for (const nxt of adj.get(cur) ?? new Set<string>()) {
-            if (!(visited.has(nxt))) {
-              {
-                visited.add(nxt);
-                stack.push(nxt);
-              }
-            }
-          }
+      for (const nxt of adj.get(cur) ?? new Set<string>()) {
+        if (!(visited.has(nxt))) {
+          visited.add(nxt);
+          stack.push(nxt);
         }
       }
     }
@@ -208,10 +178,8 @@ export const countTsNodes = (node: Node): number => {
 
 export const normalizeTsNode = (node: Node, localMap: ReadonlyMap<string, string>): unknown => {
   if (isIdentifier(node)) {
-    {
-      const t = node.text;
-      return localMap.has(t) ? localMap.get(t) : `ID:${t}`;
-    }
+    const t = node.text;
+    return localMap.has(t) ? localMap.get(t) : `ID:${t}`;
   }
   if (isStringLiteral(node) || isNoSubstitutionTemplateLiteral(node)) {
     return `STR:${node.text}`;
@@ -238,12 +206,10 @@ export const resolveTsImport = (repoRoot: string, fromRel: string, spec: string,
   } else if (spec.startsWith(".")) {
     base = ((relative(repoRoot, resolve(repoRoot, dirname(fromRel), spec))).replaceAll("\\", "/")).replace(/\.(m?js|cjs)$/, "");
   } else if (spec.startsWith("@lionlang/")) {
-    {
-      const sp = (spec.slice(10)).split("/");
-      const tpkg = sp[0] ?? "";
-      const sub = (sp.slice(1)).join("/");
-      base = sub.length > 0 ? `packages/${tpkg}/src/${sub}` : `packages/${tpkg}/src/index`;
-    }
+    const sp = (spec.slice(10)).split("/");
+    const tpkg = sp[0] ?? "";
+    const sub = (sp.slice(1)).join("/");
+    base = sub.length > 0 ? `packages/${tpkg}/src/${sub}` : `packages/${tpkg}/src/index`;
   } else {
     return undefined;
   }

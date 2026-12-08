@@ -1,0 +1,193 @@
+{
+  "module": "metrics-policy-skill-progressive-disclosure",
+  "target": "packages/metrics/src/policy/skill-progressive-disclosure.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy extension enforcing Lion's progressive-disclosure skill router, Agent Skills frontmatter & <=500-line SKILL.md budgets, supply-chain hygiene, and opencode.json / .claude-plugin manifest parity.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readdirSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "../skill-router.ts",
+      "names": [
+        "auditSkillDocument",
+        "auditSkillManifests"
+      ]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "constants": [
+    {
+      "name": "skillProgressiveDisclosureExtension",
+      "export": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": [
+          "lambda",
+          ["repoRoot"],
+          ["collectSkillProgressiveDisclosureAtoms", "repoRoot"]
+        ],
+        "formatHint": "formatSkillProgressiveDisclosureHint",
+        "name": ["quote", "skill-progressive-disclosure"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "collectSkillProgressiveDisclosureAtoms",
+      "doc": "Collects skill_root_router_present, skill_doc_issue, and skill_manifest_issue Lion facts across skills/*, opencode.json, and .claude-plugin/*.",
+      "export": true,
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        ["define", "skillsDir", ["join", "repoRoot", ["quote", "skills"]]],
+        ["define", "discoveredDirs", ["as", ["array/make"], "string[]"]],
+        ["let", "hasRootRouter", false],
+        [
+          "if",
+          ["existsSync", "skillsDir"],
+          [
+            "block",
+            [
+              "define",
+              "dirs",
+              [
+                ".call",
+                [
+                  ".call",
+                  ["readdirSync", "skillsDir", { "withFileTypes": true }],
+                  "filter",
+                  ["lambda", ["e"], [".call", "e", "isDirectory"]]
+                ],
+                "sort",
+                ["lambda", ["a", "b"], [".call", [".", "a", "name"], "localeCompare", [".", "b", "name"]]]
+              ]
+            ],
+            [
+              "for-of",
+              "entry",
+              "dirs",
+              [
+                "block",
+                ["define", "dirName", [".", "entry", "name"]],
+                ["define", "relPath", ["template", ["quote", "skills/"], "dirName", ["quote", "/SKILL.md"]]],
+                ["define", "absPath", ["join", "repoRoot", "relPath"]],
+                [
+                  "if",
+                  ["not", ["existsSync", "absPath"]],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "atoms",
+                      "push",
+                      [
+                        "array/make",
+                        ["quote", "skill_doc_issue"],
+                        ["array/make", ["quote", "quote"], "relPath"],
+                        ["array/make", ["quote", "quote"], ["quote", "frontmatter"]],
+                        ["array/make", ["quote", "quote"], ["quote", "skill directory is missing required SKILL.md"]]
+                      ]
+                    ],
+                    ["continue"]
+                  ]
+                ],
+                [".call", "discoveredDirs", "push", "dirName"],
+                ["if", [".call", "dirName", "includes", ["quote", "root"]], ["assign", "hasRootRouter", "=", true]],
+                ["define", "md", ["readFileSync", "absPath", ["quote", "utf8"]]],
+                ["define", "audit", ["auditSkillDocument", "dirName", "relPath", "md"]],
+                [
+                  "for-of",
+                  "issue",
+                  [".", "audit", "issues"],
+                  [
+                    ".call",
+                    "atoms",
+                    "push",
+                    [
+                      "array/make",
+                      ["quote", "skill_doc_issue"],
+                      ["array/make", ["quote", "quote"], [".", "issue", "file"]],
+                      ["array/make", ["quote", "quote"], [".", "issue", "category"]],
+                      ["array/make", ["quote", "quote"], [".", "issue", "detail"]]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "atoms",
+          "push",
+          ["array/make", ["quote", "skill_root_router_present"], "hasRootRouter"]
+        ],
+        ["define", "manifestAudit", ["auditSkillManifests", "repoRoot", "discoveredDirs"]],
+        [
+          "for-of",
+          "issue",
+          [".", "manifestAudit", "issues"],
+          [
+            ".call",
+            "atoms",
+            "push",
+            [
+              "array/make",
+              ["quote", "skill_manifest_issue"],
+              ["array/make", ["quote", "quote"], [".", "issue", "file"]],
+              ["array/make", ["quote", "quote"], [".", "issue", "category"]],
+              ["array/make", ["quote", "quote"], [".", "issue", "detail"]]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    },
+    {
+      "name": "formatSkillProgressiveDisclosureHint",
+      "doc": "Formats actionable remediation guidance for progressive-disclosure skill router and validator policy violations.",
+      "export": true,
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "skill-root-router-missing"]],
+          ["template", ["quote", "add a max-3 progressive-disclosure root router at skills/lion-skills-root/SKILL.md ("], [".", "violation", "detail"], ["quote", ")"]]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "skill-frontmatter-invalid"]],
+          ["template", ["quote", "fix Agent Skills YAML frontmatter in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")"]]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "skill-line-budget-exceeded"]],
+          ["template", ["quote", "move detailed reference sections from "], [".", "violation", "subject"], ["quote", " into references/ to stay <= 500 lines ("], [".", "violation", "detail"], ["quote", ")"]]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "skill-supply-chain-unsafe"]],
+          ["template", ["quote", "remove supply-chain hazard in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")"]]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "skill-manifest-drift"]],
+          ["template", ["quote", "sync "], [".", "violation", "subject"], ["quote", " with packages/core/package.json and skills/* ("], [".", "violation", "detail"], ["quote", ")"]]
+        ],
+        ["else", ["undefined"]]
+      ]
+    }
+  ]
+}

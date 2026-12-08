@@ -105,7 +105,6 @@
     {
       "from": "./merge-queue-cli.ts",
       "names": [
-        "DEFAULT_MERGE_REGEN_CMD",
         "resolveGitSha",
         "runGitSpeculativeMergeCycle",
         "gitExec as gitInDir"
@@ -8245,81 +8244,9 @@
                             "noDefaultValidate"
                           ],
                           "regenCmd": [
-                            "cond",
-                            [
-                              [
-                                "not",
-                                [
-                                  "=",
-                                  [
-                                    ".",
-                                    "options",
-                                    "regenCmd"
-                                  ],
-                                  [
-                                    "undefined"
-                                  ]
-                                ]
-                              ],
-                              [
-                                ".",
-                                "options",
-                                "regenCmd"
-                              ]
-                            ],
-                            [
-                              [
-                                "and",
-                                [
-                                  "=",
-                                  [
-                                    ".",
-                                    "options",
-                                    "executeTask"
-                                  ],
-                                  [
-                                    "undefined"
-                                  ]
-                                ],
-                                [
-                                  "!=",
-                                  [
-                                    "??",
-                                    [
-                                      ".",
-                                      "options",
-                                      "runner"
-                                    ],
-                                    [
-                                      "quote",
-                                      "lion"
-                                    ]
-                                  ],
-                                  [
-                                    "quote",
-                                    "cmd"
-                                  ]
-                                ],
-                                [
-                                  "existsSync",
-                                  [
-                                    "join",
-                                    "repoRoot",
-                                    [
-                                      "quote",
-                                      "policy/spec-targets.json"
-                                    ]
-                                  ]
-                                ]
-                              ],
-                              "DEFAULT_MERGE_REGEN_CMD"
-                            ],
-                            [
-                              "else",
-                              [
-                                "undefined"
-                              ]
-                            ]
+                            ".",
+                            "options",
+                            "regenCmd"
                           ],
                           "repoRoot": "repoRoot",
                           "storePath": "storePath",

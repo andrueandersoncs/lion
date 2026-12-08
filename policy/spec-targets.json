@@ -1221,6 +1221,10 @@
       "target": "packages/metrics/scale.ts"
     },
     {
+      "spec": "specs/metrics/skills-entry.lion.json",
+      "target": "packages/metrics/skills.ts"
+    },
+    {
       "spec": "specs/metrics/affected-check-scope.lion.json",
       "target": "packages/metrics/src/affected-check-scope.ts"
     },
@@ -1873,6 +1877,10 @@
       "target": "packages/metrics/src/policy/site-nav-hygiene.ts"
     },
     {
+      "spec": "specs/metrics/policy-skill-progressive-disclosure.lion.json",
+      "target": "packages/metrics/src/policy/skill-progressive-disclosure.ts"
+    },
+    {
       "spec": "specs/metrics/policy-spec-default-call.lion.json",
       "target": "packages/metrics/src/policy/spec-default-call.ts"
     },
@@ -2231,6 +2239,14 @@
     {
       "spec": "specs/metrics/skill-eval.lion.json",
       "target": "packages/metrics/src/skill-eval.ts"
+    },
+    {
+      "spec": "specs/metrics/skill-router-kernel.lion.json",
+      "target": "packages/metrics/src/skill-router-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/skill-router.lion.json",
+      "target": "packages/metrics/src/skill-router.ts"
     },
     {
       "spec": "specs/metrics/spec-dsl-hints.lion.json",
@@ -3247,6 +3263,7 @@
     "packages/metrics/research-runner.ts",
     "packages/metrics/research-scout.ts",
     "packages/metrics/scale.ts",
+    "packages/metrics/skills.ts",
     "packages/metrics/src/affected-check-scope.ts",
     "packages/metrics/src/affected-cli.ts",
     "packages/metrics/src/affected-modes.ts",
@@ -3410,6 +3427,7 @@
     "packages/metrics/src/policy/session-bottleneck-autonomy.ts",
     "packages/metrics/src/policy/site-catalog-sync.ts",
     "packages/metrics/src/policy/site-nav-hygiene.ts",
+    "packages/metrics/src/policy/skill-progressive-disclosure.ts",
     "packages/metrics/src/policy/spec-default-call.ts",
     "packages/metrics/src/policy/spec-lambda-return.ts",
     "packages/metrics/src/policy/spec-native-policy.ts",
@@ -3500,6 +3518,8 @@
     "packages/metrics/src/session-bottleneck.ts",
     "packages/metrics/src/shared-merge-lock.ts",
     "packages/metrics/src/skill-eval.ts",
+    "packages/metrics/src/skill-router-kernel.ts",
+    "packages/metrics/src/skill-router.ts",
     "packages/metrics/src/spec-dsl-hints.ts",
     "packages/metrics/src/spec-expr-refs.ts",
     "packages/metrics/src/spec-grammar-helpers.ts",

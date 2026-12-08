@@ -4733,7 +4733,18 @@
             "targetBranch"
           ]
         ],
-        ["define", "wtPrep", ["prepareResearchWorktreeForRun", "repoRoot", "wtDir", "baseSha", "branchName", "slug", ["??", [".", "options", "existingBranchName"], ["quote", ""]]]],
+        ["let", "wtPrep", ["as", ["undefined"], "unknown as { readonly branchName: string; readonly mergedBaseCleanly: boolean; readonly resumed: boolean }"], "{ readonly branchName: string; readonly mergedBaseCleanly: boolean; readonly resumed: boolean }"],
+        [
+          "try",
+          ["set!", "wtPrep", ["prepareResearchWorktreeForRun", "repoRoot", "wtDir", "baseSha", "branchName", "slug", ["??", [".", "options", "existingBranchName"], ["quote", ""]]]],
+          "wtPrepErr",
+          [
+            "block",
+            ["define", "wtPrepMsg", ["if", ["instanceof", "wtPrepErr", "Error"], [".", "wtPrepErr", "message"], ["ts/call", ["global", "String"], "wtPrepErr"]]],
+            ["updateInboxLeadStatus", "repoRoot", [".", "options", "leadId"], [".", "options", "url"], "meta", ["quote", "retrying"], "branchName", ["quote", "0/12"], "wtPrepMsg"],
+            ["throw", "wtPrepErr"]
+          ]
+        ],
         ["define", "activeBranchName", [".", "wtPrep", "branchName"]],
         ["define", "resumedFromBranch", ["if", [".", "wtPrep", "resumed"], [".", "wtPrep", "branchName"], ["undefined"]]],
         [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] "], ["if", [".", "wtPrep", "resumed"], ["quote", "resumed WIP worktree on "], ["quote", "created isolated worktree on "]], "activeBranchName", ["quote", " ("], [".", "meta", "domain"], ["quote", " / "], [".", "meta", "level"], ["quote", ")\n"]]],
@@ -5139,7 +5150,7 @@
                       [
                         "block",
                         ["gitExec", "wtDir", ["array/make", ["quote", "add"], ["quote", "-A"]]],
-                        ["define", "sigCom", ["gitExec", "wtDir", ["array/make", ["quote", "commit"], ["quote", "--no-verify"], ["quote", "-m"], ["template", ["quote", "wip(research): signal-checkpoint for "], "slug"]]]],
+                        ["define", "sigCom", ["gitExec", "wtDir", ["array/make", ["quote", "commit"], ["quote", "-m"], ["template", ["quote", "wip(research): signal-checkpoint for "], "slug"]]]],
                         ["if", [".", "sigCom", "ok"], ["set!", "wipSaved", true]]
                       ]
                     ],
@@ -6447,10 +6458,6 @@
                       [
                         "quote",
                         "commit"
-                      ],
-                      [
-                        "quote",
-                        "--no-verify"
                       ],
                       [
                         "quote",

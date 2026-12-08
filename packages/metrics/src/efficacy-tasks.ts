@@ -31,26 +31,18 @@ export const KB_TASKS: readonly KbTask[] = [{ "id": "kb-timezone-timeline", "cat
 
 export const countAstNodes = (value: unknown): number => {
   if (Array.isArray(value)) {
-    {
-      let total = 1;
-      for (const item of value) {
-        {
-          total += countAstNodes(item);
-        }
-      }
-      return total;
+    let total = 1;
+    for (const item of value) {
+      total += countAstNodes(item);
     }
+    return total;
   }
   if (((typeof value) === "object") && (value !== null)) {
-    {
-      let total = 1;
-      for (const item of Object.values(value)) {
-        {
-          total += countAstNodes(item);
-        }
-      }
-      return total;
+    let total = 1;
+    for (const item of Object.values(value)) {
+      total += countAstNodes(item);
     }
+    return total;
   }
   return 1;
 };
