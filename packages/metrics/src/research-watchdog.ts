@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { gitExec } from "./hot-reload.ts";
 import type { OpsInboxItem, OpsResearchBudget } from "./ops-snapshot-readers.ts";
 import { classifyResearchRunLiveness, DEFAULT_HARVEST_FRESHNESS_MS, DEFAULT_ORPHAN_RESEARCH_WT_MIN_AGE_MS, DEFAULT_RESEARCH_STALE_TIMEOUT_MS, isInactiveResearchPhase, isResearchAllowanceAllowed, selectScheduledResearchAction, shouldPruneOrphanResearchWorktree, shouldRefreshResearchHarvest } from "./research-autonomy-kernel.ts";
-import { pickNextEligibleInboxLead, sortEligibleInboxLeads } from "./research-execute-helpers.ts";
+import { pickNextEligibleInboxLead, readMergedResearchInboxRecords, sortEligibleInboxLeads, writeRuntimeResearchInboxRecords } from "./research-execute-helpers.ts";
 import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, loadResearchLedger, readResearchLedgerSnapshot, recordResearchLedgerEntry } from "./research-ledger.ts";
 import { computeCharterYieldCooldownMs, evaluateRunnerCycleAllowance, resolveEffectiveResearchAllowance } from "./research-runner-kernel.ts";
 import { estimateResearchRunCostCents } from "./research-quality-kernel.ts";
@@ -167,16 +167,14 @@ const defaultIsPidAlive = (pid: number): boolean => {
   }
 };
 
-/** Transitions a matching running inbox entry back to retrying (never failed) when its owning research run is recovered as a zombie. */
+/** Transitions a matching running inbox entry back to retrying (never failed) in shared untracked runtime storage when its owning research run is recovered as a zombie, without modifying git-tracked research/inbox.json. */
 const markZombieInboxRetrying = (repoRoot: string, leadId: string, branchName: string, url: string, nowIso: string): void => {
-  const inboxPath = join(repoRoot, "research/inbox.json");
-  if (!(existsSync(inboxPath))) {
-    return;
-  }
   try {
     {
-      const parsed = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly description?: string; readonly items?: readonly Record<string, unknown>[]; readonly version?: number };
-      const items = parsed.items ?? [];
+      const items = readMergedResearchInboxRecords(repoRoot);
+      if (items.length === 0) {
+        return;
+      }
       let touched: boolean = false;
       const nextItems = items.map(((it: Record<string, unknown>) => {
   const st = String((it["status"] ?? ""));
@@ -190,7 +188,7 @@ const markZombieInboxRetrying = (repoRoot: string, leadId: string, branchName: s
   return it;
 }));
       if (touched) {
-        writeFileSync(inboxPath, `${JSON.stringify({ "description": (parsed.description ?? "Manual human drop-box for ad-hoc links, X threads, papers, repos, or UX ideas. Entries are harvested at top human priority by `bun run research-scout`."), "items": nextItems, "version": (parsed.version ?? 1) }, null, 2)}\n`, "utf8");
+        writeRuntimeResearchInboxRecords(repoRoot, nextItems);
       }
     }
   } catch (_inbErr) {

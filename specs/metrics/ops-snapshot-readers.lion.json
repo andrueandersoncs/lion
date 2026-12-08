@@ -59,6 +59,13 @@
       "names": [
         "resolveSharedResearchRunsDir"
       ]
+    },
+    {
+      "from": "./research-execute-helpers.ts",
+      "fromSpec": "specs/metrics/research-execute-helpers.lion.json",
+      "names": [
+        "readMergedResearchInboxRecords"
+      ]
     }
   ],
   "interfaces": {
@@ -3686,7 +3693,7 @@
     {
       "name": "readResearchInbox",
       "export": true,
-      "doc": "Reads research/inbox.json entries cleanly, returning an empty list when absent.",
+      "doc": "Reads effective research inbox entries by merging immutable git-tracked research/inbox.json seed records with shared untracked runtime storage under <git-common-dir>/lion-research-inbox.json.",
       "params": [
         [
           "repoRoot",
@@ -3699,615 +3706,543 @@
         "begin",
         [
           "define",
-          "inboxPath",
+          "rawItems",
           [
-            "join",
-            "repoRoot",
-            [
-              "quote",
-              "research/inbox.json"
-            ]
+            "readMergedResearchInboxRecords",
+            "repoRoot"
           ]
         ],
         [
-          "if",
+          "define",
+          "out",
           [
-            "not",
-            [
-              "existsSync",
-              "inboxPath"
-            ]
-          ],
-          [
-            "return",
+            "as",
             [
               "array/make"
-            ]
+            ],
+            "OpsInboxItem[]"
           ]
         ],
         [
-          "try",
+          "let",
+          "idx",
+          0,
+          "number"
+        ],
+        [
+          "for-of",
+          "item",
+          "rawItems",
           [
             "block",
             [
-              "define",
-              "parsed",
+              "set!",
+              "idx",
               [
-                "as",
-                [
-                  ".call",
+                "number/add",
+                "idx",
+                1
+              ]
+            ],
+            [
+              ".call",
+              "out",
+              "push",
+              {
+                "addedAt": [
+                  "ts/call",
                   [
                     "global",
-                    "JSON"
+                    "String"
                   ],
-                  "parse",
                   [
-                    "readFileSync",
-                    "inboxPath",
+                    "??",
+                    [
+                      "index",
+                      "item",
+                      [
+                        "quote",
+                        "addedAt"
+                      ]
+                    ],
                     [
                       "quote",
-                      "utf8"
+                      ""
                     ]
                   ]
                 ],
-                "{ readonly items?: readonly Record<string, unknown>[] }"
-              ]
-            ],
-            [
-              "define",
-              "rawItems",
-              [
-                "??",
-                [
-                  ".",
-                  "parsed",
-                  "items"
-                ],
-                [
-                  "array/make"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "out",
-              [
-                "as",
-                [
-                  "array/make"
-                ],
-                "OpsInboxItem[]"
-              ]
-            ],
-            [
-              "let",
-              "idx",
-              0,
-              "number"
-            ],
-            [
-              "for-of",
-              "item",
-              "rawItems",
-              [
-                "block",
-                [
-                  "set!",
-                  "idx",
+                "branchName": [
+                  "if",
                   [
-                    "number/add",
-                    "idx",
-                    1
+                    "=",
+                    [
+                      "typeof",
+                      [
+                        "index",
+                        "item",
+                        [
+                          "quote",
+                          "branchName"
+                        ]
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "string"
+                    ]
+                  ],
+                  [
+                    "as",
+                    [
+                      "index",
+                      "item",
+                      [
+                        "quote",
+                        "branchName"
+                      ]
+                    ],
+                    "string"
+                  ],
+                  [
+                    "undefined"
                   ]
                 ],
-                [
-                  ".call",
-                  "out",
-                  "push",
-                  {
-                    "addedAt": [
-                      "ts/call",
+                "domain": [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      "index",
+                      "item",
                       [
-                        "global",
-                        "String"
+                        "quote",
+                        "domain"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "pl_compilers"
+                    ]
+                  ]
+                ],
+                "id": [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      "index",
+                      "item",
+                      [
+                        "quote",
+                        "id"
+                      ]
+                    ],
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "inbox-"
                       ],
+                      "idx"
+                    ]
+                  ]
+                ],
+                "level": [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      "index",
+                      "item",
                       [
-                        "??",
-                        [
-                          "index",
-                          "item",
-                          [
-                            "quote",
-                            "addedAt"
-                          ]
-                        ],
+                        "quote",
+                        "level"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "system"
+                    ]
+                  ]
+                ],
+                "notes": [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      "??",
+                      [
+                        "index",
+                        "item",
                         [
                           "quote",
-                          ""
+                          "notes"
                         ]
-                      ]
-                    ],
-                    "branchName": [
-                      "if",
+                      ],
                       [
-                        "=",
-                        [
-                          "typeof",
-                          [
-                            "index",
-                            "item",
-                            [
-                              "quote",
-                              "branchName"
-                            ]
-                          ]
-                        ],
+                        "index",
+                        "item",
                         [
                           "quote",
-                          "string"
+                          "note"
                         ]
-                      ],
-                      [
-                        "as",
-                        [
-                          "index",
-                          "item",
-                          [
-                            "quote",
-                            "branchName"
-                          ]
-                        ],
-                        "string"
-                      ],
-                      [
-                        "undefined"
                       ]
                     ],
-                    "domain": [
-                      "ts/call",
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ],
+                "qualityScore": [
+                  "if",
+                  [
+                    "=",
+                    [
+                      "typeof",
                       [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "item",
-                          [
-                            "quote",
-                            "domain"
-                          ]
-                        ],
+                        "index",
+                        "item",
                         [
                           "quote",
-                          "pl_compilers"
+                          "qualityScore"
                         ]
                       ]
                     ],
-                    "id": [
-                      "ts/call",
+                    [
+                      "quote",
+                      "string"
+                    ]
+                  ],
+                  [
+                    "as",
+                    [
+                      "index",
+                      "item",
                       [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "item",
-                          [
-                            "quote",
-                            "id"
-                          ]
-                        ],
-                        [
-                          "template",
-                          [
-                            "quote",
-                            "inbox-"
-                          ],
-                          "idx"
-                        ]
+                        "quote",
+                        "qualityScore"
                       ]
                     ],
-                    "level": [
-                      "ts/call",
+                    "string"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                "relatedUrls": [
+                  "if",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Array"
+                    ],
+                    "isArray",
+                    [
+                      "index",
+                      "item",
                       [
-                        "global",
-                        "String"
-                      ],
+                        "quote",
+                        "relatedUrls"
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    [
+                      "as",
                       [
-                        "??",
-                        [
-                          "index",
-                          "item",
-                          [
-                            "quote",
-                            "level"
-                          ]
-                        ],
+                        "index",
+                        "item",
                         [
                           "quote",
-                          "system"
+                          "relatedUrls"
                         ]
-                      ]
-                    ],
-                    "notes": [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
                       ],
-                      [
-                        "??",
-                        [
-                          "??",
-                          [
-                            "index",
-                            "item",
-                            [
-                              "quote",
-                              "notes"
-                            ]
-                          ],
-                          [
-                            "index",
-                            "item",
-                            [
-                              "quote",
-                              "note"
-                            ]
-                          ]
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
+                      "unknown[]"
                     ],
-                    "qualityScore": [
-                      "if",
+                    "map",
+                    [
+                      "lambda",
                       [
-                        "=",
                         [
-                          "typeof",
-                          [
-                            "index",
-                            "item",
-                            [
-                              "quote",
-                              "qualityScore"
-                            ]
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "string"
+                          "x",
+                          "unknown"
                         ]
                       ],
                       [
-                        "as",
-                        [
-                          "index",
-                          "item",
-                          [
-                            "quote",
-                            "qualityScore"
-                          ]
-                        ],
-                        "string"
-                      ],
-                      [
-                        "undefined"
-                      ]
-                    ],
-                    "relatedUrls": [
-                      "if",
-                      [
-                        ".call",
+                        "ts/call",
                         [
                           "global",
-                          "Array"
+                          "String"
                         ],
-                        "isArray",
-                        [
-                          "index",
-                          "item",
-                          [
-                            "quote",
-                            "relatedUrls"
-                          ]
-                        ]
-                      ],
-                      [
-                        ".call",
-                        [
-                          "as",
-                          [
-                            "index",
-                            "item",
-                            [
-                              "quote",
-                              "relatedUrls"
-                            ]
-                          ],
-                          "unknown[]"
-                        ],
-                        "map",
-                        [
-                          "lambda",
-                          [
-                            [
-                              "x",
-                              "unknown"
-                            ]
-                          ],
-                          [
-                            "ts/call",
-                            [
-                              "global",
-                              "String"
-                            ],
-                            "x"
-                          ]
-                        ]
-                      ],
-                      [
-                        "undefined"
-                      ]
-                    ],
-                    "lastAttemptAt": [
-                      "if",
-                      [
-                        "=",
-                        [
-                          "typeof",
-                          [
-                            "index",
-                            "item",
-                            [
-                              "quote",
-                              "lastAttemptAt"
-                            ]
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "string"
-                        ]
-                      ],
-                      [
-                        "as",
-                        [
-                          "index",
-                          "item",
-                          [
-                            "quote",
-                            "lastAttemptAt"
-                          ]
-                        ],
-                        "string"
-                      ],
-                      [
-                        "undefined"
-                      ]
-                    ],
-                    "lastError": [
-                      "if",
-                      [
-                        "=",
-                        [
-                          "typeof",
-                          [
-                            "index",
-                            "item",
-                            [
-                              "quote",
-                              "lastError"
-                            ]
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "string"
-                        ]
-                      ],
-                      [
-                        "as",
-                        [
-                          "index",
-                          "item",
-                          [
-                            "quote",
-                            "lastError"
-                          ]
-                        ],
-                        "string"
-                      ],
-                      [
-                        "undefined"
-                      ]
-                    ],
-                    "retryCount": [
-                      "if",
-                      [
-                        "=",
-                        [
-                          "typeof",
-                          [
-                            "index",
-                            "item",
-                            [
-                              "quote",
-                              "retryCount"
-                            ]
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "number"
-                        ]
-                      ],
-                      [
-                        "as",
-                        [
-                          "index",
-                          "item",
-                          [
-                            "quote",
-                            "retryCount"
-                          ]
-                        ],
-                        "number"
-                      ],
-                      [
-                        "undefined"
-                      ]
-                    ],
-                    "runId": [
-                      "if",
-                      [
-                        "=",
-                        [
-                          "typeof",
-                          [
-                            "index",
-                            "item",
-                            [
-                              "quote",
-                              "runId"
-                            ]
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "string"
-                        ]
-                      ],
-                      [
-                        "as",
-                        [
-                          "index",
-                          "item",
-                          [
-                            "quote",
-                            "runId"
-                          ]
-                        ],
-                        "string"
-                      ],
-                      [
-                        "undefined"
-                      ]
-                    ],
-                    "status": [
-                      "if",
-                      [
-                        "=",
-                        [
-                          "typeof",
-                          [
-                            "index",
-                            "item",
-                            [
-                              "quote",
-                              "status"
-                            ]
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "string"
-                        ]
-                      ],
-                      [
-                        "as",
-                        [
-                          "index",
-                          "item",
-                          [
-                            "quote",
-                            "status"
-                          ]
-                        ],
-                        "string"
-                      ],
-                      [
-                        "undefined"
-                      ]
-                    ],
-                    "title": [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "??",
-                        [
-                          "??",
-                          [
-                            "index",
-                            "item",
-                            [
-                              "quote",
-                              "title"
-                            ]
-                          ],
-                          [
-                            "index",
-                            "item",
-                            [
-                              "quote",
-                              "url"
-                            ]
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "Untitled lead"
-                        ]
-                      ]
-                    ],
-                    "url": [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "item",
-                          [
-                            "quote",
-                            "url"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
+                        "x"
                       ]
                     ]
-                  }
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                "lastAttemptAt": [
+                  "if",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      [
+                        "index",
+                        "item",
+                        [
+                          "quote",
+                          "lastAttemptAt"
+                        ]
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "string"
+                    ]
+                  ],
+                  [
+                    "as",
+                    [
+                      "index",
+                      "item",
+                      [
+                        "quote",
+                        "lastAttemptAt"
+                      ]
+                    ],
+                    "string"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                "lastError": [
+                  "if",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      [
+                        "index",
+                        "item",
+                        [
+                          "quote",
+                          "lastError"
+                        ]
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "string"
+                    ]
+                  ],
+                  [
+                    "as",
+                    [
+                      "index",
+                      "item",
+                      [
+                        "quote",
+                        "lastError"
+                      ]
+                    ],
+                    "string"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                "retryCount": [
+                  "if",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      [
+                        "index",
+                        "item",
+                        [
+                          "quote",
+                          "retryCount"
+                        ]
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "number"
+                    ]
+                  ],
+                  [
+                    "as",
+                    [
+                      "index",
+                      "item",
+                      [
+                        "quote",
+                        "retryCount"
+                      ]
+                    ],
+                    "number"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                "runId": [
+                  "if",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      [
+                        "index",
+                        "item",
+                        [
+                          "quote",
+                          "runId"
+                        ]
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "string"
+                    ]
+                  ],
+                  [
+                    "as",
+                    [
+                      "index",
+                      "item",
+                      [
+                        "quote",
+                        "runId"
+                      ]
+                    ],
+                    "string"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                "status": [
+                  "if",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      [
+                        "index",
+                        "item",
+                        [
+                          "quote",
+                          "status"
+                        ]
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "string"
+                    ]
+                  ],
+                  [
+                    "as",
+                    [
+                      "index",
+                      "item",
+                      [
+                        "quote",
+                        "status"
+                      ]
+                    ],
+                    "string"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                "title": [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      "??",
+                      [
+                        "index",
+                        "item",
+                        [
+                          "quote",
+                          "title"
+                        ]
+                      ],
+                      [
+                        "index",
+                        "item",
+                        [
+                          "quote",
+                          "url"
+                        ]
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "Untitled lead"
+                    ]
+                  ]
+                ],
+                "url": [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      "index",
+                      "item",
+                      [
+                        "quote",
+                        "url"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
                 ]
-              ]
-            ],
-            [
-              "return",
-              "out"
-            ]
-          ],
-          "err",
-          [
-            "return",
-            [
-              "array/make"
+              }
             ]
           ]
+        ],
+        [
+          "return",
+          "out"
         ]
       ]
     },
