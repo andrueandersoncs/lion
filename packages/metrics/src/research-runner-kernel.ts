@@ -1,6 +1,6 @@
 // Generated from specs/metrics/research-runner-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Verified safety and scheduling kernel for branch-isolated nonstop research execution enforcing research/auto/* branch isolation, 12-gate verified auto-landing governance, daily caps, and budget/yield pause gates.
+ * Verified safety and scheduling kernel for branch-isolated nonstop research execution enforcing research/auto/* branch isolation, 12-gate verified auto-landing governance, daily caps, and budget/yield pause gates with self-recovering half-open cooldown.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] classifyEmptyResearchTick exits 0 cleanly on allowed empty frontier while keeping charter allowance denials fail-closed (proved: true, proof/valid?: true)
@@ -11,7 +11,12 @@
  * - [prove] isResearchBranchCoveredByTarget never marks follow-up runs with report at merge-base or unlanded files as covered (proved: true, proof/valid?: true)
  * - [prove] shouldPruneMergedResearchBranch fails closed on unsafe branches, active worktrees, and unmerged research runs (proved: true, proof/valid?: true)
  * - [prove] selectResearchLandingPhase never reports merged or queued for failing runs and distinguishes merged, queued, and opt-out staged (proved: true, proof/valid?: true)
+ * - [prove] resolveEffectiveResearchAllowance fails closed before cooldown/unknown-ts/clock-skew and self-recovers half-open once elapsed >= cooldownMs (proved: true, proof/valid?: true)
+ * - [prove] resolveEffectiveResearchAllowance and computeYieldBreakerRemainingMs satisfy universal half-open cooldown soundness (proved: true, proof/valid?: true)
  */
+
+/** Default half-open self-recovery cooldown (60 minutes) after the trailing research yield circuit breaker trips. */
+export const DEFAULT_YIELD_BREAKER_COOLDOWN_MS: number = 3_600_000;
 
 /** Fail-closed branch-isolation invariant: returns true iff targetBranch is strictly under research/auto/ without traversal or protected branch names (never executing directly on main/master regardless of allowAutoMergeToMain). */
 export const assertBranchIsolatedSafety = (targetBranch: string, allowAutoMergeToMain: boolean): boolean =>
@@ -96,4 +101,44 @@ export const classifyEmptyResearchTick = (allowance: string, plannedCount: numbe
     return "idle_exit_ok";
   }
   return "charter_blocked";
+};
+
+/** Resolves charter circuitBreakerCooldownMin into cooldown milliseconds: negative (< 0, representing omitted) defaults to DEFAULT_YIELD_BREAKER_COOLDOWN_MS (60m), 0 disables automatic half-open cooldown, and positive minutes convert to floor(cooldownMin) * 60000. */
+export const computeCharterYieldCooldownMs = (cooldownMin: number): number => {
+  if (cooldownMin < 0) {
+    return DEFAULT_YIELD_BREAKER_COOLDOWN_MS;
+  }
+  if (cooldownMin === 0) {
+    return 0;
+  }
+  return Math.floor(cooldownMin) * 60_000;
+};
+
+/** Applies self-recovering half-open cooldown to pause_yield_circuit_breaker while preserving all other allowances unchanged: fails closed on unknown timestamps (lastEntryAtMs <= 0), clock skew (nowMs < lastEntryAtMs), disabled cooldown (cooldownMs <= 0), or unexpired cooldown, and transitions half-open to allow once elapsed >= cooldownMs. */
+export const resolveEffectiveResearchAllowance = (rawAllowance: string, lastEntryAtMs: number, nowMs: number, cooldownMs: number): string => {
+  if (rawAllowance !== "pause_yield_circuit_breaker") {
+    return rawAllowance;
+  }
+  if ((lastEntryAtMs > 0) && (cooldownMs > 0) && (nowMs >= lastEntryAtMs) && ((nowMs - lastEntryAtMs) >= cooldownMs)) {
+    return "allow";
+  }
+  return "pause_yield_circuit_breaker";
+};
+
+/** Computes remaining cooldown milliseconds for an active pause_yield_circuit_breaker (0 when not blocked, cooldown disabled, or cooldown elapsed; bounded in [0, cooldownMs] while cooling down). */
+export const computeYieldBreakerRemainingMs = (rawAllowance: string, lastEntryAtMs: number, nowMs: number, cooldownMs: number): number => {
+  if (rawAllowance !== "pause_yield_circuit_breaker") {
+    return 0;
+  }
+  if (cooldownMs <= 0) {
+    return 0;
+  }
+  if ((lastEntryAtMs <= 0) || (nowMs < lastEntryAtMs)) {
+    return cooldownMs;
+  }
+  const rem = cooldownMs - (nowMs - lastEntryAtMs);
+  if (rem > 0) {
+    return rem;
+  }
+  return 0;
 };

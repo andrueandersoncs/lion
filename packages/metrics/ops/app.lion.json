@@ -23146,6 +23146,19 @@
         ],
         [
           "define",
+          "auto_cfg",
+          [
+            "object/get",
+            "state",
+            [
+              "quote",
+              "autonomy"
+            ],
+            {}
+          ]
+        ],
+        [
+          "define",
           "tasks",
           [
             "object/get",
@@ -24594,13 +24607,201 @@
               ],
               "subtitle": [
                 "quote",
-                "Daily and weekly spend caps. Self-reviewed 12-gate runs auto-land on main and auto-enqueue deduplicated tasks into the Work Queue."
+                "Daily and weekly deep-dive caps & self-recovering yield circuit breaker. Self-reviewed 12-gate runs auto-land on main and auto-enqueue deduplicated tasks into the Work Queue."
               ],
               "title": [
                 "quote",
                 "Research & Budget"
               ]
             },
+            [
+              "cond",
+              [
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "bd",
+                    [
+                      "quote",
+                      "yieldBreakerTripped"
+                    ],
+                    false
+                  ],
+                  true
+                ],
+                [
+                  "ui/alert",
+                  {
+                    "id": [
+                      "quote",
+                      "ops-res-yield-breaker-alert"
+                    ],
+                    "title": [
+                      "quote",
+                      "Yield Circuit Breaker Cooling Down (Auto-Recovering)"
+                    ],
+                    "tone": [
+                      "quote",
+                      "warn"
+                    ]
+                  },
+                  [
+                    "string/concat",
+                    [
+                      "quote",
+                      "Trailing research runs had 0 promotions (pause_yield_circuit_breaker). Autonomous dispatch is paused cleanly and will auto-resume half-open in ~"
+                    ],
+                    [
+                      "number/toString",
+                      [
+                        "number/floor",
+                        [
+                          "number/divide",
+                          [
+                            "number/add",
+                            [
+                              "object/get",
+                              "bd",
+                              [
+                                "quote",
+                                "yieldBreakerRetryInMs"
+                              ],
+                              0
+                            ],
+                            59999
+                          ],
+                          60000
+                        ]
+                      ]
+                    ],
+                    [
+                      "quote",
+                      " min with zero manual clicks."
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "else",
+                null
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "or",
+                  [
+                    "=",
+                    [
+                      "object/get",
+                      "auto_cfg",
+                      [
+                        "quote",
+                        "researchCircuitTripped"
+                      ],
+                      false
+                    ],
+                    true
+                  ],
+                  [
+                    "number/greaterThan",
+                    [
+                      "object/get",
+                      "auto_cfg",
+                      [
+                        "quote",
+                        "researchFastFailures"
+                      ],
+                      0
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "ui/alert",
+                  {
+                    "id": [
+                      "quote",
+                      "ops-res-crash-backoff-alert"
+                    ],
+                    "title": [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          [
+                            "object/get",
+                            "auto_cfg",
+                            [
+                              "quote",
+                              "researchCircuitTripped"
+                            ],
+                            false
+                          ],
+                          true
+                        ],
+                        [
+                          "quote",
+                          "Research Fast-Crash Breaker Active (Auto-Recovering in 5m)"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "quote",
+                          "Research Fast-Crash Exponential Backoff Active"
+                        ]
+                      ]
+                    ],
+                    "tone": [
+                      "quote",
+                      "warn"
+                    ]
+                  },
+                  [
+                    "string/concat",
+                    [
+                      "quote",
+                      "Consecutive fast failures: "
+                    ],
+                    [
+                      "number/toString",
+                      [
+                        "object/get",
+                        "auto_cfg",
+                        [
+                          "quote",
+                          "researchFastFailures"
+                        ],
+                        0
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "/3 — "
+                    ],
+                    [
+                      "object/get",
+                      "auto_cfg",
+                      [
+                        "quote",
+                        "researchLastCrash"
+                      ],
+                      [
+                        "quote",
+                        "exited unexpectedly"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "else",
+                null
+              ]
+            ],
             [
               "ui/grid",
               {

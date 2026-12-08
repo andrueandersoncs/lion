@@ -2,7 +2,16 @@
   "module": "metrics-research-runner-kernel",
   "target": "packages/metrics/src/research-runner-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Verified safety and scheduling kernel for branch-isolated nonstop research execution enforcing research/auto/* branch isolation, 12-gate verified auto-landing governance, daily caps, and budget/yield pause gates.",
+  "description": "Verified safety and scheduling kernel for branch-isolated nonstop research execution enforcing research/auto/* branch isolation, 12-gate verified auto-landing governance, daily caps, and budget/yield pause gates with self-recovering half-open cooldown.",
+  "constants": [
+    {
+      "name": "DEFAULT_YIELD_BREAKER_COOLDOWN_MS",
+      "export": true,
+      "type": "number",
+      "doc": "Default half-open self-recovery cooldown (60 minutes) after the trailing research yield circuit breaker trips.",
+      "value": 3600000
+    }
+  ],
   "functions": [
     {
       "name": "assertBranchIsolatedSafety",
@@ -228,6 +237,71 @@
         [["=", "allowance", ["quote", "allow"]], ["quote", "idle_exit_ok"]],
         ["else", ["quote", "charter_blocked"]]
       ]
+    },
+    {
+      "name": "computeCharterYieldCooldownMs",
+      "doc": "Resolves charter circuitBreakerCooldownMin into cooldown milliseconds: negative (< 0, representing omitted) defaults to DEFAULT_YIELD_BREAKER_COOLDOWN_MS (60m), 0 disables automatic half-open cooldown, and positive minutes convert to floor(cooldownMin) * 60000.",
+      "params": [
+        ["cooldownMin", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "cooldownMin", 0], "DEFAULT_YIELD_BREAKER_COOLDOWN_MS"],
+        [["=", "cooldownMin", 0], 0],
+        ["else", ["number/multiply", ["number/floor", "cooldownMin"], 60000]]
+      ]
+    },
+    {
+      "name": "resolveEffectiveResearchAllowance",
+      "doc": "Applies self-recovering half-open cooldown to pause_yield_circuit_breaker while preserving all other allowances unchanged: fails closed on unknown timestamps (lastEntryAtMs <= 0), clock skew (nowMs < lastEntryAtMs), disabled cooldown (cooldownMs <= 0), or unexpired cooldown, and transitions half-open to allow once elapsed >= cooldownMs.",
+      "params": [
+        ["rawAllowance", "string"],
+        ["lastEntryAtMs", "number"],
+        ["nowMs", "number"],
+        ["cooldownMs", "number"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["!=", "rawAllowance", ["quote", "pause_yield_circuit_breaker"]], "rawAllowance"],
+        [
+          [
+            "and",
+            ["number/greaterThan", "lastEntryAtMs", 0],
+            ["number/greaterThan", "cooldownMs", 0],
+            ["number/greaterThanOrEqualTo", "nowMs", "lastEntryAtMs"],
+            ["number/greaterThanOrEqualTo", ["number/subtract", "nowMs", "lastEntryAtMs"], "cooldownMs"]
+          ],
+          ["quote", "allow"]
+        ],
+        ["else", ["quote", "pause_yield_circuit_breaker"]]
+      ]
+    },
+    {
+      "name": "computeYieldBreakerRemainingMs",
+      "doc": "Computes remaining cooldown milliseconds for an active pause_yield_circuit_breaker (0 when not blocked, cooldown disabled, or cooldown elapsed; bounded in [0, cooldownMs] while cooling down).",
+      "params": [
+        ["rawAllowance", "string"],
+        ["lastEntryAtMs", "number"],
+        ["nowMs", "number"],
+        ["cooldownMs", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["!=", "rawAllowance", ["quote", "pause_yield_circuit_breaker"]], 0],
+        [["number/lessThanOrEqualTo", "cooldownMs", 0], 0],
+        [["or", ["number/lessThanOrEqualTo", "lastEntryAtMs", 0], ["number/lessThan", "nowMs", "lastEntryAtMs"]], "cooldownMs"],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "rem", ["number/subtract", "cooldownMs", ["number/subtract", "nowMs", "lastEntryAtMs"]]],
+            ["cond", [["number/greaterThan", "rem", 0], "rem"], ["else", 0]]
+          ]
+        ]
+      ]
     }
   ],
   "theorems": [
@@ -325,6 +399,70 @@
         ["=", ["selectResearchLandingPhase", true, true, false], ["quote", "merged"]],
         ["=", ["selectResearchLandingPhase", true, false, true], ["quote", "queued"]],
         ["=", ["selectResearchLandingPhase", true, false, false], ["quote", "staged"]]
+      ]
+    },
+    {
+      "name": "resolveEffectiveResearchAllowance fails closed before cooldown/unknown-ts/clock-skew and self-recovers half-open once elapsed >= cooldownMs",
+      "goal": [
+        "and",
+        ["=", ["computeCharterYieldCooldownMs", -1], 3600000],
+        ["=", ["computeCharterYieldCooldownMs", 0], 0],
+        ["=", ["computeCharterYieldCooldownMs", 30], 1800000],
+        ["=", ["resolveEffectiveResearchAllowance", ["quote", "allow"], 0, 1000, 3600000], ["quote", "allow"]],
+        ["=", ["resolveEffectiveResearchAllowance", ["quote", "pause_daily_cap"], 1000, 99999999, 3600000], ["quote", "pause_daily_cap"]],
+        ["=", ["resolveEffectiveResearchAllowance", ["quote", "pause_yield_circuit_breaker"], 0, 99999999, 3600000], ["quote", "pause_yield_circuit_breaker"]],
+        ["=", ["resolveEffectiveResearchAllowance", ["quote", "pause_yield_circuit_breaker"], 5000, 4000, 3600000], ["quote", "pause_yield_circuit_breaker"]],
+        ["=", ["resolveEffectiveResearchAllowance", ["quote", "pause_yield_circuit_breaker"], 1000, 3600999, 3600000], ["quote", "pause_yield_circuit_breaker"]],
+        ["=", ["resolveEffectiveResearchAllowance", ["quote", "pause_yield_circuit_breaker"], 1000, 3601000, 3600000], ["quote", "allow"]],
+        ["=", ["resolveEffectiveResearchAllowance", ["quote", "pause_yield_circuit_breaker"], 1000, 99999999, 0], ["quote", "pause_yield_circuit_breaker"]],
+        ["=", ["computeYieldBreakerRemainingMs", ["quote", "pause_yield_circuit_breaker"], 1000, 1601000, 3600000], 2000000],
+        ["=", ["computeYieldBreakerRemainingMs", ["quote", "pause_yield_circuit_breaker"], 1000, 3601000, 3600000], 0],
+        ["=", ["computeYieldBreakerRemainingMs", ["quote", "allow"], 1000, 1000, 3600000], 0]
+      ]
+    },
+    {
+      "name": "resolveEffectiveResearchAllowance and computeYieldBreakerRemainingMs satisfy universal half-open cooldown soundness",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?last", "value/integer?"],
+            ["?now", "value/integer?"],
+            ["?cd", "value/integer?"]
+          ],
+          [
+            "or",
+            [
+              "and",
+              ["number/greaterThan", "?last", 0],
+              ["number/greaterThan", "?cd", 0],
+              ["number/greaterThanOrEqualTo", "?now", "?last"],
+              ["number/lessThan", ["number/subtract", "?now", "?last"], "?cd"],
+              [
+                "or",
+                ["!=", ["resolveEffectiveResearchAllowance", ["quote", "pause_yield_circuit_breaker"], "?last", "?now", "?cd"], ["quote", "pause_yield_circuit_breaker"]],
+                ["number/lessThanOrEqualTo", ["computeYieldBreakerRemainingMs", ["quote", "pause_yield_circuit_breaker"], "?last", "?now", "?cd"], 0]
+              ]
+            ],
+            [
+              "and",
+              ["number/greaterThan", "?last", 0],
+              ["number/greaterThan", "?cd", 0],
+              ["number/greaterThanOrEqualTo", ["number/subtract", "?now", "?last"], "?cd"],
+              [
+                "or",
+                ["!=", ["resolveEffectiveResearchAllowance", ["quote", "pause_yield_circuit_breaker"], "?last", "?now", "?cd"], ["quote", "allow"]],
+                ["!=", ["computeYieldBreakerRemainingMs", ["quote", "pause_yield_circuit_breaker"], "?last", "?now", "?cd"], 0]
+              ]
+            ],
+            [
+              "and",
+              ["or", ["number/lessThanOrEqualTo", "?last", 0], ["number/lessThan", "?now", "?last"], ["number/lessThanOrEqualTo", "?cd", 0]],
+              ["!=", ["resolveEffectiveResearchAllowance", ["quote", "pause_yield_circuit_breaker"], "?last", "?now", "?cd"], ["quote", "pause_yield_circuit_breaker"]]
+            ]
+          ]
+        ]
       ]
     }
   ]

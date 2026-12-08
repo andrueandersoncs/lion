@@ -4,7 +4,7 @@
   "tier": "verified-kernel",
   "description": "Verified spend and triage ledger aggregation kernel computing daily spend, weekly spend, sliding-window promotion outcomes for yield circuit-breaking, and bounded deduplicated retention.",
   "interfaces": {
-    "LedgerEntry": "{\n  readonly branchName: string;\n  readonly channel: string;\n  readonly costCents: number;\n  readonly dateCompact: string;\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly outcome: string;\n  readonly promoted: boolean;\n  readonly tokens?: number | undefined;\n  readonly weekKey: string;\n}"
+    "LedgerEntry": "{\n  readonly branchName: string;\n  readonly channel: string;\n  readonly costCents: number;\n  readonly dateCompact: string;\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly outcome: string;\n  readonly promoted: boolean;\n  readonly recordedAtMs?: number | undefined;\n  readonly tokens?: number | undefined;\n  readonly weekKey: string;\n}"
   },
   "functions": [
     {
@@ -191,6 +191,53 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "extractLastLedgerTimestampMs",
+      "doc": "Returns the timestamp (epoch ms) of the trailing ledger entry (preferring its recordedAtMs when positive, otherwise falling back to positive fileMtimeMs, or 0 when entries is empty or no valid timestamp exists).",
+      "params": [
+        ["entries", "readonly LedgerEntry[]"],
+        ["fileMtimeMs", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "n", ["array/length", "entries"]],
+        [
+          "cond",
+          [["number/lessThanOrEqualTo", "n", 0], 0],
+          [
+            "else",
+            [
+              "begin",
+              [
+                "define",
+                "rec",
+                [
+                  "array/reduce",
+                  "entries",
+                  0,
+                  [
+                    "lambda",
+                    ["_acc", "e"],
+                    [
+                      "begin",
+                      ["define", "r", ["object/get", "e", ["quote", "recordedAtMs"], 0]],
+                      ["cond", [["and", ["value/number?", "r"], ["number/greaterThan", "r", 0]], "r"], ["else", 0]]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "cond",
+                [["number/greaterThan", "rec", 0], "rec"],
+                [["number/greaterThan", "fileMtimeMs", 0], "fileMtimeMs"],
+                ["else", 0]
+              ]
+            ]
+          ]
+        ]
+      ]
     }
   ],
   "theorems": [
@@ -254,6 +301,22 @@
           ["=", ["summarizeSpendForDay", "r1", ["quote", "20261204"]], 200],
           ["=", ["array/length", "r2"], 1],
           ["=", ["summarizeSpendForDay", "r2", ["quote", "20261204"]], 50]
+        ]
+      ]
+    },
+    {
+      "name": "extractLastLedgerTimestampMs prefers trailing recordedAtMs, falls back to positive fileMtimeMs, and returns 0 when empty",
+      "goal": [
+        "begin",
+        ["define", "withTs", { "branchName": ["quote", ""], "channel": ["quote", "a"], "costCents": 0, "dateCompact": ["quote", "20261207"], "domain": ["quote", "d"], "id": ["quote", "1"], "level": ["quote", "l"], "outcome": ["quote", "discard_branch"], "promoted": false, "recordedAtMs": 1700000000000, "weekKey": ["quote", "2026-W50"] }],
+        ["define", "noTs", { "branchName": ["quote", ""], "channel": ["quote", "a"], "costCents": 0, "dateCompact": ["quote", "20261207"], "domain": ["quote", "d"], "id": ["quote", "2"], "level": ["quote", "l"], "outcome": ["quote", "discard_branch"], "promoted": false, "weekKey": ["quote", "2026-W50"] }],
+        [
+          "and",
+          ["=", ["extractLastLedgerTimestampMs", ["array/make"], 1700000005000], 0],
+          ["=", ["extractLastLedgerTimestampMs", ["array/make", "withTs"], 1700000005000], 1700000000000],
+          ["=", ["extractLastLedgerTimestampMs", ["array/make", "noTs"], 1700000005000], 1700000005000],
+          ["=", ["extractLastLedgerTimestampMs", ["array/make", "noTs"], 0], 0],
+          ["=", ["extractLastLedgerTimestampMs", ["array/make", "noTs"], -5], 0]
         ]
       ]
     }

@@ -17,7 +17,9 @@ import { resolveGitSha } from "./merge-queue-cli-helpers.ts";
 import { normalizeBranchSlug } from "./merge-queue-recovery.ts";
 import type { OpsPendingQaItem } from "./ops-alignment.ts";
 import type { OpsQaMediaSummary } from "./ops-autonomy-data.ts";
-import { classifyRejectedMergeItem } from "./ops-kernel.ts";
+import { classifyRejectedMergeItem, computeAutoDrainRetryCooldownMs, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, shouldTripAutoDrainCircuitBreaker } from "./ops-kernel.ts";
+import type { OpsAutonomyState } from "./ops-ui.ts";
+import { canDispatchManagedResearchLoop } from "./research-autonomy-kernel.ts";
 import { clearOpsBranchCache, type OpsSnapshot, type OpsWorkerBranchDetail } from "./ops-snapshot.ts";
 import { enqueueVelocityBottleneckTasksOnSession } from "./post-landing-closure.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
@@ -72,6 +74,25 @@ export const shouldAutoDispatchInboxResearch = (queuedInboxCount: number, runnin
 /** Resolves effective auto-drain fast-failure counter with automatic self-recovery after DEFAULT_AUTO_DRAIN_RECOVERY_COOLDOWN_MS. */
 export const resolveEffectiveAutoDrainFailures = (fastFailures: number, maxFailures: number, lastAutoDrainAtMs: number, nowMs: number): number =>
   shouldAutoResetAutoDrainBreaker(fastFailures, maxFailures, (nowMs - lastAutoDrainAtMs), DEFAULT_AUTO_DRAIN_RECOVERY_COOLDOWN_MS) ? 0 : fastFailures;
+
+/** Evaluates the unified Mission Control research dispatch gate combining effective charter/yield-breaker allowance parity with self-recovering fast-crash exponential backoff. */
+export const evaluateOpsResearchDispatchGate = (autoCfg: OpsAutonomyState, allowance: string, nowMs: number = Date.now()): boolean => {
+  const lastCrashMs = autoCfg.lastResearchCrashAtMs ?? 0;
+  const effFails = resolveEffectiveAutoDrainFailures((autoCfg.researchFastFailures ?? 0), DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, lastCrashMs, nowMs);
+  const retryCooldownMs = effFails > 0 ? computeAutoDrainRetryCooldownMs(30_000, effFails, DEFAULT_AUTO_DRAIN_RECOVERY_COOLDOWN_MS) : 0;
+  const elapsedMs = lastCrashMs > 0 ? Math.max(0, (nowMs - lastCrashMs)) : retryCooldownMs;
+  return canDispatchManagedResearchLoop(allowance, effFails, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, elapsedMs, retryCooldownMs);
+};
+
+/** Computes the effective merge-queue auto-land retry cooldown (30s -> 60s -> 120s), returning -1 while the self-recovering merge fast-crash breaker is tripped. */
+export const computeOpsMergeLandCooldownMs = (autoCfg: OpsAutonomyState, nowMs: number = Date.now()): number => {
+  const lastCrashMs = autoCfg.lastMergeCrashAtMs ?? 0;
+  const effFails = resolveEffectiveAutoDrainFailures((autoCfg.mergeFastFailures ?? 0), DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, lastCrashMs, nowMs);
+  if (shouldTripAutoDrainCircuitBreaker(effFails, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES)) {
+    return -1;
+  }
+  return computeAutoDrainRetryCooldownMs(30_000, effFails, DEFAULT_AUTO_DRAIN_RECOVERY_COOLDOWN_MS);
+};
 
 /** Partitions every Mission Control button action type into autonomous_chore, human_intent, readonly_nav, or unknown. */
 export const classifyOpsButtonActionType = (actionType: string): "autonomous_chore" | "human_intent" | "readonly_nav" | "unknown" => {

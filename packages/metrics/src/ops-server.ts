@@ -20,9 +20,9 @@ import { formatOpsCompactDbMessage, formatOpsSelfEvalToast, type OpsConductorSta
 import { buildOpsJazEvalArgs, clampOpsPort, computeAutoDrainRetryCooldownMs, computeAutoDrainSlots, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, MAX_OPS_TOAST_STACK, normalizeOpsJazEvalSuite, pruneExpiredOpsToasts, pushOpsToast, shouldAdvanceWorkClock, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldPauseConductorSpawnsForHotReload, shouldRunConductorAutonomy, shouldSpawnOpsJazEval, shouldTriggerScheduledResearch, shouldTripAutoDrainCircuitBreaker } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsSnapshot } from "./ops-snapshot.ts";
 import { archiveWorkerRunReportFiles, broadcastOpsSseClients, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsResearchSpawnSpec, buildOpsWorkerCmdArgs, computeDirtyOpsSseTabs, computeOpsTabFingerprint, createDefaultOpsUiState, evaluateOpsRequestAdmission, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, persistOpsTokenFile, runOpsFormalVerificationAsync, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet } from "./ops-ui.ts";
-import { applyOpsUiLocalAction, applyOpsWorkerExitCircuitBreaker, autoIntegratePendingResearchBranches, buildOpsAutoLandSpawnArgs, handleOpsAlignmentAction, handleOpsHttpApiRoute, type ManagedProcRecord, prepareOpsRetryRun, reconcileOpsAutonomousMemoriesOnStore, runOpsBranchAction, runOpsQueueAndInboxActions, shutdownOpsServerResources, spawnOpsManagedProcess, stopManagedOpsProcess } from "./ops-server-helpers.ts";
+import { applyOpsManagedExitCircuitBreaker, applyOpsUiLocalAction, autoIntegratePendingResearchBranches, buildOpsAutoLandSpawnArgs, handleOpsAlignmentAction, handleOpsHttpApiRoute, type ManagedProcRecord, prepareOpsRetryRun, reconcileOpsAutonomousMemoriesOnStore, runOpsBranchAction, runOpsQueueAndInboxActions, shutdownOpsServerResources, spawnOpsManagedProcess, stopManagedOpsProcess } from "./ops-server-helpers.ts";
 import { handleOpsAutonomyAction } from "./ops-autonomy-data.ts";
-import { resolveEffectiveAutoDrainFailures, shouldAutoDispatchInboxResearch } from "./ops-zero-click-autonomy.ts";
+import { computeOpsMergeLandCooldownMs, evaluateOpsResearchDispatchGate, resolveEffectiveAutoDrainFailures, shouldAutoDispatchInboxResearch } from "./ops-zero-click-autonomy.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { isInboxLeadPendingResearch } from "./research-autonomy-kernel.ts";
 import { planOpsScheduledResearchAction } from "./research-watchdog.ts";
@@ -183,7 +183,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   return broadcastOpsSseClients(sseClients, rev, targetTab, renderForTab, (responseTab === undefined ? dirtyTabs : undefined));
 };
   const spawnManaged = (kind: ManagedProcRecord["kind"], args: readonly string[]) => spawnOpsManagedProcess({ "broadcastUi": (() => broadcastUi()), buildCurrentSnapshot, "getLatestSnap": (() => latestSnap), "onProcessExit": ((rec: ManagedProcRecord, elapsedMs: number) => {
-  const cb = applyOpsWorkerExitCircuitBreaker(uiState.autonomy, rec, elapsedMs);
+  const cb = applyOpsManagedExitCircuitBreaker(uiState.autonomy, rec, elapsedMs, Date.now());
   uiState = { ...(uiState), "autonomy": cb.autonomy };
   if (cb.toast !== undefined) {
     pushToast(cb.toast.message, cb.toast.tone);
@@ -493,7 +493,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const bd = latestSnap.budget;
   const nowMs = Date.now();
   const elapsedMs = autoCfg.lastTriggeredAtMs === 0 ? (autoCfg.researchIntervalMin * 60_000) : (nowMs - autoCfg.lastTriggeredAtMs);
-  if ((autoCfg.researchIntervalMin <= 0) || !((shouldTriggerScheduledResearch(autoCfg.researchIntervalMin, runningResearch, bd.spentTodayCents, bd.dailyCapCents, bd.spentWeekCents, bd.weeklyCapCents, elapsedMs) || shouldAutoDispatchInboxResearch((latestSnap.inboxItems.filter(((i) => isInboxLeadPendingResearch((i.status ?? ""), (((i.branchName ?? "")).length > 0), (((i.runId ?? "")).length > 0))))).length, runningResearch, bd.spentTodayCents, bd.dailyCapCents, bd.spentWeekCents, bd.weeklyCapCents)))) {
+  if ((autoCfg.researchIntervalMin <= 0) || !(evaluateOpsResearchDispatchGate(autoCfg, (bd.allowance ?? "allow"), nowMs)) || !((shouldTriggerScheduledResearch(autoCfg.researchIntervalMin, runningResearch, bd.spentTodayCents, bd.dailyCapCents, bd.spentWeekCents, bd.weeklyCapCents, elapsedMs) || shouldAutoDispatchInboxResearch((latestSnap.inboxItems.filter(((i) => isInboxLeadPendingResearch((i.status ?? ""), (((i.branchName ?? "")).length > 0), (((i.runId ?? "")).length > 0))))).length, runningResearch, bd.spentTodayCents, bd.dailyCapCents, bd.spentWeekCents, bd.weeklyCapCents)))) {
     return false;
   }
   const plan = planOpsScheduledResearchAction({ "budget": bd, "inboxItems": latestSnap.inboxItems, nowMs, repoRoot, "researchModel": uiState.drafts.researchModel, "researchRunner": uiState.drafts.researchRunner, runningResearch, storePath, "uncoveredNiches": latestSnap.frontier.uncoveredNiches });
@@ -541,9 +541,9 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const queuedCount = (latestSnap.mergeItems.filter(((m: OpsSnapshot["mergeItems"][number]) => m.status === "queued"))).length;
   const runningMerge = (procs.filter(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "merge-queue")))).length + (isExternalMergeQueueLockActive(repoRoot, storePath) ? 1 : 0);
   const nowMs = Date.now();
-  const cooldownMs = 30_000;
+  const cooldownMs = computeOpsMergeLandCooldownMs(autoCfg, nowMs);
   const elapsedMs = autoCfg.lastAutoLandAtMs === 0 ? cooldownMs : (nowMs - autoCfg.lastAutoLandAtMs);
-  if (!(shouldAutoLandMergeQueue(autoCfg.autoLandBranches, queuedCount, runningMerge, elapsedMs, cooldownMs))) {
+  if ((cooldownMs < 0) || !(shouldAutoLandMergeQueue(autoCfg.autoLandBranches, queuedCount, runningMerge, elapsedMs, cooldownMs))) {
     return false;
   }
   spawnManaged("merge-queue", mqArgs);

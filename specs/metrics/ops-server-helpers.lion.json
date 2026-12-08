@@ -889,233 +889,64 @@
       "runtimeOnly": true,
       "body": [
         "begin",
+        ["if", ["!=", [".", "rec", "kind"], ["quote", "worker"]], ["return", { "autonomy": "autonomy" }]],
+        ["return", ["applyOpsManagedExitCircuitBreaker", "autonomy", "rec", "elapsedMs"]]
+      ]
+    },
+    {
+      "name": "applyOpsManagedExitCircuitBreaker",
+      "export": true,
+      "doc": "Updates Mission Control's fast-crash circuit breaker across all managed autonomous loops (worker, research, scout, merge-queue): resets streak on clean or sustained runs, increments on fast crashes, records last diagnostic line + timestamp, and surfaces a single toast when tripping.",
+      "params": [
+        ["autonomy", "OpsAutonomyState"],
+        ["rec", "ManagedProcRecord"],
+        ["elapsedMs", "number"],
+        ["nowMs", "number", [".call", ["global", "Date"], "now"]]
+      ],
+      "returns": "{ readonly autonomy: OpsAutonomyState; readonly toast?: { readonly message: string; readonly tone: \"error\" } | undefined }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "kind", [".", "rec", "kind"]],
+        ["if", ["and", ["!=", "kind", ["quote", "worker"]], ["!=", "kind", ["quote", "research"]], ["!=", "kind", ["quote", "scout"]], ["!=", "kind", ["quote", "merge-queue"]]], ["return", { "autonomy": "autonomy" }]],
+        ["define", "code", ["??", [".", "rec", "exitCode"], 1]],
+        ["define", "tailLines", [".call", [".", "rec", "logLines"], "filter", ["lambda", ["l"], ["and", ["not", [".call", "l", "startsWith", ["quote", "[started]"]]], ["not", [".call", "l", "startsWith", ["quote", "[exited"]]]]]]],
+        ["define", "lastLine", ["??", ["index", "tailLines", ["number/subtract", [".", "tailLines", "length"], 1]], ["template", "kind", ["quote", " exited code "], "code"]]],
         [
           "if",
+          ["=", "kind", ["quote", "worker"]],
           [
-            "!=",
-            [
-              ".",
-              "rec",
-              "kind"
-            ],
-            [
-              "quote",
-              "worker"
-            ]
-          ],
-          [
-            "return",
-            {
-              "autonomy": "autonomy"
-            }
-          ]
-        ],
-        [
-          "define",
-          "code",
-          [
-            "??",
-            [
-              ".",
-              "rec",
-              "exitCode"
-            ],
-            1
-          ]
-        ],
-        [
-          "define",
-          "prevFails",
-          [
-            "??",
-            [
-              ".",
-              "autonomy",
-              "autoDrainFastFailures"
-            ],
-            0
-          ]
-        ],
-        [
-          "define",
-          "nextFails",
-          [
-            "nextAutoDrainFastFailureStreak",
-            "prevFails",
-            "code",
-            "elapsedMs",
-            "DEFAULT_AUTO_DRAIN_FAST_FAIL_MS"
-          ]
-        ],
-        [
-          "define",
-          "tripped",
-          [
-            "shouldTripAutoDrainCircuitBreaker",
-            "nextFails",
-            "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES"
-          ]
-        ],
-        [
-          "define",
-          "tailLines",
-          [
-            ".call",
-            [
-              ".",
-              "rec",
-              "logLines"
-            ],
-            "filter",
-            [
-              "lambda",
-              [
-                "l"
-              ],
-              [
-                "and",
-                [
-                  "not",
-                  [
-                    ".call",
-                    "l",
-                    "startsWith",
-                    [
-                      "quote",
-                      "[started]"
-                    ]
-                  ]
-                ],
-                [
-                  "not",
-                  [
-                    ".call",
-                    "l",
-                    "startsWith",
-                    [
-                      "quote",
-                      "[exited"
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "lastLine",
-          [
-            "??",
-            [
-              "index",
-              "tailLines",
-              [
-                "number/subtract",
-                [
-                  ".",
-                  "tailLines",
-                  "length"
-                ],
-                1
-              ]
-            ],
-            [
-              "template",
-              [
-                "quote",
-                "worker exited code "
-              ],
-              "code"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "crashSummary",
-          [
-            "cond",
-            [
-              [
-                "number/greaterThan",
-                "nextFails",
-                0
-              ],
-              [
-                ".call",
-                "lastLine",
-                "slice",
-                0,
-                220
-              ]
-            ],
-            [
-              "else",
-              [
-                "quote",
-                ""
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "nextAuto",
-          [
-            "object/spread",
-            "autonomy",
-            {
-              "autoDrainCircuitTripped": "tripped",
-              "autoDrainFastFailures": "nextFails",
-              "autoDrainLastCrash": "crashSummary",
-              "autoDrainWorkers": [
-                "if",
-                "tripped",
-                false,
-                [
-                  ".",
-                  "autonomy",
-                  "autoDrainWorkers"
-                ]
-              ]
-            }
+            "block",
+            ["define", "prevFails", ["??", [".", "autonomy", "autoDrainFastFailures"], 0]],
+            ["define", "nextFails", ["nextAutoDrainFastFailureStreak", "prevFails", "code", "elapsedMs", "DEFAULT_AUTO_DRAIN_FAST_FAIL_MS"]],
+            ["define", "tripped", ["shouldTripAutoDrainCircuitBreaker", "nextFails", "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES"]],
+            ["define", "crashSummary", ["cond", [["number/greaterThan", "nextFails", 0], [".call", "lastLine", "slice", 0, 220]], ["else", ["quote", ""]]]],
+            ["define", "nextAuto", ["object/spread", "autonomy", { "autoDrainCircuitTripped": "tripped", "autoDrainFastFailures": "nextFails", "autoDrainLastCrash": "crashSummary", "autoDrainWorkers": ["if", "tripped", false, [".", "autonomy", "autoDrainWorkers"]] }]],
+            ["if", "tripped", ["return", { "autonomy": "nextAuto", "toast": { "message": ["template", ["quote", "Auto-drain circuit breaker tripped after "], "nextFails", ["quote", " fast worker crashes: "], "crashSummary"], "tone": ["quote", "error"] } }]],
+            ["return", { "autonomy": "nextAuto" }]
           ]
         ],
         [
           "if",
-          "tripped",
+          ["or", ["=", "kind", ["quote", "research"]], ["=", "kind", ["quote", "scout"]]],
           [
-            "return",
-            {
-              "autonomy": "nextAuto",
-              "toast": {
-                "message": [
-                  "template",
-                  [
-                    "quote",
-                    "Auto-drain circuit breaker tripped after "
-                  ],
-                  "nextFails",
-                  [
-                    "quote",
-                    " fast worker crashes: "
-                  ],
-                  "crashSummary"
-                ],
-                "tone": [
-                  "quote",
-                  "error"
-                ]
-              }
-            }
+            "block",
+            ["define", "prevFails", ["??", [".", "autonomy", "researchFastFailures"], 0]],
+            ["define", "nextFails", ["nextAutoDrainFastFailureStreak", "prevFails", "code", "elapsedMs", "DEFAULT_AUTO_DRAIN_FAST_FAIL_MS"]],
+            ["define", "tripped", ["shouldTripAutoDrainCircuitBreaker", "nextFails", "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES"]],
+            ["define", "crashSummary", ["cond", [["number/greaterThan", "nextFails", 0], [".call", "lastLine", "slice", 0, 220]], ["else", ["quote", ""]]]],
+            ["define", "nextAuto", ["object/spread", "autonomy", { "lastResearchCrashAtMs": ["cond", [["number/greaterThan", "nextFails", 0], "nowMs"], ["else", 0]], "researchCircuitTripped": "tripped", "researchFastFailures": "nextFails", "researchLastCrash": "crashSummary" }]],
+            ["if", "tripped", ["return", { "autonomy": "nextAuto", "toast": { "message": ["template", ["quote", "Research loop paused for 5m auto-recovery after "], "nextFails", ["quote", " fast failures: "], "crashSummary"], "tone": ["quote", "error"] } }]],
+            ["return", { "autonomy": "nextAuto" }]
           ]
         ],
-        [
-          "return",
-          {
-            "autonomy": "nextAuto"
-          }
-        ]
+        ["define", "prevMergeFails", ["??", [".", "autonomy", "mergeFastFailures"], 0]],
+        ["define", "nextMergeFails", ["nextAutoDrainFastFailureStreak", "prevMergeFails", "code", "elapsedMs", "DEFAULT_AUTO_DRAIN_FAST_FAIL_MS"]],
+        ["define", "mergeTripped", ["shouldTripAutoDrainCircuitBreaker", "nextMergeFails", "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES"]],
+        ["define", "mergeSummary", ["cond", [["number/greaterThan", "nextMergeFails", 0], [".call", "lastLine", "slice", 0, 220]], ["else", ["quote", ""]]]],
+        ["define", "nextMergeAuto", ["object/spread", "autonomy", { "lastMergeCrashAtMs": ["cond", [["number/greaterThan", "nextMergeFails", 0], "nowMs"], ["else", 0]], "mergeCircuitTripped": "mergeTripped", "mergeFastFailures": "nextMergeFails", "mergeLastCrash": "mergeSummary" }]],
+        ["if", "mergeTripped", ["return", { "autonomy": "nextMergeAuto", "toast": { "message": ["template", ["quote", "Merge-queue loop paused for 5m auto-recovery after "], "nextMergeFails", ["quote", " fast failures: "], "mergeSummary"], "tone": ["quote", "error"] } }]],
+        ["return", { "autonomy": "nextMergeAuto" }]
       ]
     },
     {

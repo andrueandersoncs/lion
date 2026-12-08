@@ -6,6 +6,7 @@
  * - [prove] summarizeSpendForDay and summarizeSpendForWeek partition spend strictly by dateCompact and weekKey (proved: true, proof/valid?: true)
  * - [prove] extractRecentPromotions slices exact trailing binary promotion window (proved: true, proof/valid?: true)
  * - [prove] appendLedgerEntryBounded deduplicates same (id, dateCompact) and enforces maxEntries ceiling (proved: true, proof/valid?: true)
+ * - [prove] extractLastLedgerTimestampMs prefers trailing recordedAtMs, falls back to positive fileMtimeMs, and returns 0 when empty (proved: true, proof/valid?: true)
  */
 
 export interface LedgerEntry {
@@ -18,6 +19,7 @@ export interface LedgerEntry {
   readonly level: string;
   readonly outcome: string;
   readonly promoted: boolean;
+  readonly recordedAtMs?: number | undefined;
   readonly tokens?: number | undefined;
   readonly weekKey: string;
 }
@@ -88,4 +90,26 @@ export const appendLedgerEntryBounded = (entries: readonly LedgerEntry[], nextEn
     return (combined).slice((len - cap), len);
   }
   return combined;
+};
+
+/** Returns the timestamp (epoch ms) of the trailing ledger entry (preferring its recordedAtMs when positive, otherwise falling back to positive fileMtimeMs, or 0 when entries is empty or no valid timestamp exists). */
+export const extractLastLedgerTimestampMs = (entries: readonly LedgerEntry[], fileMtimeMs: number): number => {
+  const n = (entries).length;
+  if (n <= 0) {
+    return 0;
+  }
+  const rec = (entries).reduce(((_acc, e) => {
+  const r = Object.hasOwn(e, "recordedAtMs") ? (e).recordedAtMs : 0;
+  if ((typeof (r) === "number" && Number.isFinite(r)) && (r > 0)) {
+    return r;
+  }
+  return 0;
+}), 0);
+  if (rec > 0) {
+    return rec;
+  }
+  if (fileMtimeMs > 0) {
+    return fileMtimeMs;
+  }
+  return 0;
 };

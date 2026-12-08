@@ -9,6 +9,8 @@
  * - [prove] selectScheduledResearchAction deterministically advances fresh harvests with eligible leads to execute (zero harvest deadlock) (proved: true, proof/valid?: true)
  * - [prove] isInboxLeadPendingResearch and inboxStatusFromTerminalPhase partition unstarted inbox leads strictly disjointly from terminal merge-queued leads (proved: true, proof/valid?: true)
  * - [prove] classifyResearchRunLiveness and shouldPruneOrphanResearchWorktree distinguish live, terminal, dead-PID, and stale runs while failing closed on unmanaged, young, or active worktrees (proved: true, proof/valid?: true)
+ * - [prove] canDispatchManagedResearchLoop universally blocks non-allow charter allowances, tripped fast-crash streaks, and unexpired crash-backoff windows (proved: true, proof/valid?: true)
+ * - [prove] formatProcessDiagnosticOutput preserves stdout when stderr is empty, combines both when present, falls back only when both are blank, and respects maxChars (proved: true, proof/valid?: true)
  */
 
 /** Default freshness window for .cache/research-scout/latest-harvest.json (6 hours) so stale harvests refresh automatically while fresh harvests advance directly into deep-dive execution. */
@@ -110,3 +112,22 @@ export const classifyResearchRunLiveness = (isTerminalPhase: boolean, ownerPid: 
 /** Fail-closed guard for pruning orphaned .cache/research-worktrees/<runId> checkouts: requires valid managed slug, zero alive matching runs, and ageMs >= minAgeMs. */
 export const shouldPruneOrphanResearchWorktree = (isManagedResearchSlug: boolean, hasAliveRun: boolean, ageMs: number, minAgeMs: number): boolean =>
   isManagedResearchSlug && !(hasAliveRun) && (minAgeMs >= 0) && (ageMs >= minAgeMs);
+
+/** Single canonical predicate returning true iff effective charter/circuit-breaker allowance permits autonomous research execution. */
+export const isResearchAllowanceAllowed = (allowance: string): boolean =>
+  (allowance).trim() === "allow";
+
+/** Unified scheduler-executor dispatch guard for Mission Control's autonomous research loop: enforces allowance parity (never spawning when charter/yield breaker denies execution), trips on fast-crash threshold, and enforces exponential retry backoff between crashes. */
+export const canDispatchManagedResearchLoop = (allowance: string, fastFailures: number, maxFastFailures: number, elapsedSinceLastCrashMs: number, retryCooldownMs: number): boolean =>
+  isResearchAllowanceAllowed(allowance) && !(((maxFastFailures > 0) && (fastFailures >= maxFastFailures))) && ((fastFailures <= 0) || (retryCooldownMs <= 0) || (elapsedSinceLastCrashMs >= retryCooldownMs));
+
+/** Formats subprocess diagnostic output without swallowing stdout when stderr is an empty string: combines non-empty stderr and stdout, falls back to fallback only when both are blank, and bounds output to maxChars when positive. */
+export const formatProcessDiagnosticOutput = (stderr: string, stdout: string, fallback: string, maxChars: number): string => {
+  const err = (stderr).trim();
+  const out = (stdout).trim();
+  const combined = ((err).length > 0) && ((out).length > 0) ? (err === out ? err : `${err}${"\n"}${out}`) : ((err).length > 0 ? err : ((out).length > 0 ? out : fallback));
+  if ((maxChars > 0) && ((combined).length > maxChars)) {
+    return (combined).slice(0, maxChars);
+  }
+  return combined;
+};

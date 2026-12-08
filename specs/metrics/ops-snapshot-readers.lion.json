@@ -40,6 +40,15 @@
       ]
     },
     {
+      "from": "./research-runner-kernel.ts",
+      "names": [
+        "computeCharterYieldCooldownMs",
+        "computeYieldBreakerRemainingMs",
+        "evaluateRunnerCycleAllowance",
+        "resolveEffectiveResearchAllowance"
+      ]
+    },
+    {
       "from": "./worker-cli.ts",
       "names": [
         "resolveSharedWorkerRunsDir"
@@ -57,7 +66,7 @@
     "OpsInboxItem": "{\n  readonly addedAt: string;\n  readonly branchName?: string | undefined;\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly notes: string;\n  readonly qualityScore?: string | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly runId?: string | undefined;\n  readonly status?: string | undefined;\n  readonly title: string;\n  readonly url: string;\n}",
     "OpsResearchRunReport": "{\n  readonly autoPromotedCount?: number | undefined;\n  readonly branchDeleted?: boolean | undefined;\n  readonly branchName: string;\n  readonly candidatesCount: number;\n  readonly changedFiles: readonly string[];\n  readonly closedObligationsCount: number;\n  readonly commitSha: string;\n  readonly completedAt: string;\n  readonly costCents: number;\n  readonly costUsd: number;\n  readonly criticApplied?: boolean | undefined;\n  readonly domain: string;\n  readonly error: string | undefined;\n  readonly explorerAvailable?: boolean | undefined;\n  readonly externalPublishersCount: number;\n  readonly failingGates: readonly string[];\n  readonly id: string;\n  readonly landedOnMain?: boolean | undefined;\n  readonly leadId: string;\n  readonly level: string;\n  readonly liveCapProbesCount: number;\n  readonly merged?: boolean | undefined;\n  readonly mergedSha?: string | undefined;\n  readonly ok: boolean;\n  readonly passedCount: number;\n  readonly phase?: string | undefined;\n  readonly promotedTaskIds?: readonly string[] | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly repairAttempted: boolean;\n  readonly reportMarkdown: string;\n  readonly selfReviewApproved?: boolean | undefined;\n  readonly selfReviewDepthScore?: number | undefined;\n  readonly selfReviewSummary?: string | undefined;\n  readonly selfReviewVerdict?: string | undefined;\n  readonly slug: string;\n  readonly title: string;\n  readonly tokens: number;\n  readonly totalCount: number;\n  readonly turns: number;\n  readonly url: string;\n  readonly verdictSummary: string;\n  readonly wipSaved: boolean;\n}",
     "OpsScoutLeadItem": "{\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly source: string;\n  readonly title: string;\n  readonly url: string;\n}",
-    "OpsResearchBudget": "{\n  readonly dailyCapCents: number;\n  readonly dailyDeepDiveCap?: number | undefined;\n  readonly dateCompact: string;\n  readonly runsToday?: number | undefined;\n  readonly runsWeek?: number | undefined;\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly tokensToday?: number | undefined;\n  readonly tokensWeek?: number | undefined;\n  readonly weeklyCapCents: number;\n  readonly weeklyDeepDiveCap?: number | undefined;\n}"
+    "OpsResearchBudget": "{\n  readonly allowance?: string | undefined;\n  readonly dailyCapCents: number;\n  readonly dailyDeepDiveCap?: number | undefined;\n  readonly dateCompact: string;\n  readonly recentPromotions?: readonly number[] | undefined;\n  readonly runsToday?: number | undefined;\n  readonly runsWeek?: number | undefined;\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly tokensToday?: number | undefined;\n  readonly tokensWeek?: number | undefined;\n  readonly weeklyCapCents: number;\n  readonly weeklyDeepDiveCap?: number | undefined;\n  readonly yieldBreakerRetryInMs?: number | undefined;\n  readonly yieldBreakerTripped?: boolean | undefined;\n}"
   },
   "constants": [],
   "functions": [
@@ -4275,6 +4284,30 @@
           "number"
         ],
         [
+          "let",
+          "allowance",
+          ["quote", "allow"],
+          "string"
+        ],
+        [
+          "let",
+          "yieldBreakerTripped",
+          false,
+          "boolean"
+        ],
+        [
+          "let",
+          "yieldBreakerRetryInMs",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "recentPromotions",
+          ["as", ["array/make"], "readonly number[]"],
+          "readonly number[]"
+        ],
+        [
           "try",
           [
             "block",
@@ -4356,7 +4389,33 @@
               "set!",
               "runsWeek",
               [".", [".call", [".", "snap", "entries"], "filter", ["lambda", ["e"], ["=", [".", "e", "weekKey"], [".", "snap", "weekKey"]]]], "length"]
-            ]
+            ],
+            [
+              "set!",
+              "recentPromotions",
+              [".", "snap", "recentPromotions"]
+            ],
+            [
+              "define",
+              "rawAllowance",
+              [
+                "evaluateRunnerCycleAllowance",
+                ["??", [".", [".", "charter", "budget"], "tier2DeepDiveCostCents"], 0],
+                ["??", [".", [".", "charter", "budget"], "perRunMaxCents"], 0],
+                [".", "snap", "spentTodayCents"],
+                ["??", [".", [".", "charter", "budget"], "dailyMaxCents"], 0],
+                [".", "snap", "spentWeekCents"],
+                ["??", [".", [".", "charter", "budget"], "weeklyMaxCents"], 0],
+                [".", "snap", "recentPromotions"],
+                [".", [".", "charter", "budget"], "circuitBreakerWindow"],
+                [".", [".", "charter", "budget"], "circuitBreakerMinPromotions"]
+              ]
+            ],
+            ["define", "nowMs", [".call", ["global", "Date"], "now"]],
+            ["define", "yieldCooldownMs", ["computeCharterYieldCooldownMs", ["??", [".", [".", "charter", "budget"], "circuitBreakerCooldownMin"], -1]]],
+            ["set!", "allowance", ["resolveEffectiveResearchAllowance", "rawAllowance", [".", "snap", "lastEntryAtMs"], "nowMs", "yieldCooldownMs"]],
+            ["set!", "yieldBreakerTripped", ["=", "allowance", ["quote", "pause_yield_circuit_breaker"]]],
+            ["set!", "yieldBreakerRetryInMs", ["computeYieldBreakerRemainingMs", "rawAllowance", [".", "snap", "lastEntryAtMs"], "nowMs", "yieldCooldownMs"]]
           ],
           "budgetErr",
           [
@@ -4366,9 +4425,11 @@
         [
           "return",
           {
+            "allowance": "allowance",
             "dailyCapCents": "dailyCapCents",
             "dailyDeepDiveCap": "dailyDeepDiveCap",
             "dateCompact": "dateCompact",
+            "recentPromotions": "recentPromotions",
             "runsToday": "runsToday",
             "runsWeek": "runsWeek",
             "spentTodayCents": "spentTodayCents",
@@ -4376,7 +4437,9 @@
             "tokensToday": "tokensToday",
             "tokensWeek": "tokensWeek",
             "weeklyCapCents": "weeklyCapCents",
-            "weeklyDeepDiveCap": "weeklyDeepDiveCap"
+            "weeklyDeepDiveCap": "weeklyDeepDiveCap",
+            "yieldBreakerRetryInMs": "yieldBreakerRetryInMs",
+            "yieldBreakerTripped": "yieldBreakerTripped"
           }
         ]
       ]

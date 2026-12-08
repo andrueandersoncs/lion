@@ -17,12 +17,12 @@ import { finalizeAndQueueSessionSlowestAspect } from "./session-bottleneck.ts";
 import { ensureWorktreeDepsInstalled } from "./worktree-lifecycle.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
-import { DEFAULT_RESEARCH_MAX_TURNS, DEFAULT_RESEARCH_REPAIR_MAX_TURNS, DEFAULT_RESEARCH_REVIEW_MAX_TURNS, inboxStatusFromTerminalPhase } from "./research-autonomy-kernel.ts";
+import { DEFAULT_RESEARCH_MAX_TURNS, DEFAULT_RESEARCH_REPAIR_MAX_TURNS, DEFAULT_RESEARCH_REVIEW_MAX_TURNS, formatProcessDiagnosticOutput, inboxStatusFromTerminalPhase } from "./research-autonomy-kernel.ts";
 import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, readResearchLedgerSnapshot, recordResearchLedgerEntry, recordResearchLedgerEntrySqlite } from "./research-ledger.ts";
 import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { deriveShortPrefixFromSlug, estimateResearchRunCostCents, evaluateResearchQualityGates, evaluateResearchSelfReviewVerdict, extractArxivIdFromUrl, extractGitHubRepoFromUrl, extractVerdictExcerpt, isCleanHttpUrl, type ResearchQualityChecks, type ResearchQualityScorecard, selectResearchRunDecision, selectResearchSelfReviewDecision, shouldAutoPromoteAfterReview } from "./research-quality-kernel.ts";
 import { buildAdversarialReviewPrompt, parseResearchSelfReviewFile, type ResearchSelfReviewReport, resolveSharedResearchRunsDir, summarizeQueueForSelfReview } from "./research-self-review.ts";
-import { assertBranchIsolatedSafety, canAutoLandResearchBranch, evaluateRunnerCycleAllowance, formatAutoBranchName, selectResearchLandingPhase } from "./research-runner-kernel.ts";
+import { assertBranchIsolatedSafety, canAutoLandResearchBranch, computeCharterYieldCooldownMs, evaluateRunnerCycleAllowance, formatAutoBranchName, resolveEffectiveResearchAllowance, selectResearchLandingPhase } from "./research-runner-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
 import { buildAutonomousResearchPrompt, buildExistingOntologySummary, type HydratedLeadMetadata, hydrateResearchLeadMetadata, type ResearchExecutionCharter, updateInboxLeadStatus } from "./research-execute-helpers.ts";
 import { autoLandVerifiedResearchBranch, type ResearchLandHook, resolveResearchTargetBranch } from "./research-land.ts";
@@ -242,12 +242,12 @@ export const auditAutonomousResearchWorktree = (worktreeDir: string, slug: strin
   const replayRes = spawnSync("node", [join(absWorktreeDir, "skills/lion-research/scripts/replay.mjs"), "--no-cache"], { "cwd": researchDir, "encoding": "utf8", "env": lionEnv, "maxBuffer": 33_554_432 });
   const replayOk = replayRes.status === 0;
   if (!(replayOk)) {
-    detailLog.push(`replay.mjs failed: ${(((replayRes.stderr ?? replayRes.stdout) ?? "error")).slice(0, 400)}`);
+    detailLog.push(`replay.mjs failed: ${formatProcessDiagnosticOutput((replayRes.stderr ?? ""), (replayRes.stdout ?? ""), "error", 400)}`);
   }
   const quotesRes = spawnSync("node", [join(absWorktreeDir, "skills/lion-research/scripts/check-quotes.mjs")], { "cwd": researchDir, "encoding": "utf8", "env": lionEnv, "maxBuffer": 16_777_216 });
   const quotesOk = quotesRes.status === 0;
   if (!(quotesOk)) {
-    detailLog.push(`check-quotes.mjs failed: ${(((quotesRes.stderr ?? quotesRes.stdout) ?? "error")).slice(0, 400)}`);
+    detailLog.push(`check-quotes.mjs failed: ${formatProcessDiagnosticOutput((quotesRes.stderr ?? ""), (quotesRes.stdout ?? ""), "error", 400)}`);
   }
   let zeroUnquoted: boolean = false;
   let zeroMisquoted: boolean = false;
@@ -303,7 +303,7 @@ export const auditAutonomousResearchWorktree = (worktreeDir: string, slug: strin
           detailLog.push(`Audit query JSON parse failed: ${String(qParseErr)}`);
         }
       } else {
-        detailLog.push(`Audit query failed: ${((qRes.stderr ?? "error")).slice(0, 300)}`);
+        detailLog.push(`Audit query failed: ${formatProcessDiagnosticOutput((qRes.stderr ?? ""), (qRes.stdout ?? ""), "error", 300)}`);
       }
     }
   }
@@ -321,7 +321,7 @@ export const auditAutonomousResearchWorktree = (worktreeDir: string, slug: strin
           const crRes = spawnSync("node", [join(absWorktreeDir, "skills/lion-research/scripts/check-report.mjs"), "--report", reportFile, "--facts", modelPath], { "cwd": absWorktreeDir, "encoding": "utf8", "env": lionEnv });
           proseOk = crRes.status === 0;
           if (!(proseOk)) {
-            detailLog.push(`check-report.mjs --facts failed: ${(((crRes.stderr ?? crRes.stdout) ?? "error")).slice(0, 350)}`);
+            detailLog.push(`check-report.mjs --facts failed: ${formatProcessDiagnosticOutput((crRes.stderr ?? ""), (crRes.stdout ?? ""), "error", 350)}`);
           }
         }
       }
@@ -341,7 +341,7 @@ export const auditAutonomousResearchWorktree = (worktreeDir: string, slug: strin
       const expRes = spawnSync("node", [join(absWorktreeDir, "skills/lion-research/scripts/build-explorer.mjs"), "model.json", "--page", `runs/${slug}/page.json`, "--out", `runs/${slug}/explorer.html`], { "cwd": researchDir, "encoding": "utf8", "env": lionEnv, "maxBuffer": 33_554_432 });
       pageBuiltOk = (expRes.status === 0) && existsSync(expOut);
       if (!(pageBuiltOk)) {
-        detailLog.push(`build-explorer.mjs failed: ${(((expRes.stderr ?? expRes.stdout) ?? "error")).slice(0, 350)}`);
+        detailLog.push(`build-explorer.mjs failed: ${formatProcessDiagnosticOutput((expRes.stderr ?? ""), (expRes.stdout ?? ""), "error", 350)}`);
       }
     }
   } else {
@@ -384,7 +384,7 @@ export const auditAutonomousResearchWorktree = (worktreeDir: string, slug: strin
       const lintRes = spawnSync("bunx", ["ultracite", "check", `research/probes/${slug}`], { "cwd": absWorktreeDir, "encoding": "utf8", "env": cleanGitEnv(), "maxBuffer": 16_777_216 });
       probeLintOk = lintRes.status === 0;
       if (!(probeLintOk)) {
-        detailLog.push(`ultracite check on research/probes/${slug} failed (hoist top-level regexes and format cleanly): ${(((lintRes.stderr ?? lintRes.stdout) ?? "lint error")).slice(0, 350)}`);
+        detailLog.push(`ultracite check on research/probes/${slug} failed (hoist top-level regexes and format cleanly): ${formatProcessDiagnosticOutput((lintRes.stderr ?? ""), (lintRes.stdout ?? ""), "lint error", 350)}`);
       }
     }
   }
@@ -396,12 +396,12 @@ export const auditAutonomousResearchWorktree = (worktreeDir: string, slug: strin
   }
   const policyOk = (polRes.status === 0) && probeLintOk && isolationOk;
   if (polRes.status !== 0) {
-    detailLog.push(`bun run policy failed: ${(((polRes.stderr ?? polRes.stdout) ?? "error")).slice(0, 400)}`);
+    detailLog.push(`bun run policy failed: ${formatProcessDiagnosticOutput((polRes.stderr ?? ""), (polRes.stdout ?? ""), "error", 400)}`);
   }
   const artRes = spawnSync("bun", ["run", "--cwd", "packages/site-runtime", "artifacts"], { "cwd": absWorktreeDir, "encoding": "utf8", "env": cleanGitEnv(), "maxBuffer": 33_554_432 });
   const artifactsOk = artRes.status === 0;
   if (!(artifactsOk)) {
-    detailLog.push(`site-runtime artifacts failed: ${(((artRes.stderr ?? artRes.stdout) ?? "error")).slice(0, 350)}`);
+    detailLog.push(`site-runtime artifacts failed: ${formatProcessDiagnosticOutput((artRes.stderr ?? ""), (artRes.stdout ?? ""), "error", 350)}`);
   }
   const checks = { artifactsOk, corroboratedPublishersOk, formalProofPresent, hostProbePresent, liveCapProbesPresent, obligationsClosed, pageBuiltOk, policyOk, quotesOk, replayOk, reportSubstantive, zeroMisquoted, zeroUnexamined, zeroUnquoted };
   const scorecard = evaluateResearchQualityGates(checks);
@@ -437,7 +437,9 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   const dateCompact = options.dateCompact;
   const ledgerPath = options.ledgerPath ?? defaultResearchLedgerPath(repoRoot);
   const ledgerSnap = readResearchLedgerSnapshot(ledgerPath, dateCompact, charter.budget.circuitBreakerWindow);
-  const allowance = evaluateRunnerCycleAllowance((charter.budget.tier2DeepDiveCostCents ?? 0), (charter.budget.perRunMaxCents ?? 0), ledgerSnap.spentTodayCents, (charter.budget.dailyMaxCents ?? 0), ledgerSnap.spentWeekCents, (charter.budget.weeklyMaxCents ?? 0), ledgerSnap.recentPromotions, charter.budget.circuitBreakerWindow, charter.budget.circuitBreakerMinPromotions);
+  const rawAllowance = evaluateRunnerCycleAllowance((charter.budget.tier2DeepDiveCostCents ?? 0), (charter.budget.perRunMaxCents ?? 0), ledgerSnap.spentTodayCents, (charter.budget.dailyMaxCents ?? 0), ledgerSnap.spentWeekCents, (charter.budget.weeklyMaxCents ?? 0), ledgerSnap.recentPromotions, charter.budget.circuitBreakerWindow, charter.budget.circuitBreakerMinPromotions);
+  const yieldCooldownMs = computeCharterYieldCooldownMs((charter.budget.circuitBreakerCooldownMin ?? -1));
+  const allowance = resolveEffectiveResearchAllowance(rawAllowance, ledgerSnap.lastEntryAtMs, Date.now(), yieldCooldownMs);
   if (allowance !== "allow") {
     throw new Error(`Research cycle blocked by charter budget/circuit-breaker gate: ${allowance}`);
   }

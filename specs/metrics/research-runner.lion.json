@@ -27,7 +27,7 @@
     { "from": "./research-pull.ts", "names": ["collectDemandPullSignals"], "typeNames": ["DemandPullReport"] },
     {
       "from": "./research-runner-kernel.ts",
-      "names": ["assertBranchIsolatedSafety", "clampDailyDeepDiveCap", "classifyEmptyResearchTick", "evaluateRunnerCycleAllowance", "formatAutoBranchName"]
+      "names": ["assertBranchIsolatedSafety", "clampDailyDeepDiveCap", "classifyEmptyResearchTick", "computeCharterYieldCooldownMs", "evaluateRunnerCycleAllowance", "formatAutoBranchName", "resolveEffectiveResearchAllowance"]
     },
     { "from": "./research-scout.ts", "names": ["harvestDiscoveryChannels", "loadFrontierLocalData"], "typeNames": ["ScoutLead"] },
     { "from": "./research-triage-kernel.ts", "names": ["classifyTriageOutcome", "evaluateAntiSlopGate"] },
@@ -36,7 +36,7 @@
     { "from": "./sources.ts", "names": ["REPOSITORY"] }
   ],
   "interfaces": {
-    "ResearchCharterBudget": "{\n  readonly circuitBreakerMinPromotions: number;\n  readonly circuitBreakerWindow: number;\n  readonly dailyMaxCents?: number | undefined;\n  readonly perRunMaxCents?: number | undefined;\n  readonly tier1TriageCostCents?: number | undefined;\n  readonly tier2DeepDiveCostCents?: number | undefined;\n  readonly weeklyMaxCents?: number | undefined;\n}",
+    "ResearchCharterBudget": "{\n  readonly circuitBreakerCooldownMin?: number | undefined;\n  readonly circuitBreakerMinPromotions: number;\n  readonly circuitBreakerWindow: number;\n  readonly dailyMaxCents?: number | undefined;\n  readonly perRunMaxCents?: number | undefined;\n  readonly tier1TriageCostCents?: number | undefined;\n  readonly tier2DeepDiveCostCents?: number | undefined;\n  readonly weeklyMaxCents?: number | undefined;\n}",
     "ResearchCharterSchedule": "{\n  readonly branchPrefix: string;\n  readonly dailyDeepDiveCap: number;\n  readonly digestDir: string;\n  readonly mergeCommand: string;\n  readonly minExplorePct: number;\n  readonly weeklyDeepDiveCap: number;\n}",
     "ResearchCharterLevelPool": "{\n  readonly isolatedPool: boolean;\n  readonly minWeeklySharePct: number;\n}",
     "ResearchCharter": "{\n  readonly allowAutoMergeToMain: boolean;\n  readonly autoPromoteToQueue?: boolean | undefined;\n  readonly budget: ResearchCharterBudget;\n  readonly channels: {\n    readonly demandPullEnabled: boolean;\n    readonly enabled: readonly string[];\n    readonly limitPerChannel: number;\n  };\n  readonly domainWeights: Readonly<Record<string, number>>;\n  readonly inboxPolicy: {\n    readonly alwaysScreenFirst: boolean;\n    readonly inboxPath: string;\n    readonly overrideScoreBonus: number;\n  };\n  readonly levelPools: Readonly<Record<string, ResearchCharterLevelPool>>;\n  readonly mode: string;\n  readonly schedule: ResearchCharterSchedule;\n  readonly version: number;\n}",
@@ -206,7 +206,7 @@
         ["define", "recentPromotions", ["cond", [["!=", [".", "options", "recentPromotions"], ["undefined"]], [".", "options", "recentPromotions"]], ["else", [".", "ledgerSnap", "recentPromotions"]]]],
         [
           "define",
-          "allowance",
+          "rawAllowance",
           [
             "evaluateRunnerCycleAllowance",
             ["??", [".", [".", "charter", "budget"], "tier2DeepDiveCostCents"], 0],
@@ -220,6 +220,9 @@
             [".", [".", "charter", "budget"], "circuitBreakerMinPromotions"]
           ]
         ],
+        ["define", "yieldCooldownMs", ["computeCharterYieldCooldownMs", ["??", [".", [".", "charter", "budget"], "circuitBreakerCooldownMin"], -1]]],
+        ["define", "effectiveLastEntryAtMs", ["cond", [["!=", [".", "options", "recentPromotions"], ["undefined"]], 0], ["else", [".", "ledgerSnap", "lastEntryAtMs"]]]],
+        ["define", "allowance", ["resolveEffectiveResearchAllowance", "rawAllowance", "effectiveLastEntryAtMs", [".call", ["global", "Date"], "now"], "yieldCooldownMs"]],
         ["define", "budgetOk", ["=", "allowance", ["quote", "allow"]]],
         ["define", "requestedSlots", ["or", [".", "options", "requestedSlots"], ["cond", [["=", "cadence", ["quote", "weekly"]], [".", [".", "charter", "schedule"], "weeklyDeepDiveCap"]], ["else", [".", [".", "charter", "schedule"], "dailyDeepDiveCap"]]]]],
         [

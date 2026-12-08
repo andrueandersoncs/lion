@@ -1,0 +1,136 @@
+{
+  "alternatives": [
+    {
+      "option": "Manually reset .cache/research-runner/ledger.json or disable the yield circuit breaker in research/charter.json",
+      "rejected": "Point workaround that leaves the split-brain scheduler/executor divergence, missing non-worker fast-crash backoff, permanent breaker latch, and swallowed stdout audit diagnostics intact for every future failure."
+    },
+    {
+      "option": "Add a manual Reset Research Circuit Breaker button to Mission Control UI",
+      "rejected": "Violates AGENTS.md Goal #12 (Zero-Click Autonomy) and policy/invariants/zero-click-autonomy.json; operational circuit breakers must self-recover automatically via bounded half-open cooldowns."
+    },
+    {
+      "option": "Only add a retry timer to maybeTriggerScheduledResearch without unifying allowance evaluation or fixing stderr ?? stdout",
+      "rejected": "Still wastes spawns against a permanently latched breaker and keeps self-repair blind to check-report.mjs stdout diagnostics."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Eliminate Mission Control's 2.5-second research failing loop structurally by unifying scheduler and executor allowance evaluation with a self-recovering half-open yield circuit breaker, generalizing fast-crash backoff across all managed autonomous loops, and fixing swallowed stdout diagnostics in research audit logs.",
+      "says": {
+        "area": "metrics",
+        "because": "Split-brain scheduling (ops-server dispatching inbox leads without evaluating evaluateRunnerCycleAllowance or fast-crash backoff), a permanently latching yield breaker without cooldown, and stderr ?? stdout swallowing check-report.mjs stdout diagnostics caused unbounded 2.5-second research-runner failure storms and blinded self-repair.",
+        "chose": "unified-research-allowance-half-open-breaker-universal-backoff-and-non-swallowing-diagnostics",
+        "decision": "mission-control-research-loop-resilience-design",
+        "over": [
+          "manual-ledger-reset-workaround",
+          "manual-reset-chore-button",
+          "timer-only-throttle"
+        ]
+      }
+    },
+    {
+      "quote": "The yield circuit breaker self-recovers via a formally verified half-open cooldown (resolveEffectiveResearchAllowance and computeYieldBreakerRemainingMs over ledger timestamps) while failing closed before cooldown expiry, on unknown timestamps, or under clock skew.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "research-yield-breaker-self-recovery",
+            "is": "supported"
+          }
+        ],
+        "rule": "research-yield-breaker-half-open-cooldown-invariant",
+        "statement": "Yield circuit breaker allowance uses resolveEffectiveResearchAllowance with ledger timestamps across research-runner, research-execute, research-watchdog, and ops-snapshot-readers so failures cool down cleanly and self-recover half-open without permanent deadlock."
+      }
+    },
+    {
+      "quote": "The yield circuit breaker self-recovers via a formally verified half-open cooldown (resolveEffectiveResearchAllowance and computeYieldBreakerRemainingMs over ledger timestamps) while failing closed before cooldown expiry, on unknown timestamps, or under clock skew.",
+      "says": {
+        "area": "metrics",
+        "behavior": "research-yield-breaker-self-recovery",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Mission Control scheduler and research executor enforce identical allowance parity via canDispatchManagedResearchLoop and isResearchAllowanceAllowed so ops-server and planOpsScheduledResearchAction never spawn a research cycle when charter or circuit-breaker allowance denies execution.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "research-scheduler-executor-parity",
+            "is": "supported"
+          }
+        ],
+        "rule": "research-scheduler-executor-allowance-parity-invariant",
+        "statement": "ops-server maybeTriggerScheduledResearch and research-watchdog planOpsScheduledResearchAction gate spawns with isResearchAllowanceAllowed and canDispatchManagedResearchLoop before launching research-runner."
+      }
+    },
+    {
+      "quote": "Mission Control scheduler and research executor enforce identical allowance parity via canDispatchManagedResearchLoop and isResearchAllowanceAllowed so ops-server and planOpsScheduledResearchAction never spawn a research cycle when charter or circuit-breaker allowance denies execution.",
+      "says": {
+        "area": "metrics",
+        "behavior": "research-scheduler-executor-parity",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Fast-crash exponential backoff and self-recovering circuit breaking generalize across all autonomous managed loop kinds (worker, research, scout, merge-queue) via applyOpsManagedExitCircuitBreaker with read-only status visibility in Mission Control and zero manual chore buttons.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "managed-loop-universal-fast-crash-backoff",
+            "is": "supported"
+          }
+        ],
+        "rule": "managed-loop-universal-fast-crash-backoff-invariant",
+        "statement": "Mission Control tracks fast crashes, applies bounded exponential backoff, and auto-recovers across worker, research, scout, and merge-queue managed subprocesses via applyOpsManagedExitCircuitBreaker."
+      }
+    },
+    {
+      "quote": "Fast-crash exponential backoff and self-recovering circuit breaking generalize across all autonomous managed loop kinds (worker, research, scout, merge-queue) via applyOpsManagedExitCircuitBreaker with read-only status visibility in Mission Control and zero manual chore buttons.",
+      "says": {
+        "area": "metrics",
+        "behavior": "managed-loop-universal-fast-crash-backoff",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Process failure audit logs use verified formatProcessDiagnosticOutput instead of stderr ?? stdout so empty stderr strings never swallow stdout diagnostics from check-report.mjs, policy, ultracite, replay, or explorer builders.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "audit-diagnostics-non-swallowing-stdout",
+            "is": "supported"
+          }
+        ],
+        "rule": "audit-diagnostics-non-swallowing-stdout-invariant",
+        "statement": "research-execute uses formatProcessDiagnosticOutput and policy/invariants/research-loop-resilience.json bans raw stderr ?? stdout across packages/metrics/src/."
+      }
+    },
+    {
+      "quote": "Process failure audit logs use verified formatProcessDiagnosticOutput instead of stderr ?? stdout so empty stderr strings never swallow stdout diagnostics from check-report.mjs, policy, ultracite, replay, or explorer builders.",
+      "says": {
+        "area": "metrics",
+        "behavior": "audit-diagnostics-non-swallowing-stdout",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Formal Lion proofs (proof/prove, proof/smt, define-then-enumerate comprehensiveness), TLA+ models (proof/invariant, negative proof/bmc, proof/liveness, proof/refines), modular policy/invariants/research-loop-resilience.json, and property-based tests verify all four resilience classes end-to-end.",
+      "says": {
+        "area": "metrics",
+        "behavior": "research-loop-resilience-proofs-and-policy",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Mission Control can no longer enter a tight 2.5-second spawn loop when charter/yield breakers trip or subprocesses fast-crash; tripped yield breakers cool down and self-recover half-open automatically with read-only visibility on the Researchers tab; research self-repair receives full check-report.mjs and audit stdout diagnostics; and policy/invariants/research-loop-resilience.json plus Mission Control's Proofs tab lock all four classes against regression.",
+  "context": "In live Mission Control operation, three consecutive non-promoted research runs tripped research/charter.json's yield circuit breaker (pause_yield_circuit_breaker). Because ops-server's shouldAutoDispatchInboxResearch and planOpsScheduledResearchAction never evaluated evaluateRunnerCycleAllowance, had no fast-crash backoff for non-worker managed processes, and research-execute threw before mutating inbox status while the yield breaker lacked any cooldown/half-open recovery, Mission Control spawned a failing research-runner subprocess every 2.5 seconds (>1,300 failures). Furthermore, two of the three runs had failed at 11/12 solely on check-report.mjs --facts while research-execute logged (crRes.stderr ?? crRes.stdout) — evaluating empty string stderr ?? stdout to '' and blinding self-repair.",
+  "decision": "Eliminate Mission Control's 2.5-second research failing loop structurally by unifying scheduler and executor allowance evaluation with a self-recovering half-open yield circuit breaker, generalizing fast-crash backoff across all managed autonomous loops, and fixing swallowed stdout diagnostics in research audit logs. The yield circuit breaker self-recovers via a formally verified half-open cooldown (resolveEffectiveResearchAllowance and computeYieldBreakerRemainingMs over ledger timestamps) while failing closed before cooldown expiry, on unknown timestamps, or under clock skew. Mission Control scheduler and research executor enforce identical allowance parity via canDispatchManagedResearchLoop and isResearchAllowanceAllowed so ops-server and planOpsScheduledResearchAction never spawn a research cycle when charter or circuit-breaker allowance denies execution. Fast-crash exponential backoff and self-recovering circuit breaking generalize across all autonomous managed loop kinds (worker, research, scout, merge-queue) via applyOpsManagedExitCircuitBreaker with read-only status visibility in Mission Control and zero manual chore buttons. Process failure audit logs use verified formatProcessDiagnosticOutput instead of stderr ?? stdout so empty stderr strings never swallow stdout diagnostics from check-report.mjs, policy, ultracite, replay, or explorer builders. Formal Lion proofs (proof/prove, proof/smt, define-then-enumerate comprehensiveness), TLA+ models (proof/invariant, negative proof/bmc, proof/liveness, proof/refines), modular policy/invariants/research-loop-resilience.json, and property-based tests verify all four resilience classes end-to-end.",
+  "title": "Unified Mission Control research allowance parity, self-recovering yield breaker, universal fast-crash backoff, and non-swallowing audit diagnostics"
+}

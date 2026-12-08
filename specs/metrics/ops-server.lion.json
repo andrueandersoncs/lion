@@ -174,8 +174,8 @@
     {
       "from": "./ops-server-helpers.ts",
       "names": [
+        "applyOpsManagedExitCircuitBreaker",
         "applyOpsUiLocalAction",
-        "applyOpsWorkerExitCircuitBreaker",
         "autoIntegratePendingResearchBranches",
         "buildOpsAutoLandSpawnArgs",
         "handleOpsAlignmentAction",
@@ -202,6 +202,8 @@
       "from": "./ops-zero-click-autonomy.ts",
       "fromSpec": "specs/metrics/ops-zero-click-autonomy.lion.json",
       "names": [
+        "computeOpsMergeLandCooldownMs",
+        "evaluateOpsResearchDispatchGate",
         "resolveEffectiveAutoDrainFailures",
         "shouldAutoDispatchInboxResearch"
       ]
@@ -1621,14 +1623,15 @@
                       "define",
                       "cb",
                       [
-                        "applyOpsWorkerExitCircuitBreaker",
+                        "applyOpsManagedExitCircuitBreaker",
                         [
                           ".",
                           "uiState",
                           "autonomy"
                         ],
                         "rec",
-                        "elapsedMs"
+                        "elapsedMs",
+                        [".call", ["global", "Date"], "now"]
                       ]
                     ],
                     [
@@ -4691,7 +4694,7 @@
               ["define", "bd", [".", "latestSnap", "budget"]],
               ["define", "nowMs", [".call", ["global", "Date"], "now"]],
               ["define", "elapsedMs", ["if", ["=", [".", "autoCfg", "lastTriggeredAtMs"], 0], ["number/multiply", [".", "autoCfg", "researchIntervalMin"], 60000], ["number/subtract", "nowMs", [".", "autoCfg", "lastTriggeredAtMs"]]]],
-              ["if", ["or", ["number/lessThanOrEqualTo", [".", "autoCfg", "researchIntervalMin"], 0], ["not", ["or", ["shouldTriggerScheduledResearch", [".", "autoCfg", "researchIntervalMin"], "runningResearch", [".", "bd", "spentTodayCents"], [".", "bd", "dailyCapCents"], [".", "bd", "spentWeekCents"], [".", "bd", "weeklyCapCents"], "elapsedMs"], ["shouldAutoDispatchInboxResearch", [".", [".call", [".", "latestSnap", "inboxItems"], "filter", ["lambda", ["i"], ["isInboxLeadPendingResearch", ["??", [".", "i", "status"], ["quote", ""]], ["number/greaterThan", [".", ["??", [".", "i", "branchName"], ["quote", ""]], "length"], 0], ["number/greaterThan", [".", ["??", [".", "i", "runId"], ["quote", ""]], "length"], 0]]]], "length"], "runningResearch", [".", "bd", "spentTodayCents"], [".", "bd", "dailyCapCents"], [".", "bd", "spentWeekCents"], [".", "bd", "weeklyCapCents"]]]]], ["return", false]],
+              ["if", ["or", ["number/lessThanOrEqualTo", [".", "autoCfg", "researchIntervalMin"], 0], ["not", ["evaluateOpsResearchDispatchGate", "autoCfg", ["??", [".", "bd", "allowance"], ["quote", "allow"]], "nowMs"]], ["not", ["or", ["shouldTriggerScheduledResearch", [".", "autoCfg", "researchIntervalMin"], "runningResearch", [".", "bd", "spentTodayCents"], [".", "bd", "dailyCapCents"], [".", "bd", "spentWeekCents"], [".", "bd", "weeklyCapCents"], "elapsedMs"], ["shouldAutoDispatchInboxResearch", [".", [".call", [".", "latestSnap", "inboxItems"], "filter", ["lambda", ["i"], ["isInboxLeadPendingResearch", ["??", [".", "i", "status"], ["quote", ""]], ["number/greaterThan", [".", ["??", [".", "i", "branchName"], ["quote", ""]], "length"], 0], ["number/greaterThan", [".", ["??", [".", "i", "runId"], ["quote", ""]], "length"], 0]]]], "length"], "runningResearch", [".", "bd", "spentTodayCents"], [".", "bd", "dailyCapCents"], [".", "bd", "spentWeekCents"], [".", "bd", "weeklyCapCents"]]]]], ["return", false]],
               ["define", "plan", ["planOpsScheduledResearchAction", { "budget": "bd", "inboxItems": [".", "latestSnap", "inboxItems"], "nowMs": "nowMs", "repoRoot": "repoRoot", "researchModel": [".", [".", "uiState", "drafts"], "researchModel"], "researchRunner": [".", [".", "uiState", "drafts"], "researchRunner"], "runningResearch": "runningResearch", "storePath": "storePath", "uncoveredNiches": [".", [".", "latestSnap", "frontier"], "uncoveredNiches"] }]],
               ["if", ["or", ["=", [".", "plan", "kind"], ["quote", "none"]], ["and", ["=", [".", "plan", "kind"], ["quote", "scout"]], ["number/lessThan", ["number/subtract", "nowMs", "lastScoutAttemptMs"], 300000]]], ["return", false]],
               ["ts/call", "spawnManaged", [".", "plan", "kind"], [".", "plan", "args"]],
@@ -5228,7 +5231,11 @@
               [
                 "define",
                 "cooldownMs",
-                30000
+                [
+                  "computeOpsMergeLandCooldownMs",
+                  "autoCfg",
+                  "nowMs"
+                ]
               ],
               [
                 "define",
@@ -5259,18 +5266,22 @@
               [
                 "if",
                 [
-                  "boolean/not",
+                  "or",
+                  ["number/lessThan", "cooldownMs", 0],
                   [
-                    "shouldAutoLandMergeQueue",
+                    "boolean/not",
                     [
-                      ".",
-                      "autoCfg",
-                      "autoLandBranches"
-                    ],
-                    "queuedCount",
-                    "runningMerge",
-                    "elapsedMs",
-                    "cooldownMs"
+                      "shouldAutoLandMergeQueue",
+                      [
+                        ".",
+                        "autoCfg",
+                        "autoLandBranches"
+                      ],
+                      "queuedCount",
+                      "runningMerge",
+                      "elapsedMs",
+                      "cooldownMs"
+                    ]
                   ]
                 ],
                 [

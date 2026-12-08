@@ -233,6 +233,44 @@
     },
     {
       "body": [
+        "begin",
+        ["define", "lastCrashMs", ["??", [".", "autoCfg", "lastResearchCrashAtMs"], 0]],
+        ["define", "effFails", ["resolveEffectiveAutoDrainFailures", ["??", [".", "autoCfg", "researchFastFailures"], 0], "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES", "lastCrashMs", "nowMs"]],
+        ["define", "retryCooldownMs", ["cond", [["number/greaterThan", "effFails", 0], ["computeAutoDrainRetryCooldownMs", 30000, "effFails", "DEFAULT_AUTO_DRAIN_RECOVERY_COOLDOWN_MS"]], ["else", 0]]],
+        ["define", "elapsedMs", ["cond", [["number/greaterThan", "lastCrashMs", 0], [".call", ["global", "Math"], "max", 0, ["number/subtract", "nowMs", "lastCrashMs"]]], ["else", "retryCooldownMs"]]],
+        ["return", ["canDispatchManagedResearchLoop", "allowance", "effFails", "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES", "elapsedMs", "retryCooldownMs"]]
+      ],
+      "doc": "Evaluates the unified Mission Control research dispatch gate combining effective charter/yield-breaker allowance parity with self-recovering fast-crash exponential backoff.",
+      "export": true,
+      "name": "evaluateOpsResearchDispatchGate",
+      "params": [
+        ["autoCfg", "OpsAutonomyState"],
+        ["allowance", "string"],
+        ["nowMs", "number", [".call", ["global", "Date"], "now"]]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        ["define", "lastCrashMs", ["??", [".", "autoCfg", "lastMergeCrashAtMs"], 0]],
+        ["define", "effFails", ["resolveEffectiveAutoDrainFailures", ["??", [".", "autoCfg", "mergeFastFailures"], 0], "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES", "lastCrashMs", "nowMs"]],
+        ["if", ["shouldTripAutoDrainCircuitBreaker", "effFails", "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES"], ["return", -1]],
+        ["return", ["computeAutoDrainRetryCooldownMs", 30000, "effFails", "DEFAULT_AUTO_DRAIN_RECOVERY_COOLDOWN_MS"]]
+      ],
+      "doc": "Computes the effective merge-queue auto-land retry cooldown (30s -> 60s -> 120s), returning -1 while the self-recovering merge fast-crash breaker is tripped.",
+      "export": true,
+      "name": "computeOpsMergeLandCooldownMs",
+      "params": [
+        ["autoCfg", "OpsAutonomyState"],
+        ["nowMs", "number", [".call", ["global", "Date"], "now"]]
+      ],
+      "returns": "number",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
         "cond",
         [[".call", "AUTONOMOUS_CHORE_BUTTON_ACTIONS", "includes", "actionType"], ["quote", "autonomous_chore"]],
         [[".call", "HUMAN_INTENT_BUTTON_ACTIONS", "includes", "actionType"], ["quote", "human_intent"]],
@@ -737,7 +775,16 @@
     {
       "from": "./ops-kernel.ts",
       "fromSpec": "specs/metrics/ops-kernel.lion.json",
-      "names": ["classifyRejectedMergeItem"]
+      "names": ["classifyRejectedMergeItem", "computeAutoDrainRetryCooldownMs", "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES", "shouldTripAutoDrainCircuitBreaker"]
+    },
+    {
+      "from": "./ops-ui.ts",
+      "typeNames": ["OpsAutonomyState"]
+    },
+    {
+      "from": "./research-autonomy-kernel.ts",
+      "fromSpec": "specs/metrics/research-autonomy-kernel.lion.json",
+      "names": ["canDispatchManagedResearchLoop"]
     },
     {
       "from": "./ops-snapshot.ts",

@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { defaultResearchLedgerPath, readResearchLedgerSnapshot } from "./research-ledger.ts";
 import { extractVerdictExcerpt } from "./research-quality-kernel.ts";
 import { loadResearchCharter, todayCompactUtc } from "./research-runner.ts";
+import { computeCharterYieldCooldownMs, computeYieldBreakerRemainingMs, evaluateRunnerCycleAllowance, resolveEffectiveResearchAllowance } from "./research-runner-kernel.ts";
 import { resolveSharedWorkerRunsDir } from "./worker-cli.ts";
 import { resolveSharedResearchRunsDir } from "./research-self-review.ts";
 
@@ -114,9 +115,11 @@ export interface OpsScoutLeadItem {
 }
 
 export interface OpsResearchBudget {
+  readonly allowance?: string | undefined;
   readonly dailyCapCents: number;
   readonly dailyDeepDiveCap?: number | undefined;
   readonly dateCompact: string;
+  readonly recentPromotions?: readonly number[] | undefined;
   readonly runsToday?: number | undefined;
   readonly runsWeek?: number | undefined;
   readonly spentTodayCents: number;
@@ -125,6 +128,8 @@ export interface OpsResearchBudget {
   readonly tokensWeek?: number | undefined;
   readonly weeklyCapCents: number;
   readonly weeklyDeepDiveCap?: number | undefined;
+  readonly yieldBreakerRetryInMs?: number | undefined;
+  readonly yieldBreakerTripped?: boolean | undefined;
 }
 
 /** Resolves the effective non-negative sort timestamp (ms) for a worker run report, preferring positive finishedAtMs over filesystem mtimeMs. */
@@ -329,6 +334,10 @@ export const readResearchBudget = (repoRoot: string): OpsResearchBudget => {
   let tokensWeek: number = 0;
   let spentTodayCents: number = 0;
   let spentWeekCents: number = 0;
+  let allowance: string = "allow";
+  let yieldBreakerTripped: boolean = false;
+  let yieldBreakerRetryInMs: number = 0;
+  let recentPromotions: readonly number[] = [] as readonly number[];
   try {
     {
       const charter = loadResearchCharter(repoRoot);
@@ -343,11 +352,18 @@ export const readResearchBudget = (repoRoot: string): OpsResearchBudget => {
       tokensWeek = snap.tokensWeek;
       runsToday = (snap.entries.filter(((e) => e.dateCompact === dateCompact))).length;
       runsWeek = (snap.entries.filter(((e) => e.weekKey === snap.weekKey))).length;
+      recentPromotions = snap.recentPromotions;
+      const rawAllowance = evaluateRunnerCycleAllowance((charter.budget.tier2DeepDiveCostCents ?? 0), (charter.budget.perRunMaxCents ?? 0), snap.spentTodayCents, (charter.budget.dailyMaxCents ?? 0), snap.spentWeekCents, (charter.budget.weeklyMaxCents ?? 0), snap.recentPromotions, charter.budget.circuitBreakerWindow, charter.budget.circuitBreakerMinPromotions);
+      const nowMs = Date.now();
+      const yieldCooldownMs = computeCharterYieldCooldownMs((charter.budget.circuitBreakerCooldownMin ?? -1));
+      allowance = resolveEffectiveResearchAllowance(rawAllowance, snap.lastEntryAtMs, nowMs, yieldCooldownMs);
+      yieldBreakerTripped = allowance === "pause_yield_circuit_breaker";
+      yieldBreakerRetryInMs = computeYieldBreakerRemainingMs(rawAllowance, snap.lastEntryAtMs, nowMs, yieldCooldownMs);
     }
   } catch (budgetErr) {
     undefined;
   }
-  return { dailyCapCents, dailyDeepDiveCap, dateCompact, runsToday, runsWeek, spentTodayCents, spentWeekCents, tokensToday, tokensWeek, weeklyCapCents, weeklyDeepDiveCap };
+  return { allowance, dailyCapCents, dailyDeepDiveCap, dateCompact, recentPromotions, runsToday, runsWeek, spentTodayCents, spentWeekCents, tokensToday, tokensWeek, weeklyCapCents, weeklyDeepDiveCap, yieldBreakerRetryInMs, yieldBreakerTripped };
 };
 
 /** Reads the last maxLines lines from shared <git-common-dir>/lion-worker-runs/<sanitized-task>-e<epoch>.log (falling back to legacy .cache/worker-runs/) so Mission Control streams live logs across every linked git worktree. */

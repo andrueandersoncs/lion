@@ -9,8 +9,9 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, wri
 import { join } from "node:path";
 import { gitExec } from "./hot-reload.ts";
 import type { OpsInboxItem, OpsResearchBudget } from "./ops-snapshot-readers.ts";
-import { classifyResearchRunLiveness, DEFAULT_HARVEST_FRESHNESS_MS, DEFAULT_ORPHAN_RESEARCH_WT_MIN_AGE_MS, DEFAULT_RESEARCH_STALE_TIMEOUT_MS, isInboxLeadPendingResearch, isTerminalResearchPhase, selectScheduledResearchAction, shouldPruneOrphanResearchWorktree, shouldRefreshResearchHarvest } from "./research-autonomy-kernel.ts";
-import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, loadResearchLedger, recordResearchLedgerEntry } from "./research-ledger.ts";
+import { classifyResearchRunLiveness, DEFAULT_HARVEST_FRESHNESS_MS, DEFAULT_ORPHAN_RESEARCH_WT_MIN_AGE_MS, DEFAULT_RESEARCH_STALE_TIMEOUT_MS, isInboxLeadPendingResearch, isResearchAllowanceAllowed, isTerminalResearchPhase, selectScheduledResearchAction, shouldPruneOrphanResearchWorktree, shouldRefreshResearchHarvest } from "./research-autonomy-kernel.ts";
+import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, loadResearchLedger, readResearchLedgerSnapshot, recordResearchLedgerEntry } from "./research-ledger.ts";
+import { computeCharterYieldCooldownMs, evaluateRunnerCycleAllowance, resolveEffectiveResearchAllowance } from "./research-runner-kernel.ts";
 import { estimateResearchRunCostCents } from "./research-quality-kernel.ts";
 import { loadResearchCharter, todayCompactUtc } from "./research-runner.ts";
 import { loadFrontierLocalData } from "./research-scout.ts";
@@ -31,7 +32,9 @@ export interface OpsResearchScheduleInput {
 }
 
 export interface OpsScheduledResearchPlan {
+  readonly allowance?: string | undefined;
   readonly args: readonly string[];
+  readonly blockedReason?: string | undefined;
   readonly dailyDeepDiveCap: number;
   readonly dailyDeepDivesToday: number;
   readonly eligibleLeadCount: number;
@@ -78,27 +81,36 @@ export const planOpsScheduledResearchAction = (options: OpsResearchScheduleInput
   const harvestInfo = readResearchHarvestAgeMs(options.repoRoot, nowMs);
   const harvestAgeMs = options.harvestAgeMsOverride ?? harvestInfo.harvestAgeMs;
   let dailyDeepDiveCap: number = 2;
+  const dateCompact = options.budget.dateCompact.length > 0 ? options.budget.dateCompact : todayCompactUtc();
+  let dailyDeepDivesToday: number = 0;
+  let allowance: string = options.budget.allowance ?? "allow";
   try {
     {
       const charter = loadResearchCharter(options.repoRoot);
       dailyDeepDiveCap = charter.schedule.dailyDeepDiveCap;
-    }
-  } catch (_chErr) {
-    undefined;
-  }
-  const dateCompact = options.budget.dateCompact.length > 0 ? options.budget.dateCompact : todayCompactUtc();
-  let dailyDeepDivesToday: number = 0;
-  try {
-    {
-      const entries = loadResearchLedger(defaultResearchLedgerPath(options.repoRoot));
-      for (const e of entries) {
+      const ledgerSnap = readResearchLedgerSnapshot(defaultResearchLedgerPath(options.repoRoot), dateCompact, charter.budget.circuitBreakerWindow);
+      for (const e of ledgerSnap.entries) {
         if (e.dateCompact === dateCompact) {
           dailyDeepDivesToday += 1;
         }
       }
+      const rawAllowance = evaluateRunnerCycleAllowance((charter.budget.tier2DeepDiveCostCents ?? 0), (charter.budget.perRunMaxCents ?? 0), ledgerSnap.spentTodayCents, (charter.budget.dailyMaxCents ?? 0), ledgerSnap.spentWeekCents, (charter.budget.weeklyMaxCents ?? 0), ledgerSnap.recentPromotions, charter.budget.circuitBreakerWindow, charter.budget.circuitBreakerMinPromotions);
+      const yieldCooldownMs = computeCharterYieldCooldownMs((charter.budget.circuitBreakerCooldownMin ?? -1));
+      allowance = resolveEffectiveResearchAllowance(rawAllowance, ledgerSnap.lastEntryAtMs, nowMs, yieldCooldownMs);
     }
-  } catch (_ledErr) {
-    undefined;
+  } catch (_chErr) {
+    try {
+      {
+        const entries = loadResearchLedger(defaultResearchLedgerPath(options.repoRoot));
+        for (const e of entries) {
+          if (e.dateCompact === dateCompact) {
+            dailyDeepDivesToday += 1;
+          }
+        }
+      }
+    } catch (_ledErr) {
+      undefined;
+    }
   }
   let eligibleLeadCount: number = pendingCount + harvestInfo.cachedLeadCount;
   try {
@@ -112,9 +124,12 @@ export const planOpsScheduledResearchAction = (options: OpsResearchScheduleInput
     undefined;
   }
   const needsHarvest = shouldRefreshResearchHarvest(pendingCount, options.uncoveredNiches, options.runningResearch, harvestAgeMs, freshnessMs);
+  if (!(isResearchAllowanceAllowed(allowance))) {
+    return { allowance, "args": [], "blockedReason": allowance, dailyDeepDiveCap, dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "none", "leadId": undefined, needsHarvest, "pendingInboxCount": pendingCount };
+  }
   const actionKind = selectScheduledResearchAction(pendingCount, options.uncoveredNiches, options.runningResearch, harvestAgeMs, freshnessMs, eligibleLeadCount, dailyDeepDivesToday, dailyDeepDiveCap);
   if (actionKind === "scout") {
-    return { "args": ["run", "research-scout", "harvest", "--limit", "5"], dailyDeepDiveCap, dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "scout", "leadId": undefined, needsHarvest, "pendingInboxCount": pendingCount };
+    return { allowance, "args": ["run", "research-scout", "harvest", "--limit", "5"], dailyDeepDiveCap, dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "scout", "leadId": undefined, needsHarvest, "pendingInboxCount": pendingCount };
   }
   if (actionKind === "execute") {
     {
@@ -126,10 +141,10 @@ export const planOpsScheduledResearchAction = (options: OpsResearchScheduleInput
       if ((options.storePath !== undefined) && (options.storePath.length > 0)) {
         execArgs.push("--store", options.storePath);
       }
-      return { "args": execArgs, dailyDeepDiveCap, dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "research", "leadId": (firstPending !== undefined ? firstPending.id : undefined), needsHarvest, "pendingInboxCount": pendingCount };
+      return { allowance, "args": execArgs, dailyDeepDiveCap, dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "research", "leadId": (firstPending !== undefined ? firstPending.id : undefined), needsHarvest, "pendingInboxCount": pendingCount };
     }
   }
-  return { "args": [], dailyDeepDiveCap, dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "none", "leadId": undefined, needsHarvest, "pendingInboxCount": pendingCount };
+  return { allowance, "args": [], dailyDeepDiveCap, dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "none", "leadId": undefined, needsHarvest, "pendingInboxCount": pendingCount };
 };
 
 /** Default OS PID liveness probe using process.kill(pid, 0) (treats EPERM as alive and ESRCH as dead). */

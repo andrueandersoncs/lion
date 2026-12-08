@@ -29,6 +29,7 @@ export interface ResearchExecutionCharter {
   readonly allowAutoMergeToMain: boolean;
   readonly autoPromoteToQueue?: boolean | undefined;
   readonly budget: {
+    readonly circuitBreakerCooldownMin?: number | undefined;
     readonly circuitBreakerMinPromotions: number;
     readonly circuitBreakerWindow: number;
     readonly dailyMaxCents?: number | undefined;

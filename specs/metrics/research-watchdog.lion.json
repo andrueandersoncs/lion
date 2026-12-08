@@ -42,27 +42,32 @@
         ["define", "harvestInfo", ["readResearchHarvestAgeMs", [".", "options", "repoRoot"], "nowMs"]],
         ["define", "harvestAgeMs", ["??", [".", "options", "harvestAgeMsOverride"], [".", "harvestInfo", "harvestAgeMs"]]],
         ["let", "dailyDeepDiveCap", 2, "number"],
+        ["define", "dateCompact", ["cond", [["number/greaterThan", [".", [".", [".", "options", "budget"], "dateCompact"], "length"], 0], [".", [".", "options", "budget"], "dateCompact"]], ["else", ["todayCompactUtc"]]]],
+        ["let", "dailyDeepDivesToday", 0, "number"],
+        ["let", "allowance", ["??", [".", [".", "options", "budget"], "allowance"], ["quote", "allow"]], "string"],
         [
           "try",
           [
             "block",
             ["define", "charter", ["loadResearchCharter", [".", "options", "repoRoot"]]],
-            ["set!", "dailyDeepDiveCap", [".", [".", "charter", "schedule"], "dailyDeepDiveCap"]]
+            ["set!", "dailyDeepDiveCap", [".", [".", "charter", "schedule"], "dailyDeepDiveCap"]],
+            ["define", "ledgerSnap", ["readResearchLedgerSnapshot", ["defaultResearchLedgerPath", [".", "options", "repoRoot"]], "dateCompact", [".", [".", "charter", "budget"], "circuitBreakerWindow"]]],
+            ["for-of", "e", [".", "ledgerSnap", "entries"], ["if", ["=", [".", "e", "dateCompact"], "dateCompact"], ["set!", "dailyDeepDivesToday", ["number/add", "dailyDeepDivesToday", 1]]]],
+            ["define", "rawAllowance", ["evaluateRunnerCycleAllowance", ["??", [".", [".", "charter", "budget"], "tier2DeepDiveCostCents"], 0], ["??", [".", [".", "charter", "budget"], "perRunMaxCents"], 0], [".", "ledgerSnap", "spentTodayCents"], ["??", [".", [".", "charter", "budget"], "dailyMaxCents"], 0], [".", "ledgerSnap", "spentWeekCents"], ["??", [".", [".", "charter", "budget"], "weeklyMaxCents"], 0], [".", "ledgerSnap", "recentPromotions"], [".", [".", "charter", "budget"], "circuitBreakerWindow"], [".", [".", "charter", "budget"], "circuitBreakerMinPromotions"]]],
+            ["define", "yieldCooldownMs", ["computeCharterYieldCooldownMs", ["??", [".", [".", "charter", "budget"], "circuitBreakerCooldownMin"], -1]]],
+            ["set!", "allowance", ["resolveEffectiveResearchAllowance", "rawAllowance", [".", "ledgerSnap", "lastEntryAtMs"], "nowMs", "yieldCooldownMs"]]
           ],
           "_chErr",
-          ["undefined"]
-        ],
-        ["define", "dateCompact", ["cond", [["number/greaterThan", [".", [".", [".", "options", "budget"], "dateCompact"], "length"], 0], [".", [".", "options", "budget"], "dateCompact"]], ["else", ["todayCompactUtc"]]]],
-        ["let", "dailyDeepDivesToday", 0, "number"],
-        [
-          "try",
           [
-            "block",
-            ["define", "entries", ["loadResearchLedger", ["defaultResearchLedgerPath", [".", "options", "repoRoot"]]]],
-            ["for-of", "e", "entries", ["if", ["=", [".", "e", "dateCompact"], "dateCompact"], ["set!", "dailyDeepDivesToday", ["number/add", "dailyDeepDivesToday", 1]]]]
-          ],
-          "_ledErr",
-          ["undefined"]
+            "try",
+            [
+              "block",
+              ["define", "entries", ["loadResearchLedger", ["defaultResearchLedgerPath", [".", "options", "repoRoot"]]]],
+              ["for-of", "e", "entries", ["if", ["=", [".", "e", "dateCompact"], "dateCompact"], ["set!", "dailyDeepDivesToday", ["number/add", "dailyDeepDivesToday", 1]]]]
+            ],
+            "_ledErr",
+            ["undefined"]
+          ]
         ],
         ["let", "eligibleLeadCount", ["number/add", "pendingCount", [".", "harvestInfo", "cachedLeadCount"]], "number"],
         [
@@ -76,6 +81,26 @@
           ["undefined"]
         ],
         ["define", "needsHarvest", ["shouldRefreshResearchHarvest", "pendingCount", [".", "options", "uncoveredNiches"], [".", "options", "runningResearch"], "harvestAgeMs", "freshnessMs"]],
+        [
+          "if",
+          ["not", ["isResearchAllowanceAllowed", "allowance"]],
+          [
+            "return",
+            {
+              "allowance": "allowance",
+              "args": ["array/make"],
+              "blockedReason": "allowance",
+              "dailyDeepDiveCap": "dailyDeepDiveCap",
+              "dailyDeepDivesToday": "dailyDeepDivesToday",
+              "eligibleLeadCount": "eligibleLeadCount",
+              "harvestAgeMs": "harvestAgeMs",
+              "kind": ["quote", "none"],
+              "leadId": ["undefined"],
+              "needsHarvest": "needsHarvest",
+              "pendingInboxCount": "pendingCount"
+            }
+          ]
+        ],
         ["define", "actionKind", ["selectScheduledResearchAction", "pendingCount", [".", "options", "uncoveredNiches"], [".", "options", "runningResearch"], "harvestAgeMs", "freshnessMs", "eligibleLeadCount", "dailyDeepDivesToday", "dailyDeepDiveCap"]],
         [
           "if",
@@ -83,6 +108,7 @@
           [
             "return",
             {
+              "allowance": "allowance",
               "args": ["array/make", ["quote", "run"], ["quote", "research-scout"], ["quote", "harvest"], ["quote", "--limit"], ["quote", "5"]],
               "dailyDeepDiveCap": "dailyDeepDiveCap",
               "dailyDeepDivesToday": "dailyDeepDivesToday",
@@ -107,6 +133,7 @@
             [
               "return",
               {
+                "allowance": "allowance",
                 "args": "execArgs",
                 "dailyDeepDiveCap": "dailyDeepDiveCap",
                 "dailyDeepDivesToday": "dailyDeepDivesToday",
@@ -123,6 +150,7 @@
         [
           "return",
           {
+            "allowance": "allowance",
             "args": ["array/make"],
             "dailyDeepDiveCap": "dailyDeepDiveCap",
             "dailyDeepDivesToday": "dailyDeepDivesToday",
@@ -435,6 +463,7 @@
         "DEFAULT_ORPHAN_RESEARCH_WT_MIN_AGE_MS",
         "DEFAULT_RESEARCH_STALE_TIMEOUT_MS",
         "isInboxLeadPendingResearch",
+        "isResearchAllowanceAllowed",
         "isTerminalResearchPhase",
         "selectScheduledResearchAction",
         "shouldPruneOrphanResearchWorktree",
@@ -444,7 +473,12 @@
     {
       "from": "./research-ledger.ts",
       "fromSpec": "specs/metrics/research-ledger.lion.json",
-      "names": ["defaultResearchLedgerPath", "isoWeekKeyFromDateCompact", "loadResearchLedger", "recordResearchLedgerEntry"]
+      "names": ["defaultResearchLedgerPath", "isoWeekKeyFromDateCompact", "loadResearchLedger", "readResearchLedgerSnapshot", "recordResearchLedgerEntry"]
+    },
+    {
+      "from": "./research-runner-kernel.ts",
+      "fromSpec": "specs/metrics/research-runner-kernel.lion.json",
+      "names": ["computeCharterYieldCooldownMs", "evaluateRunnerCycleAllowance", "resolveEffectiveResearchAllowance"]
     },
     {
       "from": "./research-quality-kernel.ts",
@@ -469,7 +503,7 @@
   ],
   "interfaces": {
     "OpsResearchScheduleInput": "{\n  readonly budget: OpsResearchBudget;\n  readonly harvestAgeMsOverride?: number | undefined;\n  readonly harvestFreshnessMs?: number | undefined;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly nowMs?: number | undefined;\n  readonly repoRoot: string;\n  readonly researchModel: string;\n  readonly researchRunner: string;\n  readonly runningResearch: number;\n  readonly storePath?: string | undefined;\n  readonly uncoveredNiches: number;\n}",
-    "OpsScheduledResearchPlan": "{\n  readonly args: readonly string[];\n  readonly dailyDeepDiveCap: number;\n  readonly dailyDeepDivesToday: number;\n  readonly eligibleLeadCount: number;\n  readonly harvestAgeMs: number;\n  readonly kind: \"none\" | \"research\" | \"scout\";\n  readonly leadId: string | undefined;\n  readonly needsHarvest: boolean;\n  readonly pendingInboxCount: number;\n}",
+    "OpsScheduledResearchPlan": "{\n  readonly allowance?: string | undefined;\n  readonly args: readonly string[];\n  readonly blockedReason?: string | undefined;\n  readonly dailyDeepDiveCap: number;\n  readonly dailyDeepDivesToday: number;\n  readonly eligibleLeadCount: number;\n  readonly harvestAgeMs: number;\n  readonly kind: \"none\" | \"research\" | \"scout\";\n  readonly leadId: string | undefined;\n  readonly needsHarvest: boolean;\n  readonly pendingInboxCount: number;\n}",
     "ResearchWatchdogReport": "{\n  readonly prunedWorktrees: readonly string[];\n  readonly recordedLedgerCents: number;\n  readonly recoveredRuns: readonly string[];\n}"
   },
   "module": "metrics-research-watchdog",

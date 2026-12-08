@@ -329,6 +329,11 @@
 - stack up to 4 non-overlapping toasts in Mission Control with individual dismiss and TTL pruning (`ops-toast-stack-non-overlapping` is `supported`)
 - verify all 7 Mission Control UX and idle research-runner invariants with modular Lion formal proofs, TLA+ models, property-based tests, and a published blog post (`ops-ux-formal-proofs-tla-and-tests` is `supported`)
 - exit 0 cleanly on empty-frontier research-runner execute ticks when charter allowance is allow while remaining fail-closed on charter allowance blocks (`research-runner-idle-empty-frontier-exit-zero` is `supported`)
+- Process failure audit logs use verified formatProcessDiagnosticOutput instead of stderr ?? stdout so empty stderr strings never swallow stdout diagnostics from check-report.mjs, policy, ultracite, replay, or explorer builders. (`audit-diagnostics-non-swallowing-stdout` is `supported`)
+- Fast-crash exponential backoff and self-recovering circuit breaking generalize across all autonomous managed loop kinds (worker, research, scout, merge-queue) via applyOpsManagedExitCircuitBreaker with read-only status visibility in Mission Control and zero manual chore buttons. (`managed-loop-universal-fast-crash-backoff` is `supported`)
+- Formal Lion proofs (proof/prove, proof/smt, define-then-enumerate comprehensiveness), TLA+ models (proof/invariant, negative proof/bmc, proof/liveness, proof/refines), modular policy/invariants/research-loop-resilience.json, and property-based tests verify all four resilience classes end-to-end. (`research-loop-resilience-proofs-and-policy` is `supported`)
+- Mission Control scheduler and research executor enforce identical allowance parity via canDispatchManagedResearchLoop and isResearchAllowanceAllowed so ops-server and planOpsScheduledResearchAction never spawn a research cycle when charter or circuit-breaker allowance denies execution. (`research-scheduler-executor-parity` is `supported`)
+- The yield circuit breaker self-recovers via a formally verified half-open cooldown (resolveEffectiveResearchAllowance and computeYieldBreakerRemainingMs over ledger timestamps) while failing closed before cooldown expiry, on unknown timestamps, or under clock skew. (`research-yield-breaker-self-recovery` is `supported`)
 
 ### Documentation
 
@@ -513,6 +518,7 @@
 - elevate open select dropdowns above sticky bars and reset all 8 Enqueue Task draft fields on successful enqueue-task (`ops-select-elevation-and-enqueue-reset-design`: `ops-select-elevation-and-enqueue-reset` over `z40-select-and-partial-3-field-reset`)
 - stack up to 4 non-overlapping toasts in Mission Control with individual dismiss and TTL pruning (`ops-toast-stack-non-overlapping-design`: `ops-toast-stack-non-overlapping` over `single-overwriting-toast`)
 - exit 0 cleanly on empty-frontier research-runner execute ticks when charter allowance is allow while remaining fail-closed on charter allowance blocks (`research-runner-idle-empty-frontier-exit-zero-design`: `research-runner-idle-empty-frontier-exit-zero` over `throw-on-empty-frontier`)
+- Eliminate Mission Control's 2.5-second research failing loop structurally by unifying scheduler and executor allowance evaluation with a self-recovering half-open yield circuit breaker, generalizing fast-crash backoff across all managed autonomous loops, and fixing swallowed stdout diagnostics in research audit logs. (`mission-control-research-loop-resilience-design`: `unified-research-allowance-half-open-breaker-universal-backoff-and-non-swallowing-diagnostics` over `manual-ledger-reset-workaround`, `manual-reset-chore-button`, `timer-only-throttle`)
 
 ### Rules
 
@@ -710,6 +716,10 @@
 - Mission Control, research/charter.json, research-execute, research-watchdog, ops-kernel, ops-zero-click-autonomy, and @lionlang/agent never block subscription runs on USD spend caps, bounding autonomous runs strictly by maxTurns, maxCalls, daily/weekly run-count caps, zero-overlap concurrency, and yield circuit breakers (rule `subscription-no-usd-spend-caps-invariant`)
 - migrate research-scout onto DiskCachedObjectStore and research-ledger onto SqliteObjectStore + JournaledDatabase, unify ops-server and ui-commands onto shared @lionlang/cli admission/readBody/timeout/listen primitives (rule `reactive-journal-temporal-db-shared-server-invariant`)
 - verify all 7 Mission Control UX and idle research-runner invariants with modular Lion formal proofs, TLA+ models, property-based tests, and a published blog post (rule `ops-queue-layout-launch-ux-and-idle-research-exit-invariant`)
+- Process failure audit logs use verified formatProcessDiagnosticOutput instead of stderr ?? stdout so empty stderr strings never swallow stdout diagnostics from check-report.mjs, policy, ultracite, replay, or explorer builders. (rule `audit-diagnostics-non-swallowing-stdout-invariant`)
+- Fast-crash exponential backoff and self-recovering circuit breaking generalize across all autonomous managed loop kinds (worker, research, scout, merge-queue) via applyOpsManagedExitCircuitBreaker with read-only status visibility in Mission Control and zero manual chore buttons. (rule `managed-loop-universal-fast-crash-backoff-invariant`)
+- Mission Control scheduler and research executor enforce identical allowance parity via canDispatchManagedResearchLoop and isResearchAllowanceAllowed so ops-server and planOpsScheduledResearchAction never spawn a research cycle when charter or circuit-breaker allowance denies execution. (rule `research-scheduler-executor-allowance-parity-invariant`)
+- The yield circuit breaker self-recovers via a formally verified half-open cooldown (resolveEffectiveResearchAllowance and computeYieldBreakerRemainingMs over ledger timestamps) while failing closed before cooldown expiry, on unknown timestamps, or under clock skew. (rule `research-yield-breaker-half-open-cooldown-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

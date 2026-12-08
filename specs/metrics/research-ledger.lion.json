@@ -4,7 +4,7 @@
   "tier": "compiled-module",
   "description": "Worktree-safe atomic persistent spend and triage ledger storing daily/weekly research costs and recent promotion history in both SqliteObjectStore-backed JournaledDatabase/ReadReplica and legacy JSON fallback for automated budget and circuit-breaker enforcement.",
   "imports": [
-    { "from": "node:fs", "names": ["existsSync", "mkdirSync", "readFileSync", "renameSync", "writeFileSync"] },
+    { "from": "node:fs", "names": ["existsSync", "mkdirSync", "readFileSync", "renameSync", "statSync", "writeFileSync"] },
     { "from": "node:path", "names": ["dirname", "join"] },
     { "from": "@lionlang/cli/storage", "names": ["SqliteObjectStore"] },
     { "from": "@lionlang/core/logic/journal", "names": ["openJournal", "openReadReplica"] },
@@ -13,13 +13,13 @@
     { "from": "effect", "names": ["Effect"] },
     {
       "from": "./research-ledger-kernel.ts",
-      "names": ["appendLedgerEntryBounded", "extractRecentPromotions", "summarizeSpendForDay", "summarizeSpendForWeek", "summarizeTokensForDay", "summarizeTokensForWeek"],
+      "names": ["appendLedgerEntryBounded", "extractLastLedgerTimestampMs", "extractRecentPromotions", "summarizeSpendForDay", "summarizeSpendForWeek", "summarizeTokensForDay", "summarizeTokensForWeek"],
       "typeNames": ["LedgerEntry"]
     },
     { "from": "./sources.ts", "names": ["REPOSITORY"] }
   ],
   "interfaces": {
-    "LedgerSnapshot": "{\n  readonly dateCompact: string;\n  readonly entries: readonly LedgerEntry[];\n  readonly ledgerPath: string;\n  readonly recentPromotions: readonly number[];\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly tokensToday: number;\n  readonly tokensWeek: number;\n  readonly weekKey: string;\n}"
+    "LedgerSnapshot": "{\n  readonly dateCompact: string;\n  readonly entries: readonly LedgerEntry[];\n  readonly lastEntryAtMs: number;\n  readonly ledgerPath: string;\n  readonly recentPromotions: readonly number[];\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly tokensToday: number;\n  readonly tokensWeek: number;\n  readonly weekKey: string;\n}"
   },
   "constants": [
     {
@@ -294,7 +294,8 @@
       "body": [
         "begin",
         ["define", "existing", ["loadResearchLedger", "ledgerPath"]],
-        ["define", "updated", ["appendLedgerEntryBounded", "existing", "entry", "maxEntries"]],
+        ["define", "stamped", ["cond", [["and", ["!=", [".", "entry", "recordedAtMs"], ["undefined"]], ["number/greaterThan", [".", "entry", "recordedAtMs"], 0]], "entry"], ["else", ["object/spread", "entry", { "recordedAtMs": [".call", ["global", "Date"], "now"] }]]]],
+        ["define", "updated", ["appendLedgerEntryBounded", "existing", "stamped", "maxEntries"]],
         ["ts/call", "mkdirSync", ["ts/call", "dirname", "ledgerPath"], { "recursive": true }],
         ["define", "tmpPath", ["template", "ledgerPath", ["quote", "."], [".", ["global", "process"], "pid"], ["quote", "."], [".call", ["global", "Date"], "now"], ["quote", ".tmp"]]],
         ["ts/call", "writeFileSync", "tmpPath", ["string/concat", [".call", ["global", "JSON"], "stringify", { "entries": "updated", "version": 1 }, null, 2], ["quote", "\n"]], ["quote", "utf8"]],
@@ -316,12 +317,15 @@
       "body": [
         "begin",
         ["define", "entries", ["loadResearchLedger", "ledgerPath"]],
+        ["let", "fileMtimeMs", 0, "number"],
+        ["try", ["if", ["ts/call", "existsSync", "ledgerPath"], ["set!", "fileMtimeMs", [".", ["ts/call", "statSync", "ledgerPath"], "mtimeMs"]]], "_stErr", ["undefined"]],
         ["define", "weekKey", ["isoWeekKeyFromDateCompact", "dateCompact"]],
         [
           "return",
           {
             "dateCompact": "dateCompact",
             "entries": "entries",
+            "lastEntryAtMs": ["extractLastLedgerTimestampMs", "entries", "fileMtimeMs"],
             "ledgerPath": "ledgerPath",
             "recentPromotions": ["extractRecentPromotions", "entries", "circuitWindow"],
             "spentTodayCents": ["summarizeSpendForDay", "entries", "dateCompact"],
@@ -350,12 +354,16 @@
         ["define", "sqlitePath", ["resolveResearchLedgerSqlitePath", "ledgerPath"]],
         ["define", "sqliteEntries", ["cond", [["ts/call", "existsSync", "sqlitePath"], ["ts/await", ["loadResearchLedgerFromSqlite", "sqlitePath"]]], ["else", ["array/make"]]]],
         ["define", "entries", ["cond", [["number/greaterThan", [".", "sqliteEntries", "length"], 0], "sqliteEntries"], ["else", ["loadResearchLedger", "ledgerPath"]]]],
+        ["define", "statTarget", ["cond", [["number/greaterThan", [".", "sqliteEntries", "length"], 0], "sqlitePath"], ["else", "ledgerPath"]]],
+        ["let", "fileMtimeMs", 0, "number"],
+        ["try", ["if", ["ts/call", "existsSync", "statTarget"], ["set!", "fileMtimeMs", [".", ["ts/call", "statSync", "statTarget"], "mtimeMs"]]], "_stErr", ["undefined"]],
         ["define", "weekKey", ["isoWeekKeyFromDateCompact", "dateCompact"]],
         [
           "return",
           {
             "dateCompact": "dateCompact",
             "entries": "entries",
+            "lastEntryAtMs": ["extractLastLedgerTimestampMs", "entries", "fileMtimeMs"],
             "ledgerPath": "ledgerPath",
             "recentPromotions": ["extractRecentPromotions", "entries", "circuitWindow"],
             "spentTodayCents": ["summarizeSpendForDay", "entries", "dateCompact"],

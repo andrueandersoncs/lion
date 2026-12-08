@@ -161,18 +161,53 @@ export const applyOpsWorkerExitCircuitBreaker = (autonomy: OpsAutonomyState, rec
   if (rec.kind !== "worker") {
     return { autonomy };
   }
-  const code = rec.exitCode ?? 1;
-  const prevFails = autonomy.autoDrainFastFailures ?? 0;
-  const nextFails = nextAutoDrainFastFailureStreak(prevFails, code, elapsedMs, DEFAULT_AUTO_DRAIN_FAST_FAIL_MS);
-  const tripped = shouldTripAutoDrainCircuitBreaker(nextFails, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES);
-  const tailLines = rec.logLines.filter(((l) => !(l.startsWith("[started]")) && !(l.startsWith("[exited"))));
-  const lastLine = tailLines[(tailLines.length - 1)] ?? `worker exited code ${code}`;
-  const crashSummary = nextFails > 0 ? lastLine.slice(0, 220) : "";
-  const nextAuto = { ...(autonomy), "autoDrainCircuitTripped": tripped, "autoDrainFastFailures": nextFails, "autoDrainLastCrash": crashSummary, "autoDrainWorkers": tripped ? false : autonomy.autoDrainWorkers };
-  if (tripped) {
-    return { "autonomy": nextAuto, "toast": { "message": `Auto-drain circuit breaker tripped after ${nextFails} fast worker crashes: ${crashSummary}`, "tone": "error" } };
+  return applyOpsManagedExitCircuitBreaker(autonomy, rec, elapsedMs);
+};
+
+/** Updates Mission Control's fast-crash circuit breaker across all managed autonomous loops (worker, research, scout, merge-queue): resets streak on clean or sustained runs, increments on fast crashes, records last diagnostic line + timestamp, and surfaces a single toast when tripping. */
+export const applyOpsManagedExitCircuitBreaker = (autonomy: OpsAutonomyState, rec: ManagedProcRecord, elapsedMs: number, nowMs: number = Date.now()): { readonly autonomy: OpsAutonomyState; readonly toast?: { readonly message: string; readonly tone: "error" } | undefined } => {
+  const kind = rec.kind;
+  if ((kind !== "worker") && (kind !== "research") && (kind !== "scout") && (kind !== "merge-queue")) {
+    return { autonomy };
   }
-  return { "autonomy": nextAuto };
+  const code = rec.exitCode ?? 1;
+  const tailLines = rec.logLines.filter(((l) => !(l.startsWith("[started]")) && !(l.startsWith("[exited"))));
+  const lastLine = tailLines[(tailLines.length - 1)] ?? `${kind} exited code ${code}`;
+  if (kind === "worker") {
+    {
+      const prevFails = autonomy.autoDrainFastFailures ?? 0;
+      const nextFails = nextAutoDrainFastFailureStreak(prevFails, code, elapsedMs, DEFAULT_AUTO_DRAIN_FAST_FAIL_MS);
+      const tripped = shouldTripAutoDrainCircuitBreaker(nextFails, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES);
+      const crashSummary = nextFails > 0 ? lastLine.slice(0, 220) : "";
+      const nextAuto = { ...(autonomy), "autoDrainCircuitTripped": tripped, "autoDrainFastFailures": nextFails, "autoDrainLastCrash": crashSummary, "autoDrainWorkers": tripped ? false : autonomy.autoDrainWorkers };
+      if (tripped) {
+        return { "autonomy": nextAuto, "toast": { "message": `Auto-drain circuit breaker tripped after ${nextFails} fast worker crashes: ${crashSummary}`, "tone": "error" } };
+      }
+      return { "autonomy": nextAuto };
+    }
+  }
+  if ((kind === "research") || (kind === "scout")) {
+    {
+      const prevFails = autonomy.researchFastFailures ?? 0;
+      const nextFails = nextAutoDrainFastFailureStreak(prevFails, code, elapsedMs, DEFAULT_AUTO_DRAIN_FAST_FAIL_MS);
+      const tripped = shouldTripAutoDrainCircuitBreaker(nextFails, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES);
+      const crashSummary = nextFails > 0 ? lastLine.slice(0, 220) : "";
+      const nextAuto = { ...(autonomy), "lastResearchCrashAtMs": nextFails > 0 ? nowMs : 0, "researchCircuitTripped": tripped, "researchFastFailures": nextFails, "researchLastCrash": crashSummary };
+      if (tripped) {
+        return { "autonomy": nextAuto, "toast": { "message": `Research loop paused for 5m auto-recovery after ${nextFails} fast failures: ${crashSummary}`, "tone": "error" } };
+      }
+      return { "autonomy": nextAuto };
+    }
+  }
+  const prevMergeFails = autonomy.mergeFastFailures ?? 0;
+  const nextMergeFails = nextAutoDrainFastFailureStreak(prevMergeFails, code, elapsedMs, DEFAULT_AUTO_DRAIN_FAST_FAIL_MS);
+  const mergeTripped = shouldTripAutoDrainCircuitBreaker(nextMergeFails, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES);
+  const mergeSummary = nextMergeFails > 0 ? lastLine.slice(0, 220) : "";
+  const nextMergeAuto = { ...(autonomy), "lastMergeCrashAtMs": nextMergeFails > 0 ? nowMs : 0, "mergeCircuitTripped": mergeTripped, "mergeFastFailures": nextMergeFails, "mergeLastCrash": mergeSummary };
+  if (mergeTripped) {
+    return { "autonomy": nextMergeAuto, "toast": { "message": `Merge-queue loop paused for 5m auto-recovery after ${nextMergeFails} fast failures: ${mergeSummary}`, "tone": "error" } };
+  }
+  return { "autonomy": nextMergeAuto };
 };
 
 /** Handles Mission Control queue mutations and inbox management actions (enqueue-task, release-task, advance-clock, promote-candidate, promote-run, remove-inbox-lead, queue-scout-lead). */

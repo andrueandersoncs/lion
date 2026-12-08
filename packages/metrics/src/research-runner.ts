@@ -20,7 +20,7 @@ import { computeExploreQuota, computeFrontierPriority, isExplorationCandidate, n
 import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, loadResearchLedger, readResearchLedgerSnapshot, recordResearchLedgerEntry } from "./research-ledger.ts";
 import { loadResearchRoadmap, promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { collectDemandPullSignals, type DemandPullReport } from "./research-pull.ts";
-import { assertBranchIsolatedSafety, clampDailyDeepDiveCap, classifyEmptyResearchTick, evaluateRunnerCycleAllowance, formatAutoBranchName } from "./research-runner-kernel.ts";
+import { assertBranchIsolatedSafety, clampDailyDeepDiveCap, classifyEmptyResearchTick, computeCharterYieldCooldownMs, evaluateRunnerCycleAllowance, formatAutoBranchName, resolveEffectiveResearchAllowance } from "./research-runner-kernel.ts";
 import { harvestDiscoveryChannels, loadFrontierLocalData, type ScoutLead } from "./research-scout.ts";
 import { classifyTriageOutcome, evaluateAntiSlopGate } from "./research-triage-kernel.ts";
 import { computeLevelIsolatedScore } from "./research-yield-kernel.ts";
@@ -28,6 +28,7 @@ import { collectResearchYieldReport, type ResearchYieldReport } from "./research
 import { REPOSITORY } from "./sources.ts";
 
 export interface ResearchCharterBudget {
+  readonly circuitBreakerCooldownMin?: number | undefined;
   readonly circuitBreakerMinPromotions: number;
   readonly circuitBreakerWindow: number;
   readonly dailyMaxCents?: number | undefined;
@@ -269,7 +270,10 @@ export const planScheduledResearchCycle = async (options: ScheduledCycleOptions 
   const spentToday = options.spentTodayCents !== undefined ? options.spentTodayCents : ledgerSnap.spentTodayCents;
   const spentWeek = options.spentWeekCents !== undefined ? options.spentWeekCents : ledgerSnap.spentWeekCents;
   const recentPromotions = options.recentPromotions !== undefined ? options.recentPromotions : ledgerSnap.recentPromotions;
-  const allowance = evaluateRunnerCycleAllowance((charter.budget.tier2DeepDiveCostCents ?? 0), (charter.budget.perRunMaxCents ?? 0), spentToday, (charter.budget.dailyMaxCents ?? 0), spentWeek, (charter.budget.weeklyMaxCents ?? 0), recentPromotions, charter.budget.circuitBreakerWindow, charter.budget.circuitBreakerMinPromotions);
+  const rawAllowance = evaluateRunnerCycleAllowance((charter.budget.tier2DeepDiveCostCents ?? 0), (charter.budget.perRunMaxCents ?? 0), spentToday, (charter.budget.dailyMaxCents ?? 0), spentWeek, (charter.budget.weeklyMaxCents ?? 0), recentPromotions, charter.budget.circuitBreakerWindow, charter.budget.circuitBreakerMinPromotions);
+  const yieldCooldownMs = computeCharterYieldCooldownMs((charter.budget.circuitBreakerCooldownMin ?? -1));
+  const effectiveLastEntryAtMs = options.recentPromotions !== undefined ? 0 : ledgerSnap.lastEntryAtMs;
+  const allowance = resolveEffectiveResearchAllowance(rawAllowance, effectiveLastEntryAtMs, Date.now(), yieldCooldownMs);
   const budgetOk = allowance === "allow";
   const requestedSlots = options.requestedSlots || (cadence === "weekly" ? charter.schedule.weeklyDeepDiveCap : charter.schedule.dailyDeepDiveCap);
   const slotsCap = !(budgetOk) ? 0 : (cadence === "daily" ? clampDailyDeepDiveCap(requestedSlots, charter.schedule.dailyDeepDiveCap, budgetOk) : Math.max(0, Math.min(Math.floor(requestedSlots), charter.schedule.weeklyDeepDiveCap)));

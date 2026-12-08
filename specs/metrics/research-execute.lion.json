@@ -99,6 +99,7 @@
         "DEFAULT_RESEARCH_MAX_TURNS",
         "DEFAULT_RESEARCH_REPAIR_MAX_TURNS",
         "DEFAULT_RESEARCH_REVIEW_MAX_TURNS",
+        "formatProcessDiagnosticOutput",
         "inboxStatusFromTerminalPhase"
       ]
     },
@@ -155,8 +156,10 @@
       "names": [
         "assertBranchIsolatedSafety",
         "canAutoLandResearchBranch",
+        "computeCharterYieldCooldownMs",
         "evaluateRunnerCycleAllowance",
         "formatAutoBranchName",
+        "resolveEffectiveResearchAllowance",
         "selectResearchLandingPhase"
       ]
     },
@@ -1447,29 +1450,10 @@
                 "replay.mjs failed: "
               ],
               [
-                ".call",
-                [
-                  "??",
-                  [
-                    "??",
-                    [
-                      ".",
-                      "replayRes",
-                      "stderr"
-                    ],
-                    [
-                      ".",
-                      "replayRes",
-                      "stdout"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "error"
-                  ]
-                ],
-                "slice",
-                0,
+                "formatProcessDiagnosticOutput",
+                ["??", [".", "replayRes", "stderr"], ["quote", ""]],
+                ["??", [".", "replayRes", "stdout"], ["quote", ""]],
+                ["quote", "error"],
                 400
               ]
             ]
@@ -1536,29 +1520,10 @@
                 "check-quotes.mjs failed: "
               ],
               [
-                ".call",
-                [
-                  "??",
-                  [
-                    "??",
-                    [
-                      ".",
-                      "quotesRes",
-                      "stderr"
-                    ],
-                    [
-                      ".",
-                      "quotesRes",
-                      "stdout"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "error"
-                  ]
-                ],
-                "slice",
-                0,
+                "formatProcessDiagnosticOutput",
+                ["??", [".", "quotesRes", "stderr"], ["quote", ""]],
+                ["??", [".", "quotesRes", "stdout"], ["quote", ""]],
+                ["quote", "error"],
                 400
               ]
             ]
@@ -2794,21 +2759,10 @@
                     "Audit query failed: "
                   ],
                   [
-                    ".call",
-                    [
-                      "??",
-                      [
-                        ".",
-                        "qRes",
-                        "stderr"
-                      ],
-                      [
-                        "quote",
-                        "error"
-                      ]
-                    ],
-                    "slice",
-                    0,
+                    "formatProcessDiagnosticOutput",
+                    ["??", [".", "qRes", "stderr"], ["quote", ""]],
+                    ["??", [".", "qRes", "stdout"], ["quote", ""]],
+                    ["quote", "error"],
                     300
                   ]
                 ]
@@ -2985,26 +2939,10 @@
                         "check-report.mjs --facts failed: "
                       ],
                       [
-                        ".call",
-                        [
-                          "??",
-                          [
-                            ".",
-                            "crRes",
-                            "stderr"
-                          ],
-                          [
-                            ".",
-                            "crRes",
-                            "stdout"
-                          ],
-                          [
-                            "quote",
-                            "error"
-                          ]
-                        ],
-                        "slice",
-                        0,
+                        "formatProcessDiagnosticOutput",
+                        ["??", [".", "crRes", "stderr"], ["quote", ""]],
+                        ["??", [".", "crRes", "stdout"], ["quote", ""]],
+                        ["quote", "error"],
                         350
                       ]
                     ]
@@ -3273,29 +3211,10 @@
                     "build-explorer.mjs failed: "
                   ],
                   [
-                    ".call",
-                    [
-                      "??",
-                      [
-                        "??",
-                        [
-                          ".",
-                          "expRes",
-                          "stderr"
-                        ],
-                        [
-                          ".",
-                          "expRes",
-                          "stdout"
-                        ]
-                      ],
-                      [
-                        "quote",
-                        "error"
-                      ]
-                    ],
-                    "slice",
-                    0,
+                    "formatProcessDiagnosticOutput",
+                    ["??", [".", "expRes", "stderr"], ["quote", ""]],
+                    ["??", [".", "expRes", "stdout"], ["quote", ""]],
+                    ["quote", "error"],
                     350
                   ]
                 ]
@@ -3749,29 +3668,10 @@
                     " failed (hoist top-level regexes and format cleanly): "
                   ],
                   [
-                    ".call",
-                    [
-                      "??",
-                      [
-                        "??",
-                        [
-                          ".",
-                          "lintRes",
-                          "stderr"
-                        ],
-                        [
-                          ".",
-                          "lintRes",
-                          "stdout"
-                        ]
-                      ],
-                      [
-                        "quote",
-                        "lint error"
-                      ]
-                    ],
-                    "slice",
-                    0,
+                    "formatProcessDiagnosticOutput",
+                    ["??", [".", "lintRes", "stderr"], ["quote", ""]],
+                    ["??", [".", "lintRes", "stdout"], ["quote", ""]],
+                    ["quote", "lint error"],
                     350
                   ]
                 ]
@@ -3921,29 +3821,10 @@
                 "bun run policy failed: "
               ],
               [
-                ".call",
-                [
-                  "??",
-                  [
-                    "??",
-                    [
-                      ".",
-                      "polRes",
-                      "stderr"
-                    ],
-                    [
-                      ".",
-                      "polRes",
-                      "stdout"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "error"
-                  ]
-                ],
-                "slice",
-                0,
+                "formatProcessDiagnosticOutput",
+                ["??", [".", "polRes", "stderr"], ["quote", ""]],
+                ["??", [".", "polRes", "stdout"], ["quote", ""]],
+                ["quote", "error"],
                 400
               ]
             ]
@@ -4020,29 +3901,10 @@
                 "site-runtime artifacts failed: "
               ],
               [
-                ".call",
-                [
-                  "??",
-                  [
-                    "??",
-                    [
-                      ".",
-                      "artRes",
-                      "stderr"
-                    ],
-                    [
-                      ".",
-                      "artRes",
-                      "stdout"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "error"
-                  ]
-                ],
-                "slice",
-                0,
+                "formatProcessDiagnosticOutput",
+                ["??", [".", "artRes", "stderr"], ["quote", ""]],
+                ["??", [".", "artRes", "stdout"], ["quote", ""]],
+                ["quote", "error"],
                 350
               ]
             ]
@@ -4383,7 +4245,7 @@
         ],
         [
           "define",
-          "allowance",
+          "rawAllowance",
           [
             "evaluateRunnerCycleAllowance",
             ["??", [".", [".", "charter", "budget"], "tier2DeepDiveCostCents"], 0],
@@ -4397,6 +4259,8 @@
             [".", [".", "charter", "budget"], "circuitBreakerMinPromotions"]
           ]
         ],
+        ["define", "yieldCooldownMs", ["computeCharterYieldCooldownMs", ["??", [".", [".", "charter", "budget"], "circuitBreakerCooldownMin"], -1]]],
+        ["define", "allowance", ["resolveEffectiveResearchAllowance", "rawAllowance", [".", "ledgerSnap", "lastEntryAtMs"], [".call", ["global", "Date"], "now"], "yieldCooldownMs"]],
         [
           "if",
           [

@@ -519,6 +519,7 @@ packages/metrics/src/policy/research-autonomy-pipeline.ts merge=lion-generated
 packages/metrics/src/policy/research-comprehensiveness-proof.ts merge=lion-generated
 packages/metrics/src/policy/research-core-parity.ts merge=lion-generated
 packages/metrics/src/policy/research-live-probes.ts merge=lion-generated
+packages/metrics/src/policy/research-loop-resilience.ts merge=lion-generated
 packages/metrics/src/policy/session-bottleneck-autonomy.ts merge=lion-generated
 packages/metrics/src/policy/site-catalog-sync.ts merge=lion-generated
 packages/metrics/src/policy/site-nav-hygiene.ts merge=lion-generated

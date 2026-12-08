@@ -236,6 +236,81 @@
         ["minAgeMs", "number"]
       ],
       "returns": "boolean"
+    },
+    {
+      "body": ["=", ["string/trim", "allowance"], ["quote", "allow"]],
+      "doc": "Single canonical predicate returning true iff effective charter/circuit-breaker allowance permits autonomous research execution.",
+      "export": true,
+      "name": "isResearchAllowanceAllowed",
+      "params": [["allowance", "string"]],
+      "returns": "boolean"
+    },
+    {
+      "body": [
+        "and",
+        ["isResearchAllowanceAllowed", "allowance"],
+        [
+          "not",
+          [
+            "and",
+            ["number/greaterThan", "maxFastFailures", 0],
+            ["number/greaterThanOrEqualTo", "fastFailures", "maxFastFailures"]
+          ]
+        ],
+        [
+          "or",
+          ["number/lessThanOrEqualTo", "fastFailures", 0],
+          ["number/lessThanOrEqualTo", "retryCooldownMs", 0],
+          ["number/greaterThanOrEqualTo", "elapsedSinceLastCrashMs", "retryCooldownMs"]
+        ]
+      ],
+      "doc": "Unified scheduler-executor dispatch guard for Mission Control's autonomous research loop: enforces allowance parity (never spawning when charter/yield breaker denies execution), trips on fast-crash threshold, and enforces exponential retry backoff between crashes.",
+      "export": true,
+      "name": "canDispatchManagedResearchLoop",
+      "params": [
+        ["allowance", "string"],
+        ["fastFailures", "number"],
+        ["maxFastFailures", "number"],
+        ["elapsedSinceLastCrashMs", "number"],
+        ["retryCooldownMs", "number"]
+      ],
+      "returns": "boolean"
+    },
+    {
+      "body": [
+        "begin",
+        ["define", "err", ["string/trim", "stderr"]],
+        ["define", "out", ["string/trim", "stdout"]],
+        [
+          "define",
+          "combined",
+          [
+            "cond",
+            [
+              ["and", ["number/greaterThan", ["string/length", "err"], 0], ["number/greaterThan", ["string/length", "out"], 0]],
+              ["cond", [["=", "err", "out"], "err"], ["else", ["string/concat", "err", ["quote", "\n"], "out"]]]
+            ],
+            [["number/greaterThan", ["string/length", "err"], 0], "err"],
+            [["number/greaterThan", ["string/length", "out"], 0], "out"],
+            ["else", "fallback"]
+          ]
+        ],
+        [
+          "cond",
+          [["and", ["number/greaterThan", "maxChars", 0], ["number/greaterThan", ["string/length", "combined"], "maxChars"]], ["string/slice", "combined", 0, "maxChars"]],
+          ["else", "combined"]
+        ]
+      ],
+      "doc": "Formats subprocess diagnostic output without swallowing stdout when stderr is an empty string: combines non-empty stderr and stdout, falls back to fallback only when both are blank, and bounds output to maxChars when positive.",
+      "export": true,
+      "name": "formatProcessDiagnosticOutput",
+      "params": [
+        ["stderr", "string"],
+        ["stdout", "string"],
+        ["fallback", "string"],
+        ["maxChars", "number"]
+      ],
+      "returns": "string"
     }
   ],
   "module": "metrics-research-autonomy-kernel",
@@ -375,6 +450,56 @@
       ],
       "kind": "prove",
       "name": "classifyResearchRunLiveness and shouldPruneOrphanResearchWorktree distinguish live, terminal, dead-PID, and stale runs while failing closed on unmanaged, young, or active worktrees"
+    },
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?f", "value/integer?"],
+            ["?maxF", "value/integer?"],
+            ["?el", "value/integer?"],
+            ["?cd", "value/integer?"]
+          ],
+          [
+            "or",
+            ["canDispatchManagedResearchLoop", ["quote", "pause_yield_circuit_breaker"], "?f", "?maxF", "?el", "?cd"],
+            ["canDispatchManagedResearchLoop", ["quote", "pause_daily_cap"], "?f", "?maxF", "?el", "?cd"],
+            [
+              "and",
+              ["number/greaterThan", "?maxF", 0],
+              ["number/greaterThanOrEqualTo", "?f", "?maxF"],
+              ["canDispatchManagedResearchLoop", ["quote", "allow"], "?f", "?maxF", "?el", "?cd"]
+            ],
+            [
+              "and",
+              ["number/greaterThan", "?f", 0],
+              ["number/greaterThan", "?cd", 0],
+              ["number/lessThan", "?el", "?cd"],
+              ["canDispatchManagedResearchLoop", ["quote", "allow"], "?f", "?maxF", "?el", "?cd"]
+            ]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "canDispatchManagedResearchLoop universally blocks non-allow charter allowances, tripped fast-crash streaks, and unexpired crash-backoff windows"
+    },
+    {
+      "goal": [
+        "and",
+        ["=", ["isResearchAllowanceAllowed", ["quote", "allow"]], true],
+        ["=", ["isResearchAllowanceAllowed", ["quote", "pause_yield_circuit_breaker"]], false],
+        ["=", ["canDispatchManagedResearchLoop", ["quote", "allow"], 0, 3, 0, 0], true],
+        ["=", ["canDispatchManagedResearchLoop", ["quote", "allow"], 1, 3, 30000, 30000], true],
+        ["=", ["formatProcessDiagnosticOutput", ["quote", ""], ["quote", "{\"ok\":false,\"judgingWords\":[\"strong\"]}"], ["quote", "error"], 350], ["quote", "{\"ok\":false,\"judgingWords\":[\"strong\"]}"]],
+        ["=", ["formatProcessDiagnosticOutput", ["quote", "   "], ["quote", "stdout diagnostic"], ["quote", "error"], 350], ["quote", "stdout diagnostic"]],
+        ["=", ["formatProcessDiagnosticOutput", ["quote", "stderr err"], ["quote", "stdout info"], ["quote", "error"], 350], ["quote", "stderr err\nstdout info"]],
+        ["=", ["formatProcessDiagnosticOutput", ["quote", ""], ["quote", ""], ["quote", "fallback-msg"], 350], ["quote", "fallback-msg"]],
+        ["=", ["formatProcessDiagnosticOutput", ["quote", ""], ["quote", "0123456789"], ["quote", "error"], 4], ["quote", "0123"]]
+      ],
+      "kind": "prove",
+      "name": "formatProcessDiagnosticOutput preserves stdout when stderr is empty, combines both when present, falls back only when both are blank, and respects maxChars"
     }
   ],
   "tier": "verified-kernel"

@@ -5,19 +5,20 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { SqliteObjectStore } from "@lionlang/cli/storage";
 import { openJournal, openReadReplica } from "@lionlang/core/logic/journal";
 import { ObjectStoreJournalStore, openObjectStoreJournal } from "@lionlang/core/logic/object-store";
 import { safeStdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
-import { appendLedgerEntryBounded, extractRecentPromotions, type LedgerEntry, summarizeSpendForDay, summarizeSpendForWeek, summarizeTokensForDay, summarizeTokensForWeek } from "./research-ledger-kernel.ts";
+import { appendLedgerEntryBounded, extractLastLedgerTimestampMs, extractRecentPromotions, type LedgerEntry, summarizeSpendForDay, summarizeSpendForWeek, summarizeTokensForDay, summarizeTokensForWeek } from "./research-ledger-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
 
 export interface LedgerSnapshot {
   readonly dateCompact: string;
   readonly entries: readonly LedgerEntry[];
+  readonly lastEntryAtMs: number;
   readonly ledgerPath: string;
   readonly recentPromotions: readonly number[];
   readonly spentTodayCents: number;
@@ -135,7 +136,8 @@ export const recordResearchLedgerEntrySqlite = async (ledgerPath: string, entry:
 /** Atomically appends a research spend/promotion entry via temp-file + rename so concurrent worktrees cannot corrupt the ledger. */
 export const recordResearchLedgerEntry = (ledgerPath: string, entry: LedgerEntry, maxEntries: number = 500): readonly LedgerEntry[] => {
   const existing = loadResearchLedger(ledgerPath);
-  const updated = appendLedgerEntryBounded(existing, entry, maxEntries);
+  const stamped = (entry.recordedAtMs !== undefined) && (entry.recordedAtMs > 0) ? entry : { ...(entry), "recordedAtMs": Date.now() };
+  const updated = appendLedgerEntryBounded(existing, stamped, maxEntries);
   mkdirSync(dirname(ledgerPath), { "recursive": true });
   const tmpPath = `${ledgerPath}.${process.pid}.${Date.now()}.tmp`;
   writeFileSync(tmpPath, `${JSON.stringify({ "entries": updated, "version": 1 }, null, 2)}${"\n"}`, "utf8");
@@ -146,8 +148,16 @@ export const recordResearchLedgerEntry = (ledgerPath: string, entry: LedgerEntry
 /** Reads ledger entries and computes spentTodayCents, spentWeekCents, and trailing promotion window for the target dateCompact. */
 export const readResearchLedgerSnapshot = (ledgerPath: string, dateCompact: string, circuitWindow: number = 3): LedgerSnapshot => {
   const entries = loadResearchLedger(ledgerPath);
+  let fileMtimeMs: number = 0;
+  try {
+    if (existsSync(ledgerPath)) {
+      fileMtimeMs = (statSync(ledgerPath)).mtimeMs;
+    }
+  } catch (_stErr) {
+    undefined;
+  }
   const weekKey = isoWeekKeyFromDateCompact(dateCompact);
-  return { dateCompact, entries, ledgerPath, "recentPromotions": extractRecentPromotions(entries, circuitWindow), "spentTodayCents": summarizeSpendForDay(entries, dateCompact), "spentWeekCents": summarizeSpendForWeek(entries, weekKey), "tokensToday": summarizeTokensForDay(entries, dateCompact), "tokensWeek": summarizeTokensForWeek(entries, weekKey), weekKey };
+  return { dateCompact, entries, "lastEntryAtMs": extractLastLedgerTimestampMs(entries, fileMtimeMs), ledgerPath, "recentPromotions": extractRecentPromotions(entries, circuitWindow), "spentTodayCents": summarizeSpendForDay(entries, dateCompact), "spentWeekCents": summarizeSpendForWeek(entries, weekKey), "tokensToday": summarizeTokensForDay(entries, dateCompact), "tokensWeek": summarizeTokensForWeek(entries, weekKey), weekKey };
 };
 
 /** Reads ledger entries preferring the durable SqliteObjectStore ReadReplica journal when present and falling back cleanly to legacy JSON. */
@@ -155,6 +165,15 @@ export const readResearchLedgerSnapshotAsync = async (ledgerPath: string, dateCo
   const sqlitePath = resolveResearchLedgerSqlitePath(ledgerPath);
   const sqliteEntries = existsSync(sqlitePath) ? (await loadResearchLedgerFromSqlite(sqlitePath)) : [];
   const entries = sqliteEntries.length > 0 ? sqliteEntries : loadResearchLedger(ledgerPath);
+  const statTarget = sqliteEntries.length > 0 ? sqlitePath : ledgerPath;
+  let fileMtimeMs: number = 0;
+  try {
+    if (existsSync(statTarget)) {
+      fileMtimeMs = (statSync(statTarget)).mtimeMs;
+    }
+  } catch (_stErr) {
+    undefined;
+  }
   const weekKey = isoWeekKeyFromDateCompact(dateCompact);
-  return { dateCompact, entries, ledgerPath, "recentPromotions": extractRecentPromotions(entries, circuitWindow), "spentTodayCents": summarizeSpendForDay(entries, dateCompact), "spentWeekCents": summarizeSpendForWeek(entries, weekKey), "tokensToday": summarizeTokensForDay(entries, dateCompact), "tokensWeek": summarizeTokensForWeek(entries, weekKey), weekKey };
+  return { dateCompact, entries, "lastEntryAtMs": extractLastLedgerTimestampMs(entries, fileMtimeMs), ledgerPath, "recentPromotions": extractRecentPromotions(entries, circuitWindow), "spentTodayCents": summarizeSpendForDay(entries, dateCompact), "spentWeekCents": summarizeSpendForWeek(entries, weekKey), "tokensToday": summarizeTokensForDay(entries, dateCompact), "tokensWeek": summarizeTokensForWeek(entries, weekKey), weekKey };
 };
