@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 727 questions have been decided, 458 records explain them, and of what the records assert, 2325 hold when Lion is run, 0 are broken, 908 are stated but not checked by running Lion, and 64 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 728 questions have been decided, 459 records explain them, and of what the records assert, 2326 hold when Lion is run, 0 are broken, 909 are stated but not checked by running Lion, and 64 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -733,6 +733,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-08 | [`remove-research-deep-dive-caps-design`](#remove-research-deep-dive-caps-design) | `uncapped-autonomous-research-scheduling` | [Remove daily and weekly deep-dive caps from autonomous research and Mission Control](#remove-research-deep-dive-caps) |
 | 2026-12-08 | [`fast-code-and-tests-worker-reset`](#fast-code-and-tests-worker-reset) | `fast-code-and-tests-isolated-slot-workers` | [First-principles fast worker queue reset (Option A)](#first-principles-fast-worker-queue) |
 | 2026-12-08 | [`sqlite-operational-work-queue`](#sqlite-operational-work-queue) | `native-sqlite-operational-work-queue` | [First-principles fast worker queue reset (Option A)](#first-principles-fast-worker-queue) |
+| 2026-12-08 | [`ops-snapshot-sqlite-no-ghost-masking`](#ops-snapshot-sqlite-no-ghost-masking) | `sqlite-exclusive-live-heartbeats-and-lease-precedence` | [Prevent legacy lion_objects ghost heartbeats and expired leases from masking live SQLite workers](#ops-snapshot-sqlite-no-ghost-masking) |
 
 <a id="program-representation"></a>
 
@@ -18896,3 +18897,28 @@ Recorded 2026-12-08 in `history/notes/first-principles-fast-worker-queue.json`.
 Now: `native-sqlite-operational-work-queue`.
 
 - 2026-12-08 `sqlite-operational-work-queue`: `native-sqlite-operational-work-queue` over `journal-replay-per-claim-and-heartbeat`: "We will store high-churn operational work-queue state in native SQLite WAL tables (lion_work_tasks, lion_work_leases, lion_work_merge_items, lion_work_meta) instead of replaying lion_objects behind .write.lock" (`first-principles-fast-worker-queue.json`)
+
+<a id="ops-snapshot-sqlite-no-ghost-masking"></a>
+
+## ops-snapshot-sqlite-no-ghost-masking
+
+Now: `sqlite-exclusive-live-heartbeats-and-lease-precedence`.
+
+- 2026-12-08 `ops-snapshot-sqlite-no-ghost-masking`: `sqlite-exclusive-live-heartbeats-and-lease-precedence` over `merging-dead-journal-heartbeats-with-sqlite-leases`: "Prevent legacy lion_objects ghost heartbeats and expired leases from masking live SQLite operational workers in Mission Control" (`ops-snapshot-sqlite-no-ghost-masking.json`)
+
+<a id="ops-snapshot-sqlite-no-ghost-masking"></a>
+
+### Prevent legacy lion_objects ghost heartbeats and expired leases from masking live SQLite workers
+
+Recorded 2026-12-08 in `history/notes/ops-snapshot-sqlite-no-ghost-masking.json`.
+
+**Context.** Live Mission Control testing showed that mixing historical dead lion_objects work/worker_heartbeat rows and legacy expired work/lease rows into bootstrapped SQLite snapshots masked alive SQLite workers and caused extra worker waves.
+
+**Decision.** Prevent legacy lion_objects ghost heartbeats and expired leases from masking live SQLite operational workers in Mission Control.
+
+**Consequences.** Mission Control reports the exact count of live SQLite OS workers without letting historical dead journal rows trigger duplicate worker wave spawns.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-snapshot-sqlite-no-ghost-masking`: `sqlite-exclusive-live-heartbeats-and-lease-precedence`. "Prevent legacy lion_objects ghost heartbeats and expired leases from masking live SQLite operational workers in Mission Control"
+- Holds when Lion is run: rule `ops-snapshot-sqlite-no-ghost-masking-invariant` holds. "Mission Control reports the exact count of live SQLite OS workers without letting historical dead journal rows trigger duplicate worker wave spawns"

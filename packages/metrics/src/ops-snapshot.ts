@@ -340,16 +340,20 @@ export const collectOpsSnapshot = async (options: {
       const blockedTaskRows = await queryRows(handle.session, ["query", ["work/blocked", "?id"]]);
       const telRows = await queryRows(handle.session, ["query", ["work/telemetry", "?run_id", "?agent", "?mag", "?turns", "?tokens", "?cost", "?afi", "?hfi", "?passed"]]);
       const fricRows = await queryRows(handle.session, ["query", ["work/friction_event", "?id", "?agent", "?source", "?category", "?summary", "?turn"]]);
-      if (handle.session.database.relations.has("work/worker_heartbeat")) {
-        {
-          const rawHbs = await queryRows(handle.session, ["query", ["work/worker_heartbeat", "?agent", "?task", "?epoch", "?pid", "?branch", "?phase", "?updated_at"]]);
-          for (const hbr of rawHbs) {
-            hbRows.push(hbr);
+      {
+        const sqHbSnap = querySqliteQueueSnapshot(resolvedStore, Date.now());
+        if (sqHbSnap.bootstrapped) {
+          for (const sqHb of sqHbSnap.heartbeats) {
+            hbRows.push(sqHb);
+          }
+        } else if (handle.session.database.relations.has("work/worker_heartbeat")) {
+          {
+            const rawHbs = await queryRows(handle.session, ["query", ["work/worker_heartbeat", "?agent", "?task", "?epoch", "?pid", "?branch", "?phase", "?updated_at"]]);
+            for (const hbr of rawHbs) {
+              hbRows.push(hbr);
+            }
           }
         }
-      }
-      for (const sqHb of (querySqliteQueueSnapshot(resolvedStore, Date.now())).heartbeats) {
-        hbRows.push(sqHb);
       }
       if (handle.session.database.relations.has("work/board_post")) {
         {
@@ -468,7 +472,9 @@ export const collectOpsSnapshot = async (options: {
       }
       const expiredSet = new Set<string>();
       for (const wt of await queryWallClockExpiredLeaseTaskIds(handle.session)) {
-        expiredSet.add(wt);
+        if (!(leaseByTask.has(wt))) {
+          expiredSet.add(wt);
+        }
       }
       const expiredLeaseByTask = new Map<string, { readonly agent: string; readonly epoch: number }>();
       for (const el of qSnap.expiredLeases) {

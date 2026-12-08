@@ -7,7 +7,14 @@ import { Effect, Schema } from "effect";
 import { parseOpsArgs } from "../../ops.ts";
 import { parseWorkerArgs } from "../../worker.ts";
 import { cleanGitEnv } from "../git-env.ts";
+import { collectOpsSnapshot } from "../ops-snapshot.ts";
+import { openSharedQueueSession } from "../queue-cli.ts";
 import { buildSelectiveBatchRegenCmd } from "../regen.ts";
+import {
+  claimWorkTask,
+  enqueueWorkTask,
+  recordWorkerHeartbeat,
+} from "../work-queue.ts";
 import {
   bootstrapSqliteQueueFromFacts,
   canMutateSqliteLeaseEpoch,
@@ -387,5 +394,77 @@ describe("Option A: <1ms SQLite operational queue, code-and-tests fast path, sel
           rmSync(dir, { force: true, recursive: true });
         }
       })
+  );
+
+  it.effect.prop(
+    "collectOpsSnapshot reports live SQLite workers even when legacy lion_objects has an expired lease and dead heartbeat at the same epoch",
+    { slug: slugArb },
+    ({ slug }) =>
+      Effect.promise(async () => {
+        const dir = mkdtempSync(join(tmpdir(), `lion-ops-ghost-${slug}-`));
+        const repoDir = join(dir, "repo");
+        const storePath = join(dir, "project.sqlite");
+        try {
+          git(dir, ["init", "-b", "main", repoDir]);
+          git(repoDir, ["config", "user.email", "test@lionlang.dev"]);
+          git(repoDir, ["config", "user.name", "Lion Test"]);
+          writeFileSync(join(repoDir, "README.md"), "init\n", "utf8");
+          git(repoDir, ["add", "README.md"]);
+          git(repoDir, ["commit", "-m", "init"]);
+
+          const taskId = `ghost-${slug}`;
+          const now = Date.now();
+          const h = await openSharedQueueSession(repoDir, storePath);
+          try {
+            await enqueueWorkTask(h.session, {
+              createdAtMs: now - 600_000,
+              id: taskId,
+              magnitude: "S",
+              title: `Ghost test ${slug}`,
+            });
+            // Legacy lion_objects has an expired lease at epoch 1 and a dead-PID heartbeat at epoch 2
+            await claimWorkTask(h.session, {
+              agentId: "old-dead-worker",
+              nowMs: now - 500_000,
+              taskId,
+              ttlMs: 1000,
+            });
+            await recordWorkerHeartbeat(h.session, {
+              agentId: "old-dead-worker",
+              branch: `worker/${taskId}-e2`,
+              epoch: 2,
+              phase: "running",
+              pid: 999_999,
+              taskId,
+              updatedAtMs: now - 400_000,
+            });
+          } finally {
+            h.close();
+          }
+
+          // SQLite operational queue claims the task with our live process.pid
+          const claimed = claimNextSqliteWorkTask(storePath, {
+            agentId: "worker-1",
+            nowMs: now,
+            pid: process.pid,
+            taskId,
+            ttlMs: 300_000,
+          });
+          expect(claimed?.taskId).toBe(taskId);
+          expect(claimed?.epoch).toBeGreaterThanOrEqual(2);
+
+          const snap = await collectOpsSnapshot({
+            repoRoot: repoDir,
+            storePath,
+          });
+          const live = snap.liveWorkers.find((w) => w.taskId === taskId);
+          expect(live).toBeDefined();
+          expect(live?.pid).toBe(process.pid);
+          expect(live?.alive).toBe(true);
+        } finally {
+          rmSync(dir, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
   );
 });

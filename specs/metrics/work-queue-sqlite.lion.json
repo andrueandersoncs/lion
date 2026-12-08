@@ -2827,19 +2827,43 @@
                           ]
                         ],
                         [
-                          "ts/call",
+                          ".call",
                           [
                             "global",
-                            "Number"
+                            "Math"
+                          ],
+                          "max",
+                          [
+                            "ts/call",
+                            [
+                              "global",
+                              "Number"
+                            ],
+                            [
+                              "??",
+                              [
+                                "index",
+                                "row",
+                                2
+                              ],
+                              1
+                            ]
                           ],
                           [
-                            "??",
+                            "if",
                             [
-                              "index",
-                              "row",
-                              2
+                              "!=",
+                              "hb",
+                              [
+                                "undefined"
+                              ]
                             ],
-                            1
+                            [
+                              ".",
+                              "hb",
+                              "epoch"
+                            ],
+                            0
                           ]
                         ],
                         [

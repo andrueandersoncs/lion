@@ -395,7 +395,7 @@ export const bootstrapSqliteQueueFromFacts = (storePath: string, facts: Readonly
             }
             const hb = hbByTask.get(tid);
             const locks = locksByTask.get(tid) ?? [];
-            insLease.run(tid, String((row[1] ?? "")), Number((row[2] ?? 1)), Number((row[3] ?? 0)), (hb !== undefined ? hb.branch : ""), (hb !== undefined ? hb.pid : 0), (hb !== undefined ? hb.phase : "running"), (hb !== undefined ? hb.updatedAt : 0), JSON.stringify(locks));
+            insLease.run(tid, String((row[1] ?? "")), Math.max(Number((row[2] ?? 1)), (hb !== undefined ? hb.epoch : 0)), Number((row[3] ?? 0)), (hb !== undefined ? hb.branch : ""), (hb !== undefined ? hb.pid : 0), (hb !== undefined ? hb.phase : "running"), (hb !== undefined ? hb.updatedAt : 0), JSON.stringify(locks));
           }
         }
       }

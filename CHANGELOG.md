@@ -568,6 +568,7 @@
 - Delete daily and weekly deep-dive caps outright with zero backwards compatibility (`remove-research-deep-dive-caps-design`: `uncapped-autonomous-research-scheduling` over `higher-arbitrary-daily-weekly-caps`, `keep-human-review-queue-clamp`)
 - We will default autonomous workers to a fast code-and-tests workflow and isolate multi-slot pools into 1 OS child process per worker slot with path-aware merge regen (`fast-code-and-tests-worker-reset`: `fast-code-and-tests-isolated-slot-workers` over `synchronous-per-task-ceremony-in-shared-process`)
 - We will store high-churn operational work-queue state in native SQLite WAL tables (lion_work_tasks, lion_work_leases, lion_work_merge_items, lion_work_meta) instead of replaying lion_objects behind .write.lock (`sqlite-operational-work-queue`: `native-sqlite-operational-work-queue` over `journal-replay-per-claim-and-heartbeat`)
+- Prevent legacy lion_objects ghost heartbeats and expired leases from masking live SQLite operational workers in Mission Control (`ops-snapshot-sqlite-no-ghost-masking`: `sqlite-exclusive-live-heartbeats-and-lease-precedence` over `merging-dead-journal-heartbeats-with-sqlite-leases`)
 
 ### Rules
 
@@ -792,6 +793,7 @@
 - Workers default to the fast code-and-tests prompt and validation gate while keeping --strict-procedure as explicit opt-in (rule `fast-code-and-tests-worker-invariant`)
 - Multi-slot worker pools spawn isolated OS child processes per slot and merge-queue skips untouched history/docs regen (rule `slot-isolation-and-selective-regen-invariant`)
 - Operational task claims, lease renewals, and merge handoffs run in <1ms via lion_work_* SQLite tables (rule `sqlite-operational-queue-invariant`)
+- Mission Control reports the exact count of live SQLite OS workers without letting historical dead journal rows trigger duplicate worker wave spawns (rule `ops-snapshot-sqlite-no-ghost-masking-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 
