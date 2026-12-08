@@ -3456,7 +3456,7 @@
     },
     {
       "name": "extractTaskIdFromMergeItem",
-      "doc": "Derives the owning work/task ID from a merge-queue item ID (`mq-<taskId>-e<epoch>`) or branch (`worker/<taskId>-e<epoch>`).",
+      "doc": "Derives the owning work/task ID from a merge-queue item ID (`mq-<taskId>-e<epoch>` or `mq-auto-<taskId>-e<epoch>`) or branch (`worker/<taskId>-e<epoch>`).",
       "export": true,
       "params": [
         [
@@ -3489,7 +3489,7 @@
             "startsWith",
             [
               "quote",
-              "mq-"
+              "mq-auto-"
             ]
           ],
           [
@@ -3499,7 +3499,29 @@
               ".call",
               "itemId",
               "slice",
-              3
+              8
+            ]
+          ],
+          [
+            "if",
+            [
+              ".call",
+              "itemId",
+              "startsWith",
+              [
+                "quote",
+                "mq-"
+              ]
+            ],
+            [
+              "set!",
+              "raw",
+              [
+                ".call",
+                "itemId",
+                "slice",
+                3
+              ]
             ]
           ]
         ],

@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { cleanGitEnv } from "../git-env.ts";
+import { recoverStaleMergeQueueItems } from "../merge-queue-recovery.ts";
 import { recordIntentSignal } from "../ops-alignment.ts";
 import {
   checkAlignmentEvalHealth,
@@ -29,7 +30,12 @@ import {
   releaseOrphanResearchBranchWorktree,
 } from "../research-execute-helpers.ts";
 import { reconcileZombieResearchRuns } from "../research-watchdog.ts";
-import { queryRows } from "../work-queue.ts";
+import {
+  enqueueMergeItem,
+  enqueueWorkTask,
+  extractTaskIdFromMergeItem,
+  queryRows,
+} from "../work-queue.ts";
 
 const slugArb = Arbitrary.schema(
   Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9]{2,10}$/))
@@ -359,6 +365,210 @@ describe("Mission Control Live QA Structural Resilience", () => {
       }
     },
     { arbitrary: { runs: 10 } }
+  );
+
+  it.prop(
+    "extractTaskIdFromMergeItem strips mq-auto- and mq- prefixes plus -e<epoch> suffixes identically",
+    {
+      epoch: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 99, minimum: 1 }))
+      ),
+      slug: slugArb,
+    },
+    ({ epoch, slug }) => {
+      const taskId = `res-${slug}-task`;
+      const branch = `worker/${taskId}-e${epoch}`;
+      expect(
+        extractTaskIdFromMergeItem(`mq-auto-${taskId}-e${epoch}`, branch)
+      ).toBe(taskId);
+      expect(extractTaskIdFromMergeItem(`mq-${taskId}-e${epoch}`, branch)).toBe(
+        taskId
+      );
+      expect(extractTaskIdFromMergeItem("", branch)).toBe(taskId);
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.effect.prop(
+    "recoverStaleMergeQueueItems closes tasks merged via mq-auto-*, settles quarantined tasks, dismisses superseded epochs, and deduplicates duplicate regression tasks",
+    {
+      slug: slugArb,
+    },
+    ({ slug }) =>
+      Effect.promise(async () => {
+        const root = mkdtempSync(join(tmpdir(), "lion-live-qa-rec-"));
+        try {
+          gitIn(root, ["init", "-b", "main"]);
+          gitIn(root, ["config", "user.email", "qa@lionlang.dev"]);
+          gitIn(root, ["config", "user.name", "QA"]);
+          writeFileSync(join(root, "README.md"), "init\n", "utf8");
+          gitIn(root, ["add", "."]);
+          gitIn(root, ["commit", "-m", "init"]);
+          const baseSha = gitIn(root, ["rev-parse", "HEAD"]);
+
+          // Two active epochs for the same slug: e2 (superseded) and e3 (latest)
+          const multiTask = `multi-${slug}`;
+          gitIn(root, ["checkout", "-b", `worker/${multiTask}-e2`, baseSha]);
+          writeFileSync(join(root, "e2.txt"), "e2\n", "utf8");
+          gitIn(root, ["add", "."]);
+          gitIn(root, ["commit", "-m", "e2"]);
+          const e2Sha = gitIn(root, ["rev-parse", "HEAD"]);
+
+          gitIn(root, ["checkout", "-b", `worker/${multiTask}-e3`, baseSha]);
+          writeFileSync(join(root, "e3.txt"), "e3\n", "utf8");
+          gitIn(root, ["add", "."]);
+          gitIn(root, ["commit", "-m", "e3"]);
+          const e3Sha = gitIn(root, ["rev-parse", "HEAD"]);
+
+          // Duplicate historical alignment regression branch
+          const oldAlignTask = `fix-alignment-regression-1111${slug.slice(0, 4)}`;
+          const newAlignTask = `fix-alignment-regression-2222${slug.slice(0, 4)}`;
+          gitIn(root, ["checkout", "-b", `worker/${oldAlignTask}-e1`, baseSha]);
+          writeFileSync(join(root, "old-align.txt"), "old\n", "utf8");
+          gitIn(root, ["add", "."]);
+          gitIn(root, ["commit", "-m", "old align"]);
+          const oldAlignSha = gitIn(root, ["rev-parse", "HEAD"]);
+
+          gitIn(root, ["checkout", "main"]);
+
+          const storePath = join(root, "queue.sqlite");
+          const h = await openSharedQueueSession(root, storePath);
+          try {
+            // Task stuck in merging whose mq-auto-* item is already merged
+            const autoTask = `auto-done-${slug}`;
+            await enqueueWorkTask(h.session, {
+              createdAtMs: 1_700_000_000_001,
+              id: autoTask,
+              magnitude: "S",
+              title: "Stuck merging after mq-auto merge",
+            });
+            await Effect.runPromise(
+              h.session.commit([
+                "fact",
+                [
+                  "work/task",
+                  ["quote", autoTask],
+                  ["quote", "Stuck merging after mq-auto merge"],
+                  ["quote", "S"],
+                  ["quote", "merging"],
+                  1_700_000_000_001,
+                ],
+              ])
+            );
+            await enqueueMergeItem(h.session, {
+              baseSha,
+              branch: `worker/${autoTask}-e2`,
+              epoch: 1,
+              headSha: baseSha,
+              id: `mq-auto-${autoTask}-e2`,
+              status: "merged",
+            });
+
+            // Legacy quarantined task (not merged -> reopened to open)
+            const quarTask = `quar-${slug}`;
+            await enqueueWorkTask(h.session, {
+              createdAtMs: 1_700_000_000_002,
+              id: quarTask,
+              magnitude: "S",
+              title: "Legacy quarantined task",
+            });
+            await Effect.runPromise(
+              h.session.commit([
+                "fact",
+                [
+                  "work/task",
+                  ["quote", quarTask],
+                  ["quote", "Legacy quarantined task"],
+                  ["quote", "S"],
+                  ["quote", "quarantined"],
+                  1_700_000_000_002,
+                ],
+              ])
+            );
+
+            // Two active epochs for multiTask (e2 should be dismissed, e3 preserved)
+            await enqueueWorkTask(h.session, {
+              createdAtMs: 1_700_000_000_003,
+              id: multiTask,
+              magnitude: "S",
+              title: "Multi-epoch task",
+            });
+            await enqueueMergeItem(h.session, {
+              baseSha,
+              branch: `worker/${multiTask}-e2`,
+              epoch: 1,
+              headSha: e2Sha,
+              id: `mq-auto-${multiTask}-e2`,
+              status: "queued",
+            });
+            await enqueueMergeItem(h.session, {
+              baseSha,
+              branch: `worker/${multiTask}-e3`,
+              epoch: 3,
+              headSha: e3Sha,
+              id: `mq-${multiTask}-e3`,
+              status: "queued",
+            });
+
+            // Two duplicate fix-alignment-regression-* tasks (newer stays open, older superseded + merge item dismissed)
+            await enqueueWorkTask(h.session, {
+              createdAtMs: 1_700_000_000_010,
+              id: oldAlignTask,
+              magnitude: "M",
+              title: "Old alignment regression",
+            });
+            await enqueueMergeItem(h.session, {
+              baseSha,
+              branch: `worker/${oldAlignTask}-e1`,
+              epoch: 1,
+              headSha: oldAlignSha,
+              id: `mq-${oldAlignTask}-e1`,
+              status: "queued",
+            });
+            await enqueueWorkTask(h.session, {
+              createdAtMs: 1_700_000_000_020,
+              id: newAlignTask,
+              magnitude: "M",
+              title: "Newest alignment regression",
+            });
+          } finally {
+            h.close();
+          }
+
+          await recoverStaleMergeQueueItems(root, "main", storePath, true);
+
+          const ro = await openSharedQueueSession(root, storePath, {
+            readOnly: true,
+          });
+          try {
+            const tRows = await queryRows(ro.session, [
+              "query",
+              ["work/task", "?id", "?_t", "?_m", "?status", "?_ts"],
+            ]);
+            const statusOf = new Map(
+              tRows.map((r) => [String(r.id ?? ""), String(r.status ?? "")])
+            );
+            expect(statusOf.get(`auto-done-${slug}`)).toBe("done");
+            expect(statusOf.get(`quar-${slug}`)).toBe("open");
+            expect(statusOf.get(oldAlignTask)).toBe("done");
+            expect(statusOf.get(newAlignTask)).toBe("open");
+
+            const mRows = await queryRows(ro.session, [
+              "query",
+              ["work/merge_item", "?id", "?branch", "?_b", "?_h", "?_e", "?st"],
+            ]);
+            const mIds = new Set(mRows.map((r) => String(r.id ?? "")));
+            expect(mIds.has(`mq-auto-${multiTask}-e2`)).toBe(false);
+            expect(mIds.has(`mq-${multiTask}-e3`)).toBe(true);
+            expect(mIds.has(`mq-${oldAlignTask}-e1`)).toBe(false);
+          } finally {
+            ro.close();
+          }
+        } finally {
+          rmSync(root, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
   );
 
   it("verifies all 10 live-QA resilience Lion formal proofs and TLA+ checks", () => {

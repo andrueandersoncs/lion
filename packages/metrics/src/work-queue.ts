@@ -369,10 +369,12 @@ const transitionOwnedTask = async (session: LionRuntimeSession, req: WorkComplet
   return Number((res.revision ?? session.revision));
 };
 
-/** Derives the owning work/task ID from a merge-queue item ID (`mq-<taskId>-e<epoch>`) or branch (`worker/<taskId>-e<epoch>`). */
+/** Derives the owning work/task ID from a merge-queue item ID (`mq-<taskId>-e<epoch>` or `mq-auto-<taskId>-e<epoch>`) or branch (`worker/<taskId>-e<epoch>`). */
 export const extractTaskIdFromMergeItem = (itemId: string, branch: string): string | undefined => {
   let raw: string = "";
-  if (itemId.startsWith("mq-")) {
+  if (itemId.startsWith("mq-auto-")) {
+    raw = itemId.slice(8);
+  } else if (itemId.startsWith("mq-")) {
     raw = itemId.slice(3);
   }
   if ((raw.length === 0) && branch.startsWith("worker/")) {
