@@ -487,6 +487,18 @@
   position: relative;
 }
 
+.lion-ui-select-root.is-open {
+  z-index: 140;
+}
+
+.lion-ui-card:has(.lion-ui-select-root.is-open),
+.lion-ui-grid:has(.lion-ui-select-root.is-open),
+.lion-ui-field:has(.lion-ui-select-root.is-open) {
+  position: relative;
+  z-index: 130;
+  overflow: visible;
+}
+
 .lion-ui-select-trigger {
   display: flex;
   gap: 0.5rem;
@@ -538,7 +550,7 @@
   top: calc(100% + 0.35rem);
   right: 0;
   left: 0;
-  z-index: 40;
+  z-index: 150;
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
@@ -779,7 +791,8 @@
   }
 }
 
-.lion-ui-button[aria-busy="true"] {
+.lion-ui-button[aria-busy="true"],
+.lion-ui-button[data-lion-launching="true"] {
   cursor: progress;
   opacity: 0.65;
 }
@@ -8853,7 +8866,7 @@ body {
                     &quot;tone&quot;: &quot;accent&quot;
                   },
                   {
-                    &quot;label&quot;: &quot;713 Specs · 1049 Theorems&quot;,
+                    &quot;label&quot;: &quot;713 Specs · 1053 Theorems&quot;,
                     &quot;tone&quot;: &quot;ok&quot;
                   },
                   {
@@ -8866,7 +8879,7 @@ body {
                   }
                 ]
               ],
-              &quot;eyebrow&quot;: &quot;LION CAPABILITY ATLAS · LIVE SYNC · 713 SPECS · 1049 THEOREMS&quot;,
+              &quot;eyebrow&quot;: &quot;LION CAPABILITY ATLAS · LIVE SYNC · 713 SPECS · 1053 THEOREMS&quot;,
               &quot;subtitle&quot;: &quot;Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.&quot;,
               &quot;title&quot;: &quot;Lion Capability Atlas&quot;
             }
@@ -9686,7 +9699,7 @@ body {
                       &quot;ui/section&quot;,
                       {
                         &quot;step&quot;: &quot;01&quot;,
-                        &quot;subtitle&quot;: &quot;713 declarative Lion specs (165 verified-kernel + 548 compiled-module) carrying 1049 kernel-verified theorems across all 11 workspace packages (&lt;20% unextracted surface).&quot;,
+                        &quot;subtitle&quot;: &quot;713 declarative Lion specs (165 verified-kernel + 548 compiled-module) carrying 1053 kernel-verified theorems across all 11 workspace packages (&lt;20% unextracted surface).&quot;,
                         &quot;title&quot;: &quot;Self-Hosted Spec Distribution by Package&quot;
                       },
                       [
@@ -16917,7 +16930,7 @@ body {
                     "tone": "accent"
                   },
                   {
-                    "label": "713 Specs · 1049 Theorems",
+                    "label": "713 Specs · 1053 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -16930,7 +16943,7 @@ body {
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 713 SPECS · 1049 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 713 SPECS · 1053 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -17750,7 +17763,7 @@ body {
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "713 declarative Lion specs (165 verified-kernel + 548 compiled-module) carrying 1049 kernel-verified theorems across all 11 workspace packages (\u003c20% unextracted surface).",
+                        "subtitle": "713 declarative Lion specs (165 verified-kernel + 548 compiled-module) carrying 1053 kernel-verified theorems across all 11 workspace packages (\u003c20% unextracted surface).",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [

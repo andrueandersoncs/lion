@@ -6289,7 +6289,7 @@
                     "tone": "accent"
                   },
                   {
-                    "label": "713 Specs · 1049 Theorems",
+                    "label": "713 Specs · 1053 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -6302,7 +6302,7 @@
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 713 SPECS · 1049 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 713 SPECS · 1053 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -7122,7 +7122,7 @@
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "713 declarative Lion specs (165 verified-kernel + 548 compiled-module) carrying 1049 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
+                        "subtitle": "713 declarative Lion specs (165 verified-kernel + 548 compiled-module) carrying 1053 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [
