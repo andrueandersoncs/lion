@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 728 questions have been decided, 459 records explain them, and of what the records assert, 2326 hold when Lion is run, 0 are broken, 909 are stated but not checked by running Lion, and 64 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 729 questions have been decided, 460 records explain them, and of what the records assert, 2332 hold when Lion is run, 0 are broken, 910 are stated but not checked by running Lion, and 64 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -723,6 +723,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-08 | [`no-backwards-compatibility`](#no-backwards-compatibility) | `zero-backwards-compatibility-policy` | [Codify zero-backwards-compatibility rule in AGENTS.md, CLAUDE.md, and guidelines/designing-features.md](#no-backwards-compatibility) |
 | 2026-12-08 | [`unify-smt-disequality-and-proof-spine-design`](#unify-smt-disequality-and-proof-spine-design) | `lazy-disequality-dpll-t-and-cdcl-first-spine` | [Unify TLA+ and proof obligations onto CDCL DPLL(T) with lazy certified disequality splitting](#unify-smt-disequality-and-proof-spine) |
 | 2026-12-08 | [`command-surface-parsimony-design`](#command-surface-parsimony-design) | `command-surface-parsimony` | [Command Surface Parsimony, Audit Remediation, and Mission Control Governance](#command-surface-parsimony) |
+| 2026-12-08 | [`structural-lion-editing-merge-and-skills-cli-architecture`](#structural-lion-editing-merge-and-skills-cli-architecture) | `workspace-confined-structural-lion-ast-tools-and-lion-merge-file-driver` | [Dogfood Lion's 12 structural AST editing, merge-file, doc, and skill CLI subcommands across @lionlang/agent, .gitattributes, and worker workflows](#structural-lion-editing-merge-and-skills-cli) |
 | 2026-12-08 | [`session-velocity-optimizations-design`](#session-velocity-optimizations-design) | `session-velocity-optimizations-ready` | [Five-pillar session velocity optimizations: scoped probe dist cache, zero-echo AST patching, 38ms standalone hooks, parallel browser oracle, and sharded Mission Control](#session-velocity-optimizations) |
 | 2026-12-08 | [`always-commit-and-merge-to-main`](#always-commit-and-merge-to-main) | `always-commit-and-merge-to-main` | [Codify always-commit-and-merge-to-main rule in AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md](#always-commit-and-merge-to-main) |
 | 2026-12-08 | [`agy-turn-parser-json-first`](#agy-turn-parser-json-first) | `json-first-agy-turn-parser` | [Fix live worker worktree pruning and JSON-first Agy turn parser](#fix-worker-worktree-pruning-and-json-fence-parser) |
@@ -18590,6 +18591,41 @@ Recorded 2026-12-08 in `history/notes/command-surface-parsimony.json`.
 - Stated, not checked by running Lion: decided `command-surface-parsimony-design`: `command-surface-parsimony`. "Define the problems, enumerate them, fix them, prove they are fixed, and prove they will not come back with Mission Control parsimony metrics comparing actual package.json scripts and CLI commands to explicit need."
 - Holds when Lion is run: rule `command-surface-parsimony-invariant` holds. "Every package.json script and top-level CLI subcommand must be justified by explicit need with zero unjustified bloat and zero live command/flag/hook defects."
 - Holds when Lion is run: `command-surface-parsimony` is `supported`. "Mission Control and bun run policy enforce command-surface-parsimony with zero unjustified scripts and zero CLI/hook/flag defects."
+
+<a id="structural-lion-editing-merge-and-skills-cli-architecture"></a>
+
+## structural-lion-editing-merge-and-skills-cli-architecture
+
+Now: `workspace-confined-structural-lion-ast-tools-and-lion-merge-file-driver`.
+
+- 2026-12-08 `structural-lion-editing-merge-and-skills-cli-architecture`: `workspace-confined-structural-lion-ast-tools-and-lion-merge-file-driver` over `cli-subprocess-shell-out-from-agent`, `replace-merge-generated-with-lion-merge-file`: "Implement formally verified workspace-confined structural Lion AST tools in @lionlang/agent (lion-view, lion-edit, lion-rename, lion-refs, lion-find, lion-holes, lion-move, lion-doc), wire lion merge-file into .gitattributes and installMergeDriver alongside lion-generated, surface structural AST/doc/skill commands in worker prompts and AGENTS.md, and back everything with Mission Control formal/TLA+ proofs, a modular policy invariant, property tests, and a live blog post." (`structural-lion-editing-merge-and-skills-cli.json`)
+
+<a id="structural-lion-editing-merge-and-skills-cli"></a>
+
+### Dogfood Lion's 12 structural AST editing, merge-file, doc, and skill CLI subcommands across @lionlang/agent, .gitattributes, and worker workflows
+
+Recorded 2026-12-08 in `history/notes/structural-lion-editing-merge-and-skills-cli.json`.
+
+**Context.** The dogfooding comprehensiveness research run (research/runs/dogfooding/report.md) identified that Lion ships 12 structural AST, refactoring, semantic merge-file, doc, and skill CLI subcommands (view, holes, edit, done, abort, rename, move, find, refs, merge-file, doc, skill), yet @lionlang/agent exposed zero structural Lion edit tools, .gitattributes never routed through lion merge-file, and worker prompts did not direct agents to lion doc/edit.
+
+**Decision.** Implement formally verified workspace-confined structural Lion AST tools in @lionlang/agent (lion-view, lion-edit, lion-rename, lion-refs, lion-find, lion-holes, lion-move, lion-doc), wire lion merge-file into .gitattributes and installMergeDriver alongside lion-generated, surface structural AST/doc/skill commands in worker prompts and AGENTS.md, and back everything with Mission Control formal/TLA+ proofs, a modular policy invariant, property tests, and a live blog post.
+
+**Consequences.** Flips both dogfooding capability probes (cap-df-agent-structural-lion-edit-tools and cap-df-gitattributes-lion-merge-file), gives @lionlang/agent native workspace-confined structural Lion AST inspection/editing/refactoring/docs tools, installs a working lion merge-file git merge driver alongside lion-generated, and locks in the wiring via modular policy, Mission Control formal/TLA+ proofs, property tests, AGENTS.md, and a live blog post.
+
+**Alternatives considered.**
+
+- Shell out from @lionlang/agent to the lion CLI subprocess for every AST edit. Breaks WorkspaceAdapter confinement and in-memory test workspaces, adds subprocess spawn latency on every read/edit, and bypasses declarative harness.json path/mutation checks.
+- Route generated TypeScript and manifest artifacts through lion merge-file instead of merge-generated.ts. Violates caveat df-c-structural-edit-overhead-and-merge-compat and breaks sentinel-based post-merge regeneration for generated TypeScript, docs, and manifest files.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `structural-lion-editing-merge-and-skills-cli-architecture`: `workspace-confined-structural-lion-ast-tools-and-lion-merge-file-driver`. "Implement formally verified workspace-confined structural Lion AST tools in @lionlang/agent (lion-view, lion-edit, lion-rename, lion-refs, lion-find, lion-holes, lion-move, lion-doc), wire lion merge-file into .gitattributes and installMergeDriver alongside lion-generated, surface structural AST/doc/skill commands in worker prompts and AGENTS.md, and back everything with Mission Control formal/TLA+ proofs, a modular policy invariant, property tests, and a live blog post."
+- Holds when Lion is run: rule `agent-structural-lion-ast-tools-invariant` holds. "workspace-confined structural Lion AST tools in @lionlang/agent (lion-view, lion-edit, lion-rename, lion-refs, lion-find, lion-holes, lion-move, lion-doc)"
+- Holds when Lion is run: rule `gitattributes-lion-merge-file-and-worker-prompts-invariant` holds. "wire lion merge-file into .gitattributes and installMergeDriver alongside lion-generated, surface structural AST/doc/skill commands in worker prompts and AGENTS.md"
+- Holds when Lion is run: rule `structural-editing-proofs-policy-and-blog-invariant` holds. "back everything with Mission Control formal/TLA+ proofs, a modular policy invariant, property tests, and a live blog post"
+- Holds when Lion is run: `agent-structural-lion-ast-tools-wired` is `supported`. "workspace-confined structural Lion AST tools in @lionlang/agent"
+- Holds when Lion is run: `gitattributes-lion-merge-file-and-worker-prompts-wired` is `supported`. "wire lion merge-file into .gitattributes and installMergeDriver alongside lion-generated"
+- Holds when Lion is run: `structural-editing-proofs-policy-and-blog-wired` is `supported`. "Mission Control formal/TLA+ proofs, a modular policy invariant, property tests, and a live blog post"
 
 <a id="session-velocity-optimizations-design"></a>
 
