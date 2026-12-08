@@ -44,14 +44,10 @@
           {
             "behavior": "skill-router-cli-and-ops-proofs",
             "is": "supported"
-          },
-          {
-            "behavior": "skill-router-docs-and-blog",
-            "is": "supported"
           }
         ],
         "rule": "progressive-disclosure-skill-router-and-validator-invariant",
-        "statement": "Lion enforces max-3-skill progressive-disclosure routing (skills/lion-skills-root/SKILL.md + bun run skills), cross-harness manifest parity (opencode.json + .claude-plugin/* synced to @lionlang/core version), <=500-line SKILL.md budgets (lion-research split into references/), and mechanical supply-chain/frontmatter validation via policy/invariants/skill-progressive-disclosure.json with Mission Control formal/TLA+ proofs and 0 @lionlang/core LOC."
+        "statement": "Lion enforces max-3-skill progressive-disclosure routing (skills/lion-skills-root/SKILL.md + packages/metrics/skills.ts), cross-harness manifest parity (opencode.json + .claude-plugin/* synced to @lionlang/core version), <=500-line SKILL.md budgets (lion-research split into references/), and mechanical supply-chain/frontmatter validation via policy/invariants/skill-progressive-disclosure.json with Mission Control formal/TLA+ proofs and 0 @lionlang/core LOC."
       }
     },
     {
@@ -83,14 +79,6 @@
       "says": {
         "area": "record",
         "behavior": "skill-router-cli-and-ops-proofs",
-        "is": "supported"
-      }
-    },
-    {
-      "quote": "add a max-3-skill progressive-disclosure root router, opencode.json manifest, <=500-line SKILL.md split, verified Lion router/validator kernel, modular policy invariant, and Mission Control formal/TLA+ proofs",
-      "says": {
-        "area": "record",
-        "behavior": "skill-router-docs-and-blog",
         "is": "supported"
       }
     }

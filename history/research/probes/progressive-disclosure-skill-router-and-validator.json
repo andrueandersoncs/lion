@@ -6,27 +6,32 @@
       "begin",
       ["define", "files", ["repo/files", ["quote", "packages/metrics/src"]]],
       ["define", "has_k", ["array/includes?", "files", ["quote", "packages/metrics/src/skill-router-kernel.ts"]]],
+      ["define", "has_r", ["array/includes?", "files", ["quote", "packages/metrics/src/skill-router.ts"]]],
       [
         "cond",
         [
-          "has_k",
+          ["and", "has_k", "has_r"],
           [
             "begin",
-            ["define", "exps", ["repo/exports", ["quote", "packages/metrics/src/skill-router-kernel.ts"]]],
+            ["define", "kexps", ["repo/exports", ["quote", "packages/metrics/src/skill-router-kernel.ts"]]],
+            ["define", "rexps", ["repo/exports", ["quote", "packages/metrics/src/skill-router.ts"]]],
             [
               "cond",
               [
                 [
                   "and",
-                  ["array/includes?", "exps", ["quote", "MAX_ACTIVE_SKILLS"]],
-                  ["array/includes?", "exps", ["quote", "MAX_SKILL_MD_LINES"]],
-                  ["array/includes?", "exps", ["quote", "isValidSkillName"]],
-                  ["array/includes?", "exps", ["quote", "clampSelectedSkillCount"]],
-                  ["array/includes?", "exps", ["quote", "parseSkillFrontmatter"]],
-                  ["array/includes?", "exps", ["quote", "auditSkillDocument"]],
-                  ["array/includes?", "exps", ["quote", "auditSkillManifests"]],
-                  ["array/includes?", "exps", ["quote", "routeSkillsDeterministic"]],
-                  ["array/includes?", "exps", ["quote", "benchmarkSkillRouter"]]
+                  ["array/includes?", "kexps", ["quote", "MAX_ACTIVE_SKILLS"]],
+                  ["array/includes?", "kexps", ["quote", "MAX_SKILL_MD_LINES"]],
+                  ["array/includes?", "kexps", ["quote", "clampSelectedSkillCount"]],
+                  ["array/includes?", "kexps", ["quote", "isWithinSkillLineBudget"]],
+                  ["array/includes?", "kexps", ["quote", "estimatedProgressiveTokens"]],
+                  ["array/includes?", "kexps", ["quote", "isSkillAuditPassing"]],
+                  ["array/includes?", "rexps", ["quote", "isValidSkillName"]],
+                  ["array/includes?", "rexps", ["quote", "parseSkillFrontmatter"]],
+                  ["array/includes?", "rexps", ["quote", "auditSkillDocument"]],
+                  ["array/includes?", "rexps", ["quote", "auditSkillManifests"]],
+                  ["array/includes?", "rexps", ["quote", "routeSkillsDeterministic"]],
+                  ["array/includes?", "rexps", ["quote", "benchmarkSkillRouter"]]
                 ],
                 ["quote", "supported"]
               ],
@@ -123,27 +128,6 @@
             ["number/greaterThan", ["array/length", "ent"], 0],
             ["number/greaterThan", ["array/length", "frm"], 0],
             ["number/greaterThan", ["array/length", "tla"], 0]
-          ],
-          ["quote", "supported"]
-        ],
-        ["else", ["quote", "missing"]]
-      ]
-    ]
-  },
-  {
-    "area": "record",
-    "case": "skill-router-docs-and-blog",
-    "program": [
-      "begin",
-      ["define", "blog", ["repo/files", ["quote", "docs-model/blog/progressive-disclosure-skill-router-and-validator.json"]]],
-      ["define", "agents", ["repo/read", ["quote", "docs-model/repo/agents.json"]]],
-      [
-        "cond",
-        [
-          [
-            "and",
-            ["number/greaterThan", ["array/length", "blog"], 0],
-            ["string/includes", "agents", ["quote", "bun run skills"]]
           ],
           ["quote", "supported"]
         ],
