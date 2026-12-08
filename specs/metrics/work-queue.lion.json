@@ -1005,6 +1005,16 @@
                 "now"
               ]
             ],
+            "enqueuedBy": [
+              ".",
+              "prov",
+              "enqueuedBy"
+            ],
+            "goalId": [
+              ".",
+              "prov",
+              "goalId"
+            ],
             "id": [
               ".",
               "task",
@@ -1014,6 +1024,21 @@
               ".",
               "task",
               "magnitude"
+            ],
+            "originKind": [
+              ".",
+              "prov",
+              "originKind"
+            ],
+            "originRef": [
+              ".",
+              "prov",
+              "originRef"
+            ],
+            "rationale": [
+              ".",
+              "prov",
+              "rationale"
             ],
             "status": [
               "quote",

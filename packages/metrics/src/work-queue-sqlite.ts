@@ -125,6 +125,16 @@ export interface SqliteQueueSnapshot {
   readonly tasks: readonly Record<string, unknown>[];
 }
 
+export interface SqliteTaskProvenanceRow {
+  readonly enqueuedBy: string;
+  readonly goalId: string;
+  readonly originKind: string;
+  readonly originRef: string;
+  readonly rationale: string;
+  readonly recordedMs: number;
+  readonly taskId: string;
+}
+
 const WORK_QUEUE_SQLITE_SCHEMA: string = "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000; CREATE TABLE IF NOT EXISTS lion_work_tasks (task_id TEXT PRIMARY KEY, title TEXT NOT NULL, magnitude TEXT NOT NULL DEFAULT 'S', status TEXT NOT NULL DEFAULT 'open', created_at_ms INTEGER NOT NULL, blocked_by_json TEXT NOT NULL DEFAULT '[]', expedited INTEGER NOT NULL DEFAULT 0, expedited_at_ms INTEGER NOT NULL DEFAULT 0, origin_kind TEXT NOT NULL DEFAULT 'human', origin_ref TEXT NOT NULL DEFAULT '', enqueued_by TEXT NOT NULL DEFAULT '', rationale TEXT NOT NULL DEFAULT '', goal_id TEXT NOT NULL DEFAULT 'aligned-autonomy-100', updated_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_work_leases (task_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, epoch INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, branch TEXT NOT NULL DEFAULT '', pid INTEGER NOT NULL DEFAULT 0, phase TEXT NOT NULL DEFAULT 'running', heartbeat_at_ms INTEGER NOT NULL, scope_locks_json TEXT NOT NULL DEFAULT '[]'); CREATE TABLE IF NOT EXISTS lion_work_merge_items (item_id TEXT PRIMARY KEY, task_id TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL, base_sha TEXT NOT NULL, head_sha TEXT NOT NULL, epoch INTEGER NOT NULL DEFAULT 1, status TEXT NOT NULL DEFAULT 'queued', reason TEXT NOT NULL DEFAULT '', updated_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_work_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);";
 
 const SESSION_STORE_PATHS: WeakMap<object, string> = new WeakMap();
@@ -431,7 +441,7 @@ export const upsertSqliteWorkTask = (storePath: string, task: SqliteWorkTaskUpse
   const now = task.createdAtMs ?? Date.now();
   const db = openWorkQueueSqlite(storePath);
   try {
-    (db.prepare("INSERT INTO lion_work_tasks (task_id, title, magnitude, status, created_at_ms, blocked_by_json, expedited, expedited_at_ms, origin_kind, origin_ref, enqueued_by, rationale, goal_id, updated_at_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(task_id) DO UPDATE SET title = excluded.title, magnitude = excluded.magnitude, status = excluded.status, blocked_by_json = excluded.blocked_by_json, expedited = excluded.expedited, expedited_at_ms = excluded.expedited_at_ms, updated_at_ms = excluded.updated_at_ms")).run(task.id, task.title, task.magnitude, (task.status ?? "open"), now, JSON.stringify((task.blockedBy ?? [])), (task.expedited === true ? 1 : 0), (task.expedited === true ? (task.expeditedAtMs ?? now) : 0), (task.originKind ?? "human"), (task.originRef ?? task.id), (task.enqueuedBy ?? "queue"), (task.rationale ?? task.title), (task.goalId ?? "aligned-autonomy-100"), Date.now());
+    (db.prepare("INSERT INTO lion_work_tasks (task_id, title, magnitude, status, created_at_ms, blocked_by_json, expedited, expedited_at_ms, origin_kind, origin_ref, enqueued_by, rationale, goal_id, updated_at_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(task_id) DO UPDATE SET title = excluded.title, magnitude = excluded.magnitude, status = excluded.status, blocked_by_json = excluded.blocked_by_json, expedited = excluded.expedited, expedited_at_ms = excluded.expedited_at_ms, origin_kind = CASE WHEN TRIM(lion_work_tasks.rationale) = '' OR lion_work_tasks.enqueued_by = 'bootstrap' THEN excluded.origin_kind ELSE lion_work_tasks.origin_kind END, origin_ref = CASE WHEN TRIM(lion_work_tasks.rationale) = '' OR lion_work_tasks.enqueued_by = 'bootstrap' THEN excluded.origin_ref ELSE lion_work_tasks.origin_ref END, enqueued_by = CASE WHEN TRIM(lion_work_tasks.rationale) = '' OR lion_work_tasks.enqueued_by = 'bootstrap' THEN excluded.enqueued_by ELSE lion_work_tasks.enqueued_by END, rationale = CASE WHEN TRIM(lion_work_tasks.rationale) = '' OR lion_work_tasks.enqueued_by = 'bootstrap' THEN excluded.rationale ELSE lion_work_tasks.rationale END, goal_id = CASE WHEN TRIM(lion_work_tasks.rationale) = '' OR lion_work_tasks.enqueued_by = 'bootstrap' THEN excluded.goal_id ELSE lion_work_tasks.goal_id END, updated_at_ms = excluded.updated_at_ms")).run(task.id, task.title, task.magnitude, (task.status ?? "open"), now, JSON.stringify((task.blockedBy ?? [])), (task.expedited === true ? 1 : 0), (task.expedited === true ? (task.expeditedAtMs ?? now) : 0), (task.originKind ?? "human"), (task.originRef ?? task.id), (task.enqueuedBy ?? "queue"), (task.rationale ?? task.title), (task.goalId ?? "aligned-autonomy-100"), Date.now());
     (db.prepare("INSERT OR IGNORE INTO lion_work_meta (key, value) VALUES ('journal_bootstrapped', '1')")).run();
   } finally {
     db.close();
@@ -923,4 +933,56 @@ export const mirrorSessionMergeDelete = (session: object, idOrBranch: string): v
     deleteSqliteMergeItem(sp, idOrBranch);
   }
   return;
+};
+
+/** Reads all tasks with complete non-empty provenance directly from lion_work_tasks in <1ms without replaying lion_objects. */
+export const querySqliteTaskProvenance = (storePath: string): readonly SqliteTaskProvenanceRow[] => {
+  if ((storePath !== ":memory:") && !(existsSync(storePath))) {
+    return [];
+  }
+  const db = openWorkQueueSqlite(storePath);
+  try {
+    const rows = (db.prepare("SELECT task_id, origin_kind, origin_ref, enqueued_by, rationale, goal_id, updated_at_ms FROM lion_work_tasks WHERE TRIM(origin_ref) != '' AND TRIM(enqueued_by) != '' AND TRIM(rationale) != ''")).all() as readonly Record<string, unknown>[];
+    const out = [] as SqliteTaskProvenanceRow[];
+    for (const r of rows) {
+      out.push({ "enqueuedBy": String((r.enqueued_by ?? "")), "goalId": String((r.goal_id ?? "aligned-autonomy-100")), "originKind": String((r.origin_kind ?? "human")), "originRef": String((r.origin_ref ?? "")), "rationale": String((r.rationale ?? "")), "recordedMs": Number((r.updated_at_ms ?? 0)), "taskId": String((r.task_id ?? "")) });
+    }
+    return out;
+  } finally {
+    db.close();
+  }
+};
+
+/** Atomically backfills missing or bootstrap-placeholder provenance columns in lion_work_tasks without clobbering existing complete provenance. */
+export const updateSqliteTaskProvenanceBatch = (storePath: string, rows: readonly SqliteTaskProvenanceRow[]): number => {
+  if ((rows.length === 0) || ((storePath !== ":memory:") && !(existsSync(storePath)))) {
+    return 0;
+  }
+  const db = openWorkQueueSqlite(storePath);
+  try {
+    let updated: number = 0;
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      {
+        const stmt = db.prepare("UPDATE lion_work_tasks SET origin_kind = ?, origin_ref = ?, enqueued_by = ?, rationale = ?, goal_id = ?, updated_at_ms = ? WHERE task_id = ? AND (TRIM(rationale) = '' OR enqueued_by = 'bootstrap')");
+        for (const r of rows) {
+          {
+            const res = stmt.run(r.originKind, r.originRef, r.enqueuedBy, r.rationale, r.goalId, r.recordedMs, r.taskId) as { readonly changes?: number } | undefined;
+            if ((res?.changes ?? 0) > 0) {
+              updated += 1;
+            }
+          }
+        }
+        db.exec("COMMIT");
+      }
+    } catch (txErr) {
+      {
+        db.exec("ROLLBACK");
+        throw txErr;
+      }
+    }
+    return updated;
+  } finally {
+    db.close();
+  }
 };

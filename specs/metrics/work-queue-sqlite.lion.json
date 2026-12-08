@@ -36,7 +36,8 @@
     "SqliteHeartbeatRequest": "{\n  readonly agentId: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly phase: \"running\" | \"stopped\" | \"validating\";\n  readonly pid: number;\n  readonly taskId: string;\n  readonly updatedAtMs: number;\n}",
     "SqliteMergeItemUpsert": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly reason?: string | undefined;\n  readonly status?: string | undefined;\n  readonly taskId?: string | undefined;\n}",
     "SqliteMergeSettleInput": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly nowMs?: number | undefined;\n  readonly outcome: \"merged\" | \"rejected\";\n  readonly reason?: string | undefined;\n  readonly requiresManualQa?: boolean | undefined;\n  readonly taskId?: string | undefined;\n}",
-    "SqliteQueueSnapshot": "{\n  readonly bootstrapped: boolean;\n  readonly claimable: readonly { readonly createdAt: number; readonly expedited: boolean; readonly expeditedAt?: number | undefined; readonly magnitude: string; readonly taskId: string; readonly title: string }[];\n  readonly expediteStreak: number;\n  readonly expediteYielding: boolean;\n  readonly expiredLeases: readonly Record<string, unknown>[];\n  readonly heartbeats: readonly Record<string, unknown>[];\n  readonly liveLeases: readonly Record<string, unknown>[];\n  readonly mergeItems: readonly Record<string, unknown>[];\n  readonly scopeLocks: readonly Record<string, unknown>[];\n  readonly tasks: readonly Record<string, unknown>[];\n}"
+    "SqliteQueueSnapshot": "{\n  readonly bootstrapped: boolean;\n  readonly claimable: readonly { readonly createdAt: number; readonly expedited: boolean; readonly expeditedAt?: number | undefined; readonly magnitude: string; readonly taskId: string; readonly title: string }[];\n  readonly expediteStreak: number;\n  readonly expediteYielding: boolean;\n  readonly expiredLeases: readonly Record<string, unknown>[];\n  readonly heartbeats: readonly Record<string, unknown>[];\n  readonly liveLeases: readonly Record<string, unknown>[];\n  readonly mergeItems: readonly Record<string, unknown>[];\n  readonly scopeLocks: readonly Record<string, unknown>[];\n  readonly tasks: readonly Record<string, unknown>[];\n}",
+    "SqliteTaskProvenanceRow": "{\n  readonly enqueuedBy: string;\n  readonly goalId: string;\n  readonly originKind: string;\n  readonly originRef: string;\n  readonly rationale: string;\n  readonly recordedMs: number;\n  readonly taskId: string;\n}"
   },
   "constants": [
     {
@@ -3288,7 +3289,7 @@
                 "prepare",
                 [
                   "quote",
-                  "INSERT INTO lion_work_tasks (task_id, title, magnitude, status, created_at_ms, blocked_by_json, expedited, expedited_at_ms, origin_kind, origin_ref, enqueued_by, rationale, goal_id, updated_at_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(task_id) DO UPDATE SET title = excluded.title, magnitude = excluded.magnitude, status = excluded.status, blocked_by_json = excluded.blocked_by_json, expedited = excluded.expedited, expedited_at_ms = excluded.expedited_at_ms, updated_at_ms = excluded.updated_at_ms"
+                  "INSERT INTO lion_work_tasks (task_id, title, magnitude, status, created_at_ms, blocked_by_json, expedited, expedited_at_ms, origin_kind, origin_ref, enqueued_by, rationale, goal_id, updated_at_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(task_id) DO UPDATE SET title = excluded.title, magnitude = excluded.magnitude, status = excluded.status, blocked_by_json = excluded.blocked_by_json, expedited = excluded.expedited, expedited_at_ms = excluded.expedited_at_ms, origin_kind = CASE WHEN TRIM(lion_work_tasks.rationale) = '' OR lion_work_tasks.enqueued_by = 'bootstrap' THEN excluded.origin_kind ELSE lion_work_tasks.origin_kind END, origin_ref = CASE WHEN TRIM(lion_work_tasks.rationale) = '' OR lion_work_tasks.enqueued_by = 'bootstrap' THEN excluded.origin_ref ELSE lion_work_tasks.origin_ref END, enqueued_by = CASE WHEN TRIM(lion_work_tasks.rationale) = '' OR lion_work_tasks.enqueued_by = 'bootstrap' THEN excluded.enqueued_by ELSE lion_work_tasks.enqueued_by END, rationale = CASE WHEN TRIM(lion_work_tasks.rationale) = '' OR lion_work_tasks.enqueued_by = 'bootstrap' THEN excluded.rationale ELSE lion_work_tasks.rationale END, goal_id = CASE WHEN TRIM(lion_work_tasks.rationale) = '' OR lion_work_tasks.enqueued_by = 'bootstrap' THEN excluded.goal_id ELSE lion_work_tasks.goal_id END, updated_at_ms = excluded.updated_at_ms"
                 ]
               ],
               "run",
@@ -8304,6 +8305,467 @@
         ],
         [
           "return"
+        ]
+      ]
+    },
+    {
+      "name": "querySqliteTaskProvenance",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Reads all tasks with complete non-empty provenance directly from lion_work_tasks in <1ms without replaying lion_objects.",
+      "params": [
+        [
+          "storePath",
+          "string"
+        ]
+      ],
+      "returns": "readonly SqliteTaskProvenanceRow[]",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            [
+              "!=",
+              "storePath",
+              [
+                "quote",
+                ":memory:"
+              ]
+            ],
+            [
+              "not",
+              [
+                "existsSync",
+                "storePath"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "db",
+          [
+            "openWorkQueueSqlite",
+            "storePath"
+          ]
+        ],
+        [
+          "try-finally",
+          [
+            "begin",
+            [
+              "define",
+              "rows",
+              [
+                "as",
+                [
+                  ".call",
+                  [
+                    ".call",
+                    "db",
+                    "prepare",
+                    [
+                      "quote",
+                      "SELECT task_id, origin_kind, origin_ref, enqueued_by, rationale, goal_id, updated_at_ms FROM lion_work_tasks WHERE TRIM(origin_ref) != '' AND TRIM(enqueued_by) != '' AND TRIM(rationale) != ''"
+                    ]
+                  ],
+                  "all"
+                ],
+                "readonly Record<string, unknown>[]"
+              ]
+            ],
+            [
+              "define",
+              "out",
+              [
+                "as",
+                [
+                  "array/make"
+                ],
+                "SqliteTaskProvenanceRow[]"
+              ]
+            ],
+            [
+              "for-of",
+              "r",
+              "rows",
+              [
+                ".call",
+                "out",
+                "push",
+                {
+                  "enqueuedBy": [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "r",
+                        "enqueued_by"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ],
+                  "goalId": [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "r",
+                        "goal_id"
+                      ],
+                      [
+                        "quote",
+                        "aligned-autonomy-100"
+                      ]
+                    ]
+                  ],
+                  "originKind": [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "r",
+                        "origin_kind"
+                      ],
+                      [
+                        "quote",
+                        "human"
+                      ]
+                    ]
+                  ],
+                  "originRef": [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "r",
+                        "origin_ref"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ],
+                  "rationale": [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "r",
+                        "rationale"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ],
+                  "recordedMs": [
+                    "ts/call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "r",
+                        "updated_at_ms"
+                      ],
+                      0
+                    ]
+                  ],
+                  "taskId": [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "r",
+                        "task_id"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            ],
+            [
+              "return",
+              "out"
+            ]
+          ],
+          [
+            ".call",
+            "db",
+            "close"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "updateSqliteTaskProvenanceBatch",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Atomically backfills missing or bootstrap-placeholder provenance columns in lion_work_tasks without clobbering existing complete provenance.",
+      "params": [
+        [
+          "storePath",
+          "string"
+        ],
+        [
+          "rows",
+          "readonly SqliteTaskProvenanceRow[]"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              [
+                ".",
+                "rows",
+                "length"
+              ],
+              0
+            ],
+            [
+              "and",
+              [
+                "!=",
+                "storePath",
+                [
+                  "quote",
+                  ":memory:"
+                ]
+              ],
+              [
+                "not",
+                [
+                  "existsSync",
+                  "storePath"
+                ]
+              ]
+            ]
+          ],
+          [
+            "return",
+            0
+          ]
+        ],
+        [
+          "define",
+          "db",
+          [
+            "openWorkQueueSqlite",
+            "storePath"
+          ]
+        ],
+        [
+          "try-finally",
+          [
+            "begin",
+            [
+              "let",
+              "updated",
+              0,
+              "number"
+            ],
+            [
+              ".call",
+              "db",
+              "exec",
+              [
+                "quote",
+                "BEGIN IMMEDIATE"
+              ]
+            ],
+            [
+              "try",
+              [
+                "block",
+                [
+                  "define",
+                  "stmt",
+                  [
+                    ".call",
+                    "db",
+                    "prepare",
+                    [
+                      "quote",
+                      "UPDATE lion_work_tasks SET origin_kind = ?, origin_ref = ?, enqueued_by = ?, rationale = ?, goal_id = ?, updated_at_ms = ? WHERE task_id = ? AND (TRIM(rationale) = '' OR enqueued_by = 'bootstrap')"
+                    ]
+                  ]
+                ],
+                [
+                  "for-of",
+                  "r",
+                  "rows",
+                  [
+                    "block",
+                    [
+                      "define",
+                      "res",
+                      [
+                        "as",
+                        [
+                          ".call",
+                          "stmt",
+                          "run",
+                          [
+                            ".",
+                            "r",
+                            "originKind"
+                          ],
+                          [
+                            ".",
+                            "r",
+                            "originRef"
+                          ],
+                          [
+                            ".",
+                            "r",
+                            "enqueuedBy"
+                          ],
+                          [
+                            ".",
+                            "r",
+                            "rationale"
+                          ],
+                          [
+                            ".",
+                            "r",
+                            "goalId"
+                          ],
+                          [
+                            ".",
+                            "r",
+                            "recordedMs"
+                          ],
+                          [
+                            ".",
+                            "r",
+                            "taskId"
+                          ]
+                        ],
+                        "{ readonly changes?: number } | undefined"
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "number/greaterThan",
+                        [
+                          "??",
+                          [
+                            "?.",
+                            "res",
+                            "changes"
+                          ],
+                          0
+                        ],
+                        0
+                      ],
+                      [
+                        "set!",
+                        "updated",
+                        [
+                          "number/add",
+                          "updated",
+                          1
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "db",
+                  "exec",
+                  [
+                    "quote",
+                    "COMMIT"
+                  ]
+                ]
+              ],
+              "txErr",
+              [
+                "block",
+                [
+                  ".call",
+                  "db",
+                  "exec",
+                  [
+                    "quote",
+                    "ROLLBACK"
+                  ]
+                ],
+                [
+                  "throw",
+                  "txErr"
+                ]
+              ]
+            ],
+            [
+              "return",
+              "updated"
+            ]
+          ],
+          [
+            ".call",
+            "db",
+            "close"
+          ]
         ]
       ]
     }

@@ -3876,6 +3876,30 @@
                         ],
                         "length"
                       ],
+                      "autonomyRatePct": [
+                        "if",
+                        [
+                          "!=",
+                          "alignmentSnapshot",
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "??",
+                          [
+                            ".",
+                            "alignmentSnapshot",
+                            "autonomyRatePct"
+                          ],
+                          [
+                            "null"
+                          ]
+                        ],
+                        [
+                          "null"
+                        ]
+                      ],
                       "completedTasks": [
                         ".",
                         [

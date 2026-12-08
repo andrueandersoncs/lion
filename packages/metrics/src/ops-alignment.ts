@@ -7,6 +7,7 @@
 
 import { Effect } from "effect";
 import { gitExec } from "./hot-reload.ts";
+import { computeFirstPassQaPct } from "./ops-autonomy-kernel.ts";
 import { alignmentMisalignmentWeight, buildQaVerificationTarget, classifyQaSurfaceFromPath, computeAlignmentScorePct, computeAutonomyRatePct, isValidGitCommitSha, mergeQaSurfaces, type OpsQaSurface, selectQaDiffMode, selectQaPreviewPathSource, shouldProposePrincipleFromMismatch, taskRequiresManualQa } from "./ops-kernel.ts";
 import { extractTaskIdFromMergeItem, queryRows, settleMergeItemAndTaskAtomic, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkMergeSettleRequest } from "./work-queue.ts";
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
@@ -567,18 +568,19 @@ export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, t
   let mentalModelGap: number = 0;
   let defectRegression: number = 0;
   let overengineeredScope: number = 0;
-  let firstPassAlignedQa: number = 0;
   let qaTotalCount: number = 0;
+  const earliestQaReviewByTask = new Map<string, OpsQaReviewItem>();
   for (const rev of reviews) {
     {
       qaTotalCount += 1;
+      const prevEarliest = earliestQaReviewByTask.get(rev.taskId);
+      if ((prevEarliest === undefined) || (rev.reviewedMs < prevEarliest.reviewedMs) || ((rev.reviewedMs === prevEarliest.reviewedMs) && (rev.epoch < prevEarliest.epoch))) {
+        earliestQaReviewByTask.set(rev.taskId, rev);
+      }
       if (rev.verdict === "aligned") {
         {
           alignedCount += 1;
           alignedWeight += 2;
-          if (rev.epoch === 1) {
-            firstPassAlignedQa += 1;
-          }
         }
       } else {
         {
@@ -661,7 +663,14 @@ export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, t
   const autonomyRatePct = rawAutonomy < 0 ? null : rawAutonomy;
   const interventionsPerLandedTask = totalLandedCount > 0 ? (Math.round(((ratedDecisions / totalLandedCount) * 100)) / 100) : 0;
   const preventableInterventionPct = ratedDecisions > 0 ? Math.floor(((misalignedCount * 100) / ratedDecisions)) : null;
-  const firstPassQaPct = qaTotalCount > 0 ? Math.floor(((firstPassAlignedQa * 100) / qaTotalCount)) : null;
+  let firstPassAlignedTasks: number = 0;
+  for (const firstRev of earliestQaReviewByTask.values()) {
+    if (firstRev.verdict === "aligned") {
+      firstPassAlignedTasks += 1;
+    }
+  }
+  const rawFirstPassQa = computeFirstPassQaPct(firstPassAlignedTasks, earliestQaReviewByTask.size);
+  const firstPassQaPct = rawFirstPassQa < 0 ? null : rawFirstPassQa;
   const clarityDenom = qaTotalCount + signals.length;
   const mentalModelClarityPct = clarityDenom > 0 ? Math.max(0, Math.floor((((clarityDenom - mentalModelGap) * 100) / clarityDenom))) : null;
   const confidence: "high" | "low" | "medium" | "unmeasured" = ratedDecisions === 0 ? "unmeasured" : (ratedDecisions < 5 ? "low" : (ratedDecisions < 15 ? "medium" : "high"));

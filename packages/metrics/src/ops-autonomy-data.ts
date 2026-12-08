@@ -13,11 +13,12 @@ import { clampOpsPage, clampOpsPageSize, computeAlignedAutonomyIndexPct, compute
 import { captureQaVideoForTask, resolveSharedQaMediaDir } from "./qa-video-capture.ts";
 import { clampHttpByteRangeEnd, clampHttpByteRangeStart, isQaMediaFilenameAllowed } from "./qa-video-kernel.ts";
 import { withSharedQueueRetry } from "./queue-cli.ts";
-import { DEFAULT_AUTONOMY_GOALS, enqueueWorkTask, queryTaskProvenance, queryWorkFeatureWiring, queryWorkGoalFeedback, queryWorkGoals, queryWorkMetricSamples, queryWorkQaArtifacts, recordWorkGoalFeedback, upsertWorkGoal, type WorkFeatureWiringRow, type WorkGoalDirection, type WorkGoalFeedbackAction, type WorkGoalFeedbackRow, type WorkGoalRow, type WorkMetricSampleRow, type WorkQaArtifactRow, type WorkTaskProvenanceRow } from "./work-queue.ts";
+import { DEFAULT_AUTONOMY_GOALS, enqueueWorkTask, normalizeTaskOriginKind, queryTaskProvenance, queryWorkFeatureWiring, queryWorkGoalFeedback, queryWorkGoals, queryWorkMetricSamples, queryWorkQaArtifacts, recordWorkGoalFeedback, upsertWorkGoal, type WorkFeatureWiringRow, type WorkGoalDirection, type WorkGoalFeedbackAction, type WorkGoalFeedbackRow, type WorkGoalRow, type WorkMetricSampleRow, type WorkQaArtifactRow, type WorkTaskProvenanceRow } from "./work-queue.ts";
 import { sanitizeBranchSegment } from "./worker-cli-helpers.ts";
 import { type OpsIterationSpeedSummary, readIterationSpeedSummary, summarizeIterationSpeed } from "./iteration-speed-telemetry.ts";
 import { type OpsConsolidationSummary, summarizeConsolidationStateCached } from "./consolidator.ts";
 import { loadOpsAsyncVerifySummary, type OpsAsyncVerifySummary } from "./ops-async-verify.ts";
+import { querySqliteTaskProvenance } from "./work-queue-sqlite.ts";
 import { REPOSITORY } from "./sources.ts";
 
 export interface OpsGoalViewRow {
@@ -73,6 +74,7 @@ export interface OpsAutonomySnapshotSlice {
 
 export interface OpsAutonomyBaseStats {
   readonly agentFrictionCount: number;
+  readonly autonomyRatePct?: number | null | undefined;
   readonly completedTasks: number;
   readonly firstPassQaPct: number | null;
   readonly intentAlignmentPct: number | null;
@@ -267,10 +269,33 @@ export const collectOpsAutonomyData = async (session: LionRuntimeSession, storeP
     }
   }
   const provenanceByTask: Record<string, WorkTaskProvenanceRow> = {  } as Record<string, WorkTaskProvenanceRow>;
+  const mergedProvenanceRows: WorkTaskProvenanceRow[] = [] as WorkTaskProvenanceRow[];
   let derivedClosureTasks = 0;
   for (const row of provenanceRows) {
     {
       provenanceByTask[row.taskId] = row;
+      mergedProvenanceRows.push(row);
+    }
+  }
+  try {
+    {
+      const sqProvs = querySqliteTaskProvenance(storePath);
+      for (const sr of sqProvs) {
+        if (provenanceByTask[sr.taskId] === undefined) {
+          {
+            const normRow: WorkTaskProvenanceRow = { "enqueuedBy": sr.enqueuedBy, "goalId": sr.goalId, "originKind": normalizeTaskOriginKind(sr.originKind, "human"), "originRef": sr.originRef, "rationale": sr.rationale, "recordedMs": sr.recordedMs, "taskId": sr.taskId };
+            provenanceByTask[normRow.taskId] = normRow;
+            mergedProvenanceRows.push(normRow);
+          }
+        }
+      }
+    }
+  } catch (_sqProvErr) {
+    undefined;
+  }
+  provenanceRows = mergedProvenanceRows;
+  for (const row of provenanceRows) {
+    {
       if (((((row.originKind === "followup") || (row.originKind === "cleanup")) || (row.originKind === "wire_up")) || (row.originKind === "qa_capture")) || (row.originKind === "qa_fix")) {
         {
           derivedClosureTasks += 1;
@@ -286,8 +311,8 @@ export const collectOpsAutonomyData = async (session: LionRuntimeSession, storeP
       qaMediaByTask[art.taskId] = { "passed": (art.kind === "video" ? art.passed : (prev?.passed ?? art.passed)), "posterUrl": (art.kind === "poster" ? url : prev?.posterUrl), "summary": ((art.summary || prev?.summary) || ""), "videoUrl": (art.kind === "video" ? url : prev?.videoUrl) };
     }
   }
-  const autonomyRatePct = stats.totalTasks > 0 ? Math.min(100, Math.round(((stats.completedTasks * 100) / stats.totalTasks))) : 100;
-  const attributedCount = provenanceRows.length;
+  const autonomyRatePct = (stats.autonomyRatePct !== undefined) && (stats.autonomyRatePct !== null) ? Math.max(0, Math.min(100, Math.round(stats.autonomyRatePct))) : (stats.totalTasks > 0 ? Math.min(100, Math.round(((stats.completedTasks * 100) / stats.totalTasks))) : 100);
+  const attributedCount = (Object.keys(provenanceByTask)).length;
   const zeroPromptClosurePct = stats.totalTasks > 0 ? Math.min(100, Math.round(((Math.min(stats.totalTasks, (attributedCount + derivedClosureTasks)) * 100) / stats.totalTasks))) : 100;
   const intentAlignmentPct = stats.intentAlignmentPct !== null ? Math.round(stats.intentAlignmentPct) : -1;
   const firstPassQaPct = stats.firstPassQaPct !== null ? Math.round(stats.firstPassQaPct) : -1;

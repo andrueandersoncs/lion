@@ -1779,6 +1779,37 @@
           ]
         ],
         [
+          "define",
+          "fastPrinciplesSection",
+          [
+            "if",
+            [
+              "!=",
+              "userPrinciples",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "formatActivePrinciplesPromptBlock",
+              "userPrinciples"
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "define",
+          "goalsSection",
+          [
+            "formatActiveGoalsPromptBlock",
+            "activeGoals",
+            "goalFeedback"
+          ]
+        ],
+        [
           "if",
           [
             "not",
@@ -1827,6 +1858,8 @@
                 "taskId"
               ],
               "resumeSection",
+              "fastPrinciplesSection",
+              "goalsSection",
               "guardrailSection",
               [
                 "quote",
@@ -1856,15 +1889,6 @@
               "userPrinciples",
               "DEFAULT_USER_PRINCIPLES"
             ]
-          ]
-        ],
-        [
-          "define",
-          "goalsSection",
-          [
-            "formatActiveGoalsPromptBlock",
-            "activeGoals",
-            "goalFeedback"
           ]
         ],
         [

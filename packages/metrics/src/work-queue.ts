@@ -243,7 +243,7 @@ export const enqueueWorkTask = async (session: LionRuntimeSession, task: WorkTas
   }
   forms.push(["fact", ...(atoms)]);
   const res = await Effect.runPromise(session.commit((forms.length === 1 ? forms[0] : ["begin", ...(forms)])));
-  mirrorSessionTaskUpsert(session, { "blockedBy": (task.blockedBy ?? []), "createdAtMs": (task.createdAtMs ?? Date.now()), "id": task.id, "magnitude": task.magnitude, "status": "open", "title": task.title });
+  mirrorSessionTaskUpsert(session, { "blockedBy": (task.blockedBy ?? []), "createdAtMs": (task.createdAtMs ?? Date.now()), "enqueuedBy": prov.enqueuedBy, "goalId": prov.goalId, "id": task.id, "magnitude": task.magnitude, "originKind": prov.originKind, "originRef": prov.originRef, "rationale": prov.rationale, "status": "open", "title": task.title });
   return Number((res.revision ?? session.revision));
 };
 
