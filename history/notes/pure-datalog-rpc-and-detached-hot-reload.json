@@ -19,6 +19,16 @@
       }
     },
     {
+      "quote": "Replace raw SQLite shadow work-queue tables outright with an authenticated loopback single-writer Lion Datalog RPC hosted inside the active Mission Control Conductor over one hot in-memory JournaledDatabase, and spawn managed worker/merge/research processes detached with file-backed logs for zero-starvation hot-reload.",
+      "says": {
+        "area": "metrics",
+        "commits": [
+          "946cc1b"
+        ],
+        "shipped": "single-writer-lion-datalog-rpc-and-detached-hot-reload"
+      }
+    },
+    {
       "quote": "Eliminates raw SQLite shadow-table split-brain completely (0 lion_work_* tables; every task, lease, heartbeat, and merge item is queryable and provable in Lion Datalog)",
       "says": {
         "area": "metrics",
