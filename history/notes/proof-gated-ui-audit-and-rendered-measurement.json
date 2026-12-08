@@ -1,0 +1,101 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep UI audits prose-only without DESIGN.md token sync, opt-in CDP checks, or site-runtime OG/canonical checks",
+      "rejected": "Leaves DESIGN.md unvalidated against DesignTokensSpec, offers no opt-in rendered visual gate, leaves docs/index.html missing canonical/og:image and docs/blog/*.html missing og:image/twitter:image, and keeps all 3 ibelick-skills live capability probes false."
+    },
+    {
+      "option": "Embed Chromium CDP execution directly in @lionlang/core or run Chrome unconditionally in bun run test",
+      "rejected": "Violates Lion's in-memory core invariant and creates nondeterministic CI browser dependencies (caveat is-c-headless-chrome-env-dependency)."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Adopt read-only 3-proof UI audits (Contract+Runtime+Correction), opt-in headless CDP rendered visual checks, DESIGN.md-to-DesignTokensSpec sync, and site-runtime canonical/OG image checks",
+      "says": {
+        "area": "site",
+        "because": "Combining read-only 3-proof UI audits, deterministic DESIGN.md-to-DesignTokensSpec validation, opt-in headless CDP rendered visual checks, and fail-closed site-runtime canonical/OG/Twitter image checks closes every gap identified in the ibelick/skills audit with 0 @lionlang/core LOC",
+        "chose": "proof-gated-ui-audit-and-rendered-measurement",
+        "decision": "proof-gated-ui-audit-and-rendered-measurement-architecture",
+        "over": [
+          "prose-only-ui-audits-and-unchecked-metadata"
+        ]
+      }
+    },
+    {
+      "quote": "Read-only 3-proof UI audit skill (Contract + Runtime + Correction + falsification + commit-pinned plans) in skills/lion-ui-audit/",
+      "says": {
+        "area": "skills",
+        "behavior": "three-proof-ui-audit-skill",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Verified DESIGN.md-to-DesignTokensSpec parser, sync validator, and executable 3-proof audit gate in @lionlang/ui",
+      "says": {
+        "area": "site",
+        "behavior": "design-md-token-sync",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Opt-in headless CDP rendered visual-check gate using --remote-debugging-pipe and CHROME_PATH auto-detection in @lionlang/ui/cdp-check",
+      "says": {
+        "area": "site",
+        "behavior": "opt-in-cdp-rendered-check",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Canonical URL, Open Graph og:image, and Twitter card twitter:image emission and fail-closed completeness checks in @lionlang/site-runtime",
+      "says": {
+        "area": "site",
+        "behavior": "site-metadata-canonical-og-image",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Mission Control formal/TLA+ proof shards, AGENTS.md dogfooding wiring, and live website blog announcement",
+      "says": {
+        "area": "metrics",
+        "behavior": "proof-gated-ui-audit-formal-and-ops-wiring",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "All five proof-gated UI audit and rendered measurement deliverables stay strictly outside @lionlang/core (0 core LOC) and pass deterministic CI checks",
+      "says": {
+        "area": "site",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "three-proof-ui-audit-skill",
+            "is": "supported"
+          },
+          {
+            "behavior": "design-md-token-sync",
+            "is": "supported"
+          },
+          {
+            "behavior": "opt-in-cdp-rendered-check",
+            "is": "supported"
+          },
+          {
+            "behavior": "site-metadata-canonical-og-image",
+            "is": "supported"
+          },
+          {
+            "behavior": "proof-gated-ui-audit-formal-and-ops-wiring",
+            "is": "supported"
+          }
+        ],
+        "rule": "proof-gated-ui-audit-zero-core-bloat",
+        "statement": "Read-only 3-proof UI audit skill, DESIGN.md token sync, opt-in CDP rendered check gate, site metadata completeness, and Mission Control proofs all live outside @lionlang/core"
+      }
+    }
+  ],
+  "consequences": "Flips all 3 ibelick-skills UI audit & rendered measurement capability probes (cap-is-three-proof-ui-audit-skill, cap-is-cdp-check-and-design-md-sync, cap-is-site-metadata-og-image) to true, enforces canonical/og:image/twitter:image on lionlang.dev landing and blog pages, validates packages/repl/DESIGN.md against DesignTokensSpec, wires formal and TLA+ proofs into Mission Control, and keeps CDP execution opt-in outside bun run test.",
+  "context": "The ibelick/skills architectural audit identified four complementary UI quality gaps outside @lionlang/core: (1) no read-only 3-proof UI audit workflow emitting commit-pinned self-contained design plans, (2) no automated DESIGN.md-to-DesignTokensSpec sync validator despite packages/repl/DESIGN.md existing, (3) no opt-in headless Chromium CDP rendered visual-check gate (--remote-debugging-pipe) to verify loaded fonts, edge clipping, overflow, :focus-visible, and prefers-reduced-motion, and (4) missing rel=\"canonical\", property=\"og:image\", and name=\"twitter:image\" completeness checks in @lionlang/site-runtime render-index.ts and render-blog.ts.",
+  "decision": "Implement the entire proof-gated UI audit and rendered-measurement stack declaratively in Lion specs outside @lionlang/core: (1) skills/lion-ui-audit/SKILL.md + references/plan-template.md, (2) specs/ui/design-md-kernel.lion.json + specs/ui/design-md.lion.json for verified 3-proof audit gating and DESIGN.md-to-DesignTokensSpec sync, (3) specs/ui/cdp-check.lion.json for opt-in headless CDP rendered checks via --remote-debugging-pipe and CHROME_PATH, (4) twitter:image support in specs/ui/ssr.lion.json plus canonical/og:image/twitter:image emission and fail-closed metadata checks in specs/site-runtime/render-index.lion.json and render-blog.lion.json, and (5) formal/TLA+ proof shards under packages/metrics/ops/proofs/, AGENTS.md wiring, property tests, and a live blog post.",
+  "title": "Proof-gated 3-proof UI audit, DESIGN.md token sync, opt-in CDP check, and site metadata completeness"
+}
