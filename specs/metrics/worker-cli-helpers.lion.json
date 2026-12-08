@@ -1771,6 +1771,14 @@
           ]
         ],
         [
+          "define",
+          "structuralToolsLine",
+          [
+            "quote",
+            "Structural Lion AST & CLI tools: prefer `lion-view`, `lion-edit`, `lion-rename`, `lion-refs`, `lion-find`, `lion-holes`, `lion-move`, and `lion-doc` (or CLI `lion view|holes|edit|done|abort|rename|move|find|refs|merge-file|doc|skill`) for Lion JSON AST inspection, atomic checked edits, offline stdlib Big-O docs (`lion doc <topic>`), and skill sync (`lion skill install`), while keeping text `edit-file`/`multi-edit` for TypeScript and Markdown.\n"
+          ]
+        ],
+        [
           "if",
           [
             "not",
@@ -1833,7 +1841,8 @@
               [
                 "quote",
                 "`, commits your branch, and hands it cleanly to the batch merge train).\n"
-              ]
+              ],
+              "structuralToolsLine"
             ]
           ]
         ],
@@ -1943,6 +1952,7 @@
             "goalsSection",
             "guardrailSection",
             "featureChecklist",
+            "structuralToolsLine",
             [
               "quote",
               "Independent quality bar: run `bun run fix && bun run extract --changed && "

@@ -109,6 +109,14 @@
       "target": "packages/agent/src/runtime.ts"
     },
     {
+      "spec": "specs/agent/structural-ast-kernel.lion.json",
+      "target": "packages/agent/src/structural-ast-kernel.ts"
+    },
+    {
+      "spec": "specs/agent/structural-ast-tools.lion.json",
+      "target": "packages/agent/src/structural-ast-tools.ts"
+    },
+    {
       "spec": "specs/agent/subagent-worktree.lion.json",
       "target": "packages/agent/src/subagent-worktree.ts"
     },
@@ -1893,6 +1901,10 @@
       "target": "packages/metrics/src/policy/spec-unused-symbols.ts"
     },
     {
+      "spec": "specs/metrics/policy-structural-lion-editing-merge-skills.lion.json",
+      "target": "packages/metrics/src/policy/structural-lion-editing-merge-skills.ts"
+    },
+    {
       "spec": "specs/metrics/policy-test-determinism-guards.lion.json",
       "target": "packages/metrics/src/policy/test-determinism-guards.ts"
     },
@@ -2953,6 +2965,8 @@
     "packages/agent/src/runtime-kernel.ts",
     "packages/agent/src/runtime-tools.ts",
     "packages/agent/src/runtime.ts",
+    "packages/agent/src/structural-ast-kernel.ts",
+    "packages/agent/src/structural-ast-tools.ts",
     "packages/agent/src/subagent-worktree.ts",
     "packages/agent/src/tool-and-status-helpers.ts",
     "packages/agent/src/tool-batch-kernel.ts",
@@ -3399,6 +3413,7 @@
     "packages/metrics/src/policy/spec-unused-imports-constants.ts",
     "packages/metrics/src/policy/spec-unused-private-types.ts",
     "packages/metrics/src/policy/spec-unused-symbols.ts",
+    "packages/metrics/src/policy/structural-lion-editing-merge-skills.ts",
     "packages/metrics/src/policy/test-determinism-guards.ts",
     "packages/metrics/src/policy/tooling-file-size-ceiling.ts",
     "packages/metrics/src/policy/tsdown-asset-exports.ts",

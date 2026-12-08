@@ -67,6 +67,13 @@ tsconfig.json !merge
 tsconfig.*.json !merge
 **/tsconfig.*.json !merge
 
+# Structural 3-way Lion JSON-AST merge driver (`lion merge-file %O %A %B --out %A`,
+# configured as `merge.lion-merge-file.driver` by `bun run prepare`) for pure Lion
+# `["begin", ...]` programs; generated TS targets and artifacts stay on `merge=lion-generated`.
+packages/agent/src/harness.json merge=lion-merge-file
+packages/examples/*.json merge=lion-merge-file
+packages/examples/capability-atlas.json merge=lion-generated
+
 # BEGIN LION-SPEC-TARGETS (managed by `bun run extract` from policy/spec-targets.json)
 .gitattributes merge=lion-generated
 biome.jsonc merge=lion-generated
@@ -98,6 +105,8 @@ packages/agent/src/runtime-helpers.ts merge=lion-generated
 packages/agent/src/runtime-kernel.ts merge=lion-generated
 packages/agent/src/runtime-tools.ts merge=lion-generated
 packages/agent/src/runtime.ts merge=lion-generated
+packages/agent/src/structural-ast-kernel.ts merge=lion-generated
+packages/agent/src/structural-ast-tools.ts merge=lion-generated
 packages/agent/src/subagent-worktree.ts merge=lion-generated
 packages/agent/src/tool-and-status-helpers.ts merge=lion-generated
 packages/agent/src/tool-batch-kernel.ts merge=lion-generated
@@ -544,6 +553,7 @@ packages/metrics/src/policy/spec-unresolved-constants.ts merge=lion-generated
 packages/metrics/src/policy/spec-unused-imports-constants.ts merge=lion-generated
 packages/metrics/src/policy/spec-unused-private-types.ts merge=lion-generated
 packages/metrics/src/policy/spec-unused-symbols.ts merge=lion-generated
+packages/metrics/src/policy/structural-lion-editing-merge-skills.ts merge=lion-generated
 packages/metrics/src/policy/test-determinism-guards.ts merge=lion-generated
 packages/metrics/src/policy/tooling-file-size-ceiling.ts merge=lion-generated
 packages/metrics/src/policy/tsdown-asset-exports.ts merge=lion-generated

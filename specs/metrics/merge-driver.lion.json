@@ -555,15 +555,34 @@
           ]
         ],
         [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "setDriver",
+                "status"
+              ],
+              0
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              false
+            ]
+          ]
+        ],
+        [
           "return",
           [
-            "=",
-            [
-              ".",
-              "setDriver",
-              "status"
-            ],
-            0
+            "installLionMergeFileDriver",
+            "repoRoot",
+            "LION_MERGE_FILE_DRIVER_CMD",
+            "env"
           ]
         ]
       ],
@@ -583,6 +602,64 @@
           "env?",
           "NodeJS.ProcessEnv"
         ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "opts",
+          {
+            "cwd": "repoRoot",
+            "encoding": ["as", ["quote", "utf8"], "const"],
+            "env": ["cond", [["=", "env", ["undefined"]], ["gitEnvForCwd", "repoRoot"]], ["else", "env"]]
+          }
+        ],
+        [
+          "define",
+          "setName",
+          [
+            "spawnSync",
+            ["quote", "git"],
+            [
+              "array/make",
+              ["quote", "config"],
+              ["quote", "--local"],
+              ["template", ["quote", "merge."], "LION_MERGE_FILE_DRIVER_NAME", ["quote", ".name"]],
+              ["quote", "Lion structural JSON-AST merge driver (lion merge-file)"]
+            ],
+            "opts"
+          ]
+        ],
+        ["if", ["not", ["=", [".", "setName", "status"], 0]], ["block", ["return", false]]],
+        [
+          "define",
+          "setDriver",
+          [
+            "spawnSync",
+            ["quote", "git"],
+            [
+              "array/make",
+              ["quote", "config"],
+              ["quote", "--local"],
+              ["template", ["quote", "merge."], "LION_MERGE_FILE_DRIVER_NAME", ["quote", ".driver"]],
+              "driverCmd"
+            ],
+            "opts"
+          ]
+        ],
+        ["return", ["=", [".", "setDriver", "status"], 0]]
+      ],
+      "doc": "Installs the `lion-merge-file` structural 3-way Lion JSON-AST git merge driver (`lion merge-file %O %A %B --out %A`) in `.git/config` alongside `lion-generated`.",
+      "export": true,
+      "name": "installLionMergeFileDriver",
+      "params": [
+        ["repoRoot", "string"],
+        ["driverCmd", "string", "LION_MERGE_FILE_DRIVER_CMD"],
+        ["env?", "NodeJS.ProcessEnv"]
       ],
       "returns": "boolean",
       "runtimeOnly": true
@@ -2499,6 +2576,24 @@
       "value": [
         "quote",
         "bun run packages/metrics/merge-generated.ts %O %A %B %P"
+      ]
+    },
+    {
+      "export": true,
+      "name": "LION_MERGE_FILE_DRIVER_NAME",
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        "lion-merge-file"
+      ]
+    },
+    {
+      "export": true,
+      "name": "LION_MERGE_FILE_DRIVER_CMD",
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        "bun run packages/cli/src/bin.ts ast merge-file %O %A %B --out %A"
       ]
     },
     {

@@ -57,6 +57,10 @@ export const GENERATED_MERGE_DRIVER_NAME = "lion-generated";
 
 export const GENERATED_MERGE_DRIVER_CMD = "bun run packages/metrics/merge-generated.ts %O %A %B %P";
 
+export const LION_MERGE_FILE_DRIVER_NAME = "lion-merge-file";
+
+export const LION_MERGE_FILE_DRIVER_CMD = "bun run packages/cli/src/bin.ts ast merge-file %O %A %B --out %A";
+
 export const MERGED_SENTINEL_NAME = "lion-generated-merged";
 
 export const FRICTION_LEDGER_PATH = "policy/friction.json";
@@ -160,6 +164,24 @@ export const installMergeDriver = (repoRoot: string, driverCmd: string = GENERAT
   }
   const setDriver = spawnSync("git", ["config", "--local", `merge.${GENERATED_MERGE_DRIVER_NAME}.driver`, driverCmd], opts);
   spawnSync("git", ["config", "--unset-all", "core.hooksPath"], opts);
+  if (setDriver.status !== 0) {
+    {
+      return false;
+    }
+  }
+  return installLionMergeFileDriver(repoRoot, LION_MERGE_FILE_DRIVER_CMD, env);
+};
+
+/** Installs the `lion-merge-file` structural 3-way Lion JSON-AST git merge driver (`lion merge-file %O %A %B --out %A`) in `.git/config` alongside `lion-generated`. */
+export const installLionMergeFileDriver = (repoRoot: string, driverCmd: string = LION_MERGE_FILE_DRIVER_CMD, env?: NodeJS.ProcessEnv): boolean => {
+  const opts = { "cwd": repoRoot, "encoding": ("utf8" as const), "env": (env === undefined ? gitEnvForCwd(repoRoot) : env) };
+  const setName = spawnSync("git", ["config", "--local", `merge.${LION_MERGE_FILE_DRIVER_NAME}.name`, "Lion structural JSON-AST merge driver (lion merge-file)"], opts);
+  if (setName.status !== 0) {
+    {
+      return false;
+    }
+  }
+  const setDriver = spawnSync("git", ["config", "--local", `merge.${LION_MERGE_FILE_DRIVER_NAME}.driver`, driverCmd], opts);
   return setDriver.status === 0;
 };
 

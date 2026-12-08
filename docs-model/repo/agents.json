@@ -70,6 +70,8 @@
           "bun run history <new-note|plan|write|check|ask|unclaimed> # reified Lion plans, CHANGELOG/DECISIONS, history DB",
           "bun run release <status|verify [--attest <dir>]> && bun run regen && bun run mcp:repo # release check, full regen, repo MCP server",
           "lion [--incomplete] <file> && lion holes --live <file> && lion ast view <file> --outline && lion ast edit <file> --patch <f>|--remove-ui-id <id>|--ops <j> [--dry-run] # Lion CLI (24 top-level commands, incl. zero-echo AST outline/patch)",
+          "lion ast view|edit|rename|move|find|refs|done|abort <file> # structural AST inspection & atomic refactoring (mirrored in @lionlang/agent lion-view/lion-edit/lion-rename/lion-refs/lion-find/lion-holes/lion-move/lion-doc + lion-patch; keep text edit-file for TS/MD)",
+          "lion ast merge-file <base> <ours> <theirs> --out <path> && lion doc [topic] && lion skill install # 3-way structural JSON-AST git merge driver (wired via .gitattributes merge=lion-merge-file + bun run prepare), offline Big-O docs, and skill sync",
           "# Internal metrics & autonomy CLIs (invoked directly — NO root package.json wrappers)",
           "bun run packages/metrics/project-prime.ts [--fast --files p1,p2] # prime shared SQLite WAL Project DB + work/preflight",
           "bun run packages/metrics/board.ts <status|post|inbox|ack|resolve|eval|verify> # shared Lion messaging board",

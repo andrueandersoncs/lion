@@ -191,9 +191,9 @@ export const extractAtifBounceTelemetry = (atif: AtifTrajectoryExport, rolloutId
             if (cmdStr.length > 0) {
               cmdByCallId.set(tc.id, cmdStr);
             }
-            if ((tName === "edit-file") || (tName === "multi-edit") || (tName === "write-file")) {
+            if ((tName === "edit-file") || (tName === "multi-edit") || (tName === "write-file") || (tName === "lion-edit") || (tName === "lion-rename") || (tName === "lion-move")) {
               sawEdit = true;
-            } else if (!(sawEdit) && (((tName === "read-file") || (tName === "read-directory")) || ((tName === "glob-files") || (tName === "grep-files")) || ((tName === "memory-query") || (tName === "lion-eval")) || ((tName === "log-search") || (tName === "log-read")) || cmdStr.includes("project:prime") || cmdStr.includes("preflight"))) {
+            } else if (!(sawEdit) && (((tName === "read-file") || (tName === "read-directory")) || ((tName === "glob-files") || (tName === "grep-files")) || ((tName === "memory-query") || (tName === "lion-eval")) || ((tName === "log-search") || (tName === "log-read")) || ((tName === "lion-view") || (tName === "lion-refs") || (tName === "lion-find") || (tName === "lion-holes") || (tName === "lion-doc")) || cmdStr.includes("project:prime") || cmdStr.includes("preflight"))) {
               queriedBeforeFirstEdit = true;
             }
             toolCalls.push({ ...(cmdStr.length > 0 ? { "command": cmdStr } : {}), "name": tName, "stepIndex": stepIdx });
