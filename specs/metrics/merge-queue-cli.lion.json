@@ -244,12 +244,19 @@
       "names": [
         "appendCoordAgentEvent"
       ]
+    },
+    {
+      "from": "./work-queue-sqlite.ts",
+      "names": [
+        "hasSqliteOperationalQueueBootstrapped",
+        "querySqliteQueueSnapshot"
+      ]
     }
   ],
   "interfaces": {
     "ExternalMergeQueueLockInfo": "{\n  readonly elapsedLabel: string;\n  readonly elapsedMs: number;\n  readonly holder: string;\n  readonly lockPath: string;\n  readonly pid: number;\n  readonly startedAtMs: number;\n}",
     "GitMergeCycleReport": "{\n  readonly closedReconciles?: readonly string[] | undefined;\n  readonly conflictResolutions?: number | undefined;\n  readonly cycle: MergeCycleResult;\n  readonly dryRun: boolean;\n  readonly enqueuedReconciles?: readonly string[] | undefined;\n  readonly finalTargetSha: string;\n  readonly initialTargetSha: string;\n  readonly probesRefreshed?: boolean | undefined;\n  readonly promotedTasks?: readonly string[] | undefined;\n  readonly prunedBranches?: readonly string[] | undefined;\n  readonly prunedPhantoms?: readonly string[] | undefined;\n  readonly pushError?: string | undefined;\n  readonly pushed?: boolean | undefined;\n  readonly recoveredTesting?: readonly string[] | undefined;\n  readonly skippedBusy?: boolean | undefined;\n  readonly supersededMerged?: readonly string[] | undefined;\n  readonly targetBranch: string;\n}",
-    "MergeQueueCliOptions": "{\n  readonly autoPush?: boolean | undefined;\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches: readonly string[];\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxAttempts?: number | undefined;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxWindow: number;\n  readonly minEpoch: number;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly noRefreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly requireVerificationGate?: boolean | undefined;\n  readonly statusOnly: boolean;\n  readonly storePath?: string | undefined;\n  readonly targetBranch: string;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly window: number;\n}"
+    "MergeQueueCliOptions": "{\n  readonly autoPush?: boolean | undefined;\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches: readonly string[];\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxWindow: number;\n  readonly minEpoch: number;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly noRefreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly requireVerificationGate?: boolean | undefined;\n  readonly statusOnly: boolean;\n  readonly storePath?: string | undefined;\n  readonly targetBranch: string;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly window: number;\n}"
   },
   "constants": [
     {
@@ -258,7 +265,7 @@
       "type": "string",
       "value": [
         "quote",
-        "bun run extract --check && bun run typecheck && bun run policy && bun run check && bun run history check && bun run affected --run"
+        "bun run extract --changed --check && bun run typecheck && bun run check"
       ]
     },
     {
@@ -276,7 +283,7 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: bun run merge-queue [options]\n\nOptions:\n  --branches <b1,b2,...>      Explicit branch list (default: queued work/merge_item rows from Project DB)\n  --target <branch>           Target branch to advance atomically (default: main)\n  --window <n>                Initial AIMD batch window (1..16, default: 4)\n  --max-window <n>            Maximum AIMD batch window (1..16, default: 8)\n  --min-epoch <n>             Minimum accepted fencing epoch (default: 1)\n  --max-attempts <n>          Quarantine tasks after N rejected merge attempts (default: 3)\n  --no-drain-all              Run a single speculative batch instead of draining all queued items (default: drain-all ON)\n  --no-auto-push              Skip pushing target branch to origin after successful landings (default: auto-push ON)\n  --no-auto-resolve-conflicts Skip bounded (<= 2) agent conflict-rebase passes on handwritten spec conflicts (default: ON)\n  --max-conflict-resolves <n> Max bounded handwritten conflict-resolve passes per branch (0..2, default: 2)\n  --runner <lion|agy|cmd>     Agent runner for conflict resolution (default: lion)\n  --model <id>                Model for conflict resolution (default: gemini-4-neon-high)\n  --effort <level>            Reasoning effort for conflict resolution (default: high)\n  --require-verification-gate Require a passed current-epoch work/verification_gate row before landing\n  --no-refresh-probes         Skip post-merge research/model.json capability probe refresh\n  --validate-cmd <cmd>        Shell command executed in detached worktree to validate each batch (runs AFTER regen)\n  --no-default-validate       Disable default Lion repo validation gate on passing merge batches\n  --regen-cmd <cmd>           Single-batch regen command run BEFORE validation on each batch\n  --store <path>              Override shared SQLite WAL path\n  --status                    Show queued/testing/merged/rejected work/merge_item rows\n  --dry-run                   Validate speculative batch merge without advancing target branch or mutating DB\n  --json                      Emit structured JSON output\n  --help                      Show this help message\n"
+        "Usage: bun run merge-queue [options]\n\nOptions:\n  --branches <b1,b2,...>      Explicit branch list (default: queued work/merge_item rows from Project DB)\n  --target <branch>           Target branch to advance atomically (default: main)\n  --window <n>                Initial AIMD batch window (1..16, default: 4)\n  --max-window <n>            Maximum AIMD batch window (1..16, default: 8)\n  --min-epoch <n>             Minimum accepted fencing epoch (default: 1)\n  --no-drain-all              Run a single speculative batch instead of draining all queued items (default: drain-all ON)\n  --no-auto-push              Skip pushing target branch to origin after successful landings (default: auto-push ON)\n  --no-auto-resolve-conflicts Skip agent conflict-rebase passes on handwritten spec conflicts (default: ON)\n  --max-conflict-resolves <n> Max handwritten conflict-resolve passes per branch per cycle (default: 3)\n  --runner <lion|agy|cmd>     Agent runner for conflict resolution (default: lion)\n  --model <id>                Model for conflict resolution (default: gemini-4-neon-high)\n  --effort <level>            Reasoning effort for conflict resolution (default: high)\n  --require-verification-gate Require a passed current-epoch work/verification_gate row before landing\n  --no-refresh-probes         Skip post-merge research/model.json capability probe refresh\n  --validate-cmd <cmd>        Shell command executed in detached worktree to validate each batch (runs AFTER regen)\n  --no-default-validate       Disable default Lion repo validation gate on passing merge batches\n  --regen-cmd <cmd>           Single-batch regen command run BEFORE validation on each batch\n  --store <path>              Override shared SQLite WAL path\n  --status                    Show queued/testing/merged/rejected work/merge_item rows\n  --dry-run                   Validate speculative batch merge without advancing target branch or mutating DB\n  --json                      Emit structured JSON output\n  --help                      Show this help message\n"
       ]
     }
   ],
@@ -1120,6 +1127,14 @@
                   ],
                   "stringify",
                   {
+                    "heartbeatAtMs": [
+                      ".call",
+                      [
+                        "global",
+                        "Date"
+                      ],
+                      "now"
+                    ],
                     "holder": [
                       "quote",
                       "merge-queue"
@@ -1235,7 +1250,7 @@
                           ]
                         ]
                       ],
-                      "{ readonly pid?: unknown; readonly startedAtMs?: unknown }"
+                      "{ readonly heartbeatAtMs?: unknown; readonly pid?: unknown; readonly startedAtMs?: unknown }"
                     ]
                   ],
                   [
@@ -1264,9 +1279,17 @@
                         "Number"
                       ],
                       [
-                        ".",
-                        "parsed",
-                        "startedAtMs"
+                        "??",
+                        [
+                          ".",
+                          "parsed",
+                          "heartbeatAtMs"
+                        ],
+                        [
+                          ".",
+                          "parsed",
+                          "startedAtMs"
+                        ]
                       ]
                     ]
                   ],
@@ -1452,10 +1475,6 @@
         [
           "seenIds",
           "Set<string>"
-        ],
-        [
-          "maxAttempts",
-          "number = 3"
         ]
       ],
       "returns": "Promise<readonly string[]>",
@@ -1761,7 +1780,6 @@
                           "epoch": "epoch",
                           "headSha": "rawHeadSha",
                           "id": "id",
-                          "maxAttempts": "maxAttempts",
                           "outcome": [
                             "quote",
                             "rejected"
@@ -2034,26 +2052,6 @@
         ],
         [
           "define",
-          "maxAttempts",
-          [
-            "number/max",
-            1,
-            [
-              "number/floor",
-              [
-                "??",
-                [
-                  ".",
-                  "options",
-                  "maxAttempts"
-                ],
-                3
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
           "repoGeneratedTargets",
           [
             "generatedPathsOf",
@@ -2321,8 +2319,7 @@
                     "storePath"
                   ],
                   "targetBranch",
-                  "slotDir",
-                  "maxAttempts"
+                  "slotDir"
                 ]
               ]
             ],
@@ -3535,8 +3532,7 @@
                         ],
                         "testingRows",
                         "candidates",
-                        "seenIds",
-                        "maxAttempts"
+                        "seenIds"
                       ]
                     ]
                   ]
@@ -4268,7 +4264,6 @@
                                       "mergedItem",
                                       "id"
                                     ],
-                                    "maxAttempts": "maxAttempts",
                                     "touchedPaths": [
                                       ".",
                                       "mergedItem",
@@ -4460,7 +4455,6 @@
                                         "item",
                                         "id"
                                       ],
-                                      "maxAttempts": "maxAttempts",
                                       "outcome": [
                                         "quote",
                                         "rejected"
@@ -5015,7 +5009,7 @@
                           [
                             "canEnqueueReconcile",
                             "nextAttempt",
-                            2
+                            0
                           ]
                         ],
                         [
@@ -6842,11 +6836,6 @@
           [
             "undefined"
           ]
-        ],
-        [
-          "maxAttempts",
-          "number",
-          3
         ]
       ],
       "returns": "Promise<ReconcileStuckMergeResult>",
@@ -6858,13 +6847,6 @@
           "empty",
           {
             "completedTasks": [
-              "as",
-              [
-                "array/make"
-              ],
-              "string[]"
-            ],
-            "quarantinedTasks": [
               "as",
               [
                 "array/make"
@@ -6957,180 +6939,32 @@
         ],
         [
           "define",
-          "ro",
+          "sqRecStore",
           [
-            "ts/await",
-            [
-              "openSharedQueueSession",
-              "repoRoot",
-              "storePath",
-              {
-                "readOnly": true
-              }
-            ]
+            "resolveSharedProjectDbPath",
+            "repoRoot",
+            "storePath"
           ]
         ],
         [
-          "try",
+          "if",
+          [
+            "hasSqliteOperationalQueueBootstrapped",
+            "sqRecStore"
+          ],
           [
             "begin",
             [
               "define",
-              "mRows",
+              "sqRecSnap",
               [
-                "as",
-                [
-                  "??",
-                  [
-                    ".",
-                    [
-                      "ts/await",
-                      [
-                        ".call",
-                        "Effect",
-                        "runPromise",
-                        [
-                          ".call",
-                          [
-                            ".",
-                            "ro",
-                            "session"
-                          ],
-                          "evalReadOnly",
-                          [
-                            "array/make",
-                            [
-                              "quote",
-                              "query"
-                            ],
-                            [
-                              "array/make",
-                              [
-                                "quote",
-                                "work/merge_item"
-                              ],
-                              [
-                                "quote",
-                                "?id"
-                              ],
-                              [
-                                "quote",
-                                "?_b"
-                              ],
-                              [
-                                "quote",
-                                "?_base"
-                              ],
-                              [
-                                "quote",
-                                "?_head"
-                              ],
-                              [
-                                "quote",
-                                "?_ep"
-                              ],
-                              [
-                                "quote",
-                                "?status"
-                              ]
-                            ]
-                          ]
-                        ]
-                      ]
-                    ],
-                    "value"
-                  ],
-                  [
-                    "array/make"
-                  ]
-                ],
-                "readonly Record<string, unknown>[]"
+                "querySqliteQueueSnapshot",
+                "sqRecStore"
               ]
             ],
             [
               "define",
-              "tRows",
-              [
-                "as",
-                [
-                  "??",
-                  [
-                    ".",
-                    [
-                      "ts/await",
-                      [
-                        ".call",
-                        "Effect",
-                        "runPromise",
-                        [
-                          ".call",
-                          [
-                            ".",
-                            "ro",
-                            "session"
-                          ],
-                          "evalReadOnly",
-                          [
-                            "array/make",
-                            [
-                              "quote",
-                              "query"
-                            ],
-                            [
-                              "array/make",
-                              [
-                                "quote",
-                                "work/task"
-                              ],
-                              [
-                                "quote",
-                                "?id"
-                              ],
-                              [
-                                "quote",
-                                "?_t"
-                              ],
-                              [
-                                "quote",
-                                "?_m"
-                              ],
-                              [
-                                "array/make",
-                                [
-                                  "quote",
-                                  "quote"
-                                ],
-                                [
-                                  "quote",
-                                  "merging"
-                                ]
-                              ],
-                              [
-                                "quote",
-                                "?_ts"
-                              ]
-                            ]
-                          ]
-                        ]
-                      ]
-                    ],
-                    "value"
-                  ],
-                  [
-                    "array/make"
-                  ]
-                ],
-                "readonly Record<string, unknown>[]"
-              ]
-            ],
-            [
-              ".call",
-              "ro",
-              "close"
-            ],
-            [
-              "define",
-              "hasStuckTesting",
+              "hasStuckSq",
               [
                 "and",
                 [
@@ -7139,7 +6973,11 @@
                 ],
                 [
                   ".call",
-                  "mRows",
+                  [
+                    ".",
+                    "sqRecSnap",
+                    "mergeItems"
+                  ],
                   "some",
                   [
                     "lambda",
@@ -7206,34 +7044,343 @@
               ]
             ],
             [
+              "define",
+              "hasMergingSq",
+              [
+                ".call",
+                [
+                  ".",
+                  "sqRecSnap",
+                  "tasks"
+                ],
+                "some",
+                [
+                  "lambda",
+                  [
+                    "t"
+                  ],
+                  [
+                    "=",
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      [
+                        "??",
+                        [
+                          ".",
+                          "t",
+                          "status"
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "merging"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
               "set!",
               "needsWork",
               [
                 "or",
-                "hasStuckTesting",
-                [
-                  "number/greaterThan",
-                  [
-                    ".",
-                    "tRows",
-                    "length"
-                  ],
-                  0
-                ]
+                "hasStuckSq",
+                "hasMergingSq"
               ]
             ]
           ],
-          "roErr",
           [
-            "block",
+            "begin",
             [
-              ".call",
+              "define",
               "ro",
-              "close"
+              [
+                "ts/await",
+                [
+                  "openSharedQueueSession",
+                  "repoRoot",
+                  "storePath",
+                  {
+                    "readOnly": true
+                  }
+                ]
+              ]
             ],
             [
-              "return",
-              "empty"
+              "try",
+              [
+                "begin",
+                [
+                  "define",
+                  "mRows",
+                  [
+                    "as",
+                    [
+                      "??",
+                      [
+                        ".",
+                        [
+                          "ts/await",
+                          [
+                            ".call",
+                            "Effect",
+                            "runPromise",
+                            [
+                              ".call",
+                              [
+                                ".",
+                                "ro",
+                                "session"
+                              ],
+                              "evalReadOnly",
+                              [
+                                "array/make",
+                                [
+                                  "quote",
+                                  "query"
+                                ],
+                                [
+                                  "array/make",
+                                  [
+                                    "quote",
+                                    "work/merge_item"
+                                  ],
+                                  [
+                                    "quote",
+                                    "?id"
+                                  ],
+                                  [
+                                    "quote",
+                                    "?_b"
+                                  ],
+                                  [
+                                    "quote",
+                                    "?_base"
+                                  ],
+                                  [
+                                    "quote",
+                                    "?_head"
+                                  ],
+                                  [
+                                    "quote",
+                                    "?_ep"
+                                  ],
+                                  [
+                                    "quote",
+                                    "?status"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ],
+                        "value"
+                      ],
+                      [
+                        "array/make"
+                      ]
+                    ],
+                    "readonly Record<string, unknown>[]"
+                  ]
+                ],
+                [
+                  "define",
+                  "tRows",
+                  [
+                    "as",
+                    [
+                      "??",
+                      [
+                        ".",
+                        [
+                          "ts/await",
+                          [
+                            ".call",
+                            "Effect",
+                            "runPromise",
+                            [
+                              ".call",
+                              [
+                                ".",
+                                "ro",
+                                "session"
+                              ],
+                              "evalReadOnly",
+                              [
+                                "array/make",
+                                [
+                                  "quote",
+                                  "query"
+                                ],
+                                [
+                                  "array/make",
+                                  [
+                                    "quote",
+                                    "work/task"
+                                  ],
+                                  [
+                                    "quote",
+                                    "?id"
+                                  ],
+                                  [
+                                    "quote",
+                                    "?_t"
+                                  ],
+                                  [
+                                    "quote",
+                                    "?_m"
+                                  ],
+                                  [
+                                    "array/make",
+                                    [
+                                      "quote",
+                                      "quote"
+                                    ],
+                                    [
+                                      "quote",
+                                      "merging"
+                                    ]
+                                  ],
+                                  [
+                                    "quote",
+                                    "?_ts"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ],
+                        "value"
+                      ],
+                      [
+                        "array/make"
+                      ]
+                    ],
+                    "readonly Record<string, unknown>[]"
+                  ]
+                ],
+                [
+                  ".call",
+                  "ro",
+                  "close"
+                ],
+                [
+                  "define",
+                  "hasStuckTesting",
+                  [
+                    "and",
+                    [
+                      "not",
+                      "activeRunner"
+                    ],
+                    [
+                      ".call",
+                      "mRows",
+                      "some",
+                      [
+                        "lambda",
+                        [
+                          "r"
+                        ],
+                        [
+                          "or",
+                          [
+                            "=",
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  "r",
+                                  "status"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "testing"
+                            ]
+                          ],
+                          [
+                            "=",
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  "r",
+                                  "status"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "bisected"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "set!",
+                  "needsWork",
+                  [
+                    "or",
+                    "hasStuckTesting",
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "tRows",
+                        "length"
+                      ],
+                      0
+                    ]
+                  ]
+                ]
+              ],
+              "roErr",
+              [
+                "block",
+                [
+                  ".call",
+                  "ro",
+                  "close"
+                ],
+                [
+                  "return",
+                  "empty"
+                ]
+              ]
             ]
           ]
         ],
@@ -7369,8 +7516,7 @@
                           ],
                           "ok"
                         ]
-                      ],
-                      "maxAttempts": "maxAttempts"
+                      ]
                     }
                   ]
                 ]
@@ -7574,6 +7720,129 @@
           ]
         ],
         [
+          "define",
+          "lockStartedAtMs",
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
+        ],
+        [
+          "define",
+          "heartbeatTimer",
+          [
+            "if",
+            [
+              "not",
+              [
+                "=",
+                "lockPath",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "ts/call",
+              [
+                "global",
+                "setInterval"
+              ],
+              [
+                "lambda",
+                [],
+                [
+                  "try",
+                  [
+                    "writeFileSync",
+                    "lockPath",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "JSON"
+                      ],
+                      "stringify",
+                      {
+                        "heartbeatAtMs": [
+                          ".call",
+                          [
+                            "global",
+                            "Date"
+                          ],
+                          "now"
+                        ],
+                        "holder": [
+                          "quote",
+                          "merge-queue"
+                        ],
+                        "pid": [
+                          ".",
+                          [
+                            "global",
+                            "process"
+                          ],
+                          "pid"
+                        ],
+                        "startedAtMs": "lockStartedAtMs"
+                      }
+                    ],
+                    [
+                      "quote",
+                      "utf8"
+                    ]
+                  ],
+                  "_hbErr",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              60000
+            ],
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "!=",
+              "heartbeatTimer",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "=",
+              [
+                "typeof",
+                [
+                  ".",
+                  "heartbeatTimer",
+                  "unref"
+                ]
+              ],
+              [
+                "quote",
+                "function"
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "heartbeatTimer",
+            "unref"
+          ]
+        ],
+        [
           "try",
           [
             "begin",
@@ -7591,6 +7860,24 @@
                   "useDb",
                   "initialTargetSha"
                 ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                "heartbeatTimer",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "ts/call",
+                [
+                  "global",
+                  "clearInterval"
+                ],
+                "heartbeatTimer"
               ]
             ],
             [
@@ -7618,6 +7905,24 @@
           "cycleErr",
           [
             "block",
+            [
+              "if",
+              [
+                "!=",
+                "heartbeatTimer",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "ts/call",
+                [
+                  "global",
+                  "clearInterval"
+                ],
+                "heartbeatTimer"
+              ]
+            ],
             [
               "if",
               [
@@ -7985,11 +8290,6 @@
                   ".",
                   "args",
                   "dryRun"
-                ],
-                "maxAttempts": [
-                  ".",
-                  "args",
-                  "maxAttempts"
                 ],
                 "maxConflictResolves": [
                   ".",

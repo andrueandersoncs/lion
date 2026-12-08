@@ -316,15 +316,20 @@ describe("DuoDiscover live activation in worker pool, proc-eval, Mission Control
           );
           const dec1 = selectResearchRunDecision(
             brokenAudit.scorecard.passedAll,
-            false
+            brokenAudit.scorecard.passedCount,
+            0,
+            0,
+            2
           );
           expect(dec1).toBe("run_repair");
 
-          // After 1-pass repair fixes all 12 gates, outcome approves staged commit!
-          const dec2 = selectResearchRunDecision(true, true);
+          // After repair fixes all 12 gates, outcome approves staged commit!
+          const dec2 = selectResearchRunDecision(true, 12, 11, 0, 2);
           expect(dec2).toBe("commit_staged");
-          // If still failing after repair, fails closed to save_wip_fail (never commits staged).
-          expect(selectResearchRunDecision(false, true)).toBe("save_wip_fail");
+          // If stalled without progress across the stall wave limit, checkpoints WIP to retrying (never commits staged).
+          expect(selectResearchRunDecision(false, 11, 11, 2, 2)).toBe(
+            "rotate_retrying"
+          );
         } finally {
           rmSync(wt, { force: true, recursive: true });
         }

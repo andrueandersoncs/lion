@@ -203,7 +203,7 @@ describe("bun run merge-queue live git-worktree speculative conductor", () => {
   );
 
   it.effect.prop(
-    "auto-resolves generated-artifact conflicts via regen and auto-enqueues bounded (<= 2) reconcile tasks on handwritten conflicts",
+    "auto-resolves generated-artifact conflicts via regen and auto-enqueues continuous reconcile waves on handwritten conflicts",
     { seed: slugArb },
     ({ seed }) =>
       Effect.promise(async () => {
@@ -387,7 +387,9 @@ describe("bun run merge-queue live git-worktree speculative conductor", () => {
             targetBranch: "main",
             useDb: true,
           });
-          expect(hwReport3.enqueuedReconciles).toEqual([]);
+          expect(hwReport3.enqueuedReconciles).toEqual([
+            `reconcile-hw-${seed}-r3`,
+          ]);
 
           const verifyDb = await openSharedQueueSession(repo, storePath);
           try {
@@ -402,6 +404,7 @@ describe("bun run merge-queue live git-worktree speculative conductor", () => {
             expect(recIds).toEqual([
               `reconcile-hw-${seed}-r1`,
               `reconcile-hw-${seed}-r2`,
+              `reconcile-hw-${seed}-r3`,
             ]);
           } finally {
             verifyDb.close();

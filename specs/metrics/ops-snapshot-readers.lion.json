@@ -63,10 +63,10 @@
   ],
   "interfaces": {
     "OpsWorkerRunReport": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly agentLatency?: { readonly modelMs: number; readonly parallelReadCalls: number; readonly parallelReadWaves: number; readonly reconcileMs: number; readonly toolMs: number; readonly totalTurns: number } | undefined;\n  readonly cacheHitPct?: number | undefined;\n  readonly contrastiveDistillEligible?: boolean | undefined;\n  readonly blogUrls: readonly string[];\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly costUsd: number;\n  readonly epoch: number;\n  readonly error: string | undefined;\n  readonly finalText: string;\n  readonly finishedAt?: string | undefined;\n  readonly id: string;\n  readonly magnitude: string;\n  readonly missingDeliverables: readonly string[];\n  readonly mtimeMs?: number | undefined;\n  readonly ok: boolean;\n  readonly resumedFromBranch: string | undefined;\n  readonly selfRepairs?: number | undefined;\n  readonly taskId: string;\n  readonly taskTitle: string | undefined;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly wipSaved: boolean;\n}",
-    "OpsInboxItem": "{\n  readonly addedAt: string;\n  readonly branchName?: string | undefined;\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly notes: string;\n  readonly qualityScore?: string | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly runId?: string | undefined;\n  readonly status?: string | undefined;\n  readonly title: string;\n  readonly url: string;\n}",
+    "OpsInboxItem": "{\n  readonly addedAt: string;\n  readonly branchName?: string | undefined;\n  readonly domain: string;\n  readonly id: string;\n  readonly lastAttemptAt?: string | undefined;\n  readonly lastError?: string | undefined;\n  readonly level: string;\n  readonly notes: string;\n  readonly qualityScore?: string | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly retryCount?: number | undefined;\n  readonly runId?: string | undefined;\n  readonly status?: string | undefined;\n  readonly title: string;\n  readonly url: string;\n}",
     "OpsResearchRunReport": "{\n  readonly autoPromotedCount?: number | undefined;\n  readonly branchDeleted?: boolean | undefined;\n  readonly branchName: string;\n  readonly candidatesCount: number;\n  readonly changedFiles: readonly string[];\n  readonly closedObligationsCount: number;\n  readonly commitSha: string;\n  readonly completedAt: string;\n  readonly costCents: number;\n  readonly costUsd: number;\n  readonly criticApplied?: boolean | undefined;\n  readonly domain: string;\n  readonly error: string | undefined;\n  readonly explorerAvailable?: boolean | undefined;\n  readonly externalPublishersCount: number;\n  readonly failingGates: readonly string[];\n  readonly id: string;\n  readonly landedOnMain?: boolean | undefined;\n  readonly leadId: string;\n  readonly level: string;\n  readonly liveCapProbesCount: number;\n  readonly merged?: boolean | undefined;\n  readonly mergedSha?: string | undefined;\n  readonly ok: boolean;\n  readonly passedCount: number;\n  readonly phase?: string | undefined;\n  readonly promotedTaskIds?: readonly string[] | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly repairAttempted: boolean;\n  readonly reportMarkdown: string;\n  readonly selfReviewApproved?: boolean | undefined;\n  readonly selfReviewDepthScore?: number | undefined;\n  readonly selfReviewSummary?: string | undefined;\n  readonly selfReviewVerdict?: string | undefined;\n  readonly slug: string;\n  readonly title: string;\n  readonly tokens: number;\n  readonly totalCount: number;\n  readonly turns: number;\n  readonly url: string;\n  readonly verdictSummary: string;\n  readonly wipSaved: boolean;\n}",
     "OpsScoutLeadItem": "{\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly source: string;\n  readonly title: string;\n  readonly url: string;\n}",
-    "OpsResearchBudget": "{\n  readonly allowance?: string | undefined;\n  readonly dailyCapCents: number;\n  readonly dailyDeepDiveCap?: number | undefined;\n  readonly dateCompact: string;\n  readonly recentPromotions?: readonly number[] | undefined;\n  readonly runsToday?: number | undefined;\n  readonly runsWeek?: number | undefined;\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly tokensToday?: number | undefined;\n  readonly tokensWeek?: number | undefined;\n  readonly weeklyCapCents: number;\n  readonly weeklyDeepDiveCap?: number | undefined;\n  readonly yieldBreakerRetryInMs?: number | undefined;\n  readonly yieldBreakerTripped?: boolean | undefined;\n}"
+    "OpsResearchBudget": "{\n  readonly allowance?: string | undefined;\n  readonly dailyCapCents: number;\n  readonly dateCompact: string;\n  readonly recentPromotions?: readonly number[] | undefined;\n  readonly runsToday?: number | undefined;\n  readonly runsWeek?: number | undefined;\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly tokensToday?: number | undefined;\n  readonly tokensWeek?: number | undefined;\n  readonly weeklyCapCents: number;\n  readonly yieldBreakerRetryInMs?: number | undefined;\n  readonly yieldBreakerTripped?: boolean | undefined;\n}"
   },
   "constants": [],
   "functions": [
@@ -2818,7 +2818,7 @@
                           ],
                           [
                             "quote",
-                            "failed"
+                            "retrying"
                           ]
                         ]
                       ],
@@ -3289,25 +3289,85 @@
                         ]
                       ],
                       "title": [
-                        "ts/call",
+                        ".call",
                         [
-                          "global",
-                          "String"
-                        ],
-                        [
-                          "??",
+                          ".call",
                           [
-                            "index",
-                            "raw",
+                            ".call",
+                            [
+                              ".call",
+                              [
+                                ".call",
+                                [
+                                  "ts/call",
+                                  [
+                                    "global",
+                                    "String"
+                                  ],
+                                  [
+                                    "??",
+                                    [
+                                      "index",
+                                      "raw",
+                                      [
+                                        "quote",
+                                        "title"
+                                      ]
+                                    ],
+                                    [
+                                      "quote",
+                                      ""
+                                    ]
+                                  ]
+                                ],
+                                "replaceAll",
+                                [
+                                  "quote",
+                                  "&quot;"
+                                ],
+                                [
+                                  "quote",
+                                  "\""
+                                ]
+                              ],
+                              "replaceAll",
+                              [
+                                "quote",
+                                "&#39;"
+                              ],
+                              [
+                                "quote",
+                                "'"
+                              ]
+                            ],
+                            "replaceAll",
                             [
                               "quote",
-                              "title"
+                              "&lt;"
+                            ],
+                            [
+                              "quote",
+                              "<"
                             ]
+                          ],
+                          "replaceAll",
+                          [
+                            "quote",
+                            "&gt;"
                           ],
                           [
                             "quote",
-                            ""
+                            ">"
                           ]
+                        ],
+                        "replaceAll",
+                        [
+                          "quote",
+                          "&amp;"
+                        ],
+                        [
+                          "quote",
+                          "&"
                         ]
                       ],
                       "tokens": [
@@ -4057,6 +4117,114 @@
                         "undefined"
                       ]
                     ],
+                    "lastAttemptAt": [
+                      "if",
+                      [
+                        "=",
+                        [
+                          "typeof",
+                          [
+                            "index",
+                            "item",
+                            [
+                              "quote",
+                              "lastAttemptAt"
+                            ]
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "string"
+                        ]
+                      ],
+                      [
+                        "as",
+                        [
+                          "index",
+                          "item",
+                          [
+                            "quote",
+                            "lastAttemptAt"
+                          ]
+                        ],
+                        "string"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    "lastError": [
+                      "if",
+                      [
+                        "=",
+                        [
+                          "typeof",
+                          [
+                            "index",
+                            "item",
+                            [
+                              "quote",
+                              "lastError"
+                            ]
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "string"
+                        ]
+                      ],
+                      [
+                        "as",
+                        [
+                          "index",
+                          "item",
+                          [
+                            "quote",
+                            "lastError"
+                          ]
+                        ],
+                        "string"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    "retryCount": [
+                      "if",
+                      [
+                        "=",
+                        [
+                          "typeof",
+                          [
+                            "index",
+                            "item",
+                            [
+                              "quote",
+                              "retryCount"
+                            ]
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "number"
+                        ]
+                      ],
+                      [
+                        "as",
+                        [
+                          "index",
+                          "item",
+                          [
+                            "quote",
+                            "retryCount"
+                          ]
+                        ],
+                        "number"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
                     "runId": [
                       "if",
                       [
@@ -4237,18 +4405,6 @@
         ],
         [
           "let",
-          "dailyDeepDiveCap",
-          2,
-          "number"
-        ],
-        [
-          "let",
-          "weeklyDeepDiveCap",
-          10,
-          "number"
-        ],
-        [
-          "let",
           "runsToday",
           0,
           "number"
@@ -4286,7 +4442,10 @@
         [
           "let",
           "allowance",
-          ["quote", "allow"],
+          [
+            "quote",
+            "allow"
+          ],
           "string"
         ],
         [
@@ -4304,7 +4463,13 @@
         [
           "let",
           "recentPromotions",
-          ["as", ["array/make"], "readonly number[]"],
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "readonly number[]"
+          ],
           "readonly number[]"
         ],
         [
@@ -4322,22 +4487,36 @@
             [
               "set!",
               "dailyCapCents",
-              ["??", [".", [".", "charter", "budget"], "dailyMaxCents"], 0]
+              [
+                "??",
+                [
+                  ".",
+                  [
+                    ".",
+                    "charter",
+                    "budget"
+                  ],
+                  "dailyMaxCents"
+                ],
+                0
+              ]
             ],
             [
               "set!",
               "weeklyCapCents",
-              ["??", [".", [".", "charter", "budget"], "weeklyMaxCents"], 0]
-            ],
-            [
-              "set!",
-              "dailyDeepDiveCap",
-              ["??", [".", [".", "charter", "schedule"], "dailyDeepDiveCap"], 2]
-            ],
-            [
-              "set!",
-              "weeklyDeepDiveCap",
-              ["??", [".", [".", "charter", "schedule"], "weeklyDeepDiveCap"], 10]
+              [
+                "??",
+                [
+                  ".",
+                  [
+                    ".",
+                    "charter",
+                    "budget"
+                  ],
+                  "weeklyMaxCents"
+                ],
+                0
+              ]
             ],
             [
               "define",
@@ -4363,59 +4542,282 @@
             [
               "set!",
               "spentTodayCents",
-              [".", "snap", "spentTodayCents"]
+              [
+                ".",
+                "snap",
+                "spentTodayCents"
+              ]
             ],
             [
               "set!",
               "spentWeekCents",
-              [".", "snap", "spentWeekCents"]
+              [
+                ".",
+                "snap",
+                "spentWeekCents"
+              ]
             ],
             [
               "set!",
               "tokensToday",
-              [".", "snap", "tokensToday"]
+              [
+                ".",
+                "snap",
+                "tokensToday"
+              ]
             ],
             [
               "set!",
               "tokensWeek",
-              [".", "snap", "tokensWeek"]
+              [
+                ".",
+                "snap",
+                "tokensWeek"
+              ]
             ],
             [
               "set!",
               "runsToday",
-              [".", [".call", [".", "snap", "entries"], "filter", ["lambda", ["e"], ["=", [".", "e", "dateCompact"], "dateCompact"]]], "length"]
+              [
+                ".",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "snap",
+                    "entries"
+                  ],
+                  "filter",
+                  [
+                    "lambda",
+                    [
+                      "e"
+                    ],
+                    [
+                      "=",
+                      [
+                        ".",
+                        "e",
+                        "dateCompact"
+                      ],
+                      "dateCompact"
+                    ]
+                  ]
+                ],
+                "length"
+              ]
             ],
             [
               "set!",
               "runsWeek",
-              [".", [".call", [".", "snap", "entries"], "filter", ["lambda", ["e"], ["=", [".", "e", "weekKey"], [".", "snap", "weekKey"]]]], "length"]
+              [
+                ".",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "snap",
+                    "entries"
+                  ],
+                  "filter",
+                  [
+                    "lambda",
+                    [
+                      "e"
+                    ],
+                    [
+                      "=",
+                      [
+                        ".",
+                        "e",
+                        "weekKey"
+                      ],
+                      [
+                        ".",
+                        "snap",
+                        "weekKey"
+                      ]
+                    ]
+                  ]
+                ],
+                "length"
+              ]
             ],
             [
               "set!",
               "recentPromotions",
-              [".", "snap", "recentPromotions"]
+              [
+                ".",
+                "snap",
+                "recentPromotions"
+              ]
             ],
             [
               "define",
               "rawAllowance",
               [
                 "evaluateRunnerCycleAllowance",
-                ["??", [".", [".", "charter", "budget"], "tier2DeepDiveCostCents"], 0],
-                ["??", [".", [".", "charter", "budget"], "perRunMaxCents"], 0],
-                [".", "snap", "spentTodayCents"],
-                ["??", [".", [".", "charter", "budget"], "dailyMaxCents"], 0],
-                [".", "snap", "spentWeekCents"],
-                ["??", [".", [".", "charter", "budget"], "weeklyMaxCents"], 0],
-                [".", "snap", "recentPromotions"],
-                [".", [".", "charter", "budget"], "circuitBreakerWindow"],
-                [".", [".", "charter", "budget"], "circuitBreakerMinPromotions"]
+                [
+                  "??",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "charter",
+                      "budget"
+                    ],
+                    "tier2DeepDiveCostCents"
+                  ],
+                  0
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "charter",
+                      "budget"
+                    ],
+                    "perRunMaxCents"
+                  ],
+                  0
+                ],
+                [
+                  ".",
+                  "snap",
+                  "spentTodayCents"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "charter",
+                      "budget"
+                    ],
+                    "dailyMaxCents"
+                  ],
+                  0
+                ],
+                [
+                  ".",
+                  "snap",
+                  "spentWeekCents"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "charter",
+                      "budget"
+                    ],
+                    "weeklyMaxCents"
+                  ],
+                  0
+                ],
+                [
+                  ".",
+                  "snap",
+                  "recentPromotions"
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "charter",
+                    "budget"
+                  ],
+                  "circuitBreakerWindow"
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "charter",
+                    "budget"
+                  ],
+                  "circuitBreakerMinPromotions"
+                ]
               ]
             ],
-            ["define", "nowMs", [".call", ["global", "Date"], "now"]],
-            ["define", "yieldCooldownMs", ["computeCharterYieldCooldownMs", ["??", [".", [".", "charter", "budget"], "circuitBreakerCooldownMin"], -1]]],
-            ["set!", "allowance", ["resolveEffectiveResearchAllowance", "rawAllowance", [".", "snap", "lastEntryAtMs"], "nowMs", "yieldCooldownMs"]],
-            ["set!", "yieldBreakerTripped", ["=", "allowance", ["quote", "pause_yield_circuit_breaker"]]],
-            ["set!", "yieldBreakerRetryInMs", ["computeYieldBreakerRemainingMs", "rawAllowance", [".", "snap", "lastEntryAtMs"], "nowMs", "yieldCooldownMs"]]
+            [
+              "define",
+              "nowMs",
+              [
+                ".call",
+                [
+                  "global",
+                  "Date"
+                ],
+                "now"
+              ]
+            ],
+            [
+              "define",
+              "yieldCooldownMs",
+              [
+                "computeCharterYieldCooldownMs",
+                [
+                  "??",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "charter",
+                      "budget"
+                    ],
+                    "circuitBreakerCooldownMin"
+                  ],
+                  -1
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "allowance",
+              [
+                "resolveEffectiveResearchAllowance",
+                "rawAllowance",
+                [
+                  ".",
+                  "snap",
+                  "lastEntryAtMs"
+                ],
+                "nowMs",
+                "yieldCooldownMs"
+              ]
+            ],
+            [
+              "set!",
+              "yieldBreakerTripped",
+              [
+                "=",
+                "allowance",
+                [
+                  "quote",
+                  "pause_yield_circuit_breaker"
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "yieldBreakerRetryInMs",
+              [
+                "computeYieldBreakerRemainingMs",
+                "rawAllowance",
+                [
+                  ".",
+                  "snap",
+                  "lastEntryAtMs"
+                ],
+                "nowMs",
+                "yieldCooldownMs"
+              ]
+            ]
           ],
           "budgetErr",
           [
@@ -4427,7 +4829,6 @@
           {
             "allowance": "allowance",
             "dailyCapCents": "dailyCapCents",
-            "dailyDeepDiveCap": "dailyDeepDiveCap",
             "dateCompact": "dateCompact",
             "recentPromotions": "recentPromotions",
             "runsToday": "runsToday",
@@ -4437,7 +4838,6 @@
             "tokensToday": "tokensToday",
             "tokensWeek": "tokensWeek",
             "weeklyCapCents": "weeklyCapCents",
-            "weeklyDeepDiveCap": "weeklyDeepDiveCap",
             "yieldBreakerRetryInMs": "yieldBreakerRetryInMs",
             "yieldBreakerTripped": "yieldBreakerTripped"
           }

@@ -1,0 +1,100 @@
+{
+  "alternatives": [
+    {
+      "option": "Shell out from @lionlang/agent to the lion CLI subprocess for every AST edit",
+      "rejected": "Breaks WorkspaceAdapter confinement and in-memory test workspaces, adds subprocess spawn latency on every read/edit, and bypasses declarative harness.json path/mutation checks."
+    },
+    {
+      "option": "Route generated TypeScript and manifest artifacts through lion merge-file instead of merge-generated.ts",
+      "rejected": "Violates caveat df-c-structural-edit-overhead-and-merge-compat and breaks sentinel-based post-merge regeneration for generated TypeScript, docs, and manifest files."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Implement formally verified workspace-confined structural Lion AST tools in @lionlang/agent (lion-view, lion-edit, lion-rename, lion-refs, lion-find, lion-holes, lion-move, lion-doc), wire lion merge-file into .gitattributes and installMergeDriver alongside lion-generated, surface structural AST/doc/skill commands in worker prompts and AGENTS.md, and back everything with Mission Control formal/TLA+ proofs, a modular policy invariant, property tests, and a live blog post.",
+      "says": {
+        "area": "record",
+        "because": "Dogfooding Lion's 12 structural AST, refactoring, semantic merge-file, doc, and skill CLI subcommands eliminates fragile text patching on Lion JSON ASTs while honoring caveat df-c-structural-edit-overhead-and-merge-compat with 0 @lionlang/core changes.",
+        "chose": "workspace-confined-structural-lion-ast-tools-and-lion-merge-file-driver",
+        "decision": "structural-lion-editing-merge-and-skills-cli-architecture",
+        "over": [
+          "cli-subprocess-shell-out-from-agent",
+          "replace-merge-generated-with-lion-merge-file"
+        ]
+      }
+    },
+    {
+      "quote": "workspace-confined structural Lion AST tools in @lionlang/agent (lion-view, lion-edit, lion-rename, lion-refs, lion-find, lion-holes, lion-move, lion-doc)",
+      "says": {
+        "area": "record",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "agent-structural-lion-ast-tools-wired",
+            "is": "supported"
+          }
+        ],
+        "rule": "agent-structural-lion-ast-tools-invariant",
+        "statement": "@lionlang/agent exposes and dispatches structural lion-view/lion-edit/lion-rename/lion-refs/lion-find/lion-holes/lion-move/lion-doc tools backed by structural-ast-kernel and structural-ast-tools"
+      }
+    },
+    {
+      "quote": "wire lion merge-file into .gitattributes and installMergeDriver alongside lion-generated, surface structural AST/doc/skill commands in worker prompts and AGENTS.md",
+      "says": {
+        "area": "record",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "gitattributes-lion-merge-file-and-worker-prompts-wired",
+            "is": "supported"
+          }
+        ],
+        "rule": "gitattributes-lion-merge-file-and-worker-prompts-invariant",
+        "statement": ".gitattributes configures lion merge-file alongside lion-generated, installMergeDriver installs both drivers, and worker prompts plus AGENTS.md direct agents to Lion's structural AST, doc, merge-file, and skill CLI commands"
+      }
+    },
+    {
+      "quote": "back everything with Mission Control formal/TLA+ proofs, a modular policy invariant, property tests, and a live blog post",
+      "says": {
+        "area": "record",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "structural-editing-proofs-policy-and-blog-wired",
+            "is": "supported"
+          }
+        ],
+        "rule": "structural-editing-proofs-policy-and-blog-invariant",
+        "statement": "Mission Control formal/TLA+ proof shards, modular policy invariant, property tests, and live blog post are wired and verified"
+      }
+    },
+    {
+      "quote": "workspace-confined structural Lion AST tools in @lionlang/agent",
+      "says": {
+        "area": "record",
+        "behavior": "agent-structural-lion-ast-tools-wired",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "wire lion merge-file into .gitattributes and installMergeDriver alongside lion-generated",
+      "says": {
+        "area": "record",
+        "behavior": "gitattributes-lion-merge-file-and-worker-prompts-wired",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Mission Control formal/TLA+ proofs, a modular policy invariant, property tests, and a live blog post",
+      "says": {
+        "area": "record",
+        "behavior": "structural-editing-proofs-policy-and-blog-wired",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Flips both dogfooding capability probes (cap-df-agent-structural-lion-edit-tools and cap-df-gitattributes-lion-merge-file), gives @lionlang/agent native workspace-confined structural Lion AST inspection/editing/refactoring/docs tools, installs a working lion merge-file git merge driver alongside lion-generated, and locks in the wiring via modular policy, Mission Control formal/TLA+ proofs, property tests, AGENTS.md, and a live blog post.",
+  "context": "The dogfooding comprehensiveness research run (research/runs/dogfooding/report.md) identified that Lion ships 12 structural AST, refactoring, semantic merge-file, doc, and skill CLI subcommands (view, holes, edit, done, abort, rename, move, find, refs, merge-file, doc, skill), yet @lionlang/agent exposed zero structural Lion edit tools, .gitattributes never routed through lion merge-file, and worker prompts did not direct agents to lion doc/edit.",
+  "decision": "Implement formally verified workspace-confined structural Lion AST tools in @lionlang/agent (lion-view, lion-edit, lion-rename, lion-refs, lion-find, lion-holes, lion-move, lion-doc), wire lion merge-file into .gitattributes and installMergeDriver alongside lion-generated, surface structural AST/doc/skill commands in worker prompts and AGENTS.md, and back everything with Mission Control formal/TLA+ proofs, a modular policy invariant, property tests, and a live blog post.",
+  "title": "Dogfood Lion's 12 structural AST editing, merge-file, doc, and skill CLI subcommands across @lionlang/agent, .gitattributes, and worker workflows"
+}

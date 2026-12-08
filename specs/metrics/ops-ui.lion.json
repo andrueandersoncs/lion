@@ -170,7 +170,7 @@
     }
   ],
   "interfaces": {
-    "OpsAutonomyState": "{\n  readonly autoDrainCircuitTripped?: boolean | undefined;\n  readonly autoDrainFastFailures?: number | undefined;\n  readonly autoDrainLastCrash?: string | undefined;\n  readonly autoDrainWorkers: boolean;\n  readonly autoLandBranches: boolean;\n  readonly autoPushMain: boolean;\n  readonly autoUpgradeOnCodeChange: boolean;\n  readonly lastAutoDrainAtMs: number;\n  readonly lastAutoLandAtMs: number;\n  readonly lastMergeCrashAtMs?: number | undefined;\n  readonly lastMergeSweepAtMs: number;\n  readonly lastResearchCrashAtMs?: number | undefined;\n  readonly lastSelfEvalAtMs?: number | undefined;\n  readonly lastSelfEvalHeadSha?: string | undefined;\n  readonly lastTriggeredAtMs: number;\n  readonly mergeCircuitTripped?: boolean | undefined;\n  readonly mergeFastFailures?: number | undefined;\n  readonly mergeLastCrash?: string | undefined;\n  readonly mergeSweepIntervalMin: number;\n  readonly researchCircuitTripped?: boolean | undefined;\n  readonly researchFastFailures?: number | undefined;\n  readonly researchIntervalMin: number;\n  readonly researchLastCrash?: string | undefined;\n  readonly selfEvalIntervalMin?: number | undefined;\n}",
+    "OpsAutonomyState": "{\n  readonly asyncVerifyIntervalMin?: number | undefined;\n  readonly autoDrainCircuitTripped?: boolean | undefined;\n  readonly autoDrainFastFailures?: number | undefined;\n  readonly autoDrainLastCrash?: string | undefined;\n  readonly autoDrainWorkers: boolean;\n  readonly autoLandBranches: boolean;\n  readonly autoPushMain: boolean;\n  readonly autoUpgradeOnCodeChange: boolean;\n  readonly lastAutoDrainAtMs: number;\n  readonly lastAutoLandAtMs: number;\n  readonly lastMergeCrashAtMs?: number | undefined;\n  readonly lastMergeSweepAtMs: number;\n  readonly lastResearchCrashAtMs?: number | undefined;\n  readonly lastSelfEvalAtMs?: number | undefined;\n  readonly lastSelfEvalHeadSha?: string | undefined;\n  readonly lastTriggeredAtMs: number;\n  readonly mergeCircuitTripped?: boolean | undefined;\n  readonly mergeFastFailures?: number | undefined;\n  readonly mergeLastCrash?: string | undefined;\n  readonly mergeSweepIntervalMin: number;\n  readonly researchCircuitTripped?: boolean | undefined;\n  readonly researchFastFailures?: number | undefined;\n  readonly researchIntervalMin: number;\n  readonly researchLastCrash?: string | undefined;\n  readonly selfEvalIntervalMin?: number | undefined;\n}",
     "OpsDraftState": "{\n  readonly boardAuthor: string;\n  readonly boardBody: string;\n  readonly boardChannel: string;\n  readonly boardChannelFilter: string;\n  readonly boardClaimTopic: string;\n  readonly boardEvalIncomplete?: boolean | undefined;\n  readonly boardEvalQuery: string;\n  readonly boardKind: string;\n  readonly boardMentions: string;\n  readonly boardPath: string;\n  readonly boardProofProgram: string;\n  readonly boardReplyTo: string;\n  readonly boardRequireProof: boolean;\n  readonly boardTaskId: string;\n  readonly boardDraftBody?: string | undefined;\n  readonly boardDraftTaskId?: string | undefined;\n  readonly goalDirection?: string | undefined;\n  readonly goalFeedbackAction?: string | undefined;\n  readonly goalFeedbackGoalId?: string | undefined;\n  readonly goalFeedbackNote?: string | undefined;\n  readonly goalFeedbackTarget?: string | undefined;\n  readonly goalId?: string | undefined;\n  readonly goalMetricName?: string | undefined;\n  readonly goalTargetValue?: string | undefined;\n  readonly goalTitle?: string | undefined;\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxRelatedUrls: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly mergeSweepScheduleMin: string;\n  readonly principleStatement?: string | undefined;\n  readonly principleTitle?: string | undefined;\n  readonly qaMismatchKind?: string | undefined;\n  readonly qaNote?: string | undefined;\n  readonly queueFilter?: string | undefined;\n  readonly queueGoalFilter?: string | undefined;\n  readonly queueOriginFilter?: string | undefined;\n  readonly researchModel: string;\n  readonly researchRunner: \"agy\" | \"lion\";\n  readonly researchScheduleMin: string;\n  readonly roadmapRunFilter: string;\n  readonly selectedQaTaskId?: string | undefined;\n  readonly signalNote?: string | undefined;\n  readonly taskBlockedBy: string;\n  readonly taskGoalId?: string | undefined;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskOriginKind?: string | undefined;\n  readonly taskOriginRef?: string | undefined;\n  readonly taskRationale?: string | undefined;\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerEffort: string;\n  readonly workerModel: string;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"lion\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTimeoutSec: string;\n  readonly workerVerifyGate: boolean;\n  readonly workerWatch: boolean;\n}",
     "OpsProofCheckResult": "{\n  readonly detail: string;\n  readonly holds: boolean;\n  readonly kind: string;\n  readonly name: string;\n  readonly valid: boolean;\n}",
     "OpsUiState": "{\n  readonly activeTab: \"board\" | \"merge\" | \"overview\" | \"proofs\" | \"queue\" | \"researchers\" | \"workers\";\n  readonly boardEvalResult?: OpsBoardEvalResult | undefined;\n  readonly autonomy: OpsAutonomyState;\n  readonly drafts: OpsDraftState;\n  readonly pageSizes?: Readonly<Record<string, number>> | undefined;\n  readonly pages?: Readonly<Record<string, number>> | undefined;\n  readonly roadmapLoading: boolean;\n  readonly selectedLiveWorkerId: string | undefined;\n  readonly selectedProcessId: string | undefined;\n  readonly selectedResearchRunId: string | undefined;\n  readonly selectedRunId: string | undefined;\n  readonly toast: { readonly message: string; readonly tone: \"error\" | \"ok\" | \"warn\" } | undefined;\n  readonly toasts?: readonly OpsToastItem[] | undefined;\n}"
@@ -271,6 +271,7 @@
           "overview"
         ],
         "autonomy": {
+          "asyncVerifyIntervalMin": 15,
           "autoDrainCircuitTripped": false,
           "autoDrainFastFailures": 0,
           "autoDrainLastCrash": [
@@ -439,7 +440,7 @@
             "quote",
             "lion"
           ],
-          "workerStrictProcedure": true,
+          "workerStrictProcedure": false,
           "workerTimeoutSec": [
             "quote",
             "0"
@@ -6370,6 +6371,18 @@
         [
           "storePath",
           "string | undefined"
+        ],
+        [
+          "suppressMergeDrain",
+          "boolean",
+          false
+        ],
+        [
+          "wavePrefix",
+          "string | undefined",
+          [
+            "undefined"
+          ]
         ]
       ],
       "returns": "string[]",
@@ -6626,13 +6639,17 @@
         [
           "if",
           [
-            "=",
+            "or",
+            "suppressMergeDrain",
             [
-              ".",
-              "d",
-              "workerDrainMerge"
-            ],
-            false
+              "=",
+              [
+                ".",
+                "d",
+                "workerDrainMerge"
+              ],
+              false
+            ]
           ],
           [
             ".call",
@@ -6642,6 +6659,38 @@
               "quote",
               "--no-drain-merge-queue"
             ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "!=",
+              "wavePrefix",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "wavePrefix",
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            ".call",
+            "cmdArgs",
+            "push",
+            [
+              "quote",
+              "--prefix"
+            ],
+            "wavePrefix"
           ]
         ],
         [
@@ -7553,19 +7602,6 @@
                 ]
               }
             ],
-            "dailyDeepDiveCap": [
-              "??",
-              [
-                ".",
-                [
-                  ".",
-                  "snap",
-                  "budget"
-                ],
-                "dailyDeepDiveCap"
-              ],
-              2
-            ],
             "inboxQueued": [
               ".",
               [
@@ -7605,6 +7641,18 @@
                       [
                         "quote",
                         "queued"
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        ".",
+                        "i",
+                        "status"
+                      ],
+                      [
+                        "quote",
+                        "retrying"
                       ]
                     ]
                   ]

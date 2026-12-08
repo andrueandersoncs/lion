@@ -1,0 +1,396 @@
+{
+  "constants": [
+    {
+      "doc": "Default consecutive non-improving repair or review passes per invocation before checkpointing WIP and rotating to the back of the queue for fair round-robin retry.",
+      "export": true,
+      "name": "DEFAULT_STALL_WAVE_LIMIT",
+      "type": "number",
+      "value": 2
+    },
+    {
+      "doc": "Default base exponential backoff (ms) between consecutive zero-progress retry waves.",
+      "export": true,
+      "name": "DEFAULT_RETRY_BASE_COOLDOWN_MS",
+      "type": "number",
+      "value": 15000
+    },
+    {
+      "doc": "Default maximum exponential backoff (ms) capping consecutive zero-progress retry waves.",
+      "export": true,
+      "name": "DEFAULT_RETRY_MAX_COOLDOWN_MS",
+      "type": "number",
+      "value": 300000
+    }
+  ],
+  "description": "Unified formally verified continuous-retry kernel shared across Research, Workers, and Merge Queue: enforces zero terminal failed/quarantined sinks, continuous progress-aware in-run repair, bounded backoff, and starvation-free round-robin rotation.",
+  "functions": [
+    {
+      "body": [
+        "begin",
+        ["define", "norm", ["string/toLowerCase", ["string/trim", "status"]]],
+        ["or", ["=", "norm", ["quote", "failed"]], ["=", "norm", ["quote", "quarantined"]]]
+      ],
+      "doc": "Internal predicate returning true iff status is a retired terminal failure sink (failed or quarantined), used by kernel theorems to prove zero autonomous transitions emit either state.",
+      "export": false,
+      "name": "isTerminalFailureStatus",
+      "params": [["status", "string"]],
+      "returns": "boolean"
+    },
+    {
+      "body": [
+        "begin",
+        ["define", "cap", ["cond", [["number/greaterThan", "maxNonImprovingPasses", 0], "maxNonImprovingPasses"], ["else", 1]]],
+        [
+          "cond",
+          ["passedAll", ["quote", "proceed_review"]],
+          [["number/greaterThan", "currentScore", "bestScore"], ["quote", "continue_repair"]],
+          [["number/lessThan", "nonImprovingPasses", "cap"], ["quote", "continue_repair"]],
+          ["else", ["quote", "rotate_retrying"]]
+        ]
+      ],
+      "doc": "Progress-aware autonomous research repair wave transition: advances to review when all 12 gates pass, continues repairing indefinitely whenever gate score strictly improves, allows bounded non-improving exploration passes, and rotates WIP to retrying (never failed) when a wave stalls.",
+      "export": true,
+      "name": "classifyResearchWaveAction",
+      "params": [
+        ["passedAll", "boolean"],
+        ["currentScore", "number"],
+        ["bestScore", "number"],
+        ["nonImprovingPasses", "number"],
+        ["maxNonImprovingPasses", "number"]
+      ],
+      "returns": "\"continue_repair\" | \"proceed_review\" | \"rotate_retrying\""
+    },
+    {
+      "body": [
+        "begin",
+        ["define", "cap", ["cond", [["number/greaterThan", "maxNonImprovingPasses", 0], "maxNonImprovingPasses"], ["else", 1]]],
+        [
+          "cond",
+          [["and", "gatesPassedAll", "selfReviewApproved"], ["quote", "auto_land_and_queue"]],
+          ["madeProgress", ["quote", "continue_revision"]],
+          [["number/lessThan", "nonImprovingPasses", "cap"], ["quote", "continue_revision"]],
+          ["else", ["quote", "rotate_retrying"]]
+        ]
+      ],
+      "doc": "Progress-aware autonomous research self-review wave transition: auto-lands iff all 12 gates and self-review pass, continues revising whenever blocking findings shrink or depth score rises, allows bounded non-improving exploration passes, and checkpoints WIP to retrying (never failed) on stall.",
+      "export": true,
+      "name": "classifyResearchReviewWaveAction",
+      "params": [
+        ["gatesPassedAll", "boolean"],
+        ["selfReviewApproved", "boolean"],
+        ["madeProgress", "boolean"],
+        ["nonImprovingPasses", "number"],
+        ["maxNonImprovingPasses", "number"]
+      ],
+      "returns": "\"auto_land_and_queue\" | \"continue_revision\" | \"rotate_retrying\""
+    },
+    {
+      "body": [
+        "begin",
+        ["define", "cap", ["cond", [["number/greaterThan", "maxNonImprovingPasses", 0], "maxNonImprovingPasses"], ["else", 1]]],
+        [
+          "cond",
+          ["ok", ["quote", "complete"]],
+          ["madeProgress", ["quote", "continue_repair"]],
+          [["number/lessThan", "nonImprovingPasses", "cap"], ["quote", "continue_repair"]],
+          ["else", ["quote", "rotate_open"]]
+        ]
+      ],
+      "doc": "Progress-aware autonomous worker self-repair wave transition: completes iff verification passes, keeps repairing in-worktree whenever progress is made, allows bounded non-improving exploration passes, and checkpoints WIP + rotates to open (never quarantined) on stall.",
+      "export": true,
+      "name": "classifyWorkerRepairWaveAction",
+      "params": [
+        ["ok", "boolean"],
+        ["madeProgress", "boolean"],
+        ["nonImprovingPasses", "number"],
+        ["maxNonImprovingPasses", "number"]
+      ],
+      "returns": "\"complete\" | \"continue_repair\" | \"rotate_open\""
+    },
+    {
+      "body": [
+        "begin",
+        ["define", "s", ["string/toLowerCase", ["string/trim", "errorText"]]],
+        [
+          "cond",
+          [["string/includes", "s", ["quote", "verification-gate"]], 5],
+          [["string/includes", "s", ["quote", "validate-failed"]], 4],
+          [["string/includes", "s", ["quote", "tests-failed"]], 3],
+          [["string/includes", "s", ["quote", "history-plan-incomplete"]], 2],
+          [["string/includes", "s", ["quote", "procedure-missing"]], 1],
+          ["else", 0]
+        ]
+      ],
+      "doc": "Maps a worker gate failure error string into an ordered verification pipeline stage rank in [0, 5] so self-repair progress across stages is measured deterministically.",
+      "export": true,
+      "name": "workerFailureStageRank",
+      "params": [["errorText", "string"]],
+      "returns": "number"
+    },
+    {
+      "body": [
+        "or",
+        ["number/lessThan", "nextMissingCount", "prevMissingCount"],
+        ["number/greaterThan", "nextStageRank", "prevStageRank"]
+      ],
+      "doc": "Returns true iff a worker self-repair pass strictly reduced missing Lion Procedure deliverables or advanced further down the verification gate pipeline.",
+      "export": true,
+      "name": "didWorkerRepairMakeProgress",
+      "params": [
+        ["prevMissingCount", "number"],
+        ["nextMissingCount", "number"],
+        ["prevStageRank", "number"],
+        ["nextStageRank", "number"]
+      ],
+      "returns": "boolean"
+    },
+    {
+      "body": [
+        "begin",
+        ["define", "m1", ["cond", [["number/greaterThan", "originalCreatedAt", "newestQueueCreatedAt"], "originalCreatedAt"], ["else", "newestQueueCreatedAt"]]],
+        ["define", "anchor", ["cond", [["number/greaterThan", "m1", "nowMs"], "m1"], ["else", "nowMs"]]],
+        ["number/add", "anchor", 1]
+      ],
+      "doc": "Computes a strictly greater FIFO tail timestamp for starvation-free round-robin rotation so a retrying task always yields behind every currently waiting peer before resuming from its WIP checkpoint.",
+      "export": true,
+      "name": "computeRoundRobinRotatedTimestamp",
+      "params": [
+        ["originalCreatedAt", "number"],
+        ["newestQueueCreatedAt", "number"],
+        ["nowMs", "number"]
+      ],
+      "returns": "number"
+    },
+    {
+      "body": [
+        "cond",
+        [["number/lessThan", "aLastAttemptMs", "bLastAttemptMs"], -1],
+        [["number/greaterThan", "aLastAttemptMs", "bLastAttemptMs"], 1],
+        [["number/lessThan", "aIndex", "bIndex"], -1],
+        [["number/greaterThan", "aIndex", "bIndex"], 1],
+        ["else", 0]
+      ],
+      "doc": "Starvation-free round-robin comparator for eligible research inbox leads: orders never-attempted leads (lastAttemptMs = 0) ahead of previously rotated retrying leads, and oldest-attempted retrying leads ahead of recently rotated ones.",
+      "export": true,
+      "name": "comparePendingInboxLeads",
+      "params": [
+        ["aLastAttemptMs", "number"],
+        ["aIndex", "number"],
+        ["bLastAttemptMs", "number"],
+        ["bIndex", "number"]
+      ],
+      "returns": "number"
+    },
+    {
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            ["number/lessThanOrEqualTo", "consecutiveStalls", 0],
+            ["number/lessThanOrEqualTo", "baseMs", 0],
+            ["number/lessThanOrEqualTo", "maxMs", 0]
+          ],
+          0
+        ],
+        [
+          "else",
+          [
+            "begin",
+            [
+              "define",
+              "mult",
+              [
+                "cond",
+                [["=", "consecutiveStalls", 1], 1],
+                [["=", "consecutiveStalls", 2], 2],
+                [["=", "consecutiveStalls", 3], 4],
+                [["=", "consecutiveStalls", 4], 8],
+                ["else", 16]
+              ]
+            ],
+            ["define", "raw", ["number/multiply", "baseMs", "mult"]],
+            ["cond", [["number/greaterThan", "raw", "maxMs"], "maxMs"], ["else", "raw"]]
+          ]
+        ]
+      ],
+      "doc": "Computes bounded exponential retry backoff in [0, maxMs] for consecutive zero-progress waves (0 when consecutiveStalls <= 0, doubling up to 16x and clamped to maxMs).",
+      "export": true,
+      "name": "computeRetryBackoffMs",
+      "params": [
+        ["consecutiveStalls", "number"],
+        ["baseMs", "number"],
+        ["maxMs", "number"]
+      ],
+      "returns": "number"
+    }
+  ],
+  "module": "metrics-infinite-retry-kernel",
+  "target": "packages/metrics/src/infinite-retry-kernel.ts",
+  "theorems": [
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?passed", "value/boolean?"],
+            ["?cur", "value/integer?"],
+            ["?best", "value/integer?"],
+            ["?stalls", "value/integer?"],
+            ["?lim", "value/integer?"]
+          ],
+          [
+            "or",
+            ["isTerminalFailureStatus", ["classifyResearchWaveAction", "?passed", "?cur", "?best", "?stalls", "?lim"]],
+            [
+              "and",
+              ["not", "?passed"],
+              ["number/greaterThan", "?cur", "?best"],
+              ["!=", ["classifyResearchWaveAction", "?passed", "?cur", "?best", "?stalls", "?lim"], ["quote", "continue_repair"]]
+            ]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "classifyResearchWaveAction never emits a terminal failure status and always continues repairing while gate score strictly improves"
+    },
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?gates", "value/boolean?"],
+            ["?rev", "value/boolean?"],
+            ["?prog", "value/boolean?"],
+            ["?stalls", "value/integer?"],
+            ["?lim", "value/integer?"]
+          ],
+          [
+            "or",
+            ["isTerminalFailureStatus", ["classifyResearchReviewWaveAction", "?gates", "?rev", "?prog", "?stalls", "?lim"]],
+            [
+              "and",
+              ["not", ["and", "?gates", "?rev"]],
+              "?prog",
+              ["!=", ["classifyResearchReviewWaveAction", "?gates", "?rev", "?prog", "?stalls", "?lim"], ["quote", "continue_revision"]]
+            ]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "classifyResearchReviewWaveAction never emits a terminal failure status and continues revising while progress is made"
+    },
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?ok", "value/boolean?"],
+            ["?prog", "value/boolean?"],
+            ["?stalls", "value/integer?"],
+            ["?lim", "value/integer?"]
+          ],
+          [
+            "or",
+            ["isTerminalFailureStatus", ["classifyWorkerRepairWaveAction", "?ok", "?prog", "?stalls", "?lim"]],
+            [
+              "and",
+              ["not", "?ok"],
+              "?prog",
+              ["!=", ["classifyWorkerRepairWaveAction", "?ok", "?prog", "?stalls", "?lim"], ["quote", "continue_repair"]]
+            ]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "classifyWorkerRepairWaveAction never emits a terminal failure status and continues repairing while progress is made"
+    },
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?orig", "value/integer?"],
+            ["?newest", "value/integer?"],
+            ["?now", "value/integer?"]
+          ],
+          [
+            "or",
+            ["number/lessThanOrEqualTo", ["computeRoundRobinRotatedTimestamp", "?orig", "?newest", "?now"], "?orig"],
+            ["number/lessThanOrEqualTo", ["computeRoundRobinRotatedTimestamp", "?orig", "?newest", "?now"], "?newest"],
+            ["number/lessThanOrEqualTo", ["computeRoundRobinRotatedTimestamp", "?orig", "?newest", "?now"], "?now"]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "computeRoundRobinRotatedTimestamp strictly exceeds originalCreatedAt, newestQueueCreatedAt, and nowMs for starvation-free tail rotation"
+    },
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?aTs", "value/integer?"],
+            ["?aIdx", "value/integer?"],
+            ["?bTs", "value/integer?"],
+            ["?bIdx", "value/integer?"]
+          ],
+          [
+            "or",
+            [
+              "and",
+              ["number/lessThan", "?aTs", "?bTs"],
+              ["!=", ["comparePendingInboxLeads", "?aTs", "?aIdx", "?bTs", "?bIdx"], -1]
+            ],
+            [
+              "and",
+              ["number/greaterThan", "?aTs", "?bTs"],
+              ["!=", ["comparePendingInboxLeads", "?aTs", "?aIdx", "?bTs", "?bIdx"], 1]
+            ],
+            [
+              "and",
+              ["=", "?aTs", "?bTs"],
+              ["=", "?aIdx", "?bIdx"],
+              ["!=", ["comparePendingInboxLeads", "?aTs", "?aIdx", "?bTs", "?bIdx"], 0]
+            ]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "comparePendingInboxLeads strictly prioritizes oldest or unattempted leads for starvation-free round-robin research scheduling"
+    },
+    {
+      "goal": [
+        "and",
+        ["=", ["isTerminalFailureStatus", ["quote", "failed"]], true],
+        ["=", ["isTerminalFailureStatus", ["quote", "quarantined"]], true],
+        ["=", ["isTerminalFailureStatus", ["quote", "retrying"]], false],
+        ["=", ["isTerminalFailureStatus", ["quote", "open"]], false],
+        ["=", ["workerFailureStageRank", ["quote", "empty-diff:no-changes"]], 0],
+        ["=", ["workerFailureStageRank", ["quote", "procedure-missing:blog-post"]], 1],
+        ["=", ["workerFailureStageRank", ["quote", "history-plan-incomplete:foo"]], 2],
+        ["=", ["workerFailureStageRank", ["quote", "tests-failed:err"]], 3],
+        ["=", ["workerFailureStageRank", ["quote", "validate-failed:err"]], 4],
+        ["=", ["workerFailureStageRank", ["quote", "verification-gate-failed"]], 5],
+        ["=", ["didWorkerRepairMakeProgress", 2, 1, 1, 1], true],
+        ["=", ["didWorkerRepairMakeProgress", 1, 1, 1, 3], true],
+        ["=", ["didWorkerRepairMakeProgress", 1, 1, 3, 3], false],
+        ["=", ["computeRetryBackoffMs", 0, 15000, 300000], 0],
+        ["=", ["computeRetryBackoffMs", 1, 15000, 300000], 15000],
+        ["=", ["computeRetryBackoffMs", 2, 15000, 300000], 30000],
+        ["=", ["computeRetryBackoffMs", 3, 15000, 300000], 60000],
+        ["=", ["computeRetryBackoffMs", 4, 15000, 300000], 120000],
+        ["=", ["computeRetryBackoffMs", 10, 15000, 300000], 240000],
+        ["=", ["computeRetryBackoffMs", 10, 100000, 300000], 300000]
+      ],
+      "kind": "prove",
+      "name": "isTerminalFailureStatus, workerFailureStageRank, didWorkerRepairMakeProgress, and computeRetryBackoffMs verify exact bounds and classifications"
+    }
+  ],
+  "tier": "verified-kernel"
+}

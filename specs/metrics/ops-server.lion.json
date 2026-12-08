@@ -93,6 +93,13 @@
       ]
     },
     {
+      "from": "./ops-async-verify.ts",
+      "fromSpec": "specs/metrics/ops-async-verify.lion.json",
+      "names": [
+        "maybeLaunchOpsAsyncVerify"
+      ]
+    },
+    {
       "from": "./ops-conductor.ts",
       "names": [
         "formatOpsCompactDbMessage",
@@ -2681,7 +2688,28 @@
                           "drafts"
                         ],
                         1,
-                        "storePath"
+                        "storePath",
+                        [
+                          ".",
+                          [
+                            ".",
+                            "uiState",
+                            "autonomy"
+                          ],
+                          "autoLandBranches"
+                        ],
+                        [
+                          "template",
+                          [
+                            "quote",
+                            "worker-w"
+                          ],
+                          [
+                            "number/add",
+                            "procSeq",
+                            1
+                          ]
+                        ]
                       ]
                     ]
                   ],
@@ -5095,7 +5123,24 @@
                     "drafts"
                   ],
                   "slots",
-                  "storePath"
+                  "storePath",
+                  [
+                    ".",
+                    "autoCfg",
+                    "autoLandBranches"
+                  ],
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "worker-w"
+                    ],
+                    [
+                      "number/add",
+                      "procSeq",
+                      1
+                    ]
+                  ]
                 ],
                 "slots"
               ],
@@ -6238,7 +6283,7 @@
                       ]
                     ],
                     [
-                      "block",
+                      "begin",
                       [
                         "set!",
                         "latestSnap",
@@ -6256,6 +6301,45 @@
                         true
                       ]
                     ]
+                  ],
+                  [
+                    "maybeLaunchOpsAsyncVerify",
+                    {
+                      "broadcastUi": "broadcastUi",
+                      "buildCurrentSnapshot": "buildCurrentSnapshot",
+                      "intervalMin": [
+                        ".",
+                        [
+                          ".",
+                          "uiState",
+                          "autonomy"
+                        ],
+                        "asyncVerifyIntervalMin"
+                      ],
+                      "isClosed": [
+                        "lambda",
+                        [],
+                        "closed"
+                      ],
+                      "pushToast": "pushToast",
+                      "repoRoot": "repoRoot",
+                      "setLatestSnap": [
+                        "lambda",
+                        [
+                          [
+                            "s",
+                            "OpsSnapshot"
+                          ]
+                        ],
+                        [
+                          "set!",
+                          "latestSnap",
+                          "s"
+                        ]
+                      ],
+                      "storePath": "storePath",
+                      "tickNowMs": "tickNowMs"
+                    }
                   ],
                   [
                     "if",

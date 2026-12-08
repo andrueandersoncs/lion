@@ -5,21 +5,15 @@
     "program": [
       "begin",
       ["define", "freshFiles", ["repo/files", "packages/metrics/src/dist-freshness.ts"]],
-      ["define", "hookFiles", ["repo/files", ".husky/post-checkout"]],
       [
         "cond",
         [
-          [
-            "boolean/and",
-            ["number/greaterThan", ["array/length", "freshFiles"], 0],
-            ["number/greaterThan", ["array/length", "hookFiles"], 0]
-          ],
+          ["number/greaterThan", ["array/length", "freshFiles"], 0],
           [
             "begin",
             ["define", "freshSrc", ["repo/read", "packages/metrics/src/dist-freshness.ts"]],
             ["define", "mergeGenSrc", ["repo/read", "packages/metrics/merge-generated.ts"]],
             ["define", "historySrc", ["repo/read", "packages/history/history.ts"]],
-            ["define", "postCheckoutSrc", ["repo/read", ".husky/post-checkout"]],
             [
               "cond",
               [
@@ -35,16 +29,8 @@
                     ["string/includes", "freshSrc", ["quote", "export const refreshStaleBuiltPackages"]],
                     [
                       "boolean/and",
-                      ["string/includes", "mergeGenSrc", ["quote", "--post-checkout"]],
-                      [
-                        "boolean/and",
-                        ["string/includes", "mergeGenSrc", ["quote", "findStaleBuiltPackages"]],
-                        [
-                          "boolean/and",
-                          ["string/includes", "historySrc", ["quote", "LION_DIST_REFRESHED"]],
-                          ["string/includes", "postCheckoutSrc", ["quote", "merge-generated.ts"]]
-                        ]
-                      ]
+                      ["string/includes", "mergeGenSrc", ["quote", "findStaleBuiltPackages"]],
+                      ["string/includes", "historySrc", ["quote", "LION_DIST_REFRESHED"]]
                     ]
                   ]
                 ],

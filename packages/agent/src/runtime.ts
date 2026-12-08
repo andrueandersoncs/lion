@@ -19,6 +19,7 @@ import { watchQuery } from "@lionlang/core/logic/watch";
 import { safeStdlib, stdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
 import { createOsc7501Reporter, createOsc7577Reporter } from "@lionlang/rex/osc";
+import { runStructuralAstTool } from "./structural-ast-tools.ts";
 import { Effect, Exit, Semaphore } from "effect";
 import { type AgentBoardAdapter, type BoardCommitResult, type BoardEvalResult, type BoardPostRequest, type BoardPostResult, type BoardSnapshot, type BoardSnapshotOptions, createSharedBoardSlot, runBoardCommitTool, runBoardEvalTool, runBoardPostTool, type SharedBoardSlot } from "./board.ts";
 import { computeEpochMemory, enrichContextMessages, executeLionPatchWorkspaceTool, type FrozenMemoryEpoch, omitUndefined, parseJsonIfString, type StoredReasoningRow, type StoredToolRequestRow, type StoredToolResultRow, tryParseJsonValue } from "./context-helpers.ts";
@@ -753,6 +754,22 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
       return options.workspace.grepFiles === undefined ? Effect.fail(new Error("grep-files is not supported by the configured WorkspaceAdapter.")) : Effect.map(options.workspace.grepFiles(String((args.pattern ?? "")), ((args.path === undefined) || (args.path === null) ? "." : String(args.path)), ((typeof args.maxMatches) === "number" ? args.maxMatches : 50), ((typeof args.contextLines) === "number" ? args.contextLines : undefined), ((typeof args.maxBytes) === "number" ? args.maxBytes : undefined)), ((hits) => capAndSpillOutput("grep-files", formatGrepFilesOutput(hits, ((typeof args.maxBytes) === "number" ? args.maxBytes : undefined)))));
     case "lion-check":
       return Effect.succeed(capAndSpillOutput("lion-check", checkLion(args.programJson, (args.applyFixes === true))));
+    case "lion-view":
+      return runStructuralAstTool("lion-view", options.workspace, args, capAndSpillOutput);
+    case "lion-edit":
+      return runStructuralAstTool("lion-edit", options.workspace, args, capAndSpillOutput);
+    case "lion-rename":
+      return runStructuralAstTool("lion-rename", options.workspace, args, capAndSpillOutput);
+    case "lion-refs":
+      return runStructuralAstTool("lion-refs", options.workspace, args, capAndSpillOutput);
+    case "lion-find":
+      return runStructuralAstTool("lion-find", options.workspace, args, capAndSpillOutput);
+    case "lion-holes":
+      return runStructuralAstTool("lion-holes", options.workspace, args, capAndSpillOutput);
+    case "lion-move":
+      return runStructuralAstTool("lion-move", options.workspace, args, capAndSpillOutput);
+    case "lion-doc":
+      return runStructuralAstTool("lion-doc", options.workspace, args, capAndSpillOutput);
     case "lion-eval":
       return Effect.succeed(capAndSpillOutput("lion-eval", queryMemory((args.programJson ?? args.program), (args.incomplete === true))));
     case "board-post":

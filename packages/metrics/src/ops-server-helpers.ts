@@ -9,8 +9,8 @@ import { type ChildProcess, spawn } from "node:child_process";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import { Effect } from "effect";
 import { cleanGitEnv } from "./git-env.ts";
-import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
-import { normalizeBranchSlug, pruneMergedResearchBranches, pruneStaleTempWorktrees, resolveMergeLockDir } from "./merge-queue-recovery.ts";
+import { gitExec, isExternalMergeQueueLockActive, resolveGitSha } from "./merge-queue-cli.ts";
+import { normalizeBranchSlug, pruneMergedResearchBranches, pruneStaleTempWorktrees } from "./merge-queue-recovery.ts";
 import { classifyRejectedMergeItem, DEFAULT_AUTO_DRAIN_FAST_FAIL_MS, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, dismissOpsToast, isLockedOpsDraftField, isSafeOpsDocRelPath, nextAutoDrainFastFailureStreak, shouldEvictManagedProc, shouldTripAutoDrainCircuitBreaker, validateInboxUrl, WORKER_STARTUP_GRACE_MS } from "./ops-kernel.ts";
 import { clearOpsBranchCache, type OpsManagedProcess, type OpsSnapshot, type OpsWorkerBranchDetail, readResearchInbox } from "./ops-snapshot.ts";
 import { archiveWorkerRunReportFiles, type OpsAutonomyState, type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, sendOpsJson as sendJson, sendOpsStaticAsset, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
@@ -22,7 +22,7 @@ import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, expediteWorkTask, 
 import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-execute.ts";
 import { addUserPrinciple, adoptUserPrinciple, approveTaskQa, dismissUserPrinciple, failTaskQa, readQaCommitFullDiff, recordIntentSignal, toggleUserPrinciple } from "./ops-alignment.ts";
 import { existsSync, readFileSync, unlinkSync } from "node:fs";
-import { join, resolve, sep } from "node:path";
+import { resolve, sep } from "node:path";
 import type { UiNode } from "@lionlang/ui/types";
 import { serveQaMediaAsset, sliceOpsPaginatedCollection } from "./ops-autonomy-data.ts";
 import { reconcileOpsZeroClickAutonomyTick } from "./ops-zero-click-autonomy.ts";
@@ -603,12 +603,11 @@ export const autoIntegratePendingResearchBranches = async (repoRoot: string, sto
         }
       }
       for (const tk of snap.tasks ?? []) {
-        if ((tk.status === "claimed") || (tk.status === "merging")) {
+        if (tk.status === "claimed") {
           activeWtBr.add(normalizeBranchSlug(tk.id));
         }
       }
-      const mqLockPath = join(resolveMergeLockDir(repoRoot, storePath), "lion-merge-queue.lock");
-      const wtPruned = pruneStaleTempWorktrees(repoRoot, "main", activeWtBr, existsSync(mqLockPath));
+      const wtPruned = pruneStaleTempWorktrees(repoRoot, "main", activeWtBr, isExternalMergeQueueLockActive(repoRoot, storePath));
       if ((wtPruned.prunedPaths.length > 0) || (wtPruned.prunedBranches.length > 0)) {
         {
           clearOpsBranchCache();

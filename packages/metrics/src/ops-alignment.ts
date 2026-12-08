@@ -256,7 +256,7 @@ export const classifyBranchQaSurface = (repoRoot: string, baseSha: string, headS
 };
 
 /** Atomically settles a merged branch via settleMergeItemAndTaskAtomic while classifying committed branch paths (preferring pre-computed touchedPaths or 3-dot merge-base diff) so UI/user-facing/CLI tasks pause in awaiting_qa and internal tasks auto-complete to done. */
-export const settleMergedItemWithSelectiveQa = async (session: LionRuntimeSession, repoRoot: string, req: Omit<WorkMergeSettleRequest, "outcome"> & { readonly touchedPaths?: readonly string[] | undefined }): Promise<{ readonly quarantined: boolean; readonly revision: number; readonly taskId: string | undefined; readonly taskStatus: string | undefined }> => {
+export const settleMergedItemWithSelectiveQa = async (session: LionRuntimeSession, repoRoot: string, req: Omit<WorkMergeSettleRequest, "outcome"> & { readonly touchedPaths?: readonly string[] | undefined }): Promise<{ readonly revision: number; readonly taskId: string | undefined; readonly taskStatus: string | undefined }> => {
   const taskId = extractTaskIdFromMergeItem(req.id, req.branch);
   let title: string = "";
   if (taskId !== undefined) {
@@ -269,7 +269,7 @@ export const settleMergedItemWithSelectiveQa = async (session: LionRuntimeSessio
     }
   }
   const cls = classifyBranchQaSurface(repoRoot, req.baseSha, req.headSha, title, (req.touchedPaths ?? []));
-  return await settleMergeItemAndTaskAtomic(session, { "agentId": req.agentId, "baseSha": req.baseSha, "branch": req.branch, "epoch": req.epoch, "headSha": req.headSha, "id": req.id, "maxAttempts": req.maxAttempts, "outcome": "merged", "qaSurface": cls.surface, "qaTouchedSummary": cls.touchedSummary, "reason": req.reason, "requiresManualQa": cls.requiresManualQa });
+  return await settleMergeItemAndTaskAtomic(session, { "agentId": req.agentId, "baseSha": req.baseSha, "branch": req.branch, "epoch": req.epoch, "headSha": req.headSha, "id": req.id, "outcome": "merged", "qaSurface": cls.surface, "qaTouchedSummary": cls.touchedSummary, "reason": req.reason, "requiresManualQa": cls.requiresManualQa });
 };
 
 /** Human-only live QA approval: records aligned work/qa_review and atomically transitions an awaiting_qa work/task to done. */

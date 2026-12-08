@@ -17,6 +17,13 @@
       ]
     },
     {
+      "from": "./infinite-retry-kernel.ts",
+      "fromSpec": "specs/metrics/infinite-retry-kernel.lion.json",
+      "names": [
+        "computeRoundRobinRotatedTimestamp"
+      ]
+    },
+    {
       "from": "./work-queue-hitl.ts",
       "names": [
         "commitFactRev",
@@ -33,6 +40,17 @@
       ],
       "typeNames": [
         "WorkTaskProvenanceInput"
+      ]
+    },
+    {
+      "from": "./work-queue-sqlite.ts",
+      "names": [
+        "mirrorSessionLeaseUpsert",
+        "mirrorSessionMergeDelete",
+        "mirrorSessionMergeEnqueue",
+        "mirrorSessionMergeSettle",
+        "mirrorSessionTaskStatus",
+        "mirrorSessionTaskUpsert"
       ]
     }
   ],
@@ -51,7 +69,7 @@
     "WorkMergeRejectionInput": "{\n  readonly branch: string;\n  readonly conflictedFiles?: readonly string[] | undefined;\n  readonly epoch: number;\n  readonly itemId: string;\n  readonly reason: string;\n  readonly updatedAtMs?: number | undefined;\n}",
     "WorkMergeRequeueInput": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly headSha: string;\n  readonly id?: string | undefined;\n}",
     "WorkWorkerHeartbeatInput": "{\n  readonly agentId: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly phase: \"running\" | \"stopped\" | \"validating\";\n  readonly pid: number;\n  readonly taskId: string;\n  readonly updatedAtMs?: number;\n}",
-    "WorkMergeSettleRequest": "{\n  readonly agentId?: string | undefined;\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly maxAttempts?: number | undefined;\n  readonly outcome: \"merged\" | \"rejected\";\n  readonly qaSurface?: string | undefined;\n  readonly qaTouchedSummary?: string | undefined;\n  readonly reason?: string | undefined;\n  readonly requiresManualQa?: boolean | undefined;\n}"
+    "WorkMergeSettleRequest": "{\n  readonly agentId?: string | undefined;\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly outcome: \"merged\" | \"rejected\";\n  readonly qaSurface?: string | undefined;\n  readonly qaTouchedSummary?: string | undefined;\n  readonly reason?: string | undefined;\n  readonly requiresManualQa?: boolean | undefined;\n}"
   },
   "constants": [
     {
@@ -653,20 +671,50 @@
           "prov",
           [
             "validateTaskProvenance",
-            [".", "task", "id"],
-            [".", "task", "title"],
-            [".", "task", "provenance"]
+            [
+              ".",
+              "task",
+              "id"
+            ],
+            [
+              ".",
+              "task",
+              "title"
+            ],
+            [
+              ".",
+              "task",
+              "provenance"
+            ]
           ]
         ],
         [
           "define",
           "provDecl",
-          ["buildMissingRelationDeclForm", "session", ["quote", "work/task_provenance"]]
+          [
+            "buildMissingRelationDeclForm",
+            "session",
+            [
+              "quote",
+              "work/task_provenance"
+            ]
+          ]
         ],
         [
           "if",
-          ["!=", "provDecl", ["undefined"]],
-          [".call", "forms", "push", "provDecl"]
+          [
+            "!=",
+            "provDecl",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            ".call",
+            "forms",
+            "push",
+            "provDecl"
+          ]
         ],
         [
           ".call",
@@ -674,14 +722,63 @@
           "push",
           [
             "array/make",
-            ["quote", "work/task_provenance"],
-            ["qStr", [".", "prov", "taskId"]],
-            ["qStr", [".", "prov", "originKind"]],
-            ["qStr", [".", "prov", "originRef"]],
-            ["qStr", [".", "prov", "enqueuedBy"]],
-            ["qStr", [".", "prov", "rationale"]],
-            ["qStr", [".", "prov", "goalId"]],
-            [".", "prov", "recordedMs"]
+            [
+              "quote",
+              "work/task_provenance"
+            ],
+            [
+              "qStr",
+              [
+                ".",
+                "prov",
+                "taskId"
+              ]
+            ],
+            [
+              "qStr",
+              [
+                ".",
+                "prov",
+                "originKind"
+              ]
+            ],
+            [
+              "qStr",
+              [
+                ".",
+                "prov",
+                "originRef"
+              ]
+            ],
+            [
+              "qStr",
+              [
+                ".",
+                "prov",
+                "enqueuedBy"
+              ]
+            ],
+            [
+              "qStr",
+              [
+                ".",
+                "prov",
+                "rationale"
+              ]
+            ],
+            [
+              "qStr",
+              [
+                ".",
+                "prov",
+                "goalId"
+              ]
+            ],
+            [
+              ".",
+              "prov",
+              "recordedMs"
+            ]
           ]
         ],
         [
@@ -876,6 +973,58 @@
               ]
             ]
           ]
+        ],
+        [
+          "mirrorSessionTaskUpsert",
+          "session",
+          {
+            "blockedBy": [
+              "??",
+              [
+                ".",
+                "task",
+                "blockedBy"
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            "createdAtMs": [
+              "??",
+              [
+                ".",
+                "task",
+                "createdAtMs"
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Date"
+                ],
+                "now"
+              ]
+            ],
+            "id": [
+              ".",
+              "task",
+              "id"
+            ],
+            "magnitude": [
+              ".",
+              "task",
+              "magnitude"
+            ],
+            "status": [
+              "quote",
+              "open"
+            ],
+            "title": [
+              ".",
+              "task",
+              "title"
+            ]
+          }
         ],
         [
           "return",
@@ -2365,6 +2514,40 @@
           ]
         ],
         [
+          "mirrorSessionLeaseUpsert",
+          "session",
+          {
+            "agentId": [
+              ".",
+              "req",
+              "agentId"
+            ],
+            "epoch": "epoch",
+            "expiresAtMs": "expiresAtMs",
+            "nowMs": [
+              ".",
+              "req",
+              "nowMs"
+            ],
+            "scopeLocks": [
+              "??",
+              [
+                ".",
+                "req",
+                "scopeLocks"
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            "taskId": [
+              ".",
+              "req",
+              "taskId"
+            ]
+          }
+        ],
+        [
           "return",
           {
             "agentId": [
@@ -2698,6 +2881,33 @@
               ]
             ]
           ]
+        ],
+        [
+          "mirrorSessionLeaseUpsert",
+          "session",
+          {
+            "agentId": [
+              ".",
+              "req",
+              "agentId"
+            ],
+            "epoch": [
+              ".",
+              "req",
+              "epoch"
+            ],
+            "expiresAtMs": "expiresAtMs",
+            "nowMs": [
+              ".",
+              "req",
+              "nowMs"
+            ],
+            "taskId": [
+              ".",
+              "req",
+              "taskId"
+            ]
+          }
         ],
         [
           "return",
@@ -3210,6 +3420,16 @@
           ]
         ],
         [
+          "mirrorSessionTaskStatus",
+          "session",
+          [
+            ".",
+            "req",
+            "taskId"
+          ],
+          "nextStatus"
+        ],
+        [
           "return",
           [
             "ts/call",
@@ -3236,7 +3456,7 @@
     },
     {
       "name": "extractTaskIdFromMergeItem",
-      "doc": "Derives the owning work/task ID from a merge-queue item ID (`mq-<taskId>-e<epoch>`) or branch (`worker/<taskId>-e<epoch>`).",
+      "doc": "Derives the owning work/task ID from a merge-queue item ID (`mq-<taskId>-e<epoch>` or `mq-auto-<taskId>-e<epoch>`) or branch (`worker/<taskId>-e<epoch>`).",
       "export": true,
       "params": [
         [
@@ -3269,7 +3489,7 @@
             "startsWith",
             [
               "quote",
-              "mq-"
+              "mq-auto-"
             ]
           ],
           [
@@ -3279,7 +3499,29 @@
               ".call",
               "itemId",
               "slice",
-              3
+              8
+            ]
+          ],
+          [
+            "if",
+            [
+              ".call",
+              "itemId",
+              "startsWith",
+              [
+                "quote",
+                "mq-"
+              ]
+            ],
+            [
+              "set!",
+              "raw",
+              [
+                ".call",
+                "itemId",
+                "slice",
+                3
+              ]
             ]
           ]
         ],
@@ -3870,6 +4112,15 @@
           ]
         ],
         [
+          "mirrorSessionTaskStatus",
+          "session",
+          "taskId",
+          [
+            "quote",
+            "done"
+          ]
+        ],
+        [
           "return",
           [
             "ts/call",
@@ -3895,8 +4146,447 @@
       ]
     },
     {
-      "name": "reopenOrQuarantineWorkTask",
-      "doc": "Reopens a failed or merge-rejected work/task to open (preserving monotonic lease epoch) unless its epoch reached maxAttempts, in which case it transitions to quarantined.",
+      "name": "computeNextOpenTailTimestamp",
+      "doc": "Queries open work/task timestamps and returns a strictly greater FIFO tail timestamp via computeRoundRobinRotatedTimestamp for starvation-free round-robin rotation.",
+      "export": false,
+      "async": true,
+      "params": [
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "originalCreatedAt",
+          "number"
+        ]
+      ],
+      "returns": "Promise<number>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "openRows",
+          [
+            "ts/await",
+            [
+              "queryRows",
+              "session",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "query"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "work/task"
+                  ],
+                  [
+                    "quote",
+                    "?_id"
+                  ],
+                  [
+                    "quote",
+                    "?_t"
+                  ],
+                  [
+                    "quote",
+                    "?_m"
+                  ],
+                  [
+                    "qStr",
+                    [
+                      "quote",
+                      "open"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "?created"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "let",
+          "newestOpen",
+          0,
+          "number"
+        ],
+        [
+          "for-of",
+          "orow",
+          "openRows",
+          [
+            "set!",
+            "newestOpen",
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "max",
+              "newestOpen",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "orow",
+                    "created"
+                  ],
+                  0
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "computeRoundRobinRotatedTimestamp",
+            "originalCreatedAt",
+            "newestOpen",
+            [
+              ".call",
+              [
+                "global",
+                "Date"
+              ],
+              "now"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "resolveTaskLeaseAndTail",
+      "doc": "Queries existing work/lease holder (preserving Kleppmann epoch fence), active work/scope_lock retract forms, and rotated FIFO tail timestamp for continuous retry reopening.",
+      "export": false,
+      "async": true,
+      "params": [
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "taskId",
+          "string"
+        ],
+        [
+          "originalCreatedAt",
+          "number"
+        ],
+        [
+          "defaultAgent",
+          "string"
+        ],
+        [
+          "defaultEpoch",
+          "number"
+        ]
+      ],
+      "returns": "Promise<{ readonly leaseAgent: string; readonly leaseEpoch: number; readonly retractForms: readonly unknown[]; readonly rotatedCreatedAt: number }>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "rotatedCreatedAt",
+          [
+            "ts/await",
+            [
+              "computeNextOpenTailTimestamp",
+              "session",
+              "originalCreatedAt"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "existingLeases",
+          [
+            "ts/await",
+            [
+              "queryRows",
+              "session",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "query"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "work/lease"
+                  ],
+                  [
+                    "qStr",
+                    "taskId"
+                  ],
+                  [
+                    "quote",
+                    "?agent"
+                  ],
+                  [
+                    "quote",
+                    "?ep"
+                  ],
+                  [
+                    "quote",
+                    "?_exp"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "let",
+          "leaseAgent",
+          "defaultAgent",
+          "string"
+        ],
+        [
+          "let",
+          "leaseEpoch",
+          "defaultEpoch",
+          "number"
+        ],
+        [
+          "for-of",
+          "lr",
+          "existingLeases",
+          [
+            "begin",
+            [
+              "define",
+              "lep",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "lr",
+                    "ep"
+                  ],
+                  0
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThanOrEqualTo",
+                "lep",
+                "leaseEpoch"
+              ],
+              [
+                "begin",
+                [
+                  "set!",
+                  "leaseEpoch",
+                  "lep"
+                ],
+                [
+                  "set!",
+                  "leaseAgent",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "lr",
+                        "agent"
+                      ],
+                      "leaseAgent"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "locks",
+          [
+            "ts/await",
+            [
+              "queryRows",
+              "session",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "query"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "work/scope_lock"
+                  ],
+                  [
+                    "qStr",
+                    "taskId"
+                  ],
+                  [
+                    "quote",
+                    "?agent"
+                  ],
+                  [
+                    "quote",
+                    "?prefix"
+                  ],
+                  [
+                    "quote",
+                    "?mode"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "retractForms",
+          [
+            "array/make"
+          ],
+          "unknown[]"
+        ],
+        [
+          "for-of",
+          "lock",
+          "locks",
+          [
+            ".call",
+            "retractForms",
+            "push",
+            [
+              "array/make",
+              [
+                "quote",
+                "retract"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "work/scope_lock"
+                ],
+                [
+                  "qStr",
+                  "taskId"
+                ],
+                [
+                  "qStr",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "lock",
+                        "agent"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "qStr",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "lock",
+                        "prefix"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "qStr",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "lock",
+                        "mode"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "leaseAgent": "leaseAgent",
+            "leaseEpoch": "leaseEpoch",
+            "retractForms": "retractForms",
+            "rotatedCreatedAt": "rotatedCreatedAt"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "reopenWorkTaskForContinuousRetry",
+      "doc": "Reopens any non-done work/task back to open (never quarantined), preserving its monotonic Kleppmann lease epoch, expiring its lease, retracting scope locks, and rotating created_at behind every currently open task for starvation-free round-robin retry.",
       "export": true,
       "async": true,
       "params": [
@@ -3906,10 +4596,10 @@
         ],
         [
           "req",
-          "{ readonly agentId: string; readonly epoch: number; readonly maxAttempts?: number; readonly reason: string; readonly taskId: string }"
+          "{ readonly agentId: string; readonly epoch: number; readonly reason: string; readonly taskId: string }"
         ]
       ],
-      "returns": "Promise<{ readonly quarantined: boolean; readonly revision: number }>",
+      "returns": "Promise<{ readonly revision: number; readonly rotatedCreatedAt: number }>",
       "runtimeOnly": true,
       "body": [
         "begin",
@@ -3929,75 +4619,6 @@
             ".",
             "req",
             "taskId"
-          ]
-        ],
-        [
-          "define",
-          "maxAtt",
-          [
-            "cond",
-            [
-              [
-                "number/greaterThan",
-                [
-                  "??",
-                  [
-                    ".",
-                    "req",
-                    "maxAttempts"
-                  ],
-                  3
-                ],
-                0
-              ],
-              [
-                "??",
-                [
-                  ".",
-                  "req",
-                  "maxAttempts"
-                ],
-                3
-              ]
-            ],
-            [
-              "else",
-              3
-            ]
-          ]
-        ],
-        [
-          "define",
-          "quarantined",
-          [
-            "number/greaterThanOrEqualTo",
-            [
-              ".",
-              "req",
-              "epoch"
-            ],
-            "maxAtt"
-          ]
-        ],
-        [
-          "define",
-          "nextStatus",
-          [
-            "cond",
-            [
-              "quarantined",
-              [
-                "quote",
-                "quarantined"
-              ]
-            ],
-            [
-              "else",
-              [
-                "quote",
-                "open"
-              ]
-            ]
           ]
         ],
         [
@@ -4121,81 +4742,35 @@
           [
             "return",
             {
-              "quarantined": false,
-              "revision": "baseRev"
+              "revision": "baseRev",
+              "rotatedCreatedAt": [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "??",
+                  [
+                    "?.",
+                    "taskRow",
+                    "created"
+                  ],
+                  0
+                ]
+              ]
             }
           ]
         ],
         [
           "define",
-          "existingLeases",
+          "meta",
           [
             "ts/await",
             [
-              "queryRows",
+              "resolveTaskLeaseAndTail",
               "session",
-              [
-                "array/make",
-                [
-                  "quote",
-                  "query"
-                ],
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "work/lease"
-                  ],
-                  [
-                    "qStr",
-                    "taskId"
-                  ],
-                  [
-                    "quote",
-                    "?agent"
-                  ],
-                  [
-                    "quote",
-                    "?ep"
-                  ],
-                  [
-                    "quote",
-                    "?_exp"
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "let",
-          "leaseAgent",
-          [
-            ".",
-            "req",
-            "agentId"
-          ],
-          "string"
-        ],
-        [
-          "let",
-          "leaseEpoch",
-          [
-            ".",
-            "req",
-            "epoch"
-          ],
-          "number"
-        ],
-        [
-          "for-of",
-          "lr",
-          "existingLeases",
-          [
-            "block",
-            [
-              "define",
-              "lep",
+              "taskId",
               [
                 "ts/call",
                 [
@@ -4206,194 +4781,21 @@
                   "??",
                   [
                     ".",
-                    "lr",
-                    "ep"
+                    "taskRow",
+                    "created"
                   ],
                   0
                 ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "number/greaterThanOrEqualTo",
-                "lep",
-                "leaseEpoch"
               ],
               [
-                "block",
-                [
-                  "set!",
-                  "leaseEpoch",
-                  "lep"
-                ],
-                [
-                  "set!",
-                  "leaseAgent",
-                  [
-                    "ts/call",
-                    [
-                      "global",
-                      "String"
-                    ],
-                    [
-                      "??",
-                      [
-                        ".",
-                        "lr",
-                        "agent"
-                      ],
-                      [
-                        ".",
-                        "req",
-                        "agentId"
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "locks",
-          [
-            "ts/await",
-            [
-              "queryRows",
-              "session",
-              [
-                "array/make",
-                [
-                  "quote",
-                  "query"
-                ],
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "work/scope_lock"
-                  ],
-                  [
-                    "qStr",
-                    "taskId"
-                  ],
-                  [
-                    "quote",
-                    "?agent"
-                  ],
-                  [
-                    "quote",
-                    "?prefix"
-                  ],
-                  [
-                    "quote",
-                    "?mode"
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "forms",
-          [
-            "array/make"
-          ],
-          "unknown[]"
-        ],
-        [
-          "for-of",
-          "lock",
-          "locks",
-          [
-            ".call",
-            "forms",
-            "push",
-            [
-              "array/make",
-              [
-                "quote",
-                "retract"
+                ".",
+                "req",
+                "agentId"
               ],
               [
-                "array/make",
-                [
-                  "quote",
-                  "work/scope_lock"
-                ],
-                [
-                  "qStr",
-                  "taskId"
-                ],
-                [
-                  "qStr",
-                  [
-                    "ts/call",
-                    [
-                      "global",
-                      "String"
-                    ],
-                    [
-                      "??",
-                      [
-                        ".",
-                        "lock",
-                        "agent"
-                      ],
-                      [
-                        "quote",
-                        ""
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "qStr",
-                  [
-                    "ts/call",
-                    [
-                      "global",
-                      "String"
-                    ],
-                    [
-                      "??",
-                      [
-                        ".",
-                        "lock",
-                        "prefix"
-                      ],
-                      [
-                        "quote",
-                        ""
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "qStr",
-                  [
-                    "ts/call",
-                    [
-                      "global",
-                      "String"
-                    ],
-                    [
-                      "??",
-                      [
-                        ".",
-                        "lock",
-                        "mode"
-                      ],
-                      [
-                        "quote",
-                        ""
-                      ]
-                    ]
-                  ]
-                ]
+                ".",
+                "req",
+                "epoch"
               ]
             ]
           ]
@@ -4459,23 +4861,15 @@
               ],
               [
                 "qStr",
-                "nextStatus"
+                [
+                  "quote",
+                  "open"
+                ]
               ],
               [
-                "ts/call",
-                [
-                  "global",
-                  "Number"
-                ],
-                [
-                  "??",
-                  [
-                    ".",
-                    "taskRow",
-                    "created"
-                  ],
-                  0
-                ]
+                ".",
+                "meta",
+                "rotatedCreatedAt"
               ]
             ],
             [
@@ -4490,9 +4884,17 @@
               ],
               [
                 "qStr",
-                "leaseAgent"
+                [
+                  ".",
+                  "meta",
+                  "leaseAgent"
+                ]
               ],
-              "leaseEpoch",
+              [
+                ".",
+                "meta",
+                "leaseEpoch"
+              ],
               0
             ],
             [
@@ -4507,24 +4909,7 @@
                   "template",
                   [
                     "quote",
-                    "fr-"
-                  ],
-                  [
-                    "cond",
-                    [
-                      "quarantined",
-                      [
-                        "quote",
-                        "quarantine-"
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "quote",
-                        "reopen-"
-                      ]
-                    ]
+                    "fr-reopen-"
                   ],
                   "taskId",
                   [
@@ -4556,21 +4941,8 @@
               [
                 "qStr",
                 [
-                  "cond",
-                  [
-                    "quarantined",
-                    [
-                      "quote",
-                      "task-quarantined"
-                    ]
-                  ],
-                  [
-                    "else",
-                    [
-                      "quote",
-                      "task-reopened"
-                    ]
-                  ]
+                  "quote",
+                  "task-retrying"
                 ]
               ],
               [
@@ -4589,22 +4961,6 @@
             ]
           ],
           "unknown[]"
-        ],
-        [
-          ".call",
-          "forms",
-          "push",
-          [
-            "array/make",
-            [
-              "quote",
-              "fact"
-            ],
-            [
-              "spread",
-              "facts"
-            ]
-          ]
         ],
         [
           "define",
@@ -4627,7 +4983,22 @@
                   ],
                   [
                     "spread",
-                    "forms"
+                    [
+                      ".",
+                      "meta",
+                      "retractForms"
+                    ]
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "fact"
+                    ],
+                    [
+                      "spread",
+                      "facts"
+                    ]
                   ]
                 ],
                 {
@@ -4638,9 +5009,21 @@
           ]
         ],
         [
+          "mirrorSessionTaskStatus",
+          "session",
+          [
+            ".",
+            "req",
+            "taskId"
+          ],
+          [
+            "quote",
+            "open"
+          ]
+        ],
+        [
           "return",
           {
-            "quarantined": "quarantined",
             "revision": [
               "ts/call",
               [
@@ -4660,6 +5043,11 @@
                   "revision"
                 ]
               ]
+            ],
+            "rotatedCreatedAt": [
+              ".",
+              "meta",
+              "rotatedCreatedAt"
             ]
           }
         ]
@@ -4667,7 +5055,7 @@
     },
     {
       "name": "settleMergeItemAndTaskAtomic",
-      "doc": "Atomically commits both work/merge_item terminal status (merged or rejected) and the owning work/task transition (done, open, or quarantined) in one single transaction, eliminating split-brain rejection stranding.",
+      "doc": "Atomically commits both work/merge_item terminal status (merged or rejected) and the owning work/task transition (done/awaiting_qa on merge, or open rotated to the tail of FIFO on rejection — never quarantined) in one single transaction.",
       "export": true,
       "async": true,
       "params": [
@@ -4680,7 +5068,7 @@
           "WorkMergeSettleRequest"
         ]
       ],
-      "returns": "Promise<{ readonly quarantined: boolean; readonly revision: number; readonly taskId: string | undefined; readonly taskStatus: string | undefined }>",
+      "returns": "Promise<{ readonly revision: number; readonly taskId: string | undefined; readonly taskStatus: string | undefined }>",
       "runtimeOnly": true,
       "body": [
         "begin",
@@ -4777,12 +5165,6 @@
             ]
           ],
           "unknown[]"
-        ],
-        [
-          "let",
-          "quarantined",
-          false,
-          "boolean"
         ],
         [
           "let",
@@ -5349,111 +5731,13 @@
                       "block",
                       [
                         "define",
-                        "maxAtt",
-                        [
-                          "if",
-                          [
-                            "number/greaterThan",
-                            [
-                              "??",
-                              [
-                                ".",
-                                "req",
-                                "maxAttempts"
-                              ],
-                              3
-                            ],
-                            0
-                          ],
-                          [
-                            "??",
-                            [
-                              ".",
-                              "req",
-                              "maxAttempts"
-                            ],
-                            3
-                          ],
-                          3
-                        ]
-                      ],
-                      [
-                        "define",
-                        "existingLeases",
+                        "meta",
                         [
                           "ts/await",
                           [
-                            "queryRows",
+                            "resolveTaskLeaseAndTail",
                             "session",
-                            [
-                              "array/make",
-                              [
-                                "quote",
-                                "query"
-                              ],
-                              [
-                                "array/make",
-                                [
-                                  "quote",
-                                  "work/lease"
-                                ],
-                                [
-                                  "qStr",
-                                  "taskId"
-                                ],
-                                [
-                                  "quote",
-                                  "?agent"
-                                ],
-                                [
-                                  "quote",
-                                  "?ep"
-                                ],
-                                [
-                                  "quote",
-                                  "?_exp"
-                                ]
-                              ]
-                            ]
-                          ]
-                        ]
-                      ],
-                      [
-                        "let",
-                        "leaseAgent",
-                        [
-                          "??",
-                          [
-                            ".",
-                            "req",
-                            "agentId"
-                          ],
-                          [
-                            "quote",
-                            "merge-queue"
-                          ]
-                        ],
-                        "string"
-                      ],
-                      [
-                        "let",
-                        "leaseEpoch",
-                        [
-                          ".",
-                          "req",
-                          "epoch"
-                        ],
-                        "number"
-                      ],
-                      [
-                        "for-of",
-                        "lr",
-                        "existingLeases",
-                        [
-                          "block",
-                          [
-                            "define",
-                            "lep",
+                            "taskId",
                             [
                               "ts/call",
                               [
@@ -5464,208 +5748,50 @@
                                 "??",
                                 [
                                   ".",
-                                  "lr",
-                                  "ep"
+                                  "taskRow",
+                                  "created"
                                 ],
                                 0
                               ]
-                            ]
-                          ],
-                          [
-                            "if",
-                            [
-                              "number/greaterThanOrEqualTo",
-                              "lep",
-                              "leaseEpoch"
                             ],
                             [
-                              "block",
+                              "??",
                               [
-                                "set!",
-                                "leaseEpoch",
-                                "lep"
+                                ".",
+                                "req",
+                                "agentId"
                               ],
                               [
-                                "set!",
-                                "leaseAgent",
-                                [
-                                  "ts/call",
-                                  [
-                                    "global",
-                                    "String"
-                                  ],
-                                  [
-                                    "??",
-                                    [
-                                      ".",
-                                      "lr",
-                                      "agent"
-                                    ],
-                                    "leaseAgent"
-                                  ]
-                                ]
+                                "quote",
+                                "merge-queue"
                               ]
+                            ],
+                            [
+                              ".",
+                              "req",
+                              "epoch"
                             ]
                           ]
-                        ]
-                      ],
-                      [
-                        "set!",
-                        "quarantined",
-                        [
-                          "number/greaterThanOrEqualTo",
-                          "leaseEpoch",
-                          "maxAtt"
                         ]
                       ],
                       [
                         "set!",
                         "nextTaskStatus",
                         [
-                          "if",
-                          "quarantined",
-                          [
-                            "quote",
-                            "quarantined"
-                          ],
-                          [
-                            "quote",
-                            "open"
-                          ]
+                          "quote",
+                          "open"
                         ]
                       ],
                       [
-                        "define",
-                        "locks",
+                        ".call",
+                        "forms",
+                        "push",
                         [
-                          "ts/await",
+                          "spread",
                           [
-                            "queryRows",
-                            "session",
-                            [
-                              "array/make",
-                              [
-                                "quote",
-                                "query"
-                              ],
-                              [
-                                "array/make",
-                                [
-                                  "quote",
-                                  "work/scope_lock"
-                                ],
-                                [
-                                  "qStr",
-                                  "taskId"
-                                ],
-                                [
-                                  "quote",
-                                  "?agent"
-                                ],
-                                [
-                                  "quote",
-                                  "?prefix"
-                                ],
-                                [
-                                  "quote",
-                                  "?mode"
-                                ]
-                              ]
-                            ]
-                          ]
-                        ]
-                      ],
-                      [
-                        "for-of",
-                        "lock",
-                        "locks",
-                        [
-                          ".call",
-                          "forms",
-                          "push",
-                          [
-                            "array/make",
-                            [
-                              "quote",
-                              "retract"
-                            ],
-                            [
-                              "array/make",
-                              [
-                                "quote",
-                                "work/scope_lock"
-                              ],
-                              [
-                                "qStr",
-                                "taskId"
-                              ],
-                              [
-                                "qStr",
-                                [
-                                  "ts/call",
-                                  [
-                                    "global",
-                                    "String"
-                                  ],
-                                  [
-                                    "??",
-                                    [
-                                      ".",
-                                      "lock",
-                                      "agent"
-                                    ],
-                                    [
-                                      "quote",
-                                      ""
-                                    ]
-                                  ]
-                                ]
-                              ],
-                              [
-                                "qStr",
-                                [
-                                  "ts/call",
-                                  [
-                                    "global",
-                                    "String"
-                                  ],
-                                  [
-                                    "??",
-                                    [
-                                      ".",
-                                      "lock",
-                                      "prefix"
-                                    ],
-                                    [
-                                      "quote",
-                                      ""
-                                    ]
-                                  ]
-                                ]
-                              ],
-                              [
-                                "qStr",
-                                [
-                                  "ts/call",
-                                  [
-                                    "global",
-                                    "String"
-                                  ],
-                                  [
-                                    "??",
-                                    [
-                                      ".",
-                                      "lock",
-                                      "mode"
-                                    ],
-                                    [
-                                      "quote",
-                                      ""
-                                    ]
-                                  ]
-                                ]
-                              ]
-                            ]
+                            ".",
+                            "meta",
+                            "retractForms"
                           ]
                         ]
                       ],
@@ -5729,23 +5855,15 @@
                           ],
                           [
                             "qStr",
-                            "nextTaskStatus"
+                            [
+                              "quote",
+                              "open"
+                            ]
                           ],
                           [
-                            "ts/call",
-                            [
-                              "global",
-                              "Number"
-                            ],
-                            [
-                              "??",
-                              [
-                                ".",
-                                "taskRow",
-                                "created"
-                              ],
-                              0
-                            ]
+                            ".",
+                            "meta",
+                            "rotatedCreatedAt"
                           ]
                         ]
                       ],
@@ -5765,9 +5883,17 @@
                           ],
                           [
                             "qStr",
-                            "leaseAgent"
+                            [
+                              ".",
+                              "meta",
+                              "leaseAgent"
+                            ]
                           ],
-                          "leaseEpoch",
+                          [
+                            ".",
+                            "meta",
+                            "leaseEpoch"
+                          ],
                           0
                         ]
                       ],
@@ -5787,26 +5913,18 @@
                               "template",
                               [
                                 "quote",
-                                "fr-"
-                              ],
-                              [
-                                "if",
-                                "quarantined",
-                                [
-                                  "quote",
-                                  "quarantine-"
-                                ],
-                                [
-                                  "quote",
-                                  "reopen-"
-                                ]
+                                "fr-reopen-"
                               ],
                               "taskId",
                               [
                                 "quote",
                                 "-e"
                               ],
-                              "leaseEpoch"
+                              [
+                                ".",
+                                "meta",
+                                "leaseEpoch"
+                              ]
                             ]
                           ],
                           [
@@ -5834,16 +5952,8 @@
                           [
                             "qStr",
                             [
-                              "if",
-                              "quarantined",
-                              [
-                                "quote",
-                                "task-quarantined"
-                              ],
-                              [
-                                "quote",
-                                "task-reopened"
-                              ]
+                              "quote",
+                              "task-retrying"
                             ]
                           ],
                           [
@@ -5861,7 +5971,11 @@
                               ]
                             ]
                           ],
-                          "leaseEpoch"
+                          [
+                            ".",
+                            "meta",
+                            "leaseEpoch"
+                          ]
                         ]
                       ]
                     ]
@@ -5919,9 +6033,55 @@
           ]
         ],
         [
+          "mirrorSessionMergeSettle",
+          "session",
+          {
+            "baseSha": [
+              ".",
+              "req",
+              "baseSha"
+            ],
+            "branch": [
+              ".",
+              "req",
+              "branch"
+            ],
+            "epoch": [
+              ".",
+              "req",
+              "epoch"
+            ],
+            "headSha": [
+              ".",
+              "req",
+              "headSha"
+            ],
+            "id": [
+              ".",
+              "req",
+              "id"
+            ],
+            "outcome": [
+              ".",
+              "req",
+              "outcome"
+            ],
+            "reason": [
+              ".",
+              "req",
+              "reason"
+            ],
+            "requiresManualQa": [
+              ".",
+              "req",
+              "requiresManualQa"
+            ],
+            "taskId": "taskId"
+          }
+        ],
+        [
           "return",
           {
-            "quarantined": "quarantined",
             "revision": [
               "ts/call",
               [
@@ -7025,6 +7185,38 @@
           ]
         ],
         [
+          "mirrorSessionMergeEnqueue",
+          "session",
+          {
+            "baseSha": [
+              ".",
+              "item",
+              "baseSha"
+            ],
+            "branch": [
+              ".",
+              "item",
+              "branch"
+            ],
+            "epoch": [
+              ".",
+              "item",
+              "epoch"
+            ],
+            "headSha": [
+              ".",
+              "item",
+              "headSha"
+            ],
+            "id": [
+              ".",
+              "item",
+              "id"
+            ],
+            "status": "nextStatus"
+          }
+        ],
+        [
           "return",
           [
             "ts/call",
@@ -7851,6 +8043,11 @@
               ]
             ]
           ]
+        ],
+        [
+          "mirrorSessionMergeDelete",
+          "session",
+          "idOrBranch"
         ],
         [
           "if",
@@ -9098,7 +9295,7 @@
     },
     {
       "name": "reopenWorkTaskForRetry",
-      "doc": "Reopens a failed, claimed, or quarantined work/task back to open while preserving its original created_at (oldest-first FIFO position) and monotonic Kleppmann lease epoch, expiring any lease and retracting stale scope locks.",
+      "doc": "Reopens a stalled or claimed non-done work/task back to open while preserving its original created_at (oldest-first FIFO position) and monotonic Kleppmann lease epoch, expiring any lease and retracting stale scope locks.",
       "export": true,
       "async": true,
       "params": [
@@ -9613,6 +9810,15 @@
                 }
               ]
             ]
+          ]
+        ],
+        [
+          "mirrorSessionTaskStatus",
+          "session",
+          "taskId",
+          [
+            "quote",
+            "open"
           ]
         ],
         [

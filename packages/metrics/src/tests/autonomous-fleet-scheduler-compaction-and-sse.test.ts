@@ -563,14 +563,7 @@ describe("FIFO task scheduler, SQLite auto-compaction, tab-scoped SSE caching, a
     "workTaskLaneLabel, workTaskLaneTone, and opsQueueDisplayGroup partition lanes and strictly prioritize active and claimable open rows",
     [
       intBetween(-2, 5),
-      Schema.Literals([
-        "open",
-        "claimed",
-        "merging",
-        "awaiting_qa",
-        "quarantined",
-        "done",
-      ]),
+      Schema.Literals(["open", "claimed", "merging", "awaiting_qa", "done"]),
       Schema.Boolean,
       Schema.Boolean,
     ],
@@ -589,13 +582,13 @@ describe("FIFO task scheduler, SQLite auto-compaction, tab-scoped SSE caching, a
       }
       const group = opsQueueDisplayGroup(status, isClaimable, hasExpiredLease);
       expect(group).toBeGreaterThanOrEqual(0);
-      expect(group).toBeLessThanOrEqual(4);
+      expect(group).toBeLessThanOrEqual(3);
       if (status === "open" && isClaimable) {
         expect(group).toBe(1);
       } else if (status === "open" && !isClaimable) {
         expect(group).toBe(2);
       } else if (status === "done" && !isClaimable) {
-        expect(group).toBe(4);
+        expect(group).toBe(3);
       }
     }
   );

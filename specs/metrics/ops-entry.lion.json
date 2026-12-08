@@ -6,31 +6,48 @@
   "imports": [
     {
       "from": "@lionlang/rex",
-      "names": ["openInRexBrowser", "shouldEnableRexSupervision"]
+      "names": [
+        "openInRexBrowser",
+        "shouldEnableRexSupervision"
+      ]
     },
     {
       "from": "./src/hot-reload.ts",
-      "names": ["runSupervisedHotReloadLoop"]
+      "names": [
+        "runSupervisedHotReloadLoop"
+      ]
     },
     {
       "from": "./src/ops-kernel.ts",
-      "names": ["clampAutoWorkerCount", "clampOpsPort", "MAX_AUTO_WORKER_CONCURRENCY"]
+      "names": [
+        "clampAutoWorkerCount",
+        "clampOpsPort",
+        "MAX_AUTO_WORKER_CONCURRENCY"
+      ]
     },
     {
       "from": "./src/ops-server.ts",
-      "names": ["startOpsServer"]
+      "names": [
+        "startOpsServer"
+      ]
     },
     {
       "from": "./src/ops-snapshot.ts",
-      "names": ["collectOpsSnapshot"]
+      "names": [
+        "collectOpsSnapshot"
+      ]
     },
     {
       "from": "./src/report.ts",
-      "names": ["readArguments"]
+      "names": [
+        "readArguments"
+      ]
     },
     {
       "from": "./src/sources.ts",
-      "names": ["REPOSITORY"]
+      "names": [
+        "REPOSITORY"
+      ]
     }
   ],
   "interfaces": {
@@ -41,7 +58,49 @@
       "name": "KNOWN_OPS_FLAGS",
       "export": true,
       "type": "readonly string[]",
-      "value": ["array/make", ["quote", "help"], ["quote", "json"], ["quote", "no-auto-drain"], ["quote", "no-auto-land"], ["quote", "no-auto-push"], ["quote", "no-hot-reload"], ["quote", "no-research"], ["quote", "no-roadmap"], ["quote", "once-snapshot"], ["quote", "rex"]]
+      "value": [
+        "array/make",
+        [
+          "quote",
+          "help"
+        ],
+        [
+          "quote",
+          "json"
+        ],
+        [
+          "quote",
+          "no-auto-drain"
+        ],
+        [
+          "quote",
+          "no-auto-land"
+        ],
+        [
+          "quote",
+          "no-auto-push"
+        ],
+        [
+          "quote",
+          "no-hot-reload"
+        ],
+        [
+          "quote",
+          "no-research"
+        ],
+        [
+          "quote",
+          "no-roadmap"
+        ],
+        [
+          "quote",
+          "once-snapshot"
+        ],
+        [
+          "quote",
+          "rex"
+        ]
+      ]
     },
     {
       "name": "OPS_CLI_USAGE",
@@ -58,44 +117,410 @@
       "name": "parseOpsArgs",
       "export": true,
       "doc": "Parses CLI arguments for bun run ops with strict unknown-flag validation.",
-      "params": [["argv", "readonly string[]"]],
+      "params": [
+        [
+          "argv",
+          "readonly string[]"
+        ]
+      ],
       "returns": "OpsCliOptions",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "args", ["readArguments", "argv", ["array/make", ["quote", "auto-workers"], ["quote", "host"], ["quote", "port"], ["quote", "research-interval"], ["quote", "store"]]]],
-        ["define", "noAutoDrain", [".call", "args", "flag", ["quote", "no-auto-drain"]]],
-        ["define", "noAutoLand", [".call", "args", "flag", ["quote", "no-auto-land"]]],
-        ["define", "noAutoPush", [".call", "args", "flag", ["quote", "no-auto-push"]]],
-        ["define", "noResearch", [".call", "args", "flag", ["quote", "no-research"]]],
-        ["define", "noRoadmap", [".call", "args", "flag", ["quote", "no-roadmap"]]],
-        ["define", "autonomy", ["and", ["not", "noAutoDrain"], ["not", "noAutoLand"]]],
-        ["define", "rawPort", [".call", "args", "option", ["quote", "port"]]],
-        ["define", "parsedPort", ["if", ["!=", "rawPort", ["undefined"]], ["ts/call", ["global", "Number"], "rawPort"], 3040]],
-        ["define", "rawAutoWorkers", [".call", "args", "option", ["quote", "auto-workers"]]],
-        ["define", "parsedAutoWorkers", ["if", ["!=", "rawAutoWorkers", ["undefined"]], ["ts/call", ["global", "Number"], "rawAutoWorkers"], ["if", "noAutoDrain", 0, "MAX_AUTO_WORKER_CONCURRENCY"]]],
-        ["define", "rawResearchIv", [".call", "args", "option", ["quote", "research-interval"]]],
-        ["define", "parsedResearchIv", ["if", "noResearch", 0, ["if", ["!=", "rawResearchIv", ["undefined"]], ["ts/call", ["global", "Number"], "rawResearchIv"], 60]]],
+        [
+          "define",
+          "args",
+          [
+            "readArguments",
+            "argv",
+            [
+              "array/make",
+              [
+                "quote",
+                "auto-workers"
+              ],
+              [
+                "quote",
+                "host"
+              ],
+              [
+                "quote",
+                "port"
+              ],
+              [
+                "quote",
+                "research-interval"
+              ],
+              [
+                "quote",
+                "store"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "noAutoDrain",
+          [
+            ".call",
+            "args",
+            "flag",
+            [
+              "quote",
+              "no-auto-drain"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "noAutoLand",
+          [
+            ".call",
+            "args",
+            "flag",
+            [
+              "quote",
+              "no-auto-land"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "noAutoPush",
+          [
+            ".call",
+            "args",
+            "flag",
+            [
+              "quote",
+              "no-auto-push"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "noResearch",
+          [
+            ".call",
+            "args",
+            "flag",
+            [
+              "quote",
+              "no-research"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "noRoadmap",
+          [
+            ".call",
+            "args",
+            "flag",
+            [
+              "quote",
+              "no-roadmap"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "autonomy",
+          [
+            "and",
+            [
+              "not",
+              "noAutoDrain"
+            ],
+            [
+              "not",
+              "noAutoLand"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "rawPort",
+          [
+            ".call",
+            "args",
+            "option",
+            [
+              "quote",
+              "port"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "parsedPort",
+          [
+            "if",
+            [
+              "!=",
+              "rawPort",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "ts/call",
+              [
+                "global",
+                "Number"
+              ],
+              "rawPort"
+            ],
+            3040
+          ]
+        ],
+        [
+          "define",
+          "rawAutoWorkers",
+          [
+            ".call",
+            "args",
+            "option",
+            [
+              "quote",
+              "auto-workers"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "parsedAutoWorkers",
+          [
+            "if",
+            [
+              "!=",
+              "rawAutoWorkers",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "ts/call",
+              [
+                "global",
+                "Number"
+              ],
+              "rawAutoWorkers"
+            ],
+            [
+              "if",
+              "noAutoDrain",
+              0,
+              "MAX_AUTO_WORKER_CONCURRENCY"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "rawResearchIv",
+          [
+            ".call",
+            "args",
+            "option",
+            [
+              "quote",
+              "research-interval"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "parsedResearchIv",
+          [
+            "if",
+            "noResearch",
+            0,
+            [
+              "if",
+              [
+                "!=",
+                "rawResearchIv",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "rawResearchIv"
+              ],
+              60
+            ]
+          ]
+        ],
         [
           "return",
           {
-            "autoWorkers": ["clampAutoWorkerCount", ["if", [".call", ["global", "Number"], "isFinite", "parsedAutoWorkers"], ["number/floor", "parsedAutoWorkers"], 0]],
+            "autoWorkers": [
+              "clampAutoWorkerCount",
+              [
+                "if",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "isFinite",
+                  "parsedAutoWorkers"
+                ],
+                [
+                  "number/floor",
+                  "parsedAutoWorkers"
+                ],
+                0
+              ]
+            ],
             "autonomy": "autonomy",
-            "help": [".call", "args", "flag", ["quote", "help"]],
-            "host": ["??", [".call", "args", "option", ["quote", "host"]], ["quote", "127.0.0.1"]],
-            "includeRoadmap": ["and", ["not", "noRoadmap"], ["not", [".call", "args", "flag", ["quote", "once-snapshot"]]]],
-            "json": [".call", "args", "flag", ["quote", "json"]],
+            "help": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "help"
+              ]
+            ],
+            "host": [
+              "??",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "host"
+                ]
+              ],
+              [
+                "quote",
+                "127.0.0.1"
+              ]
+            ],
+            "includeRoadmap": [
+              "and",
+              [
+                "not",
+                "noRoadmap"
+              ],
+              [
+                "not",
+                [
+                  ".call",
+                  "args",
+                  "flag",
+                  [
+                    "quote",
+                    "once-snapshot"
+                  ]
+                ]
+              ]
+            ],
+            "json": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "json"
+              ]
+            ],
             "noAutoDrain": "noAutoDrain",
             "noAutoLand": "noAutoLand",
             "noAutoPush": "noAutoPush",
-            "noHotReload": [".call", "args", "flag", ["quote", "no-hot-reload"]],
+            "noHotReload": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "no-hot-reload"
+              ]
+            ],
             "noResearch": "noResearch",
-            "onceSnapshot": [".call", "args", "flag", ["quote", "once-snapshot"]],
-            "port": ["clampOpsPort", ["if", [".call", ["global", "Number"], "isFinite", "parsedPort"], "parsedPort", 3040]],
-            "researchIntervalMin": ["if", ["and", [".call", ["global", "Number"], "isFinite", "parsedResearchIv"], ["number/greaterThan", "parsedResearchIv", 0]], ["number/floor", "parsedResearchIv"], 0],
-            "rex": [".call", "args", "flag", ["quote", "rex"]],
-            "storePath": [".call", "args", "option", ["quote", "store"]],
-            "unknownFlags": [".call", "args", "unknownFlags", "KNOWN_OPS_FLAGS"]
+            "onceSnapshot": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "once-snapshot"
+              ]
+            ],
+            "port": [
+              "clampOpsPort",
+              [
+                "if",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "isFinite",
+                  "parsedPort"
+                ],
+                "parsedPort",
+                3040
+              ]
+            ],
+            "researchIntervalMin": [
+              "if",
+              [
+                "and",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "isFinite",
+                  "parsedResearchIv"
+                ],
+                [
+                  "number/greaterThan",
+                  "parsedResearchIv",
+                  0
+                ]
+              ],
+              [
+                "number/floor",
+                "parsedResearchIv"
+              ],
+              0
+            ],
+            "rex": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "rex"
+              ]
+            ],
+            "storePath": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "store"
+              ]
+            ],
+            "unknownFlags": [
+              ".call",
+              "args",
+              "unknownFlags",
+              "KNOWN_OPS_FLAGS"
+            ]
           }
         ]
       ]
@@ -105,65 +530,499 @@
       "export": true,
       "async": true,
       "doc": "Executes bun run ops CLI (either one-shot JSON snapshot or live loopback HTTP+SSE Mission Control server).",
-      "params": [["opts", "OpsCliOptions"]],
+      "params": [
+        [
+          "opts",
+          "OpsCliOptions"
+        ]
+      ],
       "returns": "Promise<void>",
       "runtimeOnly": true,
       "body": [
         "begin",
         [
           "if",
-          ["number/greaterThan", [".", [".", "opts", "unknownFlags"], "length"], 0],
+          [
+            "number/greaterThan",
+            [
+              ".",
+              [
+                ".",
+                "opts",
+                "unknownFlags"
+              ],
+              "length"
+            ],
+            0
+          ],
           [
             "block",
-            [".call", ["global", "console"], "error", ["template", ["quote", "Unknown option(s): "], [".call", [".", "opts", "unknownFlags"], "join", ["quote", ", "]]]],
-            [".call", ["global", "console"], "error", "OPS_CLI_USAGE"],
-            [".call", ["global", "process"], "exit", 2]
+            [
+              ".call",
+              [
+                "global",
+                "console"
+              ],
+              "error",
+              [
+                "template",
+                [
+                  "quote",
+                  "Unknown option(s): "
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "opts",
+                    "unknownFlags"
+                  ],
+                  "join",
+                  [
+                    "quote",
+                    ", "
+                  ]
+                ]
+              ]
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "console"
+              ],
+              "error",
+              "OPS_CLI_USAGE"
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "process"
+              ],
+              "exit",
+              2
+            ]
           ]
         ],
         [
           "if",
-          [".", "opts", "help"],
+          [
+            ".",
+            "opts",
+            "help"
+          ],
           [
             "block",
-            [".call", [".", ["global", "process"], "stdout"], "write", "OPS_CLI_USAGE"],
-            ["return"]
+            [
+              ".call",
+              [
+                ".",
+                [
+                  "global",
+                  "process"
+                ],
+                "stdout"
+              ],
+              "write",
+              "OPS_CLI_USAGE"
+            ],
+            [
+              "return"
+            ]
           ]
         ],
         [
           "if",
-          [".", "opts", "onceSnapshot"],
+          [
+            ".",
+            "opts",
+            "onceSnapshot"
+          ],
           [
             "block",
-            ["define", "snap", ["ts/await", ["collectOpsSnapshot", { "includeRoadmap": [".", "opts", "includeRoadmap"], "storePath": [".", "opts", "storePath"] }]]],
-            [".call", [".", ["global", "process"], "stdout"], "write", ["template", [".call", ["global", "JSON"], "stringify", "snap", null, 2], ["quote", "\n"]]],
-            ["return"]
+            [
+              "define",
+              "snap",
+              [
+                "ts/await",
+                [
+                  "collectOpsSnapshot",
+                  {
+                    "includeRoadmap": [
+                      ".",
+                      "opts",
+                      "includeRoadmap"
+                    ],
+                    "storePath": [
+                      ".",
+                      "opts",
+                      "storePath"
+                    ]
+                  }
+                ]
+              ]
+            ],
+            [
+              ".call",
+              [
+                ".",
+                [
+                  "global",
+                  "process"
+                ],
+                "stdout"
+              ],
+              "write",
+              [
+                "template",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "JSON"
+                  ],
+                  "stringify",
+                  "snap",
+                  null,
+                  2
+                ],
+                [
+                  "quote",
+                  "\n"
+                ]
+              ]
+            ],
+            [
+              "return"
+            ]
           ]
         ],
-        [
-          "if",
-          ["and", ["not", [".", "opts", "noHotReload"]], ["!=", ["index", [".", ["global", "process"], "env"], ["quote", "LION_OPS_CHILD"]], ["quote", "1"]]],
-          [
-            "block",
-            ["define", "code", ["ts/await", ["runSupervisedHotReloadLoop", { "argv": [".call", [".", ["global", "process"], "argv"], "slice", 2], "childEnvKey": ["quote", "LION_OPS_CHILD"], "entryScript": ["quote", "ops.ts"], "label": ["quote", "ops"], "repoRoot": "REPOSITORY" }]]],
-            [".call", ["global", "process"], "exit", "code"]
-          ]
-        ],
-        ["define", "isSupervisedChild", ["and", ["not", [".", "opts", "noHotReload"]], ["=", ["index", [".", ["global", "process"], "env"], ["quote", "LION_OPS_CHILD"]], ["quote", "1"]]]],
-        ["define", "handle", ["ts/await", ["startOpsServer", { "autoDrainWorkers": ["not", [".", "opts", "noAutoDrain"]], "autoLandBranches": ["not", [".", "opts", "noAutoLand"]], "autoPushMain": ["not", [".", "opts", "noAutoPush"]], "autoWorkers": [".", "opts", "autoWorkers"], "exitOnHotReload": "isSupervisedChild", "host": [".", "opts", "host"], "includeInitialRoadmap": [".", "opts", "includeRoadmap"], "port": [".", "opts", "port"], "preserveToken": ["not", [".", "opts", "noHotReload"]], "researchIntervalMin": ["if", [".", "opts", "noResearch"], 0, [".", "opts", "researchIntervalMin"]], "rex": [".", "opts", "rex"], "storePath": [".", "opts", "storePath"] }]]],
         [
           "if",
           [
             "and",
-            ["not", [".", "opts", "json"]],
-            ["shouldEnableRexSupervision", [".", "opts", "rex"], ["??", [".", [".", ["global", "process"], "env"], "REX_BLOCK"], ["quote", ""]], ["??", [".", [".", ["global", "process"], "env"], "REX_SERVER"], ["quote", ""]]]
+            [
+              "not",
+              [
+                ".",
+                "opts",
+                "noHotReload"
+              ]
+            ],
+            [
+              "!=",
+              [
+                "index",
+                [
+                  ".",
+                  [
+                    "global",
+                    "process"
+                  ],
+                  "env"
+                ],
+                [
+                  "quote",
+                  "LION_OPS_CHILD"
+                ]
+              ],
+              [
+                "quote",
+                "1"
+              ]
+            ]
           ],
-          ["openInRexBrowser", [".", "handle", "url"]]
+          [
+            "block",
+            [
+              "define",
+              "code",
+              [
+                "ts/await",
+                [
+                  "runSupervisedHotReloadLoop",
+                  {
+                    "argv": [
+                      ".call",
+                      [
+                        ".",
+                        [
+                          "global",
+                          "process"
+                        ],
+                        "argv"
+                      ],
+                      "slice",
+                      2
+                    ],
+                    "childEnvKey": [
+                      "quote",
+                      "LION_OPS_CHILD"
+                    ],
+                    "entryScript": [
+                      "quote",
+                      "packages/metrics/ops.ts"
+                    ],
+                    "label": [
+                      "quote",
+                      "ops"
+                    ],
+                    "repoRoot": "REPOSITORY"
+                  }
+                ]
+              ]
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "process"
+              ],
+              "exit",
+              "code"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "isSupervisedChild",
+          [
+            "and",
+            [
+              "not",
+              [
+                ".",
+                "opts",
+                "noHotReload"
+              ]
+            ],
+            [
+              "=",
+              [
+                "index",
+                [
+                  ".",
+                  [
+                    "global",
+                    "process"
+                  ],
+                  "env"
+                ],
+                [
+                  "quote",
+                  "LION_OPS_CHILD"
+                ]
+              ],
+              [
+                "quote",
+                "1"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "handle",
+          [
+            "ts/await",
+            [
+              "startOpsServer",
+              {
+                "autoDrainWorkers": [
+                  "not",
+                  [
+                    ".",
+                    "opts",
+                    "noAutoDrain"
+                  ]
+                ],
+                "autoLandBranches": [
+                  "not",
+                  [
+                    ".",
+                    "opts",
+                    "noAutoLand"
+                  ]
+                ],
+                "autoPushMain": [
+                  "not",
+                  [
+                    ".",
+                    "opts",
+                    "noAutoPush"
+                  ]
+                ],
+                "autoWorkers": [
+                  ".",
+                  "opts",
+                  "autoWorkers"
+                ],
+                "exitOnHotReload": "isSupervisedChild",
+                "host": [
+                  ".",
+                  "opts",
+                  "host"
+                ],
+                "includeInitialRoadmap": [
+                  ".",
+                  "opts",
+                  "includeRoadmap"
+                ],
+                "port": [
+                  ".",
+                  "opts",
+                  "port"
+                ],
+                "preserveToken": [
+                  "not",
+                  [
+                    ".",
+                    "opts",
+                    "noHotReload"
+                  ]
+                ],
+                "researchIntervalMin": [
+                  "if",
+                  [
+                    ".",
+                    "opts",
+                    "noResearch"
+                  ],
+                  0,
+                  [
+                    ".",
+                    "opts",
+                    "researchIntervalMin"
+                  ]
+                ],
+                "rex": [
+                  ".",
+                  "opts",
+                  "rex"
+                ],
+                "storePath": [
+                  ".",
+                  "opts",
+                  "storePath"
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "not",
+              [
+                ".",
+                "opts",
+                "json"
+              ]
+            ],
+            [
+              "shouldEnableRexSupervision",
+              [
+                ".",
+                "opts",
+                "rex"
+              ],
+              [
+                "??",
+                [
+                  ".",
+                  [
+                    ".",
+                    [
+                      "global",
+                      "process"
+                    ],
+                    "env"
+                  ],
+                  "REX_BLOCK"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ],
+              [
+                "??",
+                [
+                  ".",
+                  [
+                    ".",
+                    [
+                      "global",
+                      "process"
+                    ],
+                    "env"
+                  ],
+                  "REX_SERVER"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ]
+          ],
+          [
+            "openInRexBrowser",
+            [
+              ".",
+              "handle",
+              "url"
+            ]
+          ]
         ],
         [
           ".call",
-          [".", ["global", "process"], "stdout"],
+          [
+            ".",
+            [
+              "global",
+              "process"
+            ],
+            "stdout"
+          ],
           "write",
-          ["template", ["quote", "Lion Mission Control running at "], [".", "handle", "launchUrl"], ["quote", "\nBearer token (mode 0600): "], [".", "handle", "tokenPath"], ["quote", "\nAPI (Authorization: Bearer): "], [".", "handle", "url"], ["quote", "/api/ops/snapshot\nPress Ctrl+C to stop.\n"]]
+          [
+            "template",
+            [
+              "quote",
+              "Lion Mission Control running at "
+            ],
+            [
+              ".",
+              "handle",
+              "launchUrl"
+            ],
+            [
+              "quote",
+              "\nBearer token (mode 0600): "
+            ],
+            [
+              ".",
+              "handle",
+              "tokenPath"
+            ],
+            [
+              "quote",
+              "\nAPI (Authorization: Bearer): "
+            ],
+            [
+              ".",
+              "handle",
+              "url"
+            ],
+            [
+              "quote",
+              "/api/ops/snapshot\nPress Ctrl+C to stop.\n"
+            ]
+          ]
         ],
         [
           "define",
@@ -173,21 +1032,72 @@
             [],
             [
               "begin",
-              ["ts/await", ["ts/call", [".", "handle", "close"]]],
-              [".call", ["global", "process"], "exit", 0]
+              [
+                "ts/await",
+                [
+                  "ts/call",
+                  [
+                    ".",
+                    "handle",
+                    "close"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "process"
+                ],
+                "exit",
+                0
+              ]
             ]
           ]
         ],
-        [".call", ["global", "process"], "once", ["quote", "SIGINT"], "shutdown"],
-        [".call", ["global", "process"], "once", ["quote", "SIGTERM"], "shutdown"],
-        ["return"]
+        [
+          ".call",
+          [
+            "global",
+            "process"
+          ],
+          "once",
+          [
+            "quote",
+            "SIGINT"
+          ],
+          "shutdown"
+        ],
+        [
+          ".call",
+          [
+            "global",
+            "process"
+          ],
+          "once",
+          [
+            "quote",
+            "SIGTERM"
+          ],
+          "shutdown"
+        ],
+        [
+          "return"
+        ]
       ]
     }
   ],
   "statements": [
     [
       "if",
-      [".", ["global", "import.meta"], "main"],
+      [
+        ".",
+        [
+          "global",
+          "import.meta"
+        ],
+        "main"
+      ],
       [
         "stmt",
         [
@@ -195,7 +1105,28 @@
           [
             "ts/async-lambda",
             [],
-            ["ts/await", ["runOpsCli", ["parseOpsArgs", [".call", [".", ["global", "process"], "argv"], "slice", 2]]]]
+            [
+              "ts/await",
+              [
+                "runOpsCli",
+                [
+                  "parseOpsArgs",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "argv"
+                    ],
+                    "slice",
+                    2
+                  ]
+                ]
+              ]
+            ]
           ]
         ]
       ]

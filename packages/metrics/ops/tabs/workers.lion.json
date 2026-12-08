@@ -3638,7 +3638,7 @@
                                       "else",
                                       [
                                         "quote",
-                                        "error"
+                                        "warn"
                                       ]
                                     ]
                                   ]
@@ -3656,7 +3656,7 @@
                                     "else",
                                     [
                                       "quote",
-                                      "failed"
+                                      "retrying"
                                     ]
                                   ]
                                 ]

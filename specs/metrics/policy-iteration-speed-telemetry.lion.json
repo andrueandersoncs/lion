@@ -2,7 +2,7 @@
   "module": "policy-iteration-speed-telemetry",
   "target": "packages/metrics/src/policy/iteration-speed-telemetry.ts",
   "tier": "compiled-module",
-  "description": "Modular Lion policy collector verifying continuous Iteration Speed telemetry wiring across SQLite storage, pre-commit, merge-queue, worker-cli, Mission Control goals/UI, formal/TLA+ proof shards, and AGENTS.md.",
+  "description": "Modular Lion policy collector verifying continuous Iteration Speed telemetry wiring across SQLite storage, async-verify, merge-queue, worker-cli, Mission Control goals/UI, formal/TLA+ proof shards, and AGENTS.md.",
   "imports": [
     {
       "from": "node:fs",
@@ -121,15 +121,15 @@
         {
           "file": [
             "quote",
-            ".husky/pre-commit"
+            "packages/metrics/src/ops-async-verify.ts"
           ],
           "label": [
             "quote",
-            "pre-commit-hook"
+            "async-verify-hook"
           ],
           "needle": [
             "quote",
-            "record-iteration"
+            "recordIterationTimingSafe"
           ]
         },
         {

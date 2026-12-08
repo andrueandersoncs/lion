@@ -52,7 +52,7 @@ export function auditLiveAppDefaults(repoRoot?: string): readonly [string, strin
   if (repoRoot !== undefined) {
     {
       const root = resolve(repoRoot);
-      const checks: readonly [string, string, string, string][] = [["packages/metrics/worker.ts", "no-strict-procedure", "worker", "bun run worker must default strictProcedure ON with --no-strict-procedure opt-out"], ["packages/metrics/merge-queue.ts", "no-auto-resolve-conflicts", "merge-queue", "bun run merge-queue must default autoResolveConflicts ON with --no-auto-resolve-conflicts opt-out"], ["packages/metrics/ops.ts", "no-research", "ops", "bun run ops must default 24/7 autonomy ON with --no-research opt-out"], ["packages/metrics/quality.ts", "no-proof", "quality", "bun run quality must default proof ON with --no-proof opt-out"]];
+      const checks: readonly [string, string, string, string][] = [["packages/metrics/worker.ts", "slot-child", "worker", "bun run worker must support --slot-child process isolation and opt-in --strict-procedure fast path"], ["packages/metrics/merge-queue.ts", "no-auto-resolve-conflicts", "merge-queue", "bun run merge-queue must default autoResolveConflicts ON with --no-auto-resolve-conflicts opt-out"], ["packages/metrics/ops.ts", "no-research", "ops", "bun run ops must default 24/7 autonomy ON with --no-research opt-out"], ["packages/metrics/quality.ts", "no-proof", "quality", "bun run quality must default proof ON with --no-proof opt-out"]];
       for (const row of checks) {
         {
           const full = join(root, row[0]);

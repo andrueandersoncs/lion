@@ -119,9 +119,12 @@
               "dailyCapCents <= 0"
             ],
             [
-              "string/includes",
-              "app",
-              "Daily Deep Dives"
+              "boolean/not",
+              [
+                "string/includes",
+                "app",
+                "Daily Budget"
+              ]
             ],
             [
               "boolean/not",

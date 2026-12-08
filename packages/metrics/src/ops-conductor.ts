@@ -337,7 +337,12 @@ export const recordAndCheckOpsSelfEval = async (repoRoot: string, storePath: str
         const taskId = `fix-eval-regression-${shortSha}`;
         const title = `Investigate and fix self-eval regression at ${shortSha}: ${regressionSummary} [scope:write:packages/metrics]`;
         await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
-  const existing = await queryRows(h.session, ["query", ["work/task", ["quote", taskId], "?_t", "?_m", "?_s", "?_ts"]]);
+  const allTasks = await queryRows(h.session, ["query", ["work/task", "?id", "?_t", "?_m", "?st", "?_ts"]]);
+  const existing = allTasks.filter(((r: Record<string, unknown>) => {
+  const rid = String((r["id"] ?? ""));
+  const rst = String((r["st"] ?? ""));
+  return (rid === taskId) || (rid.startsWith("fix-eval-regression-") && (rst !== "done"));
+}));
   if (existing.length === 0) {
     {
       await enqueueWorkTask(h.session, { "id": taskId, "magnitude": "M", "provenance": { "enqueuedBy": "ops-self-eval-conductor", "goalId": "aligned-autonomy-100", "originKind": "self_eval", "originRef": headSha, "rationale": title }, title });
@@ -443,7 +448,7 @@ export const runOpsSelfEvalCycle = async (repoRoot: string, storePath: string | 
   const entry = await recordAndCheckOpsSelfEval(repoRoot, storePath, headSha, healthPct, procPassPct, procTaskCount, toleranceBps, true, procFailedCount);
   const ceilRes = await checkPolicyCeilingHeadroom(repoRoot, storePath, DEFAULT_CEILING_SPLIT_THRESHOLD_BPS, true);
   const alignRes = await checkAlignmentEvalHealth(repoRoot, storePath, headSha, DEFAULT_ALIGNMENT_EVAL_MIN_VERDICTS, DEFAULT_ALIGNMENT_EVAL_THRESHOLD_PCT, true);
-  const enriched = { ...(entry), "alignmentRegressed": alignRes.alignmentRegressed, "alignmentScorePct": alignRes.alignmentScorePct, "alignmentVerdicts": alignRes.alignmentVerdicts, "ceilingWarningCount": ceilRes.warningCount, "enqueuedAlignmentTaskId": alignRes.enqueuedAlignmentTaskId, "enqueuedCeilingTaskId": ceilRes.enqueuedTaskId, "firstPassQaPct": alignRes.firstPassQaPct, "proposedPrinciplesCount": alignRes.proposedPrinciplesCount, "regressionDetected": entry.regressionDetected || alignRes.alignmentRegressed, "tightestCeilingSubject": ceilRes.tightestSubject, "tightestCeilingUsedPct": ceilRes.tightestUsedPctBps > 0 ? (ceilRes.tightestUsedPctBps / 100) : undefined };
+  const enriched = { ...(entry), "alignmentRegressed": alignRes.alignmentRegressed, "alignmentScorePct": alignRes.alignmentScorePct, "alignmentVerdicts": alignRes.alignmentVerdicts, "ceilingWarningCount": ceilRes.warningCount, "enqueuedAlignmentTaskId": alignRes.enqueuedAlignmentTaskId, "enqueuedCeilingTaskId": ceilRes.enqueuedTaskId, "firstPassQaPct": alignRes.firstPassQaPct, "proposedPrinciplesCount": alignRes.proposedPrinciplesCount, "regressionDetected": entry.regressionDetected || alignRes.alignmentRegressed, "regressionSummary": !(entry.regressionDetected) && alignRes.alignmentRegressed ? `Intent Alignment / First-Pass QA regression (alignment=${alignRes.alignmentScorePct ?? -1}%, firstPassQa=${alignRes.firstPassQaPct ?? -1}%)` : entry.regressionSummary, "tightestCeilingSubject": ceilRes.tightestSubject, "tightestCeilingUsedPct": ceilRes.tightestUsedPctBps > 0 ? (ceilRes.tightestUsedPctBps / 100) : undefined };
   try {
     {
       const histPath = resolveOpsEvalHistoryPath(repoRoot, storePath);
@@ -751,7 +756,7 @@ export const checkAlignmentEvalHealth = async (repoRoot: string, storePath: stri
     {
       const shortSha = ((headSha.length > 0 ? headSha : "head")).slice(0, 8);
       const tid = `fix-alignment-regression-${shortSha}`;
-      const ex = await queryRows(h.session, ["query", ["work/task", ["quote", tid], "?_t", "?_m", "?_s", "?_ts"]]);
+      const ex = tasks.filter(((t: { readonly id: string; readonly status: string }) => (t.id === tid) || (t.id.startsWith("fix-alignment-regression-") && (t.status !== "done"))));
       if (ex.length === 0) {
         {
           await enqueueWorkTask(h.session, { "id": tid, "magnitude": "M", "provenance": { "enqueuedBy": "ops-alignment-conductor", "goalId": "intent-alignment-100", "originKind": "alignment_eval", "originRef": shortSha, "rationale": `Intent alignment / First-Pass QA regression at ${shortSha} (alignment=${alignmentScorePct ?? -1}%, firstPassQa=${firstPassQaPct ?? -1}%)` }, "title": `Investigate and fix Intent Alignment / First-Pass QA regression at ${shortSha} (alignment=${alignmentScorePct ?? -1}%, firstPassQa=${firstPassQaPct ?? -1}%, verdicts=${alignmentVerdicts})` });

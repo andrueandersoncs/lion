@@ -114,7 +114,6 @@
     ["grandfathered_unused_kernel_export", "packages/metrics/src/vocabulary-kernel.ts", "lexiconRenderTierRank"],
     ["grandfathered_unused_kernel_export", "packages/metrics/src/wal-schema-evolution-kernel.ts", "classifyPolicyArityCheck"],
     ["grandfathered_unused_kernel_export", "packages/metrics/src/worker-procedure-kernel.ts", "collectMissingProcedureDeliverables"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/worker-procedure-kernel.ts", "shouldQuarantineTask"],
     ["grandfathered_unused_kernel_export", "packages/repl/src/editor/fixtures-kernel.ts", "deepFixtureLayers"],
     ["grandfathered_unused_kernel_export", "packages/repl/src/editor/fixtures-kernel.ts", "deepFixtureLeafCount"],
     ["grandfathered_unused_kernel_export", "packages/repl/src/editor/parse-kernel.ts", "searchMatchScore"],

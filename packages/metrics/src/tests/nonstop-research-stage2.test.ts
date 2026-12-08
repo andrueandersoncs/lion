@@ -20,9 +20,9 @@ import {
 import {
   assertBranchIsolatedSafety,
   canAutoLandResearchBranch,
-  clampDailyDeepDiveCap,
   evaluateRunnerCycleAllowance,
   formatAutoBranchName,
+  resolvePlannedResearchSlots,
 } from "../research-runner-kernel.ts";
 import { collectResearchYieldReport } from "../research-yield.ts";
 import {
@@ -168,8 +168,8 @@ describe("Stage-2 nonstop research loops", () => {
         expect(real.allowAutoMergeToMain).toBe(true);
         expect(real.mode).toBe("branch_isolated_auto_land");
         expect(real.schedule.branchPrefix).toBe("research/auto/");
-        expect(real.schedule.dailyDeepDiveCap).toBeGreaterThanOrEqual(1);
-        expect(real.schedule.dailyDeepDiveCap).toBeLessThanOrEqual(3);
+        expect("dailyDeepDiveCap" in real.schedule).toBe(false);
+        expect("weeklyDeepDiveCap" in real.schedule).toBe(false);
         expect(Object.keys(real.levelPools).sort()).toEqual([
           "feature",
           "field",
@@ -491,13 +491,17 @@ describe("Stage-2 nonstop research loops", () => {
         expect(formatAutoBranchName(dateCompact, "main")).toBe("");
         expect(formatAutoBranchName(dateCompact, "../escape")).toBe("");
 
-        const cap = clampDailyDeepDiveCap(requested, charterCap, budgetAllowed);
-        expect(cap).toBeGreaterThanOrEqual(0);
-        expect(cap).toBeLessThanOrEqual(3);
-        if (!budgetAllowed || requested === 0 || charterCap === 0) {
-          expect(cap).toBe(0);
+        const slots = resolvePlannedResearchSlots(requested, budgetAllowed);
+        expect(slots).toBeGreaterThanOrEqual(0);
+        if (!budgetAllowed || requested <= 0) {
+          expect(slots).toBe(0);
         } else {
-          expect(cap).toBe(Math.min(requested, charterCap, 3));
+          expect(slots).toBe(Math.floor(requested));
+        }
+        if (budgetAllowed && charterCap > 3) {
+          expect(resolvePlannedResearchSlots(charterCap, true)).toBe(
+            Math.floor(charterCap)
+          );
         }
       },
       { arbitrary: { runs: 100 } }
@@ -598,10 +602,8 @@ describe("Stage-2 nonstop research loops", () => {
             expect(result.plannedRuns).toHaveLength(0);
           } else {
             expect(result.allowance).toBe("allow");
+            expect(result.slotsCap).toBe(4);
             expect(result.plannedRuns.length).toBeGreaterThan(0);
-            if (cadence === "daily") {
-              expect(result.plannedRuns.length).toBeLessThanOrEqual(3);
-            }
             for (const run of result.plannedRuns) {
               expect(assertBranchIsolatedSafety(run.branchName, true)).toBe(
                 true
