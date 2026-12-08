@@ -85,16 +85,16 @@
     },
     {
       "name": "selectResearchLandingPhase",
-      "doc": "Deterministically classifies the terminal lifecycle phase of an autonomous research run: failing runs always yield failed, verified merged runs yield merged, queued runs awaiting merge-queue drain yield queued, and explicit opt-out runs yield staged.",
+      "doc": "Deterministically classifies the post-wave lifecycle phase of an autonomous research run: unfinished runs always checkpoint to retrying (never failed), verified merged runs yield merged, queued runs awaiting merge-queue drain yield queued, and explicit opt-out runs yield staged.",
       "params": [
         ["ok", "boolean"],
         ["merged", "boolean"],
         ["mergeQueued", "boolean"]
       ],
-      "returns": "\"failed\" | \"merged\" | \"queued\" | \"staged\"",
+      "returns": "\"merged\" | \"queued\" | \"retrying\" | \"staged\"",
       "body": [
         "cond",
-        [["not", "ok"], ["quote", "failed"]],
+        [["not", "ok"], ["quote", "retrying"]],
         ["merged", ["quote", "merged"]],
         ["mergeQueued", ["quote", "queued"]],
         ["else", ["quote", "staged"]]
@@ -390,11 +390,11 @@
       ]
     },
     {
-      "name": "selectResearchLandingPhase never reports merged or queued for failing runs and distinguishes merged, queued, and opt-out staged",
+      "name": "selectResearchLandingPhase never reports merged, queued, or failed for incomplete runs and distinguishes retrying, merged, queued, and opt-out staged",
       "goal": [
         "and",
-        ["=", ["selectResearchLandingPhase", false, true, true], ["quote", "failed"]],
-        ["=", ["selectResearchLandingPhase", false, false, false], ["quote", "failed"]],
+        ["=", ["selectResearchLandingPhase", false, true, true], ["quote", "retrying"]],
+        ["=", ["selectResearchLandingPhase", false, false, false], ["quote", "retrying"]],
         ["=", ["selectResearchLandingPhase", true, true, true], ["quote", "merged"]],
         ["=", ["selectResearchLandingPhase", true, true, false], ["quote", "merged"]],
         ["=", ["selectResearchLandingPhase", true, false, true], ["quote", "queued"]],

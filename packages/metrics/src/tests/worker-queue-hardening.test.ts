@@ -7,6 +7,7 @@ import { Effect, Schema } from "effect";
 import { parseWorkerArgs } from "../../worker.ts";
 import { DEFAULT_WORKER_MODEL } from "../agent-runner.ts";
 import { cleanGitEnv } from "../git-env.ts";
+import { classifyWorkerRepairWaveAction } from "../infinite-retry-kernel.ts";
 import {
   DEFAULT_MERGE_VALIDATE_CMD,
   resolveGeneratedMergeConflicts,
@@ -24,10 +25,7 @@ import {
   resolveSharedWorkerRunsDir,
   runWorkerPool,
 } from "../worker-cli.ts";
-import {
-  shouldAllowWorkerCompletion,
-  shouldRunSelfRepair,
-} from "../worker-procedure-kernel.ts";
+import { shouldAllowWorkerCompletion } from "../worker-procedure-kernel.ts";
 
 const git = (cwd: string, args: readonly string[]): string =>
   execFileSync("git", [...args], {
@@ -53,14 +51,15 @@ const smallIntArb = Schema.Int.check(
 
 describe("worker queue, generated-file merge-queue, and @lionlang/ui QA hardening", () => {
   it.prop(
-    "shouldAllowWorkerCompletion and shouldRunSelfRepair enforce fail-closed empty-diff and bounded self-repair laws",
+    "shouldAllowWorkerCompletion and classifyWorkerRepairWaveAction enforce fail-closed empty-diff and progress-aware self-repair laws",
     {
-      attempt: smallIntArb,
       hasCommits: Schema.Boolean,
-      maxRepairs: smallIntArb,
+      madeProgress: Schema.Boolean,
+      maxStalls: smallIntArb,
       ok: Schema.Boolean,
+      stalls: smallIntArb,
     },
-    ({ attempt, hasCommits, maxRepairs, ok }) => {
+    ({ hasCommits, madeProgress, maxStalls, ok, stalls }) => {
       expect(shouldAllowWorkerCompletion(ok, hasCommits)).toBe(
         ok && hasCommits
       );
@@ -68,17 +67,19 @@ describe("worker queue, generated-file merge-queue, and @lionlang/ui QA hardenin
         expect(shouldAllowWorkerCompletion(ok, false)).toBe(false);
       }
 
-      const repair = shouldRunSelfRepair(ok, attempt, maxRepairs);
-      if (
-        ok ||
-        attempt < 0 ||
-        maxRepairs <= 0 ||
-        maxRepairs > 3 ||
-        attempt >= maxRepairs
-      ) {
-        expect(repair).toBe(false);
+      const cap = maxStalls > 0 ? maxStalls : 1;
+      const action = classifyWorkerRepairWaveAction(
+        ok,
+        madeProgress,
+        stalls,
+        maxStalls
+      );
+      if (ok) {
+        expect(action).toBe("complete");
+      } else if (madeProgress || stalls < cap) {
+        expect(action).toBe("continue_repair");
       } else {
-        expect(repair).toBe(true);
+        expect(action).toBe("rotate_open");
       }
     },
     { arbitrary: { runs: 25 } }

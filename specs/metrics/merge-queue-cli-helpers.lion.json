@@ -103,7 +103,7 @@
   ],
   "interfaces": {
     "ConflictResolveContext": "{\n  readonly branch: string;\n  readonly conflictedFiles: readonly string[];\n  readonly targetBranch: string;\n  readonly worktreeDir: string;\n}",
-    "GitMergeCycleOptions": "{\n  readonly autoEnqueueReconcile?: boolean | undefined;\n  readonly autoPush?: boolean | undefined;\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches?: readonly string[] | undefined;\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly maxAttempts?: number | undefined;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxSlots?: number | undefined;\n  readonly maxWindow?: number | undefined;\n  readonly minEpoch?: number | undefined;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly onProgress?: ((line: string) => void) | undefined;\n  readonly quiet?: boolean | undefined;\n  readonly refreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly requireVerificationGate?: boolean | undefined;\n  readonly resolveConflictBranch?: ((ctx: ConflictResolveContext) => Promise<{ readonly error?: string | undefined; readonly ok: boolean }>) | undefined;\n  readonly slotDir?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly useDb?: boolean | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly validateWorktree?: (worktreeDir: string, batch: readonly MergeQueueCandidate[]) => Promise<MergeBatchValidationResult>;\n  readonly window?: number | undefined;\n}"
+    "GitMergeCycleOptions": "{\n  readonly autoEnqueueReconcile?: boolean | undefined;\n  readonly autoPush?: boolean | undefined;\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches?: readonly string[] | undefined;\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxSlots?: number | undefined;\n  readonly maxWindow?: number | undefined;\n  readonly minEpoch?: number | undefined;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly onProgress?: ((line: string) => void) | undefined;\n  readonly quiet?: boolean | undefined;\n  readonly refreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly requireVerificationGate?: boolean | undefined;\n  readonly resolveConflictBranch?: ((ctx: ConflictResolveContext) => Promise<{ readonly error?: string | undefined; readonly ok: boolean }>) | undefined;\n  readonly slotDir?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly useDb?: boolean | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly validateWorktree?: (worktreeDir: string, batch: readonly MergeQueueCandidate[]) => Promise<MergeBatchValidationResult>;\n  readonly window?: number | undefined;\n}"
   },
   "constants": [],
   "functions": [
@@ -2619,32 +2619,23 @@
                           "global",
                           "Math"
                         ],
-                        "min",
-                        2,
+                        "max",
+                        0,
                         [
                           ".call",
                           [
                             "global",
                             "Math"
                           ],
-                          "max",
-                          0,
+                          "floor",
                           [
-                            ".call",
+                            "??",
                             [
-                              "global",
-                              "Math"
+                              ".",
+                              "options",
+                              "maxConflictResolves"
                             ],
-                            "floor",
-                            [
-                              "??",
-                              [
-                                ".",
-                                "options",
-                                "maxConflictResolves"
-                              ],
-                              2
-                            ]
+                            3
                           ]
                         ]
                       ]
@@ -3516,32 +3507,23 @@
                       "global",
                       "Math"
                     ],
-                    "min",
-                    2,
+                    "max",
+                    0,
                     [
                       ".call",
                       [
                         "global",
                         "Math"
                       ],
-                      "max",
-                      0,
+                      "floor",
                       [
-                        ".call",
+                        "??",
                         [
-                          "global",
-                          "Math"
+                          ".",
+                          "options",
+                          "maxConflictResolves"
                         ],
-                        "floor",
-                        [
-                          "??",
-                          [
-                            ".",
-                            "options",
-                            "maxConflictResolves"
-                          ],
-                          2
-                        ]
+                        3
                       ]
                     ]
                   ]

@@ -36,7 +36,7 @@
  * - [prove] classifyQaSurfaceFromPath routes UI, CLI, and user-facing paths to manual surfaces while keeping core, policy, docs, research, and tests internal (proved: true, proof/valid?: true)
  * - [prove] taskRequiresManualQa and postMergeTaskStatus gate awaiting_qa strictly on UI/CLI/user-facing tasks unless overridden (proved: true, proof/valid?: true)
  * - [prove] alignmentMisalignmentWeight, computeAlignmentScorePct, and computeAutonomyRatePct are honest when unmeasured, bounded in [0,100], and monotonic (proved: true, proof/valid?: true)
- * - [prove] workTaskLaneLabel, workTaskLaneTone, and opsQueueDisplayGroup partition lanes cleanly and place active and claimable tasks ahead of blocked, quarantined, and done rows (proved: true, proof/valid?: true)
+ * - [prove] workTaskLaneLabel, workTaskLaneTone, and opsQueueDisplayGroup partition lanes cleanly and place active and claimable tasks ahead of blocked and done rows (proved: true, proof/valid?: true)
  * - [prove] computeRollingBaselineBps returns 0 for non-positive inputs and exact half-up rounded averages for positive windows (proved: true, proof/valid?: true)
  * - [prove] detectProcEvalRegression suppresses stagnant and isolated single-failure false alarms across all integers (proved: true, proof/valid?: true)
  * - [prove] detectProcEvalRegression always detects multi-failure bursts and sustained rolling-window drops beyond tolerance (proved: true, proof/valid?: true)
@@ -380,7 +380,7 @@ export const workTaskLaneTone = (lane: number): OpsTone => {
   return "muted";
 };
 
-/** Maps a work/task status, claimable flag, and expired-lease flag into Mission Control #queue row group order: 0 = active in-flight (awaiting_qa, merging, live claimed), 1 = claimable (live fair-share scheduling order), 2 = blocked open, 3 = quarantined, 4 = done/other. */
+/** Maps a work/task status, claimable flag, and expired-lease flag into Mission Control #queue row group order: 0 = active in-flight (awaiting_qa, merging, live claimed), 1 = claimable (live fair-share scheduling order), 2 = blocked open, 3 = done/other. */
 export const opsQueueDisplayGroup = (status: string, isClaimable: boolean, hasExpiredLease: boolean): number => {
   if ((status === "awaiting_qa") || (status === "merging") || ((status === "claimed") && !(isClaimable) && !(hasExpiredLease))) {
     return 0;
@@ -391,10 +391,7 @@ export const opsQueueDisplayGroup = (status: string, isClaimable: boolean, hasEx
   if (status === "open") {
     return 2;
   }
-  if (status === "quarantined") {
-    return 3;
-  }
-  return 4;
+  return 3;
 };
 
 /** Computes a deterministic integer half-up rounded rolling-window mean in basis points (0..10000); returns 0 when sumBps <= 0 or count <= 0. */

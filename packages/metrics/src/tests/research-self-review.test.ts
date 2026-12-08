@@ -133,17 +133,17 @@ describe("Autonomous Research Fail-Closed Self-Review, Semantic Dedup & Auto-Lan
         false
       );
 
-      expect(selectResearchSelfReviewDecision(true, true, false)).toBe(
+      expect(selectResearchSelfReviewDecision(true, true, false, 0, 2)).toBe(
         "auto_land_and_queue"
       );
-      expect(selectResearchSelfReviewDecision(true, false, false)).toBe(
+      expect(selectResearchSelfReviewDecision(true, false, true, 0, 2)).toBe(
         "run_revision"
       );
-      expect(selectResearchSelfReviewDecision(true, false, true)).toBe(
-        "save_wip_fail"
+      expect(selectResearchSelfReviewDecision(true, false, false, 2, 2)).toBe(
+        "rotate_retrying"
       );
-      expect(selectResearchSelfReviewDecision(false, true, true)).toBe(
-        "save_wip_fail"
+      expect(selectResearchSelfReviewDecision(false, true, false, 2, 2)).toBe(
+        "rotate_retrying"
       );
 
       expect(shouldAutoPromoteAfterReview(true, true, false, true, 3)).toBe(

@@ -1547,7 +1547,7 @@
           "Omit<WorkMergeSettleRequest, \"outcome\"> & { readonly touchedPaths?: readonly string[] | undefined }"
         ]
       ],
-      "returns": "Promise<{ readonly quarantined: boolean; readonly revision: number; readonly taskId: string | undefined; readonly taskStatus: string | undefined }>",
+      "returns": "Promise<{ readonly revision: number; readonly taskId: string | undefined; readonly taskStatus: string | undefined }>",
       "runtimeOnly": true,
       "body": [
         "begin",
@@ -1744,11 +1744,6 @@
                   ".",
                   "req",
                   "id"
-                ],
-                "maxAttempts": [
-                  ".",
-                  "req",
-                  "maxAttempts"
                 ],
                 "outcome": [
                   "quote",

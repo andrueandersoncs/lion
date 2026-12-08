@@ -7,7 +7,7 @@ This document gives the essential rules, Unified Project Database procedure, com
 ## Project Overview
 
 Lion is a TypeScript monorepo. Its two main packages are:
-- **@lionlang/core**: Core library built with Effect v4 for functional programming; 166 of its 176 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (723 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
+- **@lionlang/core**: Core library built with Effect v4 for functional programming; 166 of its 176 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (725 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
 - **@lionlang/repl**: `@lionlang/ui` web application on plain Vite with `<lion-semantic-graph>` and `<lion-rex-canvas>` Custom Elements inside opaque `ui/island` boundaries
 
 It also holds **@lionlang/metrics** (complexity, speed, tests, unified project DB, work/merge queues, and procedure evals; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)) and **@lionlang/history** (changes, releases, and decisions as a Lion model; see [Recording Changes and Decisions](guidelines/recording-changes.md#recording-changes-and-decisions)), plus **@lionlang/cli**, **@lionlang/rex** (Superlogical Rex OSC 7501/7577, Lua workflows, Datalog conductor, `RexShellAdapter`, and infinite-canvas bridge/Web Component), **@lionlang/site-runtime**, **@lionlang/typesafe-ai**, `packages/agent`, and `packages/examples`.
@@ -70,8 +70,8 @@ Run all commands from the repository root using Turbo (`NEVER` use `npx` or `npm
 bun install --frozen-lockfile && bun run prepare       # fresh worktree install + git hooks
 bun run project:prime [--files p1,p2] [--fast|--ephemeral] [--stats [--slow-ms N]] [--ossie-dir <dir>] # prime shared SQLite WAL Project DB + work/preflight + opt-in query stats & OSSIE bundle round-trip
 bun run queue <enqueue --origin-kind <k> --goal <g>|claim|complete|status|pull <id>|since [--tx <n>]|watch|compact> # CALM queue w/ ReadReplica + syncReplica() + watchQuery + db/pull + db/since
-bun run worker [--concurrency N --watch --no-strict-procedure --rex] # FIFO worktree pool (strict procedure & merge drain ON)
-bun run ops [--port 3040 --no-auto-drain --no-research --rex] # Mission Control 24/7 autonomy ON by default (FairSemaphore admission, goals, iteration-speed, video QA, pagination)
+bun run worker [--concurrency N --watch --no-strict-procedure --rex] # FIFO worktree pool (continuous WIP retry, zero quarantine, strict procedure & merge drain ON)
+bun run ops [--port 3040 --no-auto-drain --no-research --rex] # Mission Control 24/7 autonomy ON by default (continuous WIP retry across research/workers/merge, FairSemaphore, goals, video QA)
 bun run record-iteration [--status|--json|--finalize-session|--loop <k> --ms <n>] # sub-2ms velocity telemetry & post-session bottleneck drain
 bun run board <status|post|inbox|ack|resolve|eval|verify> # shared Lion messaging board (Datalog/SMT/typed-hole eval)
 bun run merge-queue [--branches b1,b2] [--single-batch --no-auto-push --dry-run] # atomic batch merge + post-landing closure & QA video

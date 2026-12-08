@@ -186,7 +186,7 @@ describe("worker full Lion Procedure kernel, prompt, telemetry, and strict gatin
 
       const allowed = canEnqueueReconcile(attempt, maxAtt);
       const expectedAllowed =
-        attempt >= 1 && attempt <= Math.min(2, Math.max(0, maxAtt));
+        attempt >= 1 && (maxAtt <= 0 || attempt <= maxAtt);
       expect(allowed).toBe(expectedAllowed);
 
       const parentId = `self-${slug}`;

@@ -7310,7 +7310,8 @@
                   [
                     "or",
                     ["=", [".", "i", "status"], ["quote", "pending"]],
-                    ["=", [".", "i", "status"], ["quote", "queued"]]
+                    ["=", [".", "i", "status"], ["quote", "queued"]],
+                    ["=", [".", "i", "status"], ["quote", "retrying"]]
                   ]
                 ]
               ],

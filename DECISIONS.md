@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 716 questions have been decided, 449 records explain them, and of what the records assert, 2287 hold when Lion is run, 0 are broken, 891 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 717 questions have been decided, 450 records explain them, and of what the records assert, 2295 hold when Lion is run, 0 are broken, 892 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -722,6 +722,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-08 | [`max-parallelism-lion-runner-design`](#max-parallelism-lion-runner-design) | `max-parallelism-lion-runner-ready` | [Enforce maximum parallelism, Lion Agent runner, and zero timeout in Mission Control and @lionlang/agent](#max-parallelism-lion-runner) |
 | 2026-12-08 | [`no-backwards-compatibility`](#no-backwards-compatibility) | `zero-backwards-compatibility-policy` | [Codify zero-backwards-compatibility rule in AGENTS.md, CLAUDE.md, and guidelines/designing-features.md](#no-backwards-compatibility) |
 | 2026-12-08 | [`unify-smt-disequality-and-proof-spine-design`](#unify-smt-disequality-and-proof-spine-design) | `lazy-disequality-dpll-t-and-cdcl-first-spine` | [Unify TLA+ and proof obligations onto CDCL DPLL(T) with lazy certified disequality splitting](#unify-smt-disequality-and-proof-spine) |
+| 2026-12-08 | [`infinite-agent-retry-loop-design`](#infinite-agent-retry-loop-design) | `universal-infinite-wip-resuming-round-robin-retry-loop` | [Eliminate terminal failed and quarantined states with universal WIP-resuming continuous retry loops across Research, Workers, and Merge Queue](#infinite-agent-retry-loop) |
 
 <a id="program-representation"></a>
 
@@ -18548,3 +18549,41 @@ Recorded 2026-12-08 in `history/notes/unify-smt-disequality-and-proof-spine.json
 - Holds when Lion is run: `solver-convex-fast-path` is `supported`. "short-circuit convex infeasibility before eager disequality splitting in solver.ts"
 - Holds when Lion is run: `cdcl-first-obligation-discharge` is `supported`. "route pure SMT verification obligations in bmc.ts through CDCL solveSmt before falling back to DNF symbolic execution and add SMT fallback for DNF overflow in proof.ts"
 - Holds when Lion is run: `unified-smt-formal-tla-and-policy` is `supported`. "ship formal proofs, a full unsplit 10-var 8-action TLA+ safety invariant, property tests, and modular policy invariant policy/invariants/unified-smt-proof-spine.json"
+
+<a id="infinite-agent-retry-loop-design"></a>
+
+## infinite-agent-retry-loop-design
+
+Now: `universal-infinite-wip-resuming-round-robin-retry-loop`.
+
+- 2026-12-08 `infinite-agent-retry-loop-design`: `universal-infinite-wip-resuming-round-robin-retry-loop` over `raise-finite-caps-or-manual-reset`, `head-of-line-starving-retry`, `dual-status-backwards-compat-shims`: "Eliminate terminal failed and quarantined states across all three autonomous agent loops (Research, Workers, and Merge Queue) by unifying them onto a verified infinite-retry kernel with continuous progress-aware in-run repair, WIP branch resumption, and starvation-free round-robin rotation." (`infinite-agent-retry-loop.json`)
+
+<a id="infinite-agent-retry-loop"></a>
+
+### Eliminate terminal failed and quarantined states with universal WIP-resuming continuous retry loops across Research, Workers, and Merge Queue
+
+Recorded 2026-12-08 in `history/notes/infinite-agent-retry-loop.json`.
+
+**Context.** In live Mission Control QA, autonomous research leads reaching 11/12 (alysson-on-x), 9/12 (freehand), and 6/12 (fatedb) permanently stopped as 'failed' after a single repair pass, crashed runs were marked 'failed' by the watchdog, retries wiped prior WIP branches via git worktree add -B from baseSha, and worker/merge-queue tasks permanently terminated as 'quarantined' after 3 attempts.
+
+**Decision.** Eliminate terminal failed and quarantined states across all three autonomous agent loops (Research, Workers, and Merge Queue) by unifying them onto a verified infinite-retry kernel with continuous progress-aware in-run repair, WIP branch resumption, and starvation-free round-robin rotation. A single verified kernel (specs/metrics/infinite-retry-kernel.lion.json) governs progress-aware in-run repair continuation, zero terminal failure/quarantine status emission, bounded retry backoff, and starvation-free round-robin timestamp rotation across Research, Workers, and Merge Queue. The autonomous research pipeline resumes directly on top of saved WIP branches, loops repairs and self-review revisions continuously while gate scores improve, and rotates stalled or signal/watchdog-interrupted runs to retrying (never failed) in strict oldest-attempt round-robin order. Workers and the speculative merge queue never quarantine tasks or stop reconciling branches after arbitrary attempt caps: workers loop progress-aware self-repair, checkpoint WIP, and reopen tasks via reopenWorkTaskForContinuousRetry rotated to the tail of FIFO while merge-queue reconciliation keeps retrying until merged.
+
+**Consequences.** Mission Control UI, Lion formal/TLA+ proof shards, and a standalone modular policy invariant enforce zero terminal failed/quarantined sinks across all three autonomous loops with property-based test coverage. Autonomous research leads, worker tasks, and merge-queue branches never die in terminal failed or quarantined states; partial progress is preserved on WIP branches and resumed across rounds while round-robin rotation prevents stubborn items from starving the queue, with zero @lionlang/core LOC overhead.
+
+**Alternatives considered.**
+
+- Manually reset failed research/inbox.json entries and quarantined work/task rows or raise finite retry caps (e.g. from 1 to 3). Still retains terminal failed/quarantined dead-end sinks, discards WIP checkpoints on restart, and forces human operators to manually babysit stuck leads and tasks.
+- Strict head-of-line infinite retry without queue rotation. A single paywalled URL or persistent build failure would monopolize the active slot forever and starve all healthy leads/tasks queued behind it.
+- Keep failed/quarantined statuses as backwards-compatible aliases alongside retrying. Violates AGENTS.md Goal #16 (never allow backwards compatibility) and splits lifecycle semantics across two parallel status models.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `infinite-agent-retry-loop-design`: `universal-infinite-wip-resuming-round-robin-retry-loop`. "Eliminate terminal failed and quarantined states across all three autonomous agent loops (Research, Workers, and Merge Queue) by unifying them onto a verified infinite-retry kernel with continuous progress-aware in-run repair, WIP branch resumption, and starvation-free round-robin rotation."
+- Holds when Lion is run: rule `infinite-retry-verified-kernel-invariant` holds. "A single verified kernel (specs/metrics/infinite-retry-kernel.lion.json) governs progress-aware in-run repair continuation, zero terminal failure/quarantine status emission, bounded retry backoff, and starvation-free round-robin timestamp rotation across Research, Workers, and Merge Queue."
+- Holds when Lion is run: `infinite-retry-verified-kernel` is `supported`. "A single verified kernel (specs/metrics/infinite-retry-kernel.lion.json) governs progress-aware in-run repair continuation, zero terminal failure/quarantine status emission, bounded retry backoff, and starvation-free round-robin timestamp rotation across Research, Workers, and Merge Queue."
+- Holds when Lion is run: rule `research-infinite-wip-resuming-retry-invariant` holds. "The autonomous research pipeline resumes directly on top of saved WIP branches, loops repairs and self-review revisions continuously while gate scores improve, and rotates stalled or signal/watchdog-interrupted runs to retrying (never failed) in strict oldest-attempt round-robin order."
+- Holds when Lion is run: `research-infinite-wip-resuming-retry` is `supported`. "The autonomous research pipeline resumes directly on top of saved WIP branches, loops repairs and self-review revisions continuously while gate scores improve, and rotates stalled or signal/watchdog-interrupted runs to retrying (never failed) in strict oldest-attempt round-robin order."
+- Holds when Lion is run: rule `worker-and-merge-zero-quarantine-retry-invariant` holds. "Workers and the speculative merge queue never quarantine tasks or stop reconciling branches after arbitrary attempt caps: workers loop progress-aware self-repair, checkpoint WIP, and reopen tasks via reopenWorkTaskForContinuousRetry rotated to the tail of FIFO while merge-queue reconciliation keeps retrying until merged."
+- Holds when Lion is run: `worker-and-merge-zero-quarantine-retry` is `supported`. "Workers and the speculative merge queue never quarantine tasks or stop reconciling branches after arbitrary attempt caps: workers loop progress-aware self-repair, checkpoint WIP, and reopen tasks via reopenWorkTaskForContinuousRetry rotated to the tail of FIFO while merge-queue reconciliation keeps retrying until merged."
+- Holds when Lion is run: rule `infinite-retry-proofs-ui-and-policy-invariant` holds. "Mission Control UI, Lion formal/TLA+ proof shards, and a standalone modular policy invariant enforce zero terminal failed/quarantined sinks across all three autonomous loops with property-based test coverage."
+- Holds when Lion is run: `infinite-retry-proofs-ui-and-policy` is `supported`. "Mission Control UI, Lion formal/TLA+ proof shards, and a standalone modular policy invariant enforce zero terminal failed/quarantined sinks across all three autonomous loops with property-based test coverage."

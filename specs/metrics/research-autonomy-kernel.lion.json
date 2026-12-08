@@ -22,25 +22,25 @@
       "value": 600000
     },
     {
-      "doc": "Default bounded maxTurns for an initial autonomous deep-dive research agent pass.",
+      "doc": "Default per-pass maxTurns for an initial autonomous deep-dive research agent pass (total turns across continuous WIP-resuming waves are unbounded).",
       "export": true,
       "name": "DEFAULT_RESEARCH_MAX_TURNS",
       "type": "number",
-      "value": 45
+      "value": 80
     },
     {
-      "doc": "Default bounded maxTurns for a targeted 12-gate self-repair pass.",
+      "doc": "Default per-pass maxTurns for each targeted 12-gate self-repair pass in the continuous repair loop.",
       "export": true,
       "name": "DEFAULT_RESEARCH_REPAIR_MAX_TURNS",
       "type": "number",
-      "value": 20
+      "value": 40
     },
     {
-      "doc": "Default bounded maxTurns for an adversarial self-review or revision pass.",
+      "doc": "Default per-pass maxTurns for each adversarial self-review or revision pass in the continuous review loop.",
       "export": true,
       "name": "DEFAULT_RESEARCH_REVIEW_MAX_TURNS",
       "type": "number",
-      "value": 15
+      "value": 25
     }
   ],
   "description": "Verified kernel for Mission Control's 24/7 autonomous research pipeline (subscription-uncapped): freshness-gated scout harvest vs deep-dive scheduling, disjoint inbox status lifecycle (pending vs running vs queued_merge), PID/staleness zombie run watchdog classification, and orphan research worktree cleanup.",
@@ -139,6 +139,7 @@
           "or",
           ["=", "norm", ["quote", ""]],
           ["=", "norm", ["quote", "pending"]],
+          ["=", "norm", ["quote", "retrying"]],
           [
             "and",
             ["=", "norm", ["quote", "queued"]],
@@ -147,7 +148,7 @@
           ]
         ]
       ],
-      "doc": "Returns true iff an inbox lead is waiting to be researched (new 'pending' status or legacy unstarted 'queued' entry without branchName/runId), strictly disjoint from 'running', 'queued_merge', 'merged', 'landed', 'failed', and 'staged'.",
+      "doc": "Returns true iff an inbox lead is eligible to be researched or resumed (new 'pending', live 'retrying' carrying a WIP branch, or legacy unstarted 'queued' without branchName/runId), strictly disjoint from 'running', 'queued_merge', 'merged', 'landed', and 'staged'.",
       "export": true,
       "name": "isInboxLeadPendingResearch",
       "params": [
@@ -168,14 +169,14 @@
           [["=", "norm", ["quote", "merged"]], ["quote", "merged"]],
           [["=", "norm", ["quote", "landed"]], ["quote", "landed"]],
           [["=", "norm", ["quote", "staged"]], ["quote", "staged"]],
-          ["else", ["quote", "failed"]]
+          ["else", ["quote", "retrying"]]
         ]
       ],
-      "doc": "Maps a research run terminal landing phase into a disjoint research/inbox.json status, translating merge-queue 'queued' to 'queued_merge' so terminal inbox entries never collide with pending leads.",
+      "doc": "Maps a research run completion or WIP-checkpoint phase into a non-failing research/inbox.json status, translating merge-queue 'queued' to 'queued_merge' and non-landed waves to 'retrying' (never 'failed').",
       "export": true,
       "name": "inboxStatusFromTerminalPhase",
       "params": [["phase", "string"]],
-      "returns": "\"failed\" | \"landed\" | \"merged\" | \"queued_merge\" | \"staged\""
+      "returns": "\"landed\" | \"merged\" | \"queued_merge\" | \"retrying\" | \"staged\""
     },
     {
       "body": [
@@ -187,13 +188,24 @@
           ["=", "norm", ["quote", "landed"]],
           ["=", "norm", ["quote", "staged"]],
           ["=", "norm", ["quote", "queued"]],
-          ["=", "norm", ["quote", "queued_merge"]],
-          ["=", "norm", ["quote", "failed"]]
+          ["=", "norm", ["quote", "queued_merge"]]
         ]
       ],
-      "doc": "Returns true iff a persisted research run phase is terminal and no longer requires an active owning process.",
+      "doc": "Returns true iff a persisted research run phase is terminally landed/handed-off (merged, landed, staged, queued, or queued_merge). Retrying checkpoints are non-terminal.",
       "export": true,
       "name": "isTerminalResearchPhase",
+      "params": [["phase", "string"]],
+      "returns": "boolean"
+    },
+    {
+      "body": [
+        "begin",
+        ["define", "norm", ["string/toLowerCase", ["string/trim", "phase"]]],
+        ["or", ["isTerminalResearchPhase", "norm"], ["=", "norm", ["quote", "retrying"]]]
+      ],
+      "doc": "Returns true iff a persisted research run report is parked or terminal (either terminally landed/queued or parked in retrying awaiting its next round-robin turn) and no longer owns a live PID.",
+      "export": true,
+      "name": "isInactiveResearchPhase",
       "params": [["phase", "string"]],
       "returns": "boolean"
     },
@@ -421,19 +433,24 @@
         "and",
         ["=", ["isInboxLeadPendingResearch", ["quote", "pending"], false, false], true],
         ["=", ["isInboxLeadPendingResearch", ["quote", "pending"], true, true], true],
+        ["=", ["isInboxLeadPendingResearch", ["quote", "retrying"], true, true], true],
         ["=", ["isInboxLeadPendingResearch", ["quote", "queued"], false, false], true],
         ["=", ["isInboxLeadPendingResearch", ["quote", "queued"], true, false], false],
         ["=", ["isInboxLeadPendingResearch", ["quote", "queued"], false, true], false],
         ["=", ["isInboxLeadPendingResearch", ["inboxStatusFromTerminalPhase", ["quote", "queued"]], true, true], false],
         ["=", ["isInboxLeadPendingResearch", ["inboxStatusFromTerminalPhase", ["quote", "queued"]], false, false], false],
         ["=", ["inboxStatusFromTerminalPhase", ["quote", "queued"]], ["quote", "queued_merge"]],
+        ["=", ["inboxStatusFromTerminalPhase", ["quote", "retrying"]], ["quote", "retrying"]],
+        ["=", ["inboxStatusFromTerminalPhase", ["quote", "repair"]], ["quote", "retrying"]],
         ["=", ["isInboxLeadPendingResearch", ["quote", "running"], false, false], false],
         ["=", ["isTerminalResearchPhase", ["quote", "verify"]], false],
+        ["=", ["isTerminalResearchPhase", ["quote", "retrying"]], false],
         ["=", ["isTerminalResearchPhase", ["quote", "queued_merge"]], true],
-        ["=", ["isTerminalResearchPhase", ["quote", "failed"]], true]
+        ["=", ["isInactiveResearchPhase", ["quote", "retrying"]], true],
+        ["=", ["isInactiveResearchPhase", ["quote", "agent"]], false]
       ],
       "kind": "prove",
-      "name": "isInboxLeadPendingResearch and inboxStatusFromTerminalPhase partition unstarted inbox leads strictly disjointly from terminal merge-queued leads"
+      "name": "isInboxLeadPendingResearch and inboxStatusFromTerminalPhase partition active/retrying inbox leads cleanly from terminal merge-queued leads with zero failed status"
     },
     {
       "goal": [

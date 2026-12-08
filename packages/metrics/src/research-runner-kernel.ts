@@ -10,7 +10,7 @@
  * - [prove] evaluateRunnerCycleAllowance treats non-positive spend caps as uncapped while enforcing explicit positive caps and yield circuit breaker (proved: true, proof/valid?: true)
  * - [prove] isResearchBranchCoveredByTarget never marks follow-up runs with report at merge-base or unlanded files as covered (proved: true, proof/valid?: true)
  * - [prove] shouldPruneMergedResearchBranch fails closed on unsafe branches, active worktrees, and unmerged research runs (proved: true, proof/valid?: true)
- * - [prove] selectResearchLandingPhase never reports merged or queued for failing runs and distinguishes merged, queued, and opt-out staged (proved: true, proof/valid?: true)
+ * - [prove] selectResearchLandingPhase never reports merged, queued, or failed for incomplete runs and distinguishes retrying, merged, queued, and opt-out staged (proved: true, proof/valid?: true)
  * - [prove] resolveEffectiveResearchAllowance fails closed before cooldown/unknown-ts/clock-skew and self-recovers half-open once elapsed >= cooldownMs (proved: true, proof/valid?: true)
  * - [prove] resolveEffectiveResearchAllowance and computeYieldBreakerRemainingMs satisfy universal half-open cooldown soundness (proved: true, proof/valid?: true)
  */
@@ -34,10 +34,10 @@ export const isResearchBranchCoveredByTarget = (isSafeResearchBranch: boolean, r
 export const shouldPruneMergedResearchBranch = (isSafeResearchBranch: boolean, hasActiveWorktree: boolean, isMergedIntoTarget: boolean, isCoveredOnTarget: boolean): boolean =>
   (isSafeResearchBranch === true) && (hasActiveWorktree === false) && ((isMergedIntoTarget === true) || (isCoveredOnTarget === true));
 
-/** Deterministically classifies the terminal lifecycle phase of an autonomous research run: failing runs always yield failed, verified merged runs yield merged, queued runs awaiting merge-queue drain yield queued, and explicit opt-out runs yield staged. */
-export const selectResearchLandingPhase = (ok: boolean, merged: boolean, mergeQueued: boolean): "failed" | "merged" | "queued" | "staged" => {
+/** Deterministically classifies the post-wave lifecycle phase of an autonomous research run: unfinished runs always checkpoint to retrying (never failed), verified merged runs yield merged, queued runs awaiting merge-queue drain yield queued, and explicit opt-out runs yield staged. */
+export const selectResearchLandingPhase = (ok: boolean, merged: boolean, mergeQueued: boolean): "merged" | "queued" | "retrying" | "staged" => {
   if (!(ok)) {
-    return "failed";
+    return "retrying";
   }
   if (merged) {
     return "merged";

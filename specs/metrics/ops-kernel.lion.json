@@ -2407,7 +2407,7 @@
     {
       "name": "opsQueueDisplayGroup",
       "export": true,
-      "doc": "Maps a work/task status, claimable flag, and expired-lease flag into Mission Control #queue row group order: 0 = active in-flight (awaiting_qa, merging, live claimed), 1 = claimable (live fair-share scheduling order), 2 = blocked open, 3 = quarantined, 4 = done/other.",
+      "doc": "Maps a work/task status, claimable flag, and expired-lease flag into Mission Control #queue row group order: 0 = active in-flight (awaiting_qa, merging, live claimed), 1 = claimable (live fair-share scheduling order), 2 = blocked open, 3 = done/other.",
       "params": [
         [
           "status",
@@ -2482,19 +2482,8 @@
           2
         ],
         [
-          [
-            "=",
-            "status",
-            [
-              "quote",
-              "quarantined"
-            ]
-          ],
-          3
-        ],
-        [
           "else",
-          4
+          3
         ]
       ]
     },
@@ -8014,7 +8003,7 @@
       ]
     },
     {
-      "name": "workTaskLaneLabel, workTaskLaneTone, and opsQueueDisplayGroup partition lanes cleanly and place active and claimable tasks ahead of blocked, quarantined, and done rows",
+      "name": "workTaskLaneLabel, workTaskLaneTone, and opsQueueDisplayGroup partition lanes cleanly and place active and claimable tasks ahead of blocked and done rows",
       "goal": [
         "and",
         [
@@ -8238,25 +8227,12 @@
             "opsQueueDisplayGroup",
             [
               "quote",
-              "quarantined"
-            ],
-            false,
-            false
-          ],
-          3
-        ],
-        [
-          "=",
-          [
-            "opsQueueDisplayGroup",
-            [
-              "quote",
               "done"
             ],
             false,
             false
           ],
-          4
+          3
         ]
       ]
     },

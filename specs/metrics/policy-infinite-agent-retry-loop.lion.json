@@ -1,0 +1,152 @@
+{
+  "constants": [
+    {
+      "export": false,
+      "name": "REQUIRED_INFINITE_RETRY_MARKERS",
+      "runtimeOnly": true,
+      "type": "readonly { readonly file: string; readonly label: string; readonly needle: string }[]",
+      "value": [
+        "array/make",
+        { "file": ["quote", "packages/metrics/src/infinite-retry-kernel.ts"], "label": ["quote", "kernel-research-wave"], "needle": ["quote", "classifyResearchWaveAction"] },
+        { "file": ["quote", "packages/metrics/src/infinite-retry-kernel.ts"], "label": ["quote", "kernel-worker-wave"], "needle": ["quote", "classifyWorkerRepairWaveAction"] },
+        { "file": ["quote", "packages/metrics/src/infinite-retry-kernel.ts"], "label": ["quote", "kernel-round-robin-ts"], "needle": ["quote", "computeRoundRobinRotatedTimestamp"] },
+        { "file": ["quote", "packages/metrics/src/infinite-retry-kernel.ts"], "label": ["quote", "kernel-retry-backoff"], "needle": ["quote", "computeRetryBackoffMs"] },
+        { "file": ["quote", "packages/metrics/src/research-execute.ts"], "label": ["quote", "research-continuous-wave"], "needle": ["quote", "classifyResearchWaveAction"] },
+        { "file": ["quote", "packages/metrics/src/research-execute.ts"], "label": ["quote", "research-wip-resume"], "needle": ["quote", "prepareResearchWorktreeForRun"] },
+        { "file": ["quote", "packages/metrics/src/research-watchdog.ts"], "label": ["quote", "watchdog-retrying-recovery"], "needle": ["quote", "markZombieInboxRetrying"] },
+        { "file": ["quote", "packages/metrics/src/research-watchdog.ts"], "label": ["quote", "watchdog-round-robin-pick"], "needle": ["quote", "pickNextEligibleInboxLead"] },
+        { "file": ["quote", "packages/metrics/src/research-ledger-kernel.ts"], "label": ["quote", "ledger-wip-checkpoint"], "needle": ["quote", "wip_checkpoint"] },
+        { "file": ["quote", "packages/metrics/src/work-queue.ts"], "label": ["quote", "queue-continuous-reopen"], "needle": ["quote", "reopenWorkTaskForContinuousRetry"] },
+        { "file": ["quote", "packages/metrics/src/work-queue.ts"], "label": ["quote", "queue-round-robin-tail"], "needle": ["quote", "computeRoundRobinRotatedTimestamp"] },
+        { "file": ["quote", "packages/metrics/src/worker-cli.ts"], "label": ["quote", "worker-continuous-repair"], "needle": ["quote", "classifyWorkerRepairWaveAction"] },
+        { "file": ["quote", "packages/metrics/src/worker-cli.ts"], "label": ["quote", "worker-continuous-reopen"], "needle": ["quote", "reopenWorkTaskForContinuousRetry"] },
+        { "file": ["quote", "packages/metrics/src/merge-queue.ts"], "label": ["quote", "merge-continuous-reopen"], "needle": ["quote", "reopenWorkTaskForContinuousRetry"] },
+        { "file": ["quote", "packages/metrics/ops/app.lion.json"], "label": ["quote", "ops-ui-retrying-status"], "needle": ["quote", "\"retrying\""] },
+        { "file": ["quote", "packages/metrics/ops/proofs/infinite-agent-retry-loop.formal.lion.json"], "label": ["quote", "formal-proof"], "needle": ["quote", "infinite_retry:comprehensiveness_all_three_loops"] },
+        { "file": ["quote", "packages/metrics/ops/proofs/infinite-agent-retry-loop.tla.lion.json"], "label": ["quote", "tla-proof"], "needle": ["quote", "tla:infinite_retry_refines_monotonic_completion"] }
+      ]
+    },
+    {
+      "export": false,
+      "name": "FORBIDDEN_TERMINAL_FAILURE_MARKERS",
+      "runtimeOnly": true,
+      "type": "readonly { readonly file: string; readonly label: string; readonly needle: string }[]",
+      "value": [
+        "array/make",
+        { "file": ["quote", "packages/metrics/src/research-quality-kernel.ts"], "label": ["quote", "no-save-wip-fail"], "needle": ["quote", "save_wip_fail"] },
+        { "file": ["quote", "packages/metrics/src/research-autonomy-kernel.ts"], "label": ["quote", "no-failed-phase-autonomy"], "needle": ["quote", "\"failed\""] },
+        { "file": ["quote", "packages/metrics/src/research-runner-kernel.ts"], "label": ["quote", "no-failed-phase-runner"], "needle": ["quote", "\"failed\""] },
+        { "file": ["quote", "packages/metrics/src/research-execute.ts"], "label": ["quote", "no-failed-status-execute"], "needle": ["quote", "\"failed\""] },
+        { "file": ["quote", "packages/metrics/src/research-watchdog.ts"], "label": ["quote", "no-zombie-failed"], "needle": ["quote", "markZombieInboxFailed"] },
+        { "file": ["quote", "packages/metrics/src/worker-procedure-kernel.ts"], "label": ["quote", "no-quarantine-predicate"], "needle": ["quote", "shouldQuarantineTask"] },
+        { "file": ["quote", "packages/metrics/src/work-queue.ts"], "label": ["quote", "no-quarantine-reopen"], "needle": ["quote", "reopenOrQuarantineWorkTask"] },
+        { "file": ["quote", "packages/metrics/src/work-queue.ts"], "label": ["quote", "no-quarantined-status-queue"], "needle": ["quote", "\"quarantined\""] },
+        { "file": ["quote", "packages/metrics/src/worker-cli.ts"], "label": ["quote", "no-worker-max-attempts"], "needle": ["quote", "DEFAULT_WORKER_MAX_ATTEMPTS"] },
+        { "file": ["quote", "packages/metrics/src/worker-cli.ts"], "label": ["quote", "no-worker-quarantine-call"], "needle": ["quote", "reopenOrQuarantineWorkTask"] },
+        { "file": ["quote", "packages/metrics/src/merge-queue.ts"], "label": ["quote", "no-merge-quarantine-count"], "needle": ["quote", "quarantinedTasks"] },
+        { "file": ["quote", "packages/metrics/src/merge-queue.ts"], "label": ["quote", "no-merge-quarantine-decision"], "needle": ["quote", "\"quarantine\""] },
+        { "file": ["quote", "packages/metrics/src/merge-queue-cli.ts"], "label": ["quote", "no-merge-cli-quarantine"], "needle": ["quote", "quarantinedTasks"] },
+        { "file": ["quote", "packages/metrics/worker.ts"], "label": ["quote", "no-worker-max-attempts-flag"], "needle": ["quote", "--max-attempts"] },
+        { "file": ["quote", "packages/metrics/merge-queue.ts"], "label": ["quote", "no-merge-max-attempts-flag"], "needle": ["quote", "--max-attempts"] }
+      ]
+    },
+    {
+      "afterFunctions": true,
+      "export": true,
+      "name": "INFINITE_AGENT_RETRY_LOOP_EXTENSION",
+      "runtimeOnly": true,
+      "type": "PolicyExtensionSpec",
+      "value": {
+        "collectAtoms": ["lambda", ["repoRoot"], ["collectInfiniteAgentRetryLoopAtoms", "repoRoot"]],
+        "formatHint": [
+          "lambda",
+          [["violation", "PolicyViolationHintInput"]],
+          [
+            "cond",
+            [
+              ["=", [".", "violation", "kind"], ["quote", "infinite-agent-retry-loop"]],
+              ["template", ["quote", "Preserve continuous WIP-resuming retry loops and zero terminal failed/quarantined sinks in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")."]]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ],
+        "name": ["quote", "infinite-agent-retry-loop"]
+      }
+    }
+  ],
+  "description": "Modular Lion policy collector locking continuous WIP-resuming retry, starvation-free round-robin rotation, formal/TLA+ proofs, and zero terminal failed/quarantined failure sinks across Research, Workers, and Merge Queue.",
+  "functions": [
+    {
+      "body": [
+        "begin",
+        ["define", "root", ["resolve", "repoRoot"]],
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "chk",
+          "REQUIRED_INFINITE_RETRY_MARKERS",
+          [
+            "begin",
+            ["define", "full", ["join", "root", [".", "chk", "file"]]],
+            [
+              "if",
+              ["not", ["existsSync", "full"]],
+              [
+                "begin",
+                [".call", "atoms", "push", ["array/make", ["quote", "infinite_retry_loop_problem"], ["array/make", ["quote", "quote"], [".", "chk", "file"]], ["array/make", ["quote", "quote"], [".", "chk", "label"]], ["array/make", ["quote", "quote"], ["quote", "required file is missing"]]]],
+                ["continue"]
+              ]
+            ],
+            ["define", "src", ["readFileSync", "full", ["quote", "utf8"]]],
+            [
+              "if",
+              ["not", [".call", "src", "includes", [".", "chk", "needle"]]],
+              [".call", "atoms", "push", ["array/make", ["quote", "infinite_retry_loop_problem"], ["array/make", ["quote", "quote"], [".", "chk", "file"]], ["array/make", ["quote", "quote"], [".", "chk", "label"]], ["array/make", ["quote", "quote"], ["template", ["quote", "missing required marker \""], [".", "chk", "needle"], ["quote", "\""]]]]]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "fchk",
+          "FORBIDDEN_TERMINAL_FAILURE_MARKERS",
+          [
+            "begin",
+            ["define", "full", ["join", "root", [".", "fchk", "file"]]],
+            ["if", ["not", ["existsSync", "full"]], ["continue"]],
+            ["define", "src", ["readFileSync", "full", ["quote", "utf8"]]],
+            [
+              "if",
+              [".call", "src", "includes", [".", "fchk", "needle"]],
+              [".call", "atoms", "push", ["array/make", ["quote", "infinite_retry_loop_problem"], ["array/make", ["quote", "quote"], [".", "fchk", "file"]], ["array/make", ["quote", "quote"], [".", "fchk", "label"]], ["array/make", ["quote", "quote"], ["template", ["quote", "forbidden terminal failure marker \""], [".", "fchk", "needle"], ["quote", "\" present"]]]]]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ],
+      "doc": "Collects policy_violation atoms for any missing continuous retry loop wiring/proof or any reintroduced terminal failed/quarantined sink across Research, Workers, and Merge Queue.",
+      "export": true,
+      "name": "collectInfiniteAgentRetryLoopAtoms",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true
+    }
+  ],
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join", "resolve"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "module": "policy-infinite-agent-retry-loop",
+  "target": "packages/metrics/src/policy/infinite-agent-retry-loop.ts",
+  "theorems": [],
+  "tier": "compiled-module"
+}

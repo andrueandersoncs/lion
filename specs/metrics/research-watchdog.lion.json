@@ -37,8 +37,9 @@
         "begin",
         ["define", "nowMs", ["??", [".", "options", "nowMs"], [".call", ["global", "Date"], "now"]]],
         ["define", "freshnessMs", ["??", [".", "options", "harvestFreshnessMs"], "DEFAULT_HARVEST_FRESHNESS_MS"]],
-        ["define", "pendingInbox", [".call", [".", "options", "inboxItems"], "filter", ["lambda", [["i", "OpsInboxItem"]], ["isInboxLeadPendingResearch", ["??", [".", "i", "status"], ["quote", ""]], ["and", ["!=", [".", "i", "branchName"], ["undefined"]], ["number/greaterThan", [".", [".", "i", "branchName"], "length"], 0]], ["and", ["!=", [".", "i", "runId"], ["undefined"]], ["number/greaterThan", [".", [".", "i", "runId"], "length"], 0]]]]]],
+        ["define", "pendingInbox", ["as", ["as", ["sortEligibleInboxLeads", ["as", ["as", [".", "options", "inboxItems"], "unknown"], "readonly Record<string, unknown>[]"]], "unknown"], "readonly OpsInboxItem[]"]],
         ["define", "pendingCount", [".", "pendingInbox", "length"]],
+        ["define", "readyPending", ["as", ["as", ["pickNextEligibleInboxLead", ["as", ["as", [".", "options", "inboxItems"], "unknown"], "readonly Record<string, unknown>[]"], "nowMs"], "unknown"], "OpsInboxItem | undefined"]],
         ["define", "harvestInfo", ["readResearchHarvestAgeMs", [".", "options", "repoRoot"], "nowMs"]],
         ["define", "harvestAgeMs", ["??", [".", "options", "harvestAgeMsOverride"], [".", "harvestInfo", "harvestAgeMs"]]],
         ["let", "dailyDeepDiveCap", 2, "number"],
@@ -126,7 +127,27 @@
           ["=", "actionKind", ["quote", "execute"]],
           [
             "block",
-            ["define", "firstPending", ["index", "pendingInbox", 0]],
+            [
+              "if",
+              ["and", ["number/greaterThan", "pendingCount", 0], ["=", "readyPending", ["undefined"]]],
+              [
+                "return",
+                {
+                  "allowance": "allowance",
+                  "args": ["array/make"],
+                  "blockedReason": ["quote", "retry_backoff"],
+                  "dailyDeepDiveCap": "dailyDeepDiveCap",
+                  "dailyDeepDivesToday": "dailyDeepDivesToday",
+                  "eligibleLeadCount": "eligibleLeadCount",
+                  "harvestAgeMs": "harvestAgeMs",
+                  "kind": ["quote", "none"],
+                  "leadId": ["undefined"],
+                  "needsHarvest": "needsHarvest",
+                  "pendingInboxCount": "pendingCount"
+                }
+              ]
+            ],
+            ["define", "firstPending", "readyPending"],
             ["define", "execArgs", ["array/make", ["quote", "run"], ["quote", "research-runner"], ["quote", "execute"], ["quote", "--runner"], ["quote", "lion"], ["quote", "--model"], [".", "options", "researchModel"], ["quote", "--print-timeout"], ["quote", "0s"]]],
             ["if", ["!=", "firstPending", ["undefined"]], [".call", "execArgs", "push", ["quote", "--lead-id"], [".", "firstPending", "id"]]],
             ["if", ["and", ["!=", [".", "options", "storePath"], ["undefined"]], ["number/greaterThan", [".", [".", "options", "storePath"], "length"], 0]], [".call", "execArgs", "push", ["quote", "--store"], [".", "options", "storePath"]]],
@@ -228,7 +249,9 @@
                       [
                         "begin",
                         ["set!", "touched", true],
-                        ["return", ["object/spread", "it", { "status": ["quote", "failed"] }]]
+                        ["define", "prevR", ["ts/call", ["global", "Number"], ["??", ["index", "it", ["quote", "retryCount"]], 0]]],
+                        ["define", "nextR", ["if", ["and", [".call", ["global", "Number"], "isFinite", "prevR"], ["number/greaterThan", "prevR", 0]], ["number/add", [".call", ["global", "Math"], "floor", "prevR"], 1], 1]],
+                        ["return", ["object/spread", "it", { "lastAttemptAt": "nowIso", "lastError": ["quote", "recovered-zombie-run"], "retryCount": "nextR", "status": ["quote", "retrying"] }]]
                       ]
                     ],
                     ["return", "it"]
@@ -242,14 +265,15 @@
           ["undefined"]
         ]
       ],
-      "doc": "Marks a matching running inbox entry as failed when its owning research run is recovered as a zombie.",
+      "doc": "Transitions a matching running inbox entry back to retrying (never failed) when its owning research run is recovered as a zombie.",
       "export": false,
-      "name": "markZombieInboxFailed",
+      "name": "markZombieInboxRetrying",
       "params": [
         ["repoRoot", "string"],
         ["leadId", "string"],
         ["branchName", "string"],
-        ["url", "string"]
+        ["url", "string"],
+        ["nowIso", "string"]
       ],
       "returns": "void",
       "runtimeOnly": true
@@ -305,7 +329,7 @@
                     [".call", "seenRunIds", "add", "runId"],
                     ["define", "phase", ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "phase"]], ["quote", ""]]]],
                     ["define", "completedAt", ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "completedAt"]], ["quote", ""]]]],
-                    ["define", "isTerm", ["or", ["isTerminalResearchPhase", "phase"], ["and", ["number/greaterThan", [".", "completedAt", "length"], 0], ["=", ["index", "raw", ["quote", "ok"]], true]]]],
+                    ["define", "isTerm", ["or", ["isInactiveResearchPhase", "phase"], ["and", ["number/greaterThan", [".", "completedAt", "length"], 0], ["=", ["index", "raw", ["quote", "ok"]], true]]]],
                     ["define", "ownerPid", ["ts/call", ["global", "Number"], ["??", ["index", "raw", ["quote", "pid"]], 0]]],
                     ["define", "pidAlive", ["and", ["number/greaterThan", "ownerPid", 0], ["checkAlive", "ownerPid"]]],
                     ["define", "updStr", ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "updatedAt"]], ["??", ["index", "raw", ["quote", "startedAt"]], ["quote", ""]]]]],
@@ -366,7 +390,7 @@
                         "try",
                         [
                           "block",
-                          ["recordResearchLedgerEntry", "ledgerPath", { "branchName": "branchName", "channel": ["quote", "watchdog-recovered"], "costCents": "estCents", "dateCompact": "dateCompact", "domain": "domain", "id": "runId", "level": "level", "outcome": ["quote", "discard_branch"], "promoted": false, "tokens": "tokens", "weekKey": ["isoWeekKeyFromDateCompact", "dateCompact"] }, 500],
+                          ["recordResearchLedgerEntry", "ledgerPath", { "branchName": "branchName", "channel": ["quote", "watchdog-recovered"], "costCents": "estCents", "dateCompact": "dateCompact", "domain": "domain", "id": "runId", "level": "level", "outcome": ["quote", "wip_checkpoint"], "promoted": false, "tokens": "tokens", "weekKey": ["isoWeekKeyFromDateCompact", "dateCompact"] }, 500],
                           [".call", "recordedIds", "add", "runId"],
                           ["set!", "recordedLedgerCents", ["number/add", "recordedLedgerCents", "estCents"]]
                         ],
@@ -375,10 +399,10 @@
                       ]
                     ],
                     ["define", "errNote", ["template", ["quote", "recovered-zombie-run (owner dead/stale in phase "], ["cond", [["number/greaterThan", [".", "phase", "length"], 0], "phase"], ["else", ["quote", "unknown"]]], ["quote", ")"]]],
-                    ["define", "updated", ["object/spread", "raw", { "completedAt": "nowIso", "costCents": "estCents", "error": "errNote", "ledgerRecorded": true, "ok": false, "phase": ["quote", "failed"], "updatedAt": "nowIso", "verdictSummary": ["template", ["quote", "Recovered zombie research run from phase "], ["cond", [["number/greaterThan", [".", "phase", "length"], 0], "phase"], ["else", ["quote", "unknown"]]]], "wipSaved": "wipSaved" }]],
+                    ["define", "updated", ["object/spread", "raw", { "completedAt": "nowIso", "costCents": "estCents", "error": "errNote", "ledgerRecorded": true, "ok": false, "phase": ["quote", "retrying"], "updatedAt": "nowIso", "verdictSummary": ["template", ["quote", "Recovered zombie research run from phase "], ["cond", [["number/greaterThan", [".", "phase", "length"], 0], "phase"], ["else", ["quote", "unknown"]]], ["quote", " — checkpointed WIP for automatic retry"]], "wipSaved": "wipSaved" }]],
                     ["mkdirSync", "dir", { "recursive": true }],
                     ["writeFileSync", "fullPath", ["template", [".call", ["global", "JSON"], "stringify", "updated", null, 2], ["quote", "\n"]], ["quote", "utf8"]],
-                    ["markZombieInboxFailed", "repoRoot", "leadId", "branchName", "url"],
+                    ["markZombieInboxRetrying", "repoRoot", "leadId", "branchName", "url", "nowIso"],
                     [".call", "recoveredRuns", "push", "runId"]
                   ],
                   "_parseErr",
@@ -422,7 +446,7 @@
         ],
         ["return", { "prunedWorktrees": "prunedWorktrees", "recordedLedgerCents": "recordedLedgerCents", "recoveredRuns": "recoveredRuns" }]
       ],
-      "doc": "Fail-closed watchdog that detects crashed or stale non-terminal research runs, checkpoints WIP edits, removes orphaned .cache/research-worktrees checkouts, records spend idempotently in ledger.json, marks reports failed, and unlocks stuck running inbox leads.",
+      "doc": "Fail-closed watchdog that detects crashed or stale active research runs, checkpoints WIP edits, removes orphaned .cache/research-worktrees checkouts, records spend idempotently in ledger.json, parks reports as retrying (never failed), and unlocks stuck running inbox leads back to retrying.",
       "export": true,
       "name": "reconcileZombieResearchRuns",
       "params": [
@@ -462,12 +486,19 @@
         "DEFAULT_HARVEST_FRESHNESS_MS",
         "DEFAULT_ORPHAN_RESEARCH_WT_MIN_AGE_MS",
         "DEFAULT_RESEARCH_STALE_TIMEOUT_MS",
-        "isInboxLeadPendingResearch",
+        "isInactiveResearchPhase",
         "isResearchAllowanceAllowed",
-        "isTerminalResearchPhase",
         "selectScheduledResearchAction",
         "shouldPruneOrphanResearchWorktree",
         "shouldRefreshResearchHarvest"
+      ]
+    },
+    {
+      "from": "./research-execute-helpers.ts",
+      "fromSpec": "specs/metrics/research-execute-helpers.lion.json",
+      "names": [
+        "pickNextEligibleInboxLead",
+        "sortEligibleInboxLeads"
       ]
     },
     {

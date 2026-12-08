@@ -62,6 +62,7 @@
       [
         "or",
         ["=", "statusCode", 0],
+        ["=", "statusCode", 2],
         ["and", ["=", "statusCode", 1], ["not", "hasBranch"], ["not", "hasRun"]]
       ]
     ]
@@ -78,7 +79,7 @@
         [["=", "phaseCode", 2], 4],
         [["=", "phaseCode", 3], 5],
         [["=", "phaseCode", 4], 6],
-        ["else", 7]
+        ["else", 2]
       ]
     ]
   ],
@@ -185,7 +186,12 @@
             ["?hasBr", "value/boolean?"],
             ["?hasRun", "value/boolean?"]
           ],
-          ["is_inbox_pending", ["terminal_status_code", "?phaseCode"], "?hasBr", "?hasRun"]
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "?phaseCode", 1],
+            ["number/lessThanOrEqualTo", "?phaseCode", 4],
+            ["is_inbox_pending", ["terminal_status_code", "?phaseCode"], "?hasBr", "?hasRun"]
+          ]
         ]
       ]
     ]
@@ -225,9 +231,9 @@
           "quote",
           [
             "and",
-            ["=", "initMax", 45],
-            ["=", "repairMax", 20],
-            ["=", "reviewMax", 15],
+            ["=", "initMax", 80],
+            ["=", "repairMax", 40],
+            ["=", "reviewMax", 25],
             ["number/greaterThanOrEqualTo", "tInit", 0],
             ["number/lessThanOrEqualTo", "tInit", "initMax"],
             ["number/greaterThanOrEqualTo", "tRepair", 0],
@@ -238,7 +244,7 @@
             [
               "or",
               ["number/lessThan", "total", 0],
-              ["number/greaterThan", "total", 80]
+              ["number/greaterThan", "total", 145]
             ]
           ]
         ],
@@ -322,7 +328,7 @@
       "valid": ["proof/valid?", "p_zero_overlap_run_cap_safety"]
     },
     {
-      "detail": ["quote", "Terminal inbox statuses (queued_merge/staged/merged/landed/failed) are strictly disjoint from pending research dispatch"],
+      "detail": ["quote", "Terminal landing inbox statuses (queued_merge/staged/merged/landed) are strictly disjoint from pending/retrying research dispatch, while non-landing runs transition to retrying"],
       "holds": ["object/get", "p_inbox_disjoint_states", "proved"],
       "kind": ["quote", "proof/prove"],
       "name": ["quote", "res_autonomy:inbox_disjoint_state_partition"],
@@ -336,7 +342,7 @@
       "valid": ["proof/valid?", "p_zombie_liveness"]
     },
     {
-      "detail": ["quote", "Total autonomous research turns across initial (45), repair (20), and review (15) passes stay strictly in [0, 80] with zero fake USD caps (UNSAT overflow)"],
+      "detail": ["quote", "Per-pass autonomous research turns across initial (80), repair (40), and review (25) passes stay strictly in [0, 145] with zero fake USD caps (UNSAT overflow)"],
       "holds": ["boolean/not", ["object/get", "p_turn_bounds_smt", "satisfiable"]],
       "kind": ["quote", "proof/smt"],
       "name": ["quote", "res_autonomy:turn_bounds_smt"],

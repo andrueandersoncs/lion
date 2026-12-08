@@ -7,13 +7,13 @@
  * - [prove] inferDomainFromText routes autonomous discovery agent papers to ai_agents_neurosymbolic and database papers to databases_ivm (proved: true, proof/valid?: true)
  * - [prove] deriveResearchSlug derives clean kebab slugs from paper titles or arXiv URLs and never returns main or master (proved: true, proof/valid?: true)
  * - [prove] evaluateResearchQualityGates requires all 12 mechanical gates to pass before returning passedAll=true and ok tone (proved: true, proof/valid?: true)
- * - [prove] selectResearchRunDecision never commits a failing run and runs at most one self-repair pass (proved: true, proof/valid?: true)
+ * - [prove] selectResearchRunDecision never commits a failing run, keeps repairing while score improves, and rotates to retrying without terminal failure (proved: true, proof/valid?: true)
  * - [prove] extractVerdictExcerpt skips **Run:** metadata headers and strips inline markdown from ## Verdict prose (proved: true, proof/valid?: true)
  * - [prove] extractGitHubRepoFromUrl and cleanSourceTitle normalize GitHub repository URLs and derive clean owner-repo slugs without github- prefixes (proved: true, proof/valid?: true)
  * - [prove] estimateResearchRunCostCents uses exact reportedCostUsd when positive, token estimates when agy reports 0, and fallback when tokens are 0 (proved: true, proof/valid?: true)
  * - [prove] isCleanHttpUrl accepts clean http/https URLs and rejects unsafe schemes or whitespace (proved: true, proof/valid?: true)
  * - [prove] shouldAutoPromoteResearchRun fails closed unless passedAll, enabled in charter, zeroUnexamined, and candidatesCount > 0 (proved: true, proof/valid?: true)
- * - [prove] evaluateResearchSelfReviewVerdict, shouldAutoPromoteAfterReview, and selectResearchSelfReviewDecision fail closed on unapproved verdicts, blocking findings, or shallow depthScore < 70 (proved: true, proof/valid?: true)
+ * - [prove] evaluateResearchSelfReviewVerdict, shouldAutoPromoteAfterReview, and selectResearchSelfReviewDecision fail closed on unapproved verdicts and rotate to retrying without terminal failure (proved: true, proof/valid?: true)
  */
 
 export interface ResearchQualityChecks {
@@ -220,15 +220,19 @@ export const evaluateResearchQualityGates = (checks: ResearchQualityChecks): Res
   return { "badgeTone": tone, "failingGates": failing, passedAll, "passedCount": passed, "totalCount": total };
 };
 
-/** Fail-closed autonomous research state transition: commits staged run iff passedAll, triggers one targeted self-repair pass on first failure, and saves WIP checkpoint without promoting if repair still fails. */
-export const selectResearchRunDecision = (passedAll: boolean, repairAttempted: boolean): "commit_staged" | "run_repair" | "save_wip_fail" => {
+/** Progress-aware autonomous research state transition: commits staged run iff passedAll, keeps running targeted self-repair whenever gate score improves or nonImprovingPasses < max(1, maxNonImprovingPasses), and checkpoints WIP into retrying (never failed) when a wave stalls. */
+export const selectResearchRunDecision = (passedAll: boolean, currentScore: number, bestScore: number, nonImprovingPasses: number, maxNonImprovingPasses: number): "commit_staged" | "run_repair" | "rotate_retrying" => {
+  const cap = maxNonImprovingPasses > 0 ? maxNonImprovingPasses : 1;
   if (passedAll) {
     return "commit_staged";
   }
-  if (!(repairAttempted)) {
+  if (currentScore > bestScore) {
     return "run_repair";
   }
-  return "save_wip_fail";
+  if (nonImprovingPasses < cap) {
+    return "run_repair";
+  }
+  return "rotate_retrying";
 };
 
 /** Removes bold (**) and inline-code (`) markdown delimiters for clean UI alert excerpts. */
@@ -335,13 +339,17 @@ export const evaluateResearchSelfReviewVerdict = (verdict: string, blockingFindi
 export const shouldAutoPromoteAfterReview = (passedAll: boolean, autoPromoteToQueue: boolean, selfReviewApproved: boolean, zeroUnexamined: boolean, candidatesCount: number): boolean =>
   shouldAutoPromoteResearchRun(passedAll, autoPromoteToQueue, zeroUnexamined, candidatesCount) && selfReviewApproved;
 
-/** Fail-closed autonomous self-review state transition: auto-lands and queues tasks iff both 12 gates and self-review verdict pass, runs at most one targeted revision pass otherwise, and saves WIP without landing or promoting if revision still fails. */
-export const selectResearchSelfReviewDecision = (gatesPassedAll: boolean, selfReviewApproved: boolean, revisionAttempted: boolean): "auto_land_and_queue" | "run_revision" | "save_wip_fail" => {
+/** Progress-aware autonomous self-review state transition: auto-lands and queues tasks iff both 12 gates and self-review verdict pass, keeps revising whenever progress is made or nonImprovingPasses < max(1, maxNonImprovingPasses), and rotates WIP to retrying (never failed) on stall. */
+export const selectResearchSelfReviewDecision = (gatesPassedAll: boolean, selfReviewApproved: boolean, madeProgress: boolean, nonImprovingPasses: number, maxNonImprovingPasses: number): "auto_land_and_queue" | "run_revision" | "rotate_retrying" => {
+  const cap = maxNonImprovingPasses > 0 ? maxNonImprovingPasses : 1;
   if (gatesPassedAll && selfReviewApproved) {
     return "auto_land_and_queue";
   }
-  if (!(revisionAttempted)) {
+  if (madeProgress) {
     return "run_revision";
   }
-  return "save_wip_fail";
+  if (nonImprovingPasses < cap) {
+    return "run_revision";
+  }
+  return "rotate_retrying";
 };

@@ -1437,6 +1437,10 @@
       "target": "packages/metrics/src/hot-reload.ts"
     },
     {
+      "spec": "specs/metrics/infinite-retry-kernel.lion.json",
+      "target": "packages/metrics/src/infinite-retry-kernel.ts"
+    },
+    {
       "spec": "specs/metrics/iteration-speed-kernel.lion.json",
       "target": "packages/metrics/src/iteration-speed-kernel.ts"
     },
@@ -1731,6 +1735,10 @@
     {
       "spec": "specs/metrics/policy-immutable-research-sources.lion.json",
       "target": "packages/metrics/src/policy/immutable-research-sources.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-infinite-agent-retry-loop.lion.json",
+      "target": "packages/metrics/src/policy/infinite-agent-retry-loop.ts"
     },
     {
       "spec": "specs/metrics/policy-iteration-speed-telemetry.lion.json",
@@ -3253,6 +3261,7 @@
     "packages/metrics/src/harness-stats-kernel.ts",
     "packages/metrics/src/harness-stats.ts",
     "packages/metrics/src/hot-reload.ts",
+    "packages/metrics/src/infinite-retry-kernel.ts",
     "packages/metrics/src/iteration-speed-kernel.ts",
     "packages/metrics/src/iteration-speed-telemetry.ts",
     "packages/metrics/src/jaz-eval-cli.ts",
@@ -3327,6 +3336,7 @@
     "packages/metrics/src/policy/generated-artifacts-sync.ts",
     "packages/metrics/src/policy/grammar-mcp-exhaustiveness.ts",
     "packages/metrics/src/policy/immutable-research-sources.ts",
+    "packages/metrics/src/policy/infinite-agent-retry-loop.ts",
     "packages/metrics/src/policy/iteration-speed-telemetry.ts",
     "packages/metrics/src/policy/lion-app-formal-artifacts.ts",
     "packages/metrics/src/policy/lion-cli-gates.ts",

@@ -20,8 +20,7 @@ import { formatQueryStatsDiagnostics, type QueryStatsDiagnostic, runQueryWithOpt
 import { type AgentRunnerKind, resolveRunnerKind } from "./agent-runner.ts";
 import { gitEnvForCwd } from "./git-env.ts";
 import { assertKnownFlags, readArguments, table } from "./report.ts";
-import { isInboxLeadPendingResearch } from "./research-autonomy-kernel.ts";
-import { DEFAULT_RESEARCH_MODEL, executeAutonomousResearchLead, parseRelatedUrlsText } from "./research-execute.ts";
+import { DEFAULT_RESEARCH_MODEL, executeAutonomousResearchLead, parseRelatedUrlsText, pickNextEligibleInboxLead, sortEligibleInboxLeads } from "./research-execute.ts";
 import { computeExploreQuota, computeFrontierPriority, isExplorationCandidate, nicheKey, selectFrontierBatch } from "./research-frontier-kernel.ts";
 import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, loadResearchLedger, readResearchLedgerSnapshot, recordResearchLedgerEntry } from "./research-ledger.ts";
 import { loadResearchRoadmap, promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
@@ -607,15 +606,19 @@ export const runResearchRunnerCli = async (options: RunnerCliOptions): Promise<v
       let targetLevel: string | undefined = options.level;
       let targetNotes: string = options.notes ?? "";
       let targetRelated: readonly string[] = options.relatedUrls;
+      let targetExistingBranch: string = "";
+      let targetRetryCount: number = 0;
       const inboxPath = join(REPOSITORY, "research/inbox.json");
       if ((targetUrl.length === 0) && existsSync(inboxPath)) {
         try {
           {
             const rawInbox = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly items?: readonly Record<string, unknown>[] };
             const inboxItems = rawInbox.items ?? [];
-            const picked = targetLeadId.length > 0 ? inboxItems.find(((it: Record<string, unknown>) => String((it["id"] ?? "")) === targetLeadId)) : inboxItems.find(((it: Record<string, unknown>) => isInboxLeadPendingResearch(String((it["status"] ?? "")), ((String((it["branchName"] ?? ""))).length > 0), ((String((it["runId"] ?? ""))).length > 0))));
+            const picked = targetLeadId.length > 0 ? inboxItems.find(((it: Record<string, unknown>) => String((it["id"] ?? "")) === targetLeadId)) : (pickNextEligibleInboxLead(inboxItems) ?? (sortEligibleInboxLeads(inboxItems))[0]);
             if (picked !== undefined) {
               {
+                targetExistingBranch = String((picked["branchName"] ?? ""));
+                targetRetryCount = Number((picked["retryCount"] ?? 0));
                 targetUrl = String((picked["url"] ?? ""));
                 targetLeadId = String((picked["id"] ?? "inbox-lead"));
                 targetTitle = String((picked["title"] ?? ""));
@@ -671,8 +674,8 @@ export const runResearchRunnerCli = async (options: RunnerCliOptions): Promise<v
       if (targetLeadId.length === 0) {
         targetLeadId = `url-${dc}`;
       }
-      const execRep = await executeAutonomousResearchLead({ "autoLand": options.autoLand, charter, "dateCompact": dc, "deepReview": options.deepReview, "domain": targetDomain, "dryRun": options.dryRun, "leadId": targetLeadId, "ledgerPath": options.ledgerPath, "level": targetLevel, "model": (options.model ?? DEFAULT_RESEARCH_MODEL), "notes": targetNotes, "printTimeout": options.printTimeout, "relatedUrls": targetRelated, "repoRoot": REPOSITORY, "reviewerModel": options.reviewerModel, "runner": options.runner, "storePath": options.storePath, "title": targetTitle, "url": targetUrl });
-      if (!(execRep.ok)) {
+      const execRep = await executeAutonomousResearchLead({ "autoLand": options.autoLand, charter, "dateCompact": dc, "deepReview": options.deepReview, "domain": targetDomain, "dryRun": options.dryRun, "existingBranchName": targetExistingBranch, "leadId": targetLeadId, "ledgerPath": options.ledgerPath, "level": targetLevel, "model": (options.model ?? DEFAULT_RESEARCH_MODEL), "notes": targetNotes, "printTimeout": options.printTimeout, "relatedUrls": targetRelated, "repoRoot": REPOSITORY, "retryCount": targetRetryCount, "reviewerModel": options.reviewerModel, "runner": options.runner, "storePath": options.storePath, "title": targetTitle, "url": targetUrl });
+      if (!(execRep.ok) && (execRep.phase !== "retrying")) {
         process.exitCode = 1;
       }
       if (options.json) {
