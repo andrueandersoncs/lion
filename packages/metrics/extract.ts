@@ -12,6 +12,7 @@
 //   bun run extract --scaffold-module <pkg>/<name>  scaffold a compiled-module spec + print DSL cheatsheet
 //   bun run extract --schema [--out <file.json>]    emit Draft 2020-12 JSON Schema for specs/**/*.lion.json
 //   bun run extract --lift <file.ts> [--out <spec>] lift strict TypeScript source into a LionModuleSpec JSON
+//   bun run extract --lint [--changed | --spec <p>] fast pre-extract JSON/DSL lint (zero Lion core load)
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -551,6 +552,123 @@ const readOptValue = (
   return idx >= 0 && argv[idx + 1] !== undefined ? argv[idx + 1] : undefined;
 };
 
+export interface PreExtractSpecIssue {
+  readonly diagnostics: readonly string[];
+  readonly specPath: string;
+}
+
+export interface PreExtractLintResult {
+  readonly issues: readonly PreExtractSpecIssue[];
+  readonly ok: boolean;
+  readonly specCount: number;
+}
+
+const loadSpecPrecheckSync = (): {
+  readonly precheckSpecJsonText: (
+    rawText: string,
+    specRelPath: string
+  ) => readonly string[];
+} =>
+  lazyRequire("./src/spec-grammar-rules.ts") as {
+    readonly precheckSpecJsonText: (
+      rawText: string,
+      specRelPath: string
+    ) => readonly string[];
+  };
+
+/** Runs fast pre-extract JSON/DSL lint across `specFiles` without loading Lion core or running theorem proofs. */
+export const runPreExtractLint = (
+  repoRoot: string,
+  specFiles: readonly string[]
+): PreExtractLintResult => {
+  const { precheckSpecJsonText } = loadSpecPrecheckSync();
+  const issues: PreExtractSpecIssue[] = [];
+  for (const absPath of specFiles) {
+    const relPath = relative(repoRoot, absPath).replaceAll("\\", "/");
+    if (!existsSync(absPath)) {
+      issues.push({
+        diagnostics: [`${relPath}: spec file not found`],
+        specPath: relPath,
+      });
+      continue;
+    }
+    const diagnostics = precheckSpecJsonText(
+      readFileSync(absPath, "utf8"),
+      relPath
+    );
+    if (diagnostics.length > 0) {
+      issues.push({ diagnostics, specPath: relPath });
+    }
+  }
+  return {
+    issues,
+    ok: issues.length === 0,
+    specCount: specFiles.length,
+  };
+};
+
+const resolvePrecheckSpecs = (
+  repoRoot: string,
+  argv: readonly string[],
+  changedOnly: boolean
+): readonly string[] => {
+  const explicit = resolveSpecArgs(argv);
+  if (explicit.length > 0) {
+    return explicit;
+  }
+  if (!changedOnly) {
+    return listSpecFilesRecursive(repoRoot);
+  }
+  try {
+    return selectSpecs(argv, true) ?? listSpecFilesRecursive(repoRoot);
+  } catch (err) {
+    if (err instanceof SyntaxError) {
+      return listSpecFilesRecursive(repoRoot);
+    }
+    throw err;
+  }
+};
+
+const reportPreExtractLint = (
+  res: PreExtractLintResult,
+  verbosePass = false
+): void => {
+  for (const issue of res.issues) {
+    console.error(`[PRECHECK FAILED] ${issue.specPath}`);
+    for (const diag of issue.diagnostics) {
+      console.error(`  ERROR ${diag}`);
+    }
+  }
+  if (!res.ok) {
+    console.error(
+      `Lion pre-extract JSON/DSL lint FAILED (${res.issues.length} of ${res.specCount} spec(s) had issues; skipped full extraction).`
+    );
+  } else if (verbosePass) {
+    console.log(
+      `Lion pre-extract JSON/DSL lint PASSED (${res.specCount} spec(s) checked, 0 issues).`
+    );
+  }
+};
+
+const tryRunPreExtractLint = (
+  repoRoot: string,
+  argv: readonly string[],
+  changedOnly: boolean
+): PreExtractLintResult | undefined => {
+  try {
+    const targets = resolvePrecheckSpecs(repoRoot, argv, changedOnly);
+    if (targets.length === 0) {
+      return { issues: [], ok: true, specCount: 0 };
+    }
+    return runPreExtractLint(repoRoot, targets);
+  } catch (err) {
+    if (isRecoverableBootstrapImportError(err)) {
+      return undefined;
+    }
+    throw err;
+  }
+};
+
 const writeOutputOrStdout = (
   json: string,
   outPath: string | undefined,
@@ -621,6 +739,19 @@ const handleScaffoldCliFlag = (argv: readonly string[]): boolean => {
 };
 
 const handleEarlyCliFlags = (argv: readonly string[]): boolean => {
+  if (argv.includes("--lint") || argv.includes("--precheck")) {
+    const targets = resolvePrecheckSpecs(
+      REPOSITORY,
+      argv,
+      argv.includes("--changed")
+    );
+    const res = runPreExtractLint(REPOSITORY, targets);
+    reportPreExtractLint(res, true);
+    if (!res.ok) {
+      process.exitCode = 1;
+    }
+    return true;
+  }
   if (argv.includes("--schema")) {
     writeOutputOrStdout(
       emitSpecJsonSchemaText(),
@@ -675,6 +806,15 @@ const main = Effect.gen(function* () {
     console.log(
       `[STAGE-0 PRE-SYNC] Updated ${preSynced.emittedTargets.length} drifted extractor spec target(s) via Stage-0 before Stage-1 verification.`
     );
+  }
+
+  if (!bootstrap) {
+    const precheck = tryRunPreExtractLint(REPOSITORY, argv, changedOnly);
+    if (precheck !== undefined && !precheck.ok) {
+      reportPreExtractLint(precheck);
+      process.exitCode = 1;
+      return;
+    }
   }
 
   const loaded = yield* loadStage1AndCoreWithRecovery(argv, checkOnly);
