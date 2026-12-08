@@ -7,7 +7,7 @@
 
 import { openInRexBrowser, shouldEnableRexSupervision } from "@lionlang/rex";
 import { runSupervisedHotReloadLoop } from "./src/hot-reload.ts";
-import { clampAutoWorkerCount, clampOpsPort } from "./src/ops-kernel.ts";
+import { clampAutoWorkerCount, clampOpsPort, MAX_AUTO_WORKER_CONCURRENCY } from "./src/ops-kernel.ts";
 import { startOpsServer } from "./src/ops-server.ts";
 import { collectOpsSnapshot } from "./src/ops-snapshot.ts";
 import { readArguments } from "./src/report.ts";
@@ -35,7 +35,7 @@ export interface OpsCliOptions {
 
 export const KNOWN_OPS_FLAGS: readonly string[] = ["autonomy", "help", "json", "no-auto-drain", "no-auto-land", "no-auto-push", "no-hot-reload", "no-research", "no-roadmap", "once-snapshot", "rex", "with-roadmap"];
 
-const OPS_CLI_USAGE: string = "Usage: bun run ops [options]\n\nFull 24/7 autonomy (auto-drain workers, auto-land/push merges, scheduled research, and roadmap) is ON by default.\n\nOptions:\n  --port <n>               Loopback HTTP port (1024..65535, default: 3040)\n  --host <addr>            Loopback bind address (127.0.0.1 | localhost | ::1, default: 127.0.0.1)\n  --store <path>           Override shared SQLite WAL path\n  --auto-workers <n>       Set auto-drain generic FIFO worker concurrency target (1..16, default: 2)\n  --research-interval <m>  Schedule charter-guarded autonomous research every M minutes (default: 60; 0 disables)\n  --no-auto-drain          Disable automatic background worker waves on boot (toggleable in UI)\n  --no-auto-land           Disable automatic speculative merge-queue landing on boot\n  --no-auto-push           Disable automatic git push after merge-queue landings on boot\n  --no-research            Disable scheduled autonomous research on boot\n  --no-roadmap             Skip preloading the open research roadmap on startup\n  --no-hot-reload          Disable zero-downtime self-updating supervisor wrapper\n  --rex                    Enable Superlogical Rex OSC 7501 supervision and open dashboard in Rex browser\n  --once-snapshot          Print one live OpsSnapshot JSON and exit without starting HTTP server\n  --json                   Emit structured JSON output\n  --help                   Show this help message\n";
+const OPS_CLI_USAGE: string = "Usage: bun run ops [options]\n\nFull 24/7 autonomy (max-parallelism Lion Agent auto-drain workers with no timeout, auto-land/push merges, scheduled research, and roadmap) is ON by default.\n\nOptions:\n  --port <n>               Loopback HTTP port (1024..65535, default: 3040)\n  --host <addr>            Loopback bind address (127.0.0.1 | localhost | ::1, default: 127.0.0.1)\n  --store <path>           Override shared SQLite WAL path\n  --auto-workers <n>       Set auto-drain generic FIFO worker concurrency target (1..16, default: 16 max parallelism)\n  --research-interval <m>  Schedule charter-guarded autonomous research every M minutes (default: 60; 0 disables)\n  --no-auto-drain          Disable automatic background worker waves on boot (toggleable in UI)\n  --no-auto-land           Disable automatic speculative merge-queue landing on boot\n  --no-auto-push           Disable automatic git push after merge-queue landings on boot\n  --no-research            Disable scheduled autonomous research on boot\n  --no-roadmap             Skip preloading the open research roadmap on startup\n  --no-hot-reload          Disable zero-downtime self-updating supervisor wrapper\n  --rex                    Enable Superlogical Rex OSC 7501 supervision and open dashboard in Rex browser\n  --once-snapshot          Print one live OpsSnapshot JSON and exit without starting HTTP server\n  --json                   Emit structured JSON output\n  --help                   Show this help message\n";
 
 /** Parses CLI arguments for bun run ops with strict unknown-flag validation. */
 export const parseOpsArgs = (argv: readonly string[]): OpsCliOptions => {
@@ -49,7 +49,7 @@ export const parseOpsArgs = (argv: readonly string[]): OpsCliOptions => {
   const rawPort = args.option("port");
   const parsedPort = rawPort !== undefined ? Number(rawPort) : 3040;
   const rawAutoWorkers = args.option("auto-workers");
-  const parsedAutoWorkers = rawAutoWorkers !== undefined ? Number(rawAutoWorkers) : (noAutoDrain ? 0 : 2);
+  const parsedAutoWorkers = rawAutoWorkers !== undefined ? Number(rawAutoWorkers) : (noAutoDrain ? 0 : MAX_AUTO_WORKER_CONCURRENCY);
   const rawResearchIv = args.option("research-interval");
   const parsedResearchIv = noResearch ? 0 : (rawResearchIv !== undefined ? Number(rawResearchIv) : 60);
   return { "autoWorkers": clampAutoWorkerCount((Number.isFinite(parsedAutoWorkers) ? Math.floor(parsedAutoWorkers) : 0)), autonomy, "help": args.flag("help"), "host": (args.option("host") ?? "127.0.0.1"), "includeRoadmap": (!(noRoadmap) && (args.flag("with-roadmap") || !(args.flag("once-snapshot")))), "json": args.flag("json"), noAutoDrain, noAutoLand, noAutoPush, "noHotReload": args.flag("no-hot-reload"), noResearch, "onceSnapshot": args.flag("once-snapshot"), "port": clampOpsPort((Number.isFinite(parsedPort) ? parsedPort : 3040)), "researchIntervalMin": (Number.isFinite(parsedResearchIv) && (parsedResearchIv > 0) ? Math.floor(parsedResearchIv) : 0), "rex": args.flag("rex"), "storePath": args.option("store"), "unknownFlags": args.unknownFlags(KNOWN_OPS_FLAGS) };

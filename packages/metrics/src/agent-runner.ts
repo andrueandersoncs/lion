@@ -118,6 +118,8 @@ export const DEFAULT_WORKER_MODEL: string = "gemini-4-neon-high";
 
 export const DEFAULT_PRINT_TIMEOUT: string = "180s";
 
+export const MAX_WORKER_CONCURRENCY: number = 16;
+
 /** Extracts a numeric exit code from an @lionlang/agent shell-exec ATIF step content (structured JSON exitCode, formatShellCloseResult [exit N, Xs] / [killed after Xs timeout] footer, or legacy Command exited with code N). */
 export const parseAtifShellExitCode = (content: string, fallback: number): number => {
   let rawText: string = content;
@@ -555,7 +557,7 @@ export const runAgentPromptAsync = async (req: AgentRunRequest): Promise<AgentRu
   if (isLionAgentRunner(resolvedKind)) {
     {
       const startedAt = Date.now();
-      const lionRes = await runHeadlessAgent({ "agentId": req.agentId, "agyBin": req.runnerBin, "allowedTools": req.allowedTools, "blockedTools": req.blockedTools, "boardStorePath": req.boardStorePath, "cwd": req.cwd, "effort": req.effort, "maxBudgetUsd": req.maxBudgetUsd, "maxTurns": req.maxTurns, "modelAdapter": req.lionModelAdapter, "modelId": req.model, "onLogChunk": req.onLogChunk, "prompt": req.prompt, "provider": req.lionProvider, "quarantined": req.quarantined, "seedMemoryForms": req.seedMemoryForms });
+      const lionRes = await runHeadlessAgent({ "agentId": req.agentId, "agyBin": req.runnerBin, "allowedTools": req.allowedTools, "blockedTools": req.blockedTools, "boardStorePath": req.boardStorePath, "cwd": req.cwd, "effort": req.effort, "maxBudgetUsd": req.maxBudgetUsd, "maxTurns": req.maxTurns, "modelAdapter": req.lionModelAdapter, "modelId": req.model, "onLogChunk": req.onLogChunk, "prompt": req.prompt, "provider": req.lionProvider, "quarantined": req.quarantined, "seedMemoryForms": req.seedMemoryForms, "timeoutMs": ((req.timeoutSeconds !== undefined) && (req.timeoutSeconds > 0) ? (req.timeoutSeconds * 1000) : 0) });
       const durationSeconds = (Date.now() - startedAt) / 1000;
       const tele = extractAtifBounceTelemetry(lionRes.atif, (req.rolloutId ?? "rollout#0"));
       const totalTok = tele.totalTokens > 0 ? tele.totalTokens : lionRes.tokens;

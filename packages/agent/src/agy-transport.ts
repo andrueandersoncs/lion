@@ -56,13 +56,15 @@ export const createAgySubprocessRunner = (cfg: AgySubprocessRunnerConfig): AgySu
   let prevReasonTok: number = 0;
   let stdoutBuf: string = "";
   let errOut: string = "";
-  let pendingTurn = null as { accumText: string; readonly reject: (e: Error) => void; readonly resolve: (v: { readonly result: string; readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number } }) => void; readonly timer: ReturnType<typeof setTimeout> } | null;
+  let pendingTurn = null as { accumText: string; readonly reject: (e: Error) => void; readonly resolve: (v: { readonly result: string; readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number } }) => void; readonly timer: ReturnType<typeof setTimeout> | undefined } | null;
   const closeSession = (): void => {
   if (pendingTurn !== null) {
     {
       const pt = pendingTurn;
       pendingTurn = null;
-      clearTimeout(pt.timer);
+      if (pt.timer !== undefined) {
+        clearTimeout(pt.timer);
+      }
       pt.reject(new Error("Agy persistent stream-json session closed."));
     }
   }
@@ -119,7 +121,9 @@ export const createAgySubprocessRunner = (cfg: AgySubprocessRunnerConfig): AgySu
         {
           const pt = pendingTurn;
           pendingTurn = null;
-          clearTimeout(pt.timer);
+          if (pt.timer !== undefined) {
+            clearTimeout(pt.timer);
+          }
           if (activeChild !== null) {
             try {
               activeChild.unref();
@@ -210,7 +214,9 @@ export const createAgySubprocessRunner = (cfg: AgySubprocessRunnerConfig): AgySu
     {
       const pt = pendingTurn;
       pendingTurn = null;
-      clearTimeout(pt.timer);
+      if (pt.timer !== undefined) {
+        clearTimeout(pt.timer);
+      }
       pt.reject(e);
     }
   }
@@ -232,7 +238,9 @@ export const createAgySubprocessRunner = (cfg: AgySubprocessRunnerConfig): AgySu
     {
       const pt = pendingTurn;
       pendingTurn = null;
-      clearTimeout(pt.timer);
+      if (pt.timer !== undefined) {
+        clearTimeout(pt.timer);
+      }
       pt.reject(new Error(`agy persistent stream-json exited with code ${code ?? -1}: ${errOut.slice(0, 500)}`));
     }
   }
@@ -246,7 +254,7 @@ export const createAgySubprocessRunner = (cfg: AgySubprocessRunnerConfig): AgySu
   } catch (_rErr) {
     undefined;
   }
-  const timer = setTimeout((() => {
+  const timer = timeoutMs > 0 ? setTimeout((() => {
   if (pendingTurn !== null) {
     {
       const pt = pendingTurn;
@@ -255,7 +263,7 @@ export const createAgySubprocessRunner = (cfg: AgySubprocessRunnerConfig): AgySu
       pt.reject(new Error(`agy persistent stream-json timed out after ${timeoutMs}ms`));
     }
   }
-}), timeoutMs);
+}), timeoutMs) : undefined;
   pendingTurn = { "accumText": "", reject, resolve, timer };
   if (ch.stdin === null) {
     {
@@ -271,7 +279,7 @@ export const createAgySubprocessRunner = (cfg: AgySubprocessRunnerConfig): AgySu
   let out: string = "";
   let oneErr: string = "";
   let settled: boolean = false;
-  const timer = setTimeout((() => {
+  const timer = timeoutMs > 0 ? setTimeout((() => {
   if (!(settled)) {
     {
       settled = true;
@@ -279,7 +287,7 @@ export const createAgySubprocessRunner = (cfg: AgySubprocessRunnerConfig): AgySu
       reject(new Error(`agy CLI timed out after ${timeoutMs}ms`));
     }
   }
-}), timeoutMs);
+}), timeoutMs) : undefined;
   child.stdout.on("data", ((chunk: Buffer) => {
   const s = chunk.toString("utf8");
   out = `${out}${s}`;
@@ -298,7 +306,9 @@ export const createAgySubprocessRunner = (cfg: AgySubprocessRunnerConfig): AgySu
   if (!(settled)) {
     {
       settled = true;
-      clearTimeout(timer);
+      if (timer !== undefined) {
+        clearTimeout(timer);
+      }
       reject(e);
     }
   }
@@ -307,7 +317,9 @@ export const createAgySubprocessRunner = (cfg: AgySubprocessRunnerConfig): AgySu
   if (!(settled)) {
     {
       settled = true;
-      clearTimeout(timer);
+      if (timer !== undefined) {
+        clearTimeout(timer);
+      }
       if (code !== 0) {
         reject(new Error(`agy CLI exited with code ${code ?? -1}: ${oneErr.slice(0, 500)}`));
       } else {

@@ -9,6 +9,7 @@
       "names": [
         "clampWorkerConcurrency",
         "DEFAULT_WORKER_MODEL",
+        "MAX_WORKER_CONCURRENCY",
         "resolveRunnerKind"
       ]
     },
@@ -334,7 +335,7 @@
                     ]
                   ]
                 ],
-                2
+                "MAX_WORKER_CONCURRENCY"
               ]
             ],
             "customCmd": [

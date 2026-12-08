@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 713 questions have been decided, 446 records explain them, and of what the records assert, 2276 hold when Lion is run, 0 are broken, 888 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 714 questions have been decided, 447 records explain them, and of what the records assert, 2280 hold when Lion is run, 0 are broken, 889 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -719,6 +719,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`mission-control-research-loop-resilience-design`](#mission-control-research-loop-resilience-design) | `unified-research-allowance-half-open-breaker-universal-backoff-and-non-swallowing-diagnostics` | [Unified Mission Control research allowance parity, self-recovering yield breaker, universal fast-crash backoff, and non-swallowing audit diagnostics](#mission-control-research-loop-resilience) |
 | 2026-12-07 | [`df-proof-envelopes-constrained-schema-and-ingest-design`](#df-proof-envelopes-constrained-schema-and-ingest-design) | `proof-envelopes-constrained-schema-and-ingest` | [Dogfood Ed25519 ProofEnvelope, lion check-certificate, lionProgramJsonSchema constrained decoding, and typed lion ingest/ossie](#df-proof-envelopes-constrained-schema-and-ingest) |
 | 2026-12-08 | [`continuous-consolidation-engine-design`](#continuous-consolidation-engine-design) | `continuous-zero-loss-consolidation-engine` | [Continuous Zero-Loss Consolidation Engine and Mission Control Redundancy Collapse](#continuous-consolidation-engine) |
+| 2026-12-08 | [`max-parallelism-lion-runner-design`](#max-parallelism-lion-runner-design) | `max-parallelism-lion-runner-ready` | [Enforce maximum parallelism, Lion Agent runner, and zero timeout in Mission Control and @lionlang/agent](#max-parallelism-lion-runner) |
 
 <a id="program-representation"></a>
 
@@ -18447,3 +18448,36 @@ Recorded 2026-12-08 in `history/notes/continuous-consolidation-engine.json`.
 - Holds when Lion is run: `consolidate-zero-click-conductor` is `supported`. "Mission Control's active Conductor automatically mines and drains bounded zero-click consolidation tasks traced to power-density-100 and zero-dead-surface goals."
 - Holds when Lion is run: `consolidate-mission-control-single-home` is `supported`. "Mission Control UI is consolidated to single-owner-per-concept with zero dead toggles, zero verbatim cross-tab table copies, zero ghost action columns, fixed tab fingerprints, and live Power Density visibility."
 - Holds when Lion is run: `consolidate-docs-and-blog` is `supported`. "AGENTS.md Goal #15, Mission Control guidelines, and a live website blog post document continuous zero-loss consolidation and Power Density hill-climbing."
+
+<a id="max-parallelism-lion-runner-design"></a>
+
+## max-parallelism-lion-runner-design
+
+Now: `max-parallelism-lion-runner-ready`.
+
+- 2026-12-08 `max-parallelism-lion-runner-design`: `max-parallelism-lion-runner-ready` over `keep-manual-worker-pool-config-controls`, `ui-only-dropdown-removal`: "Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited." (`max-parallelism-lion-runner.json`)
+
+<a id="max-parallelism-lion-runner"></a>
+
+### Enforce maximum parallelism, Lion Agent runner, and zero timeout in Mission Control and @lionlang/agent
+
+Recorded 2026-12-08 in `history/notes/max-parallelism-lion-runner.json`.
+
+**Context.** Live operator review of Mission Control caught that Worker Pool Configuration exposed useless Concurrency (1..4), Agent Runner (agy/lion), Timeout (0s..120m), and always-ON procedure/verify/auto-merge toggles (alongside Research Agent Runner on Researchers), while backend defaults throttled concurrency to 2, shouldAutoDrainWorkers blocked refilling spare slots whenever any worker wave process was running, and @lionlang/agent's createAgyModelAdapter + agy-transport silently enforced a hardcoded 300s per-turn kill timer.
+
+**Decision.** Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited.
+
+**Consequences.** Mission Control's Workers and Researchers tabs drop dead Concurrency, Agent Runner, Timeout, and always-ON worker quality toggles while preserving Model tier steering and the Auto-drain emergency pause; ops-kernel/ops-server/ops-entry/worker-entry/worker-cli default to 16-slot maximum parallelism with straggler-free headroom refill and locked Lion Agent + 0s timeout; @lionlang/agent's agy-session-kernel, models, agy-transport, dogfood-runner, and headless runner treat timeoutMs<=0 (default 0) as truly unlimited; zero-click-autonomy policy permanently blocks dead worker/research config selectors in app.lion.json; and modular Lion formal + TLA+ proofs verify slot conservation, straggler headroom utilization, storm prevention, and zero-timeout normalization.
+
+**Alternatives considered.**
+
+- Expand the Mission Control Concurrency (Slots) dropdown from 1..4 to 1..16 and keep the Agent Runner, Timeout, and quality toggles in the UI. Leaves dead configuration noise in Mission Control that operators never want to weaken, still blocks spare slot refill behind straggler worker waves (runningWorkerProcs <= 0), and leaves @lionlang/agent's hidden 300s per-turn agy-transport timeout active.
+- Remove only the UI dropdowns in app.lion.json without fixing backend straggler blocking, CLI defaults, or @lionlang/agent's 300s agy-transport timeout. Point fix: workers would still default to concurrency=2, stall behind single slow waves, and abort after 300s inside agy-transport even when configured for no timeout.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `max-parallelism-lion-runner-design`: `max-parallelism-lion-runner-ready`. "Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited."
+- Holds when Lion is run: rule `max-parallelism-lion-runner-invariant` holds. "Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited."
+- Holds when Lion is run: `max-parallelism-lion-runner-ready` is `supported`. "Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited."
+- Holds when Lion is run: `lion-agent-zero-timeout-ready` is `supported`. "Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited."
+- Holds when Lion is run: `mission-control-zero-dead-config-policy-ready` is `supported`. "Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited."

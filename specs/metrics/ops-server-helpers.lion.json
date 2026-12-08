@@ -56,11 +56,13 @@
         "DEFAULT_AUTO_DRAIN_FAST_FAIL_MS",
         "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES",
         "dismissOpsToast",
+        "isLockedOpsDraftField",
         "isSafeOpsDocRelPath",
         "nextAutoDrainFastFailureStreak",
         "shouldEvictManagedProc",
         "shouldTripAutoDrainCircuitBreaker",
-        "validateInboxUrl"
+        "validateInboxUrl",
+        "WORKER_STARTUP_GRACE_MS"
       ]
     },
     {
@@ -199,7 +201,7 @@
     }
   ],
   "interfaces": {
-    "ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  startedAt: string;\n  status: \"exited\" | \"running\" | \"stopped\";\n}",
+    "ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  requestedSlots?: number | undefined;\n  startedAt: string;\n  startedAtMs?: number | undefined;\n  status: \"exited\" | \"running\" | \"stopped\";\n}",
     "OpsManagedSpawnContext": "{\n  readonly broadcastUi: () => unknown;\n  readonly buildCurrentSnapshot: () => Promise<OpsSnapshot>;\n  readonly getLatestSnap: () => OpsSnapshot;\n  readonly nextProcId: (kind: ManagedProcRecord[\"kind\"]) => string;\n  readonly onProcessExit?: ((rec: ManagedProcRecord, elapsedMs: number) => void) | undefined;\n  readonly procs: ManagedProcRecord[];\n  readonly repoRoot: string;\n  readonly reportSubagent: (id: string, state: \"completed\" | \"error\" | \"inferring\", label: string) => void;\n  readonly setLatestSnap: (snap: OpsSnapshot) => void;\n  readonly snapshotProcs: () => readonly OpsManagedProcess[];\n  readonly sseClients: ReadonlyMap<ServerResponse, OpsUiState[\"activeTab\"]>;\n}",
     "OpsQueueInboxActionContext": "{\n  readonly drafts: OpsUiState[\"drafts\"];\n  readonly repoRoot: string;\n  readonly storePath: string | undefined;\n}",
     "OpsHttpApiRouteContext": "{\n  readonly broadcastUi: (tab?: OpsUiState[\"activeTab\"]) => UiNode | undefined;\n  readonly buildCurrentSnapshot: () => Promise<OpsSnapshot>;\n  readonly getRev: () => number;\n  readonly getUiState: () => OpsUiState;\n  readonly handleAction: (action: Record<string, unknown>, value: unknown) => Promise<string>;\n  readonly renderForTab: (tab: OpsUiState[\"activeTab\"]) => UiNode;\n  readonly repoRoot: string;\n  readonly setLatestSnap: (snap: OpsSnapshot) => void;\n  readonly setToast: (message: string, tone: \"error\" | \"ok\") => void;\n  readonly sseClients: Map<ServerResponse, OpsUiState[\"activeTab\"]>;\n  readonly storePath?: string | undefined;\n}",
@@ -234,6 +236,13 @@
         [
           "args",
           "readonly string[]"
+        ],
+        [
+          "requestedSlots",
+          "number | undefined",
+          [
+            "undefined"
+          ]
         ]
       ],
       "returns": "ManagedProcRecord",
@@ -342,6 +351,7 @@
                 "child",
                 "pid"
               ],
+              "requestedSlots": "requestedSlots",
               "startedAt": [
                 ".call",
                 [
@@ -349,6 +359,14 @@
                   "Date"
                 ],
                 "toISOString"
+              ],
+              "startedAtMs": [
+                ".call",
+                [
+                  "global",
+                  "Date"
+                ],
+                "now"
               ],
               "status": [
                 "quote",
@@ -8155,6 +8173,24 @@
               ]
             ],
             [
+              "if",
+              [
+                "isLockedOpsDraftField",
+                "field"
+              ],
+              [
+                "return",
+                {
+                  "handled": true,
+                  "message": [
+                    "quote",
+                    "Locked invariant: maximum parallelism, Lion Agent runner, and no timeout are always enforced."
+                  ],
+                  "uiState": "uiState"
+                }
+              ]
+            ],
+            [
               "define",
               "nextDrafts",
               [
@@ -9564,6 +9600,63 @@
         [
           "return"
         ]
+      ]
+    },
+    {
+      "name": "computePendingStartupWorkerSlots",
+      "export": true,
+      "doc": "Sums requestedSlots of running managed worker processes still inside startup grace whose PID has not yet appeared in liveWorkers heartbeats, preventing double-spawns during boot without straggler blocking.",
+      "params": [
+        ["procs", "readonly ManagedProcRecord[]"],
+        ["liveWorkers", "readonly OpsSnapshot[\"liveWorkers\"][number][]"],
+        ["nowMs", "number"],
+        ["graceMs", "number", "WORKER_STARTUP_GRACE_MS"]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "alivePids", ["new", "Set<number>"]],
+        [
+          "for-of",
+          "w",
+          "liveWorkers",
+          [
+            "if",
+            ["and", [".", "w", "alive"], ["!=", [".", "w", "pid"], ["undefined"]]],
+            [".call", "alivePids", "add", [".", "w", "pid"]]
+          ]
+        ],
+        ["let", "pending", 0, "number"],
+        [
+          "for-of",
+          "p",
+          "procs",
+          [
+            "begin",
+            [
+              "if",
+              [
+                "or",
+                ["!=", [".", "p", "status"], ["quote", "running"]],
+                ["!=", [".", "p", "kind"], ["quote", "worker"]]
+              ],
+              ["continue"]
+            ],
+            ["define", "ageMs", ["number/subtract", "nowMs", ["??", [".", "p", "startedAtMs"], 0]]],
+            [
+              "if",
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "ageMs", 0],
+                ["number/lessThan", "ageMs", "graceMs"],
+                ["or", ["=", [".", "p", "pid"], ["undefined"]], ["not", [".call", "alivePids", "has", [".", "p", "pid"]]]]
+              ],
+              ["set!", "pending", ["number/add", "pending", ["??", [".", "p", "requestedSlots"], 1]]]
+            ]
+          ]
+        ],
+        ["return", "pending"]
       ]
     }
   ],

@@ -86,7 +86,7 @@
             ["string/includes", "ok", ["quote", "reject-proposal"]],
             ["string/includes", "os", ["quote", "approve-proposal"]],
             ["string/includes", "app", ["quote", "approve-proposal"]],
-            ["string/includes", "app", ["quote", "\"lion\""]]
+            ["string/includes", "app", ["quote", "Lion Agent"]]
           ],
           ["quote", "supported"]
         ],

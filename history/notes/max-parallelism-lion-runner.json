@@ -1,0 +1,78 @@
+{
+  "alternatives": [
+    {
+      "option": "Expand the Mission Control Concurrency (Slots) dropdown from 1..4 to 1..16 and keep the Agent Runner, Timeout, and quality toggles in the UI",
+      "rejected": "Leaves dead configuration noise in Mission Control that operators never want to weaken, still blocks spare slot refill behind straggler worker waves (runningWorkerProcs <= 0), and leaves @lionlang/agent's hidden 300s per-turn agy-transport timeout active."
+    },
+    {
+      "option": "Remove only the UI dropdowns in app.lion.json without fixing backend straggler blocking, CLI defaults, or @lionlang/agent's 300s agy-transport timeout",
+      "rejected": "Point fix: workers would still default to concurrency=2, stall behind single slow waves, and abort after 300s inside agy-transport even when configured for no timeout."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited.",
+      "says": {
+        "area": "metrics",
+        "because": "Operators always want maximum parallelism, Lion Agent (@lionlang/agent), and no timeout; exposing Concurrency (1..4), Agent Runner, Timeout, and always-ON quality toggles creates UI clutter while default concurrency=2, wave-level straggler blocking, and a hidden 300s agy-transport kill timer silently throttle autonomous throughput.",
+        "chose": "max-parallelism-lion-runner-ready",
+        "decision": "max-parallelism-lion-runner-design",
+        "over": [
+          "keep-manual-worker-pool-config-controls",
+          "ui-only-dropdown-removal"
+        ]
+      }
+    },
+    {
+      "quote": "Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "max-parallelism-lion-runner-ready",
+            "is": "supported"
+          },
+          {
+            "behavior": "lion-agent-zero-timeout-ready",
+            "is": "supported"
+          },
+          {
+            "behavior": "mission-control-zero-dead-config-policy-ready",
+            "is": "supported"
+          }
+        ],
+        "rule": "max-parallelism-lion-runner-invariant",
+        "statement": "Mission Control enforces maximum parallelism (16 slots with straggler-free headroom refill), Lion Agent runner, and zero timeout across workers and researchers without dead UI configuration knobs, backed by AST policy enforcement and Lion formal/TLA+ proofs."
+      }
+    },
+    {
+      "quote": "Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited.",
+      "says": {
+        "area": "metrics",
+        "behavior": "max-parallelism-lion-runner-ready",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited.",
+      "says": {
+        "area": "metrics",
+        "behavior": "lion-agent-zero-timeout-ready",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited.",
+      "says": {
+        "area": "metrics",
+        "behavior": "mission-control-zero-dead-config-policy-ready",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Mission Control's Workers and Researchers tabs drop dead Concurrency, Agent Runner, Timeout, and always-ON worker quality toggles while preserving Model tier steering and the Auto-drain emergency pause; ops-kernel/ops-server/ops-entry/worker-entry/worker-cli default to 16-slot maximum parallelism with straggler-free headroom refill and locked Lion Agent + 0s timeout; @lionlang/agent's agy-session-kernel, models, agy-transport, dogfood-runner, and headless runner treat timeoutMs<=0 (default 0) as truly unlimited; zero-click-autonomy policy permanently blocks dead worker/research config selectors in app.lion.json; and modular Lion formal + TLA+ proofs verify slot conservation, straggler headroom utilization, storm prevention, and zero-timeout normalization.",
+  "context": "Live operator review of Mission Control caught that Worker Pool Configuration exposed useless Concurrency (1..4), Agent Runner (agy/lion), Timeout (0s..120m), and always-ON procedure/verify/auto-merge toggles (alongside Research Agent Runner on Researchers), while backend defaults throttled concurrency to 2, shouldAutoDrainWorkers blocked refilling spare slots whenever any worker wave process was running, and @lionlang/agent's createAgyModelAdapter + agy-transport silently enforced a hardcoded 300s per-turn kill timer.",
+  "decision": "Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited.",
+  "title": "Enforce maximum parallelism, Lion Agent runner, and zero timeout in Mission Control and @lionlang/agent"
+}

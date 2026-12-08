@@ -115,17 +115,19 @@
       "names": [
         "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES",
         "HOT_RELOAD_EXIT_CODE",
+        "MAX_AUTO_WORKER_CONCURRENCY",
         "MAX_OPS_TOAST_STACK",
         "buildOpsJazEvalArgs",
+        "clampAutoWorkerCount",
         "clampOpsPort",
         "computeAutoDrainRetryCooldownMs",
-        "computeAutoDrainSlots",
+        "computeAutoDrainSlotsForMaxParallelism",
         "isAllowedOpsAction",
         "normalizeOpsJazEvalSuite",
         "pruneExpiredOpsToasts",
         "pushOpsToast",
         "shouldAdvanceWorkClock",
-        "shouldAutoDrainWorkers",
+        "shouldAutoDrainWorkersAtMaxParallelism",
         "shouldAutoLandMergeQueue",
         "shouldPauseConductorSpawnsForHotReload",
         "shouldRunConductorAutonomy",
@@ -178,6 +180,7 @@
         "applyOpsUiLocalAction",
         "autoIntegratePendingResearchBranches",
         "buildOpsAutoLandSpawnArgs",
+        "computePendingStartupWorkerSlots",
         "handleOpsAlignmentAction",
         "handleOpsHttpApiRoute",
         "prepareOpsRetryRun",
@@ -1586,6 +1589,13 @@
               [
                 "args",
                 "readonly string[]"
+              ],
+              [
+                "requestedSlots",
+                "number | undefined",
+                [
+                  "undefined"
+                ]
               ]
             ],
             [
@@ -1765,7 +1775,8 @@
                 "sseClients": "sseClients"
               },
               "kind",
-              "args"
+              "args",
+              "requestedSlots"
             ]
           ]
         ],
@@ -4695,7 +4706,7 @@
               ["define", "nowMs", [".call", ["global", "Date"], "now"]],
               ["define", "elapsedMs", ["if", ["=", [".", "autoCfg", "lastTriggeredAtMs"], 0], ["number/multiply", [".", "autoCfg", "researchIntervalMin"], 60000], ["number/subtract", "nowMs", [".", "autoCfg", "lastTriggeredAtMs"]]]],
               ["if", ["or", ["number/lessThanOrEqualTo", [".", "autoCfg", "researchIntervalMin"], 0], ["not", ["evaluateOpsResearchDispatchGate", "autoCfg", ["??", [".", "bd", "allowance"], ["quote", "allow"]], "nowMs"]], ["not", ["or", ["shouldTriggerScheduledResearch", [".", "autoCfg", "researchIntervalMin"], "runningResearch", [".", "bd", "spentTodayCents"], [".", "bd", "dailyCapCents"], [".", "bd", "spentWeekCents"], [".", "bd", "weeklyCapCents"], "elapsedMs"], ["shouldAutoDispatchInboxResearch", [".", [".call", [".", "latestSnap", "inboxItems"], "filter", ["lambda", ["i"], ["isInboxLeadPendingResearch", ["??", [".", "i", "status"], ["quote", ""]], ["number/greaterThan", [".", ["??", [".", "i", "branchName"], ["quote", ""]], "length"], 0], ["number/greaterThan", [".", ["??", [".", "i", "runId"], ["quote", ""]], "length"], 0]]]], "length"], "runningResearch", [".", "bd", "spentTodayCents"], [".", "bd", "dailyCapCents"], [".", "bd", "spentWeekCents"], [".", "bd", "weeklyCapCents"]]]]], ["return", false]],
-              ["define", "plan", ["planOpsScheduledResearchAction", { "budget": "bd", "inboxItems": [".", "latestSnap", "inboxItems"], "nowMs": "nowMs", "repoRoot": "repoRoot", "researchModel": [".", [".", "uiState", "drafts"], "researchModel"], "researchRunner": [".", [".", "uiState", "drafts"], "researchRunner"], "runningResearch": "runningResearch", "storePath": "storePath", "uncoveredNiches": [".", [".", "latestSnap", "frontier"], "uncoveredNiches"] }]],
+              ["define", "plan", ["planOpsScheduledResearchAction", { "budget": "bd", "inboxItems": [".", "latestSnap", "inboxItems"], "nowMs": "nowMs", "repoRoot": "repoRoot", "researchModel": [".", [".", "uiState", "drafts"], "researchModel"], "researchRunner": ["quote", "lion"], "runningResearch": "runningResearch", "storePath": "storePath", "uncoveredNiches": [".", [".", "latestSnap", "frontier"], "uncoveredNiches"] }]],
               ["if", ["or", ["=", [".", "plan", "kind"], ["quote", "none"]], ["and", ["=", [".", "plan", "kind"], ["quote", "scout"]], ["number/lessThan", ["number/subtract", "nowMs", "lastScoutAttemptMs"], 300000]]], ["return", false]],
               ["ts/call", "spawnManaged", [".", "plan", "kind"], [".", "plan", "args"]],
               ["if", ["=", [".", "plan", "kind"], ["quote", "scout"]], ["set!", "lastScoutAttemptMs", "nowMs"], ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", "autoCfg", { "lastTriggeredAtMs": "nowMs" }] }]]],
@@ -4865,56 +4876,84 @@
               ],
               [
                 "define",
-                "rawConc",
-                [
-                  "ts/call",
-                  [
-                    "global",
-                    "Number"
-                  ],
-                  [
-                    ".",
-                    [
-                      ".",
-                      "uiState",
-                      "drafts"
-                    ],
-                    "workerConcurrency"
-                  ]
-                ]
-              ],
-              [
-                "define",
                 "targetConc",
                 [
-                  "if",
+                  "clampAutoWorkerCount",
                   [
-                    "and",
+                    "if",
+                    [
+                      "and",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Number"
+                        ],
+                        "isFinite",
+                        [
+                          "ts/call",
+                          [
+                            "global",
+                            "Number"
+                          ],
+                          [
+                            ".",
+                            [
+                              ".",
+                              "uiState",
+                              "drafts"
+                            ],
+                            "workerConcurrency"
+                          ]
+                        ]
+                      ],
+                      [
+                        "number/greaterThan",
+                        [
+                          "ts/call",
+                          [
+                            "global",
+                            "Number"
+                          ],
+                          [
+                            ".",
+                            [
+                              ".",
+                              "uiState",
+                              "drafts"
+                            ],
+                            "workerConcurrency"
+                          ]
+                        ],
+                        0
+                      ]
+                    ],
                     [
                       ".call",
                       [
                         "global",
-                        "Number"
+                        "Math"
                       ],
-                      "isFinite",
-                      "rawConc"
+                      "floor",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "Number"
+                        ],
+                        [
+                          ".",
+                          [
+                            ".",
+                            "uiState",
+                            "drafts"
+                          ],
+                          "workerConcurrency"
+                        ]
+                      ]
                     ],
-                    [
-                      "number/greaterThan",
-                      "rawConc",
-                      0
-                    ]
-                  ],
-                  [
-                    ".call",
-                    [
-                      "global",
-                      "Math"
-                    ],
-                    "floor",
-                    "rawConc"
-                  ],
-                  1
+                    "MAX_AUTO_WORKER_CONCURRENCY"
+                  ]
                 ]
               ],
               [
@@ -4931,10 +4970,30 @@
               ],
               [
                 "define",
+                "pendingStartup",
+                [
+                  "computePendingStartupWorkerSlots",
+                  "procs",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "latestSnap",
+                      "liveWorkers"
+                    ],
+                    [
+                      "array/make"
+                    ]
+                  ],
+                  "nowMs"
+                ]
+              ],
+              [
+                "define",
                 "cooldownMs",
                 [
                   "computeAutoDrainRetryCooldownMs",
-                  30000,
+                  15000,
                   [
                     "??",
                     [
@@ -4978,7 +5037,7 @@
                 [
                   "not",
                   [
-                    "shouldAutoDrainWorkers",
+                    "shouldAutoDrainWorkersAtMaxParallelism",
                     [
                       ".",
                       "autoCfg",
@@ -4987,6 +5046,7 @@
                     "claimableCount",
                     "runningWorkers",
                     "aliveWorkers",
+                    "pendingStartup",
                     "targetConc",
                     "elapsedMs",
                     "cooldownMs"
@@ -5001,9 +5061,10 @@
                 "define",
                 "slots",
                 [
-                  "computeAutoDrainSlots",
+                  "computeAutoDrainSlotsForMaxParallelism",
                   "claimableCount",
                   "aliveWorkers",
+                  "pendingStartup",
                   "targetConc"
                 ]
               ],
@@ -5035,7 +5096,8 @@
                   ],
                   "slots",
                   "storePath"
-                ]
+                ],
+                "slots"
               ],
               [
                 "set!",

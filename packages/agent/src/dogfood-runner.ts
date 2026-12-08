@@ -45,6 +45,7 @@ export interface LionAgentWorktreeTaskOptions {
   readonly seedMemoryForms?: readonly unknown[] | undefined;
   readonly shell?: ShellAdapter | undefined;
   readonly systemPrompt?: string | undefined;
+  readonly timeoutMs?: number | undefined;
   readonly workspace?: WorkspaceAdapter | undefined;
 }
 
@@ -105,7 +106,7 @@ const resolveDogfoodModelAdapter = (options: LionAgentWorktreeTaskOptions): { re
   if (prov === "fireworks") {
     return { "model": createFireworksModelAdapter({ "enableShellExec": options.enableShellExec !== false, ...(options.modelId !== undefined ? { "modelId": options.modelId } : {}), ...(options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {}) }), "pricing": options.pricingPerMillionTokens };
   }
-  return { "model": createAgyModelAdapter({ ...(options.agyBin !== undefined ? { "agyBin": options.agyBin } : {}), "cwd": options.cwd, ...(options.effort !== undefined ? { "effort": options.effort } : {}), "enableShellExec": options.enableShellExec !== false, "modelId": options.modelId ?? AGY_DEFAULT_MODEL_ID, ...(options.onLogChunk !== undefined ? { "onLogChunk": options.onLogChunk } : {}), ...(options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {}) }), "pricing": (options.pricingPerMillionTokens ?? AGY_NEON_PRICING_PER_MILLION) };
+  return { "model": createAgyModelAdapter({ ...(options.agyBin !== undefined ? { "agyBin": options.agyBin } : {}), "cwd": options.cwd, ...(options.effort !== undefined ? { "effort": options.effort } : {}), "enableShellExec": options.enableShellExec !== false, "modelId": options.modelId ?? AGY_DEFAULT_MODEL_ID, ...(options.onLogChunk !== undefined ? { "onLogChunk": options.onLogChunk } : {}), ...(options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {}), "timeoutMs": options.timeoutMs ?? 0 }), "pricing": (options.pricingPerMillionTokens ?? AGY_NEON_PRICING_PER_MILLION) };
 };
 
 /** Executes an autonomous coding task using Lion's own @lionlang/agent inside an isolated git worktree, seeding preloaded Lion trace memories before turn 1, streaming live tool progress, and exporting a lossless ATIF-v1.6 trajectory. */
