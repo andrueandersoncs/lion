@@ -3843,8 +3843,59 @@
             ]
           ],
           [
-            "return",
-            "baseRev"
+            "block",
+            [
+              "if",
+              [
+                "or",
+                [
+                  "=",
+                  "taskRow",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "taskRow",
+                        "status"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "done"
+                  ]
+                ]
+              ],
+              [
+                "mirrorSessionTaskStatus",
+                "session",
+                "taskId",
+                [
+                  "quote",
+                  "done"
+                ]
+              ]
+            ],
+            [
+              "return",
+              "baseRev"
+            ]
           ]
         ],
         [

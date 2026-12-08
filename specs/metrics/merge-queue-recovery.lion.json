@@ -86,6 +86,19 @@
         "isWorktreeDirty",
         "readWorktreeOwnerPid"
       ]
+    },
+    {
+      "from": "./project-db-collectors.ts",
+      "names": [
+        "resolveSharedProjectDbPath"
+      ]
+    },
+    {
+      "from": "./work-queue-sqlite.ts",
+      "names": [
+        "hasSqliteOperationalQueueBootstrapped",
+        "querySqliteQueueSnapshot"
+      ]
     }
   ],
   "interfaces": {
@@ -1114,6 +1127,299 @@
       ]
     },
     {
+      "name": "mergeOperationalRows",
+      "export": false,
+      "doc": "Merges authoritative SQLite lion_work_* operational queue rows with Datalog work/merge_item and work/task rows so recovery and post-merge dedup never miss fast-path SQLite worker branches.",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "storePath",
+          "string | undefined"
+        ],
+        [
+          "dlItems",
+          "readonly Record<string, unknown>[]"
+        ],
+        [
+          "dlTasks",
+          "readonly Record<string, unknown>[]"
+        ]
+      ],
+      "returns": "{ readonly itemRows: readonly Record<string, unknown>[]; readonly taskRows: readonly Record<string, unknown>[] }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "effStorePath",
+          [
+            "resolveSharedProjectDbPath",
+            "repoRoot",
+            "storePath"
+          ]
+        ],
+        [
+          "if",
+          [
+            "hasSqliteOperationalQueueBootstrapped",
+            "effStorePath"
+          ],
+          [
+            "block",
+            [
+              "define",
+              "sqSnap",
+              [
+                "querySqliteQueueSnapshot",
+                "effStorePath"
+              ]
+            ],
+            [
+              "define",
+              "seenM",
+              [
+                "new",
+                "Set<string>"
+              ]
+            ],
+            [
+              "define",
+              "mergedM",
+              [
+                "as",
+                [
+                  "array/make"
+                ],
+                "Record<string, unknown>[]"
+              ]
+            ],
+            [
+              "for-of",
+              "sm",
+              [
+                ".",
+                "sqSnap",
+                "mergeItems"
+              ],
+              [
+                "block",
+                [
+                  ".call",
+                  "seenM",
+                  "add",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "sm",
+                        "id"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "mergedM",
+                  "push",
+                  "sm"
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "dm",
+              "dlItems",
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    ".call",
+                    "seenM",
+                    "has",
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      [
+                        "??",
+                        [
+                          ".",
+                          "dm",
+                          "id"
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "mergedM",
+                  "push",
+                  "dm"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "seenT",
+              [
+                "new",
+                "Set<string>"
+              ]
+            ],
+            [
+              "define",
+              "mergedT",
+              [
+                "as",
+                [
+                  "array/make"
+                ],
+                "Record<string, unknown>[]"
+              ]
+            ],
+            [
+              "for-of",
+              "st",
+              [
+                ".",
+                "sqSnap",
+                "tasks"
+              ],
+              [
+                "block",
+                [
+                  ".call",
+                  "seenT",
+                  "add",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "st",
+                        "id"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "mergedT",
+                  "push",
+                  {
+                    "created": [
+                      "??",
+                      [
+                        ".",
+                        "st",
+                        "created_at"
+                      ],
+                      0
+                    ],
+                    "id": [
+                      ".",
+                      "st",
+                      "id"
+                    ],
+                    "status": [
+                      ".",
+                      "st",
+                      "status"
+                    ]
+                  }
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "dt",
+              "dlTasks",
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    ".call",
+                    "seenT",
+                    "has",
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      [
+                        "??",
+                        [
+                          ".",
+                          "dt",
+                          "id"
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "mergedT",
+                  "push",
+                  "dt"
+                ]
+              ]
+            ],
+            [
+              "return",
+              {
+                "itemRows": "mergedM",
+                "taskRows": "mergedT"
+              }
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "itemRows": "dlItems",
+            "taskRows": "dlTasks"
+          }
+        ]
+      ]
+    },
+    {
       "name": "recoverStaleMergeQueueItems",
       "export": true,
       "async": true,
@@ -1447,6 +1753,35 @@
               "throw",
               "scanErr"
             ]
+          ]
+        ],
+        [
+          "define",
+          "opMerged",
+          [
+            "mergeOperationalRows",
+            "repoRoot",
+            "storePath",
+            "itemRows",
+            "taskRows"
+          ]
+        ],
+        [
+          "set!",
+          "itemRows",
+          [
+            ".",
+            "opMerged",
+            "itemRows"
+          ]
+        ],
+        [
+          "set!",
+          "taskRows",
+          [
+            ".",
+            "opMerged",
+            "taskRows"
           ]
         ],
         [
@@ -2733,10 +3068,50 @@
                         ]
                       ],
                       [
-                        ".call",
-                        "supersededRegressionTaskIds",
-                        "has",
-                        "activeTid"
+                        "or",
+                        [
+                          ".call",
+                          "supersededRegressionTaskIds",
+                          "has",
+                          "activeTid"
+                        ],
+                        [
+                          "and",
+                          [
+                            "or",
+                            [
+                              ".call",
+                              "activeTid",
+                              "startsWith",
+                              [
+                                "quote",
+                                "fix-alignment-regression-"
+                              ]
+                            ],
+                            [
+                              ".call",
+                              "activeTid",
+                              "startsWith",
+                              [
+                                "quote",
+                                "fix-eval-regression-"
+                              ]
+                            ]
+                          ],
+                          [
+                            "=",
+                            [
+                              ".call",
+                              "taskStatusById",
+                              "get",
+                              "activeTid"
+                            ],
+                            [
+                              "quote",
+                              "done"
+                            ]
+                          ]
+                        ]
                       ]
                     ],
                     [
@@ -5194,7 +5569,7 @@
                 ],
                 [
                   "define",
-                  "mRows",
+                  "dlMRows",
                   [
                     "ts/await",
                     [
@@ -5243,6 +5618,84 @@
                         ]
                       ]
                     ]
+                  ]
+                ],
+                [
+                  "define",
+                  "dlTRows",
+                  [
+                    "ts/await",
+                    [
+                      "queryRows",
+                      [
+                        ".",
+                        "h",
+                        "session"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "query"
+                        ],
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "work/task"
+                          ],
+                          [
+                            "quote",
+                            "?id"
+                          ],
+                          [
+                            "quote",
+                            "?_t"
+                          ],
+                          [
+                            "quote",
+                            "?_m"
+                          ],
+                          [
+                            "quote",
+                            "?status"
+                          ],
+                          [
+                            "quote",
+                            "?_ts"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "opPost",
+                  [
+                    "mergeOperationalRows",
+                    "repoRoot",
+                    "storePath",
+                    "dlMRows",
+                    "dlTRows"
+                  ]
+                ],
+                [
+                  "define",
+                  "mRows",
+                  [
+                    ".",
+                    "opPost",
+                    "itemRows"
+                  ]
+                ],
+                [
+                  "define",
+                  "tRows",
+                  [
+                    ".",
+                    "opPost",
+                    "taskRows"
                   ]
                 ],
                 [
@@ -5493,55 +5946,6 @@
                           "activeMergeBranches",
                           "add",
                           "br"
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "tRows",
-                  [
-                    "ts/await",
-                    [
-                      "queryRows",
-                      [
-                        ".",
-                        "h",
-                        "session"
-                      ],
-                      [
-                        "array/make",
-                        [
-                          "quote",
-                          "query"
-                        ],
-                        [
-                          "array/make",
-                          [
-                            "quote",
-                            "work/task"
-                          ],
-                          [
-                            "quote",
-                            "?id"
-                          ],
-                          [
-                            "quote",
-                            "?_t"
-                          ],
-                          [
-                            "quote",
-                            "?_m"
-                          ],
-                          [
-                            "quote",
-                            "?status"
-                          ],
-                          [
-                            "quote",
-                            "?_ts"
-                          ]
                         ]
                       ]
                     ]
@@ -5995,7 +6399,7 @@
             "block",
             [
               "define",
-              "allMergeRows",
+              "dlAllMergeRows",
               [
                 "ts/await",
                 [
@@ -6050,6 +6454,23 @@
               ".call",
               "exHandle",
               "close"
+            ],
+            [
+              "define",
+              "allMergeRows",
+              [
+                ".",
+                [
+                  "mergeOperationalRows",
+                  "repoRoot",
+                  "storePath",
+                  "dlAllMergeRows",
+                  [
+                    "array/make"
+                  ]
+                ],
+                "itemRows"
+              ]
             ],
             [
               "for-of",

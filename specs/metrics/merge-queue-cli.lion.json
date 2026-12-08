@@ -2609,7 +2609,7 @@
                 [
                   "begin",
                   [
-                    "define",
+                    "let",
                     "rows",
                     [
                       "as",
@@ -2686,7 +2686,8 @@
                         ]
                       ],
                       "readonly Record<string, unknown>[]"
-                    ]
+                    ],
+                    "readonly Record<string, unknown>[]"
                   ],
                   [
                     "set!",
@@ -2854,7 +2855,7 @@
                     ]
                   ],
                   [
-                    "define",
+                    "let",
                     "leaseRows",
                     [
                       "as",
@@ -2916,7 +2917,8 @@
                         ]
                       ],
                       "readonly Record<string, unknown>[]"
-                    ]
+                    ],
+                    "readonly Record<string, unknown>[]"
                   ],
                   [
                     "define",
@@ -3105,6 +3107,288 @@
                     ".call",
                     "readHandle",
                     "close"
+                  ],
+                  [
+                    "define",
+                    "sqCandStore",
+                    [
+                      "resolveSharedProjectDbPath",
+                      "repoRoot",
+                      [
+                        ".",
+                        "options",
+                        "storePath"
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "hasSqliteOperationalQueueBootstrapped",
+                      "sqCandStore"
+                    ],
+                    [
+                      "block",
+                      [
+                        "define",
+                        "sqCandSnap",
+                        [
+                          "querySqliteQueueSnapshot",
+                          "sqCandStore"
+                        ]
+                      ],
+                      [
+                        "define",
+                        "sqSeenIds",
+                        [
+                          "new",
+                          "Set<string>"
+                        ]
+                      ],
+                      [
+                        "define",
+                        "mergedQueued",
+                        [
+                          "as",
+                          [
+                            "array/make"
+                          ],
+                          "Record<string, unknown>[]"
+                        ]
+                      ],
+                      [
+                        "define",
+                        "mergedTesting",
+                        [
+                          "as",
+                          [
+                            "array/make"
+                          ],
+                          "Record<string, unknown>[]"
+                        ]
+                      ],
+                      [
+                        "for-of",
+                        "sm",
+                        [
+                          ".",
+                          "sqCandSnap",
+                          "mergeItems"
+                        ],
+                        [
+                          "block",
+                          [
+                            "define",
+                            "smId",
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  "sm",
+                                  "id"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "define",
+                            "smSt",
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  "sm",
+                                  "status"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "if",
+                            [
+                              "number/greaterThan",
+                              [
+                                ".",
+                                "smId",
+                                "length"
+                              ],
+                              0
+                            ],
+                            [
+                              ".call",
+                              "sqSeenIds",
+                              "add",
+                              "smId"
+                            ]
+                          ],
+                          [
+                            "if",
+                            [
+                              "=",
+                              "smSt",
+                              [
+                                "quote",
+                                "queued"
+                              ]
+                            ],
+                            [
+                              ".call",
+                              "mergedQueued",
+                              "push",
+                              "sm"
+                            ],
+                            [
+                              "if",
+                              [
+                                "=",
+                                "smSt",
+                                [
+                                  "quote",
+                                  "testing"
+                                ]
+                              ],
+                              [
+                                ".call",
+                                "mergedTesting",
+                                "push",
+                                "sm"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "for-of",
+                        "dm",
+                        "rows",
+                        [
+                          "if",
+                          [
+                            "not",
+                            [
+                              ".call",
+                              "sqSeenIds",
+                              "has",
+                              [
+                                "ts/call",
+                                [
+                                  "global",
+                                  "String"
+                                ],
+                                [
+                                  "??",
+                                  [
+                                    ".",
+                                    "dm",
+                                    "id"
+                                  ],
+                                  [
+                                    "quote",
+                                    ""
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            ".call",
+                            "mergedQueued",
+                            "push",
+                            "dm"
+                          ]
+                        ]
+                      ],
+                      [
+                        "for-of",
+                        "dt",
+                        "testingRows",
+                        [
+                          "if",
+                          [
+                            "not",
+                            [
+                              ".call",
+                              "sqSeenIds",
+                              "has",
+                              [
+                                "ts/call",
+                                [
+                                  "global",
+                                  "String"
+                                ],
+                                [
+                                  "??",
+                                  [
+                                    ".",
+                                    "dt",
+                                    "id"
+                                  ],
+                                  [
+                                    "quote",
+                                    ""
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            ".call",
+                            "mergedTesting",
+                            "push",
+                            "dt"
+                          ]
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "rows",
+                        "mergedQueued"
+                      ],
+                      [
+                        "set!",
+                        "testingRows",
+                        "mergedTesting"
+                      ],
+                      [
+                        "set!",
+                        "leaseRows",
+                        [
+                          "array/make",
+                          [
+                            "spread",
+                            [
+                              ".",
+                              "sqCandSnap",
+                              "liveLeases"
+                            ]
+                          ],
+                          [
+                            "spread",
+                            "leaseRows"
+                          ]
+                        ]
+                      ]
+                    ]
                   ],
                   [
                     "define",

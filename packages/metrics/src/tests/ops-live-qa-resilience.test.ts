@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { cleanGitEnv } from "../git-env.ts";
+import { runGitSpeculativeMergeCycle } from "../merge-queue-cli.ts";
 import { recoverStaleMergeQueueItems } from "../merge-queue-recovery.ts";
 import { recordIntentSignal } from "../ops-alignment.ts";
 import {
@@ -36,6 +37,14 @@ import {
   extractTaskIdFromMergeItem,
   queryRows,
 } from "../work-queue.ts";
+import {
+  completeSqliteWorkTask,
+  enqueueSqliteMergeItem,
+  markSqliteWorkTaskMerging,
+  querySqliteQueueSnapshot,
+  setSqliteWorkTaskStatus,
+  upsertSqliteWorkTask,
+} from "../work-queue-sqlite.ts";
 
 const slugArb = Arbitrary.schema(
   Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9]{2,10}$/))
@@ -485,6 +494,7 @@ describe("Mission Control Live QA Structural Resilience", () => {
                 ],
               ])
             );
+            setSqliteWorkTaskStatus(storePath, quarTask, "quarantined");
 
             // Two active epochs for multiTask (e2 should be dismissed, e3 preserved)
             await enqueueWorkTask(h.session, {
@@ -564,6 +574,123 @@ describe("Mission Control Live QA Structural Resilience", () => {
           } finally {
             ro.close();
           }
+        } finally {
+          rmSync(root, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
+  );
+
+  it.effect.prop(
+    "runGitSpeculativeMergeCycle and recoverStaleMergeQueueItems see and drain SQLite-only operational merge items invisible to Datalog",
+    {
+      slug: slugArb,
+    },
+    ({ slug }) =>
+      Effect.promise(async () => {
+        const root = mkdtempSync(join(tmpdir(), "lion-live-qa-sq-mq-"));
+        try {
+          gitIn(root, ["init", "-b", "main"]);
+          gitIn(root, ["config", "user.email", "qa@lionlang.dev"]);
+          gitIn(root, ["config", "user.name", "QA"]);
+          writeFileSync(join(root, "README.md"), "init\n", "utf8");
+          gitIn(root, ["add", "."]);
+          gitIn(root, ["commit", "-m", "init"]);
+          const baseSha = gitIn(root, ["rev-parse", "HEAD"]);
+
+          // SQLite-only worker branch (never written to Datalog work/merge_item)
+          const sqTaskId = `sq-only-${slug}`;
+          const sqBranch = `worker/${sqTaskId}-e1`;
+          gitIn(root, ["checkout", "-b", sqBranch, baseSha]);
+          writeFileSync(
+            join(root, `${slug}.txt`),
+            `from ${sqTaskId}\n`,
+            "utf8"
+          );
+          gitIn(root, ["add", "."]);
+          gitIn(root, ["commit", "-m", `feat: ${sqTaskId}`]);
+          const sqHeadSha = gitIn(root, ["rev-parse", "HEAD"]);
+
+          // Done historical regression task with lingering SQLite-only merge item
+          const doneRegId = `fix-alignment-regression-9999${slug.slice(0, 4)}`;
+          const doneRegBranch = `worker/${doneRegId}-e1`;
+          gitIn(root, ["checkout", "-b", doneRegBranch, baseSha]);
+          writeFileSync(join(root, "reg.txt"), "reg\n", "utf8");
+          gitIn(root, ["add", "."]);
+          gitIn(root, ["commit", "-m", "reg"]);
+          const doneRegSha = gitIn(root, ["rev-parse", "HEAD"]);
+
+          gitIn(root, ["checkout", "main"]);
+
+          const storePath = join(root, "queue.sqlite");
+          // Initialize empty Datalog journal first, then write ONLY to SQLite operational tables
+          const initH = await openSharedQueueSession(root, storePath);
+          initH.close();
+
+          upsertSqliteWorkTask(storePath, {
+            createdAtMs: 1_700_000_000_001,
+            id: sqTaskId,
+            magnitude: "S",
+            status: "claimed",
+            title: "SQLite-only worker task",
+          });
+          markSqliteWorkTaskMerging(storePath, {
+            agentId: "worker-sq-test",
+            baseSha,
+            branch: sqBranch,
+            epoch: 1,
+            headSha: sqHeadSha,
+            taskId: sqTaskId,
+          });
+
+          upsertSqliteWorkTask(storePath, {
+            createdAtMs: 1_700_000_000_002,
+            id: doneRegId,
+            magnitude: "M",
+            status: "done",
+            title: "Already superseded regression task",
+          });
+          completeSqliteWorkTask(storePath, doneRegId);
+          enqueueSqliteMergeItem(storePath, {
+            baseSha,
+            branch: doneRegBranch,
+            epoch: 1,
+            headSha: doneRegSha,
+            id: `mq-${doneRegId}-e1`,
+            status: "queued",
+            taskId: doneRegId,
+          });
+
+          const rep = await runGitSpeculativeMergeCycle({
+            autoPush: false,
+            autoResolveConflicts: false,
+            drainAll: true,
+            noDefaultValidate: true,
+            refreshProbes: false,
+            regenCmd: "",
+            repoRoot: root,
+            storePath,
+            targetBranch: "main",
+          });
+
+          // SQLite-only worker branch was seen and merged into main; superseded done regression item dismissed
+          expect(rep.cycle.merged.map((m) => m.branch)).toContain(sqBranch);
+          expect(rep.cycle.merged.map((m) => m.branch)).not.toContain(
+            doneRegBranch
+          );
+
+          const postSq = querySqliteQueueSnapshot(storePath);
+          const taskSt = new Map(
+            postSq.tasks.map((t) => [
+              String(t.id ?? ""),
+              String(t.status ?? ""),
+            ])
+          );
+          expect(taskSt.get(sqTaskId)).toBe("done");
+          const remainingIds = new Set(
+            postSq.mergeItems.map((m) => String(m.id ?? ""))
+          );
+          expect(remainingIds.has(`mq-${doneRegId}-e1`)).toBe(false);
         } finally {
           rmSync(root, { force: true, recursive: true });
         }
