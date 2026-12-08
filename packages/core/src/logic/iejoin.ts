@@ -223,10 +223,8 @@ export const ieJoinPartitions = (leftRows: IeRowsLike, rightRows: IeRowsLike, le
     const key = partitionKeyOf(tuple, leftPartitionCols);
     let bucket = leftParts.get(key);
     if (bucket === undefined) {
-      {
-        bucket = [] as IeEntry[];
-        leftParts.set(key, bucket);
-      }
+      bucket = [] as IeEntry[];
+      leftParts.set(key, bucket);
     }
     bucket.push({ "key1": tuple[leftCol1], "key2": tuple[leftCol2], "slot": leftRows.slotOf(tuple), tuple });
   }
@@ -240,10 +238,8 @@ export const ieJoinPartitions = (leftRows: IeRowsLike, rightRows: IeRowsLike, le
     }
     let bucket = rightParts.get(key);
     if (bucket === undefined) {
-      {
-        bucket = [] as IeEntry[];
-        rightParts.set(key, bucket);
-      }
+      bucket = [] as IeEntry[];
+      rightParts.set(key, bucket);
     }
     bucket.push({ "key1": tuple[rightCol1], "key2": tuple[rightCol2], "slot": rightRows.slotOf(tuple), tuple });
   }

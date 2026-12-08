@@ -173,14 +173,12 @@ export const parseWorkerRunFinishedAtMs = (rawVal: unknown): number => {
     return Number.isFinite(rawVal) && ((rawVal as number) > 0) ? (rawVal as number) : 0;
   }
   if ((typeof rawVal) === "string") {
-    {
-      const trimmed = ((rawVal as string)).trim();
-      if (trimmed.length === 0) {
-        return 0;
-      }
-      const parsed = Date.parse(trimmed);
-      return Number.isFinite(parsed) && (parsed > 0) ? parsed : 0;
+    const trimmed = ((rawVal as string)).trim();
+    if (trimmed.length === 0) {
+      return 0;
     }
+    const parsed = Date.parse(trimmed);
+    return Number.isFinite(parsed) && (parsed > 0) ? parsed : 0;
   }
   return 0;
 };
@@ -192,31 +190,27 @@ export const readWorkerRunReports = (repoRoot: string, storePath: string | undef
   const candidates = [] as { readonly dirRank: number; readonly file: string; readonly finishedAtMs: number; readonly mtimeMs: number; readonly report: OpsWorkerRunReport }[];
   let dirRank: number = 0;
   for (const dir of dirs) {
-    {
-      const currentDirRank = dirRank;
-      dirRank += 1;
-      if (!(existsSync(dir))) {
-        continue;
-      }
-      const files = (readdirSync(dir)).filter(((f: string) => f.endsWith(".json") && (f !== "fleet-state.json")));
-      for (const f of files) {
-        try {
-          {
-            const fullPath = join(dir, f);
-            const rawMtime = (statSync(fullPath)).mtimeMs;
-            const mtimeMs = Number.isFinite(rawMtime) && (rawMtime > 0) ? rawMtime : 0;
-            const raw = JSON.parse(readFileSync(fullPath, "utf8")) as Record<string, unknown>;
-            const tid = String((raw["taskId"] ?? f));
-            const ep = Number((raw["epoch"] ?? 1));
-            const rid = `${tid}-e${ep}`;
-            const rawFinished = raw["finishedAt"] ?? raw["completedAt"];
-            const finishedAtMs = parseWorkerRunFinishedAtMs(rawFinished);
-            const finishedAt = finishedAtMs > 0 ? ((typeof rawFinished) === "string" ? ((rawFinished as string)).trim() : (new Date(finishedAtMs)).toISOString()) : undefined;
-            candidates.push({ "dirRank": currentDirRank, "file": f, finishedAtMs, mtimeMs, "report": { "afi": Number((raw["afi"] ?? 0)), "agentId": String((raw["agentId"] ?? "worker")), "blogUrls": (Array.isArray(raw["blogUrls"]) ? ((raw["blogUrls"] as unknown[])).map(((x: unknown) => String(x))) : []), "branch": String((raw["branch"] ?? "")), "changedFiles": (Array.isArray(raw["changedFiles"]) ? ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x))) : []), "costUsd": Number((raw["costUsd"] ?? 0)), "epoch": ep, "error": ((typeof raw["error"]) === "string" ? (raw["error"] as string) : undefined), "finalText": String((raw["finalText"] ?? "")), finishedAt, "id": rid, "magnitude": String((raw["magnitude"] ?? "S")), "missingDeliverables": (Array.isArray(raw["missingDeliverables"]) ? ((raw["missingDeliverables"] as unknown[])).map(((x: unknown) => String(x))) : []), "mtimeMs": (mtimeMs > 0 ? mtimeMs : undefined), "ok": (raw["ok"] === true), "resumedFromBranch": ((typeof raw["resumedFromBranch"]) === "string" ? (raw["resumedFromBranch"] as string) : undefined), "selfRepairs": Number((raw["selfRepairs"] ?? 0)), "taskId": tid, "taskTitle": ((typeof raw["taskTitle"]) === "string" ? (raw["taskTitle"] as string) : undefined), "tokens": Number((raw["tokens"] ?? 0)), "turns": Number((raw["turns"] ?? 0)), "wipSaved": (raw["wipSaved"] === true), "agentLatency": ((raw["agentLatency"] !== undefined) && (raw["agentLatency"] !== null) ? (raw["agentLatency"] as { readonly modelMs: number; readonly parallelReadCalls: number; readonly parallelReadWaves: number; readonly reconcileMs: number; readonly toolMs: number; readonly totalTurns: number }) : undefined), "cacheHitPct": ((typeof raw["cacheHitPct"]) === "number" ? (raw["cacheHitPct"] as number) : undefined), "contrastiveDistillEligible": (raw["contrastiveDistillEligible"] === true) } });
-          }
-        } catch (parseErr) {
-          undefined;
-        }
+    const currentDirRank = dirRank;
+    dirRank += 1;
+    if (!(existsSync(dir))) {
+      continue;
+    }
+    const files = (readdirSync(dir)).filter(((f: string) => f.endsWith(".json") && (f !== "fleet-state.json")));
+    for (const f of files) {
+      try {
+        const fullPath = join(dir, f);
+        const rawMtime = (statSync(fullPath)).mtimeMs;
+        const mtimeMs = Number.isFinite(rawMtime) && (rawMtime > 0) ? rawMtime : 0;
+        const raw = JSON.parse(readFileSync(fullPath, "utf8")) as Record<string, unknown>;
+        const tid = String((raw["taskId"] ?? f));
+        const ep = Number((raw["epoch"] ?? 1));
+        const rid = `${tid}-e${ep}`;
+        const rawFinished = raw["finishedAt"] ?? raw["completedAt"];
+        const finishedAtMs = parseWorkerRunFinishedAtMs(rawFinished);
+        const finishedAt = finishedAtMs > 0 ? ((typeof rawFinished) === "string" ? ((rawFinished as string)).trim() : (new Date(finishedAtMs)).toISOString()) : undefined;
+        candidates.push({ "dirRank": currentDirRank, "file": f, finishedAtMs, mtimeMs, "report": { "afi": Number((raw["afi"] ?? 0)), "agentId": String((raw["agentId"] ?? "worker")), "blogUrls": (Array.isArray(raw["blogUrls"]) ? ((raw["blogUrls"] as unknown[])).map(((x: unknown) => String(x))) : []), "branch": String((raw["branch"] ?? "")), "changedFiles": (Array.isArray(raw["changedFiles"]) ? ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x))) : []), "costUsd": Number((raw["costUsd"] ?? 0)), "epoch": ep, "error": ((typeof raw["error"]) === "string" ? (raw["error"] as string) : undefined), "finalText": String((raw["finalText"] ?? "")), finishedAt, "id": rid, "magnitude": String((raw["magnitude"] ?? "S")), "missingDeliverables": (Array.isArray(raw["missingDeliverables"]) ? ((raw["missingDeliverables"] as unknown[])).map(((x: unknown) => String(x))) : []), "mtimeMs": (mtimeMs > 0 ? mtimeMs : undefined), "ok": (raw["ok"] === true), "resumedFromBranch": ((typeof raw["resumedFromBranch"]) === "string" ? (raw["resumedFromBranch"] as string) : undefined), "selfRepairs": Number((raw["selfRepairs"] ?? 0)), "taskId": tid, "taskTitle": ((typeof raw["taskTitle"]) === "string" ? (raw["taskTitle"] as string) : undefined), "tokens": Number((raw["tokens"] ?? 0)), "turns": Number((raw["turns"] ?? 0)), "wipSaved": (raw["wipSaved"] === true), "agentLatency": ((raw["agentLatency"] !== undefined) && (raw["agentLatency"] !== null) ? (raw["agentLatency"] as { readonly modelMs: number; readonly parallelReadCalls: number; readonly parallelReadWaves: number; readonly reconcileMs: number; readonly toolMs: number; readonly totalTurns: number }) : undefined), "cacheHitPct": ((typeof raw["cacheHitPct"]) === "number" ? (raw["cacheHitPct"] as number) : undefined), "contrastiveDistillEligible": (raw["contrastiveDistillEligible"] === true) } });
+      } catch (parseErr) {
+        undefined;
       }
     }
   }
@@ -224,13 +218,11 @@ export const readWorkerRunReports = (repoRoot: string, storePath: string | undef
   const seenIds = new Set<string>();
   const out = [] as OpsWorkerRunReport[];
   for (const cand of candidates) {
-    {
-      if (seenIds.has(cand.report.id)) {
-        continue;
-      }
-      seenIds.add(cand.report.id);
-      out.push(cand.report);
+    if (seenIds.has(cand.report.id)) {
+      continue;
     }
+    seenIds.add(cand.report.id);
+    out.push(cand.report);
   }
   return out;
 };
@@ -242,36 +234,32 @@ export const readResearchRunReports = (repoRoot: string, storePath: string | und
   const seenIds = new Set<string>();
   const out = [] as OpsResearchRunReport[];
   for (const dir of dirs) {
-    {
-      if (!(existsSync(dir))) {
-        continue;
-      }
-      const files = ((readdirSync(dir)).filter(((f: string) => f.endsWith(".json")))).sort();
-      for (const f of (files.slice()).reverse()) {
-        try {
-          {
-            const raw = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, unknown>;
-            const runIdVal = String((raw["id"] ?? f));
-            if (seenIds.has(runIdVal)) {
-              continue;
-            }
-            seenIds.add(runIdVal);
-            const audit = (raw["audit"] ?? {  }) as Record<string, unknown>;
-            const metrics = (raw["metrics"] ?? {  }) as Record<string, unknown>;
-            const sc = (audit["scorecard"] ?? (raw["scorecard"] ?? {  })) as Record<string, unknown>;
-            const scGates = Array.isArray(sc["gates"]) ? (sc["gates"] as readonly Record<string, unknown>[]) : [];
-            const gatePassedCount = (scGates.filter(((g: Record<string, unknown>) => g["passed"] === true))).length;
-            const gateFailingList = (scGates.filter(((g: Record<string, unknown>) => g["passed"] !== true))).map(((g: Record<string, unknown>) => String((g["id"] ?? ""))));
-            const repMd = String((raw["reportMarkdown"] ?? ""));
-            const rawVerdict = String((raw["verdictSummary"] ?? ""));
-            const cleanVerdict = repMd.length > 0 ? extractVerdictExcerpt(repMd) : rawVerdict;
-            const expOnDisk = existsSync(join(dir, `${runIdVal}.explorer.html`));
-            const srObj = ((typeof raw["selfReview"]) === "object") && (raw["selfReview"] !== null) ? (raw["selfReview"] as Record<string, unknown>) : undefined;
-            out.push({ "autoPromotedCount": Number((raw["autoPromotedCount"] ?? 0)), "branchDeleted": (raw["branchDeleted"] === true), "branchName": String((raw["branchName"] ?? "")), "candidatesCount": Number((audit["candidatesCount"] ?? (metrics["candidateCount"] ?? 0))), "changedFiles": (Array.isArray(raw["changedFiles"]) ? ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x))) : []), "closedObligationsCount": Number((audit["closedObligationsCount"] ?? (metrics["closedObligations"] ?? 0))), "commitSha": String((raw["commitSha"] ?? "")), "completedAt": String((raw["completedAt"] ?? (raw["finishedAt"] ?? ""))), "costCents": Number((raw["costCents"] ?? 0)), "costUsd": Number((raw["costUsd"] ?? 0)), "criticApplied": (raw["criticApplied"] === true), "domain": String((raw["domain"] ?? "")), "error": ((typeof raw["error"]) === "string" ? (raw["error"] as string) : undefined), "explorerAvailable": ((raw["explorerAvailable"] === true) || expOnDisk), "externalPublishersCount": Number((audit["externalPublishersCount"] ?? (metrics["distinctPublishers"] ?? 0))), "failingGates": (Array.isArray(sc["failingGates"]) ? ((sc["failingGates"] as unknown[])).map(((x: unknown) => String(x))) : gateFailingList), "id": runIdVal, "landedOnMain": ((raw["landedOnMain"] === true) || (raw["phase"] === "landed")), "leadId": String((raw["leadId"] ?? "")), "level": String((raw["level"] ?? "system")), "liveCapProbesCount": Number((audit["liveCapProbesCount"] ?? (metrics["liveProbeCount"] ?? 0))), "merged": ((raw["merged"] === true) || (raw["landedOnMain"] === true) || (raw["phase"] === "merged") || (raw["phase"] === "landed")), "mergedSha": ((typeof raw["mergedSha"]) === "string" ? (raw["mergedSha"] as string) : undefined), "ok": (raw["ok"] === true), "passedCount": Number((sc["passedCount"] ?? (scGates.length > 0 ? gatePassedCount : 0))), "phase": ((typeof raw["phase"]) === "string" ? (((raw["phase"] as string)).startsWith("staged") ? "staged" : (raw["phase"] as string)) : (raw["ok"] === true ? "landed" : "retrying")), "promotedTaskIds": (Array.isArray(raw["promotedTaskIds"]) ? ((raw["promotedTaskIds"] as unknown[])).map(((x: unknown) => String(x))) : []), "relatedUrls": (Array.isArray(raw["relatedUrls"]) ? ((raw["relatedUrls"] as unknown[])).map(((x: unknown) => String(x))) : []), "repairAttempted": ((raw["repairAttempted"] === true) || (Number((raw["repairAttempts"] ?? 0)) > 0)), "reportMarkdown": repMd, "selfReviewApproved": ((typeof raw["selfReviewApproved"]) === "boolean" ? (raw["selfReviewApproved"] as boolean) : (srObj !== undefined ? (srObj["approved"] === true) : undefined)), "selfReviewDepthScore": ((typeof raw["selfReviewDepthScore"]) === "number" ? (raw["selfReviewDepthScore"] as number) : ((srObj !== undefined) && ((typeof srObj["depthScore"]) === "number") ? (srObj["depthScore"] as number) : undefined)), "selfReviewSummary": ((typeof raw["selfReviewSummary"]) === "string" ? (raw["selfReviewSummary"] as string) : ((srObj !== undefined) && ((typeof srObj["summary"]) === "string") ? (srObj["summary"] as string) : undefined)), "selfReviewVerdict": ((typeof raw["selfReviewVerdict"]) === "string" ? (raw["selfReviewVerdict"] as string) : ((srObj !== undefined) && ((typeof srObj["verdict"]) === "string") ? (srObj["verdict"] as string) : undefined)), "slug": String((raw["slug"] ?? "")), "title": (((((String((raw["title"] ?? ""))).replaceAll("&quot;", "\"")).replaceAll("&#39;", "'")).replaceAll("&lt;", "<")).replaceAll("&gt;", ">")).replaceAll("&amp;", "&"), "tokens": Number((raw["tokens"] ?? 0)), "totalCount": Number((sc["totalCount"] ?? (scGates.length > 0 ? scGates.length : 12))), "turns": Number((raw["turns"] ?? 0)), "url": String((raw["url"] ?? "")), "verdictSummary": cleanVerdict, "wipSaved": (raw["wipSaved"] === true) });
-          }
-        } catch (parseErr) {
-          undefined;
+    if (!(existsSync(dir))) {
+      continue;
+    }
+    const files = ((readdirSync(dir)).filter(((f: string) => f.endsWith(".json")))).sort();
+    for (const f of (files.slice()).reverse()) {
+      try {
+        const raw = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, unknown>;
+        const runIdVal = String((raw["id"] ?? f));
+        if (seenIds.has(runIdVal)) {
+          continue;
         }
+        seenIds.add(runIdVal);
+        const audit = (raw["audit"] ?? {  }) as Record<string, unknown>;
+        const metrics = (raw["metrics"] ?? {  }) as Record<string, unknown>;
+        const sc = (audit["scorecard"] ?? (raw["scorecard"] ?? {  })) as Record<string, unknown>;
+        const scGates = Array.isArray(sc["gates"]) ? (sc["gates"] as readonly Record<string, unknown>[]) : [];
+        const gatePassedCount = (scGates.filter(((g: Record<string, unknown>) => g["passed"] === true))).length;
+        const gateFailingList = (scGates.filter(((g: Record<string, unknown>) => g["passed"] !== true))).map(((g: Record<string, unknown>) => String((g["id"] ?? ""))));
+        const repMd = String((raw["reportMarkdown"] ?? ""));
+        const rawVerdict = String((raw["verdictSummary"] ?? ""));
+        const cleanVerdict = repMd.length > 0 ? extractVerdictExcerpt(repMd) : rawVerdict;
+        const expOnDisk = existsSync(join(dir, `${runIdVal}.explorer.html`));
+        const srObj = ((typeof raw["selfReview"]) === "object") && (raw["selfReview"] !== null) ? (raw["selfReview"] as Record<string, unknown>) : undefined;
+        out.push({ "autoPromotedCount": Number((raw["autoPromotedCount"] ?? 0)), "branchDeleted": (raw["branchDeleted"] === true), "branchName": String((raw["branchName"] ?? "")), "candidatesCount": Number((audit["candidatesCount"] ?? (metrics["candidateCount"] ?? 0))), "changedFiles": (Array.isArray(raw["changedFiles"]) ? ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x))) : []), "closedObligationsCount": Number((audit["closedObligationsCount"] ?? (metrics["closedObligations"] ?? 0))), "commitSha": String((raw["commitSha"] ?? "")), "completedAt": String((raw["completedAt"] ?? (raw["finishedAt"] ?? ""))), "costCents": Number((raw["costCents"] ?? 0)), "costUsd": Number((raw["costUsd"] ?? 0)), "criticApplied": (raw["criticApplied"] === true), "domain": String((raw["domain"] ?? "")), "error": ((typeof raw["error"]) === "string" ? (raw["error"] as string) : undefined), "explorerAvailable": ((raw["explorerAvailable"] === true) || expOnDisk), "externalPublishersCount": Number((audit["externalPublishersCount"] ?? (metrics["distinctPublishers"] ?? 0))), "failingGates": (Array.isArray(sc["failingGates"]) ? ((sc["failingGates"] as unknown[])).map(((x: unknown) => String(x))) : gateFailingList), "id": runIdVal, "landedOnMain": ((raw["landedOnMain"] === true) || (raw["phase"] === "landed")), "leadId": String((raw["leadId"] ?? "")), "level": String((raw["level"] ?? "system")), "liveCapProbesCount": Number((audit["liveCapProbesCount"] ?? (metrics["liveProbeCount"] ?? 0))), "merged": ((raw["merged"] === true) || (raw["landedOnMain"] === true) || (raw["phase"] === "merged") || (raw["phase"] === "landed")), "mergedSha": ((typeof raw["mergedSha"]) === "string" ? (raw["mergedSha"] as string) : undefined), "ok": (raw["ok"] === true), "passedCount": Number((sc["passedCount"] ?? (scGates.length > 0 ? gatePassedCount : 0))), "phase": ((typeof raw["phase"]) === "string" ? (((raw["phase"] as string)).startsWith("staged") ? "staged" : (raw["phase"] as string)) : (raw["ok"] === true ? "landed" : "retrying")), "promotedTaskIds": (Array.isArray(raw["promotedTaskIds"]) ? ((raw["promotedTaskIds"] as unknown[])).map(((x: unknown) => String(x))) : []), "relatedUrls": (Array.isArray(raw["relatedUrls"]) ? ((raw["relatedUrls"] as unknown[])).map(((x: unknown) => String(x))) : []), "repairAttempted": ((raw["repairAttempted"] === true) || (Number((raw["repairAttempts"] ?? 0)) > 0)), "reportMarkdown": repMd, "selfReviewApproved": ((typeof raw["selfReviewApproved"]) === "boolean" ? (raw["selfReviewApproved"] as boolean) : (srObj !== undefined ? (srObj["approved"] === true) : undefined)), "selfReviewDepthScore": ((typeof raw["selfReviewDepthScore"]) === "number" ? (raw["selfReviewDepthScore"] as number) : ((srObj !== undefined) && ((typeof srObj["depthScore"]) === "number") ? (srObj["depthScore"] as number) : undefined)), "selfReviewSummary": ((typeof raw["selfReviewSummary"]) === "string" ? (raw["selfReviewSummary"] as string) : ((srObj !== undefined) && ((typeof srObj["summary"]) === "string") ? (srObj["summary"] as string) : undefined)), "selfReviewVerdict": ((typeof raw["selfReviewVerdict"]) === "string" ? (raw["selfReviewVerdict"] as string) : ((srObj !== undefined) && ((typeof srObj["verdict"]) === "string") ? (srObj["verdict"] as string) : undefined)), "slug": String((raw["slug"] ?? "")), "title": (((((String((raw["title"] ?? ""))).replaceAll("&quot;", "\"")).replaceAll("&#39;", "'")).replaceAll("&lt;", "<")).replaceAll("&gt;", ">")).replaceAll("&amp;", "&"), "tokens": Number((raw["tokens"] ?? 0)), "totalCount": Number((sc["totalCount"] ?? (scGates.length > 0 ? scGates.length : 12))), "turns": Number((raw["turns"] ?? 0)), "url": String((raw["url"] ?? "")), "verdictSummary": cleanVerdict, "wipSaved": (raw["wipSaved"] === true) });
+      } catch (parseErr) {
+        undefined;
       }
     }
   }
@@ -286,11 +274,9 @@ export const readLatestScoutLeads = (repoRoot: string): readonly OpsScoutLeadIte
   }
   const out = [] as OpsScoutLeadItem[];
   try {
-    {
-      const parsed = JSON.parse(readFileSync(harvestPath, "utf8")) as { readonly leads?: readonly Record<string, unknown>[] };
-      for (const raw of parsed.leads ?? []) {
-        out.push({ "domain": String((raw["domain"] ?? "pl_compilers")), "id": String((raw["id"] ?? "lead")), "level": String((raw["level"] ?? "system")), "source": String((raw["channel"] ?? "scout")), "title": String((raw["title"] ?? "")), "url": String((raw["url"] ?? "")) });
-      }
+    const parsed = JSON.parse(readFileSync(harvestPath, "utf8")) as { readonly leads?: readonly Record<string, unknown>[] };
+    for (const raw of parsed.leads ?? []) {
+      out.push({ "domain": String((raw["domain"] ?? "pl_compilers")), "id": String((raw["id"] ?? "lead")), "level": String((raw["level"] ?? "system")), "source": String((raw["channel"] ?? "scout")), "title": String((raw["title"] ?? "")), "url": String((raw["url"] ?? "")) });
     }
   } catch (scoutErr) {
     undefined;
@@ -305,19 +291,15 @@ export const readResearchInbox = (repoRoot: string): readonly OpsInboxItem[] => 
     return [];
   }
   try {
-    {
-      const parsed = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly items?: readonly Record<string, unknown>[] };
-      const rawItems = parsed.items ?? [];
-      const out = [] as OpsInboxItem[];
-      let idx: number = 0;
-      for (const item of rawItems) {
-        {
-          idx += 1;
-          out.push({ "addedAt": String((item["addedAt"] ?? "")), "branchName": ((typeof item["branchName"]) === "string" ? (item["branchName"] as string) : undefined), "domain": String((item["domain"] ?? "pl_compilers")), "id": String((item["id"] ?? `inbox-${idx}`)), "level": String((item["level"] ?? "system")), "notes": String(((item["notes"] ?? item["note"]) ?? "")), "qualityScore": ((typeof item["qualityScore"]) === "string" ? (item["qualityScore"] as string) : undefined), "relatedUrls": (Array.isArray(item["relatedUrls"]) ? ((item["relatedUrls"] as unknown[])).map(((x: unknown) => String(x))) : undefined), "lastAttemptAt": ((typeof item["lastAttemptAt"]) === "string" ? (item["lastAttemptAt"] as string) : undefined), "lastError": ((typeof item["lastError"]) === "string" ? (item["lastError"] as string) : undefined), "retryCount": ((typeof item["retryCount"]) === "number" ? (item["retryCount"] as number) : undefined), "runId": ((typeof item["runId"]) === "string" ? (item["runId"] as string) : undefined), "status": ((typeof item["status"]) === "string" ? (item["status"] as string) : undefined), "title": String(((item["title"] ?? item["url"]) ?? "Untitled lead")), "url": String((item["url"] ?? "")) });
-        }
-      }
-      return out;
+    const parsed = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly items?: readonly Record<string, unknown>[] };
+    const rawItems = parsed.items ?? [];
+    const out = [] as OpsInboxItem[];
+    let idx: number = 0;
+    for (const item of rawItems) {
+      idx += 1;
+      out.push({ "addedAt": String((item["addedAt"] ?? "")), "branchName": ((typeof item["branchName"]) === "string" ? (item["branchName"] as string) : undefined), "domain": String((item["domain"] ?? "pl_compilers")), "id": String((item["id"] ?? `inbox-${idx}`)), "level": String((item["level"] ?? "system")), "notes": String(((item["notes"] ?? item["note"]) ?? "")), "qualityScore": ((typeof item["qualityScore"]) === "string" ? (item["qualityScore"] as string) : undefined), "relatedUrls": (Array.isArray(item["relatedUrls"]) ? ((item["relatedUrls"] as unknown[])).map(((x: unknown) => String(x))) : undefined), "lastAttemptAt": ((typeof item["lastAttemptAt"]) === "string" ? (item["lastAttemptAt"] as string) : undefined), "lastError": ((typeof item["lastError"]) === "string" ? (item["lastError"] as string) : undefined), "retryCount": ((typeof item["retryCount"]) === "number" ? (item["retryCount"] as number) : undefined), "runId": ((typeof item["runId"]) === "string" ? (item["runId"] as string) : undefined), "status": ((typeof item["status"]) === "string" ? (item["status"] as string) : undefined), "title": String(((item["title"] ?? item["url"]) ?? "Untitled lead")), "url": String((item["url"] ?? "")) });
     }
+    return out;
   } catch (err) {
     return [];
   }
@@ -338,25 +320,23 @@ export const readResearchBudget = (repoRoot: string): OpsResearchBudget => {
   let yieldBreakerRetryInMs: number = 0;
   let recentPromotions: readonly number[] = [] as readonly number[];
   try {
-    {
-      const charter = loadResearchCharter(repoRoot);
-      dailyCapCents = charter.budget.dailyMaxCents ?? 0;
-      weeklyCapCents = charter.budget.weeklyMaxCents ?? 0;
-      const snap = readResearchLedgerSnapshot(defaultResearchLedgerPath(repoRoot), dateCompact, charter.budget.circuitBreakerWindow);
-      spentTodayCents = snap.spentTodayCents;
-      spentWeekCents = snap.spentWeekCents;
-      tokensToday = snap.tokensToday;
-      tokensWeek = snap.tokensWeek;
-      runsToday = (snap.entries.filter(((e) => e.dateCompact === dateCompact))).length;
-      runsWeek = (snap.entries.filter(((e) => e.weekKey === snap.weekKey))).length;
-      recentPromotions = snap.recentPromotions;
-      const rawAllowance = evaluateRunnerCycleAllowance((charter.budget.tier2DeepDiveCostCents ?? 0), (charter.budget.perRunMaxCents ?? 0), snap.spentTodayCents, (charter.budget.dailyMaxCents ?? 0), snap.spentWeekCents, (charter.budget.weeklyMaxCents ?? 0), snap.recentPromotions, charter.budget.circuitBreakerWindow, charter.budget.circuitBreakerMinPromotions);
-      const nowMs = Date.now();
-      const yieldCooldownMs = computeCharterYieldCooldownMs((charter.budget.circuitBreakerCooldownMin ?? -1));
-      allowance = resolveEffectiveResearchAllowance(rawAllowance, snap.lastEntryAtMs, nowMs, yieldCooldownMs);
-      yieldBreakerTripped = allowance === "pause_yield_circuit_breaker";
-      yieldBreakerRetryInMs = computeYieldBreakerRemainingMs(rawAllowance, snap.lastEntryAtMs, nowMs, yieldCooldownMs);
-    }
+    const charter = loadResearchCharter(repoRoot);
+    dailyCapCents = charter.budget.dailyMaxCents ?? 0;
+    weeklyCapCents = charter.budget.weeklyMaxCents ?? 0;
+    const snap = readResearchLedgerSnapshot(defaultResearchLedgerPath(repoRoot), dateCompact, charter.budget.circuitBreakerWindow);
+    spentTodayCents = snap.spentTodayCents;
+    spentWeekCents = snap.spentWeekCents;
+    tokensToday = snap.tokensToday;
+    tokensWeek = snap.tokensWeek;
+    runsToday = (snap.entries.filter(((e) => e.dateCompact === dateCompact))).length;
+    runsWeek = (snap.entries.filter(((e) => e.weekKey === snap.weekKey))).length;
+    recentPromotions = snap.recentPromotions;
+    const rawAllowance = evaluateRunnerCycleAllowance((charter.budget.tier2DeepDiveCostCents ?? 0), (charter.budget.perRunMaxCents ?? 0), snap.spentTodayCents, (charter.budget.dailyMaxCents ?? 0), snap.spentWeekCents, (charter.budget.weeklyMaxCents ?? 0), snap.recentPromotions, charter.budget.circuitBreakerWindow, charter.budget.circuitBreakerMinPromotions);
+    const nowMs = Date.now();
+    const yieldCooldownMs = computeCharterYieldCooldownMs((charter.budget.circuitBreakerCooldownMin ?? -1));
+    allowance = resolveEffectiveResearchAllowance(rawAllowance, snap.lastEntryAtMs, nowMs, yieldCooldownMs);
+    yieldBreakerTripped = allowance === "pause_yield_circuit_breaker";
+    yieldBreakerRetryInMs = computeYieldBreakerRemainingMs(rawAllowance, snap.lastEntryAtMs, nowMs, yieldCooldownMs);
   } catch (budgetErr) {
     undefined;
   }
@@ -375,11 +355,9 @@ export const readWorkerLogTail = (repoRoot: string, taskId: string, epoch: numbe
     return [];
   }
   try {
-    {
-      const lines = ((readFileSync(logPath, "utf8")).split("\n")).filter(((ln: string) => (ln.trim()).length > 0));
-      const lim = maxLines > 0 ? maxLines : 80;
-      return lines.length > lim ? lines.slice((lines.length - lim)) : lines;
-    }
+    const lines = ((readFileSync(logPath, "utf8")).split("\n")).filter(((ln: string) => (ln.trim()).length > 0));
+    const lim = maxLines > 0 ? maxLines : 80;
+    return lines.length > lim ? lines.slice((lines.length - lim)) : lines;
   } catch (tailErr) {
     return [];
   }

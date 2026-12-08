@@ -1547,26 +1547,22 @@ const tryFastRule = (run: Run, rule: CompiledRule): LogicEffect<boolean> => {
   const getRows = (name: string) => rowsOf(run.model, name);
   const asofMatches = tryAsofRule(rule, getRows);
   if (asofMatches !== undefined) {
-    {
-      run.support.fastAggregateUsed = true;
-      const sink = give(run, rule, 1);
-      return Effect.as(sink(asofMatches), true);
-    }
+    run.support.fastAggregateUsed = true;
+    const sink = give(run, rule, 1);
+    return Effect.as(sink(asofMatches), true);
   }
   const winRows = tryWindowTreeRule(rule, getRows);
   if (winRows !== undefined) {
-    {
-      run.support.fastAggregateUsed = true;
-      const relName = rule.head.relation.name;
-      for (const row of winRows) {
-        const problem = rowProblem(rule, row);
-        if (problem !== undefined) {
-          throw problem;
-        }
-        weigh(run, relName, row, valueKey(row), 0, 1);
+    run.support.fastAggregateUsed = true;
+    const relName = rule.head.relation.name;
+    for (const row of winRows) {
+      const problem = rowProblem(rule, row);
+      if (problem !== undefined) {
+        throw problem;
       }
-      return Effect.succeed(true);
+      weigh(run, relName, row, valueKey(row), 0, 1);
     }
+    return Effect.succeed(true);
   }
   const sjaPlan = rule.selfJoinAggregate;
   if ((sjaPlan !== undefined) && (rule.body.length === 3) && (rule.body[0] instanceof Atom)) {

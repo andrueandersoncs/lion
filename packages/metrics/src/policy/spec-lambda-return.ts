@@ -17,34 +17,26 @@ export const findLambdaIfMissingReturns = (root: unknown): readonly string[] => 
   const hits = [] as string[];
   const stack = [root] as unknown[];
   while (stack.length > 0) {
-    {
-      const cur = stack.pop();
-      if (Array.isArray(cur)) {
-        {
-          if (((cur[0] === "lambda") || (cur[0] === "ts/async-lambda")) && (cur.length === 3) && Array.isArray(cur[2])) {
-            {
-              const body = cur[2] as unknown[];
-              if ((body[0] === "if") && (body.length === 4)) {
-                {
-                  const tb = body[2];
-                  const eb = body[3];
-                  const tStmt = Array.isArray(tb) && SPEC_STMT_HEADS.has(String(tb[0]));
-                  const eStmt = Array.isArray(eb) && SPEC_STMT_HEADS.has(String(eb[0]));
-                  if (!(tStmt) && !(eStmt)) {
-                    hits.push((JSON.stringify(body)).slice(0, 120));
-                  }
-                }
-              }
-            }
-          }
-          for (const item of cur) {
-            stack.push(item);
+    const cur = stack.pop();
+    if (Array.isArray(cur)) {
+      if (((cur[0] === "lambda") || (cur[0] === "ts/async-lambda")) && (cur.length === 3) && Array.isArray(cur[2])) {
+        const body = cur[2] as unknown[];
+        if ((body[0] === "if") && (body.length === 4)) {
+          const tb = body[2];
+          const eb = body[3];
+          const tStmt = Array.isArray(tb) && SPEC_STMT_HEADS.has(String(tb[0]));
+          const eStmt = Array.isArray(eb) && SPEC_STMT_HEADS.has(String(eb[0]));
+          if (!(tStmt) && !(eStmt)) {
+            hits.push((JSON.stringify(body)).slice(0, 120));
           }
         }
-      } else if (((typeof cur) === "object") && (cur !== null)) {
-        for (const val of Object.values((cur as Record<string, unknown>))) {
-          stack.push(val);
-        }
+      }
+      for (const item of cur) {
+        stack.push(item);
+      }
+    } else if (((typeof cur) === "object") && (cur !== null)) {
+      for (const val of Object.values((cur as Record<string, unknown>))) {
+        stack.push(val);
       }
     }
   }
@@ -56,17 +48,15 @@ export const collectSpecLambdaReturnAtoms = (repoRoot: string): readonly unknown
   const files = listSpecFilesRecursive(repoRoot);
   const atoms = [] as unknown[];
   for (const absPath of files) {
-    {
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(readFileSync(absPath, "utf8"));
-      } catch (_err) {
-        continue;
-      }
-      const specRel = (relative(repoRoot, absPath)).replaceAll("\\", "/");
-      for (const hit of findLambdaIfMissingReturns(parsed)) {
-        atoms.push(["spec_lambda_if_missing_return", ["quote", specRel], ["quote", hit]]);
-      }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(readFileSync(absPath, "utf8"));
+    } catch (_err) {
+      continue;
+    }
+    const specRel = (relative(repoRoot, absPath)).replaceAll("\\", "/");
+    for (const hit of findLambdaIfMissingReturns(parsed)) {
+      atoms.push(["spec_lambda_if_missing_return", ["quote", specRel], ["quote", hit]]);
     }
   }
   return atoms;

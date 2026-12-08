@@ -805,11 +805,9 @@ const recordCommittedFacts = (database: LogicDatabase, facts: FactChange | undef
   if ((entries !== undefined) && entries.every(((e) => e[3]))) {
     collectPureInsertDatoms(database, facts.touched, entries, tx, txData, loggedData);
   } else {
-    {
-      const { gained, lost } = facts.net();
-      pushDatomsForRows(database, lost, false, tx, txData, loggedData);
-      pushDatomsForRows(database, gained, true, tx, txData, loggedData);
-    }
+    const { gained, lost } = facts.net();
+    pushDatomsForRows(database, lost, false, tx, txData, loggedData);
+    pushDatomsForRows(database, gained, true, tx, txData, loggedData);
   }
   const meta = database.pendingTxMeta;
   if ((loggedData.length > 0) || (meta !== undefined)) {
@@ -832,29 +830,21 @@ export const exciseDatabase = (database: LogicDatabase, predicate: (datom: { rea
     const toRemove: Tuple[] = [];
     for (const tuple of rows.values()) {
       if (predicate({ "relation": name, tuple })) {
-        {
-          toRemove.push(tuple);
-        }
+        toRemove.push(tuple);
       }
     }
     if (toRemove.length > 0) {
-      {
-        touchedSet.add(name);
-        const spine = database.spines.get(name);
-        for (const tuple of toRemove) {
-          if (rows.delete(tuple)) {
-            {
-              excisedCount += 1;
-            }
-          }
-          if (spine !== undefined) {
-            {
-              yield* spine.remove(tuple, 1);
-            }
-          }
+      touchedSet.add(name);
+      const spine = database.spines.get(name);
+      for (const tuple of toRemove) {
+        if (rows.delete(tuple)) {
+          excisedCount += 1;
         }
-        rows.tidy();
+        if (spine !== undefined) {
+          yield* spine.remove(tuple, 1);
+        }
       }
+      rows.tidy();
     }
   }
   const nextLog: TxRecord[] = [];
@@ -862,14 +852,10 @@ export const exciseDatabase = (database: LogicDatabase, predicate: (datom: { rea
     const kept: TxDatom[] = [];
     for (const datom of rec.txData) {
       if (predicate({ "relation": datom.relation, "tuple": datom.tuple, "tx": datom.tx })) {
-        {
-          touchedSet.add(datom.relation);
-          excisedCount += 1;
-        }
+        touchedSet.add(datom.relation);
+        excisedCount += 1;
       } else {
-        {
-          kept.push(datom);
-        }
+        kept.push(datom);
       }
     }
     nextLog.push({ ...(rec), "txData": kept });
@@ -1352,12 +1338,10 @@ const modelOf = (database: LogicDatabase) => {
   model.assume = assumeIn(database);
   model.explain = explainIn(database, model);
   if (registeredModelProvers !== undefined) {
-    {
-      const provers = registeredModelProvers;
-      model.prove = (goal, vars, options) => provers.prove(model, goal, vars, options);
-      model.bounds = (target, goal, vars, optimizeDirection) => provers.bounds(model, target, goal, vars, optimizeDirection);
-      model.sensitivity = (goal, vars) => provers.sensitivity(database, model, goal, vars);
-    }
+    const provers = registeredModelProvers;
+    model.prove = (goal, vars, options) => provers.prove(model, goal, vars, options);
+    model.bounds = (target, goal, vars, optimizeDirection) => provers.bounds(model, target, goal, vars, optimizeDirection);
+    model.sensitivity = (goal, vars) => provers.sensitivity(database, model, goal, vars);
   }
   model.query = (goal, options, vars) => queryIn(database, goal, options, vars);
   return model;

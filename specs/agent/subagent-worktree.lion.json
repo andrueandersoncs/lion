@@ -157,7 +157,7 @@
                   [
                     "block",
                     ["spawnSync", ["quote", "git"], ["array/make", ["quote", "add"], ["quote", "-A"]], { "cwd": [".", "handle", "worktreeDir"], "encoding": ["quote", "utf8"], "env": "env" }],
-                    ["define", "commitRes", ["spawnSync", ["quote", "git"], ["array/make", ["quote", "commit"], ["quote", "--no-verify"], ["quote", "-m"], ["template", ["quote", "wip(subagent): "], [".", "handle", "branch"], ["quote", " ("], ["??", [".", "options", "reason"], ["quote", "checkpoint"]], ["quote", ")"]]], { "cwd": [".", "handle", "worktreeDir"], "encoding": ["quote", "utf8"], "env": "env" }]],
+                    ["define", "commitRes", ["spawnSync", ["quote", "git"], ["array/make", ["quote", "commit"], ["quote", "-m"], ["template", ["quote", "wip(subagent): "], [".", "handle", "branch"], ["quote", " ("], ["??", [".", "options", "reason"], ["quote", "checkpoint"]], ["quote", ")"]]], { "cwd": [".", "handle", "worktreeDir"], "encoding": ["quote", "utf8"], "env": "env" }]],
                     ["if", ["=", [".", "commitRes", "status"], 0], ["set!", "wipSaved", true]]
                   ]
                 ]

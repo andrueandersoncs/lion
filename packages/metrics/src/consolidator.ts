@@ -153,21 +153,17 @@ const countJsonFilesRecursive = (dirPath: string): number => {
   let total: number = 0;
   const stack = [dirPath] as string[];
   while (stack.length > 0) {
-    {
-      const cur = stack.pop();
-      if (cur === undefined) {
-        continue;
-      }
-      const entries = readdirSync(cur, { "withFileTypes": true });
-      for (const entry of entries) {
-        {
-          const full = join(cur, entry.name);
-          if (entry.isDirectory()) {
-            stack.push(full);
-          } else if (entry.name.endsWith(".json")) {
-            total += 1;
-          }
-        }
+    const cur = stack.pop();
+    if (cur === undefined) {
+      continue;
+    }
+    const entries = readdirSync(cur, { "withFileTypes": true });
+    for (const entry of entries) {
+      const full = join(cur, entry.name);
+      if (entry.isDirectory()) {
+        stack.push(full);
+      } else if (entry.name.endsWith(".json")) {
+        total += 1;
       }
     }
   }
@@ -182,25 +178,21 @@ const collectCodeFilesRecursive = (dirPath: string, suffix: string): string[] =>
   }
   const stack = [dirPath] as string[];
   while (stack.length > 0) {
-    {
-      const cur = stack.pop();
-      if (cur === undefined) {
+    const cur = stack.pop();
+    if (cur === undefined) {
+      continue;
+    }
+    const entries = readdirSync(cur, { "withFileTypes": true });
+    for (const entry of entries) {
+      const name = entry.name;
+      if (SKIP_SCAN_DIRS.has(name)) {
         continue;
       }
-      const entries = readdirSync(cur, { "withFileTypes": true });
-      for (const entry of entries) {
-        {
-          const name = entry.name;
-          if (SKIP_SCAN_DIRS.has(name)) {
-            continue;
-          }
-          const full = join(cur, name);
-          if (entry.isDirectory()) {
-            stack.push(full);
-          } else if (name.endsWith(suffix) && !(name.endsWith(".test.ts")) && !(name.endsWith(".test.tsx")) && !(name.endsWith(".d.ts"))) {
-            out.push(full);
-          }
-        }
+      const full = join(cur, name);
+      if (entry.isDirectory()) {
+        stack.push(full);
+      } else if (name.endsWith(suffix) && !(name.endsWith(".test.ts")) && !(name.endsWith(".test.tsx")) && !(name.endsWith(".d.ts"))) {
+        out.push(full);
       }
     }
   }
@@ -228,22 +220,20 @@ export const evaluateCapabilityManifest = (repoRoot: string): CapabilityEvaluati
   const missing = [] as string[];
   let verified: number = 0;
   for (const cap of manifest.capabilities) {
-    {
-      const full = join(root, cap.target);
-      if (cap.kind === "dir-min-files") {
-        const cnt = countJsonFilesRecursive(full);
-        const minReq = cap.minFiles ?? 1;
-        if (cnt >= minReq) {
-          verified += 1;
-        } else {
-          missing.push(cap.id);
-        }
+    const full = join(root, cap.target);
+    if (cap.kind === "dir-min-files") {
+      const cnt = countJsonFilesRecursive(full);
+      const minReq = cap.minFiles ?? 1;
+      if (cnt >= minReq) {
+        verified += 1;
       } else {
-        if (existsSync(full) && (readFileSync(full, "utf8")).includes(cap.anchor)) {
-          verified += 1;
-        } else {
-          missing.push(cap.id);
-        }
+        missing.push(cap.id);
+      }
+    } else {
+      if (existsSync(full) && (readFileSync(full, "utf8")).includes(cap.anchor)) {
+        verified += 1;
+      } else {
+        missing.push(cap.id);
       }
     }
   }
@@ -305,14 +295,12 @@ export const mineConsolidationOpportunities = (repoRoot: string, witnessedIds: r
   let worstFile: string = "";
   let worstLines: number = 0;
   for (const pf of pkgFiles) {
-    {
-      const lineCnt = ((readFileSync(pf, "utf8")).split("\n")).length;
-      if (lineCnt > 920) {
-        oversizedCount += 1;
-        if (lineCnt > worstLines) {
-          worstLines = lineCnt;
-          worstFile = pf.slice((root.length + 1));
-        }
+    const lineCnt = ((readFileSync(pf, "utf8")).split("\n")).length;
+    if (lineCnt > 920) {
+      oversizedCount += 1;
+      if (lineCnt > worstLines) {
+        worstLines = lineCnt;
+        worstFile = pf.slice((root.length + 1));
       }
     }
   }
@@ -337,15 +325,13 @@ export const measureWholeRepoComplexity = (repoRoot: string, opportunities: read
   let compressedBytes: number = 0;
   let rawBranches: number = 0;
   for (const fp of tsFiles.concat(specFiles)) {
-    {
-      const buf = readFileSync(fp);
-      rawBytes += buf.length;
-      compressedBytes += (gzipSync(buf, { "level": 1 })).length;
-      const txt = buf.toString("utf8");
-      const m = txt.match(BRANCH_TOKEN_RE);
-      if (m !== null) {
-        rawBranches += m.length;
-      }
+    const buf = readFileSync(fp);
+    rawBytes += buf.length;
+    compressedBytes += (gzipSync(buf, { "level": 1 })).length;
+    const txt = buf.toString("utf8");
+    const m = txt.match(BRANCH_TOKEN_RE);
+    if (m !== null) {
+      rawBranches += m.length;
     }
   }
   let opsAppBytes: number = 0;
@@ -364,19 +350,17 @@ export const measureWholeRepoComplexity = (repoRoot: string, opportunities: read
   let uiDupCount: number = 0;
   let schemaCount: number = 0;
   for (const opp of opportunities) {
-    {
-      if (opp.witnessed) {
-        continue;
-      }
-      if (opp.operator === "dead_surface_removal") {
-        deadCount += 1;
-      }
-      if (opp.operator === "ui_single_home_collapse") {
-        uiDupCount += 1;
-      }
-      if (opp.operator === "schema_unification") {
-        schemaCount += 1;
-      }
+    if (opp.witnessed) {
+      continue;
+    }
+    if (opp.operator === "dead_surface_removal") {
+      deadCount += 1;
+    }
+    if (opp.operator === "ui_single_home_collapse") {
+      uiDupCount += 1;
+    }
+    if (opp.operator === "schema_unification") {
+      schemaCount += 1;
     }
   }
   const compressedAstKb = Math.max(1, Math.round((compressedBytes / 1024)));
@@ -394,19 +378,17 @@ export const summarizeConsolidationState = (repoRoot: string): OpsConsolidationS
   let cleanCells: number = 0;
   for (const layer of CONSOLIDATION_LAYERS) {
     for (const op of CONSOLIDATION_OPERATORS) {
-      {
-        let cnt: number = 0;
-        for (const o of opportunities) {
-          if (!(o.witnessed) && (o.layer === layer) && (o.operator === op)) {
-            cnt += 1;
-          }
+      let cnt: number = 0;
+      for (const o of opportunities) {
+        if (!(o.witnessed) && (o.layer === layer) && (o.operator === op)) {
+          cnt += 1;
         }
-        const clean = cnt === 0;
-        if (clean) {
-          cleanCells += 1;
-        }
-        frontier.push({ clean, layer, "operator": op, "opportunities": cnt });
       }
+      const clean = cnt === 0;
+      if (clean) {
+        cleanCells += 1;
+      }
+      frontier.push({ clean, layer, "operator": op, "opportunities": cnt });
     }
   }
   const surfaceParsimony = auditCommandSurface(repoRoot);
@@ -475,54 +457,50 @@ export const drainConsolidationOpportunitiesOnSession = async (session: LionRunt
   const doneCountByBase = new Map<string, number>();
   let activeConsolidationCount: number = 0;
   for (const row of allTasks) {
-    {
-      const rid = String((row["id"] ?? ""));
-      if (!(rid.startsWith("consolidate-"))) {
-        continue;
-      }
-      const rIdx = rid.lastIndexOf("-r");
-      const base = (rIdx > 12) && REV_SUFFIX_RE.test(rid.slice((rIdx + 2))) ? rid.slice(0, rIdx) : rid;
-      const st = String((row["status"] ?? ""));
-      if (st === "done") {
-        doneCountByBase.set(base, ((doneCountByBase.get(base) ?? 0) + 1));
-      } else {
-        activeByBase.add(base);
-        activeConsolidationCount += 1;
-      }
+    const rid = String((row["id"] ?? ""));
+    if (!(rid.startsWith("consolidate-"))) {
+      continue;
+    }
+    const rIdx = rid.lastIndexOf("-r");
+    const base = (rIdx > 12) && REV_SUFFIX_RE.test(rid.slice((rIdx + 2))) ? rid.slice(0, rIdx) : rid;
+    const st = String((row["status"] ?? ""));
+    if (st === "done") {
+      doneCountByBase.set(base, ((doneCountByBase.get(base) ?? 0) + 1));
+    } else {
+      activeByBase.add(base);
+      activeConsolidationCount += 1;
     }
   }
   for (const opp of summary.opportunities) {
-    {
-      if (enqueuedTaskIds.length >= maxPerTick) {
-        break;
-      }
-      const baseId = buildConsolidationTaskId(opp.id, 0);
-      const hasActive = activeByBase.has(baseId);
-      if (opp.witnessed) {
-        skippedWitnessed += 1;
-        continue;
-      }
-      if (hasActive) {
-        deduplicated += 1;
-        continue;
-      }
-      if (opp.roi < MIN_CONSOLIDATION_ROI) {
-        skippedLowRoi += 1;
-        continue;
-      }
-      if (!(shouldQueueConsolidationOpportunity(opp.roi, MIN_CONSOLIDATION_ROI, hasActive, opp.witnessed, cooldownElapsed, activeConsolidationCount, MAX_ACTIVE_CONSOLIDATION_TASKS, false))) {
-        skippedCapped += 1;
-        continue;
-      }
-      const doneCnt = doneCountByBase.get(baseId) ?? 0;
-      const taskId = buildConsolidationTaskId(opp.id, doneCnt);
-      const title = `[consolidation] ${opp.title} (layer=${opp.layer}, op=${opp.operator}, ROI=${opp.roi}, C_before=${summary.complexityVector.normalizedComplexityUnits}, P_floor=${summary.verifiedCapabilities}/${summary.totalManifestCapabilities})`;
-      await enqueueWorkTask(session, { "createdAtMs": nowMs, "id": taskId, "magnitude": "M", "provenance": { "enqueuedBy": "ops-consolidator", "goalId": "power-density-100", "originKind": "metric_hill_climb", "originRef": opp.id, "rationale": `Zero-loss consolidation: ${opp.evidence} (predicted deltaC=-${opp.predictedDeltaC}, blastRadius=${opp.blastRadiusFiles} files)` }, title });
-      enqueuedTaskIds.push(taskId);
-      activeByBase.add(baseId);
-      activeConsolidationCount += 1;
-      CONSOLIDATION_LAST_DRAIN_BY_ROOT.set(root, nowMs);
+    if (enqueuedTaskIds.length >= maxPerTick) {
+      break;
     }
+    const baseId = buildConsolidationTaskId(opp.id, 0);
+    const hasActive = activeByBase.has(baseId);
+    if (opp.witnessed) {
+      skippedWitnessed += 1;
+      continue;
+    }
+    if (hasActive) {
+      deduplicated += 1;
+      continue;
+    }
+    if (opp.roi < MIN_CONSOLIDATION_ROI) {
+      skippedLowRoi += 1;
+      continue;
+    }
+    if (!(shouldQueueConsolidationOpportunity(opp.roi, MIN_CONSOLIDATION_ROI, hasActive, opp.witnessed, cooldownElapsed, activeConsolidationCount, MAX_ACTIVE_CONSOLIDATION_TASKS, false))) {
+      skippedCapped += 1;
+      continue;
+    }
+    const doneCnt = doneCountByBase.get(baseId) ?? 0;
+    const taskId = buildConsolidationTaskId(opp.id, doneCnt);
+    const title = `[consolidation] ${opp.title} (layer=${opp.layer}, op=${opp.operator}, ROI=${opp.roi}, C_before=${summary.complexityVector.normalizedComplexityUnits}, P_floor=${summary.verifiedCapabilities}/${summary.totalManifestCapabilities})`;
+    await enqueueWorkTask(session, { "createdAtMs": nowMs, "id": taskId, "magnitude": "M", "provenance": { "enqueuedBy": "ops-consolidator", "goalId": "power-density-100", "originKind": "metric_hill_climb", "originRef": opp.id, "rationale": `Zero-loss consolidation: ${opp.evidence} (predicted deltaC=-${opp.predictedDeltaC}, blastRadius=${opp.blastRadiusFiles} files)` }, title });
+    enqueuedTaskIds.push(taskId);
+    activeByBase.add(baseId);
+    activeConsolidationCount += 1;
+    CONSOLIDATION_LAST_DRAIN_BY_ROOT.set(root, nowMs);
   }
   return { deduplicated, enqueuedTaskIds, skippedCapped, skippedLowRoi, skippedWitnessed };
 };

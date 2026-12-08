@@ -27,17 +27,15 @@ const walkSourceTexts = (dir: string, out: string[]): void => {
     return;
   }
   for (const entry of readdirSync(dir, { "withFileTypes": true })) {
-    {
-      const name = entry.name;
-      if ((name === "node_modules") || (name === "dist") || name.startsWith(".")) {
-        continue;
-      }
-      const full = join(dir, name);
-      if (entry.isDirectory()) {
-        walkSourceTexts(full, out);
-      } else if (entry.isFile() && (name.endsWith(".ts") || name.endsWith(".tsx"))) {
-        out.push(readFileSync(full, "utf8"));
-      }
+    const name = entry.name;
+    if ((name === "node_modules") || (name === "dist") || name.startsWith(".")) {
+      continue;
+    }
+    const full = join(dir, name);
+    if (entry.isDirectory()) {
+      walkSourceTexts(full, out);
+    } else if (entry.isFile() && (name.endsWith(".ts") || name.endsWith(".tsx"))) {
+      out.push(readFileSync(full, "utf8"));
     }
   }
 };
@@ -52,14 +50,12 @@ export const collectWorkspaceAssetImports = (repoRoot: string): ReadonlyMap<stri
   walkSourceTexts(packagesDir, texts);
   for (const text of texts) {
     for (const m of text.matchAll(ASSET_IMPORT_RE)) {
-      {
-        const pkg = m[1];
-        const sub = `${"./"}${m[2]}`;
-        if (((typeof pkg) === "string") && isNonTsAssetSubpath(sub)) {
-          const set = byPkg.get(pkg) ?? (new Set() as Set<string>);
-          set.add(sub);
-          byPkg.set(pkg, set);
-        }
+      const pkg = m[1];
+      const sub = `${"./"}${m[2]}`;
+      if (((typeof pkg) === "string") && isNonTsAssetSubpath(sub)) {
+        const set = byPkg.get(pkg) ?? (new Set() as Set<string>);
+        set.add(sub);
+        byPkg.set(pkg, set);
       }
     }
   }
@@ -84,16 +80,12 @@ export const auditPackageTsdownAssetExports = (pkg: string, pkgJsonRaw: string, 
       }
     }
   } catch (err) {
-    {
 
-    }
   }
   const audits = [] as TsdownAssetExportAudit[];
   for (const subpath of (Array.from(subpaths)).sort()) {
-    {
-      const preserved = tsdownExportsPreservesAsset(autoExports, (hasCustomExports && tsdownConfigRaw.includes(subpath)));
-      audits.push({ pkg, preserved, subpath });
-    }
+    const preserved = tsdownExportsPreservesAsset(autoExports, (hasCustomExports && tsdownConfigRaw.includes(subpath)));
+    audits.push({ pkg, preserved, subpath });
   }
   return audits;
 };
@@ -106,21 +98,19 @@ export const collectTsdownAssetExportsAtoms = (repoRoot: string): readonly unkno
   }
   const importedByPkg = collectWorkspaceAssetImports(repoRoot);
   for (const entry of readdirSync(packagesDir, { "withFileTypes": true })) {
-    {
-      if (!(entry.isDirectory())) {
-        continue;
-      }
-      const pkg = entry.name;
-      const pkgJsonPath = join(packagesDir, pkg, "package.json");
-      const tsdownPath = join(packagesDir, pkg, "tsdown.config.ts");
-      if (!(existsSync(pkgJsonPath)) || !(existsSync(tsdownPath))) {
-        continue;
-      }
-      const imported = Array.from((importedByPkg.get(pkg) ?? (new Set() as Set<string>)));
-      const audits = auditPackageTsdownAssetExports(pkg, readFileSync(pkgJsonPath, "utf8"), readFileSync(tsdownPath, "utf8"), imported);
-      for (const a of audits) {
-        atoms.push(["tsdown_asset_export", ["quote", a.pkg], ["quote", a.subpath], a.preserved]);
-      }
+    if (!(entry.isDirectory())) {
+      continue;
+    }
+    const pkg = entry.name;
+    const pkgJsonPath = join(packagesDir, pkg, "package.json");
+    const tsdownPath = join(packagesDir, pkg, "tsdown.config.ts");
+    if (!(existsSync(pkgJsonPath)) || !(existsSync(tsdownPath))) {
+      continue;
+    }
+    const imported = Array.from((importedByPkg.get(pkg) ?? (new Set() as Set<string>)));
+    const audits = auditPackageTsdownAssetExports(pkg, readFileSync(pkgJsonPath, "utf8"), readFileSync(tsdownPath, "utf8"), imported);
+    for (const a of audits) {
+      atoms.push(["tsdown_asset_export", ["quote", a.pkg], ["quote", a.subpath], a.preserved]);
     }
   }
   return atoms;

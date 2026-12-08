@@ -475,6 +475,16 @@
     ["locked_policy_relation_arity", ["quote", "work/blocks"], 2],
     ["locked_policy_relation_arity", ["quote", "work/board_post"], 6],
     ["locked_policy_relation_arity", ["quote", "work/board_post_count"], 2],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "work/task_board_message_count"],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "work/latest_task_board_message_ms"],
+      2
+    ],
     ["locked_policy_relation_arity", ["quote", "work/brief"], 7],
     ["locked_policy_relation_arity", ["quote", "work/brief_pending"], 4],
     [

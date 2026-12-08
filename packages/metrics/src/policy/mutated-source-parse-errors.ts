@@ -29,10 +29,8 @@ export const collectMutatedSourceParseErrorAtomsFor = (mutations: readonly Mutat
   const sorted = (errors.slice()).sort(((a, b) => a.file !== b.file ? a.file.localeCompare(b.file) : a.name.localeCompare(b.name)));
   const atoms = [] as unknown[];
   for (const err of sorted) {
-    {
-      const diagnostic = formatMutatedParseDiagnosticSummary(err.diagnostics);
-      atoms.push(["mutated_source_parse_error", ["quote", err.file], ["quote", err.name], ["quote", diagnostic]]);
-    }
+    const diagnostic = formatMutatedParseDiagnosticSummary(err.diagnostics);
+    atoms.push(["mutated_source_parse_error", ["quote", err.file], ["quote", err.name], ["quote", diagnostic]]);
   }
   return atoms;
 };

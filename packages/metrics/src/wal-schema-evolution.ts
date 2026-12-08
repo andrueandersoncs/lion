@@ -38,18 +38,14 @@ export const WAL_INLINE_MCP_REPO_SCHEMAS: readonly string[] = ["SESSION_MEMORY_P
 export const extractExistingRelationArities = (existingRelations: ReadonlyMap<string, unknown> | ReadonlySet<string>): ReadonlyMap<string, number> => {
   const arities = new Map<string, number>();
   if (existingRelations instanceof Map) {
-    {
-      for (const entry of existingRelations.entries()) {
-        {
-          const name = entry[0];
-          const info = entry[1];
-          const cols = (info !== null) && ((typeof info) === "object") ? ((info as { readonly columns?: unknown })).columns : undefined;
-          const arity = Array.isArray(cols) ? cols.length : UNKNOWN_PERSISTED_ARITY;
-          arities.set(name, arity);
-        }
-      }
-      return arities;
+    for (const entry of existingRelations.entries()) {
+      const name = entry[0];
+      const info = entry[1];
+      const cols = (info !== null) && ((typeof info) === "object") ? ((info as { readonly columns?: unknown })).columns : undefined;
+      const arity = Array.isArray(cols) ? cols.length : UNKNOWN_PERSISTED_ARITY;
+      arities.set(name, arity);
     }
+    return arities;
   }
   for (const name of existingRelations.keys()) {
     arities.set((name as string), UNKNOWN_PERSISTED_ARITY);
@@ -63,22 +59,18 @@ const collectMismatchesRecursive = (existingArities: ReadonlyMap<string, number>
   }
   const head = node[0];
   if (head === "begin") {
-    {
-      for (let i = 1; i < node.length; i += 1) {
-        collectMismatchesRecursive(existingArities, node[i], out);
-      }
-      return;
+    for (let i = 1; i < node.length; i += 1) {
+      collectMismatchesRecursive(existingArities, node[i], out);
     }
+    return;
   }
   if ((head === "relation") && ((typeof node[1]) === "string") && Array.isArray(node[2])) {
-    {
-      const name = node[1] as string;
-      const declaredArity = ((node[2] as readonly unknown[])).length;
-      const existsInWal = existingArities.has(name);
-      const existingArity = existingArities.get(name) ?? UNKNOWN_PERSISTED_ARITY;
-      if (classifyRelationEvolution(existsInWal, existingArity, declaredArity) === "guard_arity_mismatch") {
-        out.set(name, { declaredArity, existingArity, name });
-      }
+    const name = node[1] as string;
+    const declaredArity = ((node[2] as readonly unknown[])).length;
+    const existsInWal = existingArities.has(name);
+    const existingArity = existingArities.get(name) ?? UNKNOWN_PERSISTED_ARITY;
+    if (classifyRelationEvolution(existsInWal, existingArity, declaredArity) === "guard_arity_mismatch") {
+      out.set(name, { declaredArity, existingArity, name });
     }
   }
 };
@@ -103,21 +95,17 @@ export const hasIncompatibleRelationCall = (existingArities: ReadonlyMap<string,
     return false;
   }
   if ((typeof head) === "string") {
-    {
-      const existingArity = existingArities.get(head);
-      if ((existingArity !== undefined) && !(isCompatibleArity(existingArity, (node.length - 1)))) {
-        return true;
-      }
+    const existingArity = existingArities.get(head);
+    if ((existingArity !== undefined) && !(isCompatibleArity(existingArity, (node.length - 1)))) {
+      return true;
     }
   }
   for (let i = 0; i < node.length; i += 1) {
-    {
-      if ((i === 0) && ((typeof head) === "string")) {
-        continue;
-      }
-      if (hasIncompatibleRelationCall(existingArities, node[i])) {
-        return true;
-      }
+    if ((i === 0) && ((typeof head) === "string")) {
+      continue;
+    }
+    if (hasIncompatibleRelationCall(existingArities, node[i])) {
+      return true;
     }
   }
   return false;
@@ -126,18 +114,14 @@ export const hasIncompatibleRelationCall = (existingArities: ReadonlyMap<string,
 const filterAtomsWithArities = (existingArities: ReadonlyMap<string, number>, atoms: readonly unknown[]): unknown[] => {
   const kept = [] as unknown[];
   for (const atom of atoms) {
-    {
-      if (Array.isArray(atom) && (atom.length >= 1) && ((typeof atom[0]) === "string")) {
-        {
-          const pred = atom[0] as string;
-          const existingArity = existingArities.get(pred);
-          if ((existingArity !== undefined) && !(shouldAcceptFactAtom(existingArity, (atom.length - 1)))) {
-            continue;
-          }
-        }
+    if (Array.isArray(atom) && (atom.length >= 1) && ((typeof atom[0]) === "string")) {
+      const pred = atom[0] as string;
+      const existingArity = existingArities.get(pred);
+      if ((existingArity !== undefined) && !(shouldAcceptFactAtom(existingArity, (atom.length - 1)))) {
+        continue;
       }
-      kept.push(atom);
     }
+    kept.push(atom);
   }
   return kept;
 };
@@ -155,30 +139,24 @@ const stripFormWithArities = (existingArities: ReadonlyMap<string, number>, form
     return undefined;
   }
   if (head === "begin") {
-    {
-      const kept = [] as unknown[];
-      for (const item of form.slice(1)) {
-        {
-          const sub = stripFormWithArities(existingArities, item);
-          if (sub !== undefined) {
-            kept.push(sub);
-          }
-        }
+    const kept = [] as unknown[];
+    for (const item of form.slice(1)) {
+      const sub = stripFormWithArities(existingArities, item);
+      if (sub !== undefined) {
+        kept.push(sub);
       }
-      if (kept.length === 0) {
-        return undefined;
-      }
-      return ["begin", ...(kept)];
     }
+    if (kept.length === 0) {
+      return undefined;
+    }
+    return ["begin", ...(kept)];
   }
   if (head === "fact") {
-    {
-      const keptAtoms = filterAtomsWithArities(existingArities, form.slice(1));
-      if (keptAtoms.length === 0) {
-        return undefined;
-      }
-      return ["fact", ...(keptAtoms)];
+    const keptAtoms = filterAtomsWithArities(existingArities, form.slice(1));
+    if (keptAtoms.length === 0) {
+      return undefined;
     }
+    return ["fact", ...(keptAtoms)];
   }
   const badCount = hasIncompatibleRelationCall(existingArities, form) ? 1 : 0;
   if (!(shouldAcceptSchemaForm(badCount))) {
@@ -197,12 +175,10 @@ const collectFileRelationDecls = (node: unknown, relPath: string, out: PolicyRel
   }
   const head = node[0];
   if (head === "begin") {
-    {
-      for (let i = 1; i < node.length; i += 1) {
-        collectFileRelationDecls(node[i], relPath, out);
-      }
-      return;
+    for (let i = 1; i < node.length; i += 1) {
+      collectFileRelationDecls(node[i], relPath, out);
     }
+    return;
   }
   if ((head === "relation") && ((typeof node[1]) === "string") && Array.isArray(node[2])) {
     out.push({ "arity": ((node[2] as readonly unknown[])).length, "file": relPath, "name": (node[1] as string) });
@@ -215,35 +191,27 @@ const collectInternalArityIssues = (node: unknown, relPath: string, declaredArit
   }
   const head = node[0];
   if (head === "begin") {
-    {
-      for (let i = 1; i < node.length; i += 1) {
-        collectInternalArityIssues(node[i], relPath, declaredArities, out);
-      }
-      return;
+    for (let i = 1; i < node.length; i += 1) {
+      collectInternalArityIssues(node[i], relPath, declaredArities, out);
     }
+    return;
   }
   if (head === "relation") {
     return;
   }
   if (head === "fact") {
-    {
-      for (let i = 1; i < node.length; i += 1) {
-        {
-          const atom = node[i];
-          if (Array.isArray(atom) && (atom.length >= 1) && ((typeof atom[0]) === "string")) {
-            {
-              const pred = atom[0] as string;
-              const expected = declaredArities.get(pred);
-              const got = atom.length - 1;
-              if ((expected !== undefined) && !(shouldAcceptFactAtom(expected, got))) {
-                out.push({ "detail": `fact atom ${pred} has arity ${String(got)} but declared arity is ${String(expected)}`, "subject": relPath });
-              }
-            }
-          }
+    for (let i = 1; i < node.length; i += 1) {
+      const atom = node[i];
+      if (Array.isArray(atom) && (atom.length >= 1) && ((typeof atom[0]) === "string")) {
+        const pred = atom[0] as string;
+        const expected = declaredArities.get(pred);
+        const got = atom.length - 1;
+        if ((expected !== undefined) && !(shouldAcceptFactAtom(expected, got))) {
+          out.push({ "detail": `fact atom ${pred} has arity ${String(got)} but declared arity is ${String(expected)}`, "subject": relPath });
         }
       }
-      return;
     }
+    return;
   }
   if (hasIncompatibleRelationCall(declaredArities, node)) {
     out.push({ "detail": `${String(head)} form calls a WAL relation with mismatched arity`, "subject": relPath });
@@ -271,41 +239,33 @@ const evalStaticLionAst = (expr: Expression): { readonly ok: boolean; readonly v
     return { "ok": true, "value": null };
   }
   if (isArrayLiteralExpression(cur)) {
-    {
-      const items = [] as unknown[];
-      for (const el of cur.elements) {
-        {
-          const sub = evalStaticLionAst(el);
-          if (!(sub.ok)) {
-            return { "ok": false, "value": undefined };
-          }
-          items.push(sub.value);
-        }
+    const items = [] as unknown[];
+    for (const el of cur.elements) {
+      const sub = evalStaticLionAst(el);
+      if (!(sub.ok)) {
+        return { "ok": false, "value": undefined };
       }
-      return { "ok": true, "value": items };
+      items.push(sub.value);
     }
+    return { "ok": true, "value": items };
   }
   if (isObjectLiteralExpression(cur)) {
-    {
-      const pairs = [] as [string, unknown][];
-      for (const prop of cur.properties) {
-        {
-          if (!(isPropertyAssignment(prop))) {
-            return { "ok": false, "value": undefined };
-          }
-          const key = isNumericLiteral(prop.name) ? prop.name.text : propNameText(prop.name);
-          if (key === undefined) {
-            return { "ok": false, "value": undefined };
-          }
-          const sub = evalStaticLionAst(prop.initializer);
-          if (!(sub.ok)) {
-            return { "ok": false, "value": undefined };
-          }
-          pairs.push([key, sub.value]);
-        }
+    const pairs = [] as [string, unknown][];
+    for (const prop of cur.properties) {
+      if (!(isPropertyAssignment(prop))) {
+        return { "ok": false, "value": undefined };
       }
-      return { "ok": true, "value": Object.fromEntries(pairs) };
+      const key = isNumericLiteral(prop.name) ? prop.name.text : propNameText(prop.name);
+      if (key === undefined) {
+        return { "ok": false, "value": undefined };
+      }
+      const sub = evalStaticLionAst(prop.initializer);
+      if (!(sub.ok)) {
+        return { "ok": false, "value": undefined };
+      }
+      pairs.push([key, sub.value]);
     }
+    return { "ok": true, "value": Object.fromEntries(pairs) };
   }
   return { "ok": false, "value": undefined };
 };
@@ -318,38 +278,30 @@ const collectInlineMcpRepoSchemas = (repoRoot: string, parsedFiles: { readonly p
   const text = readFileSync(fullPath, "utf8");
   const sf = createSourceFile(WAL_INLINE_MCP_REPO_FILE, text, ScriptTarget.Latest, true, ScriptKind.TS);
   for (const stmt of sf.statements) {
-    {
-      if (!(isVariableStatement(stmt))) {
+    if (!(isVariableStatement(stmt))) {
+      continue;
+    }
+    for (const decl of stmt.declarationList.declarations) {
+      if (!(isIdentifier(decl.name))) {
         continue;
       }
-      for (const decl of stmt.declarationList.declarations) {
-        {
-          if (!(isIdentifier(decl.name))) {
-            continue;
-          }
-          const varName = decl.name.text;
-          if (!(WAL_INLINE_MCP_REPO_SCHEMAS.includes(varName))) {
-            continue;
-          }
-          if (decl.initializer === undefined) {
-            {
-              internalIssues.push({ "detail": `inline WAL schema ${varName} is missing a static initializer`, "subject": WAL_INLINE_MCP_REPO_FILE });
-              continue;
-            }
-          }
-          const parsed = evalStaticLionAst(decl.initializer);
-          if (!(parsed.ok) || !(Array.isArray(parsed.value))) {
-            {
-              internalIssues.push({ "detail": `inline WAL schema ${varName} must be a static Lion array literal`, "subject": WAL_INLINE_MCP_REPO_FILE });
-              continue;
-            }
-          }
-          const arr = parsed.value as readonly unknown[];
-          const normalized = (arr.length > 0) && Array.isArray(arr[0]) ? ["begin", ...(arr)] : arr;
-          parsedFiles.push({ "parsed": normalized, "relPath": WAL_INLINE_MCP_REPO_FILE });
-          collectFileRelationDecls(normalized, WAL_INLINE_MCP_REPO_FILE, entries);
-        }
+      const varName = decl.name.text;
+      if (!(WAL_INLINE_MCP_REPO_SCHEMAS.includes(varName))) {
+        continue;
       }
+      if (decl.initializer === undefined) {
+        internalIssues.push({ "detail": `inline WAL schema ${varName} is missing a static initializer`, "subject": WAL_INLINE_MCP_REPO_FILE });
+        continue;
+      }
+      const parsed = evalStaticLionAst(decl.initializer);
+      if (!(parsed.ok) || !(Array.isArray(parsed.value))) {
+        internalIssues.push({ "detail": `inline WAL schema ${varName} must be a static Lion array literal`, "subject": WAL_INLINE_MCP_REPO_FILE });
+        continue;
+      }
+      const arr = parsed.value as readonly unknown[];
+      const normalized = (arr.length > 0) && Array.isArray(arr[0]) ? ["begin", ...(arr)] : arr;
+      parsedFiles.push({ "parsed": normalized, "relPath": WAL_INLINE_MCP_REPO_FILE });
+      collectFileRelationDecls(normalized, WAL_INLINE_MCP_REPO_FILE, entries);
     }
   }
 };
@@ -362,11 +314,9 @@ export const scanPolicyInvariantRelationArities = (repoRoot: string): { readonly
   }
   const invDir = join(repoRoot, "policy/invariants");
   if (existsSync(invDir)) {
-    {
-      const names = ((readdirSync(invDir)).filter(((f) => f.endsWith(".json")))).sort();
-      for (const name of names) {
-        relFiles.push(`policy/invariants/${name}`);
-      }
+    const names = ((readdirSync(invDir)).filter(((f) => f.endsWith(".json")))).sort();
+    for (const name of names) {
+      relFiles.push(`policy/invariants/${name}`);
     }
   }
   for (const extraRel of WAL_LOCKED_ONTOLOGY_FILES) {
@@ -379,11 +329,9 @@ export const scanPolicyInvariantRelationArities = (repoRoot: string): { readonly
   const internalIssues = [] as PolicyRelationArityIssue[];
   for (const relPath of relFiles) {
     try {
-      {
-        const parsed = JSON.parse(readFileSync(join(repoRoot, relPath), "utf8"));
-        parsedFiles.push({ parsed, relPath });
-        collectFileRelationDecls(parsed, relPath, entries);
-      }
+      const parsed = JSON.parse(readFileSync(join(repoRoot, relPath), "utf8"));
+      parsedFiles.push({ parsed, relPath });
+      collectFileRelationDecls(parsed, relPath, entries);
     } catch (_err) {
       undefined;
     }
@@ -392,13 +340,11 @@ export const scanPolicyInvariantRelationArities = (repoRoot: string): { readonly
   const aritiesByName = new Map<string, number>();
   const conflictingNames = new Set<string>();
   for (const entry of entries) {
-    {
-      const prev = aritiesByName.get(entry.name);
-      if (prev === undefined) {
-        aritiesByName.set(entry.name, entry.arity);
-      } else if (prev !== entry.arity) {
-        conflictingNames.add(entry.name);
-      }
+    const prev = aritiesByName.get(entry.name);
+    if (prev === undefined) {
+      aritiesByName.set(entry.name, entry.arity);
+    } else if (prev !== entry.arity) {
+      conflictingNames.add(entry.name);
     }
   }
   for (const conflictName of conflictingNames) {

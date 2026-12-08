@@ -3167,7 +3167,7 @@
                         [
                           "block",
                           ["gitExec", "curWt", ["array/make", ["quote", "add"], ["quote", "-A"]]],
-                          ["gitExec", "curWt", ["array/make", ["quote", "commit"], ["quote", "--no-verify"], ["quote", "-m"], ["template", ["quote", "wip(research): auto-recovered foreign worktree checkpoint for "], "runKey"]]]
+                          ["gitExec", "curWt", ["array/make", ["quote", "commit"], ["quote", "-m"], ["template", ["quote", "wip(research): auto-recovered foreign worktree checkpoint for "], "runKey"]]]
                         ]
                       ]
                     ]

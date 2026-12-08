@@ -92,7 +92,7 @@
               [
                 "quote",
                 [
-                  "work/board_post",
+                  "board/message",
                   "work/stalled_task"
                 ]
               ]

@@ -290,30 +290,24 @@ export const planScheduledResearchCycle = async (options: ScheduledCycleOptions 
   const slotsCap = resolvePlannedResearchSlots(requestedSlots, budgetOk);
   const combined = local.leads.slice() as ScoutLead[];
   if (charter.channels.demandPullEnabled) {
-    {
-      for (const p of pullReport.leads) {
-        combined.push({ "channel": p.channel, "domain": p.domain, "id": p.id, "isInbox": false, "level": p.level, "leverageScore": p.leverageScore, "noveltyScore": p.noveltyScore, "outOfModelMass": p.outOfModelMass, "published": dateCompact, "summary": p.detail, "title": p.title, "url": p.url });
-      }
+    for (const p of pullReport.leads) {
+      combined.push({ "channel": p.channel, "domain": p.domain, "id": p.id, "isInbox": false, "level": p.level, "leverageScore": p.leverageScore, "noveltyScore": p.noveltyScore, "outOfModelMass": p.outOfModelMass, "published": dateCompact, "summary": p.detail, "title": p.title, "url": p.url });
     }
   }
   if (options.includeLiveHarvest) {
-    {
-      const harvest = await harvestDiscoveryChannels({ "channels": (options.channels && (options.channels.length > 0) ? options.channels : charter.channels.enabled), "dryRun": (options.dryRun === true), "limitPerChannel": (options.limitPerChannel || charter.channels.limitPerChannel), repoRoot });
-      for (const h of harvest.leads) {
-        combined.push(h);
-      }
+    const harvest = await harvestDiscoveryChannels({ "channels": (options.channels && (options.channels.length > 0) ? options.channels : charter.channels.enabled), "dryRun": (options.dryRun === true), "limitPerChannel": (options.limitPerChannel || charter.channels.limitPerChannel), repoRoot });
+    for (const h of harvest.leads) {
+      combined.push(h);
     }
   }
   const seenIds = new Set<string>();
   const uniqueLeads = [] as ScoutLead[];
   for (const lead of combined) {
-    {
-      if (seenIds.has(lead.id)) {
-        continue;
-      }
-      seenIds.add(lead.id);
-      uniqueLeads.push(lead);
+    if (seenIds.has(lead.id)) {
+      continue;
     }
+    seenIds.add(lead.id);
+    uniqueLeads.push(lead);
   }
   const exploreQuota = computeExploreQuota(slotsCap, charter.schedule.minExplorePct);
   const selectedIds = selectFrontierBatch(uniqueLeads, explored, slotsCap, charter.schedule.minExplorePct);
@@ -323,24 +317,22 @@ export const planScheduledResearchCycle = async (options: ScheduledCycleOptions 
   }
   const plannedRuns = [] as PlannedResearchRun[];
   for (const sid of selectedIds) {
-    {
-      const lead = byId.get(sid);
-      if (lead === undefined) {
-        continue;
-      }
-      const uncovered = !(explored.includes(nicheKey(lead.domain, lead.level)));
-      const isExplore = isExplorationCandidate(lead, explored);
-      const basePriority = computeFrontierPriority(lead.isInbox, uncovered, lead.noveltyScore, lead.leverageScore, lead.outOfModelMass);
-      const domWeight = charter.domainWeights[lead.domain] || 1;
-      const weightedBase = Math.round((basePriority * domWeight));
-      const lvlYield = yieldReport.levelYieldMap[lead.level] || 5000;
-      const calibrated = computeLevelIsolatedScore(weightedBase, lvlYield, uncovered);
-      const branch = formatAutoBranchName(dateCompact, sanitizeSlug(lead.id));
-      if (!(assertBranchIsolatedSafety(branch, charter.allowAutoMergeToMain))) {
-        throw new Error(`Unsafe target branch rejected: ${branch}`);
-      }
-      plannedRuns.push({ "branchName": branch, "calibratedPriority": calibrated, "channel": lead.channel, "domain": lead.domain, "id": lead.id, "isExploration": isExplore, "level": lead.level, "outcome": classifyTriageOutcome("pass_to_tier1", lead.noveltyScore, lead.leverageScore, uncovered, lead.outOfModelMass, lead.isInbox), "title": lead.title, "url": lead.url });
+    const lead = byId.get(sid);
+    if (lead === undefined) {
+      continue;
     }
+    const uncovered = !(explored.includes(nicheKey(lead.domain, lead.level)));
+    const isExplore = isExplorationCandidate(lead, explored);
+    const basePriority = computeFrontierPriority(lead.isInbox, uncovered, lead.noveltyScore, lead.leverageScore, lead.outOfModelMass);
+    const domWeight = charter.domainWeights[lead.domain] || 1;
+    const weightedBase = Math.round((basePriority * domWeight));
+    const lvlYield = yieldReport.levelYieldMap[lead.level] || 5000;
+    const calibrated = computeLevelIsolatedScore(weightedBase, lvlYield, uncovered);
+    const branch = formatAutoBranchName(dateCompact, sanitizeSlug(lead.id));
+    if (!(assertBranchIsolatedSafety(branch, charter.allowAutoMergeToMain))) {
+      throw new Error(`Unsafe target branch rejected: ${branch}`);
+    }
+    plannedRuns.push({ "branchName": branch, "calibratedPriority": calibrated, "channel": lead.channel, "domain": lead.domain, "id": lead.id, "isExploration": isExplore, "level": lead.level, "outcome": classifyTriageOutcome("pass_to_tier1", lead.noveltyScore, lead.leverageScore, uncovered, lead.outOfModelMass, lead.isInbox), "title": lead.title, "url": lead.url });
   }
   plannedRuns.sort(((a: PlannedResearchRun, b: PlannedResearchRun) => {
   if (a.calibratedPriority !== b.calibratedPriority) {
@@ -372,16 +364,14 @@ const parseQuarantinedClaimsJson = (rawReply: string): readonly Record<string, u
   const lastBrace = trimmed.lastIndexOf("}");
   const slice = (firstBrace >= 0) && (lastBrace > firstBrace) && ((firstBracket < 0) || (firstBrace < firstBracket)) ? trimmed.slice(firstBrace, (lastBrace + 1)) : ((firstBracket >= 0) && (lastBracket > firstBracket) ? trimmed.slice(firstBracket, (lastBracket + 1)) : trimmed);
   try {
-    {
-      const parsed = JSON.parse(slice);
-      if (Array.isArray(parsed)) {
-        return parsed as readonly Record<string, unknown>[];
-      }
-      if (((typeof parsed) === "object") && (parsed !== null) && Array.isArray(((parsed as Record<string, unknown>)).claims)) {
-        return ((parsed as Record<string, unknown>)).claims as readonly Record<string, unknown>[];
-      }
-      return [];
+    const parsed = JSON.parse(slice);
+    if (Array.isArray(parsed)) {
+      return parsed as readonly Record<string, unknown>[];
     }
+    if (((typeof parsed) === "object") && (parsed !== null) && Array.isArray(((parsed as Record<string, unknown>)).claims)) {
+      return ((parsed as Record<string, unknown>)).claims as readonly Record<string, unknown>[];
+    }
+    return [];
   } catch (parseErr) {
     return [];
   }
@@ -485,230 +475,190 @@ export const collectResearchRoadmapQueryStats = (items: readonly { readonly cand
 /** Executes bun run research-runner (plan | digest | pull | yield | stage). */
 export const runResearchRunnerCli = async (options: RunnerCliOptions): Promise<void> => {
   if (options.command === "pull") {
-    {
-      const pull = collectDemandPullSignals({ "checkGitStaleness": options.checkGitStaleness, "repoRoot": REPOSITORY });
-      if (options.json) {
-        {
-          console.log(JSON.stringify(pull, null, 2));
-          return;
-        }
-      }
-      console.log(`Lion Demand-Pull Health Signals (${pull.leads.length} leads):`);
-      console.log(table([["ID", "Kind", "Domain", "Level", "Priority", "Title"], ...(pull.leads.map(((r: typeof pull.leads[number]) => [r.id, r.signalKind, r.domain, r.level, String(r.priority), r.title])))]));
+    const pull = collectDemandPullSignals({ "checkGitStaleness": options.checkGitStaleness, "repoRoot": REPOSITORY });
+    if (options.json) {
+      console.log(JSON.stringify(pull, null, 2));
       return;
     }
+    console.log(`Lion Demand-Pull Health Signals (${pull.leads.length} leads):`);
+    console.log(table([["ID", "Kind", "Domain", "Level", "Priority", "Title"], ...(pull.leads.map(((r: typeof pull.leads[number]) => [r.id, r.signalKind, r.domain, r.level, String(r.priority), r.title])))]));
+    return;
   }
   if (options.command === "yield") {
-    {
-      const y = collectResearchYieldReport(REPOSITORY);
-      if (options.json) {
-        {
-          console.log(JSON.stringify(y, null, 2));
-          return;
-        }
-      }
-      console.log(`Per-Level Isolated Yield Calibration (${y.totalRunsTracked} tracked runs):`);
-      console.log(table([["Level", "Evaluated", "Adopted", "Shipped", "Laplace Yield (bps)"], ...(y.byLevel.map(((r: typeof y.byLevel[number]) => [r.level, String(r.totalEvaluated), String(r.totalAdopted), String(r.totalShipped), String(r.laplaceYieldBps)])))]));
+    const y = collectResearchYieldReport(REPOSITORY);
+    if (options.json) {
+      console.log(JSON.stringify(y, null, 2));
       return;
     }
+    console.log(`Per-Level Isolated Yield Calibration (${y.totalRunsTracked} tracked runs):`);
+    console.log(table([["Level", "Evaluated", "Adopted", "Shipped", "Laplace Yield (bps)"], ...(y.byLevel.map(((r: typeof y.byLevel[number]) => [r.level, String(r.totalEvaluated), String(r.totalAdopted), String(r.totalShipped), String(r.laplaceYieldBps)])))]));
+    return;
   }
   if (options.command === "roadmap") {
-    {
-      const rm = loadResearchRoadmap(REPOSITORY, options.runId);
-      const qDiag = shouldCollectQueryStats((options.stats === true)) ? collectResearchRoadmapQueryStats(rm.items, (options.slowThresholdMs ?? 25)) : undefined;
-      if (options.json) {
-        {
-          const payload = qDiag === undefined ? rm : Object.assign({  }, rm, { "queryStats": [qDiag] });
-          console.log(JSON.stringify(payload, null, 2));
-          return;
-        }
-      }
-      console.log(`Lion Research Adoption Roadmap (${rm.totalOpen} open to_build candidates):`);
-      console.log(table([["Stage", "Run", "Candidate", "Mag", "Caveats", "Probes", "Task ID"], ...(rm.items.map(((r: typeof rm.items[number]) => [String(r.stage), r.runId, r.candidateId, r.magnitude, String(r.caveats.length), String(r.liveProbeIds.length), r.taskId])))]));
-      if (qDiag !== undefined) {
-        process.stdout.write(`\n${formatQueryStatsDiagnostics([qDiag], false)}`);
-      }
+    const rm = loadResearchRoadmap(REPOSITORY, options.runId);
+    const qDiag = shouldCollectQueryStats((options.stats === true)) ? collectResearchRoadmapQueryStats(rm.items, (options.slowThresholdMs ?? 25)) : undefined;
+    if (options.json) {
+      const payload = qDiag === undefined ? rm : Object.assign({  }, rm, { "queryStats": [qDiag] });
+      console.log(JSON.stringify(payload, null, 2));
       return;
     }
+    console.log(`Lion Research Adoption Roadmap (${rm.totalOpen} open to_build candidates):`);
+    console.log(table([["Stage", "Run", "Candidate", "Mag", "Caveats", "Probes", "Task ID"], ...(rm.items.map(((r: typeof rm.items[number]) => [String(r.stage), r.runId, r.candidateId, r.magnitude, String(r.caveats.length), String(r.liveProbeIds.length), r.taskId])))]));
+    if (qDiag !== undefined) {
+      process.stdout.write(`\n${formatQueryStatsDiagnostics([qDiag], false)}`);
+    }
+    return;
   }
   if (options.command === "promote") {
-    {
-      const pr = await promoteRoadmapCandidatesToQueue({ "allStage1": options.allStage1, "candidateIds": options.candidateIds, "dryRun": options.dryRun, "repoRoot": REPOSITORY, "runId": options.runId, "storePath": options.storePath });
-      if (options.json) {
-        {
-          console.log(JSON.stringify(pr, null, 2));
-          return;
-        }
-      }
-      console.log(`Promoted ${pr.enqueuedCount} research candidate(s) into CALM work queue (skipped ${pr.skippedCount}, dryRun=${pr.dryRun}) at ${pr.storePath}`);
-      console.log(table([["Task ID", "Run", "Mag", "Blocked By", "Status"], ...(pr.results.map(((r: typeof pr.results[number]) => [r.taskId, r.runId, r.magnitude, r.blockedBy.join(","), r.status])))]));
+    const pr = await promoteRoadmapCandidatesToQueue({ "allStage1": options.allStage1, "candidateIds": options.candidateIds, "dryRun": options.dryRun, "repoRoot": REPOSITORY, "runId": options.runId, "storePath": options.storePath });
+    if (options.json) {
+      console.log(JSON.stringify(pr, null, 2));
       return;
     }
+    console.log(`Promoted ${pr.enqueuedCount} research candidate(s) into CALM work queue (skipped ${pr.skippedCount}, dryRun=${pr.dryRun}) at ${pr.storePath}`);
+    console.log(table([["Task ID", "Run", "Mag", "Blocked By", "Status"], ...(pr.results.map(((r: typeof pr.results[number]) => [r.taskId, r.runId, r.magnitude, r.blockedBy.join(","), r.status])))]));
+    return;
   }
   if (options.command === "ledger") {
-    {
-      const lp = options.ledgerPath || defaultResearchLedgerPath(REPOSITORY);
-      const entries = loadResearchLedger(lp);
-      const snap = readResearchLedgerSnapshot(lp, todayCompactUtc(), 3);
-      if (options.json) {
-        {
-          console.log(JSON.stringify(snap, null, 2));
-          return;
-        }
-      }
-      console.log(`Research Ledger (${entries.length} entries) — today: ${snap.spentTodayCents}c, week (${snap.weekKey}): ${snap.spentWeekCents}c, recent promotions: [${snap.recentPromotions.join(",")}]`);
+    const lp = options.ledgerPath || defaultResearchLedgerPath(REPOSITORY);
+    const entries = loadResearchLedger(lp);
+    const snap = readResearchLedgerSnapshot(lp, todayCompactUtc(), 3);
+    if (options.json) {
+      console.log(JSON.stringify(snap, null, 2));
       return;
     }
+    console.log(`Research Ledger (${entries.length} entries) — today: ${snap.spentTodayCents}c, week (${snap.weekKey}): ${snap.spentWeekCents}c, recent promotions: [${snap.recentPromotions.join(",")}]`);
+    return;
   }
   if (options.command === "record") {
-    {
-      const lp = options.ledgerPath || defaultResearchLedgerPath(REPOSITORY);
-      const dc = todayCompactUtc();
-      const ridOpt = options.id;
-      if ((ridOpt === undefined) || (ridOpt.length === 0)) {
-        throw new Error("research-runner record requires --id <lead-id>");
-      }
-      const rid = ridOpt;
-      const updated = recordResearchLedgerEntry(lp, { "branchName": (options.branchName || ""), "channel": (options.channel || "manual"), "costCents": options.costCents, "dateCompact": dc, "domain": (options.domain || "pl_compilers"), "id": rid, "level": (options.level || "system"), "outcome": (options.outcome || (options.promoted ? "promote_to_deep_dive" : "discard_branch")), "promoted": options.promoted, "weekKey": isoWeekKeyFromDateCompact(dc) });
-      console.log(JSON.stringify({ "entries": updated.length, "ledgerPath": lp, "recordedId": rid }, null, 2));
-      return;
+    const lp = options.ledgerPath || defaultResearchLedgerPath(REPOSITORY);
+    const dc = todayCompactUtc();
+    const ridOpt = options.id;
+    if ((ridOpt === undefined) || (ridOpt.length === 0)) {
+      throw new Error("research-runner record requires --id <lead-id>");
     }
+    const rid = ridOpt;
+    const updated = recordResearchLedgerEntry(lp, { "branchName": (options.branchName || ""), "channel": (options.channel || "manual"), "costCents": options.costCents, "dateCompact": dc, "domain": (options.domain || "pl_compilers"), "id": rid, "level": (options.level || "system"), "outcome": (options.outcome || (options.promoted ? "promote_to_deep_dive" : "discard_branch")), "promoted": options.promoted, "weekKey": isoWeekKeyFromDateCompact(dc) });
+    console.log(JSON.stringify({ "entries": updated.length, "ledgerPath": lp, "recordedId": rid }, null, 2));
+    return;
   }
   if (options.command === "quarantined-extract") {
-    {
-      const sid = options.id ?? "";
-      if (sid.length === 0) {
-        throw new Error("research-runner quarantined-extract requires --id <source-id>");
-      }
-      const sourcesDir = options.storePath || join(REPOSITORY, "research/sources");
-      const sourceFile = join(sourcesDir, `${sid}.txt`);
-      if (!(existsSync(sourceFile))) {
-        throw new Error(`Missing saved source file for quarantined extraction: ${sourceFile}`);
-      }
-      const qRes = await runQuarantinedResearchExtraction({ "constrainedLionSchema": (options.constrainedSchema === true), "modelId": options.model, "repoRoot": REPOSITORY, "sourceId": sid, sourcesDir, "sourceText": readFileSync(sourceFile, "utf8"), "url": (options.url ?? `file://${sourceFile}`) });
-      if (!(qRes.ok)) {
-        process.exitCode = 1;
-      }
-      console.log(JSON.stringify(qRes, null, 2));
-      return;
+    const sid = options.id ?? "";
+    if (sid.length === 0) {
+      throw new Error("research-runner quarantined-extract requires --id <source-id>");
     }
+    const sourcesDir = options.storePath || join(REPOSITORY, "research/sources");
+    const sourceFile = join(sourcesDir, `${sid}.txt`);
+    if (!(existsSync(sourceFile))) {
+      throw new Error(`Missing saved source file for quarantined extraction: ${sourceFile}`);
+    }
+    const qRes = await runQuarantinedResearchExtraction({ "constrainedLionSchema": (options.constrainedSchema === true), "modelId": options.model, "repoRoot": REPOSITORY, "sourceId": sid, sourcesDir, "sourceText": readFileSync(sourceFile, "utf8"), "url": (options.url ?? `file://${sourceFile}`) });
+    if (!(qRes.ok)) {
+      process.exitCode = 1;
+    }
+    console.log(JSON.stringify(qRes, null, 2));
+    return;
   }
   if (options.command === "execute") {
-    {
-      const charter = loadResearchCharter(REPOSITORY);
-      const dc = todayCompactUtc();
-      let targetUrl: string = options.url ?? "";
-      let targetLeadId: string = options.leadId ?? "";
-      let targetTitle: string = "";
-      let targetDomain: string | undefined = options.domain;
-      let targetLevel: string | undefined = options.level;
-      let targetNotes: string = options.notes ?? "";
-      let targetRelated: readonly string[] = options.relatedUrls;
-      let targetExistingBranch: string = "";
-      let targetRetryCount: number = 0;
-      const inboxPath = join(REPOSITORY, "research/inbox.json");
-      if ((targetUrl.length === 0) && existsSync(inboxPath)) {
-        try {
-          {
-            const rawInbox = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly items?: readonly Record<string, unknown>[] };
-            const inboxItems = rawInbox.items ?? [];
-            const picked = targetLeadId.length > 0 ? inboxItems.find(((it: Record<string, unknown>) => String((it["id"] ?? "")) === targetLeadId)) : (pickNextEligibleInboxLead(inboxItems) ?? (sortEligibleInboxLeads(inboxItems))[0]);
-            if (picked !== undefined) {
-              {
-                targetExistingBranch = String((picked["branchName"] ?? ""));
-                targetRetryCount = Number((picked["retryCount"] ?? 0));
-                targetUrl = String((picked["url"] ?? ""));
-                targetLeadId = String((picked["id"] ?? "inbox-lead"));
-                targetTitle = String((picked["title"] ?? ""));
-                if (targetDomain === undefined) {
-                  targetDomain = String((picked["domain"] ?? ""));
-                }
-                if (targetLevel === undefined) {
-                  targetLevel = String((picked["level"] ?? ""));
-                }
-                if (targetNotes.length === 0) {
-                  targetNotes = String(((picked["notes"] ?? picked["note"]) ?? ""));
-                }
-                if ((targetRelated.length === 0) && Array.isArray(picked["relatedUrls"])) {
-                  targetRelated = ((picked["relatedUrls"] as unknown[])).map(((x: unknown) => String(x)));
-                }
-              }
-            }
-          }
-        } catch (inboxReadErr) {
-          undefined;
-        }
-      }
-      if (targetUrl.length === 0) {
-        {
-          const planned = await planScheduledResearchCycle({ "cadence": options.cadence, "checkGitStaleness": options.checkGitStaleness, "ledgerPath": options.ledgerPath, "repoRoot": REPOSITORY, "requestedSlots": 1 });
-          const top = planned.plannedRuns[0];
-          if (top === undefined) {
-            {
-              const tickClass = classifyEmptyResearchTick(planned.allowance, planned.plannedRuns.length);
-              const emptyMsg = formatNoPlannedResearchLeadError(planned.allowance, planned.spentTodayCents, planned.spentWeekCents, planned.slotsCap);
-              if (tickClass !== "idle_exit_ok") {
-                throw new Error(emptyMsg);
-              }
-              if (options.json) {
-                console.log(JSON.stringify({ "allowance": planned.allowance, "idle": true, "message": emptyMsg, "ok": true, "plannedRuns": 0, "skipped": true }, null, 2));
-              } else {
-                console.log(`Research tick idle (exit 0): ${emptyMsg}`);
-              }
-              return;
-            }
-          }
-          targetUrl = top.url;
-          targetLeadId = top.id;
-          targetTitle = top.title;
+    const charter = loadResearchCharter(REPOSITORY);
+    const dc = todayCompactUtc();
+    let targetUrl: string = options.url ?? "";
+    let targetLeadId: string = options.leadId ?? "";
+    let targetTitle: string = "";
+    let targetDomain: string | undefined = options.domain;
+    let targetLevel: string | undefined = options.level;
+    let targetNotes: string = options.notes ?? "";
+    let targetRelated: readonly string[] = options.relatedUrls;
+    let targetExistingBranch: string = "";
+    let targetRetryCount: number = 0;
+    const inboxPath = join(REPOSITORY, "research/inbox.json");
+    if ((targetUrl.length === 0) && existsSync(inboxPath)) {
+      try {
+        const rawInbox = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly items?: readonly Record<string, unknown>[] };
+        const inboxItems = rawInbox.items ?? [];
+        const picked = targetLeadId.length > 0 ? inboxItems.find(((it: Record<string, unknown>) => String((it["id"] ?? "")) === targetLeadId)) : (pickNextEligibleInboxLead(inboxItems) ?? (sortEligibleInboxLeads(inboxItems))[0]);
+        if (picked !== undefined) {
+          targetExistingBranch = String((picked["branchName"] ?? ""));
+          targetRetryCount = Number((picked["retryCount"] ?? 0));
+          targetUrl = String((picked["url"] ?? ""));
+          targetLeadId = String((picked["id"] ?? "inbox-lead"));
+          targetTitle = String((picked["title"] ?? ""));
           if (targetDomain === undefined) {
-            targetDomain = top.domain;
+            targetDomain = String((picked["domain"] ?? ""));
           }
           if (targetLevel === undefined) {
-            targetLevel = top.level;
+            targetLevel = String((picked["level"] ?? ""));
+          }
+          if (targetNotes.length === 0) {
+            targetNotes = String(((picked["notes"] ?? picked["note"]) ?? ""));
+          }
+          if ((targetRelated.length === 0) && Array.isArray(picked["relatedUrls"])) {
+            targetRelated = ((picked["relatedUrls"] as unknown[])).map(((x: unknown) => String(x)));
           }
         }
+      } catch (inboxReadErr) {
+        undefined;
       }
-      if (targetLeadId.length === 0) {
-        targetLeadId = `url-${dc}`;
-      }
-      const execRep = await executeAutonomousResearchLead({ "autoLand": options.autoLand, charter, "dateCompact": dc, "deepReview": options.deepReview, "domain": targetDomain, "dryRun": options.dryRun, "existingBranchName": targetExistingBranch, "leadId": targetLeadId, "ledgerPath": options.ledgerPath, "level": targetLevel, "model": (options.model ?? DEFAULT_RESEARCH_MODEL), "notes": targetNotes, "printTimeout": options.printTimeout, "relatedUrls": targetRelated, "repoRoot": REPOSITORY, "retryCount": targetRetryCount, "reviewerModel": options.reviewerModel, "runner": options.runner, "storePath": options.storePath, "title": targetTitle, "url": targetUrl });
-      if (!(execRep.ok) && (execRep.phase !== "retrying")) {
-        process.exitCode = 1;
-      }
-      if (options.json) {
-        console.log(JSON.stringify(execRep, null, 2));
-      } else {
-        console.log(`Autonomous research run ${execRep.slug} (${execRep.branchName}): ok=${execRep.ok} phase=${execRep.phase ?? "unknown"} gates=${execRep.audit.scorecard.passedCount}/${execRep.audit.scorecard.totalCount}${execRep.merged ? ` | merged: ${((execRep.mergedSha ?? "main")).slice(0, 8)}` : ` | merge: ${execRep.mergeCommand}`}`);
-      }
-      return;
     }
+    if (targetUrl.length === 0) {
+      const planned = await planScheduledResearchCycle({ "cadence": options.cadence, "checkGitStaleness": options.checkGitStaleness, "ledgerPath": options.ledgerPath, "repoRoot": REPOSITORY, "requestedSlots": 1 });
+      const top = planned.plannedRuns[0];
+      if (top === undefined) {
+        const tickClass = classifyEmptyResearchTick(planned.allowance, planned.plannedRuns.length);
+        const emptyMsg = formatNoPlannedResearchLeadError(planned.allowance, planned.spentTodayCents, planned.spentWeekCents, planned.slotsCap);
+        if (tickClass !== "idle_exit_ok") {
+          throw new Error(emptyMsg);
+        }
+        if (options.json) {
+          console.log(JSON.stringify({ "allowance": planned.allowance, "idle": true, "message": emptyMsg, "ok": true, "plannedRuns": 0, "skipped": true }, null, 2));
+        } else {
+          console.log(`Research tick idle (exit 0): ${emptyMsg}`);
+        }
+        return;
+      }
+      targetUrl = top.url;
+      targetLeadId = top.id;
+      targetTitle = top.title;
+      if (targetDomain === undefined) {
+        targetDomain = top.domain;
+      }
+      if (targetLevel === undefined) {
+        targetLevel = top.level;
+      }
+    }
+    if (targetLeadId.length === 0) {
+      targetLeadId = `url-${dc}`;
+    }
+    const execRep = await executeAutonomousResearchLead({ "autoLand": options.autoLand, charter, "dateCompact": dc, "deepReview": options.deepReview, "domain": targetDomain, "dryRun": options.dryRun, "existingBranchName": targetExistingBranch, "leadId": targetLeadId, "ledgerPath": options.ledgerPath, "level": targetLevel, "model": (options.model ?? DEFAULT_RESEARCH_MODEL), "notes": targetNotes, "printTimeout": options.printTimeout, "relatedUrls": targetRelated, "repoRoot": REPOSITORY, "retryCount": targetRetryCount, "reviewerModel": options.reviewerModel, "runner": options.runner, "storePath": options.storePath, "title": targetTitle, "url": targetUrl });
+    if (!(execRep.ok) && (execRep.phase !== "retrying")) {
+      process.exitCode = 1;
+    }
+    if (options.json) {
+      console.log(JSON.stringify(execRep, null, 2));
+    } else {
+      console.log(`Autonomous research run ${execRep.slug} (${execRep.branchName}): ok=${execRep.ok} phase=${execRep.phase ?? "unknown"} gates=${execRep.audit.scorecard.passedCount}/${execRep.audit.scorecard.totalCount}${execRep.merged ? ` | merged: ${((execRep.mergedSha ?? "main")).slice(0, 8)}` : ` | merge: ${execRep.mergeCommand}`}`);
+    }
+    return;
   }
   const result = await planScheduledResearchCycle({ "cadence": options.cadence, "channels": options.channels, "checkGitStaleness": options.checkGitStaleness, "dryRun": options.dryRun, "includeLiveHarvest": (options.channels.length > 0), "ledgerPath": options.ledgerPath, "limitPerChannel": options.limit, "repoRoot": REPOSITORY, "requestedSlots": options.slots, "spentTodayCents": options.spentTodayCents, "spentWeekCents": options.spentWeekCents });
   const digest = renderRankedDigestMarkdown(result);
   if (options.writeDigest) {
-    {
-      mkdirSync(dirname(options.writeDigest), { "recursive": true });
-      writeFileSync(options.writeDigest, digest, "utf8");
-    }
+    mkdirSync(dirname(options.writeDigest), { "recursive": true });
+    writeFileSync(options.writeDigest, digest, "utf8");
   }
   if (options.command === "stage") {
-    {
-      console.warn("[deprecated] `research-runner stage` only writes a digest stub; prefer `bun run research-runner execute [--no-auto-land]`.");
-      const first = result.plannedRuns[0];
-      if (first === undefined) {
-        throw new Error("No planned deep-dive runs available to stage.");
-      }
-      const staged = stageIsolatedResearchBranch(REPOSITORY, first.branchName, digest, result.charter, options.dryRun);
-      console.log(JSON.stringify(staged, null, 2));
-      return;
+    console.warn("[deprecated] `research-runner stage` only writes a digest stub; prefer `bun run research-runner execute [--no-auto-land]`.");
+    const first = result.plannedRuns[0];
+    if (first === undefined) {
+      throw new Error("No planned deep-dive runs available to stage.");
     }
+    const staged = stageIsolatedResearchBranch(REPOSITORY, first.branchName, digest, result.charter, options.dryRun);
+    console.log(JSON.stringify(staged, null, 2));
+    return;
   }
   if (options.json) {
-    {
-      console.log(JSON.stringify(result, null, 2));
-      return;
-    }
+    console.log(JSON.stringify(result, null, 2));
+    return;
   }
   console.log(digest);
 };

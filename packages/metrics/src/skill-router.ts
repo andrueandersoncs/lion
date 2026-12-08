@@ -137,14 +137,10 @@ export const parseSkillFrontmatter = (markdown: string): ParsedSkillFrontmatter 
   }
   let closeIdx = -1;
   for (let i = 1; i < lines.length; i += 1) {
-    {
-      const candLine = lines[i];
-      if ((candLine !== undefined) && (candLine.trim() === "---")) {
-        {
-          closeIdx = i;
-          break;
-        }
-      }
+    const candLine = lines[i];
+    if ((candLine !== undefined) && (candLine.trim() === "---")) {
+      closeIdx = i;
+      break;
     }
   }
   if (closeIdx === -1) {
@@ -157,39 +153,35 @@ export const parseSkillFrontmatter = (markdown: string): ParsedSkillFrontmatter 
   const metadata = {  } as Record<string, string>;
   let inMetadata = false;
   for (let i = 1; i < closeIdx; i += 1) {
-    {
-      const rawItem = lines[i];
-      const rawLine = rawItem !== undefined ? rawItem : "";
-      const trimmed = rawLine.trim();
-      if ((trimmed.length === 0) || trimmed.startsWith("#")) {
-        continue;
-      }
-      const indented = rawLine.startsWith("  ") || rawLine.startsWith("\t");
-      const colon = trimmed.indexOf(":");
-      if (colon === -1) {
-        continue;
-      }
-      const key = (trimmed.slice(0, colon)).trim();
-      const val = stripQuotes(trimmed.slice((colon + 1)));
-      if (indented && inMetadata) {
-        {
-          metadata[key] = val;
-          continue;
-        }
-      }
-      inMetadata = key === "metadata";
-      if (key === "name") {
-        name = val;
-      }
-      if (key === "description") {
-        description = val;
-      }
-      if (key === "license") {
-        license = val;
-      }
-      if (key === "compatibility") {
-        compatibility = val;
-      }
+    const rawItem = lines[i];
+    const rawLine = rawItem !== undefined ? rawItem : "";
+    const trimmed = rawLine.trim();
+    if ((trimmed.length === 0) || trimmed.startsWith("#")) {
+      continue;
+    }
+    const indented = rawLine.startsWith("  ") || rawLine.startsWith("\t");
+    const colon = trimmed.indexOf(":");
+    if (colon === -1) {
+      continue;
+    }
+    const key = (trimmed.slice(0, colon)).trim();
+    const val = stripQuotes(trimmed.slice((colon + 1)));
+    if (indented && inMetadata) {
+      metadata[key] = val;
+      continue;
+    }
+    inMetadata = key === "metadata";
+    if (key === "name") {
+      name = val;
+    }
+    if (key === "description") {
+      description = val;
+    }
+    if (key === "license") {
+      license = val;
+    }
+    if (key === "compatibility") {
+      compatibility = val;
     }
   }
   return { compatibility, description, "hasFrontmatter": true, license, lineCount, metadata, name, "parseError": undefined };
@@ -216,37 +208,25 @@ export const auditSkillDocument = (dirName: string, relPath: string, markdown: s
   const issues = [] as SkillAuditIssue[];
   let frontmatterValid = true;
   if (!(parsed.hasFrontmatter)) {
-    {
-      frontmatterValid = false;
-      issues.push({ "category": "frontmatter", "detail": (parsed.parseError !== undefined ? parsed.parseError : "missing YAML frontmatter"), "file": relPath });
-    }
+    frontmatterValid = false;
+    issues.push({ "category": "frontmatter", "detail": (parsed.parseError !== undefined ? parsed.parseError : "missing YAML frontmatter"), "file": relPath });
   }
   if (parsed.hasFrontmatter) {
-    {
-      if (!(isValidSkillName(parsed.name))) {
-        {
-          frontmatterValid = false;
-          issues.push({ "category": "frontmatter", "detail": `invalid skill name "${parsed.name}" (must be 1..${MAX_SKILL_NAME_LEN} lowercase alphanumeric/hyphen chars without leading/trailing/double hyphens)`, "file": relPath });
-        }
-      }
-      if (parsed.name !== dirName) {
-        {
-          frontmatterValid = false;
-          issues.push({ "category": "frontmatter", "detail": `frontmatter name "${parsed.name}" does not match parent directory "${dirName}"`, "file": relPath });
-        }
-      }
-      if (!(isSkillDescriptionLengthValid(parsed.description.length))) {
-        {
-          frontmatterValid = false;
-          issues.push({ "category": "frontmatter", "detail": `description length ${parsed.description.length} violates 1..${MAX_SKILL_DESC_LEN} character budget`, "file": relPath });
-        }
-      }
-      if (!(isSkillCompatibilityLengthValid(parsed.compatibility.length))) {
-        {
-          frontmatterValid = false;
-          issues.push({ "category": "frontmatter", "detail": `compatibility length ${parsed.compatibility.length} exceeds ${MAX_SKILL_COMPAT_LEN} chars`, "file": relPath });
-        }
-      }
+    if (!(isValidSkillName(parsed.name))) {
+      frontmatterValid = false;
+      issues.push({ "category": "frontmatter", "detail": `invalid skill name "${parsed.name}" (must be 1..${MAX_SKILL_NAME_LEN} lowercase alphanumeric/hyphen chars without leading/trailing/double hyphens)`, "file": relPath });
+    }
+    if (parsed.name !== dirName) {
+      frontmatterValid = false;
+      issues.push({ "category": "frontmatter", "detail": `frontmatter name "${parsed.name}" does not match parent directory "${dirName}"`, "file": relPath });
+    }
+    if (!(isSkillDescriptionLengthValid(parsed.description.length))) {
+      frontmatterValid = false;
+      issues.push({ "category": "frontmatter", "detail": `description length ${parsed.description.length} violates 1..${MAX_SKILL_DESC_LEN} character budget`, "file": relPath });
+    }
+    if (!(isSkillCompatibilityLengthValid(parsed.compatibility.length))) {
+      frontmatterValid = false;
+      issues.push({ "category": "frontmatter", "detail": `compatibility length ${parsed.compatibility.length} exceeds ${MAX_SKILL_COMPAT_LEN} chars`, "file": relPath });
     }
   }
   if (!(isWithinSkillLineBudget(parsed.lineCount))) {
@@ -284,32 +264,26 @@ export const auditSkillManifests = (repoRoot: string, discoveredSkillDirs: reado
   if (!(existsSync(opencodePath))) {
     issues.push({ "category": "manifest", "detail": "missing root opencode.json manifest", "file": "opencode.json" });
   } else {
-    {
-      const oc = readJsonRecord(opencodePath);
-      const ocSkills = (oc !== undefined) && Array.isArray(oc["skills"]) ? (oc["skills"] as unknown[]) : [];
-      if (!(ocSkills.includes("./skills"))) {
-        issues.push({ "category": "manifest", "detail": "opencode.json skills array must include \"./skills\"", "file": "opencode.json" });
-      }
+    const oc = readJsonRecord(opencodePath);
+    const ocSkills = (oc !== undefined) && Array.isArray(oc["skills"]) ? (oc["skills"] as unknown[]) : [];
+    if (!(ocSkills.includes("./skills"))) {
+      issues.push({ "category": "manifest", "detail": "opencode.json skills array must include \"./skills\"", "file": "opencode.json" });
     }
   }
   const pluginPath = join(repoRoot, ".claude-plugin/plugin.json");
   if (!(existsSync(pluginPath))) {
     issues.push({ "category": "manifest", "detail": "missing .claude-plugin/plugin.json", "file": ".claude-plugin/plugin.json" });
   } else {
-    {
-      const pl = readJsonRecord(pluginPath);
-      const plVer = (pl !== undefined) && ((typeof pl["version"]) === "string") ? (pl["version"] as string) : "";
-      if ((coreVersion.length > 0) && (plVer !== coreVersion)) {
-        issues.push({ "category": "manifest", "detail": `plugin.json version "${plVer}" drifted from @lionlang/core "${coreVersion}"`, "file": ".claude-plugin/plugin.json" });
-      }
-      const plSkills = (pl !== undefined) && Array.isArray(pl["skills"]) ? (pl["skills"] as unknown[]) : [];
-      for (const dir of discoveredSkillDirs) {
-        {
-          const expectedEntry = `./skills/${dir}`;
-          if (!(plSkills.includes(expectedEntry))) {
-            issues.push({ "category": "manifest", "detail": `plugin.json skills array is missing "${expectedEntry}"`, "file": ".claude-plugin/plugin.json" });
-          }
-        }
+    const pl = readJsonRecord(pluginPath);
+    const plVer = (pl !== undefined) && ((typeof pl["version"]) === "string") ? (pl["version"] as string) : "";
+    if ((coreVersion.length > 0) && (plVer !== coreVersion)) {
+      issues.push({ "category": "manifest", "detail": `plugin.json version "${plVer}" drifted from @lionlang/core "${coreVersion}"`, "file": ".claude-plugin/plugin.json" });
+    }
+    const plSkills = (pl !== undefined) && Array.isArray(pl["skills"]) ? (pl["skills"] as unknown[]) : [];
+    for (const dir of discoveredSkillDirs) {
+      const expectedEntry = `./skills/${dir}`;
+      if (!(plSkills.includes(expectedEntry))) {
+        issues.push({ "category": "manifest", "detail": `plugin.json skills array is missing "${expectedEntry}"`, "file": ".claude-plugin/plugin.json" });
       }
     }
   }
@@ -317,27 +291,23 @@ export const auditSkillManifests = (repoRoot: string, discoveredSkillDirs: reado
   if (!(existsSync(mktPath))) {
     issues.push({ "category": "manifest", "detail": "missing .claude-plugin/marketplace.json", "file": ".claude-plugin/marketplace.json" });
   } else {
-    {
-      const mk = readJsonRecord(mktPath);
-      const meta = (mk !== undefined) && ((typeof mk["metadata"]) === "object") && (mk["metadata"] !== null) ? (mk["metadata"] as Record<string, unknown>) : undefined;
-      const metaVer = (meta !== undefined) && ((typeof meta["version"]) === "string") ? (meta["version"] as string) : "";
-      if ((coreVersion.length > 0) && (metaVer !== coreVersion)) {
-        issues.push({ "category": "manifest", "detail": `marketplace.json metadata.version "${metaVer}" drifted from @lionlang/core "${coreVersion}"`, "file": ".claude-plugin/marketplace.json" });
-      }
-      const plugins = (mk !== undefined) && Array.isArray(mk["plugins"]) ? (mk["plugins"] as Record<string, unknown>[]) : [];
-      const firstPlugin = plugins[0];
-      const pluginVer = (firstPlugin !== undefined) && ((typeof firstPlugin["version"]) === "string") ? (firstPlugin["version"] as string) : "";
-      if ((coreVersion.length > 0) && (pluginVer !== coreVersion)) {
-        issues.push({ "category": "manifest", "detail": `marketplace.json plugins[0].version "${pluginVer}" drifted from @lionlang/core "${coreVersion}"`, "file": ".claude-plugin/marketplace.json" });
-      }
-      const mkSkills = (firstPlugin !== undefined) && Array.isArray(firstPlugin["skills"]) ? (firstPlugin["skills"] as unknown[]) : [];
-      for (const dir of discoveredSkillDirs) {
-        {
-          const expectedEntry = `./skills/${dir}`;
-          if (!(mkSkills.includes(expectedEntry))) {
-            issues.push({ "category": "manifest", "detail": `marketplace.json plugins[0].skills is missing "${expectedEntry}"`, "file": ".claude-plugin/marketplace.json" });
-          }
-        }
+    const mk = readJsonRecord(mktPath);
+    const meta = (mk !== undefined) && ((typeof mk["metadata"]) === "object") && (mk["metadata"] !== null) ? (mk["metadata"] as Record<string, unknown>) : undefined;
+    const metaVer = (meta !== undefined) && ((typeof meta["version"]) === "string") ? (meta["version"] as string) : "";
+    if ((coreVersion.length > 0) && (metaVer !== coreVersion)) {
+      issues.push({ "category": "manifest", "detail": `marketplace.json metadata.version "${metaVer}" drifted from @lionlang/core "${coreVersion}"`, "file": ".claude-plugin/marketplace.json" });
+    }
+    const plugins = (mk !== undefined) && Array.isArray(mk["plugins"]) ? (mk["plugins"] as Record<string, unknown>[]) : [];
+    const firstPlugin = plugins[0];
+    const pluginVer = (firstPlugin !== undefined) && ((typeof firstPlugin["version"]) === "string") ? (firstPlugin["version"] as string) : "";
+    if ((coreVersion.length > 0) && (pluginVer !== coreVersion)) {
+      issues.push({ "category": "manifest", "detail": `marketplace.json plugins[0].version "${pluginVer}" drifted from @lionlang/core "${coreVersion}"`, "file": ".claude-plugin/marketplace.json" });
+    }
+    const mkSkills = (firstPlugin !== undefined) && Array.isArray(firstPlugin["skills"]) ? (firstPlugin["skills"] as unknown[]) : [];
+    for (const dir of discoveredSkillDirs) {
+      const expectedEntry = `./skills/${dir}`;
+      if (!(mkSkills.includes(expectedEntry))) {
+        issues.push({ "category": "manifest", "detail": `marketplace.json plugins[0].skills is missing "${expectedEntry}"`, "file": ".claude-plugin/marketplace.json" });
       }
     }
   }
@@ -364,19 +334,17 @@ export const discoverSkills = (repoRoot: string): readonly SkillCatalogEntry[] =
   const dirs = ((readdirSync(skillsDir, { "withFileTypes": true })).filter(((e) => e.isDirectory()))).sort(((a, b) => a.name.localeCompare(b.name)));
   const catalog = [] as SkillCatalogEntry[];
   for (const entry of dirs) {
-    {
-      const dirName = entry.name;
-      const relPath = `skills/${dirName}/SKILL.md`;
-      const absPath = join(repoRoot, relPath);
-      if (!(existsSync(absPath))) {
-        continue;
-      }
-      const md = readFileSync(absPath, "utf8");
-      const parsed = parseSkillFrontmatter(md);
-      const name = parsed.name.length > 0 ? parsed.name : dirName;
-      const estimatedBodyTokens = Math.max(1, Math.ceil((md.length / 4)));
-      catalog.push({ "description": parsed.description, dirName, estimatedBodyTokens, "isRootRouter": dirName.includes("root"), "keywords": tokenizeKeywords(`${name} ${parsed.description}`), "lineCount": parsed.lineCount, name, "path": relPath });
+    const dirName = entry.name;
+    const relPath = `skills/${dirName}/SKILL.md`;
+    const absPath = join(repoRoot, relPath);
+    if (!(existsSync(absPath))) {
+      continue;
     }
+    const md = readFileSync(absPath, "utf8");
+    const parsed = parseSkillFrontmatter(md);
+    const name = parsed.name.length > 0 ? parsed.name : dirName;
+    const estimatedBodyTokens = Math.max(1, Math.ceil((md.length / 4)));
+    catalog.push({ "description": parsed.description, dirName, estimatedBodyTokens, "isRootRouter": dirName.includes("root"), "keywords": tokenizeKeywords(`${name} ${parsed.description}`), "lineCount": parsed.lineCount, name, "path": relPath });
   }
   return catalog;
 };
@@ -391,28 +359,24 @@ export const routeSkillsDeterministic = (query: string, catalog: readonly SkillC
   const lowerQuery = query.toLowerCase();
   const scored = [] as { readonly name: string; readonly score: number }[];
   for (const skill of leafSkills) {
-    {
-      let score = 0;
-      if (lowerQuery.includes(skill.name)) {
-        score = score + 10;
+    let score = 0;
+    if (lowerQuery.includes(skill.name)) {
+      score = score + 10;
+    }
+    const kwSet = new Set<string>(skill.keywords);
+    for (const qt of queryTokens) {
+      if (kwSet.has(qt)) {
+        score = score + 2;
       }
-      const kwSet = new Set<string>(skill.keywords);
-      for (const qt of queryTokens) {
-        if (kwSet.has(qt)) {
-          score = score + 2;
-        }
-      }
-      if (score > 0) {
-        scored.push({ "name": skill.name, score });
-      }
+    }
+    if (score > 0) {
+      scored.push({ "name": skill.name, score });
     }
   }
   scored.sort(((a, b) => b.score !== a.score ? (b.score - a.score) : a.name.localeCompare(b.name)));
   if ((scored.length === 0) || (limit === 0)) {
-    {
-      const est = estimatedProgressiveTokens(catalog.length, 0, 100, avgBody);
-      return { "action": "no-skill-needed", "ambiguous": false, "clarifyingQuestion": undefined, eagerTokens, "estimatedTokens": est, "reason": "No specialized Lion skill matched the request.", "reductionRatio": (est > 0 ? (Math.round(((eagerTokens / est) * 100)) / 100) : 1), "selected": [] };
-    }
+    const est = estimatedProgressiveTokens(catalog.length, 0, 100, avgBody);
+    return { "action": "no-skill-needed", "ambiguous": false, "clarifyingQuestion": undefined, eagerTokens, "estimatedTokens": est, "reason": "No specialized Lion skill matched the request.", "reductionRatio": (est > 0 ? (Math.round(((eagerTokens / est) * 100)) / 100) : 1), "selected": [] };
   }
   const top = scored[0];
   const second = scored[1];
@@ -421,13 +385,11 @@ export const routeSkillsDeterministic = (query: string, catalog: readonly SkillC
   const ambiguous = (second !== undefined) && (topScore === secondScore) && (topScore <= 4);
   const picked = [] as string[];
   for (const item of scored) {
-    {
-      if (picked.length >= limit) {
-        break;
-      }
-      if ((picked.length === 0) || ((item.score * 2) >= topScore)) {
-        picked.push(item.name);
-      }
+    if (picked.length >= limit) {
+      break;
+    }
+    if ((picked.length === 0) || ((item.score * 2) >= topScore)) {
+      picked.push(item.name);
     }
   }
   const est = estimatedProgressiveTokens(catalog.length, picked.length, 100, avgBody);
@@ -446,30 +408,26 @@ export const benchmarkSkillRouter = (catalog: readonly SkillCatalogEntry[], case
   let totalLatency = 0;
   let totalReduction = 0;
   for (const item of suite) {
-    {
-      const t0 = performance.now();
-      const res = routeSkillsDeterministic(item.query, catalog, MAX_ACTIVE_SKILLS);
-      const dt = performance.now() - t0;
-      totalLatency = totalLatency + dt;
-      totalReduction = totalReduction + res.reductionRatio;
-      if (res.selected.length > maxSelected) {
-        maxSelected = res.selected.length;
-      }
-      const selectedSet = new Set<string>(res.selected);
-      for (const exp of item.expected) {
-        {
-          expectedTotal = expectedTotal + 1;
-          if (selectedSet.has(exp)) {
-            recalledTotal = recalledTotal + 1;
-          }
-        }
-      }
-      const matched = (res.selected.length === item.expected.length) && item.expected.every(((e) => selectedSet.has(e)));
-      if (matched) {
-        exactHits = exactHits + 1;
-      }
-      results.push({ "expected": item.expected, "latencyMs": dt, matched, "name": item.name, "selected": res.selected });
+    const t0 = performance.now();
+    const res = routeSkillsDeterministic(item.query, catalog, MAX_ACTIVE_SKILLS);
+    const dt = performance.now() - t0;
+    totalLatency = totalLatency + dt;
+    totalReduction = totalReduction + res.reductionRatio;
+    if (res.selected.length > maxSelected) {
+      maxSelected = res.selected.length;
     }
+    const selectedSet = new Set<string>(res.selected);
+    for (const exp of item.expected) {
+      expectedTotal = expectedTotal + 1;
+      if (selectedSet.has(exp)) {
+        recalledTotal = recalledTotal + 1;
+      }
+    }
+    const matched = (res.selected.length === item.expected.length) && item.expected.every(((e) => selectedSet.has(e)));
+    if (matched) {
+      exactHits = exactHits + 1;
+    }
+    results.push({ "expected": item.expected, "latencyMs": dt, matched, "name": item.name, "selected": res.selected });
   }
   const total = suite.length;
   return { "avgLatencyMs": (total > 0 ? (totalLatency / total) : 0), "avgTokenReduction": (total > 0 ? (totalReduction / total) : 1), "exactMatchRate": (total > 0 ? (exactHits / total) : 1), "maxSelectedCount": maxSelected, "recall": (expectedTotal > 0 ? (recalledTotal / expectedTotal) : 1), results, "totalCases": total };

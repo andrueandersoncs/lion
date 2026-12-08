@@ -41,17 +41,6 @@
       "typeNames": [
         "WorkTaskProvenanceInput"
       ]
-    },
-    {
-      "from": "./work-queue-sqlite.ts",
-      "names": [
-        "mirrorSessionLeaseUpsert",
-        "mirrorSessionMergeDelete",
-        "mirrorSessionMergeEnqueue",
-        "mirrorSessionMergeSettle",
-        "mirrorSessionTaskStatus",
-        "mirrorSessionTaskUpsert"
-      ]
     }
   ],
   "interfaces": {
@@ -975,58 +964,6 @@
           ]
         ],
         [
-          "mirrorSessionTaskUpsert",
-          "session",
-          {
-            "blockedBy": [
-              "??",
-              [
-                ".",
-                "task",
-                "blockedBy"
-              ],
-              [
-                "array/make"
-              ]
-            ],
-            "createdAtMs": [
-              "??",
-              [
-                ".",
-                "task",
-                "createdAtMs"
-              ],
-              [
-                ".call",
-                [
-                  "global",
-                  "Date"
-                ],
-                "now"
-              ]
-            ],
-            "id": [
-              ".",
-              "task",
-              "id"
-            ],
-            "magnitude": [
-              ".",
-              "task",
-              "magnitude"
-            ],
-            "status": [
-              "quote",
-              "open"
-            ],
-            "title": [
-              ".",
-              "task",
-              "title"
-            ]
-          }
-        ],
-        [
           "return",
           [
             "ts/call",
@@ -1499,9 +1436,10 @@
     },
     {
       "name": "claimWorkTask",
-      "doc": "Atomically claims an open or lease-expired task with OCC fencing, strictly increasing epoch, TTL lease, and disjoint scope locks.",
       "export": true,
       "async": true,
+      "runtimeOnly": true,
+      "doc": "Atomically claims an open or lease-expired task using a single atomic snapshot read + OCC fencing, strictly increasing epoch, TTL lease, and disjoint scope locks.",
       "params": [
         [
           "session",
@@ -1513,26 +1451,190 @@
         ]
       ],
       "returns": "Promise<WorkLeaseReceipt>",
-      "runtimeOnly": true,
       "body": [
         "begin",
         [
           "define",
-          "baseRev",
+          "hasExpRel",
           [
-            ".",
-            "session",
-            "revision"
+            ".call",
+            [
+              ".",
+              [
+                ".",
+                "session",
+                "database"
+              ],
+              "relations"
+            ],
+            "has",
+            [
+              "quote",
+              "work/task_expedite"
+            ]
           ]
         ],
         [
           "define",
-          "taskRows",
+          "hasStreakRel",
           [
-            "ts/await",
+            ".call",
             [
-              "queryRows",
-              "session",
+              ".",
+              [
+                ".",
+                "session",
+                "database"
+              ],
+              "relations"
+            ],
+            "has",
+            [
+              "quote",
+              "work/expedite_streak"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "snapProg",
+          [
+            "array/make",
+            [
+              "quote",
+              "array/make"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "query"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "work/task"
+                ],
+                [
+                  "qStr",
+                  [
+                    ".",
+                    "req",
+                    "taskId"
+                  ]
+                ],
+                [
+                  "quote",
+                  "?title"
+                ],
+                [
+                  "quote",
+                  "?mag"
+                ],
+                [
+                  "quote",
+                  "?status"
+                ],
+                [
+                  "quote",
+                  "?created"
+                ]
+              ]
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "query"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "work/blocked"
+                ],
+                [
+                  "qStr",
+                  [
+                    ".",
+                    "req",
+                    "taskId"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "query"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "work/lease"
+                ],
+                [
+                  "qStr",
+                  [
+                    ".",
+                    "req",
+                    "taskId"
+                  ]
+                ],
+                [
+                  "quote",
+                  "?agent"
+                ],
+                [
+                  "quote",
+                  "?epoch"
+                ],
+                [
+                  "quote",
+                  "?expires"
+                ]
+              ]
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "query"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "work/scope_lock"
+                ],
+                [
+                  "qStr",
+                  [
+                    ".",
+                    "req",
+                    "taskId"
+                  ]
+                ],
+                [
+                  "quote",
+                  "?agent"
+                ],
+                [
+                  "quote",
+                  "?prefix"
+                ],
+                [
+                  "quote",
+                  "?mode"
+                ]
+              ]
+            ],
+            [
+              "if",
+              "hasExpRel",
               [
                 "array/make",
                 [
@@ -1543,34 +1645,166 @@
                   "array/make",
                   [
                     "quote",
-                    "work/task"
+                    "work/task_expedite"
+                  ],
+                  [
+                    "quote",
+                    "?tid"
+                  ],
+                  [
+                    "quote",
+                    "?active"
+                  ],
+                  [
+                    "quote",
+                    "?reason"
+                  ],
+                  [
+                    "quote",
+                    "?ts"
+                  ]
+                ]
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "array/make"
+                ]
+              ]
+            ],
+            [
+              "if",
+              "hasStreakRel",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "query"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "work/expedite_streak"
                   ],
                   [
                     "qStr",
                     [
-                      ".",
-                      "req",
-                      "taskId"
+                      "quote",
+                      "global"
                     ]
                   ],
                   [
                     "quote",
-                    "?title"
+                    "?c"
                   ],
                   [
                     "quote",
-                    "?mag"
-                  ],
-                  [
-                    "quote",
-                    "?status"
-                  ],
-                  [
-                    "quote",
-                    "?created"
+                    "?_ts"
                   ]
                 ]
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "array/make"
+                ]
               ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "snapRes",
+          [
+            "ts/await",
+            [
+              ".call",
+              "Effect",
+              "runPromise",
+              [
+                ".call",
+                "session",
+                "evalReadOnly",
+                "snapProg"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "baseRev",
+          [
+            "ts/call",
+            [
+              "global",
+              "Number"
+            ],
+            [
+              "??",
+              [
+                ".",
+                "snapRes",
+                "revision"
+              ],
+              [
+                ".",
+                "session",
+                "revision"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "parts",
+          [
+            "if",
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              [
+                ".",
+                "snapRes",
+                "value"
+              ]
+            ],
+            [
+              "as",
+              [
+                ".",
+                "snapRes",
+                "value"
+              ],
+              "readonly (readonly Record<string, unknown>[])[]"
+            ],
+            [
+              "as",
+              [
+                "array/make"
+              ],
+              "readonly (readonly Record<string, unknown>[])[]"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "taskRows",
+          [
+            "??",
+            [
+              "index",
+              "parts",
+              0
+            ],
+            [
+              "array/make"
             ]
           ]
         ],
@@ -1640,25 +1874,19 @@
           [
             "and",
             [
-              "not",
+              "!=",
+              "status",
               [
-                "=",
-                "status",
-                [
-                  "quote",
-                  "open"
-                ]
+                "quote",
+                "open"
               ]
             ],
             [
-              "not",
+              "!=",
+              "status",
               [
-                "=",
-                "status",
-                [
-                  "quote",
-                  "claimed"
-                ]
+                "quote",
+                "claimed"
               ]
             ]
           ],
@@ -1695,32 +1923,14 @@
           "define",
           "blockedRows",
           [
-            "ts/await",
+            "??",
             [
-              "queryRows",
-              "session",
-              [
-                "array/make",
-                [
-                  "quote",
-                  "query"
-                ],
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "work/blocked"
-                  ],
-                  [
-                    "qStr",
-                    [
-                      ".",
-                      "req",
-                      "taskId"
-                    ]
-                  ]
-                ]
-              ]
+              "index",
+              "parts",
+              1
+            ],
+            [
+              "array/make"
             ]
           ]
         ],
@@ -1763,44 +1973,14 @@
           "define",
           "leaseRows",
           [
-            "ts/await",
+            "??",
             [
-              "queryRows",
-              "session",
-              [
-                "array/make",
-                [
-                  "quote",
-                  "query"
-                ],
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "work/lease"
-                  ],
-                  [
-                    "qStr",
-                    [
-                      ".",
-                      "req",
-                      "taskId"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "?agent"
-                  ],
-                  [
-                    "quote",
-                    "?epoch"
-                  ],
-                  [
-                    "quote",
-                    "?expires"
-                  ]
-                ]
-              ]
+              "index",
+              "parts",
+              2
+            ],
+            [
+              "array/make"
             ]
           ]
         ],
@@ -1821,13 +2001,10 @@
         [
           "if",
           [
-            "not",
+            "!=",
+            "prevLease",
             [
-              "=",
-              "prevLease",
-              [
-                "undefined"
-              ]
+              "undefined"
             ]
           ],
           [
@@ -1876,9 +2053,8 @@
               ]
             ],
             [
-              "assign",
+              "set!",
               "prevEpoch",
-              "=",
               [
                 "ts/call",
                 [
@@ -1913,15 +2089,12 @@
                   ]
                 ],
                 [
-                  "not",
+                  "!=",
+                  "prevAgent",
                   [
-                    "=",
-                    "prevAgent",
-                    [
-                      ".",
-                      "req",
-                      "agentId"
-                    ]
+                    ".",
+                    "req",
+                    "agentId"
                   ]
                 ]
               ],
@@ -1990,44 +2163,14 @@
           "define",
           "oldLocks",
           [
-            "ts/await",
+            "??",
             [
-              "queryRows",
-              "session",
-              [
-                "array/make",
-                [
-                  "quote",
-                  "query"
-                ],
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "work/scope_lock"
-                  ],
-                  [
-                    "qStr",
-                    [
-                      ".",
-                      "req",
-                      "taskId"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "?agent"
-                  ],
-                  [
-                    "quote",
-                    "?prefix"
-                  ],
-                  [
-                    "quote",
-                    "?mode"
-                  ]
-                ]
-              ]
+              "index",
+              "parts",
+              3
+            ],
+            [
+              "array/make"
             ]
           ]
         ],
@@ -2316,13 +2459,168 @@
         ],
         [
           "define",
-          "expState",
+          "expRows",
           [
-            "ts/await",
+            "??",
             [
-              "queryExpediteState",
-              "session"
+              "index",
+              "parts",
+              4
+            ],
+            [
+              "array/make"
             ]
+          ]
+        ],
+        [
+          "let",
+          "activeExpCount",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "taskIsExp",
+          false,
+          "boolean"
+        ],
+        [
+          "for-of",
+          "er",
+          "expRows",
+          [
+            "if",
+            [
+              "=",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "er",
+                    "active"
+                  ],
+                  0
+                ]
+              ],
+              1
+            ],
+            [
+              "block",
+              [
+                "set!",
+                "activeExpCount",
+                [
+                  "number/add",
+                  "activeExpCount",
+                  1
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "er",
+                        "tid"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ],
+                  [
+                    ".",
+                    "req",
+                    "taskId"
+                  ]
+                ],
+                [
+                  "set!",
+                  "taskIsExp",
+                  true
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "streakRows",
+          [
+            "??",
+            [
+              "index",
+              "parts",
+              5
+            ],
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "streakRow",
+          [
+            "index",
+            "streakRows",
+            0
+          ]
+        ],
+        [
+          "define",
+          "consecutiveExpedited",
+          [
+            "if",
+            [
+              "!=",
+              "streakRow",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "max",
+              0,
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "streakRow",
+                    "c"
+                  ],
+                  0
+                ]
+              ]
+            ],
+            0
           ]
         ],
         [
@@ -2331,50 +2629,22 @@
             "or",
             [
               "number/greaterThan",
-              [
-                ".",
-                [
-                  ".",
-                  "expState",
-                  "expeditedByTask"
-                ],
-                "size"
-              ],
+              "activeExpCount",
               0
             ],
             [
               "number/greaterThan",
-              [
-                ".",
-                "expState",
-                "consecutiveExpedited"
-              ],
+              "consecutiveExpedited",
               0
             ]
           ],
           [
-            "begin",
+            "block",
             [
               "if",
               [
                 "not",
-                [
-                  ".call",
-                  [
-                    ".",
-                    [
-                      ".",
-                      "session",
-                      "database"
-                    ],
-                    "relations"
-                  ],
-                  "has",
-                  [
-                    "quote",
-                    "work/expedite_streak"
-                  ]
-                ]
+                "hasStreakRel"
               ],
               [
                 ".call",
@@ -2437,25 +2707,8 @@
                 ],
                 [
                   "nextExpediteStreak",
-                  [
-                    ".",
-                    "expState",
-                    "consecutiveExpedited"
-                  ],
-                  [
-                    ".call",
-                    [
-                      ".",
-                      "expState",
-                      "expeditedByTask"
-                    ],
-                    "has",
-                    [
-                      ".",
-                      "req",
-                      "taskId"
-                    ]
-                  ]
+                  "consecutiveExpedited",
+                  "taskIsExp"
                 ],
                 [
                   ".",
@@ -2512,40 +2765,6 @@
               ]
             ]
           ]
-        ],
-        [
-          "mirrorSessionLeaseUpsert",
-          "session",
-          {
-            "agentId": [
-              ".",
-              "req",
-              "agentId"
-            ],
-            "epoch": "epoch",
-            "expiresAtMs": "expiresAtMs",
-            "nowMs": [
-              ".",
-              "req",
-              "nowMs"
-            ],
-            "scopeLocks": [
-              "??",
-              [
-                ".",
-                "req",
-                "scopeLocks"
-              ],
-              [
-                "array/make"
-              ]
-            ],
-            "taskId": [
-              ".",
-              "req",
-              "taskId"
-            ]
-          }
         ],
         [
           "return",
@@ -2881,33 +3100,6 @@
               ]
             ]
           ]
-        ],
-        [
-          "mirrorSessionLeaseUpsert",
-          "session",
-          {
-            "agentId": [
-              ".",
-              "req",
-              "agentId"
-            ],
-            "epoch": [
-              ".",
-              "req",
-              "epoch"
-            ],
-            "expiresAtMs": "expiresAtMs",
-            "nowMs": [
-              ".",
-              "req",
-              "nowMs"
-            ],
-            "taskId": [
-              ".",
-              "req",
-              "taskId"
-            ]
-          }
         ],
         [
           "return",
@@ -3420,16 +3612,6 @@
           ]
         ],
         [
-          "mirrorSessionTaskStatus",
-          "session",
-          [
-            ".",
-            "req",
-            "taskId"
-          ],
-          "nextStatus"
-        ],
-        [
           "return",
           [
             "ts/call",
@@ -3845,54 +4027,6 @@
           [
             "block",
             [
-              "if",
-              [
-                "or",
-                [
-                  "=",
-                  "taskRow",
-                  [
-                    "undefined"
-                  ]
-                ],
-                [
-                  "=",
-                  [
-                    "ts/call",
-                    [
-                      "global",
-                      "String"
-                    ],
-                    [
-                      "??",
-                      [
-                        ".",
-                        "taskRow",
-                        "status"
-                      ],
-                      [
-                        "quote",
-                        ""
-                      ]
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "done"
-                  ]
-                ]
-              ],
-              [
-                "mirrorSessionTaskStatus",
-                "session",
-                "taskId",
-                [
-                  "quote",
-                  "done"
-                ]
-              ]
-            ],
-            [
               "return",
               "baseRev"
             ]
@@ -4160,15 +4294,6 @@
                 }
               ]
             ]
-          ]
-        ],
-        [
-          "mirrorSessionTaskStatus",
-          "session",
-          "taskId",
-          [
-            "quote",
-            "done"
           ]
         ],
         [
@@ -5057,19 +5182,6 @@
                 }
               ]
             ]
-          ]
-        ],
-        [
-          "mirrorSessionTaskStatus",
-          "session",
-          [
-            ".",
-            "req",
-            "taskId"
-          ],
-          [
-            "quote",
-            "open"
           ]
         ],
         [
@@ -6082,53 +6194,6 @@
               ]
             ]
           ]
-        ],
-        [
-          "mirrorSessionMergeSettle",
-          "session",
-          {
-            "baseSha": [
-              ".",
-              "req",
-              "baseSha"
-            ],
-            "branch": [
-              ".",
-              "req",
-              "branch"
-            ],
-            "epoch": [
-              ".",
-              "req",
-              "epoch"
-            ],
-            "headSha": [
-              ".",
-              "req",
-              "headSha"
-            ],
-            "id": [
-              ".",
-              "req",
-              "id"
-            ],
-            "outcome": [
-              ".",
-              "req",
-              "outcome"
-            ],
-            "reason": [
-              ".",
-              "req",
-              "reason"
-            ],
-            "requiresManualQa": [
-              ".",
-              "req",
-              "requiresManualQa"
-            ],
-            "taskId": "taskId"
-          }
         ],
         [
           "return",
@@ -7236,38 +7301,6 @@
           ]
         ],
         [
-          "mirrorSessionMergeEnqueue",
-          "session",
-          {
-            "baseSha": [
-              ".",
-              "item",
-              "baseSha"
-            ],
-            "branch": [
-              ".",
-              "item",
-              "branch"
-            ],
-            "epoch": [
-              ".",
-              "item",
-              "epoch"
-            ],
-            "headSha": [
-              ".",
-              "item",
-              "headSha"
-            ],
-            "id": [
-              ".",
-              "item",
-              "id"
-            ],
-            "status": "nextStatus"
-          }
-        ],
-        [
           "return",
           [
             "ts/call",
@@ -8094,11 +8127,6 @@
               ]
             ]
           ]
-        ],
-        [
-          "mirrorSessionMergeDelete",
-          "session",
-          "idOrBranch"
         ],
         [
           "if",
@@ -9864,15 +9892,6 @@
           ]
         ],
         [
-          "mirrorSessionTaskStatus",
-          "session",
-          "taskId",
-          [
-            "quote",
-            "open"
-          ]
-        ],
-        [
           "return",
           [
             "ts/call",
@@ -11259,6 +11278,7 @@
         "buildMilestoneHandoffContext",
         "decideWorkChildApproval",
         "expediteWorkTask",
+        "normalizeWorkBoardKind",
         "postBoardMessage",
         "queryBoardPosts",
         "queryChildApprovalDecisions",
@@ -11273,6 +11293,7 @@
         "recordVerificationGate",
         "recordWorkBrief",
         "recordWorkMilestone",
+        "resolveWorkBoardChannel",
         "unexpediteWorkTask"
       ],
       "typeNames": [
