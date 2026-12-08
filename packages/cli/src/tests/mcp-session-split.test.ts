@@ -5,12 +5,22 @@ import { Arbitrary, Cause, Effect, Exit, Schema } from "effect";
 import { LionRuntimeSession } from "../mcp.ts";
 import {
   calmSession,
+  checkAnswerableSession,
   checkSession,
+  describeRelationSession,
+  discoverForeignKeysSession,
   evalReadOnlySession,
+  exportOssieSession,
+  findJoinPathSession,
+  getCommitReceiptSession,
   inspectSession,
+  previewActsSession,
+  programSchemaSession,
   resolveEffectiveScopeDomain,
+  searchOntologySession,
 } from "../mcp-query-ops.ts";
 import {
+  cloneStoreSession,
   commitSession,
   compactSession,
   DATA_NOT_INSTRUCTIONS_NOTE,
@@ -24,8 +34,11 @@ import {
 import {
   diffProllySession,
   extractDeltaSession,
+  getProllyBlocksSession,
   mergeDeltaSession,
+  merkleSession,
   quorumStatusSession,
+  syncReplicaSession,
 } from "../mcp-sync-ops.ts";
 
 const domainArb = Arbitrary.schema(
@@ -208,6 +221,84 @@ describe("MCP modular sibling split (mcp.ts + mcp-{session,query,sync}-ops)", ()
         });
         const listed = yield* manageBranchSession(session, { action: "list" });
         expect(listed.branches).toEqual([]);
+      }),
+    { arbitrary: { runs: 10 } }
+  );
+
+  it.effect.prop(
+    "query, receipt, ontology, ossie, merkle, and replica sibling ops preserve end-to-end session parity",
+    { key: domainArb, val: intValArb },
+    ({ key, val }) =>
+      Effect.gen(function* () {
+        const session = yield* LionRuntimeSession.create({});
+        const idemKey = `idem-${key}-${val}`;
+        yield* commitSession(
+          session,
+          [
+            "begin",
+            [
+              "relation",
+              "account",
+              ["id", "label"],
+              { description: "Account directory" },
+            ],
+            ["relation", "order", ["id", "acct"]],
+            ["relation", "want_act", ["id", "kind", "payload"]],
+            ["fact", ["account", val, key]],
+            ["fact", ["order", val + 1, val]],
+          ],
+          { idempotencyKey: idemKey }
+        );
+
+        const receipt = yield* getCommitReceiptSession(session, idemKey);
+        expect(receipt?.found).toBe(true);
+        expect(receipt?.idempotencyKey).toBe(idemKey);
+
+        const schema = yield* programSchemaSession(session, { mode: "query" });
+        expect(typeof schema).toBe("object");
+
+        const ont = yield* searchOntologySession(session, "account");
+        expect(ont.hits.length).toBeGreaterThanOrEqual(1);
+
+        const desc = yield* describeRelationSession(session, {
+          relation: "account",
+        });
+        expect(desc.revision).toBe(session.revision);
+
+        const ans = yield* checkAnswerableSession(session, ["account"]);
+        expect(ans.revision).toBe(session.revision);
+
+        const fks = yield* discoverForeignKeysSession(session);
+        expect(Array.isArray(fks.foreignKeys)).toBe(true);
+
+        const joinPath = yield* findJoinPathSession(
+          session,
+          "order",
+          "account"
+        );
+        expect(joinPath.revision).toBe(session.revision);
+
+        const ossie = yield* exportOssieSession(session);
+        expect(ossie.format).toBe("ossie");
+
+        const acts = yield* previewActsSession(session, [
+          "fact",
+          ["order", val + 2, val],
+        ]);
+        expect(acts.revision).toBe(session.revision);
+
+        const merkle = yield* merkleSession(session);
+        expect(typeof merkle.hash).toBe("string");
+        const blocks = yield* getProllyBlocksSession(session, [merkle.hash]);
+        expect(blocks.revision).toBe(session.revision);
+
+        const synced = yield* syncReplicaSession(session);
+        expect(synced.mode).toBe("writer");
+
+        const cloneExit = yield* Effect.exit(
+          cloneStoreSession(session, `clone-${key}`)
+        );
+        expect(Exit.isFailure(cloneExit)).toBe(true);
       }),
     { arbitrary: { runs: 10 } }
   );

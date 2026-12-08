@@ -22,7 +22,7 @@ export const TOOLING_SCAN_ROOTS = ["packages/cli/src", "packages/history/src", "
 
 const SKIPPED_FILES: ReadonlySet<string> = new Set(["packages/metrics/src/lion-compiler.ts"]);
 
-export const LEGACY_TOOLING_FILE_CEILINGS: Readonly<Record<string, number>> = { "packages/cli/src/mcp.ts": 2550, "packages/history/src/plan.ts": 2060, "packages/history/src/tests/worlds.ts": 1170, "packages/metrics/src/extract-ts-core.ts": 2600, "packages/metrics/src/policy.ts": 2750, "packages/metrics/src/tests/reasoning-skill.test.ts": 2370, "packages/metrics/src/tests/research-skill.test.ts": 2440 };
+export const LEGACY_TOOLING_FILE_CEILINGS: Readonly<Record<string, number>> = { "packages/history/src/plan.ts": 2060, "packages/history/src/tests/worlds.ts": 1170, "packages/metrics/src/extract-ts-core.ts": 2600, "packages/metrics/src/policy.ts": 2750, "packages/metrics/src/tests/reasoning-skill.test.ts": 2370, "packages/metrics/src/tests/research-skill.test.ts": 2440 };
 
 const countFileLines = (absPath: string): number => {
   const text = readFileSync(absPath, "utf8");
