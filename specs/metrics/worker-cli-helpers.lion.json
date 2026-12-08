@@ -1703,7 +1703,7 @@
               ],
               [
                 "quote",
-                "5. When you hit structural friction, record root-cause class lessons in `policy/friction/<topic>.json`.\nSpec DSL & lint guardrails (avoid M-task extract/lint bounces): use `[\"as\", expr, \"Type\"]` (never `ts/as`), `[\"or\", ...]` (never `||`), `[\"spread\", expr]` inside `[\"array/make\", ...]` (never `\"...\"`), `[\"global\", \"Array\"]` in `.call`, theorem `\"goal\"` (never `\"claim\"`), keep function cyclomatic complexity <= 14 with zero unused imports/symbols, and always run `bun run fix` before `bun run check`.\n"
+                "5. When you hit structural friction, record root-cause class lessons in `policy/friction/<topic>.json`.\nStructural Lion AST & CLI tools: prefer `lion-view`, `lion-edit`, `lion-rename`, `lion-refs`, `lion-find`, `lion-holes`, `lion-move`, and `lion-doc` (or CLI `lion view|holes|edit|done|abort|rename|move|find|refs|merge-file|doc|skill`) for Lion JSON AST inspection, atomic checked edits, offline stdlib Big-O docs (`lion doc <topic>`), and skill sync (`lion skill install`), while keeping text `edit-file`/`multi-edit` for TypeScript and Markdown.\nSpec DSL & lint guardrails (avoid M-task extract/lint bounces): use `[\"as\", expr, \"Type\"]` (never `ts/as`), `[\"or\", ...]` (never `||`), `[\"spread\", expr]` inside `[\"array/make\", ...]` (never `\"...\"`), `[\"global\", \"Array\"]` in `.call`, theorem `\"goal\"` (never `\"claim\"`), keep function cyclomatic complexity <= 14 with zero unused imports/symbols, and always run `bun run fix` before `bun run check`.\n"
               ],
               [
                 "if",

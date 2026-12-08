@@ -1,0 +1,214 @@
+{
+  "description": "Modular policy extension enforcing dogfooding of Lion's 12 structural AST, refactoring, semantic merge-file, doc, and skill CLI subcommands across @lionlang/agent, .gitattributes, worker prompts, AGENTS.md, and CLI_SUBCOMMAND_REGISTRY.",
+  "module": "policy-structural-lion-editing-merge-skills",
+  "target": "packages/metrics/src/policy/structural-lion-editing-merge-skills.ts",
+  "tier": "compiled-module",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "constants": [
+    {
+      "export": true,
+      "name": "REQUIRED_AGENT_STRUCTURAL_TOOLS",
+      "type": "readonly string[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        ["quote", "lion-view"],
+        ["quote", "lion-edit"],
+        ["quote", "lion-rename"],
+        ["quote", "lion-refs"],
+        ["quote", "lion-find"],
+        ["quote", "lion-holes"],
+        ["quote", "lion-move"],
+        ["quote", "lion-doc"]
+      ]
+    },
+    {
+      "export": true,
+      "name": "REQUIRED_STRUCTURAL_CLI_COMMANDS",
+      "type": "readonly string[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        ["quote", "view"],
+        ["quote", "holes"],
+        ["quote", "edit"],
+        ["quote", "done"],
+        ["quote", "abort"],
+        ["quote", "rename"],
+        ["quote", "move"],
+        ["quote", "find"],
+        ["quote", "refs"],
+        ["quote", "merge-file"],
+        ["quote", "doc"],
+        ["quote", "skill"]
+      ]
+    },
+    {
+      "afterFunctions": true,
+      "export": true,
+      "name": "structuralLionEditingMergeSkillsExtension",
+      "runtimeOnly": true,
+      "type": "PolicyExtensionSpec",
+      "value": {
+        "collectAtoms": ["lambda", ["repoRoot"], ["collectStructuralEditingMergeSkillsAtoms", "repoRoot"]],
+        "formatHint": "formatStructuralEditingMergeSkillsHint",
+        "name": ["quote", "structural-lion-editing-merge-skills"]
+      }
+    }
+  ],
+  "theorems": [],
+  "functions": [
+    {
+      "export": false,
+      "name": "readRepoText",
+      "params": [
+        ["repoRoot", "string"],
+        ["relPath", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "full", ["join", "repoRoot", "relPath"]],
+        ["if", ["not", ["existsSync", "full"]], ["block", ["return", ["quote", ""]]]],
+        ["return", ["readFileSync", "full", ["quote", "utf8"]]]
+      ]
+    },
+    {
+      "export": false,
+      "name": "pushGap",
+      "params": [
+        ["atoms", "unknown[]"],
+        ["surface", "string"],
+        ["subject", "string"],
+        ["detail", "string"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        ".call",
+        "atoms",
+        "push",
+        [
+          "array/make",
+          ["quote", "structural_editing_dogfood_gap"],
+          "surface",
+          ["array/make", ["quote", "quote"], "subject"],
+          ["array/make", ["quote", "quote"], "detail"]
+        ]
+      ]
+    },
+    {
+      "export": false,
+      "name": "auditAgentStructuralTools",
+      "params": [
+        ["repoRoot", "string"],
+        ["atoms", "unknown[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "models", ["readRepoText", "repoRoot", ["quote", "packages/agent/src/models.ts"]]],
+        ["define", "runtime", ["readRepoText", "repoRoot", ["quote", "packages/agent/src/runtime.ts"]]],
+        ["define", "headless", ["readRepoText", "repoRoot", ["quote", "packages/agent/src/headless.ts"]]],
+        [
+          "for-of",
+          "toolName",
+          "REQUIRED_AGENT_STRUCTURAL_TOOLS",
+          [
+            "block",
+            ["define", "quoted", ["template", ["quote", "\""], "toolName", ["quote", "\""]]],
+            ["if", ["not", [".call", "models", "includes", "quoted"]], ["pushGap", "atoms", ["quote", "agent-tool"], "toolName", ["quote", "missing from packages/agent/src/models.ts"]]],
+            ["if", ["not", [".call", "runtime", "includes", ["template", ["quote", "case "], "quoted", ["quote", ":"]]]], ["pushGap", "atoms", ["quote", "agent-tool"], ["template", "toolName", ["quote", ":runtime"]], ["quote", "missing dispatch case in packages/agent/src/runtime.ts"]]],
+            ["if", ["not", [".call", "headless", "includes", "quoted"]], ["pushGap", "atoms", ["quote", "agent-tool"], ["template", "toolName", ["quote", ":quarantine"]], ["quote", "missing from QUARANTINED_BLOCKED_TOOLS in packages/agent/src/headless.ts"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "export": false,
+      "name": "auditMergeFileAndPrompts",
+      "params": [
+        ["repoRoot", "string"],
+        ["atoms", "unknown[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "ga", ["readRepoText", "repoRoot", ["quote", ".gitattributes"]]],
+        ["if", ["not", [".call", "ga", "includes", ["quote", "lion merge-file"]]], ["pushGap", "atoms", ["quote", "merge-file"], ["quote", ".gitattributes:lion-merge-file"], ["quote", "missing lion merge-file driver documentation/routing in .gitattributes"]]],
+        ["if", ["not", [".call", "ga", "includes", ["quote", "merge=lion-merge-file"]]], ["pushGap", "atoms", ["quote", "merge-file"], ["quote", ".gitattributes:attr"], ["quote", "missing merge=lion-merge-file attribute mapping in .gitattributes"]]],
+        ["define", "md", ["readRepoText", "repoRoot", ["quote", "packages/metrics/src/merge-driver.ts"]]],
+        ["if", ["not", [".call", "md", "includes", ["quote", "LION_MERGE_FILE_DRIVER_NAME"]]], ["pushGap", "atoms", ["quote", "merge-file"], ["quote", "merge-driver:install"], ["quote", "missing LION_MERGE_FILE_DRIVER_NAME in packages/metrics/src/merge-driver.ts"]]],
+        ["define", "wh", ["readRepoText", "repoRoot", ["quote", "packages/metrics/src/worker-cli-helpers.ts"]]],
+        ["if", ["not", ["and", [".call", "wh", "includes", ["quote", "lion-edit"]], [".call", "wh", "includes", ["quote", "lion doc"]]]], ["pushGap", "atoms", ["quote", "worker-prompt"], ["quote", "worker-cli-helpers"], ["quote", "worker prompt must direct agents to lion-edit and lion doc"]]],
+        ["define", "ag", ["readRepoText", "repoRoot", ["quote", "docs-model/repo/agents.json"]]],
+        ["if", ["not", ["and", [".call", "ag", "includes", ["quote", "lion merge-file"]], [".call", "ag", "includes", ["quote", "lion skill"]]]], ["pushGap", "atoms", ["quote", "worker-prompt"], ["quote", "docs-model/repo/agents.json"], ["quote", "AGENTS.md source must document lion merge-file and lion skill"]]]
+      ]
+    },
+    {
+      "export": true,
+      "doc": "Collects Datalog facts auditing structural Lion AST editing tools, lion merge-file driver wiring, worker prompts, and all 12 CLI subcommands.",
+      "name": "collectStructuralEditingMergeSkillsAtoms",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        ["auditAgentStructuralTools", "repoRoot", "atoms"],
+        ["auditMergeFileAndPrompts", "repoRoot", "atoms"],
+        ["define", "cliIdx", ["readRepoText", "repoRoot", ["quote", "packages/cli/src/index.ts"]]],
+        [
+          "for-of",
+          "cmd",
+          "REQUIRED_STRUCTURAL_CLI_COMMANDS",
+          [
+            "if",
+            ["not", [".call", "cliIdx", "includes", ["template", ["quote", "\"name\": \""], "cmd", ["quote", "\""]]]],
+            ["pushGap", "atoms", ["quote", "cli-cmd"], "cmd", ["quote", "missing from CLI_SUBCOMMAND_REGISTRY in packages/cli/src/index.ts"]]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    },
+    {
+      "export": true,
+      "doc": "Formats actionable policy hints for structural Lion editing, merge-file, and skills dogfooding gaps.",
+      "name": "formatStructuralEditingMergeSkillsHint",
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["=", [".", "violation", "kind"], ["quote", "structural-agent-tool-missing"]],
+            ["=", [".", "violation", "kind"], ["quote", "structural-merge-file-driver-missing"]],
+            ["=", [".", "violation", "kind"], ["quote", "structural-worker-prompt-missing"]],
+            ["=", [".", "violation", "kind"], ["quote", "structural-cli-cmd-missing"]]
+          ],
+          ["block", ["return", ["template", ["quote", "restore structural Lion dogfooding wiring for "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")"]]]]
+        ],
+        ["return", ["undefined"]]
+      ]
+    }
+  ]
+}
