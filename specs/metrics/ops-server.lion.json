@@ -650,6 +650,12 @@
         ],
         [
           "let",
+          "researchIntegrateInFlight",
+          false,
+          "boolean"
+        ],
+        [
+          "let",
           "lastReconcileAtMs",
           0,
           "number"
@@ -1016,9 +1022,8 @@
             "lambda",
             [],
             [
-              "begin",
+              "cond",
               [
-                "if",
                 [
                   "!=",
                   "datalogRpcHost",
@@ -1026,27 +1031,24 @@
                     "undefined"
                   ]
                 ],
-                [
-                  "return",
-                  {
-                    "close": [
-                      "lambda",
-                      [],
-                      [
-                        "undefined"
-                      ]
-                    ],
-                    "session": [
-                      ".call",
-                      "datalogRpcHost",
-                      "getSession"
-                    ],
-                    "storePath": "resolvedStorePath"
-                  }
-                ]
+                {
+                  "close": [
+                    "lambda",
+                    [],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  "session": [
+                    ".call",
+                    "datalogRpcHost",
+                    "getSession"
+                  ],
+                  "storePath": "resolvedStorePath"
+                }
               ],
               [
-                "return",
+                "else",
                 "replicaHandle"
               ]
             ]
@@ -7290,40 +7292,115 @@
                   [
                     "if",
                     [
-                      "ts/await",
-                      [
-                        "autoIntegratePendingResearchBranches",
-                        "repoRoot",
-                        "storePath",
-                        "latestSnap",
-                        [
-                          ".",
-                          [
-                            ".",
-                            "uiState",
-                            "autonomy"
-                          ],
-                          "autoLandBranches"
-                        ]
-                      ]
+                      "ts/call",
+                      "maybeAutoLandMergeQueue"
+                    ],
+                    [
+                      "set!",
+                      "uiDirty",
+                      true
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "not",
+                      "researchIntegrateInFlight"
                     ],
                     [
                       "begin",
                       [
                         "set!",
-                        "latestSnap",
-                        [
-                          "ts/await",
-                          [
-                            "ts/call",
-                            "buildCurrentSnapshot"
-                          ]
-                        ]
+                        "researchIntegrateInFlight",
+                        true
                       ],
                       [
-                        "set!",
-                        "uiDirty",
-                        true
+                        ".call",
+                        [
+                          ".call",
+                          [
+                            ".call",
+                            [
+                              "autoIntegratePendingResearchBranches",
+                              "repoRoot",
+                              "storePath",
+                              "latestSnap",
+                              [
+                                ".",
+                                [
+                                  ".",
+                                  "uiState",
+                                  "autonomy"
+                                ],
+                                "autoLandBranches"
+                              ]
+                            ],
+                            "then",
+                            [
+                              "ts/async-lambda",
+                              [
+                                [
+                                  "changed",
+                                  "boolean"
+                                ]
+                              ],
+                              [
+                                "block",
+                                [
+                                  "if",
+                                  [
+                                    "and",
+                                    "changed",
+                                    [
+                                      "not",
+                                      "closed"
+                                    ]
+                                  ],
+                                  [
+                                    "begin",
+                                    [
+                                      "set!",
+                                      "latestSnap",
+                                      [
+                                        "ts/await",
+                                        [
+                                          "ts/call",
+                                          "buildCurrentSnapshot"
+                                        ]
+                                      ]
+                                    ],
+                                    [
+                                      "ts/call",
+                                      "broadcastUi",
+                                      [
+                                        "undefined"
+                                      ],
+                                      true
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ],
+                          "catch",
+                          [
+                            "lambda",
+                            [],
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ],
+                        "finally",
+                        [
+                          "lambda",
+                          [],
+                          [
+                            "set!",
+                            "researchIntegrateInFlight",
+                            false
+                          ]
+                        ]
                       ]
                     ]
                   ],
@@ -7365,18 +7442,6 @@
                       "storePath": "storePath",
                       "tickNowMs": "tickNowMs"
                     }
-                  ],
-                  [
-                    "if",
-                    [
-                      "ts/call",
-                      "maybeAutoLandMergeQueue"
-                    ],
-                    [
-                      "set!",
-                      "uiDirty",
-                      true
-                    ]
                   ],
                   [
                     "if",
@@ -8401,9 +8466,8 @@
                       "lambda",
                       [],
                       [
-                        "block",
+                        "cond",
                         [
-                          "if",
                           [
                             "!=",
                             "datalogRpcHost",
@@ -8415,7 +8479,10 @@
                             ".call",
                             "datalogRpcHost",
                             "close"
-                          ],
+                          ]
+                        ],
+                        [
+                          "else",
                           [
                             ".call",
                             "replicaHandle",

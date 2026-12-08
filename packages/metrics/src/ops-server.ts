@@ -101,6 +101,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   let passiveMirrorMode: boolean = options.passiveMirror === true;
   let selfEvalInFlight: boolean = false;
   let compactInFlight: boolean = false;
+  let researchIntegrateInFlight: boolean = false;
   let lastReconcileAtMs: number = 0;
   let lastClockedExpiredSig: string = "";
   let lastClockAdvanceMs: number = 0;
@@ -132,12 +133,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   const bootRpcHost = datalogRpcHost as LocalDatalogRpcHost | undefined;
   let replicaHandle: SharedQueueSessionHandle = bootRpcHost !== undefined ? { "close": (() => undefined), "session": bootRpcHost.getSession(), "storePath": resolvedStorePath } : (await openSharedQueueSession(repoRoot, storePath, { "forceDirect": true, "readOnly": true }));
-  const activeSessionHandle = () => {
-  if (datalogRpcHost !== undefined) {
-    return { "close": (() => undefined), "session": datalogRpcHost.getSession(), "storePath": resolvedStorePath };
-  }
-  return replicaHandle;
-};
+  const activeSessionHandle = () => datalogRpcHost !== undefined ? { "close": (() => undefined), "session": datalogRpcHost.getSession(), "storePath": resolvedStorePath } : replicaHandle;
   let pollInFlight: boolean = false;
   let uiState: OpsUiState = createDefaultOpsUiState();
   let rev: number = 1;
@@ -628,16 +624,23 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     if (maybeAutoDrainWorkers()) {
       uiDirty = true;
     }
-    if (await autoIntegratePendingResearchBranches(repoRoot, storePath, latestSnap, uiState.autonomy.autoLandBranches)) {
-      latestSnap = await buildCurrentSnapshot();
+    if (maybeAutoLandMergeQueue()) {
       uiDirty = true;
+    }
+    if (!(researchIntegrateInFlight)) {
+      researchIntegrateInFlight = true;
+      (((autoIntegratePendingResearchBranches(repoRoot, storePath, latestSnap, uiState.autonomy.autoLandBranches)).then((async (changed: boolean) => {
+  if (changed && !(closed)) {
+    latestSnap = await buildCurrentSnapshot();
+    broadcastUi(undefined, true);
+  }
+}))).catch((() => undefined))).finally((() => {
+  researchIntegrateInFlight = false;
+}));
     }
     maybeLaunchOpsAsyncVerify({ broadcastUi, buildCurrentSnapshot, "intervalMin": uiState.autonomy.asyncVerifyIntervalMin, "isClosed": (() => closed), pushToast, repoRoot, "setLatestSnap": ((s: OpsSnapshot) => {
   latestSnap = s;
 }), storePath, tickNowMs });
-    if (maybeAutoLandMergeQueue()) {
-      uiDirty = true;
-    }
     if (shouldLaunchOpsScheduledSelfEval(repoRoot, uiState.autonomy.selfEvalIntervalMin, uiState.autonomy.lastSelfEvalAtMs, uiState.autonomy.lastSelfEvalHeadSha, tickNowMs, selfEvalInFlight)) {
       startSelfEval(false);
     }
@@ -731,13 +734,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (!(passiveMirrorMode)) {
     releaseOpsConductorLease(repoRoot, storePath, process.pid);
   }
-  await shutdownOpsServerResources({ "clearOsc7501": (() => osc7501.clearAll()), "closeReplica": (() => {
-  if (datalogRpcHost !== undefined) {
-    datalogRpcHost.close();
-  } else {
-    replicaHandle.close();
-  }
-}), "detachedProcsStatePath": detachedStatePath, pollTimer, preserveTokenOnClose, procs, server, sseClients, "timers": [warmupTimer, initialBgTimer], tokenFilePath });
+  await shutdownOpsServerResources({ "clearOsc7501": (() => osc7501.clearAll()), "closeReplica": (() => datalogRpcHost !== undefined ? datalogRpcHost.close() : replicaHandle.close()), "detachedProcsStatePath": detachedStatePath, pollTimer, preserveTokenOnClose, procs, server, sseClients, "timers": [warmupTimer, initialBgTimer], tokenFilePath });
   return;
 };
   closeServerRef = closeServerInternal;
