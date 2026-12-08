@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 714 questions have been decided, 447 records explain them, and of what the records assert, 2280 hold when Lion is run, 0 are broken, 889 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 715 questions have been decided, 448 records explain them, and of what the records assert, 2282 hold when Lion is run, 0 are broken, 890 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -720,6 +720,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`df-proof-envelopes-constrained-schema-and-ingest-design`](#df-proof-envelopes-constrained-schema-and-ingest-design) | `proof-envelopes-constrained-schema-and-ingest` | [Dogfood Ed25519 ProofEnvelope, lion check-certificate, lionProgramJsonSchema constrained decoding, and typed lion ingest/ossie](#df-proof-envelopes-constrained-schema-and-ingest) |
 | 2026-12-08 | [`continuous-consolidation-engine-design`](#continuous-consolidation-engine-design) | `continuous-zero-loss-consolidation-engine` | [Continuous Zero-Loss Consolidation Engine and Mission Control Redundancy Collapse](#continuous-consolidation-engine) |
 | 2026-12-08 | [`max-parallelism-lion-runner-design`](#max-parallelism-lion-runner-design) | `max-parallelism-lion-runner-ready` | [Enforce maximum parallelism, Lion Agent runner, and zero timeout in Mission Control and @lionlang/agent](#max-parallelism-lion-runner) |
+| 2026-12-08 | [`no-backwards-compatibility`](#no-backwards-compatibility) | `zero-backwards-compatibility-policy` | [Codify zero-backwards-compatibility rule in AGENTS.md, CLAUDE.md, and guidelines/designing-features.md](#no-backwards-compatibility) |
 
 <a id="program-representation"></a>
 
@@ -18481,3 +18482,34 @@ Recorded 2026-12-08 in `history/notes/max-parallelism-lion-runner.json`.
 - Holds when Lion is run: `max-parallelism-lion-runner-ready` is `supported`. "Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited."
 - Holds when Lion is run: `lion-agent-zero-timeout-ready` is `supported`. "Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited."
 - Holds when Lion is run: `mission-control-zero-dead-config-policy-ready` is `supported`. "Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited."
+
+<a id="no-backwards-compatibility"></a>
+
+## no-backwards-compatibility
+
+Now: `zero-backwards-compatibility-policy`.
+
+- 2026-12-08 `no-backwards-compatibility`: `zero-backwards-compatibility-policy` over `backwards-compatibility-shims-and-legacy-aliases`, `gradual-deprecation-dual-paths`: "NEVER allow backwards compatibility: delete legacy code, flags, aliases, re-exports, and superseded semantics outright instead of keeping compatibility shims" (`no-backwards-compatibility.json`)
+
+<a id="no-backwards-compatibility"></a>
+
+### Codify zero-backwards-compatibility rule in AGENTS.md, CLAUDE.md, and guidelines/designing-features.md
+
+Recorded 2026-12-08 in `history/notes/no-backwards-compatibility.json`.
+
+**Context.** Dangling legacy CLI flags such as --with-roadmap and --autonomy remained accepted in KNOWN_OPS_FLAGS for backwards compatibility after full autonomy became ON by default, illustrating how backwards-compatibility shims leave dead code, confusing redundant surfaces, and split semantics across the repository.
+
+**Decision.** NEVER allow backwards compatibility: delete legacy code, flags, aliases, re-exports, and superseded semantics outright instead of keeping compatibility shims. Codify Goal #16 in docs-model/repo/agents.json (generating AGENTS.md and CLAUDE.md under 200 lines) and a matching design rule in docs-model/repo/guidelines.json (generating guidelines/designing-features.md).
+
+**Consequences.** AGENTS.md Goal #16 and guidelines/designing-features.md forbid backwards-compatibility shims, deprecated flags, legacy aliases, and dual-path fallbacks, requiring atomic caller migration and immediate deletion of superseded paths.
+
+**Alternatives considered.**
+
+- Allow soft deprecation periods and backwards-compatibility aliases or fallback flags. Legacy flags, re-exports, and dual-path shims accumulate as dangling dead code, split semantics across callers, bloat the CLI/API surface, and undermine Lion's single-rule simplicity.
+- Hand-edit AGENTS.md without updating docs-model/repo/agents.json and guidelines/designing-features.md. AGENTS.md, CLAUDE.md, and guidelines/*.md are generated from docs-model/repo/ by bun run docs; hand edits are overwritten on regeneration and fail policy sync checks.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `no-backwards-compatibility`: `zero-backwards-compatibility-policy`. "NEVER allow backwards compatibility: delete legacy code, flags, aliases, re-exports, and superseded semantics outright instead of keeping compatibility shims"
+- Holds when Lion is run: rule `no-backwards-compatibility-guideline` holds. "AGENTS.md Goal #16 and guidelines/designing-features.md forbid backwards-compatibility shims, deprecated flags, legacy aliases, and dual-path fallbacks, requiring atomic caller migration and immediate deletion of superseded paths"
+- Holds when Lion is run: `no-backwards-compatibility-rule` is `enforced`. "Codify zero-backwards-compatibility rule in AGENTS.md, CLAUDE.md, and guidelines/designing-features.md"
