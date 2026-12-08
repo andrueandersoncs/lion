@@ -159,6 +159,7 @@ export const installMergeDriver = (repoRoot: string, driverCmd: string = GENERAT
     }
   }
   const setDriver = spawnSync("git", ["config", "--local", `merge.${GENERATED_MERGE_DRIVER_NAME}.driver`, driverCmd], opts);
+  spawnSync("git", ["config", "--unset-all", "core.hooksPath"], opts);
   return setDriver.status === 0;
 };
 

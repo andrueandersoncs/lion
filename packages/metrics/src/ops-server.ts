@@ -16,6 +16,7 @@ import { createOsc7501Reporter, type OscStreamWriter, shouldEnableRexSupervision
 import { applyOpsAutonomyAction, computeCodeFingerprint, evaluateOpsHotReloadTick, loadOrPreserveOpsToken, OPS_WATCHED_PATHS, restoreOpsBootAutonomy, savePersistedOpsAutonomy, syncOpsRoadmapIfChanged } from "./hot-reload.ts";
 import { gitExec, isExternalMergeQueueLockActive, reconcileMergeQueueInRepo } from "./merge-queue-cli.ts";
 import { dispatchOpsBoardAction } from "./ops-board.ts";
+import { maybeLaunchOpsAsyncVerify } from "./ops-async-verify.ts";
 import { formatOpsCompactDbMessage, formatOpsSelfEvalToast, type OpsConductorStatus, type OpsSelfEvalEntry, readOpsConductorStatus, releaseOpsConductorLease, runOpsScheduledCompaction, runOpsSelfEvalCycle, shouldLaunchOpsAutoCompaction, shouldLaunchOpsScheduledSelfEval, tryAcquireOrRenewOpsConductor } from "./ops-conductor.ts";
 import { buildOpsJazEvalArgs, clampAutoWorkerCount, clampOpsPort, computeAutoDrainRetryCooldownMs, computeAutoDrainSlotsForMaxParallelism, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, MAX_AUTO_WORKER_CONCURRENCY, MAX_OPS_TOAST_STACK, normalizeOpsJazEvalSuite, pruneExpiredOpsToasts, pushOpsToast, shouldAdvanceWorkClock, shouldAutoDrainWorkersAtMaxParallelism, shouldAutoLandMergeQueue, shouldPauseConductorSpawnsForHotReload, shouldRunConductorAutonomy, shouldSpawnOpsJazEval, shouldTriggerScheduledResearch, shouldTripAutoDrainCircuitBreaker } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsSnapshot } from "./ops-snapshot.ts";
@@ -642,11 +643,12 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       uiDirty = true;
     }
     if (await autoIntegratePendingResearchBranches(repoRoot, storePath, latestSnap, uiState.autonomy.autoLandBranches)) {
-      {
-        latestSnap = await buildCurrentSnapshot();
-        uiDirty = true;
-      }
+      latestSnap = await buildCurrentSnapshot();
+      uiDirty = true;
     }
+    maybeLaunchOpsAsyncVerify({ broadcastUi, buildCurrentSnapshot, "intervalMin": uiState.autonomy.asyncVerifyIntervalMin, "isClosed": (() => closed), pushToast, repoRoot, "setLatestSnap": ((s: OpsSnapshot) => {
+  latestSnap = s;
+}), storePath, tickNowMs });
     if (maybeAutoLandMergeQueue()) {
       uiDirty = true;
     }

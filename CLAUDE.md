@@ -11,7 +11,7 @@ This document gives the essential rules, Unified Project Database procedure, com
 ## Project Overview
 
 Lion is a TypeScript monorepo. Its two main packages are:
-- **@lionlang/core**: Core library built with Effect v4 for functional programming; 166 of its 176 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (729 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
+- **@lionlang/core**: Core library built with Effect v4 for functional programming; 166 of its 176 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (730 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
 - **@lionlang/repl**: `@lionlang/ui` web application on plain Vite with `<lion-semantic-graph>` and `<lion-rex-canvas>` Custom Elements inside opaque `ui/island` boundaries
 
 It also holds **@lionlang/metrics** (complexity, speed, tests, unified project DB, work/merge queues, and procedure evals; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)) and **@lionlang/history** (changes, releases, and decisions as a Lion model; see [Recording Changes and Decisions](guidelines/recording-changes.md#recording-changes-and-decisions)), plus **@lionlang/cli**, **@lionlang/rex** (Superlogical Rex OSC 7501/7577, Lua workflows, Datalog conductor, `RexShellAdapter`, and infinite-canvas bridge/Web Component), **@lionlang/site-runtime**, **@lionlang/typesafe-ai**, `packages/agent`, and `packages/examples`.
@@ -73,8 +73,8 @@ Run all commands from the repository root using Turbo (`NEVER` use `npx` or `npm
 
 ```bash
 # Explicit-need root package.json scripts (16 total; policy-enforced by command-surface-parsimony)
-bun install --frozen-lockfile && bun run prepare       # fresh worktree install + git hooks
-bun run ops [--port 3040 --no-auto-drain --no-research --rex] # Mission Control 24/7 autonomy ON by default (continuous WIP retry across research/workers/merge, goals, consolidation, parsimony, iteration-speed, QA video)
+bun install --frozen-lockfile && bun run prepare       # fresh worktree install + merge driver (zero git hooks)
+bun run ops [--port 3040 --no-auto-drain --no-research --rex] # Mission Control 24/7 autonomy ON by default (continuous WIP retry, async main verification, goals, consolidation, parsimony, iteration-speed, QA video)
 bun run test && bun run build && bun run typecheck && bun run check && bun run fix # workspace tests, build, typecheck, ultracite check/fix
 bun run extract [--changed|--check|--bootstrap]        # verify specs & regenerate changed TS
 bun run policy [--attest <dir>] && bun run docs        # all repo invariants (incl. command-surface-parsimony) & docs-model rebuild
@@ -100,7 +100,7 @@ turbo test --filter=@lionlang/<pkg>                    # package tests (or typec
 
 - Use conventional commits; for `@lionlang/core` changes, include measured complexity & speed deltas vs the prior commit.
 - **Before coding**: Run `bun install --frozen-lockfile`, `bun run prepare`, and `bun run packages/metrics/project-prime.ts --files <targets>`. For multi-step plans, reify first via `bun run history new-note <topic> [--friction]` and confirm `bun run history plan <topic>` starts `[TODO]`.
-- **Before committing (fast-path vs async closure)**: Run the synchronous correctness gates (`bun run history plan <topic>` -> `plan_complete`, `bun run history write`, `bun run check`, `bun run extract --check`, `bun run policy`, targeted/affected tests via `bun run affected --check`, `bun run build`, `bun run packages/metrics/compare.ts main --docs`, `bun run docs`, plus `measure`/`bench`/`scale`/`mutate` when `@lionlang/core` changed). Routine post-landing QA video capture and secondary follow-ups run asynchronously in Mission Control's post-landing closure unless the user explicitly asks for interactive QA proof.
+- **Zero git hooks + targeted session checks + Mission Control Asynchronous Verification**: Git hooks (`.husky/` / `husky`) are permanently removed (`policy/invariants/async-verification.json`) so individual sessions and workers run ONLY the specific verification(s) their change needs (`bun run extract --changed --check`, `bun run typecheck`, `bun run check`, targeted `bunx vitest run <file>`, plus `bun run history plan`/`write`, `bun run docs`, and `@lionlang/core` measurements when touching those surfaces). Mission Control's active Conductor (`ops-async-verify.ts`, goal `main-async-verify-100`) continuously runs the full 7-check suite (`extract --check`, `typecheck`, `check`, `policy`, `history check`, `docs --check`, `test`) on `main` in an isolated detached worktree every 15m and auto-enqueues deduplicated `fix-main-<check>` remediation tasks whenever a regression appears.
 - **Always commit and merge into `main` on completion**: Never leave uncommitted edits on a branch or completed work unmerged — commit cleanly and run `bun run merge-main` (or `bun run packages/metrics/merge-queue.ts`) before reporting done so `main` includes the verified commit and `git status` is clean.
 
 ## Completion Proof

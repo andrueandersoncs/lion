@@ -114,14 +114,14 @@ describe("worker queue, generated-file merge-queue, and @lionlang/ui QA hardenin
       const stages = DEFAULT_MERGE_VALIDATE_CMD.split("&&").map((s) =>
         s.trim()
       );
-      expect(stages).toContain("bun run extract --check");
+      expect(stages).toContain("bun run extract --changed --check");
       expect(stages).toContain("bun run typecheck");
-      expect(stages).toContain("bun run affected --run");
-      expect(stages.indexOf("bun run extract --check")).toBeLessThan(
+      expect(stages).toContain("bun run check");
+      expect(stages.indexOf("bun run extract --changed --check")).toBeLessThan(
         stages.indexOf("bun run typecheck")
       );
       expect(stages.indexOf("bun run typecheck")).toBeLessThan(
-        stages.indexOf("bun run affected --run")
+        stages.indexOf("bun run check")
       );
     },
     { arbitrary: { runs: 15 } }

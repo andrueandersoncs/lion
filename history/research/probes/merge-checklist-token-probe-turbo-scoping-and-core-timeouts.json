@@ -26,33 +26,12 @@
     "case": "precommit-probe-uses-token-matching",
     "area": "build",
     "program": [
-      "begin",
-      ["define", "probes", ["repo/json", "history/research/probes/build.json"]],
+      "cond",
       [
-        "define",
-        "matches",
-        [
-          "array/filter",
-          "probes",
-          [
-            "lambda",
-            ["p"],
-            ["value/equals?", ["object/get", "p", ["quote", "case"], ["quote", ""]], ["quote", "pre-commit-hook-staged-files"]]
-          ]
-        ]
+        ["value/equals?", ["array/length", ["repo/files", ".husky"]], 0],
+        ["quote", "removed"]
       ],
-      [
-        "cond",
-        [
-          [
-            "and",
-            ["number/greaterThan", ["array/length", "matches"], 0],
-            ["string/includes", ["object/json-stringify", ["array/at", "matches", 0]], ["quote", "repo/includes-tokens?"]]
-          ],
-          ["quote", "tokenized"]
-        ],
-        ["else", ["quote", "literal"]]
-      ]
+      ["else", ["quote", "present"]]
     ]
   },
   {

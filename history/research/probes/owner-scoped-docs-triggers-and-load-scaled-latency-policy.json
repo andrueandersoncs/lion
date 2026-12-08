@@ -10,7 +10,6 @@
         ["repo/read", "packages/metrics/src/generated-paths.ts"]
       ],
       ["define", "affected", ["repo/read", "packages/metrics/src/affected.json"]],
-      ["define", "hook", ["repo/read", ".husky/pre-commit"]],
       ["define", "policy", ["repo/read", "policy/repo-invariants.json"]],
       [
         "cond",
@@ -28,14 +27,6 @@
                   "quote",
                   "[\"reads_scope\", [\"quote\", \"packages/site-runtime: bun run build-docs.ts --check\"], [\"quote\", \"docs\"]]"
                 ]
-              ]
-            ],
-            [
-              "boolean/not",
-              [
-                "string/includes",
-                "hook",
-                ["quote", "^(docs-model/|docs/|packages/(core|cli|site-runtime)/|specs/)"]
               ]
             ],
             ["string/includes", "policy", ["quote", "scope-owner-overlap"]]

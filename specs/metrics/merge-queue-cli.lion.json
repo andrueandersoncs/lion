@@ -258,7 +258,7 @@
       "type": "string",
       "value": [
         "quote",
-        "bun run extract --check && bun run typecheck && bun run policy && bun run check && bun run history check && bun run affected --run"
+        "bun run extract --changed --check && bun run typecheck && bun run check"
       ]
     },
     {

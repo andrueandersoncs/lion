@@ -102,7 +102,7 @@ export interface MergeQueueCliOptions {
   readonly window: number;
 }
 
-export const DEFAULT_MERGE_VALIDATE_CMD: string = "bun run extract --check && bun run typecheck && bun run policy && bun run check && bun run history check && bun run affected --run";
+export const DEFAULT_MERGE_VALIDATE_CMD: string = "bun run extract --changed --check && bun run typecheck && bun run check";
 
 export const DEFAULT_MERGE_REGEN_CMD: string = "bun run extract --changed && bun run docs && bun run --cwd packages/site-runtime artifacts && bun run history write";
 

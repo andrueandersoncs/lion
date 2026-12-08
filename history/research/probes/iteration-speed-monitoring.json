@@ -62,10 +62,10 @@
       ],
       [
         "define",
-        "hook",
+        "av",
         [
           "repo/read",
-          ".husky/pre-commit"
+          "packages/metrics/src/ops-async-verify.ts"
         ]
       ],
       [
@@ -211,10 +211,10 @@
             ],
             [
               "string/includes",
-              "hook",
+              "av",
               [
                 "quote",
-                "record-iteration"
+                "recordIterationTimingSafe"
               ]
             ],
             [

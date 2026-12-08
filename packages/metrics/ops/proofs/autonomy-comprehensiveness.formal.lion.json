@@ -125,7 +125,6 @@
     ["metrics_entry_universe","release"],
     ["metrics_entry_universe","variants"],
     ["metrics_entry_universe","verify-overlays"],
-    ["metrics_entry_universe","git-hook-check"],
     ["metrics_entry_universe","merge-generated"],
     ["metrics_entry_universe","stamp-dist"]
   ],
@@ -166,7 +165,6 @@
     ["metrics_entry_class","release","repo_hygiene_tool"],
     ["metrics_entry_class","variants","repo_hygiene_tool"],
     ["metrics_entry_class","verify-overlays","repo_hygiene_tool"],
-    ["metrics_entry_class","git-hook-check","internal_hook_script"],
     ["metrics_entry_class","merge-generated","internal_hook_script"],
     ["metrics_entry_class","stamp-dist","internal_hook_script"]
   ],
