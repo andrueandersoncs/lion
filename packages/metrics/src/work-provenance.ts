@@ -7,8 +7,9 @@
 
 import { Effect } from "effect";
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
-import { isCompleteTaskProvenance } from "./ops-autonomy-kernel.ts";
+import { isCompleteTaskProvenance, shouldBackfillTaskProvenance } from "./ops-autonomy-kernel.ts";
 import { qStr, queryRows } from "./work-queue-hitl.ts";
+import { mirrorSessionTaskProvenanceBatch, type SqliteTaskProvenanceSyncRow } from "./work-queue-sqlite.ts";
 
 export interface WorkTaskProvenanceInput {
   readonly enqueuedBy: string;
@@ -131,6 +132,12 @@ export interface WorkFeatureWiringRow {
   readonly updatedMs: number;
 }
 
+export interface WorkProvenanceBackfillReport {
+  readonly backfilledCount: number;
+  readonly backfilledTaskIds: readonly string[];
+  readonly totalTasks: number;
+}
+
 export type WorkTaskOriginKind = | "alignment_eval"
   | "async_verify"
   | "cleanup"
@@ -177,42 +184,84 @@ export const normalizeTaskOriginKind = (raw: string | undefined, fallback: WorkT
 
 export const inferDefaultTaskProvenance = (taskId: string, title: string): WorkTaskProvenanceInput => {
   const lowId = taskId.toLowerCase();
+  const trimmedTitle = title.trim();
+  const rationale = ((trimmedTitle.length > 0 ? trimmedTitle : taskId)).slice(0, 240);
   if (lowId.startsWith("qa-fix-")) {
     {
-      return { "enqueuedBy": "qa-capture", "goalId": "first-pass-qa-100", "originKind": "qa_fix", "originRef": taskId, "rationale": title.slice(0, 240) };
+      return { "enqueuedBy": "qa-capture", "goalId": "first-pass-qa-100", "originKind": "qa_fix", "originRef": taskId, rationale };
     }
   }
   if (lowId.startsWith("qa-capture-")) {
     {
-      return { "enqueuedBy": "post-landing-conductor", "goalId": "zero-prompt-closure-100", "originKind": "qa_capture", "originRef": taskId, "rationale": title.slice(0, 240) };
+      return { "enqueuedBy": "post-landing-conductor", "goalId": "zero-prompt-closure-100", "originKind": "qa_capture", "originRef": taskId, rationale };
     }
   }
   if (lowId.startsWith("cleanup-")) {
     {
-      return { "enqueuedBy": "post-landing-conductor", "goalId": "zero-prompt-closure-100", "originKind": "cleanup", "originRef": taskId, "rationale": title.slice(0, 240) };
+      return { "enqueuedBy": "post-landing-conductor", "goalId": "zero-prompt-closure-100", "originKind": "cleanup", "originRef": taskId, rationale };
     }
   }
   if (lowId.startsWith("wire-")) {
     {
-      return { "enqueuedBy": "post-landing-conductor", "goalId": "zero-prompt-closure-100", "originKind": "wire_up", "originRef": taskId, "rationale": title.slice(0, 240) };
+      return { "enqueuedBy": "post-landing-conductor", "goalId": "zero-prompt-closure-100", "originKind": "wire_up", "originRef": taskId, rationale };
     }
   }
   if (lowId.startsWith("reconcile-")) {
     {
-      return { "enqueuedBy": "merge-queue", "goalId": DEFAULT_NORTH_STAR_GOAL_ID, "originKind": "reconcile", "originRef": taskId, "rationale": title.slice(0, 240) };
+      return { "enqueuedBy": "merge-queue", "goalId": DEFAULT_NORTH_STAR_GOAL_ID, "originKind": "reconcile", "originRef": taskId, rationale };
     }
   }
   if (lowId.startsWith("followup-")) {
     {
-      return { "enqueuedBy": "worker", "goalId": "zero-prompt-closure-100", "originKind": "followup", "originRef": taskId, "rationale": title.slice(0, 240) };
+      return { "enqueuedBy": "worker", "goalId": "zero-prompt-closure-100", "originKind": "followup", "originRef": taskId, rationale };
     }
   }
-  if (lowId.startsWith("res-")) {
+  if (lowId.startsWith("res-") || lowId.startsWith("research-")) {
     {
-      return { "enqueuedBy": "research-promote", "goalId": DEFAULT_NORTH_STAR_GOAL_ID, "originKind": "research", "originRef": taskId, "rationale": title.slice(0, 240) };
+      return { "enqueuedBy": "research-promote", "goalId": DEFAULT_NORTH_STAR_GOAL_ID, "originKind": "research", "originRef": taskId, rationale };
     }
   }
-  return { "enqueuedBy": "operator", "goalId": DEFAULT_NORTH_STAR_GOAL_ID, "originKind": "human", "originRef": taskId, "rationale": title.slice(0, 240) };
+  if (lowId.startsWith("fix-alignment-regression-")) {
+    {
+      return { "enqueuedBy": "ops-alignment-conductor", "goalId": "intent-alignment-100", "originKind": "alignment_eval", "originRef": taskId, rationale };
+    }
+  }
+  if (lowId.startsWith("fix-ceiling-")) {
+    {
+      return { "enqueuedBy": "ops-ceiling-conductor", "goalId": "zero-agent-friction", "originKind": "policy_ceiling", "originRef": taskId, rationale };
+    }
+  }
+  if (lowId.startsWith("fix-eval-regression-") || lowId.startsWith("fix-self-eval-") || lowId.startsWith("self-eval-")) {
+    {
+      return { "enqueuedBy": "ops-self-eval-conductor", "goalId": DEFAULT_NORTH_STAR_GOAL_ID, "originKind": "self_eval", "originRef": taskId, rationale };
+    }
+  }
+  if (lowId.startsWith("fix-async-verify-") || lowId.startsWith("async-verify-")) {
+    {
+      return { "enqueuedBy": "ops-async-verify-conductor", "goalId": "main-async-verify-100", "originKind": "async_verify", "originRef": taskId, rationale };
+    }
+  }
+  if (lowId.startsWith("speed-")) {
+    {
+      return { "enqueuedBy": "merge-queue-velocity-guard", "goalId": "iteration-speed-fast", "originKind": "metric_hill_climb", "originRef": taskId, rationale };
+    }
+  }
+  if (lowId.startsWith("consolidate-")) {
+    {
+      return { "enqueuedBy": "ops-consolidator", "goalId": "power-density-100", "originKind": "metric_hill_climb", "originRef": taskId, rationale };
+    }
+  }
+  if (lowId.startsWith("hill-")) {
+    {
+      return { "enqueuedBy": "ops-zero-click-conductor", "goalId": DEFAULT_NORTH_STAR_GOAL_ID, "originKind": "goal_optimization", "originRef": taskId, rationale };
+    }
+  }
+  if (lowId.startsWith("goal-")) {
+    {
+      return { "enqueuedBy": "mission-control-goal", "goalId": DEFAULT_NORTH_STAR_GOAL_ID, "originKind": "metric_hill_climb", "originRef": taskId, rationale };
+    }
+  }
+  return { "enqueuedBy": "operator", "goalId": DEFAULT_NORTH_STAR_GOAL_ID, "originKind": "human", "originRef": taskId, rationale };
 };
 
 export const validateTaskProvenance = (taskId: string, title: string, input?: WorkTaskProvenanceInput | undefined): WorkTaskProvenanceRow => {
@@ -425,4 +474,49 @@ export const queryWorkFeatureWiring = async (session: LionRuntimeSession): Promi
   }
   out.sort(((a, b) => b.updatedMs - a.updatedMs));
   return out;
+};
+
+/** Idempotently backfills validated work/task_provenance rows (and mirrors them to lion_work_tasks SQLite) for any legacy/unattributed work/task rows in one atomic transaction, returning 0 writes once 100% attributed. */
+export const backfillMissingTaskProvenance = async (session: LionRuntimeSession): Promise<WorkProvenanceBackfillReport> => {
+  if (!(session.database.relations.has("work/task"))) {
+    return { "backfilledCount": 0, "backfilledTaskIds": [], "totalTasks": 0 };
+  }
+  const taskRows = await queryRows(session, ["query", ["work/task", "?id", "?title", "?_m", "?_s", "?at"]]);
+  const totalTasks = taskRows.length;
+  if (totalTasks <= 0) {
+    return { "backfilledCount": 0, "backfilledTaskIds": [], "totalTasks": 0 };
+  }
+  const existing = await queryTaskProvenance(session);
+  const existingIds = new Set<string>();
+  for (const p of existing) {
+    existingIds.add(p.taskId);
+  }
+  const seenMissing = new Set<string>();
+  const atoms = [] as unknown[];
+  const backfilledTaskIds = [] as string[];
+  const syncRows = [] as SqliteTaskProvenanceSyncRow[];
+  const nowMs = Date.now();
+  for (const row of taskRows) {
+    {
+      const tid = (String((row["id"] ?? ""))).trim();
+      if ((tid.length === 0) || existingIds.has(tid) || seenMissing.has(tid)) {
+        continue;
+      }
+      const rawTitle = String((row["title"] ?? tid));
+      const createdAt = Number((row["at"] ?? 0));
+      const inferred = inferDefaultTaskProvenance(tid, rawTitle);
+      const prov = validateTaskProvenance(tid, rawTitle, { "enqueuedBy": inferred.enqueuedBy, "goalId": inferred.goalId, "originKind": inferred.originKind, "originRef": inferred.originRef, "rationale": inferred.rationale, "recordedMs": (createdAt > 0 ? createdAt : nowMs) });
+      seenMissing.add(tid);
+      backfilledTaskIds.push(tid);
+      atoms.push(["work/task_provenance", qStr(prov.taskId), qStr(prov.originKind), qStr(prov.originRef), qStr(prov.enqueuedBy), qStr(prov.rationale), qStr(prov.goalId), prov.recordedMs]);
+      syncRows.push({ "enqueuedBy": prov.enqueuedBy, "goalId": prov.goalId, "originKind": prov.originKind, "originRef": prov.originRef, "rationale": prov.rationale, "taskId": prov.taskId });
+    }
+  }
+  const attributedExisting = totalTasks - backfilledTaskIds.length;
+  if (!(shouldBackfillTaskProvenance(totalTasks, attributedExisting)) || (atoms.length === 0)) {
+    return { "backfilledCount": 0, "backfilledTaskIds": [], totalTasks };
+  }
+  await commitWithRelationDecl(session, "work/task_provenance", atoms);
+  mirrorSessionTaskProvenanceBatch(session, syncRows);
+  return { "backfilledCount": backfilledTaskIds.length, backfilledTaskIds, totalTasks };
 };

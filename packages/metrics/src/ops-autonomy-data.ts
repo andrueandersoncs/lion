@@ -9,7 +9,7 @@ import { createReadStream, existsSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { join } from "node:path";
 import { type CoordAgentEventRecord, type CoordLockRecord, type CoordSessionCompletionRecord, type CoordSessionRecord, type LionRuntimeSession, readCoordAgentEvents, readCoordSessionCompletions, readCoordSnapshot } from "@lionlang/cli/runtime";
-import { clampOpsPage, clampOpsPageSize, computeAlignedAutonomyIndexPct, computeOpsPageEnd, computeOpsPageStart, computeOpsTotalPages } from "./ops-autonomy-kernel.ts";
+import { clampOpsPage, clampOpsPageSize, computeAlignedAutonomyIndexPct, computeOpsPageEnd, computeOpsPageStart, computeOpsTotalPages, computeZeroPromptClosurePct } from "./ops-autonomy-kernel.ts";
 import { captureQaVideoForTask, resolveSharedQaMediaDir } from "./qa-video-capture.ts";
 import { clampHttpByteRangeEnd, clampHttpByteRangeStart, isQaMediaFilenameAllowed } from "./qa-video-kernel.ts";
 import { withSharedQueueRetry } from "./queue-cli.ts";
@@ -287,8 +287,8 @@ export const collectOpsAutonomyData = async (session: LionRuntimeSession, storeP
     }
   }
   const autonomyRatePct = stats.totalTasks > 0 ? Math.min(100, Math.round(((stats.completedTasks * 100) / stats.totalTasks))) : 100;
-  const attributedCount = provenanceRows.length;
-  const zeroPromptClosurePct = stats.totalTasks > 0 ? Math.min(100, Math.round(((Math.min(stats.totalTasks, (attributedCount + derivedClosureTasks)) * 100) / stats.totalTasks))) : 100;
+  const attributedCount = (Object.keys(provenanceByTask)).length;
+  const zeroPromptClosurePct = computeZeroPromptClosurePct(stats.totalTasks, attributedCount);
   const intentAlignmentPct = stats.intentAlignmentPct !== null ? Math.round(stats.intentAlignmentPct) : -1;
   const firstPassQaPct = stats.firstPassQaPct !== null ? Math.round(stats.firstPassQaPct) : -1;
   const alignedAutonomyIndexPct = computeAlignedAutonomyIndexPct(intentAlignmentPct, firstPassQaPct, autonomyRatePct, zeroPromptClosurePct);

@@ -8,6 +8,7 @@ import {
   readCoordAgentEvents,
 } from "../../../cli/src/agent-coord-sqlite.ts";
 import { runContributors } from "../../../cli/src/hook-runner.ts";
+import { collectOpsAutonomyData } from "../ops-autonomy-data.ts";
 import {
   canSpawnPostLandingTask,
   clampOpsPage,
@@ -16,14 +17,20 @@ import {
   computeOpsPageEnd,
   computeOpsPageStart,
   computeOpsTotalPages,
+  computeZeroPromptClosurePct,
   isCompleteTaskProvenance,
+  shouldBackfillTaskProvenance,
   shouldTriggerQaFixTask,
 } from "../ops-autonomy-kernel.ts";
+import { collectOpsSnapshot } from "../ops-snapshot.ts";
+import { reconcileOpsZeroClickAutonomyTick } from "../ops-zero-click-autonomy.ts";
 import { openSharedQueueSession } from "../queue-cli.ts";
 import {
+  backfillMissingTaskProvenance,
   DEFAULT_AUTONOMY_GOALS,
   enqueueWorkTask,
   ensureDefaultAutonomyGoals,
+  inferDefaultTaskProvenance,
   queryTaskProvenance,
   queryWorkFeatureWiring,
   queryWorkGoalFeedback,
@@ -37,6 +44,7 @@ import {
   upsertWorkGoal,
   type WorkTaskOriginKind,
 } from "../work-queue.ts";
+import { bootstrapSqliteQueueFromFacts } from "../work-queue-sqlite.ts";
 import { formatActiveGoalsPromptBlock } from "../worker-cli-helpers.ts";
 
 const intBetween = (min: number, max: number) =>
@@ -126,8 +134,241 @@ describe("ops-autonomy-kernel & WAL provenance/goals/QA-media/agent-events", () 
       );
       expect(isCompleteTaskProvenance(true, true, true, true)).toBe(true);
       expect(isCompleteTaskProvenance(true, false, true, true)).toBe(false);
+
+      // Honest Zero-Prompt Closure percentage & backfill predicate invariants
+      const closurePct = computeZeroPromptClosurePct(total, a);
+      expect(closurePct).toBeGreaterThanOrEqual(0);
+      expect(closurePct).toBeLessThanOrEqual(100);
+      expect(closurePct === 100).toBe(total <= 0 || a >= total);
+      expect(computeZeroPromptClosurePct(total, a + 1)).toBeGreaterThanOrEqual(
+        closurePct
+      );
+      expect(shouldBackfillTaskProvenance(total, a)).toBe(
+        total > 0 && a < total
+      );
+      expect(shouldBackfillTaskProvenance(total, a)).toBe(closurePct < 100);
     },
     { arbitrary: { runs: 80 } }
+  );
+
+  it.prop(
+    "inferDefaultTaskProvenance accurately classifies every autonomous task prefix and handles empty titles safely",
+    { slug: slugArb },
+    ({ slug }) => {
+      const cases: readonly [string, WorkTaskOriginKind, string][] = [
+        [`followup-${slug}`, "followup", "zero-prompt-closure-100"],
+        [`cleanup-${slug}`, "cleanup", "zero-prompt-closure-100"],
+        [`wire-${slug}`, "wire_up", "zero-prompt-closure-100"],
+        [`qa-capture-${slug}`, "qa_capture", "zero-prompt-closure-100"],
+        [`qa-fix-${slug}`, "qa_fix", "first-pass-qa-100"],
+        [`reconcile-${slug}`, "reconcile", "aligned-autonomy-100"],
+        [`res-${slug}`, "research", "aligned-autonomy-100"],
+        [`research-${slug}`, "research", "aligned-autonomy-100"],
+        [
+          `fix-alignment-regression-${slug}`,
+          "alignment_eval",
+          "intent-alignment-100",
+        ],
+        [`fix-ceiling-${slug}`, "policy_ceiling", "zero-agent-friction"],
+        [`fix-eval-regression-${slug}`, "self_eval", "aligned-autonomy-100"],
+        [`fix-async-verify-${slug}`, "async_verify", "main-async-verify-100"],
+        [`speed-${slug}`, "metric_hill_climb", "iteration-speed-fast"],
+        [`consolidate-${slug}`, "metric_hill_climb", "power-density-100"],
+        [`hill-${slug}`, "goal_optimization", "aligned-autonomy-100"],
+        [`goal-${slug}`, "metric_hill_climb", "aligned-autonomy-100"],
+        [`custom-${slug}`, "human", "aligned-autonomy-100"],
+      ];
+      for (const [taskId, expectedKind, expectedGoal] of cases) {
+        const prov = inferDefaultTaskProvenance(taskId, "   ");
+        expect(prov.originKind).toBe(expectedKind);
+        expect(prov.goalId).toBe(expectedGoal);
+        expect(prov.rationale).toBe(taskId);
+        expect(prov.enqueuedBy.length).toBeGreaterThan(0);
+      }
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.effect.prop(
+    "reconcileOpsZeroClickAutonomyTick automatically backfills legacy unattributed work/task rows to 100% zero_prompt_closure_pct, mirrors provenance to SQLite, and is strictly idempotent",
+    { slug: slugArb },
+    ({ slug }) =>
+      Effect.promise(async () => {
+        const tmp = mkdtempSync(join(tmpdir(), `lion-zpc-${slug}-`));
+        const storePath = join(tmp, "lion-project.sqlite");
+        try {
+          const handle = await openSharedQueueSession(tmp, storePath);
+          try {
+            await ensureDefaultAutonomyGoals(handle.session);
+            // Seed 5 legacy work/task facts directly (simulating pre-provenance history)
+            const t0 = 1_700_000_000_000;
+            await Effect.runPromise(
+              handle.session.commit([
+                "fact",
+                [
+                  "work/task",
+                  ["quote", `followup-${slug}`],
+                  ["quote", `Legacy followup ${slug}`],
+                  ["quote", "S"],
+                  ["quote", "done"],
+                  t0,
+                ],
+                [
+                  "work/task",
+                  ["quote", `res-${slug}`],
+                  ["quote", `Legacy research ${slug}`],
+                  ["quote", "M"],
+                  ["quote", "done"],
+                  t0 + 1,
+                ],
+                [
+                  "work/task",
+                  ["quote", `fix-alignment-regression-${slug}`],
+                  ["quote", `Legacy alignment ${slug}`],
+                  ["quote", "M"],
+                  ["quote", "open"],
+                  t0 + 2,
+                ],
+                [
+                  "work/task",
+                  ["quote", `fix-ceiling-${slug}`],
+                  ["quote", `Legacy ceiling ${slug}`],
+                  ["quote", "M"],
+                  ["quote", "open"],
+                  t0 + 3,
+                ],
+                [
+                  "work/task",
+                  ["quote", `speed-${slug}`],
+                  ["quote", `Legacy speed ${slug}`],
+                  ["quote", "M"],
+                  ["quote", "done"],
+                  t0 + 4,
+                ],
+              ])
+            );
+            // Bootstrap SQLite mirror before backfill (legacy rows start as human/bootstrap)
+            bootstrapSqliteQueueFromFacts(
+              storePath,
+              handle.session.database.facts
+            );
+            // Enqueue 1 new task via enqueueWorkTask (must persist provenance in both WAL + SQLite)
+            await enqueueWorkTask(handle.session, {
+              createdAtMs: t0 + 5,
+              id: `wire-${slug}`,
+              magnitude: "S",
+              provenance: {
+                enqueuedBy: "post-landing-conductor",
+                goalId: "zero-prompt-closure-100",
+                originKind: "wire_up",
+                originRef: `parent-${slug}`,
+                rationale: `Wire ${slug} into Mission Control`,
+              },
+              title: `Wire ${slug}`,
+            });
+
+            // Before backfill: 1/6 tasks attributed -> honestly floor(100/6) = 16% (no derived double-counting!)
+            const before = await collectOpsAutonomyData(
+              handle.session,
+              storePath,
+              {
+                agentFrictionCount: 0,
+                completedTasks: 3,
+                firstPassQaPct: 100,
+                intentAlignmentPct: 100,
+                totalTasks: 6,
+              },
+              tmp
+            );
+            expect(before.dimensions.zeroPromptClosurePct).toBe(16);
+          } finally {
+            handle.close();
+          }
+
+          // Zero-click conductor tick automatically backfills all 5 legacy tasks and suppresses redundant hill-climb
+          const snap = await collectOpsSnapshot({ repoRoot: tmp, storePath });
+          const tick = await reconcileOpsZeroClickAutonomyTick(
+            tmp,
+            storePath,
+            snap,
+            Date.now(),
+            true
+          );
+          expect(tick.backfilledProvenanceTasks?.length).toBe(5);
+          expect(
+            tick.enqueuedGoalTasks.some((id) =>
+              id.startsWith("hill-zero-prompt-closure")
+            )
+          ).toBe(false);
+
+          // After backfill: 6/6 tasks attributed -> 100% zero_prompt_closure_pct + idempotent re-run
+          const afterH = await openSharedQueueSession(tmp, storePath);
+          try {
+            const after = await collectOpsAutonomyData(
+              afterH.session,
+              storePath,
+              {
+                agentFrictionCount: 0,
+                completedTasks: 6,
+                firstPassQaPct: 100,
+                intentAlignmentPct: 100,
+                totalTasks: 6,
+              },
+              tmp
+            );
+            expect(after.dimensions.zeroPromptClosurePct).toBe(100);
+            expect(after.alignedAutonomyIndexPct).toBe(100);
+            expect(after.dimensions.derivedClosureTasks).toBe(2);
+
+            const revBefore = afterH.session.revision;
+            const second = await backfillMissingTaskProvenance(afterH.session);
+            expect(second.backfilledCount).toBe(0);
+            expect(second.backfilledTaskIds).toEqual([]);
+            expect(afterH.session.revision).toBe(revBefore);
+          } finally {
+            afterH.close();
+          }
+
+          // Verify operational SQLite lion_work_tasks mirrored exact provenance for both backfilled & enqueued tasks
+          const { DatabaseSync } = await import("node:sqlite");
+          const db = new DatabaseSync(storePath, { readOnly: true });
+          try {
+            const rows = db
+              .prepare(
+                "SELECT task_id, origin_kind, goal_id, enqueued_by FROM lion_work_tasks"
+              )
+              .all() as unknown as readonly {
+              readonly enqueued_by: string;
+              readonly goal_id: string;
+              readonly origin_kind: string;
+              readonly task_id: string;
+            }[];
+            const byId = new Map(rows.map((r) => [r.task_id, r]));
+            expect(byId.get(`wire-${slug}`)?.origin_kind).toBe("wire_up");
+            expect(byId.get(`wire-${slug}`)?.enqueued_by).toBe(
+              "post-landing-conductor"
+            );
+            expect(byId.get(`followup-${slug}`)?.origin_kind).toBe("followup");
+            expect(byId.get(`followup-${slug}`)?.goal_id).toBe(
+              "zero-prompt-closure-100"
+            );
+            expect(
+              byId.get(`fix-alignment-regression-${slug}`)?.origin_kind
+            ).toBe("alignment_eval");
+            expect(byId.get(`fix-ceiling-${slug}`)?.origin_kind).toBe(
+              "policy_ceiling"
+            );
+            expect(byId.get(`speed-${slug}`)?.origin_kind).toBe(
+              "metric_hill_climb"
+            );
+          } finally {
+            db.close();
+          }
+        } finally {
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 3 } }
   );
 
   it.effect.prop(

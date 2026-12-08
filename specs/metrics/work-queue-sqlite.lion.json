@@ -36,7 +36,8 @@
     "SqliteHeartbeatRequest": "{\n  readonly agentId: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly phase: \"running\" | \"stopped\" | \"validating\";\n  readonly pid: number;\n  readonly taskId: string;\n  readonly updatedAtMs: number;\n}",
     "SqliteMergeItemUpsert": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly reason?: string | undefined;\n  readonly status?: string | undefined;\n  readonly taskId?: string | undefined;\n}",
     "SqliteMergeSettleInput": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly nowMs?: number | undefined;\n  readonly outcome: \"merged\" | \"rejected\";\n  readonly reason?: string | undefined;\n  readonly requiresManualQa?: boolean | undefined;\n  readonly taskId?: string | undefined;\n}",
-    "SqliteQueueSnapshot": "{\n  readonly bootstrapped: boolean;\n  readonly claimable: readonly { readonly createdAt: number; readonly expedited: boolean; readonly expeditedAt?: number | undefined; readonly magnitude: string; readonly taskId: string; readonly title: string }[];\n  readonly expediteStreak: number;\n  readonly expediteYielding: boolean;\n  readonly expiredLeases: readonly Record<string, unknown>[];\n  readonly heartbeats: readonly Record<string, unknown>[];\n  readonly liveLeases: readonly Record<string, unknown>[];\n  readonly mergeItems: readonly Record<string, unknown>[];\n  readonly scopeLocks: readonly Record<string, unknown>[];\n  readonly tasks: readonly Record<string, unknown>[];\n}"
+    "SqliteQueueSnapshot": "{\n  readonly bootstrapped: boolean;\n  readonly claimable: readonly { readonly createdAt: number; readonly expedited: boolean; readonly expeditedAt?: number | undefined; readonly magnitude: string; readonly taskId: string; readonly title: string }[];\n  readonly expediteStreak: number;\n  readonly expediteYielding: boolean;\n  readonly expiredLeases: readonly Record<string, unknown>[];\n  readonly heartbeats: readonly Record<string, unknown>[];\n  readonly liveLeases: readonly Record<string, unknown>[];\n  readonly mergeItems: readonly Record<string, unknown>[];\n  readonly scopeLocks: readonly Record<string, unknown>[];\n  readonly tasks: readonly Record<string, unknown>[];\n}",
+    "SqliteTaskProvenanceSyncRow": "{\n  readonly enqueuedBy: string;\n  readonly goalId: string;\n  readonly originKind: string;\n  readonly originRef: string;\n  readonly rationale: string;\n  readonly taskId: string;\n}"
   },
   "constants": [
     {
@@ -3288,7 +3289,7 @@
                 "prepare",
                 [
                   "quote",
-                  "INSERT INTO lion_work_tasks (task_id, title, magnitude, status, created_at_ms, blocked_by_json, expedited, expedited_at_ms, origin_kind, origin_ref, enqueued_by, rationale, goal_id, updated_at_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(task_id) DO UPDATE SET title = excluded.title, magnitude = excluded.magnitude, status = excluded.status, blocked_by_json = excluded.blocked_by_json, expedited = excluded.expedited, expedited_at_ms = excluded.expedited_at_ms, updated_at_ms = excluded.updated_at_ms"
+                  "INSERT INTO lion_work_tasks (task_id, title, magnitude, status, created_at_ms, blocked_by_json, expedited, expedited_at_ms, origin_kind, origin_ref, enqueued_by, rationale, goal_id, updated_at_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(task_id) DO UPDATE SET title = excluded.title, magnitude = excluded.magnitude, status = excluded.status, blocked_by_json = excluded.blocked_by_json, expedited = excluded.expedited, expedited_at_ms = excluded.expedited_at_ms, origin_kind = excluded.origin_kind, origin_ref = excluded.origin_ref, enqueued_by = excluded.enqueued_by, rationale = excluded.rationale, goal_id = excluded.goal_id, updated_at_ms = excluded.updated_at_ms"
                 ]
               ],
               "run",
@@ -8304,6 +8305,277 @@
         ],
         [
           "return"
+        ]
+      ]
+    },
+    {
+      "name": "updateSqliteTaskProvenanceBatch",
+      "doc": "Atomically syncs a batch of task provenance rows into lion_work_tasks in <1ms SQLite WAL so operational SQLite stays parity-aligned with work/task_provenance.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "storePath",
+          "string"
+        ],
+        [
+          "rows",
+          "readonly SqliteTaskProvenanceSyncRow[]"
+        ],
+        [
+          "nowMs",
+          "number",
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "rows",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            0
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "!=",
+              "storePath",
+              [
+                "quote",
+                ":memory:"
+              ]
+            ],
+            [
+              "not",
+              [
+                "existsSync",
+                "storePath"
+              ]
+            ]
+          ],
+          [
+            "return",
+            0
+          ]
+        ],
+        [
+          "define",
+          "db",
+          [
+            "openWorkQueueSqlite",
+            "storePath"
+          ]
+        ],
+        [
+          "try-finally",
+          [
+            "begin",
+            [
+              "let",
+              "updated",
+              0,
+              "number"
+            ],
+            [
+              ".call",
+              "db",
+              "exec",
+              [
+                "quote",
+                "BEGIN IMMEDIATE"
+              ]
+            ],
+            [
+              "try",
+              [
+                "begin",
+                [
+                  "define",
+                  "stmt",
+                  [
+                    ".call",
+                    "db",
+                    "prepare",
+                    [
+                      "quote",
+                      "UPDATE lion_work_tasks SET origin_kind = ?, origin_ref = ?, enqueued_by = ?, rationale = ?, goal_id = ?, updated_at_ms = ? WHERE task_id = ?"
+                    ]
+                  ]
+                ],
+                [
+                  "for-of",
+                  "r",
+                  "rows",
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "stmt",
+                      "run",
+                      [
+                        ".",
+                        "r",
+                        "originKind"
+                      ],
+                      [
+                        ".",
+                        "r",
+                        "originRef"
+                      ],
+                      [
+                        ".",
+                        "r",
+                        "enqueuedBy"
+                      ],
+                      [
+                        ".",
+                        "r",
+                        "rationale"
+                      ],
+                      [
+                        ".",
+                        "r",
+                        "goalId"
+                      ],
+                      "nowMs",
+                      [
+                        ".",
+                        "r",
+                        "taskId"
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "updated",
+                      [
+                        "number/add",
+                        "updated",
+                        1
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "db",
+                  "exec",
+                  [
+                    "quote",
+                    "COMMIT"
+                  ]
+                ]
+              ],
+              "txErr",
+              [
+                "begin",
+                [
+                  ".call",
+                  "db",
+                  "exec",
+                  [
+                    "quote",
+                    "ROLLBACK"
+                  ]
+                ],
+                [
+                  "throw",
+                  "txErr"
+                ]
+              ]
+            ],
+            [
+              "return",
+              "updated"
+            ]
+          ],
+          [
+            ".call",
+            "db",
+            "close"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "mirrorSessionTaskProvenanceBatch",
+      "doc": "Best-effort write-through of backfilled task provenance rows into lion_work_tasks when the session is bound to an operational storePath.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "session",
+          "object"
+        ],
+        [
+          "rows",
+          "readonly SqliteTaskProvenanceSyncRow[]"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "define",
+          "sp",
+          [
+            "resolveOperationalQueueStorePath",
+            "session"
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "!=",
+              "sp",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "rows",
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            "return",
+            [
+              "updateSqliteTaskProvenanceBatch",
+              "sp",
+              "rows"
+            ]
+          ]
+        ],
+        [
+          "return",
+          0
         ]
       ]
     }

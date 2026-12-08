@@ -1005,6 +1005,25 @@
                 "now"
               ]
             ],
+            "enqueuedBy": [
+              ".",
+              "prov",
+              "enqueuedBy"
+            ],
+            "expedited": [
+              "=",
+              [
+                ".",
+                "task",
+                "expedited"
+              ],
+              true
+            ],
+            "goalId": [
+              ".",
+              "prov",
+              "goalId"
+            ],
             "id": [
               ".",
               "task",
@@ -1014,6 +1033,21 @@
               ".",
               "task",
               "magnitude"
+            ],
+            "originKind": [
+              ".",
+              "prov",
+              "originKind"
+            ],
+            "originRef": [
+              ".",
+              "prov",
+              "originRef"
+            ],
+            "rationale": [
+              ".",
+              "prov",
+              "rationale"
             ],
             "status": [
               "quote",
@@ -11240,7 +11274,8 @@
         "recordWorkMetricSample",
         "recordWorkQaArtifact",
         "upsertWorkGoal",
-        "validateTaskProvenance"
+        "validateTaskProvenance",
+        "backfillMissingTaskProvenance"
       ],
       "typeNames": [
         "WorkFeatureWiringInput",
@@ -11259,7 +11294,8 @@
         "WorkQaArtifactRow",
         "WorkTaskOriginKind",
         "WorkTaskProvenanceInput",
-        "WorkTaskProvenanceRow"
+        "WorkTaskProvenanceRow",
+        "WorkProvenanceBackfillReport"
       ]
     }
   ]

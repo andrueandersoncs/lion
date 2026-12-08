@@ -125,6 +125,15 @@ export interface SqliteQueueSnapshot {
   readonly tasks: readonly Record<string, unknown>[];
 }
 
+export interface SqliteTaskProvenanceSyncRow {
+  readonly enqueuedBy: string;
+  readonly goalId: string;
+  readonly originKind: string;
+  readonly originRef: string;
+  readonly rationale: string;
+  readonly taskId: string;
+}
+
 const WORK_QUEUE_SQLITE_SCHEMA: string = "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000; CREATE TABLE IF NOT EXISTS lion_work_tasks (task_id TEXT PRIMARY KEY, title TEXT NOT NULL, magnitude TEXT NOT NULL DEFAULT 'S', status TEXT NOT NULL DEFAULT 'open', created_at_ms INTEGER NOT NULL, blocked_by_json TEXT NOT NULL DEFAULT '[]', expedited INTEGER NOT NULL DEFAULT 0, expedited_at_ms INTEGER NOT NULL DEFAULT 0, origin_kind TEXT NOT NULL DEFAULT 'human', origin_ref TEXT NOT NULL DEFAULT '', enqueued_by TEXT NOT NULL DEFAULT '', rationale TEXT NOT NULL DEFAULT '', goal_id TEXT NOT NULL DEFAULT 'aligned-autonomy-100', updated_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_work_leases (task_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, epoch INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, branch TEXT NOT NULL DEFAULT '', pid INTEGER NOT NULL DEFAULT 0, phase TEXT NOT NULL DEFAULT 'running', heartbeat_at_ms INTEGER NOT NULL, scope_locks_json TEXT NOT NULL DEFAULT '[]'); CREATE TABLE IF NOT EXISTS lion_work_merge_items (item_id TEXT PRIMARY KEY, task_id TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL, base_sha TEXT NOT NULL, head_sha TEXT NOT NULL, epoch INTEGER NOT NULL DEFAULT 1, status TEXT NOT NULL DEFAULT 'queued', reason TEXT NOT NULL DEFAULT '', updated_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_work_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);";
 
 const SESSION_STORE_PATHS: WeakMap<object, string> = new WeakMap();
@@ -431,7 +440,7 @@ export const upsertSqliteWorkTask = (storePath: string, task: SqliteWorkTaskUpse
   const now = task.createdAtMs ?? Date.now();
   const db = openWorkQueueSqlite(storePath);
   try {
-    (db.prepare("INSERT INTO lion_work_tasks (task_id, title, magnitude, status, created_at_ms, blocked_by_json, expedited, expedited_at_ms, origin_kind, origin_ref, enqueued_by, rationale, goal_id, updated_at_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(task_id) DO UPDATE SET title = excluded.title, magnitude = excluded.magnitude, status = excluded.status, blocked_by_json = excluded.blocked_by_json, expedited = excluded.expedited, expedited_at_ms = excluded.expedited_at_ms, updated_at_ms = excluded.updated_at_ms")).run(task.id, task.title, task.magnitude, (task.status ?? "open"), now, JSON.stringify((task.blockedBy ?? [])), (task.expedited === true ? 1 : 0), (task.expedited === true ? (task.expeditedAtMs ?? now) : 0), (task.originKind ?? "human"), (task.originRef ?? task.id), (task.enqueuedBy ?? "queue"), (task.rationale ?? task.title), (task.goalId ?? "aligned-autonomy-100"), Date.now());
+    (db.prepare("INSERT INTO lion_work_tasks (task_id, title, magnitude, status, created_at_ms, blocked_by_json, expedited, expedited_at_ms, origin_kind, origin_ref, enqueued_by, rationale, goal_id, updated_at_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(task_id) DO UPDATE SET title = excluded.title, magnitude = excluded.magnitude, status = excluded.status, blocked_by_json = excluded.blocked_by_json, expedited = excluded.expedited, expedited_at_ms = excluded.expedited_at_ms, origin_kind = excluded.origin_kind, origin_ref = excluded.origin_ref, enqueued_by = excluded.enqueued_by, rationale = excluded.rationale, goal_id = excluded.goal_id, updated_at_ms = excluded.updated_at_ms")).run(task.id, task.title, task.magnitude, (task.status ?? "open"), now, JSON.stringify((task.blockedBy ?? [])), (task.expedited === true ? 1 : 0), (task.expedited === true ? (task.expeditedAtMs ?? now) : 0), (task.originKind ?? "human"), (task.originRef ?? task.id), (task.enqueuedBy ?? "queue"), (task.rationale ?? task.title), (task.goalId ?? "aligned-autonomy-100"), Date.now());
     (db.prepare("INSERT OR IGNORE INTO lion_work_meta (key, value) VALUES ('journal_bootstrapped', '1')")).run();
   } finally {
     db.close();
@@ -923,4 +932,44 @@ export const mirrorSessionMergeDelete = (session: object, idOrBranch: string): v
     deleteSqliteMergeItem(sp, idOrBranch);
   }
   return;
+};
+
+/** Atomically syncs a batch of task provenance rows into lion_work_tasks in <1ms SQLite WAL so operational SQLite stays parity-aligned with work/task_provenance. */
+export const updateSqliteTaskProvenanceBatch = (storePath: string, rows: readonly SqliteTaskProvenanceSyncRow[], nowMs: number = Date.now()): number => {
+  if (rows.length === 0) {
+    return 0;
+  }
+  if ((storePath !== ":memory:") && !(existsSync(storePath))) {
+    return 0;
+  }
+  const db = openWorkQueueSqlite(storePath);
+  try {
+    let updated: number = 0;
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const stmt = db.prepare("UPDATE lion_work_tasks SET origin_kind = ?, origin_ref = ?, enqueued_by = ?, rationale = ?, goal_id = ?, updated_at_ms = ? WHERE task_id = ?");
+      for (const r of rows) {
+        {
+          stmt.run(r.originKind, r.originRef, r.enqueuedBy, r.rationale, r.goalId, nowMs, r.taskId);
+          updated += 1;
+        }
+      }
+      db.exec("COMMIT");
+    } catch (txErr) {
+      db.exec("ROLLBACK");
+      throw txErr;
+    }
+    return updated;
+  } finally {
+    db.close();
+  }
+};
+
+/** Best-effort write-through of backfilled task provenance rows into lion_work_tasks when the session is bound to an operational storePath. */
+export const mirrorSessionTaskProvenanceBatch = (session: object, rows: readonly SqliteTaskProvenanceSyncRow[]): number => {
+  const sp = resolveOperationalQueueStorePath(session);
+  if ((sp !== undefined) && (rows.length > 0)) {
+    return updateSqliteTaskProvenanceBatch(sp, rows);
+  }
+  return 0;
 };
