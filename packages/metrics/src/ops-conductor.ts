@@ -692,7 +692,7 @@ export const checkAlignmentEvalHealth = async (repoRoot: string, storePath: stri
   alignmentScorePct = snap.intentAlignmentPct;
   firstPassQaPct = snap.firstPassQaPct;
   alignmentVerdicts = snap.ratedDecisions;
-  qaReviewCount = snap.recentReviews.length;
+  qaReviewCount = snap.qaReviewCount ?? snap.recentReviews.length;
   proposedPrinciplesCount = snap.proposedPrinciplesCount;
   const alignNum = alignmentScorePct !== null ? alignmentScorePct : -1;
   const fpNum = firstPassQaPct !== null ? firstPassQaPct : -1;

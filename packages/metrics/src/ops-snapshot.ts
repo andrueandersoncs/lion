@@ -342,7 +342,7 @@ export const collectOpsSnapshot = async (options: {
         }
       }
     }
-    if (handle.session.database.relations.has("work/board_post")) {
+    if (handle.session.database.relations.has("board/message") || handle.session.database.relations.has("work/board_post")) {
       const rawPosts = await queryBoardPosts(handle.session);
       for (const bp of rawPosts) {
         boardPosts.push(bp);

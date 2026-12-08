@@ -183,41 +183,27 @@ export const queryBoardPosts = async (session: LionRuntimeSession, taskId?: stri
   const out = [] as WorkBoardPostRow[];
   const seen = new Set<string>();
   if (session.database.relations.has("board/message")) {
-    {
-      const atom = taskId === undefined ? ["board/message", "?post_id", "?_ch", "?author", "?kind", "?body", "?_reply", "?task_id", "?_path", "?created_ms"] : ["board/message", "?post_id", "?_ch", "?author", "?kind", "?body", "?_reply", qStr(taskId), "?_path", "?created_ms"];
-      const rows = await queryRows(session, ["query", atom]);
-      for (const r of rows) {
-        {
-          const rowTaskId = taskId === undefined ? String((r.task_id ?? "")) : taskId;
-          if (rowTaskId !== "") {
-            {
-              const postId = String((r.post_id ?? ""));
-              if (!(seen.has(postId))) {
-                {
-                  seen.add(postId);
-                  out.push({ "author": String((r.author ?? "")), "body": String((r.body ?? "")), "createdMs": Number((r.created_ms ?? 0)), "kind": String((r.kind ?? "note")), postId, "taskId": rowTaskId });
-                }
-              }
-            }
-          }
+    const atom = taskId === undefined ? ["board/message", "?post_id", "?_ch", "?author", "?kind", "?body", "?_reply", "?task_id", "?_path", "?created_ms"] : ["board/message", "?post_id", "?_ch", "?author", "?kind", "?body", "?_reply", qStr(taskId), "?_path", "?created_ms"];
+    const rows = await queryRows(session, ["query", atom]);
+    for (const r of rows) {
+      const rowTaskId = taskId === undefined ? String((r.task_id ?? "")) : taskId;
+      if (rowTaskId !== "") {
+        const postId = String((r.post_id ?? ""));
+        if (!(seen.has(postId))) {
+          seen.add(postId);
+          out.push({ "author": String((r.author ?? "")), "body": String((r.body ?? "")), "createdMs": Number((r.created_ms ?? 0)), "kind": String((r.kind ?? "note")), postId, "taskId": rowTaskId });
         }
       }
     }
   }
   if (session.database.relations.has("work/board_post")) {
-    {
-      const legacyAtom = taskId === undefined ? ["work/board_post", "?post_id", "?task_id", "?author", "?kind", "?body", "?created_ms"] : ["work/board_post", "?post_id", qStr(taskId), "?author", "?kind", "?body", "?created_ms"];
-      const legacyRows = await queryRows(session, ["query", legacyAtom]);
-      for (const r of legacyRows) {
-        {
-          const postId = String((r.post_id ?? ""));
-          if (!(seen.has(postId))) {
-            {
-              seen.add(postId);
-              out.push({ "author": String((r.author ?? "")), "body": String((r.body ?? "")), "createdMs": Number((r.created_ms ?? 0)), "kind": String((r.kind ?? "note")), postId, "taskId": (taskId === undefined ? String((r.task_id ?? "")) : taskId) });
-            }
-          }
-        }
+    const legacyAtom = taskId === undefined ? ["work/board_post", "?post_id", "?task_id", "?author", "?kind", "?body", "?created_ms"] : ["work/board_post", "?post_id", qStr(taskId), "?author", "?kind", "?body", "?created_ms"];
+    const legacyRows = await queryRows(session, ["query", legacyAtom]);
+    for (const r of legacyRows) {
+      const postId = String((r.post_id ?? ""));
+      if (!(seen.has(postId))) {
+        seen.add(postId);
+        out.push({ "author": String((r.author ?? "")), "body": String((r.body ?? "")), "createdMs": Number((r.created_ms ?? 0)), "kind": String((r.kind ?? "note")), postId, "taskId": (taskId === undefined ? String((r.task_id ?? "")) : taskId) });
       }
     }
   }
