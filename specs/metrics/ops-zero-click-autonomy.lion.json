@@ -572,9 +572,11 @@
                       "block",
                       ["define", "baseSha", ["resolveGitSha", "repoRoot", ["quote", "main"]]],
                       ["define", "headSha", ["resolveGitSha", "repoRoot", [".", "bd", "branch"]]],
+                      ["define", "subjRes", ["gitExec", "repoRoot", ["array/make", ["quote", "log"], ["quote", "-1"], ["quote", "--format=%s"], [".", "bd", "branch"]]]],
+                      ["define", "isPartialWip", ["and", [".", "subjRes", "ok"], [".call", [".call", [".", "subjRes", "stdout"], "trim"], "startsWith", ["quote", "wip(worker):"]]]],
                       [
                         "if",
-                        ["and", ["number/greaterThan", [".", "headSha", "length"], 0], ["!=", "headSha", "baseSha"]],
+                        ["and", ["not", "isPartialWip"], ["number/greaterThan", [".", "headSha", "length"], 0], ["!=", "headSha", "baseSha"]],
                         [
                           "block",
                           [".call", "queuedSlugs", "add", "slug"],

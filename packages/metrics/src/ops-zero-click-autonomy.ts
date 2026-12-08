@@ -272,7 +272,9 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
             {
               const baseSha = resolveGitSha(repoRoot, "main");
               const headSha = resolveGitSha(repoRoot, bd.branch);
-              if ((headSha.length > 0) && (headSha !== baseSha)) {
+              const subjRes = gitExec(repoRoot, ["log", "-1", "--format=%s", bd.branch]);
+              const isPartialWip = subjRes.ok && (subjRes.stdout.trim()).startsWith("wip(worker):");
+              if (!(isPartialWip) && (headSha.length > 0) && (headSha !== baseSha)) {
                 {
                   queuedSlugs.add(slug);
                   toQueue.push({ baseSha, "branch": bd.branch, headSha, "id": `mq-auto-${bd.branch.slice(7)}` });

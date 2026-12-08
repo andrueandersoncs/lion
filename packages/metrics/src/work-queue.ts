@@ -404,7 +404,12 @@ export const completeMergedWorkTask = async (session: LionRuntimeSession, taskId
   const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);
   const taskRow = taskRows[0];
   if ((taskRow === undefined) || (String((taskRow.status ?? "")) === "done") || (String((taskRow.status ?? "")) === "awaiting_qa")) {
-    return baseRev;
+    {
+      if ((taskRow === undefined) || (String((taskRow.status ?? "")) === "done")) {
+        mirrorSessionTaskStatus(session, taskId, "done");
+      }
+      return baseRev;
+    }
   }
   const locks = await queryRows(session, ["query", ["work/scope_lock", qStr(taskId), "?agent", "?prefix", "?mode"]]);
   const forms: unknown[] = [];

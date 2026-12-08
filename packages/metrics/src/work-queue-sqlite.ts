@@ -257,7 +257,7 @@ const sqliteScopesConflict = (locksA: readonly SqliteScopeLock[], locksB: readon
 };
 
 const extractTaskIdFromSqliteMergeBranch = (itemId: string, branch: string): string => {
-  const fromItem = itemId.match(/^mq-(.+)-e\d+$/);
+  const fromItem = itemId.match(/^mq-(?:auto-)?(.+)-e\d+$/);
   if ((fromItem !== null) && (fromItem[1] !== undefined)) {
     return fromItem[1];
   }
