@@ -349,6 +349,7 @@
 - short-circuit convex infeasibility before eager disequality splitting in solver.ts (`solver-convex-fast-path` is `supported`)
 - ship formal proofs, a full unsplit 10-var 8-action TLA+ safety invariant, property tests, and modular policy invariant policy/invariants/unified-smt-proof-spine.json (`unified-smt-formal-tla-and-policy` is `supported`)
 - Mission Control and bun run policy enforce command-surface-parsimony with zero unjustified scripts and zero CLI/hook/flag defects. (`command-surface-parsimony` is `supported`)
+- Codify always-commit-and-merge-to-main rule in AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md (`always-commit-and-merge-to-main-rule` is `enforced`)
 
 ### Documentation
 
@@ -541,6 +542,7 @@
 - NEVER allow backwards compatibility: delete legacy code, flags, aliases, re-exports, and superseded semantics outright instead of keeping compatibility shims (`no-backwards-compatibility`: `zero-backwards-compatibility-policy` over `backwards-compatibility-shims-and-legacy-aliases`, `gradual-deprecation-dual-paths`)
 - solve convex linear constraints first in smt.ts and emit lazy certified trichotomy splitting lemmas only when a candidate model violates an asserted disequality (`unify-smt-disequality-and-proof-spine-design`: `lazy-disequality-dpll-t-and-cdcl-first-spine` over `eager-2k-disequality-cases`, `dnf-symbolic-first-obligation-routing`)
 - Define the problems, enumerate them, fix them, prove they are fixed, and prove they will not come back with Mission Control parsimony metrics comparing actual package.json scripts and CLI commands to explicit need. (`command-surface-parsimony-design`: `command-surface-parsimony` over `ad-hoc-script-pruning`)
+- NEVER leave uncommitted work on a branch — always commit and merge into main when work is completed (`always-commit-and-merge-to-main`: `always-commit-and-merge-to-main` over `leave-uncommitted-work-on-branch`, `defer-merge-until-asked`)
 
 ### Rules
 
@@ -749,6 +751,7 @@
 - AGENTS.md Goal #16 and guidelines/designing-features.md forbid backwards-compatibility shims, deprecated flags, legacy aliases, and dual-path fallbacks, requiring atomic caller migration and immediate deletion of superseded paths (rule `no-backwards-compatibility-guideline`)
 - solve convex linear constraints first in smt.ts and emit lazy certified trichotomy splitting lemmas only when a candidate model violates an asserted disequality (rule `unify-smt-disequality-and-proof-spine-invariant`)
 - Every package.json script and top-level CLI subcommand must be justified by explicit need with zero unjustified bloat and zero live command/flag/hook defects. (rule `command-surface-parsimony-invariant`)
+- AGENTS.md Goal #17, CLAUDE.md, and guidelines/operating-procedure.md forbid leaving uncommitted work on a branch and require committing cleanly and merging into main whenever work is completed (rule `always-commit-and-merge-to-main-guideline`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

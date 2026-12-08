@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 717 questions have been decided, 450 records explain them, and of what the records assert, 2289 hold when Lion is run, 0 are broken, 892 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 718 questions have been decided, 451 records explain them, and of what the records assert, 2291 hold when Lion is run, 0 are broken, 893 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -723,6 +723,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-08 | [`no-backwards-compatibility`](#no-backwards-compatibility) | `zero-backwards-compatibility-policy` | [Codify zero-backwards-compatibility rule in AGENTS.md, CLAUDE.md, and guidelines/designing-features.md](#no-backwards-compatibility) |
 | 2026-12-08 | [`unify-smt-disequality-and-proof-spine-design`](#unify-smt-disequality-and-proof-spine-design) | `lazy-disequality-dpll-t-and-cdcl-first-spine` | [Unify TLA+ and proof obligations onto CDCL DPLL(T) with lazy certified disequality splitting](#unify-smt-disequality-and-proof-spine) |
 | 2026-12-08 | [`command-surface-parsimony-design`](#command-surface-parsimony-design) | `command-surface-parsimony` | [Command Surface Parsimony, Audit Remediation, and Mission Control Governance](#command-surface-parsimony) |
+| 2026-12-08 | [`always-commit-and-merge-to-main`](#always-commit-and-merge-to-main) | `always-commit-and-merge-to-main` | [Codify always-commit-and-merge-to-main rule in AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md](#always-commit-and-merge-to-main) |
 
 <a id="program-representation"></a>
 
@@ -18579,3 +18580,34 @@ Recorded 2026-12-08 in `history/notes/command-surface-parsimony.json`.
 - Stated, not checked by running Lion: decided `command-surface-parsimony-design`: `command-surface-parsimony`. "Define the problems, enumerate them, fix them, prove they are fixed, and prove they will not come back with Mission Control parsimony metrics comparing actual package.json scripts and CLI commands to explicit need."
 - Holds when Lion is run: rule `command-surface-parsimony-invariant` holds. "Every package.json script and top-level CLI subcommand must be justified by explicit need with zero unjustified bloat and zero live command/flag/hook defects."
 - Holds when Lion is run: `command-surface-parsimony` is `supported`. "Mission Control and bun run policy enforce command-surface-parsimony with zero unjustified scripts and zero CLI/hook/flag defects."
+
+<a id="always-commit-and-merge-to-main"></a>
+
+## always-commit-and-merge-to-main
+
+Now: `always-commit-and-merge-to-main`.
+
+- 2026-12-08 `always-commit-and-merge-to-main`: `always-commit-and-merge-to-main` over `leave-uncommitted-work-on-branch`, `defer-merge-until-asked`: "NEVER leave uncommitted work on a branch — always commit and merge into main when work is completed" (`always-commit-and-merge-to-main.json`)
+
+<a id="always-commit-and-merge-to-main"></a>
+
+### Codify always-commit-and-merge-to-main rule in AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md
+
+Recorded 2026-12-08 in `history/notes/always-commit-and-merge-to-main.json`.
+
+**Context.** In multi-agent worktree development, stopping after edits or local commits without merging onto main strands completed work on side branches and forces extra human follow-up prompts to finish landing.
+
+**Decision.** NEVER leave uncommitted work on a branch — always commit and merge into main when work is completed. Codify Goal #17 and commit-workflow guidance in docs-model/repo/agents.json (generating AGENTS.md and CLAUDE.md under 200 lines) and update Land & Reflect in docs-model/repo/guidelines.json (generating guidelines/operating-procedure.md).
+
+**Consequences.** AGENTS.md Goal #17, CLAUDE.md, and guidelines/operating-procedure.md forbid leaving uncommitted work on a branch and require committing cleanly and merging into main whenever work is completed.
+
+**Alternatives considered.**
+
+- Leave completed changes uncommitted in a worktree or stranded on an unmerged topic branch until explicitly asked to commit and merge. Uncommitted worktree edits and unmerged branches rot quickly as parallel agents advance main, cause avoidable merge conflicts, and leave verified changes invisible to Mission Control and subsequent sessions.
+- Hand-edit AGENTS.md without updating docs-model/repo/agents.json and docs-model/repo/guidelines.json. AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md are generated from docs-model/repo/ by bun run docs; hand edits are overwritten on regeneration and violate docs parity.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `always-commit-and-merge-to-main`: `always-commit-and-merge-to-main`. "NEVER leave uncommitted work on a branch — always commit and merge into main when work is completed"
+- Holds when Lion is run: rule `always-commit-and-merge-to-main-guideline` holds. "AGENTS.md Goal #17, CLAUDE.md, and guidelines/operating-procedure.md forbid leaving uncommitted work on a branch and require committing cleanly and merging into main whenever work is completed"
+- Holds when Lion is run: `always-commit-and-merge-to-main-rule` is `enforced`. "Codify always-commit-and-merge-to-main rule in AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md"
