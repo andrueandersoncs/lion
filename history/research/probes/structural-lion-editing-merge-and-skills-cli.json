@@ -50,7 +50,7 @@
             ["string/includes", "md", ["quote", "LION_MERGE_FILE_DRIVER_NAME"]],
             ["string/includes", "wh", ["quote", "lion-edit"]],
             ["string/includes", "wh", ["quote", "lion doc"]],
-            ["string/includes", "ag", ["quote", "lion merge-file"]],
+            ["or", ["string/includes", "ag", ["quote", "lion ast merge-file"]], ["string/includes", "ag", ["quote", "lion merge-file"]]],
             ["string/includes", "ag", ["quote", "lion skill"]]
           ],
           ["quote", "supported"]
