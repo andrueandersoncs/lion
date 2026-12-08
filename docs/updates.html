@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=b3836f0bd0">
+    <link rel="stylesheet" href="styles.css?v=f5025d4124">
     <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 
@@ -62,8 +62,8 @@
     .updates-empty { padding: 1.5rem; text-align: center; color: var(--muted); border: 1px dashed var(--border); border-radius: 12px; }
 
     </style>
-    <script type="module" src="script.js?v=b3836f0bd0"></script>
-    <script type="module" src="updates.js?v=b3836f0bd0"></script>
+    <script type="module" src="script.js?v=f5025d4124"></script>
+    <script type="module" src="updates.js?v=f5025d4124"></script>
   </head>
   <body class="updates-page">
     <!-- Generated from docs-model/blog/, research/runs/, improvement/notes/, and history/releases/ by `bun run docs`. Do not edit by hand. -->
@@ -105,12 +105,12 @@
     </header>
     <section class="updates-kpis" aria-label="Summary counts">
       <div class="updates-kpi">
-        <div class="updates-kpi-val">115</div>
+        <div class="updates-kpi-val">117</div>
         <div class="updates-kpi-lbl">Engineering Blog Posts</div>
         <a class="updates-kpi-sub" href="blog.html">Full blog index →</a>
       </div>
       <div class="updates-kpi">
-        <div class="updates-kpi-val">48</div>
+        <div class="updates-kpi-val">49</div>
         <div class="updates-kpi-lbl">Verified Research Runs</div>
         <a class="updates-kpi-sub" href="research.html">Interactive explorer →</a>
       </div>
@@ -145,9 +145,9 @@
     </details>
     <div class="updates-controls">
       <div class="updates-tabs" role="group" aria-label="Filter updates by category">
-        <button type="button" class="updates-tab is-active" data-updates-filter="all" aria-pressed="true">All (216)</button>
-        <button type="button" class="updates-tab" data-updates-filter="blog" aria-pressed="false">Blog (115)</button>
-        <button type="button" class="updates-tab" data-updates-filter="research" aria-pressed="false">Research (48)</button>
+        <button type="button" class="updates-tab is-active" data-updates-filter="all" aria-pressed="true">All (219)</button>
+        <button type="button" class="updates-tab" data-updates-filter="blog" aria-pressed="false">Blog (117)</button>
+        <button type="button" class="updates-tab" data-updates-filter="research" aria-pressed="false">Research (49)</button>
         <button type="button" class="updates-tab" data-updates-filter="improvement" aria-pressed="false">Improvement</button>
         <button type="button" class="updates-tab" data-updates-filter="changelog" aria-pressed="false">Changelog (33)</button>
       </div>
@@ -174,6 +174,16 @@
         <h2 class="update-title">Max-Parallelism Lion Agent Workers &amp; Zero Dead Config Knobs in Mission Control</h2>
         <p class="update-summary">Removes 7 useless worker/research configuration controls from Lion Mission Control (concurrency, runner, timeout, strict/verify/auto-merge toggles), eliminates the hidden 300s LLM turn time…</p>
       </a>
+      <a class="update-card" href="blog/lazy-disequality-dpll-t-and-cdcl-first-proofs.html" data-kind="blog" data-search="Lazy Certified Disequality Splitting &amp; CDCL-First Proof Discharge in Lion Eliminates the 2^k exponential disequality wall in Lion&#39;s native DPLL(T) SMT solver via lazy Farkas-certified trichotomy lemmas (zero new trusted certificate kinds), adds a convex-first fas… smt · dpll-t · tla+ smt dpll-t tla+ formal-verification proofs performance blog">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-blog">Blog</span>
+          <span>2026-12-08</span>
+          <span>·</span>
+          <span>smt · dpll-t · tla+</span>
+        </div>
+        <h2 class="update-title">Lazy Certified Disequality Splitting &amp; CDCL-First Proof Discharge in Lion</h2>
+        <p class="update-summary">Eliminates the 2^k exponential disequality wall in Lion&#39;s native DPLL(T) SMT solver via lazy Farkas-certified trichotomy lemmas (zero new trusted certificate kinds), adds a convex-first fas…</p>
+      </a>
       <a class="update-card" href="blog/continuous-zero-loss-consolidation.html" data-kind="blog" data-search="Continuous Zero-Loss Consolidation: Hill-Climbing Whole-Repo Power Density (P/C) Introduces Lion&#39;s Continuous Zero-Loss Consolidation Engine (bun run consolidate): measures whole-repo Power Density (verified capabilities over MDL/cognitive/dead-surface/UI-duplication/sc… consolidation · power-density · mission-control consolidation power-density mission-control formal-verification tla+ zero-click blog">
         <div class="update-card-top">
           <span class="update-kind update-kind-blog">Blog</span>
@@ -183,6 +193,16 @@
         </div>
         <h2 class="update-title">Continuous Zero-Loss Consolidation: Hill-Climbing Whole-Repo Power Density (P/C)</h2>
         <p class="update-summary">Introduces Lion&#39;s Continuous Zero-Loss Consolidation Engine (bun run consolidate): measures whole-repo Power Density (verified capabilities over MDL/cognitive/dead-surface/UI-duplication/sc…</p>
+      </a>
+      <a class="update-card" href="blog/command-surface-parsimony.html" data-kind="blog" data-search="Command Surface Parsimony: Proving 100% Explicit-Need CLI &amp; Script Hygiene in Mission Control Audits every package.json script, @lionlang/cli command, hook, and doc against git provenance and Mission Control autonomy — cutting root scripts 51-&gt;16 (-69%), workspace scripts 85-&gt;44 (-4… command-surface · parsimony · cli command-surface parsimony cli mission-control formal-verification tla+ blog">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-blog">Blog</span>
+          <span>2026-12-08</span>
+          <span>·</span>
+          <span>command-surface · parsimony · cli</span>
+        </div>
+        <h2 class="update-title">Command Surface Parsimony: Proving 100% Explicit-Need CLI &amp; Script Hygiene in Mission Control</h2>
+        <p class="update-summary">Audits every package.json script, @lionlang/cli command, hook, and doc against git provenance and Mission Control autonomy — cutting root scripts 51-&gt;16 (-69%), workspace scripts 85-&gt;44 (-4…</p>
       </a>
       <a class="update-card" href="blog/zero-click-autonomous-mission-control.html" data-kind="blog" data-search="Zero-Click Autonomous Mission Control: Eliminating All 22 Operational-Chore Button Classes Removes all 34 manual operational-chore buttons across 22 action classes from Lion Mission Control, automates every remaining operational loop inside a formally verified zero-click Conducto… mission-control · zero-click · autonomy mission-control zero-click autonomy formal-verification tla+ velocity blog">
         <div class="update-card-top">
@@ -1914,6 +1934,16 @@
         <h2 class="update-title">Laws of Physics and Kolmogorov Complexity: Architectural Synthesis for Lion</h2>
         <p class="update-summary">Run:** `laws-of-physics-and-kolmogorov-complexity` (prefix `lpkc`, domain `ai_agents_neurosymbolic`, level `paradigm`, commit `e85ae343`)</p>
       </a>
+      <a class="update-card" href="research.html#run=user-intent-trace-audit" data-kind="research" data-search="User-Intent Trace Audit: Antigravity Agent Traces vs Live Lion Codebase This report models the user&#39;s grounded engineering intent across all **210** Antigravity brain directories (**66** Lion primary conversations, **105** Lion subagent conversations, **2** non… research/runs/user-intent-trace-audit research user-intent-trace-audit research">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-research">Research</span>
+          <span>2026-11-26</span>
+          <span>·</span>
+          <span>research/runs/user-intent-trace-audit</span>
+        </div>
+        <h2 class="update-title">User-Intent Trace Audit: Antigravity Agent Traces vs Live Lion Codebase</h2>
+        <p class="update-summary">This report models the user&#39;s grounded engineering intent across all **210** Antigravity brain directories (**66** Lion primary conversations, **105** Lion subagent conversations, **2** non…</p>
+      </a>
       <a class="update-card" href="research.html#run=scaling" data-kind="research" data-search="Scaling Lion: Storage, Concurrency, Multi-Writer Sync, and Multi-Tenant Hosting Run `scaling`, 2026-11-26, steps `61-sc-frame` to `64-sc-distributed`. The interactive explorer page is `explorer.html` beside this file; build it with `build-explorer.mjs` as `research/REA… research/runs/scaling research scaling research">
         <div class="update-card-top">
           <span class="update-kind update-kind-research">Research</span>
@@ -2317,7 +2347,7 @@
     </div>
     <p id="updates-empty" class="updates-empty" hidden>No updates match the current filter.</p>
     <div class="updates-pager" aria-label="Pagination">
-      <span id="updates-page-status">Showing 216 updates</span>
+      <span id="updates-page-status">Showing 219 updates</span>
       <div class="updates-pager-btns">
         <button id="updates-prev" class="updates-btn" type="button">← Previous</button>
         <button id="updates-next" class="updates-btn" type="button">Next →</button>

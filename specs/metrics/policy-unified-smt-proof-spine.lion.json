@@ -1,0 +1,226 @@
+{
+  "module": "metrics-policy-unified-smt-proof-spine",
+  "target": "packages/metrics/src/policy/unified-smt-proof-spine.ts",
+  "tier": "compiled-module",
+  "description": "Modular Lion policy collector enforcing lazy DPLL(T) disequality splitting in smt.ts, convex-first short-circuiting in solver.ts, CDCL-first obligation routing in bmc.ts, SMT fallback in proof.ts, and verified formal/TLA+ proof shards.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": [
+        "existsSync",
+        "readFileSync"
+      ]
+    },
+    {
+      "from": "node:path",
+      "names": [
+        "join"
+      ]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": [
+        "PolicyExtensionSpec",
+        "PolicyViolationHintInput"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "REQUIRED_SMT_SPINE_MARKERS",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "readonly { readonly file: string; readonly label: string; readonly needle: string }[]",
+      "value": [
+        "array/make",
+        {
+          "file": ["quote", "packages/core/src/logic/dpll-t-kernel.ts"],
+          "label": ["quote", "kernel-diseq-predicate"],
+          "needle": ["quote", "isDisequalityConstraint"]
+        },
+        {
+          "file": ["quote", "packages/core/src/logic/dpll-t-kernel.ts"],
+          "label": ["quote", "kernel-diseq-violated"],
+          "needle": ["quote", "isLinearDisequalityViolated"]
+        },
+        {
+          "file": ["quote", "packages/core/src/logic/smt.ts"],
+          "label": ["quote", "smt-lazy-trichotomy"],
+          "needle": ["quote", "emitDisequalityTrichotomyLemma"]
+        },
+        {
+          "file": ["quote", "packages/core/src/logic/smt.ts"],
+          "label": ["quote", "smt-shared-guard-builder"],
+          "needle": ["quote", "buildSmtInputFromGuards"]
+        },
+        {
+          "file": ["quote", "packages/core/src/logic/solver.ts"],
+          "label": ["quote", "solver-convex-fast-path"],
+          "needle": ["quote", "decideConvexFirst"]
+        },
+        {
+          "file": ["quote", "packages/core/src/logic/bmc.ts"],
+          "label": ["quote", "bmc-cdcl-first-guards"],
+          "needle": ["quote", "buildSmtInputFromGuards"]
+        },
+        {
+          "file": ["quote", "packages/core/src/logic/proof.ts"],
+          "label": ["quote", "proof-smt-overflow-fallback"],
+          "needle": ["quote", "tryProveViaSmtFallback"]
+        },
+        {
+          "file": ["quote", "packages/metrics/ops/proofs/unified-smt-proof-spine.formal.lion.json"],
+          "label": ["quote", "formal-proof-shard"],
+          "needle": ["quote", "smt_spine:define_then_enumerate_callers"]
+        },
+        {
+          "file": ["quote", "packages/metrics/ops/proofs/unified-smt-proof-spine.tla.lion.json"],
+          "label": ["quote", "tla-unsplit-10var-8action"],
+          "needle": ["quote", "tla:unsplit_10var_8action_three_tier_safety"]
+        }
+      ]
+    },
+    {
+      "name": "UNIFIED_SMT_PROOF_SPINE_EXTENSION",
+      "doc": "Policy extension enforcing lazy DPLL(T) disequality splitting and CDCL-first proof obligation routing across @lionlang/core.",
+      "export": true,
+      "runtimeOnly": true,
+      "type": "PolicyExtensionSpec",
+      "value": [
+        "object/spread",
+        [
+          "kv",
+          "collectAtoms",
+          [
+            "lambda",
+            [
+              "repoRoot"
+            ],
+            [
+              "collectUnifiedSmtProofSpineAtoms",
+              "repoRoot"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "formatHint",
+          [
+            "lambda",
+            [
+              ["violation", "PolicyViolationHintInput"]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "=",
+                  [
+                    ".",
+                    "violation",
+                    "kind"
+                  ],
+                  ["quote", "unified-smt-proof-spine"]
+                ],
+                [
+                  "string/concat",
+                  ["quote", "Restore lazy DPLL(T) disequality splitting and CDCL-first routing in "],
+                  [".", "violation", "subject"],
+                  ["quote", " ("],
+                  [".", "violation", "detail"],
+                  ["quote", "); see policy/friction/unify-smt-disequality-and-proof-spine.json"]
+                ]
+              ],
+              [
+                "else",
+                ["undefined"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "name",
+          ["quote", "unified-smt-proof-spine"]
+        ]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "collectUnifiedSmtProofSpineAtoms",
+      "doc": "Checks that lazy DPLL(T) disequality splitting, convex-first solver fast-path, CDCL-first bmc/proof routing, and formal/TLA+ proof shards stay wired without regressing to eager 2^k disequality splitting.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ]
+      ],
+      "returns": "readonly unknown[]",
+      "body": [
+        "begin",
+        [
+          "define",
+          "atoms",
+          ["array/make"],
+          "unknown[]"
+        ],
+        [
+          "for-of",
+          "m",
+          "REQUIRED_SMT_SPINE_MARKERS",
+          [
+            "begin",
+            [
+              "define",
+              "abs",
+              ["join", "repoRoot", [".", "m", "file"]]
+            ],
+            [
+              "if",
+              ["not", ["existsSync", "abs"]],
+              [
+                "begin",
+                [
+                  ".call",
+                  "atoms",
+                  "push",
+                  [
+                    "array/make",
+                    ["quote", "unified_smt_proof_spine_problem"],
+                    ["array/make", ["quote", "quote"], [".", "m", "file"]],
+                    ["array/make", ["quote", "quote"], ["string/concat", ["quote", "missing file for "], [".", "m", "label"]]]
+                  ]
+                ],
+                ["continue"]
+              ]
+            ],
+            [
+              "define",
+              "text",
+              ["readFileSync", "abs", ["quote", "utf8"]]
+            ],
+            [
+              "if",
+              ["not", [".call", "text", "includes", [".", "m", "needle"]]],
+              [
+                ".call",
+                "atoms",
+                "push",
+                [
+                  "array/make",
+                  ["quote", "unified_smt_proof_spine_problem"],
+                  ["array/make", ["quote", "quote"], [".", "m", "file"]],
+                  ["array/make", ["quote", "quote"], ["string/concat", ["quote", "missing marker "], [".", "m", "label"]]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    }
+  ]
+}

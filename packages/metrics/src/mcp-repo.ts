@@ -619,6 +619,9 @@ export const runProjectPrimeCli = async (args: ProjectPrimeCliOptions): Promise<
   }
   return diags;
 })) : undefined;
+      if (args.ossieDir !== undefined) {
+        exportAndVerifyProjectOssie(session, args.ossieDir);
+      }
       if (args.json) {
         {
           const jsonSummary = queryStats === undefined ? summary : Object.assign({  }, summary, { queryStats });
@@ -627,9 +630,6 @@ export const runProjectPrimeCli = async (args: ProjectPrimeCliOptions): Promise<
         }
       }
       process.stdout.write(formatProjectPrimeHuman(summary));
-      if (args.ossieDir !== undefined) {
-        exportAndVerifyProjectOssie(session, args.ossieDir);
-      }
       if (queryStats !== undefined) {
         process.stdout.write(`\n${formatQueryStatsDiagnostics(queryStats, false)}`);
       }

@@ -134,14 +134,6 @@
         ]
       ],
       [
-        "define",
-        "efiles",
-        [
-          "repo/files",
-          "specs/metrics/consolidator-entry.lion.json"
-        ]
-      ],
-      [
         "cond",
         [
           [
@@ -159,14 +151,6 @@
               [
                 "array/length",
                 "mfiles"
-              ],
-              0
-            ],
-            [
-              "number/greaterThan",
-              [
-                "array/length",
-                "efiles"
               ],
               0
             ]
@@ -187,14 +171,6 @@
               [
                 "repo/read",
                 "specs/metrics/consolidator.lion.json"
-              ]
-            ],
-            [
-              "define",
-              "pkg",
-              [
-                "repo/read",
-                "package.json"
               ]
             ],
             [
@@ -264,14 +240,6 @@
                     [
                       "quote",
                       "drainConsolidationOpportunitiesOnSession"
-                    ]
-                  ],
-                  [
-                    "string/includes",
-                    "pkg",
-                    [
-                      "quote",
-                      "\"consolidate\""
                     ]
                   ]
                 ],
@@ -721,7 +689,7 @@
               "agents",
               [
                 "quote",
-                "bun run consolidate"
+                "Continuous Consolidation Engine"
               ]
             ],
             [

@@ -13,6 +13,7 @@ import { stdlib } from "@lionlang/core/modules";
 import { Console, Effect, Option } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { toUserError } from "./ast-commands.ts";
+import { traceIngestCommand } from "./runtime-commands.ts";
 import { auditMemorySurface, planMemoryConsolidateForSurface, planMemoryDistillForSurface, planWorkflowCompileForSurface, queryMemorySurface } from "./mcp-memory-tools.ts";
 import { readDatabaseOrEmpty } from "./runtime-commands.ts";
 
@@ -106,4 +107,4 @@ const memoryQueryCommand = (Command.make("query", { "agent": tenantAgentFlag, "d
   return yield* Console.log(JSON.stringify(report, null, 2));
 })).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Query distilled trace memories with bi-temporal filtering, tenant partitioning, and optional hybrid BM25 + RaBitQ ANN semantic search"));
 
-export const memoryCommand = (Command.make("memory")).pipe(Command.withSubcommands([memoryDistillCommand, memoryConsolidateCommand, memoryQueryCommand, memoryAuditCommand, memoryCompileCommand]), Command.withDescription("Distill, consolidate, query, audit, and compile agent execution trace memories"));
+export const memoryCommand = (Command.make("memory")).pipe(Command.withSubcommands([traceIngestCommand, memoryDistillCommand, memoryConsolidateCommand, memoryQueryCommand, memoryAuditCommand, memoryCompileCommand]), Command.withDescription("Ingest, distill, consolidate, query, audit, and compile agent execution trace memories"));

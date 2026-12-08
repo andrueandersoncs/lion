@@ -26,7 +26,7 @@ export const toUserError = (cause: unknown): CliError.UserError => {
   return cause instanceof CliError.UserError ? cause : new CliError.UserError({ cause });
 };
 
-export const viewCommand = (Command.make("view", { "file": (Argument.String("file")).pipe(Argument.withDescription("Path to a Lion JSON program")), "level": (Flag.Int("level")).pipe(Flag.withDescription("Disclosure level: 0=map, 1=interfaces, 2=source"), Flag.withDefault(0)), "proofs": (Flag.Boolean("proofs")).pipe(Flag.withDescription("Show proof/* forms in level 2 source view"), Flag.withDefault(false)), "select": (Flag.String("select")).pipe(Flag.withDescription("Selector: name, prefix*, slice:Name, or comma-separated"), Flag.optional), "outline": (Flag.Boolean("outline")).pipe(Flag.withDescription("Print compact 1-line-per-symbol / UI-node outline with RFC 6902 pointers"), Flag.withDefault(false)), "maxItems": (Flag.Int("max-items")).pipe(Flag.withDescription("Maximum outline entries when --outline is enabled (1..500, default 250)"), Flag.withDefault(250)) }, ((args) => (Effect.gen(function* () {
+const viewCommand = (Command.make("view", { "file": (Argument.String("file")).pipe(Argument.withDescription("Path to a Lion JSON program")), "level": (Flag.Int("level")).pipe(Flag.withDescription("Disclosure level: 0=map, 1=interfaces, 2=source"), Flag.withDefault(0)), "proofs": (Flag.Boolean("proofs")).pipe(Flag.withDescription("Show proof/* forms in level 2 source view"), Flag.withDefault(false)), "select": (Flag.String("select")).pipe(Flag.withDescription("Selector: name, prefix*, slice:Name, or comma-separated"), Flag.optional), "outline": (Flag.Boolean("outline")).pipe(Flag.withDescription("Print compact 1-line-per-symbol / UI-node outline with RFC 6902 pointers"), Flag.withDefault(false)), "maxItems": (Flag.Int("max-items")).pipe(Flag.withDescription("Maximum outline entries when --outline is enabled (1..500, default 250)"), Flag.withDefault(250)) }, ((args) => (Effect.gen(function* () {
   const raw = yield* Effect.tryPromise({ "catch": toUserError, "try": (() => readFile(args.file, "utf8")) });
   const prog = yield* (readJson(raw)).pipe(Effect.mapError(toUserError));
   if (args.outline) {
@@ -54,7 +54,7 @@ export const holesCommand = (Command.make("holes", { "file": (Argument.String("f
   return yield* Console.log(JSON.stringify(staticHoles, null, 2));
 })).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("List all unfilled typed, pending-change, and merge-conflict func/hole expressions in a Lion JSON program"));
 
-export const editCommand = (Command.make("edit", { "file": (Argument.String("file")).pipe(Argument.withDescription("Target Lion JSON program file to edit")), "form": (Flag.String("form")).pipe(Flag.withDescription("Replacement or new Lion JSON form"), Flag.optional), "name": (Flag.String("name")).pipe(Flag.withDescription("Definition name to replace"), Flag.optional), "pending": (Flag.Boolean("pending")).pipe(Flag.withDescription("Convert broken call sites on arity change into pending_N holes"), Flag.withDefault(false)), "proofs": (Flag.Boolean("proofs")).pipe(Flag.withDescription("Replace hidden proof material explicitly"), Flag.withDefault(false)), "rm": (Flag.String("rm")).pipe(Flag.withDescription("Remove definition by name"), Flag.optional), "dryRun": (Flag.Boolean("dry-run")).pipe(Flag.withDescription("Preview structural patch operations without writing to disk"), Flag.withDefault(false)), "ops": (Flag.String("ops")).pipe(Flag.withDescription("Raw RFC 6902 JSON Patch ops array (zero-echo structural edit)"), Flag.optional), "patch": (Flag.String("patch")).pipe(Flag.withDescription("StructuralPatchRequest JSON (removeUiIds, replaceUi, setUiProps, specSetFunctions, specRemoveFunctions, specSetConstants, specAddTheorems, ops)"), Flag.optional), "removeUiId": (Flag.String("remove-ui-id")).pipe(Flag.withDescription("Comma-separated UI node id(s) to remove without echoing JSON target"), Flag.optional) }, ((args) => (Effect.gen(function* () {
+const editCommand = (Command.make("edit", { "file": (Argument.String("file")).pipe(Argument.withDescription("Target Lion JSON program file to edit")), "form": (Flag.String("form")).pipe(Flag.withDescription("Replacement or new Lion JSON form"), Flag.optional), "name": (Flag.String("name")).pipe(Flag.withDescription("Definition name to replace"), Flag.optional), "pending": (Flag.Boolean("pending")).pipe(Flag.withDescription("Convert broken call sites on arity change into pending_N holes"), Flag.withDefault(false)), "proofs": (Flag.Boolean("proofs")).pipe(Flag.withDescription("Replace hidden proof material explicitly"), Flag.withDefault(false)), "rm": (Flag.String("rm")).pipe(Flag.withDescription("Remove definition by name"), Flag.optional), "dryRun": (Flag.Boolean("dry-run")).pipe(Flag.withDescription("Preview structural patch operations without writing to disk"), Flag.withDefault(false)), "ops": (Flag.String("ops")).pipe(Flag.withDescription("Raw RFC 6902 JSON Patch ops array (zero-echo structural edit)"), Flag.optional), "patch": (Flag.String("patch")).pipe(Flag.withDescription("StructuralPatchRequest JSON (removeUiIds, replaceUi, setUiProps, specSetFunctions, specRemoveFunctions, specSetConstants, specAddTheorems, ops)"), Flag.optional), "removeUiId": (Flag.String("remove-ui-id")).pipe(Flag.withDescription("Comma-separated UI node id(s) to remove without echoing JSON target"), Flag.optional) }, ((args) => (Effect.gen(function* () {
   const patchText = Option.getOrUndefined(args.patch);
   const removeUiIdText = Option.getOrUndefined(args.removeUiId);
   const opsText = Option.getOrUndefined(args.ops);
@@ -89,7 +89,7 @@ export const editCommand = (Command.make("edit", { "file": (Argument.String("fil
   }
 })).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Atomically check and replace, add, or remove a top-level Lion definition (saving rejected edits to .lion/rejected/)"));
 
-export const doneCommand = (Command.make("done", { "dir": (Flag.String("dir")).pipe(Flag.withDescription("Workspace directory containing .lion/pending.json"), Flag.withDefault(".")) }, ((args) => Effect.gen(function* () {
+const doneCommand = (Command.make("done", { "dir": (Flag.String("dir")).pipe(Flag.withDescription("Workspace directory containing .lion/pending.json"), Flag.withDefault(".")) }, ((args) => Effect.gen(function* () {
   const res = finalizePendingEdit(args.dir, "done");
   yield* Console.log(JSON.stringify(res, null, 2));
   if (!(res.ok)) {
@@ -97,7 +97,7 @@ export const doneCommand = (Command.make("done", { "dir": (Flag.String("dir")).p
   }
 })))).pipe(Command.withDescription("Finalize a pending refactoring change once all pending holes are filled"));
 
-export const abortCommand = (Command.make("abort", { "dir": (Flag.String("dir")).pipe(Flag.withDescription("Workspace directory containing .lion/pending.json"), Flag.withDefault(".")) }, ((args) => Effect.gen(function* () {
+const abortCommand = (Command.make("abort", { "dir": (Flag.String("dir")).pipe(Flag.withDescription("Workspace directory containing .lion/pending.json"), Flag.withDefault(".")) }, ((args) => Effect.gen(function* () {
   const res = finalizePendingEdit(args.dir, "abort");
   yield* Console.log(JSON.stringify(res, null, 2));
   if (!(res.ok)) {
@@ -105,7 +105,7 @@ export const abortCommand = (Command.make("abort", { "dir": (Flag.String("dir"))
   }
 })))).pipe(Command.withDescription("Abort a pending refactoring change and restore the backup"));
 
-export const renameCommand = (Command.make("rename", { "file": Argument.String("file"), "newName": Argument.String("new"), "oldName": Argument.String("old") }, ((args) => (Effect.gen(function* () {
+const renameCommand = (Command.make("rename", { "file": Argument.String("file"), "oldName": Argument.String("old"), "newName": Argument.String("new") }, ((args) => (Effect.gen(function* () {
   const raw = yield* Effect.tryPromise({ "catch": toUserError, "try": (() => readFile(args.file, "utf8")) });
   const prog = yield* (readJson(raw)).pipe(Effect.mapError(toUserError));
   const updated = renameSymbol(prog, args.oldName, args.newName);
@@ -113,7 +113,7 @@ export const renameCommand = (Command.make("rename", { "file": Argument.String("
   return yield* Console.log(JSON.stringify({ "file": args.file, "from": args.oldName, "to": args.newName }, null, 2));
 })).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Semantically rename a symbol in a Lion JSON program respecting quotes and lexical shadowing"));
 
-export const moveCommand = (Command.make("move", { "dst": Argument.String("dst"), "name": Argument.String("name"), "src": Argument.String("src") }, ((args) => (Effect.gen(function* () {
+const moveCommand = (Command.make("move", { "src": Argument.String("src"), "name": Argument.String("name"), "dst": Argument.String("dst") }, ((args) => (Effect.gen(function* () {
   const srcRaw = yield* Effect.tryPromise({ "catch": toUserError, "try": (() => readFile(args.src, "utf8")) });
   const dstRaw = yield* Effect.tryPromise({ "catch": toUserError, "try": (() => readFile(args.dst, "utf8")) });
   const srcProg = yield* (readJson(srcRaw)).pipe(Effect.mapError(toUserError));
@@ -126,17 +126,17 @@ export const moveCommand = (Command.make("move", { "dst": Argument.String("dst")
   return yield* Console.log(JSON.stringify({ "dst": args.dst, "moved": args.name, "ok": true, "src": args.src }, null, 2));
 })).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Move a top-level Lion definition from one JSON program file to another"));
 
-export const findCommand = (Command.make("find", { "files": (Argument.String("file")).pipe(Argument.atLeast(0)), "kind": (Flag.String("kind")).pipe(Flag.optional), "query": Argument.String("query") }, ((args) => Effect.gen(function* () {
+const findCommand = (Command.make("find", { "query": Argument.String("query"), "files": (Argument.String("file")).pipe(Argument.atLeast(0)), "kind": (Flag.String("kind")).pipe(Flag.optional) }, ((args) => Effect.gen(function* () {
   const hits = findDefinitions(args.files, args.query, Option.getOrUndefined(args.kind));
   return yield* Console.log(JSON.stringify(hits, null, 2));
 })))).pipe(Command.withDescription("Semantically find Lion definitions across JSON files with hash-stamped AST locations"));
 
-export const refsCommand = (Command.make("refs", { "files": (Argument.String("file")).pipe(Argument.atLeast(0)), "name": Argument.String("name") }, ((args) => Effect.gen(function* () {
+const refsCommand = (Command.make("refs", { "name": Argument.String("name"), "files": (Argument.String("file")).pipe(Argument.atLeast(0)) }, ((args) => Effect.gen(function* () {
   const hits = findReferences(args.files, args.name);
   return yield* Console.log(JSON.stringify(hits, null, 2));
 })))).pipe(Command.withDescription("Find all semantic references to a symbol across Lion JSON files with hash-stamped AST locations"));
 
-export const mergeFileCommand = (Command.make("merge-file", { "base": Argument.String("base"), "ours": Argument.String("ours"), "out": (Flag.String("out")).pipe(Flag.optional), "theirs": Argument.String("theirs") }, ((args) => (Effect.gen(function* () {
+const mergeFileCommand = (Command.make("merge-file", { "base": Argument.String("base"), "ours": Argument.String("ours"), "out": (Flag.String("out")).pipe(Flag.optional), "theirs": Argument.String("theirs") }, ((args) => (Effect.gen(function* () {
   const bRaw = yield* Effect.tryPromise({ "catch": toUserError, "try": (() => readFile(args.base, "utf8")) });
   const oRaw = yield* Effect.tryPromise({ "catch": toUserError, "try": (() => readFile(args.ours, "utf8")) });
   const tRaw = yield* Effect.tryPromise({ "catch": toUserError, "try": (() => readFile(args.theirs, "utf8")) });
@@ -154,18 +154,22 @@ export const mergeFileCommand = (Command.make("merge-file", { "base": Argument.S
   }
 })).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Perform a 3-way structural JSON-AST merge, encoding node conflicts as typed func/hole expressions"));
 
-export const verifyCommand = (Command.make("verify", { "cache": (Flag.String("cache")).pipe(Flag.withDescription("Directory for interface-split content-addressed verdict cache"), Flag.optional), "certify": (Flag.String("certify")).pipe(Flag.withDescription("Write a standalone replayable release certificate JSON file"), Flag.optional), "file": Argument.String("file"), "requireProven": (Flag.Boolean("require-proven")).pipe(Flag.withDescription("Fail unless every definition meets the proven policy"), Flag.withDefault(false)) }, ((args) => (Effect.gen(function* () {
+const verifyBaseCommand = (Command.make("verify", { "cache": (Flag.String("cache")).pipe(Flag.withDescription("Directory for interface-split content-addressed verdict cache"), Flag.optional), "certify": (Flag.String("certify")).pipe(Flag.withDescription("Write a standalone replayable release certificate JSON file"), Flag.optional), "file": (Argument.String("file")).pipe(Argument.optional), "requireProven": (Flag.Boolean("require-proven")).pipe(Flag.withDescription("Fail unless every definition meets the proven policy"), Flag.withDefault(false)) }, ((args) => (Effect.gen(function* () {
+  const filePath = Option.getOrUndefined(args.file);
+  if ((filePath) === undefined) {
+    return yield* Effect.fail(new CliError.UserError({ "cause": new Error("Pass a Lion JSON program path (`lion verify <file>`) or use `lion verify cert <certificate>`.") }));
+  }
   const osc7501 = createOsc7501Reporter({ "app": "lion-verify" });
-  osc7501.report({ "msg": `Verifying ${args.file}`, "state": "working" });
-  const res = yield* verifyProgramFile(args.file, { "cacheDir": Option.getOrUndefined(args.cache), "certifyOut": Option.getOrUndefined(args.certify), "requireProven": args.requireProven });
-  osc7501.report({ "msg": (res.ok ? `Verified ${args.file}` : `Verification failed: ${args.file}`), "state": (res.ok ? "done" : "error") });
+  osc7501.report({ "msg": `Verifying ${filePath}`, "state": "working" });
+  const res = yield* verifyProgramFile(filePath, { "cacheDir": Option.getOrUndefined(args.cache), "certifyOut": Option.getOrUndefined(args.certify), "requireProven": args.requireProven });
+  osc7501.report({ "msg": (res.ok ? `Verified ${filePath}` : `Verification failed: ${filePath}`), "state": (res.ok ? "done" : "error") });
   yield* Console.log(JSON.stringify(res, null, 2));
   if (!(res.ok)) {
     return yield* Effect.fail(new CliError.UserError({ "cause": new Error("Verification failed or did not satisfy --require-proven.") }));
   }
 })).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Verify a Lion JSON program with graduated verdicts, interface-split caching, and optional release certificates"));
 
-export const checkCertificateCommand = (Command.make("check-certificate", { "artifact": (Flag.String("artifact")).pipe(Flag.optional), "certificate": Argument.String("certificate") }, ((args) => Effect.gen(function* () {
+const verifyCertCommand = (Command.make("cert", { "artifact": (Flag.String("artifact")).pipe(Flag.optional), "certificate": Argument.String("certificate") }, ((args) => Effect.gen(function* () {
   const res = checkCertificateFile(args.certificate, Option.getOrUndefined(args.artifact));
   yield* Console.log(JSON.stringify(res, null, 2));
   if (!(res.valid)) {
@@ -173,11 +177,18 @@ export const checkCertificateCommand = (Command.make("check-certificate", { "art
   }
 })))).pipe(Command.withDescription("Independently replay and verify a standalone Lion release proof certificate"));
 
+export const verifyCommand = verifyBaseCommand.pipe(Command.withSubcommands([verifyCertCommand]));
+
 export const docCommand = (Command.make("doc", { "topic": (Argument.String("topic")).pipe(Argument.optional) }, ((args) => Effect.gen(function* () {
   return yield* Console.log(lookupDoc(Option.getOrUndefined(args.topic), resolveRepoRoot()));
 })))).pipe(Command.withDescription("Look up offline Lion documentation and measured stdlib Big-O Cost annotations"));
 
 export const skillCommand = (Command.make("skill", { "action": (Argument.String("action")).pipe(Argument.withDefault("install")), "dir": (Flag.String("dir")).pipe(Flag.optional), "force": (Flag.Boolean("force")).pipe(Flag.withDefault(false)) }, ((args) => Effect.gen(function* () {
+  if (args.action !== "install") {
+    return yield* Effect.fail(new CliError.UserError({ "cause": new Error(`Unsupported skill action "${args.action}" (expected "install")`) }));
+  }
   const installed = installSkills({ "dir": Option.getOrUndefined(args.dir), "force": args.force, "repoRoot": resolveRepoRoot() });
   return yield* Console.log(JSON.stringify(installed, null, 2));
 })))).pipe(Command.withDescription("Install Lion's agent skills (lion-research, lion-reasoning, lion-arch) into coding-agent skill folders"));
+
+export const astCommand = (Command.make("ast")).pipe(Command.withSubcommands([viewCommand, editCommand, doneCommand, abortCommand, renameCommand, moveCommand, findCommand, refsCommand, mergeFileCommand]), Command.withDescription("Structural JSON-AST inspection, refactoring, semantic search, and 3-way merge tools (view, edit, done, abort, rename, move, find, refs, merge-file)"));

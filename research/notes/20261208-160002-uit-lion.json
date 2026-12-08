@@ -1,0 +1,354 @@
+{
+  "sources": [
+    {
+      "id": "lion-host-uit-20261208",
+      "url": "https://github.com/andrueanderson/lion",
+      "title": "Lion user-intent-trace-audit live host audit at commit 7732a9e1",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261208160001,
+      "for": ["uit-lead-live-codebase-audit"]
+    },
+    {
+      "id": "lion-probes-uit-20261208",
+      "url": "https://github.com/andrueanderson/lion",
+      "title": "Lion user-intent-trace-audit 4-level comprehensiveness proof and 10 formal proofs at commit 7732a9e1",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261208160002,
+      "for": ["uit-lead-live-codebase-audit"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "uit-l1",
+      "source": "lion-host-uit-20261208",
+      "where": "1. Backwards-Compatibility & Legacy Debt Audit",
+      "quote": "grandfathered_unused_kernel_exports: 76",
+      "says": { "counted": "uit grandfathered unused kernel exports", "n": 76 }
+    },
+    {
+      "id": "uit-l2",
+      "source": "lion-host-uit-20261208",
+      "where": "1. Backwards-Compatibility & Legacy Debt Audit",
+      "quote": "legacy_tooling_file_ceilings: 9",
+      "says": { "counted": "uit legacy tooling file ceilings", "n": 9 }
+    },
+    {
+      "id": "uit-l3",
+      "source": "lion-host-uit-20261208",
+      "where": "1. Backwards-Compatibility & Legacy Debt Audit",
+      "quote": "legacy_friction_json_lessons: 46",
+      "says": { "counted": "uit legacy friction json lessons", "n": 46 }
+    },
+    {
+      "id": "uit-l4",
+      "source": "lion-host-uit-20261208",
+      "where": "1. Backwards-Compatibility & Legacy Debt Audit",
+      "quote": "modular_friction_files: 147",
+      "says": { "counted": "uit modular friction files", "n": 147 }
+    },
+    {
+      "id": "uit-l5",
+      "source": "lion-host-uit-20261208",
+      "where": "1. Backwards-Compatibility & Legacy Debt Audit",
+      "quote": "legacy_utc_step_callers: 0",
+      "says": { "counted": "uit legacy utc step callers", "n": 0 }
+    },
+    {
+      "id": "uit-l6",
+      "source": "lion-host-uit-20261208",
+      "where": "1. Backwards-Compatibility & Legacy Debt Audit",
+      "quote": "ops_dead_legacy_flags_count: 2",
+      "says": { "counted": "uit ops dead legacy flags", "n": 2 }
+    },
+    {
+      "id": "uit-l7",
+      "source": "lion-host-uit-20261208",
+      "where": "1. Backwards-Compatibility & Legacy Debt Audit",
+      "quote": "worker_redundant_positive_flags_count: 3",
+      "says": { "counted": "uit worker redundant positive flags", "n": 3 }
+    },
+    {
+      "id": "uit-l8",
+      "source": "lion-host-uit-20261208",
+      "where": "1. Backwards-Compatibility & Legacy Debt Audit",
+      "quote": "spec_legacy_set_prop_or_index_usages: 1005",
+      "says": { "counted": "uit spec legacy set prop or index usages", "n": 1005 }
+    },
+    {
+      "id": "uit-l9",
+      "source": "lion-host-uit-20261208",
+      "where": "1. Backwards-Compatibility & Legacy Debt Audit",
+      "quote": "zero_compat_legacy_eliminated: false",
+      "says": {
+        "lion": "zero backwards-compatibility shims, grandfathered export/ceiling/friction registries, dead ops/worker flags, unused LEGACY_UTC_SHIMS, and legacy set-prop!/set-index! aliases",
+        "has": false
+      }
+    },
+    {
+      "id": "uit-l10",
+      "source": "lion-host-uit-20261208",
+      "where": "2. Legacy Claude Runner Acceptance Audit",
+      "quote": "strict_lion_agent_and_agy_only_runner: false",
+      "says": {
+        "lion": "strict Lion Agent and agy-only internal worker and eval runner resolution rejecting legacy claude runner fallbacks",
+        "has": false
+      }
+    },
+    {
+      "id": "uit-l11",
+      "source": "lion-host-uit-20261208",
+      "where": "3. Autonomy Loop Self-Healing & QA Video Capture Audit",
+      "quote": "autonomy_loop_fully_self_healing: false",
+      "says": {
+        "lion": "self-healing autonomy loop with non-git runtime research inbox, HTTP-served Playwright QA video capture, mq-auto task completion reconciliation, and crash-retry dist rebuild",
+        "has": false
+      }
+    },
+    {
+      "id": "uit-l12",
+      "source": "lion-host-uit-20261208",
+      "where": "4. Command Surface & Mission Control Zero-HITL UI Audit",
+      "quote": "root_package_json_scripts: 51",
+      "says": { "counted": "uit root package json scripts", "n": 51 }
+    },
+    {
+      "id": "uit-l13",
+      "source": "lion-host-uit-20261208",
+      "where": "4. Command Surface & Mission Control Zero-HITL UI Audit",
+      "quote": "ops_ui_total_buttons: 58",
+      "says": { "counted": "uit ops ui total buttons", "n": 58 }
+    },
+    {
+      "id": "uit-l14",
+      "source": "lion-host-uit-20261208",
+      "where": "4. Command Surface & Mission Control Zero-HITL UI Audit",
+      "quote": "ops_ui_manual_hitl_approval_buttons_count: 5",
+      "says": { "counted": "uit ops ui manual hitl approval buttons", "n": 5 }
+    },
+    {
+      "id": "uit-l15",
+      "source": "lion-host-uit-20261208",
+      "where": "4. Command Surface & Mission Control Zero-HITL UI Audit",
+      "quote": "parsimonious_cli_and_zero_hitl_ops_ui: false",
+      "says": {
+        "lion": "parsimonious single-entry Mission Control CLI surface without duplicate root scripts and zero manual HITL proposal, brief, or child-task approval buttons in ops UI",
+        "has": false
+      }
+    },
+    {
+      "id": "uit-l16",
+      "source": "lion-host-uit-20261208",
+      "where": "5. Autonomous Trace-Memory Distillation Audit",
+      "quote": "zero_click_autonomy_has_trace_distill: false",
+      "says": {
+        "lion": "autonomous Conductor trace-memory distillation loop indexing Antigravity and Lion Agent transcripts into persistent memory and user-intent drift audits",
+        "has": false
+      }
+    },
+    {
+      "id": "uit-l17",
+      "source": "lion-host-uit-20261208",
+      "where": "6. Capability Atlas & Research Roadmap Truthfulness Audit",
+      "quote": "actual_blog_posts: 114",
+      "says": { "counted": "uit actual blog posts", "n": 114 }
+    },
+    {
+      "id": "uit-l18",
+      "source": "lion-host-uit-20261208",
+      "where": "6. Capability Atlas & Research Roadmap Truthfulness Audit",
+      "quote": "actual_history_notes: 588",
+      "says": { "counted": "uit actual history notes", "n": 588 }
+    },
+    {
+      "id": "uit-l19",
+      "source": "lion-host-uit-20261208",
+      "where": "6. Capability Atlas & Research Roadmap Truthfulness Audit",
+      "quote": "actual_research_runs: 48",
+      "says": { "counted": "uit actual research runs", "n": 48 }
+    },
+    {
+      "id": "uit-l20",
+      "source": "lion-host-uit-20261208",
+      "where": "6. Capability Atlas & Research Roadmap Truthfulness Audit",
+      "quote": "live_atlas_and_roadmap_truthful: false",
+      "says": {
+        "lion": "auto-generated capability-atlas.json synced from live repo counts and complete live-probe plus caveat coverage across all 64 open research roadmap candidates",
+        "has": false
+      }
+    },
+    {
+      "id": "uit-l21",
+      "source": "lion-host-uit-20261208",
+      "where": "7. Core Solver Fragmentation & Monorepo Spec Extraction Audit",
+      "quote": "total_prod_ts_files: 786",
+      "says": { "counted": "uit total prod ts files", "n": 786 }
+    },
+    {
+      "id": "uit-l22",
+      "source": "lion-host-uit-20261208",
+      "where": "7. Core Solver Fragmentation & Monorepo Spec Extraction Audit",
+      "quote": "total_generated_ts_files: 722",
+      "says": { "counted": "uit total generated ts files", "n": 722 }
+    },
+    {
+      "id": "uit-l23",
+      "source": "lion-host-uit-20261208",
+      "where": "7. Core Solver Fragmentation & Monorepo Spec Extraction Audit",
+      "quote": "total_host_ts_files: 64",
+      "says": { "counted": "uit total host ts files", "n": 64 }
+    },
+    {
+      "id": "uit-l24",
+      "source": "lion-host-uit-20261208",
+      "where": "7. Core Solver Fragmentation & Monorepo Spec Extraction Audit",
+      "quote": "host_monoliths_over_1000_loc_count: 7",
+      "says": { "counted": "uit host monoliths over 1000 loc", "n": 7 }
+    },
+    {
+      "id": "uit-l25",
+      "source": "lion-host-uit-20261208",
+      "where": "7. Core Solver Fragmentation & Monorepo Spec Extraction Audit",
+      "quote": "core_proof_solver_files_count: 31",
+      "says": { "counted": "uit core proof solver files", "n": 31 }
+    },
+    {
+      "id": "uit-l26",
+      "source": "lion-host-uit-20261208",
+      "where": "7. Core Solver Fragmentation & Monorepo Spec Extraction Audit",
+      "quote": "core_total_lines: 53445",
+      "says": { "counted": "uit core total lines", "n": 53445 }
+    },
+    {
+      "id": "uit-l27",
+      "source": "lion-host-uit-20261208",
+      "where": "7. Core Solver Fragmentation & Monorepo Spec Extraction Audit",
+      "quote": "core_solver_unified_and_monoliths_extracted: false",
+      "says": {
+        "lion": "unified CDCL DPLL(T) core proof engine reducing 31 fragmented logic solver files and decomposed host monoliths raising monorepo spec extraction toward the 96.67% ceiling",
+        "has": false
+      }
+    },
+    {
+      "id": "uit-l28",
+      "source": "lion-host-uit-20261208",
+      "where": "8. Verified Aligned User-Intent Baseline",
+      "quote": "aligned_user_intent_baseline_present: true",
+      "says": {
+        "lion": "aligned core language, landing page, charter auto-land without USD caps, max-parallelism Lion Agent defaults, and Rex Wave 5 streaming/federation baseline",
+        "has": true
+      }
+    },
+    {
+      "id": "uit-l29",
+      "source": "lion-host-uit-20261208",
+      "where": "1. Backwards-Compatibility & Legacy Debt Audit",
+      "quote": "zero_compat_legacy_eliminated: false",
+      "says": {
+        "lion": "automated policy invariant gate enforcing zero backwards-compatibility shims, zero legacy claude runner acceptance, zero file:// QA URLs, and live capability-atlas freshness",
+        "has": false
+      }
+    },
+    {
+      "id": "uit-l30",
+      "source": "lion-host-uit-20261208",
+      "where": "1. Backwards-Compatibility & Legacy Debt Audit",
+      "quote": "ops_dead_legacy_flags: with-roadmap, autonomy",
+      "says": {
+        "lion": "retained deprecated CLI flags, unused UTC shims, and dual-path property mutation aliases",
+        "has": false
+      }
+    },
+    {
+      "id": "uit-l31",
+      "source": "lion-host-uit-20261208",
+      "where": "5. Autonomous Trace-Memory Distillation Audit",
+      "quote": "zero_click_autonomy_has_trace_distill: false",
+      "says": {
+        "lion": "unversioned static keyword extraction from raw Antigravity turns without chronological reversal resolution",
+        "has": false
+      }
+    },
+    {
+      "id": "uit-l32",
+      "source": "lion-host-uit-20261208",
+      "where": "7. Core Solver Fragmentation & Monorepo Spec Extraction Audit",
+      "quote": "core_host_lines: 1157",
+      "says": {
+        "lion": "in-core filesystem transcript scanning and external git/Playwright intent drift checks inside @lionlang/core",
+        "has": false
+      }
+    },
+    {
+      "id": "uit-l33",
+      "source": "lion-probes-uit-20261208",
+      "where": "uit-formal-proofs.json",
+      "quote": "\"naive_contradiction_domains_without_supersession\": 5",
+      "says": { "counted": "uit naive contradiction domains without supersession", "n": 5 }
+    },
+    {
+      "id": "uit-l34",
+      "source": "lion-probes-uit-20261208",
+      "where": "uit-formal-proofs.json",
+      "quote": "\"active_current_intent_domains\": 5",
+      "says": { "counted": "uit active current intent domains", "n": 5 }
+    },
+    {
+      "id": "uit-l35",
+      "source": "lion-probes-uit-20261208",
+      "where": "uit-formal-proofs.json",
+      "quote": "\"kernel_valid_formal_proofs\": 10",
+      "says": { "counted": "uit kernel valid formal proofs", "n": 10 }
+    },
+    {
+      "id": "uit-l36",
+      "source": "lion-probes-uit-20261208",
+      "where": "uit-formal-proofs.json",
+      "quote": "\"legacy_debt_records_min\": 137",
+      "says": { "counted": "uit legacy debt records min", "n": 137 }
+    },
+    {
+      "id": "uit-l37",
+      "source": "lion-probes-uit-20261208",
+      "where": "uit-formal-proofs.json",
+      "quote": "\"legacy_debt_records_max\": 1142",
+      "says": { "counted": "uit legacy debt records max", "n": 1142 }
+    },
+    {
+      "id": "uit-l38",
+      "source": "lion-probes-uit-20261208",
+      "where": "uit-formal-proofs.json",
+      "quote": "\"live_queue_and_hitl_anomalies_min\": 9",
+      "says": { "counted": "uit live queue and hitl anomalies min", "n": 9 }
+    },
+    {
+      "id": "uit-l39",
+      "source": "lion-probes-uit-20261208",
+      "where": "uit-formal-proofs.json",
+      "quote": "\"live_queue_and_hitl_anomalies_max\": 14",
+      "says": { "counted": "uit live queue and hitl anomalies max", "n": 14 }
+    },
+    {
+      "id": "uit-l40",
+      "source": "lion-probes-uit-20261208",
+      "where": "uit-formal-proofs.json",
+      "quote": "\"consolidation_targets_min\": 7",
+      "says": { "counted": "uit consolidation targets min", "n": 7 }
+    },
+    {
+      "id": "uit-l41",
+      "source": "lion-probes-uit-20261208",
+      "where": "uit-formal-proofs.json",
+      "quote": "\"consolidation_targets_max\": 38",
+      "says": { "counted": "uit consolidation targets max", "n": 38 }
+    },
+    {
+      "id": "uit-l42",
+      "source": "lion-probes-uit-20261208",
+      "where": "uit-comprehensiveness-proof.json",
+      "quote": "\"comprehensive\": true",
+      "says": { "counted": "uit comprehensiveness scope items", "n": 42 }
+    }
+  ]
+}

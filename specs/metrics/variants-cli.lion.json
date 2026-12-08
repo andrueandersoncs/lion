@@ -52,6 +52,18 @@
       "value": [
         "effect/gen",
         [
+          "define",
+          "cliArgs",
+          [
+            "runMetricsCli",
+            {
+              "knownFlags": ["array/make", ["quote", "json"]],
+              "name": ["quote", "variants"]
+            },
+            [".call", [".", ["global", "process"], "argv"], "slice", 2]
+          ]
+        ],
+        [
           "yield*",
           [
             "load",
@@ -219,18 +231,6 @@
             ".call",
             "found",
             "flat"
-          ]
-        ],
-        [
-          "define",
-          "cliArgs",
-          [
-            "runMetricsCli",
-            {
-              "knownFlags": ["array/make", ["quote", "json"]],
-              "name": ["quote", "variants"]
-            },
-            [".call", [".", ["global", "process"], "argv"], "slice", 2]
           ]
         ],
         [

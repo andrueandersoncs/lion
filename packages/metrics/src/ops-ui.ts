@@ -632,7 +632,7 @@ export const resolveOpsActionMeta = (actType: string, queryTab: OpsUiState["acti
 
 /** Builds CLI arguments for spawning a generic oldest-first FIFO Mission Control worker pool subprocess. */
 export const buildOpsWorkerCmdArgs = (d: OpsDraftState, conc: string, storePath: string | undefined): string[] => {
-  const cmdArgs = ["run", "worker", "--concurrency", conc, "--runner", "lion", "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (((d.workerModel ?? "")).endsWith("-xhigh") ? "xhigh" : (((d.workerModel ?? "")).endsWith("-medium") ? "medium" : (((d.workerModel ?? "")).endsWith("-low") ? "low" : (((d.workerModel ?? "")).endsWith("-high") ? "high" : (d.workerEffort ?? "high"))))), "--print-timeout", "0s"];
+  const cmdArgs = ["run", "packages/metrics/worker.ts", "--concurrency", conc, "--runner", "lion", "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (((d.workerModel ?? "")).endsWith("-xhigh") ? "xhigh" : (((d.workerModel ?? "")).endsWith("-medium") ? "medium" : (((d.workerModel ?? "")).endsWith("-low") ? "low" : (((d.workerModel ?? "")).endsWith("-high") ? "high" : (d.workerEffort ?? "high"))))), "--print-timeout", "0s"];
   if (storePath !== undefined) {
     cmdArgs.push("--store", storePath);
   }
@@ -655,7 +655,7 @@ export const buildOpsWorkerCmdArgs = (d: OpsDraftState, conc: string, storePath:
 
 /** Builds and validates CLI arguments for running or auto-resolving the speculative merge queue from Mission Control. */
 export const buildOpsMergeQueueArgs = (type: string, action: Record<string, unknown>, storePath: string | undefined, autoPushMain: boolean = false): readonly string[] => {
-  const mqArgs = ["run", "merge-queue", "--drain-all"];
+  const mqArgs = ["run", "packages/metrics/merge-queue.ts", "--drain-all"];
   if (storePath !== undefined) {
     mqArgs.push("--store", storePath);
   }
@@ -723,7 +723,7 @@ export const evaluateOpsRequestAdmission = (req: IncomingMessage, boundPort: num
 
 /** Builds bounded single-wave CLI arguments for Mission Control's generic oldest-first FIFO background worker drain loop. */
 export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storePath: string | undefined): string[] => {
-  const cmdArgs = ["run", "worker", "--concurrency", String(slots), "--once", "--runner", "lion", "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (((d.workerModel ?? "")).endsWith("-xhigh") ? "xhigh" : (((d.workerModel ?? "")).endsWith("-medium") ? "medium" : (((d.workerModel ?? "")).endsWith("-low") ? "low" : (((d.workerModel ?? "")).endsWith("-high") ? "high" : (d.workerEffort ?? "high"))))), "--print-timeout", "0s"];
+  const cmdArgs = ["run", "packages/metrics/worker.ts", "--concurrency", String(slots), "--once", "--runner", "lion", "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (((d.workerModel ?? "")).endsWith("-xhigh") ? "xhigh" : (((d.workerModel ?? "")).endsWith("-medium") ? "medium" : (((d.workerModel ?? "")).endsWith("-low") ? "low" : (((d.workerModel ?? "")).endsWith("-high") ? "high" : (d.workerEffort ?? "high"))))), "--print-timeout", "0s"];
   if (storePath !== undefined) {
     cmdArgs.push("--store", storePath);
   }
@@ -862,7 +862,7 @@ export const computeDirtyOpsSseTabs = (sseClients: Map<ServerResponse, OpsUiStat
 /** Builds managed subprocess spawn arguments and operator message for Mission Control research/scout/digest actions. */
 export const buildOpsResearchSpawnSpec = (type: string, drafts: OpsUiState["drafts"], action: Record<string, unknown>, storePath: string | undefined): { readonly args: readonly string[]; readonly kind: "digest" | "research" | "scout"; readonly label: string; readonly openWorkersTab: boolean } | undefined => {
   if (type === "run-research-cycle") {
-    const rcArgs = ["run", "research-runner", "execute", "--runner", "lion", "--model", drafts.researchModel, "--print-timeout", "0s"];
+    const rcArgs = ["run", "packages/metrics/research-runner.ts", "execute", "--runner", "lion", "--model", drafts.researchModel, "--print-timeout", "0s"];
     if (storePath !== undefined) {
       rcArgs.push("--store", storePath);
     }
@@ -870,7 +870,7 @@ export const buildOpsResearchSpawnSpec = (type: string, drafts: OpsUiState["draf
   }
   if (type === "run-inbox-research") {
     const lid = String((action["leadId"] ?? ""));
-    const execArgs = ["run", "research-runner", "execute", "--runner", "lion", "--model", drafts.researchModel, "--print-timeout", "0s"];
+    const execArgs = ["run", "packages/metrics/research-runner.ts", "execute", "--runner", "lion", "--model", drafts.researchModel, "--print-timeout", "0s"];
     if (lid.length > 0) {
       execArgs.push("--lead-id", lid);
     }
@@ -880,10 +880,10 @@ export const buildOpsResearchSpawnSpec = (type: string, drafts: OpsUiState["draf
     return { "args": execArgs, "kind": "research", "label": `autonomous deep research for ${lid}`, "openWorkersTab": true };
   }
   if (type === "run-scout-harvest") {
-    return { "args": ["run", "research-scout", "harvest", "--limit", "5"], "kind": "scout", "label": "research scout harvest", "openWorkersTab": false };
+    return { "args": ["run", "packages/metrics/research-scout.ts", "harvest", "--limit", "5"], "kind": "scout", "label": "research scout harvest", "openWorkersTab": false };
   }
   if (type === "run-research-digest") {
-    return { "args": ["run", "research-runner", "digest", "--cadence", "daily"], "kind": "digest", "label": "daily research digest", "openWorkersTab": false };
+    return { "args": ["run", "packages/metrics/research-runner.ts", "digest", "--cadence", "daily"], "kind": "digest", "label": "daily research digest", "openWorkersTab": false };
   }
   return undefined;
 };

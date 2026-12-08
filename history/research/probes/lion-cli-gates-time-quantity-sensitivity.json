@@ -4,7 +4,7 @@
     "case": "lion-cli-gates-enforced",
     "program": [
       "begin",
-      ["define", "pkg", ["repo/read", "package.json"]],
+      ["define", "gatesEntry", ["repo/read", "packages/metrics/lion-gates.ts"]],
       ["define", "pol", ["repo/files", "packages/metrics/src/policy"]],
       ["define", "inv", ["repo/files", "policy/invariants"]],
       [
@@ -12,10 +12,9 @@
         [
           [
             "and",
-            ["string/includes", "pkg", ["quote", "lion fmt --check"]],
-            ["string/includes", "pkg", ["quote", "lion verify"]],
-            ["string/includes", "pkg", ["quote", "\"lion:check\""]],
-            ["string/includes", "pkg", ["quote", "\"lion:gates\""]],
+            ["string/includes", "gatesEntry", ["quote", "fmt"]],
+            ["string/includes", "gatesEntry", ["quote", "verify"]],
+            ["string/includes", "gatesEntry", ["quote", "check"]],
             ["array/includes?", "pol", "packages/metrics/src/policy/lion-cli-gates.ts"],
             ["array/includes?", "inv", "policy/invariants/lion-cli-gates.json"]
           ],

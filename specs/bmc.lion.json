@@ -62,23 +62,22 @@
     {
       "from": "@/logic/smt",
       "names": [
-        "logicFormToSmtExpr",
+        "buildSmtInputFromGuards",
         "solveSmt"
       ]
     },
     {
       "from": "@/logic/terms",
       "names": [
-        "buildOf",
         "forAllGoal",
         "isGoal",
         "isPlainObject",
         "LogicForm",
-        "LogicVariable",
-        "nameOf",
         "optionalField",
-        "schemaOf",
         "show"
+      ],
+      "typeNames": [
+        "LogicVariable"
       ]
     },
     {
@@ -670,99 +669,29 @@
       ]
     },
     {
-      "name": "isIntegerSchema",
+      "name": "completeSmtCounterexample",
       "export": false,
       "runtimeOnly": true,
       "params": [
         [
-          "schema",
-          "unknown"
+          "model",
+          "Readonly<Record<string, unknown>> | undefined"
         ],
         [
-          "seen",
-          "Set<unknown>",
-          [
-            "new",
-            "Set"
-          ]
+          "varNames",
+          "readonly string[]"
         ]
       ],
-      "returns": "boolean",
+      "returns": "Record<string, unknown> | undefined",
       "body": [
         "begin",
-        [
-          "if",
-          [
-            ".call",
-            "seen",
-            "has",
-            "schema"
-          ],
-          [
-            "begin",
-            [
-              "return",
-              false
-            ]
-          ]
-        ],
         [
           "if",
           [
             "=",
+            "model",
             [
-              "nameOf",
-              "schema"
-            ],
-            "value/integer?"
-          ],
-          [
-            "begin",
-            [
-              "return",
-              true
-            ]
-          ]
-        ],
-        [
-          ".call",
-          "seen",
-          "add",
-          "schema"
-        ],
-        [
-          "define",
-          "built",
-          [
-            "buildOf",
-            "schema"
-          ]
-        ],
-        [
-          "if",
-          [
-            "and",
-            [
-              "not",
-              [
-                "=",
-                "built",
-                [
-                  "undefined"
-                ]
-              ]
-            ],
-            [
-              "=",
-              [
-                "nameOf",
-                [
-                  ".",
-                  "built",
-                  "by"
-                ]
-              ],
-              "schema/allOf"
+              "undefined"
             ]
           ],
           [
@@ -770,230 +699,47 @@
             [
               "return",
               [
-                ".call",
-                [
-                  ".",
-                  "built",
-                  "args"
-                ],
-                "some",
-                [
-                  "lambda",
-                  [
-                    "part"
-                  ],
-                  [
-                    "isIntegerSchema",
-                    "part",
-                    "seen"
-                  ]
-                ]
+                "undefined"
               ]
             ]
           ]
         ],
         [
           "define",
-          "named",
-          [
-            "schemaOf",
-            "schema"
-          ]
-        ],
-        [
-          "return",
-          [
-            "and",
-            [
-              "not",
-              [
-                "=",
-                "named",
-                [
-                  "undefined"
-                ]
-              ]
-            ],
-            [
-              "isIntegerSchema",
-              [
-                ".",
-                "named",
-                "definition"
-              ],
-              "seen"
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "collectGuardSorts",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "node",
-          "unknown"
-        ],
-        [
-          "out",
-          "Record<string, \"integer\" | \"real\">"
-        ]
-      ],
-      "returns": "void",
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "not",
-            [
-              "instanceof",
-              "node",
-              "LogicForm"
-            ]
-          ],
-          [
-            "begin",
-            [
-              "return"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            [
-              ".",
-              "node",
-              "form"
-            ],
-            "and"
-          ],
-          [
-            "begin",
-            [
-              "for-of",
-              "part",
-              [
-                ".",
-                "node",
-                "parts"
-              ],
-              [
-                "collectGuardSorts",
-                "part",
-                "out"
-              ]
-            ],
-            [
-              "return"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "and",
-            [
-              "=",
-              [
-                ".",
-                "node",
-                "form"
-              ],
-              "schema/fits?"
-            ],
-            [
-              "instanceof",
-              [
-                "index",
-                [
-                  ".",
-                  "node",
-                  "parts"
-                ],
-                0
-              ],
-              "LogicVariable"
-            ]
-          ],
-          [
-            "begin",
-            [
-              "set-index!",
-              "out",
-              [
-                ".",
-                [
-                  "index",
-                  [
-                    ".",
-                    "node",
-                    "parts"
-                  ],
-                  0
-                ],
-                "name"
-              ],
-              [
-                "cond",
-                [
-                  [
-                    "isIntegerSchema",
-                    [
-                      "index",
-                      [
-                        ".",
-                        "node",
-                        "parts"
-                      ],
-                      1
-                    ]
-                  ],
-                  "integer"
-                ],
-                [
-                  "else",
-                  "real"
-                ]
-              ]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "extractSmtVarSorts",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "premises",
-          "readonly unknown[]"
-        ]
-      ],
-      "returns": "Record<string, \"integer\" | \"real\">",
-      "body": [
-        "begin",
-        [
-          "define",
           "out",
           [
-            "object/spread"
+            "object/spread",
+            [
+              "...",
+              "model"
+            ]
           ],
-          "Record<string, \"integer\" | \"real\">"
+          "Record<string, unknown>"
         ],
         [
           "for-of",
-          "premise",
-          "premises",
+          "v",
+          "varNames",
           [
-            "collectGuardSorts",
-            "premise",
-            "out"
+            "if",
+            [
+              "not",
+              [
+                "object/has?",
+                "out",
+                "v"
+              ]
+            ],
+            [
+              "assign",
+              [
+                "index",
+                "out",
+                "v"
+              ],
+              "=",
+              0
+            ]
           ]
         ],
         [
@@ -1066,10 +812,15 @@
           ]
         ],
         [
-          "define",
-          "smtVars",
+          "define-destr",
+          "{ exactPureSmt, smtInput }",
           [
-            "extractSmtVarSorts",
+            "exactPureSmt",
+            "smtInput"
+          ],
+          [
+            "buildSmtInputFromGuards",
+            "body",
             "premises"
           ]
         ],
@@ -1077,6 +828,164 @@
           "return",
           [
             "effect/gen",
+            [
+              "define",
+              "smtRes",
+              [
+                "yield*",
+                [
+                  ".call",
+                  [
+                    "solveSmt",
+                    "smtInput"
+                  ],
+                  "pipe",
+                  [
+                    ".call",
+                    "Effect",
+                    "catch",
+                    [
+                      "lambda",
+                      [],
+                      [
+                        ".call",
+                        "Effect",
+                        "succeed",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "and",
+                  [
+                    "not",
+                    [
+                      "=",
+                      "smtRes",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      ".",
+                      "smtRes",
+                      "satisfiable"
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "smtRes",
+                      "proof"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "proof",
+                      [
+                        ".",
+                        "smtRes",
+                        "proof"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "proved",
+                      true
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "and",
+                  "exactPureSmt",
+                  [
+                    "not",
+                    [
+                      "=",
+                      "smtRes",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    "smtRes",
+                    "satisfiable"
+                  ],
+                  true
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    "object/spread",
+                    [
+                      "...",
+                      [
+                        "optionalField",
+                        [
+                          "quote",
+                          "counterexample"
+                        ],
+                        [
+                          "completeSmtCounterexample",
+                          [
+                            ".",
+                            "smtRes",
+                            "model"
+                          ],
+                          "varNames"
+                        ]
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "proved",
+                      false
+                    ]
+                  ]
+                ]
+              ]
+            ],
             [
               "define",
               "res",
@@ -1175,153 +1084,6 @@
               ]
             ],
             [
-              "define",
-              "smtFormula",
-              [
-                "logicFormToSmtExpr",
-                "body"
-              ]
-            ],
-            [
-              "define",
-              "smtInput",
-              [
-                "cond",
-                [
-                  [
-                    "number/greaterThan",
-                    [
-                      ".",
-                      [
-                        ".call",
-                        [
-                          "global",
-                          "Object"
-                        ],
-                        "keys",
-                        "smtVars"
-                      ],
-                      "length"
-                    ],
-                    0
-                  ],
-                  [
-                    "object/spread",
-                    [
-                      "kv",
-                      "formula",
-                      "smtFormula"
-                    ],
-                    [
-                      "kv",
-                      "vars",
-                      "smtVars"
-                    ]
-                  ]
-                ],
-                [
-                  "else",
-                  "smtFormula"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "smtRes",
-              [
-                "yield*",
-                [
-                  ".call",
-                  [
-                    "solveSmt",
-                    "smtInput"
-                  ],
-                  "pipe",
-                  [
-                    ".call",
-                    "Effect",
-                    "catch",
-                    [
-                      "lambda",
-                      [],
-                      [
-                        ".call",
-                        "Effect",
-                        "succeed",
-                        [
-                          "undefined"
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "and",
-                [
-                  "and",
-                  [
-                    "not",
-                    [
-                      "=",
-                      "smtRes",
-                      [
-                        "undefined"
-                      ]
-                    ]
-                  ],
-                  [
-                    "not",
-                    [
-                      ".",
-                      "smtRes",
-                      "satisfiable"
-                    ]
-                  ]
-                ],
-                [
-                  "not",
-                  [
-                    "=",
-                    [
-                      ".",
-                      "smtRes",
-                      "proof"
-                    ],
-                    [
-                      "undefined"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "begin",
-                [
-                  "return",
-                  [
-                    "object/spread",
-                    [
-                      "kv",
-                      "proof",
-                      [
-                        ".",
-                        "smtRes",
-                        "proof"
-                      ]
-                    ],
-                    [
-                      "kv",
-                      "proved",
-                      true
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
               "return",
               [
                 "object/spread",
@@ -1341,9 +1103,13 @@
                         "counterexample"
                       ],
                       [
-                        "?.",
-                        "smtRes",
-                        "model"
+                        "completeSmtCounterexample",
+                        [
+                          "?.",
+                          "smtRes",
+                          "model"
+                        ],
+                        "varNames"
                       ]
                     ]
                   ]

@@ -5104,7 +5104,7 @@
             ],
             [
               "quote",
-              "worker"
+              "packages/metrics/worker.ts"
             ],
             [
               "quote",
@@ -5427,7 +5427,7 @@
             ],
             [
               "quote",
-              "merge-queue"
+              "packages/metrics/merge-queue.ts"
             ],
             [
               "quote",
@@ -6387,7 +6387,7 @@
             ],
             [
               "quote",
-              "worker"
+              "packages/metrics/worker.ts"
             ],
             [
               "quote",
@@ -8907,7 +8907,7 @@
                 ],
                 [
                   "quote",
-                  "research-runner"
+                  "packages/metrics/research-runner.ts"
                 ],
                 [
                   "quote",
@@ -9037,7 +9037,7 @@
                 ],
                 [
                   "quote",
-                  "research-runner"
+                  "packages/metrics/research-runner.ts"
                 ],
                 [
                   "quote",
@@ -9157,7 +9157,7 @@
                 ],
                 [
                   "quote",
-                  "research-scout"
+                  "packages/metrics/research-scout.ts"
                 ],
                 [
                   "quote",
@@ -9205,7 +9205,7 @@
                 ],
                 [
                   "quote",
-                  "research-runner"
+                  "packages/metrics/research-runner.ts"
                 ],
                 [
                   "quote",

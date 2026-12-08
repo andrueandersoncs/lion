@@ -83,7 +83,7 @@ export const KNOWN_SCOUT_FLAGS: readonly string[] = ["dry-run", "json"];
 
 export const KNOWN_SCOUT_OPTIONS: readonly string[] = ["channels", "explore-pct", "limit", "slots"];
 
-export const DEFAULT_CHANNELS: readonly string[] = ["inbox", "ux-catalog", "openalex", "arxiv", "semanticscholar", "github", "hn", "lobsters"];
+export const DEFAULT_CHANNELS: readonly string[] = ["inbox", "ux-catalog", "openalex", "arxiv", "s2", "github", "hn", "lobsters"];
 
 const ARXIV_ENTRY_RE: RegExp = /<entry>([\s\S]*?)<\/entry>/g;
 

@@ -23,7 +23,7 @@
       "export": false,
       "runtimeOnly": true,
       "type": "string",
-      "value": ["quote", "Usage: bun run lion:autofix [--suggestFixes] [--changed] [--dry-run] [--json] [files...]\n"]
+      "value": ["quote", "Usage: bun run packages/metrics/lion-autofix.ts [--dry-run] [--json] [files...]\n"]
     }
   ],
   "functions": [
@@ -54,22 +54,18 @@
           "args",
           [
             "array/make",
-            ["quote", "suggestFixes"],
-            ["quote", "changed"],
             ["quote", "dry-run"],
             ["quote", "json"],
             ["quote", "help"]
           ]
         ],
         ["define", "dryRun", [".call", "args", "flag", ["quote", "dry-run"]]],
-        ["define", "useChanged", [".call", "args", "flag", ["quote", "changed"]]],
         [
           "define",
           "files",
           [
             "cond",
             [["number/greaterThan", [".", [".", "args", "rest"], "length"], 0], [".", "args", "rest"]],
-            ["useChanged", ["collectChangedLionJsonFiles", "REPOSITORY"]],
             ["else", ["collectChangedLionJsonFiles", "REPOSITORY"]]
           ]
         ],

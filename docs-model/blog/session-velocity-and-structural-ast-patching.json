@@ -56,7 +56,7 @@
             "kind": "prose",
             "text": [
               "`specs/cli/ast-patch-kernel.lion.json` adds a kernel-verified structural AST outline and patch engine (`3` kernel theorems proving descending sibling index removal, non-negative op accounting, and bounded `[1, 500]` outline limits) built directly atop `@lionlang/core/analysis/autofix`'s RFC 6902 `applyJsonPatches`.",
-              "We wired the same engine into all three agent surfaces with zero command-surface bloat: `lion view <file> --outline [--max-items N]` and `lion edit <file> --patch|--remove-ui-id|--ops [--dry-run]`, the strict-schema `lion_patch` MCP tool, and `@lionlang/agent`'s native `lion-patch` tool (blocked in quarantined research runs). Deleting seven deeply nested UI controls now takes one 1-line command instead of echoing 23 KB of JSON."
+              "We wired the same engine into all three agent surfaces with zero command-surface bloat: `lion ast view <file> --outline [--max-items N]` and `lion ast edit <file> --patch|--remove-ui-id|--ops [--dry-run]`, the strict-schema `lion_patch` MCP tool, and `@lionlang/agent`'s native `lion-patch` tool (blocked in quarantined research runs). Deleting seven deeply nested UI controls now takes one 1-line command instead of echoing 23 KB of JSON."
             ]
           },
           {
@@ -91,7 +91,7 @@
           },
           {
             "kind": "callout",
-            "text": "Use `lion view <file> --outline` and `lion edit <file> --remove-ui-id <id> | --patch <json> [--dry-run]` to inspect and mutate large Lion specs and UI modules with zero JSON echo.",
+            "text": "Use `lion ast view <file> --outline` and `lion ast edit <file> --remove-ui-id <id> | --patch <json> [--dry-run]` to inspect and mutate large Lion specs and UI modules with zero JSON echo.",
             "title": "Zero-Echo Structural Editing"
           }
         ]

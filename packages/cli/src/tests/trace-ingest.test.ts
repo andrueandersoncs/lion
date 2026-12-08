@@ -259,7 +259,7 @@ describe("@lionlang/cli lion trace ingest", () => {
           "bun",
           [
             BIN,
-            "trace",
+            "memory",
             "ingest",
             tracePath,
             "--database",

@@ -8,7 +8,7 @@
 import { type QualityCliOptions, runQualityCli } from "./src/quality.ts";
 import { assertKnownFlags, readArguments } from "./src/report.ts";
 
-const KNOWN_QUALITY_FLAGS: readonly string[] = ["json", "no-proof", "proof"];
+const KNOWN_QUALITY_FLAGS: readonly string[] = ["json", "no-proof"];
 
 /** Parses and validates CLI flags for bun run quality. */
 export const parseQualityArgs = (argv: readonly string[]): QualityCliOptions => {

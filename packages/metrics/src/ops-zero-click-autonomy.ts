@@ -182,7 +182,7 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
       if (enqueuedGoalTasks.length >= MAX_AUTO_GOAL_TASKS_PER_TICK) {
         break;
       }
-      if ((g.goalId === "iteration-speed-fast") || (g.goalId === "iteration-landing-latency-sla") || (g.goalId === "power-density-100") || (g.goalId === "zero-dead-surface")) {
+      if ((g.goalId === "iteration-speed-fast") || (g.goalId === "iteration-landing-latency-sla") || (g.goalId === "power-density-100") || (g.goalId === "zero-dead-surface") || (g.goalId === "command-surface-parsimony-100") || (g.goalId === "zero-unjustified-scripts")) {
         continue;
       }
       const cur = g.currentValue === null ? -1 : g.currentValue;

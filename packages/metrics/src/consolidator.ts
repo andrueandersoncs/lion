@@ -10,6 +10,7 @@ import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { computeSupervisionProgress } from "@lionlang/rex";
+import { auditCommandSurface, type CommandSurfaceAuditReport } from "./command-surface.ts";
 import { classifyConsolidationOutcome, computeComplexityVectorScore, computeConsolidationRoi, computePowerDensityScore, CONSOLIDATION_COOLDOWN_MS, CONSOLIDATION_FRONTIER_CELLS, isParetoSimplification, isZeroLossRefinement, MAX_ACTIVE_CONSOLIDATION_TASKS, MIN_CONSOLIDATION_ROI, shouldAutoTightenRatchet, shouldQueueConsolidationOpportunity } from "./consolidator-kernel.ts";
 import { normalizeBranchSlug } from "./merge-queue-recovery.ts";
 import { enqueueWorkTask, queryRows } from "./work-queue.ts";
@@ -95,6 +96,7 @@ export interface OpsConsolidationSummary {
   readonly frontierCoveragePct: number;
   readonly opportunities: readonly ConsolidationOpportunity[];
   readonly powerDensityScore: number;
+  readonly surfaceParsimony?: CommandSurfaceAuditReport | undefined;
   readonly totalFrontierCells: number;
   readonly totalManifestCapabilities: number;
   readonly verifiedCapabilities: number;
@@ -317,6 +319,10 @@ export const mineConsolidationOpportunities = (repoRoot: string, witnessedIds: r
   if (oversizedCount > 0) {
     pushOpp("compiler-fold-oversized-modules", "compiler_specs", "clone_boilerplate_folding", `Fold and split ${oversizedCount} oversized source modules (>920 LOC)`, `Largest: ${worstFile} (${worstLines} lines)`, (oversizedCount * 15), 0, 3, true);
   }
+  const surfAudit = auditCommandSurface(root);
+  if (!(surfAudit.clean)) {
+    pushOpp("cli-command-surface-parsimony", "cli_mcp", "dead_surface_removal", `Eliminate ${surfAudit.unjustifiedTotalCount} unjustified scripts/commands and ${surfAudit.defectCount} command surface defect(s)`, `Surface Parsimony=${surfAudit.parsimonyPct}% (root ${surfAudit.rootScriptsActual}/${surfAudit.rootScriptsExplicitlyNeeded}, ws ${surfAudit.workspaceScriptsActual}/${surfAudit.workspaceScriptsExplicitlyNeeded}, cli ${surfAudit.cliCommandsActual}/${surfAudit.cliCommandsExplicitlyNeeded})`, ((surfAudit.unjustifiedTotalCount * 15) + (surfAudit.defectCount * 20)), 0, 2, true);
+  }
   opps.sort(((a, b) => b.roi !== a.roi ? (b.roi - a.roi) : a.id.localeCompare(b.id)));
   return opps;
 };
@@ -403,10 +409,11 @@ export const summarizeConsolidationState = (repoRoot: string): OpsConsolidationS
       }
     }
   }
+  const surfaceParsimony = auditCommandSurface(repoRoot);
   const activeOpportunities = opportunities.filter(((o) => !(o.witnessed)));
   const totalCapUnits = caps.verifiedCapabilities + caps.corpusTaskCount;
   const powerDensityScore = caps.zeroLossHolds ? computePowerDensityScore(totalCapUnits, vec.normalizedComplexityUnits) : 0;
-  return { "activeOpportunityCount": activeOpportunities.length, "cleanFrontierCells": cleanCells, "complexityVector": vec, "corpusTaskCount": caps.corpusTaskCount, frontier, "frontierCoveragePct": computeSupervisionProgress(cleanCells, CONSOLIDATION_FRONTIER_CELLS), opportunities, powerDensityScore, "totalFrontierCells": CONSOLIDATION_FRONTIER_CELLS, "totalManifestCapabilities": caps.totalCapabilities, "verifiedCapabilities": caps.verifiedCapabilities, "zeroLossHolds": caps.zeroLossHolds, "zeroLossIntegrityPct": caps.zeroLossIntegrityPct };
+  return { "activeOpportunityCount": activeOpportunities.length, "cleanFrontierCells": cleanCells, "complexityVector": vec, "corpusTaskCount": caps.corpusTaskCount, frontier, "frontierCoveragePct": computeSupervisionProgress(cleanCells, CONSOLIDATION_FRONTIER_CELLS), opportunities, powerDensityScore, surfaceParsimony, "totalFrontierCells": CONSOLIDATION_FRONTIER_CELLS, "totalManifestCapabilities": caps.totalCapabilities, "verifiedCapabilities": caps.verifiedCapabilities, "zeroLossHolds": caps.zeroLossHolds, "zeroLossIntegrityPct": caps.zeroLossIntegrityPct };
 };
 
 /** TTL-cached wrapper over summarizeConsolidationState so Mission Control's 2.5s poll loop stays sub-millisecond while refreshing live Power Density every ttlMs. */

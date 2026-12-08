@@ -1129,14 +1129,6 @@
       "target": "packages/metrics/capability.ts"
     },
     {
-      "spec": "specs/metrics/consolidator-entry.lion.json",
-      "target": "packages/metrics/consolidator.ts"
-    },
-    {
-      "spec": "specs/metrics/efficacy-cli.lion.json",
-      "target": "packages/metrics/efficacy.ts"
-    },
-    {
       "spec": "specs/metrics/git-hook-check-entry.lion.json",
       "target": "packages/metrics/git-hook-check.ts"
     },
@@ -1211,10 +1203,6 @@
     {
       "spec": "specs/metrics/release-entry.lion.json",
       "target": "packages/metrics/release.ts"
-    },
-    {
-      "spec": "specs/metrics/research-audit-cli.lion.json",
-      "target": "packages/metrics/research-audit.ts"
     },
     {
       "spec": "specs/metrics/research-runner-entry.lion.json",
@@ -1323,6 +1311,14 @@
     {
       "spec": "specs/metrics/codelet-credit.lion.json",
       "target": "packages/metrics/src/codelet-credit.ts"
+    },
+    {
+      "spec": "specs/metrics/command-surface-kernel.lion.json",
+      "target": "packages/metrics/src/command-surface-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/command-surface.lion.json",
+      "target": "packages/metrics/src/command-surface.ts"
     },
     {
       "spec": "specs/metrics/component-boundaries-kernel.lion.json",
@@ -1689,6 +1685,10 @@
       "target": "packages/metrics/src/policy/cli-flag-and-default-hygiene.ts"
     },
     {
+      "spec": "specs/metrics/policy-command-surface-parsimony.lion.json",
+      "target": "packages/metrics/src/policy/command-surface-parsimony.ts"
+    },
+    {
       "spec": "specs/metrics/policy-component-boundaries.lion.json",
       "target": "packages/metrics/src/policy/component-boundaries.ts"
     },
@@ -1903,6 +1903,10 @@
     {
       "spec": "specs/metrics/policy-types.lion.json",
       "target": "packages/metrics/src/policy/types.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-unified-smt-proof-spine.lion.json",
+      "target": "packages/metrics/src/policy/unified-smt-proof-spine.ts"
     },
     {
       "spec": "specs/metrics/policy-unisolated-process-global-test.lion.json",
@@ -3184,8 +3188,6 @@
     "packages/metrics/board.ts",
     "packages/metrics/bwc.ts",
     "packages/metrics/capability.ts",
-    "packages/metrics/consolidator.ts",
-    "packages/metrics/efficacy.ts",
     "packages/metrics/git-hook-check.ts",
     "packages/metrics/jaz-eval.ts",
     "packages/metrics/lion-autofix.ts",
@@ -3205,7 +3207,6 @@
     "packages/metrics/record-iteration.ts",
     "packages/metrics/regen.ts",
     "packages/metrics/release.ts",
-    "packages/metrics/research-audit.ts",
     "packages/metrics/research-runner.ts",
     "packages/metrics/research-scout.ts",
     "packages/metrics/scale.ts",
@@ -3233,6 +3234,8 @@
     "packages/metrics/src/cli-args-kernel.ts",
     "packages/metrics/src/codelet-credit-kernel.ts",
     "packages/metrics/src/codelet-credit.ts",
+    "packages/metrics/src/command-surface-kernel.ts",
+    "packages/metrics/src/command-surface.ts",
     "packages/metrics/src/component-boundaries-kernel.ts",
     "packages/metrics/src/component-cohesion.ts",
     "packages/metrics/src/compute-slots.ts",
@@ -3324,6 +3327,7 @@
     "packages/metrics/src/policy/bundled-asset-paths.ts",
     "packages/metrics/src/policy/cli-docs-parity.ts",
     "packages/metrics/src/policy/cli-flag-and-default-hygiene.ts",
+    "packages/metrics/src/policy/command-surface-parsimony.ts",
     "packages/metrics/src/policy/component-boundaries.ts",
     "packages/metrics/src/policy/composite-vitest-tsconfig.ts",
     "packages/metrics/src/policy/continuous-consolidation.ts",
@@ -3378,6 +3382,7 @@
     "packages/metrics/src/policy/turbo-docs-cache.ts",
     "packages/metrics/src/policy/turbo-test-deps.ts",
     "packages/metrics/src/policy/types.ts",
+    "packages/metrics/src/policy/unified-smt-proof-spine.ts",
     "packages/metrics/src/policy/unisolated-process-global-test.ts",
     "packages/metrics/src/policy/universal-post-landing-closure.ts",
     "packages/metrics/src/policy/unsanitized-git-spawn.ts",

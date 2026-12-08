@@ -129,12 +129,12 @@ export const planOpsScheduledResearchAction = (options: OpsResearchScheduleInput
   }
   const actionKind = selectScheduledResearchAction(pendingCount, options.uncoveredNiches, options.runningResearch, harvestAgeMs, freshnessMs, eligibleLeadCount, dailyDeepDivesToday, dailyDeepDiveCap);
   if (actionKind === "scout") {
-    return { allowance, "args": ["run", "research-scout", "harvest", "--limit", "5"], dailyDeepDiveCap, dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "scout", "leadId": undefined, needsHarvest, "pendingInboxCount": pendingCount };
+    return { allowance, "args": ["run", "packages/metrics/research-scout.ts", "harvest", "--limit", "5"], dailyDeepDiveCap, dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "scout", "leadId": undefined, needsHarvest, "pendingInboxCount": pendingCount };
   }
   if (actionKind === "execute") {
     {
       const firstPending = pendingInbox[0];
-      const execArgs = ["run", "research-runner", "execute", "--runner", "lion", "--model", options.researchModel, "--print-timeout", "0s"];
+      const execArgs = ["run", "packages/metrics/research-runner.ts", "execute", "--runner", "lion", "--model", options.researchModel, "--print-timeout", "0s"];
       if (firstPending !== undefined) {
         execArgs.push("--lead-id", firstPending.id);
       }

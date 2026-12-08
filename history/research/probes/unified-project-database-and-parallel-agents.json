@@ -87,7 +87,7 @@
       "begin",
       ["define", "m", ["repo/read", "packages/metrics/src/mcp-repo.ts"]],
       ["define", "lp", ["repo/read", "packages/site-runtime/src/research-live-probes.ts"]],
-      ["define", "pkg", ["repo/read", "package.json"]],
+      ["define", "pp", ["repo/files", "packages/metrics/project-prime.ts"]],
       [
         "cond",
         [
@@ -95,7 +95,7 @@
             "and",
             ["string/includes", "m", "work/preflight"],
             ["boolean/not", ["string/includes", "lp", "EXPORT_DECL_RE"]],
-            ["string/includes", "pkg", "project:prime"]
+            ["number/greaterThan", ["array/length", "pp"], 0]
           ],
           ["quote", "enforced"]
         ],
@@ -221,8 +221,8 @@
     "kind": "tool",
     "program": [
       "begin",
-      ["define", "pkg", ["repo/read", "package.json"]],
-      ["string/includes", "pkg", "project:prime"]
+      ["define", "f", ["repo/files", "packages/metrics/project-prime.ts"]],
+      ["number/greaterThan", ["array/length", "f"], 0]
     ]
   },
   {
@@ -230,8 +230,8 @@
     "kind": "tool",
     "program": [
       "begin",
-      ["define", "pkg", ["repo/read", "package.json"]],
-      ["string/includes", "pkg", "proc-eval"]
+      ["define", "f", ["repo/files", "packages/metrics/proc-eval.ts"]],
+      ["number/greaterThan", ["array/length", "f"], 0]
     ]
   },
   {

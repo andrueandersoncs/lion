@@ -190,7 +190,7 @@ describe("Zero-echo structural AST outline & patch kernel + fast hook runner", (
   );
 
   it.effect(
-    "wires lion view --outline, lion edit --remove-ui-id/--patch/--dry-run CLI commands and lion_patch MCP tool",
+    "wires lion ast view --outline, lion ast edit --remove-ui-id/--patch/--dry-run CLI commands and lion_patch MCP tool",
     () =>
       Effect.gen(function* () {
         const tmpDir = mkdtempSync(join(tmpdir(), "lion-ast-patch-cli-"));
@@ -213,7 +213,15 @@ describe("Zero-echo structural AST outline & patch kernel + fast hook runner", (
 
           const outlineOut = execFileSync(
             "bun",
-            [CLI_BIN, "view", samplePath, "--outline", "--max-items", "20"],
+            [
+              CLI_BIN,
+              "ast",
+              "view",
+              samplePath,
+              "--outline",
+              "--max-items",
+              "20",
+            ],
             { encoding: "utf8" }
           );
           expect(outlineOut).toContain("dead-knob");
@@ -223,6 +231,7 @@ describe("Zero-echo structural AST outline & patch kernel + fast hook runner", (
             "bun",
             [
               CLI_BIN,
+              "ast",
               "edit",
               samplePath,
               "--remove-ui-id",
@@ -236,7 +245,7 @@ describe("Zero-echo structural AST outline & patch kernel + fast hook runner", (
 
           const applyOut = execFileSync(
             "bun",
-            [CLI_BIN, "edit", samplePath, "--remove-ui-id", "dead-knob"],
+            [CLI_BIN, "ast", "edit", samplePath, "--remove-ui-id", "dead-knob"],
             { encoding: "utf8" }
           );
           expect(applyOut).toContain('"appliedOps": 1');
