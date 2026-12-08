@@ -27,6 +27,7 @@ import { approveWorkBrief, decideWorkChildApproval, dismissMergeItem, postBoardM
 import { formatOpsProofsBadge, isOpsProofsWarming, type OpsToastItem, shouldBroadcastTabUpdate } from "./ops-kernel.ts";
 import { computeCoreVerifierFingerprint, readCachedOpsProofProgram, runCachedOpsProofProgram } from "./ops-proof-cache.ts";
 import { loadOpsAppProgram } from "./ops-app-loader.ts";
+import { writeRuntimeResearchInboxRecords } from "./research-execute-helpers.ts";
 
 export interface OpsAutonomyState {
   readonly asyncVerifyIntervalMin?: number | undefined;
@@ -305,11 +306,9 @@ export const buildOpsDashboardUi = (snap: OpsSnapshot, state: OpsUiState, proofC
   return Effect.runSync(run(fullProg, env, { database })) as UiNode;
 };
 
-/** Persists manual human research inbox items to research/inbox.json. */
+/** Persists mutable research inbox items (additions, removals via tombstones, and status overrides) into shared untracked runtime storage under <git-common-dir>/lion-research-inbox.json without modifying git-tracked research/inbox.json. */
 export const writeInboxItems = (repoRoot: string, items: readonly OpsInboxItem[]): void => {
-  const inboxPath = join(repoRoot, "research/inbox.json");
-  mkdirSync(dirname(inboxPath), { "recursive": true });
-  writeFileSync(inboxPath, `${JSON.stringify({ "description": "Manual human drop-box for ad-hoc links, X threads, papers, repos, or UX ideas. Entries are harvested at top human priority by `bun run research-scout`.", items, "version": 1 }, null, 2)}\n`, "utf8");
+  writeRuntimeResearchInboxRecords(repoRoot, ((items as unknown) as readonly Record<string, unknown>[]));
   return;
 };
 

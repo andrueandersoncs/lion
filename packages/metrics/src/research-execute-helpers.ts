@@ -3,11 +3,16 @@
  * Acyclic leaf helpers extracted from research-execute for lead metadata hydration, prompt construction, ontology summary, and inbox status updates.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] selectResearchInboxStorageKind always routes writes to untracked git_common_dir or local_cache and never to git_tracked_seed (proved: true, proof/valid?: true)
+ * - [prove] resolveResearchInboxItemSource suppresses tombstoned seeds, prefers runtime overrides over immutable seeds, and preserves seed-only and runtime-added leads (proved: true, proof/valid?: true)
+ * - [prove] shouldTombstoneSeedInboxId records tombstones for omitted seeds, clears tombstones on re-add, and composes with resolveResearchInboxItemSource to prevent seed resurrection (proved: true, proof/valid?: true)
+ * - [prove] canAdvanceTargetRefCasWithInboxMutation holds whenever runtime inbox writes target git-common-dir without touching tracked seed or dirtying other files, and fails closed if tracked seed is written (proved: true, proof/valid?: true)
+ * - [invariant] TLA+ inductive invariant: runtime inbox mutations in git-common-dir never dirty git-tracked research/inbox.json or deadlock merge-queue advanceTargetRefCas (proved: true, proof/valid?: true)
  */
 
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
-import { gitExec } from "./git-env.ts";
+import { gitExec, resolveGitCommonDir, writeFileAtomic } from "./git-env.ts";
 import { comparePendingInboxLeads, computeRetryBackoffMs, DEFAULT_RETRY_BASE_COOLDOWN_MS, DEFAULT_RETRY_MAX_COOLDOWN_MS } from "./infinite-retry-kernel.ts";
 import { isInboxLeadPendingResearch } from "./research-autonomy-kernel.ts";
 import { cleanSourceTitle, deriveResearchSlug, extractArxivIdFromUrl, extractGitHubRepoFromUrl, inferDomainFromText, inferLevelFromText, isCleanHttpUrl } from "./research-quality-kernel.ts";
@@ -53,6 +58,8 @@ export interface ResearchWorktreePreparation {
   readonly resumed: boolean;
 }
 
+export interface ResearchInboxRuntimeState { readonly description?: string | undefined; readonly items: readonly Record<string, unknown>[]; readonly removedIds: readonly string[]; readonly version: number; }
+
 const ENTRY_RE: RegExp = new RegExp("<entry>([\\s\\S]*?)<\\/entry>", "i");
 
 const TITLE_RE: RegExp = new RegExp("<title[^>]*>([\\s\\S]*?)<\\/title>", "i");
@@ -68,6 +75,12 @@ const AUTHOR_RE: RegExp = new RegExp("<author>[\\s\\S]*?<name>([\\s\\S]*?)<\\/na
 const WS_RE: RegExp = new RegExp("\\s+", "g");
 
 const URL_SPLIT_RE: RegExp = new RegExp("[\\s,]+");
+
+export const SHARED_RESEARCH_INBOX_FILE: string = "lion-research-inbox.json";
+
+export const LOCAL_RESEARCH_INBOX_CACHE_REL: string = ".cache/lion-research-inbox.json";
+
+const RESEARCH_INBOX_RUNTIME_DESCRIPTION: string = "Untracked runtime research inbox state (additions, status overrides, tombstones). Git-tracked research/inbox.json is read as an immutable seed only.";
 
 export const collapseSpaces = (raw: string): string =>
   (raw.replace(WS_RE, " ")).trim();
@@ -258,15 +271,14 @@ export const buildAdversarialCriticPrompt = (slug: string, prefix: string, url: 
   return `Adversarial Critic & Depth Refinement Pass for autonomous research run \`${slug}\` (prefix \`${prefix}-\`, target: ${url}, current scorecard: ${passedCount}/${totalCount}).\nAudit and UPGRADE the worktree directly against our gold-standard manual run \`research/runs/duckdb/report.md\` across five dimensions:\n1. SOURCE COMPLETENESS: Archive missed subpages/specs on \`${url}\` and ensure every recommended adoption has >= 3 independent external publishers.\n2. LION CODEBASE PRECISION: Verify every present-tense Lion capability claim against actual files in \`packages/core\`, \`packages/metrics\`, \`packages/agent\`, \`packages/cli\`, \`skills/\` and back it with deterministic offline capability probes in \`research/probes/capabilities/${slug}.json\`.\n3. FORMAL PROOF RIGOR: Strengthen obligations using real Lion solver proofs (\`proof/prove\`, \`proof/smt\`, \`proof/bounds\`, \`proof/invariant\`, \`proof/bmc\`, \`proof/liveness\`, \`proof/refines\`, \`proof/sensitivity\`, \`graph/cycles\`, \`graph/dominators\`).\n4. CAVEATS & ANTI-PATTERNS: Ensure every adoption states concrete Goal #1/#2 tradeoffs, package placement, and required gates, and model conflicting patterns as deferred/rejected.\n5. STRICT PROSE & LINT CHECK: Re-run \`replay.mjs --no-cache\`, \`check-quotes.mjs\`, \`check-report.mjs --report research/runs/${slug}/report.md --facts research/model.json\`, \`build-explorer.mjs model.json --page runs/${slug}/page.json --out runs/${slug}/explorer.html\`, \`bunx ultracite check research/probes/${slug}\`, \`bun run --cwd packages/site-runtime artifacts\`, and \`bun run policy\`. Remove untracked \`research/model.json\`, \`explorer.html\`, and \`page-check.json\`. Do NOT commit.`;
 };
 
-export const updateInboxLeadStatus = (repoRoot: string, leadId: string, url: string, meta: HydratedLeadMetadata, status: string, branchName: string, qualityScore: string, lastError: string = ""): void => {
-  const inboxPath = join(repoRoot, "research/inbox.json");
-  if (!(existsSync(inboxPath))) {
-    return;
-  }
+/** Updates mutable research inbox lead status, branchName, runId, qualityScore, retryCount, and diagnostics in shared untracked runtime storage without modifying git-tracked research/inbox.json. */
+export const updateInboxLeadStatus = (repoRoot: string, leadId: string, url: string, meta: HydratedLeadMetadata, status: string, branchName: string, qualityScore: string, lastError: string = ''): void => {
   try {
     {
-      const parsed = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly description?: string; readonly items?: readonly Record<string, unknown>[]; readonly version?: number };
-      const items = parsed.items ?? [];
+      const items = readMergedResearchInboxRecords(repoRoot);
+      if (items.length === 0) {
+        return;
+      }
       const nowIso = (new Date()).toISOString();
       let matched: boolean = false;
       const nextItems = items.map(((it: Record<string, unknown>) => {
@@ -289,90 +301,13 @@ export const updateInboxLeadStatus = (repoRoot: string, leadId: string, url: str
   return baseUpdate;
 }));
       if (matched) {
-        writeFileSync(inboxPath, `${JSON.stringify({ "description": (parsed.description ?? "Manual human drop-box for ad-hoc links, X threads, papers, repos, or UX ideas. Entries are harvested at top human priority by `bun run research-scout`."), "items": nextItems, "version": (parsed.version ?? 1) }, null, 2)}\n`, "utf8");
+        writeRuntimeResearchInboxRecords(repoRoot, nextItems);
       }
     }
   } catch (inboxErr) {
     undefined;
   }
   return;
-};
-
-/** Detects and safely removes any stale foreign .cache/research-worktrees/<runId> worktree holding branchName across linked git worktrees (checkpointing dirty WIP first and sparing any run whose owner PID is still alive), preventing git worktree add -B crashes. */
-export const releaseOrphanResearchBranchWorktree = (repoRoot: string, branchName: string, targetWtDir: string): boolean => {
-  const wantRef = `branch refs/heads/${branchName}`;
-  const wtListRes = gitExec(repoRoot, ["worktree", "list", "--porcelain"]);
-  if (!(wtListRes.ok)) {
-    return false;
-  }
-  let curWt: string = "";
-  let removedAny: boolean = false;
-  const commonRes = gitExec(repoRoot, ["rev-parse", "--git-common-dir"]);
-  const runsDir = commonRes.ok ? join(commonRes.stdout.trim(), "lion-research-runs") : join(repoRoot, ".cache/research-runs");
-  for (const rawLn of wtListRes.stdout.split("\n")) {
-    {
-      const ln = rawLn.trim();
-      if (ln.startsWith("worktree ")) {
-        curWt = ln.slice(9);
-      } else if ((ln === wantRef) && (curWt.length > 0) && (curWt !== targetWtDir) && curWt.includes("/.cache/research-worktrees/")) {
-        {
-          const runKey = basename(curWt);
-          let ownerAlive: boolean = false;
-          try {
-            {
-              const recPath = join(runsDir, `${runKey}.json`);
-              if (existsSync(recPath)) {
-                {
-                  const recObj = JSON.parse(readFileSync(recPath, "utf8")) as Record<string, unknown>;
-                  const recPid = Number((recObj["pid"] ?? 0));
-                  const recPhase = String((recObj["phase"] ?? ""));
-                  if (Number.isInteger(recPid) && (recPid > 0) && (recPhase !== "retrying") && (recPhase !== "landed") && (recPhase !== "merged")) {
-                    try {
-                      {
-                        process.kill(recPid, 0);
-                        ownerAlive = true;
-                      }
-                    } catch (_kErr) {
-                      if (((_kErr as { readonly code?: string }))?.code === "EPERM") {
-                        ownerAlive = true;
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          } catch (_recErr) {
-            undefined;
-          }
-          if (ownerAlive) {
-            continue;
-          }
-          if (existsSync(curWt)) {
-            {
-              const stRes = gitExec(curWt, ["status", "--porcelain", "-uall"]);
-              if (stRes.ok && ((stRes.stdout.trim()).length > 0)) {
-                {
-                  gitExec(curWt, ["add", "-A"]);
-                  gitExec(curWt, ["commit", "--no-verify", "-m", `wip(research): auto-recovered foreign worktree checkpoint for ${runKey}`]);
-                }
-              }
-            }
-          }
-          gitExec(repoRoot, ["worktree", "remove", "--force", curWt]);
-          try {
-            if (existsSync(curWt)) {
-              rmSync(curWt, { "force": true, "recursive": true });
-            }
-          } catch (_rmErr) {
-            undefined;
-          }
-          gitExec(repoRoot, ["worktree", "prune"]);
-          removedAny = true;
-        }
-      }
-    }
-  }
-  return removedAny;
 };
 
 /** Prepares an isolated research worktree, resuming an existing WIP branch with commits ahead of baseSha (merging latest baseSha cleanly when possible while keeping WIP intact on conflict) instead of resetting prior work with git worktree add -B. */
@@ -473,4 +408,265 @@ export const pickNextEligibleInboxLead = (items: readonly Record<string, unknown
     }
   }
   return undefined;
+};
+
+/** Detects and safely removes any stale foreign .cache/research-worktrees/<runId> worktree holding branchName across linked git worktrees (checkpointing dirty WIP first and sparing any run whose owner PID is still alive), preventing git worktree add -B crashes. */
+export const releaseOrphanResearchBranchWorktree = (repoRoot: string, branchName: string, targetWtDir: string): boolean => {
+  const wantRef = `branch refs/heads/${branchName}`;
+  const wtListRes = gitExec(repoRoot, ["worktree", "list", "--porcelain"]);
+  if (!(wtListRes.ok)) {
+    return false;
+  }
+  let curWt: string = "";
+  let removedAny: boolean = false;
+  const commonRes = gitExec(repoRoot, ["rev-parse", "--git-common-dir"]);
+  const runsDir = commonRes.ok ? join(commonRes.stdout.trim(), "lion-research-runs") : join(repoRoot, ".cache/research-runs");
+  for (const rawLn of wtListRes.stdout.split("\n")) {
+    {
+      const ln = rawLn.trim();
+      if (ln.startsWith("worktree ")) {
+        curWt = ln.slice(9);
+      } else if ((ln === wantRef) && (curWt.length > 0) && (curWt !== targetWtDir) && curWt.includes("/.cache/research-worktrees/")) {
+        {
+          const runKey = basename(curWt);
+          let ownerAlive: boolean = false;
+          try {
+            {
+              const recPath = join(runsDir, `${runKey}.json`);
+              if (existsSync(recPath)) {
+                {
+                  const recObj = JSON.parse(readFileSync(recPath, "utf8")) as Record<string, unknown>;
+                  const recPid = Number((recObj["pid"] ?? 0));
+                  const recPhase = String((recObj["phase"] ?? ""));
+                  if (Number.isInteger(recPid) && (recPid > 0) && (recPhase !== "retrying") && (recPhase !== "landed") && (recPhase !== "merged")) {
+                    try {
+                      {
+                        process.kill(recPid, 0);
+                        ownerAlive = true;
+                      }
+                    } catch (_kErr) {
+                      if (((_kErr as { readonly code?: string }))?.code === "EPERM") {
+                        ownerAlive = true;
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          } catch (_recErr) {
+            undefined;
+          }
+          if (ownerAlive) {
+            continue;
+          }
+          if (existsSync(curWt)) {
+            {
+              const stRes = gitExec(curWt, ["status", "--porcelain", "-uall"]);
+              if (stRes.ok && ((stRes.stdout.trim()).length > 0)) {
+                {
+                  gitExec(curWt, ["add", "-A"]);
+                  gitExec(curWt, ["commit", "--no-verify", "-m", `wip(research): auto-recovered foreign worktree checkpoint for ${runKey}`]);
+                }
+              }
+            }
+          }
+          gitExec(repoRoot, ["worktree", "remove", "--force", curWt]);
+          try {
+            if (existsSync(curWt)) {
+              rmSync(curWt, { "force": true, "recursive": true });
+            }
+          } catch (_rmErr) {
+            undefined;
+          }
+          gitExec(repoRoot, ["worktree", "prune"]);
+          removedAny = true;
+        }
+      }
+    }
+  }
+  return removedAny;
+};
+
+/** Selects untracked runtime research inbox storage target: shared <git-common-dir> inside git repos, or local .cache fallback outside git (never git-tracked research/inbox.json). */
+export const selectResearchInboxStorageKind = (hasGitCommonDir: boolean): 'git_common_dir' | 'local_cache' =>
+  hasGitCommonDir ? "git_common_dir" : "local_cache";
+
+/** Resolves the effective visibility and provenance of a research inbox lead from immutable seed presence, runtime override/addition presence, and tombstone status. */
+export const resolveResearchInboxItemSource = (inSeed: boolean, inRuntime: boolean, isTombstoned: boolean): 'absent' | 'runtime_added' | 'runtime_override' | 'seed_only' => {
+  if (isTombstoned) {
+    return "absent";
+  }
+  if (inSeed && inRuntime) {
+    return "runtime_override";
+  }
+  if (inRuntime) {
+    return "runtime_added";
+  }
+  if (inSeed) {
+    return "seed_only";
+  }
+  return "absent";
+};
+
+/** Determines whether a research inbox lead ID must remain tombstoned in untracked runtime storage so omitted immutable seed entries never resurrect while re-added entries clear their tombstone. */
+export const shouldTombstoneSeedInboxId = (inSeed: boolean, inNextItems: boolean, wasTombstoned: boolean): boolean =>
+  !(inNextItems) && (inSeed || wasTombstoned);
+
+/** Formal safety predicate verifying that merge-queue advanceTargetRefCas remains unblocked when inbox mutations write exclusively to untracked <git-common-dir> storage without modifying tracked research/inbox.json. */
+export const canAdvanceTargetRefCasWithInboxMutation = (writesTrackedSeed: boolean, runtimeInGitCommonDir: boolean, otherDirtyFiles: number): boolean =>
+  !(writesTrackedSeed) && runtimeInGitCommonDir && (otherDirtyFiles <= 0);
+
+/** Resolves the shared cross-worktree untracked runtime research inbox file under <git-common-dir>/lion-research-inbox.json (falling back to .cache/lion-research-inbox.json outside git). */
+export const resolveSharedResearchInboxPath = (repoRoot: string): string => {
+  const commonDir = resolveGitCommonDir(repoRoot);
+  const hasCommon = (commonDir !== undefined) && (commonDir.length > 0);
+  if (selectResearchInboxStorageKind(hasCommon) === "git_common_dir") {
+    return join((commonDir as string), SHARED_RESEARCH_INBOX_FILE);
+  }
+  return join(repoRoot, LOCAL_RESEARCH_INBOX_CACHE_REL);
+};
+
+/** Reads git-tracked research/inbox.json strictly as an immutable read-only seed list, normalizing missing IDs deterministically. */
+export const readSeedResearchInboxRecords = (repoRoot: string): readonly Record<string, unknown>[] => {
+  const seedPath = join(repoRoot, "research/inbox.json");
+  if (!(existsSync(seedPath))) {
+    return [];
+  }
+  try {
+    {
+      const parsed = JSON.parse(readFileSync(seedPath, "utf8")) as { readonly items?: readonly Record<string, unknown>[] };
+      const rawItems = parsed.items ?? [];
+      const out = [] as Record<string, unknown>[];
+      let idx: number = 0;
+      for (const raw of rawItems) {
+        {
+          idx += 1;
+          const rawId = (typeof raw["id"]) === "string" ? ((raw["id"] as string)).trim() : "";
+          if (rawId.length > 0) {
+            out.push(raw);
+          } else {
+            out.push({ ...(raw), "id": `inbox-${idx}` });
+          }
+        }
+      }
+      return out;
+    }
+  } catch (_seedErr) {
+    return [];
+  }
+};
+
+/** Reads untracked runtime research inbox state (additions, status/runId/qualityScore/branchName overrides, and seed tombstones) from <git-common-dir>/lion-research-inbox.json. */
+export const readRuntimeResearchInboxState = (repoRoot: string): ResearchInboxRuntimeState => {
+  const runtimePath = resolveSharedResearchInboxPath(repoRoot);
+  if (!(existsSync(runtimePath))) {
+    return { "items": [], "removedIds": [], "version": 2 };
+  }
+  try {
+    {
+      const parsed = JSON.parse(readFileSync(runtimePath, "utf8")) as { readonly description?: string; readonly items?: readonly Record<string, unknown>[]; readonly removedIds?: readonly unknown[]; readonly version?: number };
+      const items = Array.isArray(parsed.items) ? parsed.items : [];
+      const removedIds = Array.isArray(parsed.removedIds) ? (parsed.removedIds.map(((x: unknown) => (String(x)).trim()))).filter(((s: string) => s.length > 0)) : [];
+      return { "description": parsed.description, items, removedIds, "version": (parsed.version ?? 2) };
+    }
+  } catch (_rtErr) {
+    return { "items": [], "removedIds": [], "version": 2 };
+  }
+};
+
+/** Purely merges immutable git-tracked seed inbox records with untracked runtime overrides, runtime additions, and seed tombstones. */
+export const mergeResearchInboxRecords = (seedItems: readonly Record<string, unknown>[], runtimeItems: readonly Record<string, unknown>[], removedIds: readonly string[]): readonly Record<string, unknown>[] => {
+  const removedSet = new Set<string>(removedIds);
+  const runtimeById = new Map<string, Record<string, unknown>>();
+  for (const rt of runtimeItems) {
+    {
+      const rtId = (String((rt["id"] ?? ""))).trim();
+      if (rtId.length > 0) {
+        runtimeById.set(rtId, rt);
+      }
+    }
+  }
+  const emittedIds = new Set<string>();
+  const out = [] as Record<string, unknown>[];
+  for (const seed of seedItems) {
+    {
+      const seedId = (String((seed["id"] ?? ""))).trim();
+      const src = resolveResearchInboxItemSource(true, runtimeById.has(seedId), removedSet.has(seedId));
+      if (src === "runtime_override") {
+        {
+          const ov = runtimeById.get(seedId);
+          if (ov !== undefined) {
+            out.push(ov);
+          }
+        }
+      }
+      if (src === "seed_only") {
+        out.push(seed);
+      }
+      if (seedId.length > 0) {
+        emittedIds.add(seedId);
+      }
+    }
+  }
+  for (const rt of runtimeItems) {
+    {
+      const rtId = (String((rt["id"] ?? ""))).trim();
+      if (!(emittedIds.has(rtId)) && (resolveResearchInboxItemSource(false, true, removedSet.has(rtId)) === "runtime_added")) {
+        {
+          out.push(rt);
+          if (rtId.length > 0) {
+            emittedIds.add(rtId);
+          }
+        }
+      }
+    }
+  }
+  return out;
+};
+
+/** Reads effective research inbox entries by merging immutable git-tracked research/inbox.json seed records with shared untracked runtime storage. */
+export const readMergedResearchInboxRecords = (repoRoot: string): readonly Record<string, unknown>[] => {
+  const seedItems = readSeedResearchInboxRecords(repoRoot);
+  const runtimeState = readRuntimeResearchInboxState(repoRoot);
+  return mergeResearchInboxRecords(seedItems, runtimeState.items, runtimeState.removedIds);
+};
+
+/** Atomically persists mutable research inbox entries and seed tombstones into shared untracked runtime storage under <git-common-dir>/lion-research-inbox.json without touching git-tracked research/inbox.json. */
+export const writeRuntimeResearchInboxRecords = (repoRoot: string, items: readonly Record<string, unknown>[]): void => {
+  const seedItems = readSeedResearchInboxRecords(repoRoot);
+  const prevRt = readRuntimeResearchInboxState(repoRoot);
+  const seedIds = new Set<string>();
+  for (const seed of seedItems) {
+    {
+      const sid = (String((seed["id"] ?? ""))).trim();
+      if (sid.length > 0) {
+        seedIds.add(sid);
+      }
+    }
+  }
+  const keptIds = new Set<string>();
+  for (const it of items) {
+    {
+      const kid = (String((it["id"] ?? ""))).trim();
+      if (kid.length > 0) {
+        keptIds.add(kid);
+      }
+    }
+  }
+  const prevRemoved = new Set<string>(prevRt.removedIds);
+  const nextRemoved = new Set<string>();
+  for (const sid of seedIds) {
+    if (shouldTombstoneSeedInboxId(true, keptIds.has(sid), prevRemoved.has(sid))) {
+      nextRemoved.add(sid);
+    }
+  }
+  for (const rid of prevRemoved) {
+    if (shouldTombstoneSeedInboxId(seedIds.has(rid), keptIds.has(rid), true)) {
+      nextRemoved.add(rid);
+    }
+  }
+  const runtimePath = resolveSharedResearchInboxPath(repoRoot);
+  const payload = { "description": RESEARCH_INBOX_RUNTIME_DESCRIPTION, items, "removedIds": (Array.from(nextRemoved)).sort(), "version": 2 };
+  writeFileAtomic(runtimePath, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
+  return;
 };
