@@ -7,12 +7,11 @@
 
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import { serveMcpStdio, startLionServer } from "@lionlang/cli/runtime";
+import { openStoreFromSpec, SqliteObjectStore } from "@lionlang/cli/storage";
 import { MemoryJournalStore } from "@lionlang/core/logic/journal";
 import { ObjectStoreJournalStore, openObjectStoreJournal } from "@lionlang/core/logic/object-store";
 import { Effect } from "effect";
-import { serveMcpStdio } from "../cli/src/mcp.ts";
-import { startLionServer } from "../cli/src/server.ts";
-import { openStoreFromSpec, SqliteObjectStore } from "../cli/src/storage.ts";
 import { exportRepoOssie, openRepoBrain, projectDbPermissionsForRole } from "./src/mcp-repo.ts";
 import { resolveSharedProjectDbPath } from "./src/project-db-collectors.ts";
 import { canRoleRefreshDerivedFacts, clampCompactEvery, clampSpillThreshold, normalizeProjectDbRole } from "./src/reactive-journal-kernel.ts";
