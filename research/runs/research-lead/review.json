@@ -1,0 +1,21 @@
+{
+  "verdict": "approved",
+  "reviewerModel": "Gemini 4 Neon (High)",
+  "depthScore": 91,
+  "checkedAxes": {
+    "primarySourceDepth": true,
+    "hostAuditSharpness": true,
+    "formalProofNonTrivial": true,
+    "caveatsExamined": true,
+    "queueDeduplicated": true
+  },
+  "blockingFindings": [],
+  "improvementsApplied": [
+    "Replaced tautological and key-masked proofs in research/probes/rl-formal-proofs.json with 12/12 non-tautological kernel-verified proofs (proof/valid? = true) plus 2 negative counterexamples: operational Datalog first-match extend commutativity (0 disjoint discrepancies vs 2 overlapping structural-schema discrepancies), timestamped last-write-wins global-mutation derivation, composite AST-size proof/smt plus non-parametric K(y) growth SAT witness, 3-variable (total_insts, distinct_ctors, scope_depth) proof/invariant plus 2-branch proof/bmc duplicate-constructor counterexample at depth 1, and multi-site [20, 70] dictionary-bundle argument-savings proof/bounds.",
+    "Sharpened research/probes/research-lead/run.mjs beyond regex greps to audit analyze.ts closed-match subsumption, match.ts LogicValue suspension, lambda.ts shouldElideSite/markProvenSite (0 production callers), and live CLI execution of lexical extend, schema/open dictionary passing (openRecordDictSumTwice: 42), and schema/includes? disjointness.",
+    "Uncovered and documented a real live @lionlang/core soundness bug in packages/core/src/logic/symbolic.ts (shapeFor) where schema/includes?(schema/allOf(OpenX, OpenY), schema/anyOf()) and schema/includes?(schema/allOf(OpenPoint, CPoint), schema/anyOf()) falsely return true despite concrete witnesses fitting both; added fixing schema/allOf + schema/open normalization and using intersection-in-empty as an explicit Stage-1 pre-gate on rl-static-instance-disjointness-and-decrease-lint.",
+    "Deepened research/runs/research-lead/report.md and recorded verbatim primary-source claims (rl-s35..rl-s38) in append-only step 20261208-163500-rl-audit.json covering System O's non-recursive instance limitation, D_0 open-world ideal semantics, lexicographic dictionary ordering for Conjecture 1, and the Section 6 non-parametric unification divergence loop.",
+    "Corrected research/frontier/taxonomy.json misclassification of research-lead from ai_agents_neurosymbolic to pl_compilers, synced research/README.md, rebuilt explorer.html and packages/site-runtime artifacts, and verified replay.mjs --no-cache, check-quotes.mjs (4781/4781), page-check.json, ultracite check, and bun run policy (32881 facts, 0 violations)."
+  ],
+  "summary": "Approved after independent adversarial remediation (depthScore 91): formal proofs are now non-tautological (12/12 proof/valid? + 2 negative counterexamples), the live host audit caught a real schema/includes? allOf+open soundness pre-gate in symbolic.ts, primary-source algorithmic failure modes are quoted verbatim, all 4 staged candidates are deduplicated against existing work/task items, and every verification gate passes with 0 errors."
+}

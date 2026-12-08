@@ -118,9 +118,7 @@ export const txRangeOf = (database: LogicDatabase, startTx?: number, endTx?: num
   const out: TxRecord[] = [];
   for (const rec of database.txLog) {
     if (txInRange(rec.tx, startTx, endTx)) {
-      {
-        out.push(rec);
-      }
+      out.push(rec);
     }
   }
   return out;
@@ -130,9 +128,7 @@ export const txRangeOf = (database: LogicDatabase, startTx?: number, endTx?: num
 export const txDataOf = (database: LogicDatabase, tx: number): readonly TxDatom[] => {
   for (const rec of database.txLog) {
     if (rec.tx === tx) {
-      {
-        return rec.txData;
-      }
+      return rec.txData;
     }
   }
   return [];
@@ -144,9 +140,7 @@ export const historyOf = (database: LogicDatabase, relationName?: string): reado
   for (const rec of database.txLog) {
     for (const datom of rec.txData) {
       if ((relationName === undefined) || (datom.relation === relationName)) {
-        {
-          out.push(datom);
-        }
+        out.push(datom);
       }
     }
   }
@@ -159,26 +153,18 @@ const replayTemporalView = (source: LogicDatabase, txCutoff: number, mode: "as-o
   for (const rec of source.txLog) {
     const include = mode === "as-of" ? visibleAsOf(rec.tx, txCutoff) : visibleSince(rec.tx, txCutoff);
     if (!(include)) {
-      {
-        continue;
-      }
+      continue;
     }
     keptLog.push(rec);
     for (const datom of rec.txData) {
       const set = view.facts.get(datom.relation);
       if (set === undefined) {
-        {
-          continue;
-        }
+        continue;
       }
       if (applyDatomAdded(datom.added)) {
-        {
-          set.add(datom.tuple);
-        }
+        set.add(datom.tuple);
       } else {
-        {
-          set.delete(datom.tuple);
-        }
+        set.delete(datom.tuple);
       }
     }
   }
@@ -204,13 +190,9 @@ export const filterDatabase = <E, R>(database: LogicDatabase, predicate: (datom:
     for (const datom of rec.txData) {
       const dk = `${datom.relation}\u0000${valueKey(datom.tuple)}`;
       if (datom.added) {
-        {
-          latestTx.set(dk, { ...(rec.meta === undefined ? {} : { "meta": rec.meta }), "tx": rec.tx });
-        }
+        latestTx.set(dk, { ...(rec.meta === undefined ? {} : { "meta": rec.meta }), "tx": rec.tx });
       } else {
-        {
-          latestTx.delete(dk);
-        }
+        latestTx.delete(dk);
       }
     }
   }
@@ -220,9 +202,7 @@ export const filterDatabase = <E, R>(database: LogicDatabase, predicate: (datom:
       const info = latestTx.get(`${relName}\u0000${valueKey(tuple)}`);
       const input: FilterDatomInput = { ...(info?.meta === undefined ? {} : { "meta": info?.meta }), "relation": relName, tuple, ...(info?.tx === undefined ? {} : { "tx": info?.tx }) };
       if (yield* predicate(input)) {
-        {
-          filtered.add(tuple);
-        }
+        filtered.add(tuple);
       }
     }
     view.facts.set(relName, filtered);
@@ -233,9 +213,7 @@ export const filterDatabase = <E, R>(database: LogicDatabase, predicate: (datom:
     for (const datom of rec.txData) {
       const input: FilterDatomInput = { ...(rec.meta === undefined ? {} : { "meta": rec.meta }), "relation": datom.relation, "tuple": datom.tuple, "tx": datom.tx };
       if (yield* predicate(input)) {
-        {
-          kept.push(datom);
-        }
+        kept.push(datom);
       }
     }
     filteredLog.push({ ...(rec), "txData": kept });
@@ -248,9 +226,7 @@ const lookupByColumn = (database: LogicDatabase, rel: RelationInfo, colName: str
   const idx = rel.columns.indexOf(colName);
   const rows = database.facts.get(rel.name);
   if ((idx < 0) || (rows === undefined)) {
-    {
-      return [];
-    }
+    return [];
   }
   return [...(rows.lookup([idx], [val]))];
 };
@@ -341,11 +317,9 @@ const resolvePullRef = (database: LogicDatabase, curRel: RelationInfo, curTuple:
   const reverse = isReverseRefName(refName);
   const targetName = reverse ? refName.slice(1) : refName;
   if (!(reverse)) {
-    {
-      const direct = resolveDirectFk(database, curRel, curTuple, targetName);
-      if (direct !== undefined) {
-        return direct;
-      }
+    const direct = resolveDirectFk(database, curRel, curTuple, targetName);
+    if (direct !== undefined) {
+      return direct;
     }
   }
   const targetRel = database.relations.get(targetName);
@@ -417,21 +391,17 @@ const applyPullRefSpec = (database: LogicDatabase, frame: PullFrame, spec: Recor
   const takeCount = (typeof rawLimit) === "number" ? clampPullLimit(resolved.targets.length, rawLimit) : resolved.targets.length;
   const targets = resolved.targets.slice(0, takeCount);
   if (targets.length === 0) {
-    {
-      if (spec.default !== undefined) {
-        frame.out[outKey] = spec.default;
-      } else if (resolved.many) {
-        frame.out[outKey] = [];
-      }
-      return;
+    if (spec.default !== undefined) {
+      frame.out[outKey] = spec.default;
+    } else if (resolved.many) {
+      frame.out[outKey] = [];
     }
+    return;
   }
   const projAttr = spec.attr;
   if ((typeof projAttr) === "string") {
-    {
-      frame.out[outKey] = projectRefAttr(targets, projAttr, resolved.many);
-      return;
-    }
+    frame.out[outKey] = projectRefAttr(targets, projAttr, resolved.many);
+    return;
   }
   const rawDepth = spec.depth;
   const subPattern = Array.isArray(spec.pattern) ? (spec.pattern as readonly unknown[]) : ((rawDepth === "...") || ((typeof rawDepth) === "number") ? frame.pattern : ["*"]);
@@ -441,31 +411,25 @@ const applyPullRefSpec = (database: LogicDatabase, frame: PullFrame, spec: Recor
 
 const stepPullItem = (database: LogicDatabase, frame: PullFrame, item: unknown, stack: PullFrame[]): void => {
   if (item === "*") {
-    {
-      for (let ci = 0; ci < frame.relation.columns.length; ci += 1) {
-        frame.out[(frame.relation.columns[ci] as string)] = frame.tuple[ci];
-      }
-      return;
+    for (let ci = 0; ci < frame.relation.columns.length; ci += 1) {
+      frame.out[(frame.relation.columns[ci] as string)] = frame.tuple[ci];
     }
+    return;
   }
   if ((typeof item) === "string") {
-    {
-      const ci = frame.relation.columns.indexOf(item);
-      if (ci >= 0) {
-        frame.out[item] = frame.tuple[ci];
-      }
-      return;
+    const ci = frame.relation.columns.indexOf(item);
+    if (ci >= 0) {
+      frame.out[item] = frame.tuple[ci];
     }
+    return;
   }
   if (!(isPlainObject(item))) {
     return;
   }
   const refName = item.ref;
   if (refName === undefined) {
-    {
-      applyPullAttrSpec(frame, item);
-      return;
-    }
+    applyPullAttrSpec(frame, item);
+    return;
   }
   if ((typeof refName) === "string") {
     applyPullRefSpec(database, frame, item, refName, stack);
@@ -478,24 +442,18 @@ export const pullFromDatabase = (database: LogicDatabase, relationName: string, 
   yield* ensureSpinesHydrated(database);
   const rel = database.relations.get(relationName);
   if (rel === undefined) {
-    {
-      return yield* dbApiError("db/pull", "unknown relation", relationName);
-    }
+    return yield* dbApiError("db/pull", "unknown relation", relationName);
   }
   const rows = database.facts.get(relationName);
   if (rows === undefined) {
-    {
-      return null;
-    }
+    return null;
   }
   const keyCols = rel.key ?? [0];
   const lookupPos = (keyCols.length > 1) && Array.isArray(keyValue) ? keyCols : [(keyCols[0] as number)];
   const lookupVals = (keyCols.length > 1) && Array.isArray(keyValue) ? (keyValue as readonly unknown[]) : [keyValue];
   const matches = [...(rows.lookup(lookupPos, lookupVals))];
   if (matches.length === 0) {
-    {
-      return null;
-    }
+    return null;
   }
   const rootTuple = matches[0] as Tuple;
   const rootOut: Record<string, unknown> = {  };
@@ -504,10 +462,8 @@ export const pullFromDatabase = (database: LogicDatabase, relationName: string, 
   while (stack.length > 0) {
     const frame = stack[(stack.length - 1)] as PullFrame;
     if (frame.itemIndex >= frame.pattern.length) {
-      {
-        stack.pop();
-        continue;
-      }
+      stack.pop();
+      continue;
     }
     const item = frame.pattern[frame.itemIndex];
     frame.itemIndex = frame.itemIndex + 1;

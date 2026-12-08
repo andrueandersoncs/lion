@@ -54,12 +54,10 @@ export const renderViewerPage = (root: HTMLElement, page: ViewerPagePayload, met
   const baseEdges = bundled.edges;
   const parents = new Map<string, string>();
   for (const g of page.groups ?? []) {
-    {
-      const gid = String((g.id ?? ""));
-      const gp = String((g.parent ?? ""));
-      if ((gid !== "") && (gp !== "")) {
-        (parents).set(gid, gp);
-      }
+    const gid = String((g.id ?? ""));
+    const gp = String((g.parent ?? ""));
+    if ((gid !== "") && (gp !== "")) {
+      (parents).set(gid, gp);
     }
   }
   const addN = (baseNodes.filter(((n) => n.ch === "add"))).length + (baseEdges.filter(((e) => e.ch === "add"))).length;
@@ -108,78 +106,74 @@ export const renderViewerPage = (root: HTMLElement, page: ViewerPagePayload, met
   const regionVNodes = laidRegions.map(((r) => svgEl("g", { "class": "lion-fv-gregion", "data-group-id": r.id }, svgEl("rect", { "class": (r.isLane ? "lion-fv-swimlane" : (r.depth > 0 ? "lion-fv-gbox lion-fv-gbox-d1" : "lion-fv-gbox")), "height": r.h, "rx": 12, "width": r.w, "x": r.x, "y": r.y }), svgEl("text", { "class": "lion-fv-glabel", "x": (r.x + 12), "y": (r.y + 17) }, r.label))));
   const edgeVNodes = [] as DomVChild[];
   for (const e of activeEdges) {
-    {
-      const p1 = (laidPos).get(e.from);
-      const p2 = (laidPos).get(e.to);
-      if (((p1) === undefined) || ((p2) === undefined)) {
-        continue;
-      }
-      const isForward = p2.x > (p1.x + ((p1.w + p2.w) / 2));
-      const isBackward = p1.x > (p2.x + ((p1.w + p2.w) / 2));
-      let d = "";
-      let lx = 0;
-      let ly = 0;
-      let len = 1;
-      if (isForward) {
-        const sx = (p1.x + (p1.w / 2)) + 1;
-        const sy = p1.y;
-        const ex = (p2.x - (p2.w / 2)) - 5;
-        const ey = p2.y;
-        const mx = (sx + ex) / 2;
-        d = `M ${sx} ${sy} C ${mx} ${sy} ${mx} ${ey} ${ex} ${ey}`;
-        lx = mx;
-        ly = ((sy + ey) / 2) - 14;
-        len = Math.ceil((Math.max(1, Math.hypot((ex - sx), (ey - sy))) * 1.15));
-      } else if (isBackward) {
-        const sx = p1.x;
-        const sy = p1.y - (p1.h / 2);
-        const ex = p2.x;
-        const ey = (p2.y - (p2.h / 2)) - 4;
-        const cx = (sx + ex) / 2;
-        const cy = Math.min(sy, ey) - (currentLane === "off" ? 56 : 96);
-        d = `M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}`;
-        lx = cx;
-        ly = ((sy + (2 * cy)) + ey) / 4;
-        len = Math.ceil((Math.hypot((ex - sx), (ey - sy)) * 1.35));
-      } else {
-        const goesDown = p2.y > p1.y;
-        const sx = p1.x;
-        const sy = goesDown ? (p1.y + (p1.h / 2)) : (p1.y - (p1.h / 2));
-        const ex = p2.x;
-        const ey = goesDown ? ((p2.y - (p2.h / 2)) - 5) : ((p2.y + (p2.h / 2)) + 5);
-        d = `M ${sx} ${sy} L ${ex} ${ey}`;
-        lx = ((sx + ex) / 2) + 24;
-        ly = (sy + ey) / 2;
-        len = Math.ceil(Math.max(1, Math.hypot((ex - sx), (ey - sy))));
-      }
-      const ch = e.ch ?? "same";
-      const marker = e.broken ? "arr-broken" : (ch === "add" ? "arr-add" : (ch === "del" ? "arr-del" : "arr-same"));
-      const cls = `lion-fv-edge${e.broken ? " is-broken" : (ch === "add" ? " is-add" : (ch === "del" ? " is-del" : ""))}`;
-      const edgeOpacity = ch === "add" ? (t > 0 ? "1" : "0") : (ch === "del" ? String((1 - t)) : undefined);
-      const dashOffset = ch === "add" ? diffEdgeStrokeDashoffset("add", len, t) : 0;
-      const showLabel = (e.label.length > 0) && ((activeEdges.length <= 10) || (ch !== "same") || (e.broken === true) || (e.label !== "import"));
-      const pw = Math.ceil(((e.label.length * 6.5) + 14));
-      edgeVNodes.push(h("g", { "attrs": { "data-diff-ch": ch }, "ns": "svg", "style": (edgeOpacity !== undefined ? { "opacity": edgeOpacity } : undefined) }, svgEl("path", { "class": cls, d, "marker-end": `url(#${marker})`, "stroke-dasharray": (ch === "add" ? len : undefined), "stroke-dashoffset": dashOffset }), (showLabel ? svgEl("rect", { "class": "lion-fv-epill", "height": 18, "rx": 5, "width": pw, "x": (lx - (pw / 2)), "y": (ly - 9) }) : null), (showLabel ? svgEl("text", { "class": "lion-fv-elabel", "dominant-baseline": "central", "text-anchor": "middle", "x": lx, "y": ly }, e.label) : null), (e.broken === true ? svgEl("rect", { "class": "lion-fv-vpill", "height": 16, "rx": 8, "width": 48, "x": (lx - 24), "y": (ly + 13) }) : null), (e.broken === true ? svgEl("text", { "class": "lion-fv-vtext", "dominant-baseline": "central", "text-anchor": "middle", "x": lx, "y": (ly + 21) }, "! rule") : null)));
+    const p1 = (laidPos).get(e.from);
+    const p2 = (laidPos).get(e.to);
+    if (((p1) === undefined) || ((p2) === undefined)) {
+      continue;
     }
+    const isForward = p2.x > (p1.x + ((p1.w + p2.w) / 2));
+    const isBackward = p1.x > (p2.x + ((p1.w + p2.w) / 2));
+    let d = "";
+    let lx = 0;
+    let ly = 0;
+    let len = 1;
+    if (isForward) {
+      const sx = (p1.x + (p1.w / 2)) + 1;
+      const sy = p1.y;
+      const ex = (p2.x - (p2.w / 2)) - 5;
+      const ey = p2.y;
+      const mx = (sx + ex) / 2;
+      d = `M ${sx} ${sy} C ${mx} ${sy} ${mx} ${ey} ${ex} ${ey}`;
+      lx = mx;
+      ly = ((sy + ey) / 2) - 14;
+      len = Math.ceil((Math.max(1, Math.hypot((ex - sx), (ey - sy))) * 1.15));
+    } else if (isBackward) {
+      const sx = p1.x;
+      const sy = p1.y - (p1.h / 2);
+      const ex = p2.x;
+      const ey = (p2.y - (p2.h / 2)) - 4;
+      const cx = (sx + ex) / 2;
+      const cy = Math.min(sy, ey) - (currentLane === "off" ? 56 : 96);
+      d = `M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}`;
+      lx = cx;
+      ly = ((sy + (2 * cy)) + ey) / 4;
+      len = Math.ceil((Math.hypot((ex - sx), (ey - sy)) * 1.35));
+    } else {
+      const goesDown = p2.y > p1.y;
+      const sx = p1.x;
+      const sy = goesDown ? (p1.y + (p1.h / 2)) : (p1.y - (p1.h / 2));
+      const ex = p2.x;
+      const ey = goesDown ? ((p2.y - (p2.h / 2)) - 5) : ((p2.y + (p2.h / 2)) + 5);
+      d = `M ${sx} ${sy} L ${ex} ${ey}`;
+      lx = ((sx + ex) / 2) + 24;
+      ly = (sy + ey) / 2;
+      len = Math.ceil(Math.max(1, Math.hypot((ex - sx), (ey - sy))));
+    }
+    const ch = e.ch ?? "same";
+    const marker = e.broken ? "arr-broken" : (ch === "add" ? "arr-add" : (ch === "del" ? "arr-del" : "arr-same"));
+    const cls = `lion-fv-edge${e.broken ? " is-broken" : (ch === "add" ? " is-add" : (ch === "del" ? " is-del" : ""))}`;
+    const edgeOpacity = ch === "add" ? (t > 0 ? "1" : "0") : (ch === "del" ? String((1 - t)) : undefined);
+    const dashOffset = ch === "add" ? diffEdgeStrokeDashoffset("add", len, t) : 0;
+    const showLabel = (e.label.length > 0) && ((activeEdges.length <= 10) || (ch !== "same") || (e.broken === true) || (e.label !== "import"));
+    const pw = Math.ceil(((e.label.length * 6.5) + 14));
+    edgeVNodes.push(h("g", { "attrs": { "data-diff-ch": ch }, "ns": "svg", "style": (edgeOpacity !== undefined ? { "opacity": edgeOpacity } : undefined) }, svgEl("path", { "class": cls, d, "marker-end": `url(#${marker})`, "stroke-dasharray": (ch === "add" ? len : undefined), "stroke-dashoffset": dashOffset }), (showLabel ? svgEl("rect", { "class": "lion-fv-epill", "height": 18, "rx": 5, "width": pw, "x": (lx - (pw / 2)), "y": (ly - 9) }) : null), (showLabel ? svgEl("text", { "class": "lion-fv-elabel", "dominant-baseline": "central", "text-anchor": "middle", "x": lx, "y": ly }, e.label) : null), (e.broken === true ? svgEl("rect", { "class": "lion-fv-vpill", "height": 16, "rx": 8, "width": 48, "x": (lx - 24), "y": (ly + 13) }) : null), (e.broken === true ? svgEl("text", { "class": "lion-fv-vtext", "dominant-baseline": "central", "text-anchor": "middle", "x": lx, "y": (ly + 21) }, "! rule") : null)));
   }
   const nodeVNodes = [] as DomVChild[];
   for (const n of activeNodes) {
-    {
-      const p = (laidPos).get(n.id);
-      if ((p) === undefined) {
-        continue;
-      }
-      const ch = n.ch ?? "same";
-      const isSel = n.id === selectedId;
-      const rCls = `lion-fv-nrect${ch === "add" ? " is-add" : (ch === "del" ? " is-del" : (ch === "mod" ? " is-mod" : ""))}${isSel ? " is-selected" : ""}`;
-      const dotColor = ch === "add" ? "#10b981" : (ch === "del" ? "#f43f5e" : (ch === "mod" ? "#f59e0b" : "#94a3b8"));
-      const sub = (n.subtitle || n.kind) || "";
-      const nodeOpacity = (ch === "add") || (ch === "del") ? String(diffNodeOpacity(ch, t)) : undefined;
-      nodeVNodes.push(h("g", { "attrs": { "data-diff-ch": ch, "data-node-id": n.id, "transform": `translate(${p.x}, ${p.y})` }, "events": { "click": (() => {
+    const p = (laidPos).get(n.id);
+    if ((p) === undefined) {
+      continue;
+    }
+    const ch = n.ch ?? "same";
+    const isSel = n.id === selectedId;
+    const rCls = `lion-fv-nrect${ch === "add" ? " is-add" : (ch === "del" ? " is-del" : (ch === "mod" ? " is-mod" : ""))}${isSel ? " is-selected" : ""}`;
+    const dotColor = ch === "add" ? "#10b981" : (ch === "del" ? "#f43f5e" : (ch === "mod" ? "#f59e0b" : "#94a3b8"));
+    const sub = (n.subtitle || n.kind) || "";
+    const nodeOpacity = (ch === "add") || (ch === "del") ? String(diffNodeOpacity(ch, t)) : undefined;
+    nodeVNodes.push(h("g", { "attrs": { "data-diff-ch": ch, "data-node-id": n.id, "transform": `translate(${p.x}, ${p.y})` }, "events": { "click": (() => {
   selectedId = selectedId === n.id ? "" : n.id;
   return rerender();
 }) }, "key": n.id, "ns": "svg", "style": (nodeOpacity !== undefined ? { "opacity": nodeOpacity } : undefined) }, (!(((n.fullLabel) === undefined)) && (n.fullLabel !== n.label) ? svgEl("title", {  }, n.fullLabel) : null), svgEl("rect", { "class": rCls, "height": p.h, "rx": 10, "width": p.w, "x": ((0 - p.w) / 2), "y": ((0 - p.h) / 2) }), svgEl("circle", { "cx": (((0 - p.w) / 2) + 12), "cy": (((0 - p.h) / 2) + 12), "fill": dotColor, "r": 3.5 }), svgEl("text", { "class": "lion-fv-nlabel", "text-anchor": "middle", "y": (sub ? -4 : 4) }, n.label), (sub !== "" ? svgEl("text", { "class": "lion-fv-nsub", "text-anchor": "middle", "y": 14 }, sub) : null)));
-    }
   }
   const vtree = h("div", { "className": "lion-fv-root-inner", "key": "viewer-root" }, h("header", { "className": "lion-fv-header" }, h("div", {  }, h("h1", { "className": "lion-fv-title" }, (page.title ?? "Lion Architecture Diff Viewer")), h("p", { "className": "lion-fv-sub" }, metaLabel)), h("div", { "className": "lion-fv-pills" }, h("span", { "className": "lion-fv-pill is-add" }, `+${addN} added`), h("span", { "className": "lion-fv-pill is-del" }, `-${delN} removed`), (modN > 0 ? h("span", { "className": "lion-fv-pill is-mod" }, `~${modN} modified`) : null), (brokenN > 0 ? h("span", { "className": "lion-fv-pill is-err" }, `${brokenN} rule violation`) : null))), h("div", { "className": "lion-fv-toolbar" }, h("button", { "className": "lion-fv-btn", "events": { "click": (() => {
   stopAnim();
@@ -243,37 +237,27 @@ export const bootStaticViewer = async (): Promise<void> => {
     return;
   }
   try {
-    {
-      const embedded = document.getElementById("lion-static-payload");
-      const embText = !(((embedded) === null)) && !(((embedded.textContent) === null)) ? embedded.textContent.trim() : "";
-      if (embText.length > 0) {
-        {
-          const env = JSON.parse(embText) as ViewerEnvelope;
-          if (!(env) || (env.format !== SHARE_LINK_FORMAT) || !(validPayloadWords(env.page))) {
-            throw new Error("Embedded payload rejected by allowlist validator");
-          }
-          renderViewerPage(root, env.page, `Offline single-file Lion viewer · zero external requests · Lion v${env.lion ?? "0.25.0"}`);
-          return;
-        }
+    const embedded = document.getElementById("lion-static-payload");
+    const embText = !(((embedded) === null)) && !(((embedded.textContent) === null)) ? embedded.textContent.trim() : "";
+    if (embText.length > 0) {
+      const env = JSON.parse(embText) as ViewerEnvelope;
+      if (!(env) || (env.format !== SHARE_LINK_FORMAT) || !(validPayloadWords(env.page))) {
+        throw new Error("Embedded payload rejected by allowlist validator");
       }
-      const hash = window.location.hash;
-      if (hash.length > 1) {
-        {
-          const env = await decodeFragmentBrowser(hash);
-          if (!(((env) === null))) {
-            {
-              renderViewerPage(root, env.page, `Zero-server #deflate-raw fragment · decoded locally via DecompressionStream · Lion v${env.lion}`);
-              return;
-            }
-          }
-        }
-      }
-      renderViewerPage(root, DEMO_PAGE, "Interactive demo (no #fragment in URL) · 100% offline · zero-movement diff scrubber");
+      renderViewerPage(root, env.page, `Offline single-file Lion viewer · zero external requests · Lion v${env.lion ?? "0.25.0"}`);
+      return;
     }
+    const hash = window.location.hash;
+    if (hash.length > 1) {
+      const env = await decodeFragmentBrowser(hash);
+      if (!(((env) === null))) {
+        renderViewerPage(root, env.page, `Zero-server #deflate-raw fragment · decoded locally via DecompressionStream · Lion v${env.lion}`);
+        return;
+      }
+    }
+    renderViewerPage(root, DEMO_PAGE, "Interactive demo (no #fragment in URL) · 100% offline · zero-movement diff scrubber");
   } catch (err) {
-    {
-      patchDom(root, h("div", { "className": "lion-fv-err" }, `Could not open Lion viewer payload: ${err instanceof Error ? err.message : String(err)}`));
-    }
+    patchDom(root, h("div", { "className": "lion-fv-err" }, `Could not open Lion viewer payload: ${err instanceof Error ? err.message : String(err)}`));
   }
 };
 

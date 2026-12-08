@@ -52,11 +52,9 @@ const canonicalJson = (value: unknown): string => {
 const compareStrings = (a: string, b: string): number => {
   const minLen = a.length < b.length ? a.length : b.length;
   for (let i = 0; i < minLen; i += 1) {
-    {
-      const diff = a.charCodeAt(i) - b.charCodeAt(i);
-      if (diff !== 0) {
-        return diff;
-      }
+    const diff = a.charCodeAt(i) - b.charCodeAt(i);
+    if (diff !== 0) {
+      return diff;
     }
   }
   return a.length - b.length;
@@ -77,11 +75,9 @@ const extractItemKey = (item: unknown): string | undefined => {
     return undefined;
   }
   for (const field of ITEM_KEY_FIELDS) {
-    {
-      const raw = unwrapLionString(item[field]);
-      if ((raw !== undefined) && (raw.length > 0)) {
-        return `${field}:${raw}`;
-      }
+    const raw = unwrapLionString(item[field]);
+    if ((raw !== undefined) && (raw.length > 0)) {
+      return `${field}:${raw}`;
     }
   }
   return undefined;
@@ -91,14 +87,12 @@ const extractKeyedArrayEntries = (items: readonly unknown[], explicitField?: str
   const seen = new Set<string>();
   const out = [] as KeyedJsonEntry[];
   for (const item of items) {
-    {
-      const key = explicitField !== undefined ? (isPlainJsonObject(item) ? unwrapLionString(item[explicitField]) : undefined) : extractItemKey(item);
-      if ((key === undefined) || (key.length === 0) || seen.has(key)) {
-        return undefined;
-      }
-      seen.add(key);
-      out.push({ key, "value": item });
+    const key = explicitField !== undefined ? (isPlainJsonObject(item) ? unwrapLionString(item[explicitField]) : undefined) : extractItemKey(item);
+    if ((key === undefined) || (key.length === 0) || seen.has(key)) {
+      return undefined;
     }
+    seen.add(key);
+    out.push({ key, "value": item });
   }
   return out;
 };
@@ -131,34 +125,32 @@ const mergeKeyedEntries = (baseEntries: readonly KeyedJsonEntry[] | undefined, o
   const handled = new Set<string>();
   if (baseEntries !== undefined) {
     for (const be of baseEntries) {
-      {
-        const k = be.key;
-        handled.add(k);
-        const hasO = oursMap.has(k);
-        const hasT = theirsMap.has(k);
-        const oVal = oursMap.get(k);
-        const tVal = theirsMap.get(k);
-        const bCan = canonicalJson(be.value);
-        const oCan = hasO ? canonicalJson(oVal) : "";
-        const tCan = hasT ? canonicalJson(tVal) : "";
-        const outcome = resolveThreeWayKeyedOutcome(true, hasO, hasT, (hasO && (oCan === bCan)), (hasT && (tCan === bCan)), (hasO && hasT ? (oCan === tCan) : (!(hasO) && !(hasT))));
-        if (outcome === "keep-ours") {
-          merged.push({ "key": k, "value": oVal });
-        }
-        if (outcome === "take-theirs") {
-          merged.push({ "key": k, "value": tVal });
-        }
-        if (outcome === "conflict") {
-          if (hasO && hasT && (mergePair !== undefined)) {
-            const nested = mergePair(be.value, oVal, tVal, `${label}.${k}`);
-            if (nested.ok) {
-              merged.push({ "key": k, "value": nested.value });
-              continue;
-            }
-            return { "error": nested.error, "ok": false };
+      const k = be.key;
+      handled.add(k);
+      const hasO = oursMap.has(k);
+      const hasT = theirsMap.has(k);
+      const oVal = oursMap.get(k);
+      const tVal = theirsMap.get(k);
+      const bCan = canonicalJson(be.value);
+      const oCan = hasO ? canonicalJson(oVal) : "";
+      const tCan = hasT ? canonicalJson(tVal) : "";
+      const outcome = resolveThreeWayKeyedOutcome(true, hasO, hasT, (hasO && (oCan === bCan)), (hasT && (tCan === bCan)), (hasO && hasT ? (oCan === tCan) : (!(hasO) && !(hasT))));
+      if (outcome === "keep-ours") {
+        merged.push({ "key": k, "value": oVal });
+      }
+      if (outcome === "take-theirs") {
+        merged.push({ "key": k, "value": tVal });
+      }
+      if (outcome === "conflict") {
+        if (hasO && hasT && (mergePair !== undefined)) {
+          const nested = mergePair(be.value, oVal, tVal, `${label}.${k}`);
+          if (nested.ok) {
+            merged.push({ "key": k, "value": nested.value });
+            continue;
           }
-          return { "error": `universal-lion-json conflict at ${label}[${k}]: divergent edits`, "ok": false };
+          return { "error": nested.error, "ok": false };
         }
+        return { "error": `universal-lion-json conflict at ${label}[${k}]: divergent edits`, "ok": false };
       }
     }
   }
@@ -166,33 +158,29 @@ const mergeKeyedEntries = (baseEntries: readonly KeyedJsonEntry[] | undefined, o
   const theirsOnly = [] as KeyedJsonEntry[];
   const bothAdded = [] as KeyedJsonEntry[];
   for (const oe of oursEntries) {
-    {
-      const k = oe.key;
-      if (handled.has(k)) {
-        continue;
-      }
-      handled.add(k);
-      if (theirsMap.has(k)) {
-        const tVal = theirsMap.get(k);
-        if (canonicalJson(oe.value) === canonicalJson(tVal)) {
-          bothAdded.push(oe);
-        } else {
-          return { "error": `universal-lion-json conflict at ${label}[${k}]: both sides added divergent entries`, "ok": false };
-        }
+    const k = oe.key;
+    if (handled.has(k)) {
+      continue;
+    }
+    handled.add(k);
+    if (theirsMap.has(k)) {
+      const tVal = theirsMap.get(k);
+      if (canonicalJson(oe.value) === canonicalJson(tVal)) {
+        bothAdded.push(oe);
       } else {
-        oursOnly.push(oe);
+        return { "error": `universal-lion-json conflict at ${label}[${k}]: both sides added divergent entries`, "ok": false };
       }
+    } else {
+      oursOnly.push(oe);
     }
   }
   for (const te of theirsEntries) {
-    {
-      const k = te.key;
-      if (handled.has(k)) {
-        continue;
-      }
-      handled.add(k);
-      theirsOnly.push(te);
+    const k = te.key;
+    if (handled.has(k)) {
+      continue;
     }
+    handled.add(k);
+    theirsOnly.push(te);
   }
   bothAdded.sort(((a: KeyedJsonEntry, b: KeyedJsonEntry) => compareStrings(a.key, b.key)));
   if (preserveBlockOrder) {
@@ -245,14 +233,12 @@ const mergeStringSetThreeWay = (baseArr: readonly string[], oursArr: readonly st
   const all = new Set<string>((baseArr.concat(oursArr)).concat(theirsArr));
   const out = [] as string[];
   for (const item of all) {
-    {
-      const inB = bSet.has(item);
-      const inO = oSet.has(item);
-      const inT = tSet.has(item);
-      const outcome = resolveThreeWayKeyedOutcome(inB, inO, inT, (inO === inB), (inT === inB), (inO === inT));
-      if ((outcome === "keep-ours") || (outcome === "take-theirs")) {
-        out.push(item);
-      }
+    const inB = bSet.has(item);
+    const inO = oSet.has(item);
+    const inT = tSet.has(item);
+    const outcome = resolveThreeWayKeyedOutcome(inB, inO, inT, (inO === inB), (inT === inB), (inO === inT));
+    if ((outcome === "keep-ours") || (outcome === "take-theirs")) {
+      out.push(item);
     }
   }
   out.sort(compareStrings);
@@ -267,24 +253,22 @@ const mergeSpecImportEntry = (baseVal: unknown, oursVal: unknown, theirsVal: unk
   const merged = {  } as Record<string, unknown>;
   const allKeys = (Array.from(new Set<string>(((Object.keys(bObj)).concat(Object.keys(oursVal))).concat(Object.keys(theirsVal))))).sort(compareStrings);
   for (const k of allKeys) {
-    {
-      if ((k === "names") || (k === "typeNames")) {
-        const bList = Array.isArray(bObj[k]) ? (bObj[k] as readonly string[]) : ([] as readonly string[]);
-        const oList = Array.isArray(oursVal[k]) ? (oursVal[k] as readonly string[]) : ([] as readonly string[]);
-        const tList = Array.isArray(theirsVal[k]) ? (theirsVal[k] as readonly string[]) : ([] as readonly string[]);
-        const mergedSet = mergeStringSetThreeWay(bList, oList, tList);
-        if (mergedSet.length > 0) {
-          merged[k] = mergedSet;
-        }
-        continue;
+    if ((k === "names") || (k === "typeNames")) {
+      const bList = Array.isArray(bObj[k]) ? (bObj[k] as readonly string[]) : ([] as readonly string[]);
+      const oList = Array.isArray(oursVal[k]) ? (oursVal[k] as readonly string[]) : ([] as readonly string[]);
+      const tList = Array.isArray(theirsVal[k]) ? (theirsVal[k] as readonly string[]) : ([] as readonly string[]);
+      const mergedSet = mergeStringSetThreeWay(bList, oList, tList);
+      if (mergedSet.length > 0) {
+        merged[k] = mergedSet;
       }
-      const sub = mergeJsonValueThreeWay(bObj[k], oursVal[k], theirsVal[k], `${pathLabel}.${k}`);
-      if (!(sub.ok)) {
-        return sub;
-      }
-      if (sub.value !== undefined) {
-        merged[k] = sub.value;
-      }
+      continue;
+    }
+    const sub = mergeJsonValueThreeWay(bObj[k], oursVal[k], theirsVal[k], `${pathLabel}.${k}`);
+    if (!(sub.ok)) {
+      return sub;
+    }
+    if (sub.value !== undefined) {
+      merged[k] = sub.value;
     }
   }
   return { "ok": true, "value": merged };
@@ -321,14 +305,12 @@ const mergeLionArrayMake = (baseExpr: readonly unknown[] | undefined, oursExpr: 
   const seen = new Set<string>();
   const out = [] as KeyedJsonEntry[];
   for (const item of arr) {
-    {
-      const k = canonicalJson(item);
-      if (seen.has(k)) {
-        return undefined;
-      }
-      seen.add(k);
-      out.push({ "key": k, "value": item });
+    const k = canonicalJson(item);
+    if (seen.has(k)) {
+      return undefined;
     }
+    seen.add(k);
+    out.push({ "key": k, "value": item });
   }
   return out;
 };
@@ -406,15 +388,13 @@ const parseLionBeginProgram = (prog: readonly unknown[]): ParsedLionBeginProgram
   const seen = new Set<string>();
   const decls = [] as KeyedJsonEntry[];
   for (const form of declForms) {
-    {
-      const head = Array.isArray(form) ? form[0] : undefined;
-      const key = ((head === "define") || (head === "relation") || (head === "schema")) && ((typeof ((form as readonly unknown[]))[1]) === "string") ? `${head as string}:${((form as readonly unknown[]))[1] as string}` : ((head === "fact") && singleFactBlock ? "fact-block:0" : `form:${canonicalJson(form)}`);
-      if (seen.has(key)) {
-        return undefined;
-      }
-      seen.add(key);
-      decls.push({ key, "value": form });
+    const head = Array.isArray(form) ? form[0] : undefined;
+    const key = ((head === "define") || (head === "relation") || (head === "schema")) && ((typeof ((form as readonly unknown[]))[1]) === "string") ? `${head as string}:${((form as readonly unknown[]))[1] as string}` : ((head === "fact") && singleFactBlock ? "fact-block:0" : `form:${canonicalJson(form)}`);
+    if (seen.has(key)) {
+      return undefined;
     }
+    seen.add(key);
+    decls.push({ key, "value": form });
   }
   return { decls, "hasSingleFactBlock": singleFactBlock, hasTrailing, trailing };
 };

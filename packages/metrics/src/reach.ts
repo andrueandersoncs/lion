@@ -103,13 +103,9 @@ export const sharedReachMapPath = (root: string = REPOSITORY): string | undefine
 const canonicalPath = (target: string): string => {
   const resolved = resolve(target);
   try {
-    {
-      return realpathSync(resolved);
-    }
+    return realpathSync(resolved);
   } catch (_err) {
-    {
-      return resolved;
-    }
+    return resolved;
   }
 };
 
@@ -152,30 +148,20 @@ const traceVitest = (root: string, folder: string, log: (line: string) => void, 
   const durations = new Map<string, number>();
   let parsedReport: VitestReport | undefined;
   if (existsSync(report)) {
-    {
-      try {
-        {
-          parsedReport = JSON.parse(readFileSync(report, "utf8")) as VitestReport;
-          for (const result of parsedReport.testResults ?? []) {
-            {
-              durations.set(result.name, ((result.endTime - result.startTime) / 1000));
-            }
-          }
-        }
-      } catch (_err) {
-        {
-
-        }
+    try {
+      parsedReport = JSON.parse(readFileSync(report, "utf8")) as VitestReport;
+      for (const result of parsedReport.testResults ?? []) {
+        durations.set(result.name, ((result.endTime - result.startTime) / 1000));
       }
+    } catch (_err) {
+
     }
   }
   const failures = passed ? [] : ((() => {
   const jsonSummary = extractVitestJsonFailures(parsedReport, { "rootDir": root });
   const formatted = jsonSummary.totalFailed > 0 ? formatVitestFailureReport(jsonSummary) : formatCommandFailureTail((([(ran.stderr ?? ""), (ran.stdout ?? "")]).filter(Boolean)).join("\n"));
   for (const line of formatted) {
-    {
-      log(line);
-    }
+    log(line);
   }
   return formatted;
 }))();
@@ -211,9 +197,7 @@ const timeCommand = (root: string, folder: string, command: string, log: (line: 
   log(`${folder}: ${command} ${passed ? "passed" : "failed"} in ${Math.round(seconds)} s`);
   const failures = passed ? [] : formatCommandFailureTail((([(ran.stderr ?? ""), (ran.stdout ?? "")]).filter(Boolean)).join("\n"));
   for (const line of failures) {
-    {
-      log(line);
-    }
+    log(line);
   }
   return { failures, passed, "reached": { "package": folder, "packages": [], "reaches": [], "repository": true, seconds, "test": `${folder}: ${command}` } };
 };
@@ -223,18 +207,12 @@ const isCommandTest = (test: string): boolean =>
 
 const readReachMapFile = (path: string | undefined): ReachMap | undefined => {
   if ((path === undefined) || !(existsSync(path))) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   try {
-    {
-      return JSON.parse(readFileSync(path, "utf8")) as ReachMap;
-    }
+    return JSON.parse(readFileSync(path, "utf8")) as ReachMap;
   } catch (_err) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
 };
 
@@ -248,48 +226,30 @@ const withSharedMapLock = <T>(sharedPath: string, fn: () => T, timeoutMs = 5000)
   let acquired = false;
   let backoffMs = 5;
   while (!(acquired)) {
-    {
+    try {
+      mkdirSync(lockDir);
+      acquired = true;
+    } catch (_err) {
       try {
-        {
-          mkdirSync(lockDir);
-          acquired = true;
+        if ((Date.now() - (statSync(lockDir)).mtimeMs) > 15_000) {
+          rmSync(lockDir, { "force": true, "recursive": true });
+          continue;
         }
       } catch (_err) {
-        {
-          try {
-            {
-              if ((Date.now() - (statSync(lockDir)).mtimeMs) > 15_000) {
-                {
-                  rmSync(lockDir, { "force": true, "recursive": true });
-                  continue;
-                }
-              }
-            }
-          } catch (_err) {
-            {
-              continue;
-            }
-          }
-          const remaining = deadline - Date.now();
-          if (remaining <= 0) {
-            {
-              throw new Error(`Timed out acquiring shared reach-map lock ${lockDir} after ${timeoutMs}ms`);
-            }
-          }
-          sleepSyncMs(Math.min(backoffMs, remaining));
-          backoffMs = Math.min(50, (backoffMs * 2));
-        }
+        continue;
       }
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) {
+        throw new Error(`Timed out acquiring shared reach-map lock ${lockDir} after ${timeoutMs}ms`);
+      }
+      sleepSyncMs(Math.min(backoffMs, remaining));
+      backoffMs = Math.min(50, (backoffMs * 2));
     }
   }
   try {
-    {
-      return fn();
-    }
+    return fn();
   } finally {
-    {
-      rmSync(lockDir, { "force": true, "recursive": true });
-    }
+    rmSync(lockDir, { "force": true, "recursive": true });
   }
 };
 
@@ -297,24 +257,18 @@ const writeReachMap = (root: string, map: ReachMap, options?: { readonly unionSh
   mkdirSync(REACH, { "recursive": true });
   const shared = sharedReachMapPath(root);
   if (shared !== undefined) {
-    {
-      try {
-        {
-          const synced = withSharedMapLock(shared, (() => {
+    try {
+      const synced = withSharedMapLock(shared, (() => {
   const latestShared = options?.unionShared === false ? undefined : readReachMapFile(shared);
   const merged = latestShared === undefined ? map : unionReachMaps(latestShared, map, map.commit);
   const serialized = `${JSON.stringify(merged, null, 2)}\n`;
   writeFileAtomic(shared, serialized);
   return serialized;
 }));
-          writeFileAtomic(MAP, synced);
-          return;
-        }
-      } catch (_err) {
-        {
+      writeFileAtomic(MAP, synced);
+      return;
+    } catch (_err) {
 
-        }
-      }
     }
   }
   writeFileAtomic(MAP, `${JSON.stringify(map, null, 2)}\n`);
@@ -324,21 +278,13 @@ export const mergeReachMap = (existing: ReachMap, updated: readonly Reached[], p
   const pruneMissing = options?.pruneMissing ?? true;
   const byTest = new Map<string, Reached>();
   for (const entry of existing.tests) {
-    {
-      if (shouldPreserveReachEntry(isCommandTest(entry.test), presentTests.has(entry.test), pruneMissing)) {
-        {
-          byTest.set(entry.test, entry);
-        }
-      }
+    if (shouldPreserveReachEntry(isCommandTest(entry.test), presentTests.has(entry.test), pruneMissing)) {
+      byTest.set(entry.test, entry);
     }
   }
   for (const entry of updated) {
-    {
-      if (shouldPreserveReachEntry(isCommandTest(entry.test), presentTests.has(entry.test), pruneMissing)) {
-        {
-          byTest.set(entry.test, entry);
-        }
-      }
+    if (shouldPreserveReachEntry(isCommandTest(entry.test), presentTests.has(entry.test), pruneMissing)) {
+      byTest.set(entry.test, entry);
     }
   }
   return { commit, "tests": sortReached([...(byTest.values())]) };
@@ -347,9 +293,7 @@ export const mergeReachMap = (existing: ReachMap, updated: readonly Reached[], p
 const packageHasVitest = (root: string, folder: string): boolean => {
   const manifest = join(root, folder, "package.json");
   if (!(existsSync(manifest))) {
-    {
-      return false;
-    }
+    return false;
   }
   const script = (((JSON.parse(readFileSync(manifest, "utf8")) as {
       scripts?: Record<string, string>;
@@ -365,23 +309,17 @@ export const mapReachChanged = (root: string, existing: ReachMap, targetTests: r
   const present = new Set(testFiles(root));
   const byFolder = new Map<string, string[]>();
   for (const test of new Set(targetTests)) {
-    {
-      if (isCommandTest(test) || !(present.has(test))) {
-        {
-          continue;
-        }
-      }
-      const folder = ((test.split("/")).slice(0, 2)).join("/");
-      if (!(packageHasVitest(root, folder))) {
-        {
-          continue;
-        }
-      }
-      const rel = test.slice((folder.length + 1));
-      const list = byFolder.get(folder) ?? [];
-      list.push(rel);
-      byFolder.set(folder, list);
+    if (isCommandTest(test) || !(present.has(test))) {
+      continue;
     }
+    const folder = ((test.split("/")).slice(0, 2)).join("/");
+    if (!(packageHasVitest(root, folder))) {
+      continue;
+    }
+    const rel = test.slice((folder.length + 1));
+    const list = byFolder.get(folder) ?? [];
+    list.push(rel);
+    byFolder.set(folder, list);
   }
   const updated = [] as Reached[];
   const runs = [] as {
@@ -390,18 +328,14 @@ export const mapReachChanged = (root: string, existing: ReachMap, targetTests: r
     readonly passed: boolean;
   }[];
   for (const folder of ([...(byFolder.keys())]).sort()) {
-    {
-      const relFiles = ((byFolder.get(folder) ?? [])).sort();
-      const traced = traceVitest(root, folder, log, relFiles);
-      runs.push({ "failures": traced.failures, folder, "passed": traced.passed });
-      updated.push(...(traced.reached));
-    }
+    const relFiles = ((byFolder.get(folder) ?? [])).sort();
+    const traced = traceVitest(root, folder, log, relFiles);
+    runs.push({ "failures": traced.failures, folder, "passed": traced.passed });
+    updated.push(...(traced.reached));
   }
   const refused = refusedMap(runs);
   if (refused !== undefined) {
-    {
-      return { refused };
-    }
+    return { refused };
   }
   const latestExisting = readRawMap() ?? existing;
   const commit = (options?.preserveCommit === true) && (latestExisting.commit.length > 0) ? latestExisting.commit : ((spawnSync("git", ["rev-parse", "HEAD"], { "cwd": root, "encoding": "utf8", "env": gitEnvForCwd(root) })).stdout).trim();
@@ -422,31 +356,19 @@ const savePackageCheckpoint = (checkpoint: PackageCheckpoint): void => {
 const loadPackageCheckpoints = (): Map<string, PackageCheckpoint> => {
   const out = new Map<string, PackageCheckpoint>();
   if (!(existsSync(CHECKPOINTS))) {
-    {
-      return out;
-    }
+    return out;
   }
   for (const file of readdirSync(CHECKPOINTS)) {
-    {
-      if (!(file.endsWith(".json"))) {
-        {
-          continue;
-        }
+    if (!(file.endsWith(".json"))) {
+      continue;
+    }
+    try {
+      const parsed = JSON.parse(readFileSync(join(CHECKPOINTS, file), "utf8")) as PackageCheckpoint;
+      if ((((typeof parsed.folder) === "string") && ((typeof parsed.commit) === "string")) && Array.isArray(parsed.reached)) {
+        out.set(parsed.folder, parsed);
       }
-      try {
-        {
-          const parsed = JSON.parse(readFileSync(join(CHECKPOINTS, file), "utf8")) as PackageCheckpoint;
-          if ((((typeof parsed.folder) === "string") && ((typeof parsed.commit) === "string")) && Array.isArray(parsed.reached)) {
-            {
-              out.set(parsed.folder, parsed);
-            }
-          }
-        }
-      } catch (_err) {
-        {
+    } catch (_err) {
 
-        }
-      }
     }
   }
   return out;
@@ -457,27 +379,21 @@ export const mapReach = (root: string = REPOSITORY, log: (line: string) => void 
   const commit = ((spawnSync("git", ["rev-parse", "HEAD"], { "cwd": root, "encoding": "utf8", "env": gitEnvForCwd(root) })).stdout).trim();
   const specs = [] as PackageTestSpec[];
   for (const name of (readdirSync(join(root, "packages"))).sort()) {
-    {
-      const folder = `packages/${name}`;
-      const manifest = join(root, folder, "package.json");
-      if (!(existsSync(manifest))) {
-        {
-          continue;
-        }
-      }
-      const script = (((JSON.parse(readFileSync(manifest, "utf8")) as {
+    const folder = `packages/${name}`;
+    const manifest = join(root, folder, "package.json");
+    if (!(existsSync(manifest))) {
+      continue;
+    }
+    const script = (((JSON.parse(readFileSync(manifest, "utf8")) as {
         scripts?: Record<string, string>;
       })).scripts)?.test;
-      if (script === undefined) {
-        {
-          continue;
-        }
-      }
-      const __d0 = testScript(script);
-      const commands = __d0.commands;
-      const vitest = __d0.vitest;
-      specs.push({ commands, folder, vitest });
+    if (script === undefined) {
+      continue;
     }
+    const __d0 = testScript(script);
+    const commands = __d0.commands;
+    const vitest = __d0.vitest;
+    specs.push({ commands, folder, vitest });
   }
   const __d1 = partitionPackageTasks(specs);
   const commands = __d1.commands;
@@ -489,19 +405,15 @@ export const mapReach = (root: string = REPOSITORY, log: (line: string) => void 
     readonly passed: boolean;
   }[];
   for (const __item2 of commands) {
-    {
-      const command = __item2.command;
-      const folder = __item2.folder;
-      const checked = timeCommand(root, folder, command, log);
-      runs.push({ "failures": checked.failures, "folder": `${folder} (${command})`, "passed": checked.passed });
-      tests.push(checked.reached);
-    }
+    const command = __item2.command;
+    const folder = __item2.folder;
+    const checked = timeCommand(root, folder, command, log);
+    runs.push({ "failures": checked.failures, "folder": `${folder} (${command})`, "passed": checked.passed });
+    tests.push(checked.reached);
   }
   const commandRefused = refusedMap(runs);
   if (commandRefused !== undefined) {
-    {
-      return { "refused": commandRefused };
-    }
+    return { "refused": commandRefused };
   }
   const checkpoints = loadPackageCheckpoints();
   const __d3 = selectPackagesToTrace(vitestFolders, checkpoints, commit, (options.resume === true));
@@ -509,28 +421,20 @@ export const mapReach = (root: string = REPOSITORY, log: (line: string) => void 
   const toTrace = __d3.toTrace;
   tests.push(...(reusable));
   if ((options.resume === true) && (reusable.length > 0)) {
-    {
-      const reusedCount = vitestFolders.length - toTrace.length;
-      log(`Reused ${reusedCount} package checkpoint(s) (${reusable.length} test files) at ${commit.slice(0, 7)}.`);
-    }
+    const reusedCount = vitestFolders.length - toTrace.length;
+    log(`Reused ${reusedCount} package checkpoint(s) (${reusable.length} test files) at ${commit.slice(0, 7)}.`);
   }
   for (const folder of toTrace) {
-    {
-      const traced = traceVitest(root, folder, log);
-      runs.push({ "failures": traced.failures, folder, "passed": traced.passed });
-      tests.push(...(traced.reached));
-      if (traced.passed) {
-        {
-          savePackageCheckpoint({ commit, folder, "reached": traced.reached });
-        }
-      }
+    const traced = traceVitest(root, folder, log);
+    runs.push({ "failures": traced.failures, folder, "passed": traced.passed });
+    tests.push(...(traced.reached));
+    if (traced.passed) {
+      savePackageCheckpoint({ commit, folder, "reached": traced.reached });
     }
   }
   const refused = refusedMap(runs);
   if (refused !== undefined) {
-    {
-      return { refused };
-    }
+    return { refused };
   }
   const map = { commit, "tests": sortReached(tests) };
   writeReachMap(root, map);
@@ -554,32 +458,20 @@ export const testFiles = (root: string = REPOSITORY): string[] => {
   const found = [] as string[];
   const visit = (folder: string) => {
   for (const entry of readdirSync(join(root, folder), { "withFileTypes": true })) {
-    {
-      const path = `${folder}/${entry.name}`;
-      if (entry.isDirectory()) {
-        {
-          if (entry.name !== "node_modules") {
-            {
-              visit(path);
-            }
-          }
-        }
-      } else if (TEST_FILE.test(entry.name)) {
-        {
-          found.push(path);
-        }
+    const path = `${folder}/${entry.name}`;
+    if (entry.isDirectory()) {
+      if (entry.name !== "node_modules") {
+        visit(path);
       }
+    } else if (TEST_FILE.test(entry.name)) {
+      found.push(path);
     }
   }
 };
   const packages = join(root, "packages");
   for (const name of existsSync(packages) ? readdirSync(packages) : []) {
-    {
-      if (existsSync(join(packages, name, "src"))) {
-        {
-          visit(`packages/${name}/src`);
-        }
-      }
+    if (existsSync(join(packages, name, "src"))) {
+      visit(`packages/${name}/src`);
     }
   }
   return found.sort();
@@ -592,9 +484,7 @@ export const filesAt = (commit: string): string[] | undefined => {
 
 const statIfPresent = (path: string | undefined): MapFileStat | undefined => {
   if ((path === undefined) || !(existsSync(path))) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   return { "mtimeMs": (statSync(path)).mtimeMs, path };
 };
@@ -602,19 +492,13 @@ const statIfPresent = (path: string | undefined): MapFileStat | undefined => {
 const readMapInfo = (path: string | undefined): ReachMapInfo | undefined => {
   const stat = statIfPresent(path);
   if (stat === undefined) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   try {
-    {
-      const parsed = JSON.parse(readFileSync(stat.path, "utf8")) as ReachMap;
-      return { "commit": parsed.commit, "mtimeMs": stat.mtimeMs, "path": stat.path, "testCount": parsed.tests.length };
-    }
+    const parsed = JSON.parse(readFileSync(stat.path, "utf8")) as ReachMap;
+    return { "commit": parsed.commit, "mtimeMs": stat.mtimeMs, "path": stat.path, "testCount": parsed.tests.length };
   } catch (_err) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
 };
 
@@ -626,9 +510,7 @@ export const reachMapStatus = (root: string = REPOSITORY): ReachMapStatus => {
   const selected = selectNewestMapPath((local === undefined ? undefined : { "mtimeMs": local.mtimeMs, "path": local.path }), (shared === undefined ? undefined : { "mtimeMs": shared.mtimeMs, "path": shared.path }));
   let active = "none";
   if (selected !== undefined) {
-    {
-      active = selected.path === localPath ? "local" : "shared";
-    }
+    active = selected.path === localPath ? "local" : "shared";
   }
   return { "active": (active as "local" | "none" | "shared"), local, shared };
 };
@@ -641,27 +523,17 @@ export const readRawMap = (root: string = REPOSITORY): ReachMap | undefined => {
   const localMap = localStat ? readReachMapFile(localStat.path) : undefined;
   const sharedMap = sharedStat ? readReachMapFile(sharedStat.path) : undefined;
   if (localMap === undefined) {
-    {
-      return sharedMap;
-    }
+    return sharedMap;
   }
   if (sharedMap === undefined) {
-    {
-      if (sharedPath !== undefined) {
-        {
-          try {
-            {
-              copyFileSync(localPath, sharedPath);
-            }
-          } catch (_err) {
-            {
+    if (sharedPath !== undefined) {
+      try {
+        copyFileSync(localPath, sharedPath);
+      } catch (_err) {
 
-            }
-          }
-        }
       }
-      return localMap;
     }
+    return localMap;
   }
   const order = mergeOrderForMaps((localStat?.mtimeMs ?? 0), (sharedStat?.mtimeMs ?? 0));
   return order === "local-wins" ? unionReachMaps(sharedMap, localMap, localMap.commit) : unionReachMaps(localMap, sharedMap, sharedMap.commit);
@@ -670,9 +542,7 @@ export const readRawMap = (root: string = REPOSITORY): ReachMap | undefined => {
 export const readMap = (): ReachMap | undefined => {
   const raw = readRawMap();
   if (raw === undefined) {
-    {
-      return;
-    }
+    return;
   }
   const map = withTestFiles(raw, testFiles());
   const files = knownFilesForMap(raw, filesAt(map.commit));

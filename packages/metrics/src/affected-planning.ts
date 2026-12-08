@@ -175,11 +175,9 @@ export const findRuntimeFilesMissingDocs = (stagedFiles: readonly string[]): str
 /** Selects bounded package concurrency for affected --run honoring explicit env override and host load saturation. */
 export const selectAffectedConcurrency = (cpuCount: number, load1m: number, envValue?: string): number => {
   if ((envValue !== undefined) && (envValue !== "")) {
-    {
-      const parsed = Number(envValue);
-      if (Number.isFinite(parsed) && (parsed >= 1)) {
-        return Math.floor(parsed);
-      }
+    const parsed = Number(envValue);
+    if (Number.isFinite(parsed) && (parsed >= 1)) {
+      return Math.floor(parsed);
     }
   }
   const safeCpus = Math.max(1, Math.floor(cpuCount));
@@ -222,10 +220,8 @@ export const formatParallelProgress = (event: "cached" | "done" | "start", detai
     return `${prefix} start] ${details.check}`;
   }
   if (event === "cached") {
-    {
-      const shortTree = ((details.tree ?? "unknown")).slice(0, 7);
-      return `${prefix} CACHED ${shortTree}] ${details.check}`;
-    }
+    const shortTree = ((details.tree ?? "unknown")).slice(0, 7);
+    return `${prefix} CACHED ${shortTree}] ${details.check}`;
   }
   const verdict = details.passed === true ? "PASS" : "FAIL";
   const duration = `${((details.seconds ?? 0)).toFixed(1)}s`;
@@ -258,19 +254,15 @@ export const canonicalCheckKey = (folder: string, program: string, words: readon
   let skipNext = false;
   for (const word of words) {
     if (skipNext) {
-      {
-        skipNext = false;
-        continue;
-      }
+      skipNext = false;
+      continue;
     }
     if (word.startsWith("--maxWorkers=")) {
       continue;
     }
     if (word === "--maxWorkers") {
-      {
-        skipNext = true;
-        continue;
-      }
+      skipNext = true;
+      continue;
     }
     normalized.push(word);
   }

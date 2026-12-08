@@ -87,33 +87,27 @@ const walkSkillMjsFiles = (dir: string, out: string[]): void => {
     return;
   }
   for (const ent of readdirSync(dir, { "withFileTypes": true })) {
-    {
-      const full = join(dir, ent.name);
-      if (ent.isDirectory()) {
-        walkSkillMjsFiles(full, out);
-      } else if (ent.isFile() && ent.name.endsWith(".mjs")) {
-        out.push(full);
-      }
+    const full = join(dir, ent.name);
+    if (ent.isDirectory()) {
+      walkSkillMjsFiles(full, out);
+    } else if (ent.isFile() && ent.name.endsWith(".mjs")) {
+      out.push(full);
     }
   }
 };
 
 const collectTypographicParityAtoms = (repoRoot: string, atoms: unknown[]): void => {
   for (const entry of REGEX_NORMALIZER_SURFACES) {
-    {
-      const relPath = entry[0];
-      const requiredExport = entry[1];
-      const full = join(repoRoot, relPath);
-      const ok = existsSync(full) && checkCanonicalTypographicSurface(readFileSync(full, "utf8"), requiredExport);
-      atoms.push(["typographic_normalizer_surface", ["quote", relPath], ok]);
-    }
+    const relPath = entry[0];
+    const requiredExport = entry[1];
+    const full = join(repoRoot, relPath);
+    const ok = existsSync(full) && checkCanonicalTypographicSurface(readFileSync(full, "utf8"), requiredExport);
+    atoms.push(["typographic_normalizer_surface", ["quote", relPath], ok]);
   }
   for (const relPath of CORE_IMPORT_NORMALIZER_SURFACES) {
-    {
-      const full = join(repoRoot, relPath);
-      const ok = existsSync(full) && checkCoreNormalizerConsumer(readFileSync(full, "utf8"));
-      atoms.push(["typographic_normalizer_surface", ["quote", relPath], ok]);
-    }
+    const full = join(repoRoot, relPath);
+    const ok = existsSync(full) && checkCoreNormalizerConsumer(readFileSync(full, "utf8"));
+    atoms.push(["typographic_normalizer_surface", ["quote", relPath], ok]);
   }
 };
 
@@ -124,14 +118,12 @@ const collectStandaloneSkillAtoms = (repoRoot: string, atoms: unknown[]): void =
   }
   files.sort();
   for (const absPath of files) {
-    {
-      const relPath = (relative(repoRoot, absPath)).replaceAll("\\", "/");
-      if (REPO_ONLY_SKILL_SCRIPTS.has(relPath)) {
-        continue;
-      }
-      const ok = auditStandaloneSkillScript(readFileSync(absPath, "utf8"));
-      atoms.push(["skill_standalone_script", ["quote", relPath], ok]);
+    const relPath = (relative(repoRoot, absPath)).replaceAll("\\", "/");
+    if (REPO_ONLY_SKILL_SCRIPTS.has(relPath)) {
+      continue;
     }
+    const ok = auditStandaloneSkillScript(readFileSync(absPath, "utf8"));
+    atoms.push(["skill_standalone_script", ["quote", relPath], ok]);
   }
 };
 

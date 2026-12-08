@@ -70,53 +70,37 @@ const sha8 = (value: unknown): string =>
 
 const stripDocs = (node: unknown): unknown => {
   if (Array.isArray(node)) {
-    {
-      return node.map(stripDocs);
-    }
+    return node.map(stripDocs);
   }
   if ((node !== null) && ((typeof node) === "object")) {
-    {
-      const out = {  } as Record<string, unknown>;
-      for (const __item0 of Object.entries(node)) {
-        {
-          const k = __item0[0];
-          const v = __item0[1];
-          if ((k === "doc") || (k === "description")) {
-            {
-              continue;
-            }
-          }
-          out[k] = stripDocs(v);
-        }
+    const out = {  } as Record<string, unknown>;
+    for (const __item0 of Object.entries(node)) {
+      const k = __item0[0];
+      const v = __item0[1];
+      if ((k === "doc") || (k === "description")) {
+        continue;
       }
-      return out;
+      out[k] = stripDocs(v);
     }
+    return out;
   }
   return node;
 };
 
 const summarizeInterface = (form: unknown): unknown => {
   if (!(Array.isArray(form)) || (form.length === 0)) {
-    {
-      return form;
-    }
+    return form;
   }
   const head = form[0];
   if ((head === "define") && (form.length >= 3)) {
-    {
-      const rhs = form[2];
-      if (Array.isArray(rhs) && (rhs[0] === "lambda")) {
-        {
-          return ["define", form[1], (rhs.length >= 4 ? ["lambda", rhs[1], "...", rhs[3]] : ["lambda", rhs[1], "..."])];
-        }
-      }
-      return ["define", form[1], "..."];
+    const rhs = form[2];
+    if (Array.isArray(rhs) && (rhs[0] === "lambda")) {
+      return ["define", form[1], (rhs.length >= 4 ? ["lambda", rhs[1], "...", rhs[3]] : ["lambda", rhs[1], "..."])];
     }
+    return ["define", form[1], "..."];
   }
   if ((head === "rule") && (form.length >= 2)) {
-    {
-      return ["rule", form[1], "..."];
-    }
+    return ["rule", form[1], "..."];
   }
   return form;
 };
@@ -125,10 +109,8 @@ const hideProofNodes = (node: unknown): { readonly hidden: number; readonly valu
   let hidden = 0;
   const value = mapLionAst(node, ((cur) => {
   if (Array.isArray(cur) && ((typeof cur[0]) === "string") && cur[0].startsWith("proof/")) {
-    {
-      hidden += 1;
-      return { "handled": true, "value": ["proof/hidden", cur[0]] };
-    }
+    hidden += 1;
+    return { "handled": true, "value": ["proof/hidden", cur[0]] };
   }
   return undefined;
 }), { "trackScope": false });
@@ -138,12 +120,10 @@ const hideProofNodes = (node: unknown): { readonly hidden: number; readonly valu
 const collectSymbols = (node: unknown, out: Set<string>, bound: ReadonlySet<string>): void =>
   walkLionAst(node, ((cur, ctx) => {
   if ((typeof cur) === "string") {
-    {
-      if (!((cur.startsWith("?") || ctx.bound.has(cur)))) {
-        out.add(cur);
-      }
-      return;
+    if (!((cur.startsWith("?") || ctx.bound.has(cur)))) {
+      out.add(cur);
     }
+    return;
   }
   if (Array.isArray(cur) && (cur.length > 0) && ((typeof cur[0]) === "string") && (cur[0] !== "quote") && (cur[0] !== "lambda")) {
     out.add(cur[0]);
@@ -152,25 +132,17 @@ const collectSymbols = (node: unknown, out: Set<string>, bound: ReadonlySet<stri
 
 const classifyForm = (form: unknown, index: number): { readonly kind: DefKind; readonly name: string } => {
   if (!(Array.isArray(form)) || ((typeof form[0]) !== "string")) {
-    {
-      return { "kind": "expression", "name": `expr_${index}` };
-    }
+    return { "kind": "expression", "name": `expr_${index}` };
   }
   const head = form[0];
   if ((((head === "define") || (head === "relation")) || (head === "schema")) && ((typeof form[1]) === "string")) {
-    {
-      return { "kind": head, "name": form[1] };
-    }
+    return { "kind": head, "name": form[1] };
   }
   if (((head === "rule") && Array.isArray(form[1])) && ((typeof form[1][0]) === "string")) {
-    {
-      return { "kind": "rule", "name": `rule:${form[1][0]}#${index}` };
-    }
+    return { "kind": "rule", "name": `rule:${form[1][0]}#${index}` };
   }
   if ((head === "invariant") || (head === "fact")) {
-    {
-      return { "kind": head, "name": `${head}#${index}` };
-    }
+    return { "kind": head, "name": `${head}#${index}` };
   }
   return { "kind": "expression", "name": `expr_${index}` };
 };
@@ -208,69 +180,43 @@ export const extractDefinitions = (program: unknown): readonly AstDefinition[] =
 const addSliceMatches = (defs: readonly AstDefinition[], byName: ReadonlyMap<string, AstDefinition>, target: string, picked: Set<AstDefinition>): void => {
   const focus = byName.get(target);
   if (!(focus)) {
-    {
-      return;
-    }
+    return;
   }
   picked.add(focus);
   for (const dep of focus.deps) {
-    {
-      const d = byName.get(dep);
-      if (d) {
-        {
-          picked.add(d);
-        }
-      }
+    const d = byName.get(dep);
+    if (d) {
+      picked.add(d);
     }
   }
   for (const candidate of defs) {
-    {
-      if (candidate.deps.includes(target)) {
-        {
-          picked.add(candidate);
-        }
-      }
+    if (candidate.deps.includes(target)) {
+      picked.add(candidate);
     }
   }
 };
 
 const matchSelector = (defs: readonly AstDefinition[], selector?: string): readonly AstDefinition[] => {
   if (!(selector) || (selector.trim() === "")) {
-    {
-      return defs;
-    }
+    return defs;
   }
   const parts = ((selector.split(",")).map(((s) => s.trim()))).filter(Boolean);
   const picked = new Set<AstDefinition>();
   const byName = new Map(defs.map(((d) => [d.name, d])));
   for (const part of parts) {
-    {
-      if (part.startsWith("slice:")) {
-        {
-          addSliceMatches(defs, byName, part.slice(("slice:").length), picked);
+    if (part.startsWith("slice:")) {
+      addSliceMatches(defs, byName, part.slice(("slice:").length), picked);
+    } else if (part.endsWith("*")) {
+      const prefix = part.slice(0, -1);
+      for (const d of defs) {
+        if (d.name.startsWith(prefix)) {
+          picked.add(d);
         }
-      } else if (part.endsWith("*")) {
-        {
-          const prefix = part.slice(0, -1);
-          for (const d of defs) {
-            {
-              if (d.name.startsWith(prefix)) {
-                {
-                  picked.add(d);
-                }
-              }
-            }
-          }
-        }
-      } else {
-        {
-          const exact = byName.get(part);
-          if (exact) {
-            {
-              picked.add(exact);
-            }
-          }
-        }
+      }
+    } else {
+      const exact = byName.get(part);
+      if (exact) {
+        picked.add(exact);
       }
     }
   }
@@ -284,14 +230,10 @@ export const viewProgram = (program: unknown, options: {
   }): string => {
   const defs = matchSelector(extractDefinitions(program), options.select);
   if (options.level === 0) {
-    {
-      return (defs.map(((d) => `${d.kind.padEnd(10)} ${d.name}  @${d.codeHash}#${d.pointer || "/"}  deps=[${d.deps.join(", ")}]  holes=${d.holes.length}`))).join("\n");
-    }
+    return (defs.map(((d) => `${d.kind.padEnd(10)} ${d.name}  @${d.codeHash}#${d.pointer || "/"}  deps=[${d.deps.join(", ")}]  holes=${d.holes.length}`))).join("\n");
   }
   if (options.level === 1) {
-    {
-      return JSON.stringify(defs.map(((d) => ({ "hash": d.interfaceHash, "interface": d.interfaceForm, "kind": d.kind, "name": d.name, "pointer": d.pointer }))), null, 2);
-    }
+    return JSON.stringify(defs.map(((d) => ({ "hash": d.interfaceHash, "interface": d.interfaceForm, "kind": d.kind, "name": d.name, "pointer": d.pointer }))), null, 2);
   }
   const rendered = defs.map(((d) => options.proofs ? d.form : (hideProofNodes(d.form)).value));
   return JSON.stringify((rendered.length === 1 ? rendered[0] : ["begin", ...(rendered)]), null, 2);
@@ -302,23 +244,15 @@ export const findDefinitions = (files: readonly string[], query: string, kindFil
   const isGlob = query.includes("*");
   const regex = isGlob ? new RegExp(`^${(query.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).replace(/\*/g, ".*")}$`, "i") : undefined;
   for (const file of files) {
-    {
-      const raw = readFileSync(file, "utf8");
-      const prog = parseJsonSync(raw);
-      for (const def of extractDefinitions(prog)) {
-        {
-          if (kindFilter && (def.kind !== kindFilter)) {
-            {
-              continue;
-            }
-          }
-          const matched = regex ? regex.test(def.name) : (def.name.toLowerCase()).includes(query.toLowerCase());
-          if (matched) {
-            {
-              hits.push({ file, "kind": def.kind, "location": `${def.name}@${def.codeHash}#${def.pointer || "/"}`, "name": def.name, "pointer": def.pointer, "summary": JSON.stringify(def.interfaceForm) });
-            }
-          }
-        }
+    const raw = readFileSync(file, "utf8");
+    const prog = parseJsonSync(raw);
+    for (const def of extractDefinitions(prog)) {
+      if (kindFilter && (def.kind !== kindFilter)) {
+        continue;
+      }
+      const matched = regex ? regex.test(def.name) : (def.name.toLowerCase()).includes(query.toLowerCase());
+      if (matched) {
+        hits.push({ file, "kind": def.kind, "location": `${def.name}@${def.codeHash}#${def.pointer || "/"}`, "name": def.name, "pointer": def.pointer, "summary": JSON.stringify(def.interfaceForm) });
       }
     }
   }
@@ -328,25 +262,19 @@ export const findDefinitions = (files: readonly string[], query: string, kindFil
 const walkReferences = (node: unknown, path: readonly (string | number)[], file: string, def: AstDefinition, targetName: string, hits: SearchHit[]): void =>
   walkLionAst(node, ((cur, ctx) => {
   if (((typeof cur) === "string") && (cur === targetName)) {
-    {
-      const fullPath = [...(path), ...(ctx.path)];
-      const ptr = pathToPointer(fullPath);
-      hits.push({ file, "kind": ((def.name === targetName) && (fullPath.length <= 2) ? "definition" : "reference"), "location": `${def.name}@${def.codeHash}#${ptr || "/"}`, "name": def.name, "pointer": ptr, "summary": JSON.stringify(def.interfaceForm) });
-    }
+    const fullPath = [...(path), ...(ctx.path)];
+    const ptr = pathToPointer(fullPath);
+    hits.push({ file, "kind": ((def.name === targetName) && (fullPath.length <= 2) ? "definition" : "reference"), "location": `${def.name}@${def.codeHash}#${ptr || "/"}`, "name": def.name, "pointer": ptr, "summary": JSON.stringify(def.interfaceForm) });
   }
 }), { "trackPath": true, "trackScope": false });
 
 export const findReferences = (files: readonly string[], targetName: string): readonly SearchHit[] => {
   const hits = [] as SearchHit[];
   for (const file of files) {
-    {
-      const raw = readFileSync(file, "utf8");
-      const prog = parseJsonSync(raw);
-      for (const def of extractDefinitions(prog)) {
-        {
-          walkReferences(def.form, (def.index > 0 ? [def.index] : []), file, def, targetName, hits);
-        }
-      }
+    const raw = readFileSync(file, "utf8");
+    const prog = parseJsonSync(raw);
+    for (const def of extractDefinitions(prog)) {
+      walkReferences(def.form, (def.index > 0 ? [def.index] : []), file, def, targetName, hits);
     }
   }
   return hits;
@@ -357,9 +285,7 @@ const saveRejectedEdit = (workDir: string, incomingForm: unknown): string => {
   mkdirSync(rejDir, { "recursive": true });
   let seq = 1;
   while (existsSync(joinPath(rejDir, `edit-${seq}.json`))) {
-    {
-      seq += 1;
-    }
+    seq += 1;
   }
   const rejectedPath = joinPath(rejDir, `edit-${seq}.json`);
   writeFileSync(rejectedPath, formatLionProgram(incomingForm, { "mode": "canonical" }), "utf8");
@@ -388,34 +314,24 @@ export const checkedEdit = (filePath: string, incomingForm: unknown, options: {
   const defs = extractDefinitions(original);
   let pendingHoles = 0;
   if (options.remove) {
-    {
-      const idx = defs.findIndex(((d) => d.name === options.remove));
-      if (idx === -1) {
-        {
-          return { "errors": [`Definition "${options.remove}" not found.`], "ok": false, "pendingHoles": 0 };
-        }
-      }
-      forms.splice(idx, 1);
+    const idx = defs.findIndex(((d) => d.name === options.remove));
+    if (idx === -1) {
+      return { "errors": [`Definition "${options.remove}" not found.`], "ok": false, "pendingHoles": 0 };
     }
+    forms.splice(idx, 1);
   } else {
-    {
-      pendingHoles = applyFormUpdate(forms, defs, incomingForm, options);
-    }
+    pendingHoles = applyFormUpdate(forms, defs, incomingForm, options);
   }
   const candidate = (forms.length === 1 ? forms[0] : ["begin", ...(forms)]) as LionExpressionType;
   const hardErrors = ((flattenAnalysis(analyze(candidate, stdlib))).filter(((n) => n.diagnostic !== undefined))).map(((n) => `${n.pointer || "/"}: ${n.diagnostic}`));
   const lintWarnings = yield* lint(candidate);
   if (hardErrors.length > 0) {
-    {
-      return { "errors": hardErrors, "ok": false, "pendingHoles": 0, "rejectedPath": saveRejectedEdit(workDir, incomingForm) };
-    }
+    return { "errors": hardErrors, "ok": false, "pendingHoles": 0, "rejectedPath": saveRejectedEdit(workDir, incomingForm) };
   }
   if (pendingHoles > 0) {
-    {
-      const lionDir = joinPath(workDir, ".lion");
-      mkdirSync(lionDir, { "recursive": true });
-      writeFileSync(joinPath(lionDir, "pending.json"), JSON.stringify({ "backup": originalRaw, "file": absFile, pendingHoles }, null, 2), "utf8");
-    }
+    const lionDir = joinPath(workDir, ".lion");
+    mkdirSync(lionDir, { "recursive": true });
+    writeFileSync(joinPath(lionDir, "pending.json"), JSON.stringify({ "backup": originalRaw, "file": absFile, pendingHoles }, null, 2), "utf8");
   }
   const writtenText = `${JSON.stringify(candidate, null, 2)}\n`;
   writeFileSync(absFile, writtenText, "utf8");
@@ -425,27 +341,21 @@ export const checkedEdit = (filePath: string, incomingForm: unknown, options: {
 export const finalizePendingEdit = (workDir: string, action: "done" | "abort"): { readonly message: string; readonly ok: boolean } => {
   const pendingPath = joinPath(resolvePath(workDir), ".lion", "pending.json");
   if (!(existsSync(pendingPath))) {
-    {
-      return { "message": "No pending change in progress.", "ok": false };
-    }
+    return { "message": "No pending change in progress.", "ok": false };
   }
   const state = JSON.parse(readFileSync(pendingPath, "utf8")) as {
     readonly backup: string;
     readonly file: string;
   };
   if (action === "abort") {
-    {
-      writeFileSync(state.file, state.backup, "utf8");
-      writeFileSync(pendingPath, "", "utf8");
-      return { "message": `Aborted pending change and restored ${state.file}.`, "ok": true };
-    }
+    writeFileSync(state.file, state.backup, "utf8");
+    writeFileSync(pendingPath, "", "utf8");
+    return { "message": `Aborted pending change and restored ${state.file}.`, "ok": true };
   }
   const current = parseJsonSync(readFileSync(state.file, "utf8"));
   const remaining = (extractHoles(current)).filter(((h) => h.kind === "pending"));
   if (remaining.length > 0) {
-    {
-      return { "message": `Cannot finalize: ${remaining.length} pending hole(s) remain (${(remaining.map(((h) => h.name))).join(", ")}).`, "ok": false };
-    }
+    return { "message": `Cannot finalize: ${remaining.length} pending hole(s) remain (${(remaining.map(((h) => h.name))).join(", ")}).`, "ok": false };
   }
   return { "message": `Finalized pending change in ${state.file}.`, "ok": true };
 };
@@ -462,17 +372,13 @@ const isPlainRecord = (v: unknown): v is Record<string, unknown> =>
 const verifySingleDef = (def: AstDefinition, db: LogicDatabase): Effect.Effect<Record<string, unknown>> =>
   Effect.gen(function* () {
   if (def.holes.length > 0) {
-    {
-      const verifiedRes = yield* Effect.result((verifyFunction(db, { "hasHole": true, "name": def.name })).pipe(Effect.provideService(LionEnvironmentService, makeEnvironment(stdlib))));
-      const res = verifiedRes._tag === "Success" ? verifiedRes.success : { "meetsRequireProven": false, "name": def.name, "verdict": "incomplete" };
-      return { ...(res), "codeHash": def.codeHash, "interfaceHash": def.interfaceHash };
-    }
+    const verifiedRes = yield* Effect.result((verifyFunction(db, { "hasHole": true, "name": def.name })).pipe(Effect.provideService(LionEnvironmentService, makeEnvironment(stdlib))));
+    const res = verifiedRes._tag === "Success" ? verifiedRes.success : { "meetsRequireProven": false, "name": def.name, "verdict": "incomplete" };
+    return { ...(res), "codeHash": def.codeHash, "interfaceHash": def.interfaceHash };
   }
   const isProof = (Array.isArray(def.form) && ((typeof def.form[0]) === "string")) && def.form[0].startsWith("proof/");
   if (!(isProof)) {
-    {
-      return { "codeHash": def.codeHash, "interfaceHash": def.interfaceHash, "meetsRequireProven": true, "name": def.name, "verdict": "proven" };
-    }
+    return { "codeHash": def.codeHash, "interfaceHash": def.interfaceHash, "meetsRequireProven": true, "name": def.name, "verdict": "proven" };
   }
   const evalRes = yield* Effect.result(run((def.form as LionExpressionType), stdlib, { "database": db }));
   const val = (evalRes._tag === "Success") && isPlainRecord(evalRes.success) ? evalRes.success : undefined;
@@ -504,36 +410,26 @@ export const verifyProgramFile = (filePath: string, options: {
           Record<string, unknown>
         >) : {  };
   for (const def of defs) {
-    {
-      const cacheKey = `${def.name}:${def.codeHash}:${def.interfaceHash}`;
-      if (cache[cacheKey]) {
-        {
-          cacheHits += 1;
-          entries.push({ ...(cache[cacheKey]), "cached": true });
-        }
-      } else {
-        {
-          const rec = yield* verifySingleDef(def, db);
-          cache[cacheKey] = rec;
-          entries.push(rec);
-        }
-      }
+    const cacheKey = `${def.name}:${def.codeHash}:${def.interfaceHash}`;
+    if (cache[cacheKey]) {
+      cacheHits += 1;
+      entries.push({ ...(cache[cacheKey]), "cached": true });
+    } else {
+      const rec = yield* verifySingleDef(def, db);
+      cache[cacheKey] = rec;
+      entries.push(rec);
     }
   }
   if (cachePath) {
-    {
-      mkdirSync(dirname(cachePath), { "recursive": true });
-      writeFileSync(cachePath, `${JSON.stringify(cache, null, 2)}\n`, "utf8");
-    }
+    mkdirSync(dirname(cachePath), { "recursive": true });
+    writeFileSync(cachePath, `${JSON.stringify(cache, null, 2)}\n`, "utf8");
   }
   let certificatePath: string | undefined;
   if (options.certifyOut) {
-    {
-      const cert = createReleaseCertificate(raw, entries.map(((e) => ({ "codeHash": String(e.codeHash), "interfaceHash": String(e.interfaceHash), "name": String(e.name), "proof": e.proof, ...((Array.isArray(e.unsatCore) ? { "unsatCore": e.unsatCore } : {  })), "verdict": String(e.verdict) }))));
-      certificatePath = resolvePath(options.certifyOut);
-      mkdirSync(dirname(certificatePath), { "recursive": true });
-      writeFileSync(certificatePath, `${JSON.stringify(cert, null, 2)}\n`, "utf8");
-    }
+    const cert = createReleaseCertificate(raw, entries.map(((e) => ({ "codeHash": String(e.codeHash), "interfaceHash": String(e.interfaceHash), "name": String(e.name), "proof": e.proof, ...((Array.isArray(e.unsatCore) ? { "unsatCore": e.unsatCore } : {  })), "verdict": String(e.verdict) }))));
+    certificatePath = resolvePath(options.certifyOut);
+    mkdirSync(dirname(certificatePath), { "recursive": true });
+    writeFileSync(certificatePath, `${JSON.stringify(cert, null, 2)}\n`, "utf8");
   }
   const ok = options.requireProven ? entries.every(((e) => e.meetsRequireProven === true)) : entries.every(((e) => e.verdict !== "failed"));
   return { cacheHits, ...((certificatePath ? { certificatePath } : {  })), entries, ok };
@@ -551,45 +447,33 @@ export const checkCertificateFile = (certPath: string, artifactPath?: string): {
 
 export const lookupDoc = (topic: string | undefined, repoRoot: string): string => {
   if (!(topic)) {
-    {
-      return (["Lion Offline Docs — use `lion doc <topic>` (e.g. `lion doc array/map`, `lion doc proof/verify`, `lion doc lambda`).", "", "Documented stdlib functions with measured Cost clauses:", ...((Object.entries(STDLIB_COSTS)).map(((__p0) => {
+    return (["Lion Offline Docs — use `lion doc <topic>` (e.g. `lion doc array/map`, `lion doc proof/verify`, `lion doc lambda`).", "", "Documented stdlib functions with measured Cost clauses:", ...((Object.entries(STDLIB_COSTS)).map(((__p0) => {
   const k = __p0[0];
   const v = __p0[1];
   return `  ${k.padEnd(22)} ${v}`;
 })))]).join("\n");
-    }
   }
   const directCost = STDLIB_COSTS[topic];
   const fullPath = joinPath(repoRoot, "docs", "llms-full.txt");
   const lines = [] as string[];
   if (directCost) {
-    {
-      lines.push(`# ${topic}`, "", directCost);
-    }
+    lines.push(`# ${topic}`, "", directCost);
   }
   if (existsSync(fullPath)) {
-    {
-      const full = readFileSync(fullPath, "utf8");
-      const heading = new RegExp(`^###?\\s+\`?${topic.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\`?\\b`, "im");
-      const match = heading.exec(full);
-      if (match) {
-        {
-          const snippet = ((full.slice(match.index, (match.index + 1600))).split("\n## "))[0] ?? "";
-          lines.push("", snippet.trim());
-        }
-      }
+    const full = readFileSync(fullPath, "utf8");
+    const heading = new RegExp(`^###?\\s+\`?${topic.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\`?\\b`, "im");
+    const match = heading.exec(full);
+    if (match) {
+      const snippet = ((full.slice(match.index, (match.index + 1600))).split("\n## "))[0] ?? "";
+      lines.push("", snippet.trim());
     }
   }
   if (lines.length === 0) {
-    {
-      const matches = (Object.keys(STDLIB_COSTS)).filter(((k) => (k.toLowerCase()).includes(topic.toLowerCase())));
-      if (matches.length > 0) {
-        {
-          return (matches.map(((m) => `${m}: ${STDLIB_COSTS[m]}`))).join("\n");
-        }
-      }
-      return `No offline documentation entry found for "${topic}". Try \`lion doc\` to list topics.`;
+    const matches = (Object.keys(STDLIB_COSTS)).filter(((k) => (k.toLowerCase()).includes(topic.toLowerCase())));
+    if (matches.length > 0) {
+      return (matches.map(((m) => `${m}: ${STDLIB_COSTS[m]}`))).join("\n");
     }
+    return `No offline documentation entry found for "${topic}". Try \`lion doc\` to list topics.`;
   }
   return (lines.join("\n")).trim();
 };
@@ -597,22 +481,14 @@ export const lookupDoc = (topic: string | undefined, repoRoot: string): string =
 const collectRuntimeSkillFiles = (baseDir: string, relPrefix: unknown = ""): readonly string[] => {
   const out = [] as string[];
   for (const entry of readdirSync(baseDir, { "withFileTypes": true })) {
-    {
-      if (entry.isDirectory()) {
-        {
-          if (SKIPPED_SKILL_DIRS.has(entry.name)) {
-            {
-              continue;
-            }
-          }
-          const nextPrefix = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
-          out.push(...(collectRuntimeSkillFiles(joinPath(baseDir, entry.name), nextPrefix)));
-        }
-      } else if (entry.isFile()) {
-        {
-          out.push((relPrefix ? `${relPrefix}/${entry.name}` : entry.name));
-        }
+    if (entry.isDirectory()) {
+      if (SKIPPED_SKILL_DIRS.has(entry.name)) {
+        continue;
       }
+      const nextPrefix = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+      out.push(...(collectRuntimeSkillFiles(joinPath(baseDir, entry.name), nextPrefix)));
+    } else if (entry.isFile()) {
+      out.push((relPrefix ? `${relPrefix}/${entry.name}` : entry.name));
     }
   }
   return out.sort();
@@ -623,35 +499,25 @@ const copySkillTree = (srcDir: string, dstDir: string, force: boolean): "install
   let anyWritten = false;
   let anySkipped = false;
   for (const rel of relFiles) {
-    {
-      const srcFile = joinPath(srcDir, rel);
-      const dstFile = joinPath(dstDir, rel);
-      const srcBuf = readFileSync(srcFile);
-      if (existsSync(dstFile)) {
-        {
-          const curBuf = readFileSync(dstFile);
-          if (curBuf.equals(srcBuf)) {
-            {
-              continue;
-            }
-          }
-          if (!(force)) {
-            {
-              anySkipped = true;
-              continue;
-            }
-          }
-        }
+    const srcFile = joinPath(srcDir, rel);
+    const dstFile = joinPath(dstDir, rel);
+    const srcBuf = readFileSync(srcFile);
+    if (existsSync(dstFile)) {
+      const curBuf = readFileSync(dstFile);
+      if (curBuf.equals(srcBuf)) {
+        continue;
       }
-      mkdirSync(dirname(dstFile), { "recursive": true });
-      writeFileSync(dstFile, srcBuf);
-      anyWritten = true;
+      if (!(force)) {
+        anySkipped = true;
+        continue;
+      }
     }
+    mkdirSync(dirname(dstFile), { "recursive": true });
+    writeFileSync(dstFile, srcBuf);
+    anyWritten = true;
   }
   if (anySkipped && !(anyWritten)) {
-    {
-      return "skipped-modified";
-    }
+    return "skipped-modified";
   }
   return anyWritten ? "installed" : "up-to-date";
 };
@@ -675,22 +541,16 @@ export const installSkills = (options: {
     readonly status: "installed" | "skipped-modified" | "up-to-date";
   }[];
   for (const base of targets) {
-    {
-      for (const skill of skills) {
-        {
-          const srcDir = joinPath(options.repoRoot, "skills", skill);
-          const srcSkill = joinPath(srcDir, "SKILL.md");
-          if (!(existsSync(srcSkill))) {
-            {
-              continue;
-            }
-          }
-          const dstDir = joinPath(base, skill);
-          const files = (collectRuntimeSkillFiles(srcDir)).length;
-          const status = copySkillTree(srcDir, dstDir, Boolean(options.force));
-          results.push({ "destination": joinPath(dstDir, "SKILL.md"), files, skill, status });
-        }
+    for (const skill of skills) {
+      const srcDir = joinPath(options.repoRoot, "skills", skill);
+      const srcSkill = joinPath(srcDir, "SKILL.md");
+      if (!(existsSync(srcSkill))) {
+        continue;
       }
+      const dstDir = joinPath(base, skill);
+      const files = (collectRuntimeSkillFiles(srcDir)).length;
+      const status = copySkillTree(srcDir, dstDir, Boolean(options.force));
+      results.push({ "destination": joinPath(dstDir, "SKILL.md"), files, skill, status });
     }
   }
   return results;

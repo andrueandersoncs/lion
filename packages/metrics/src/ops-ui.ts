@@ -174,11 +174,9 @@ export const discoverOpsProofPaths = (repoRoot: string = REPOSITORY): readonly s
     }
   }
   for (const coreProofRel of ["packages/core/typed-hole/formal-spec.lion.json", "packages/core/typed-hole/tla-model.lion.json"]) {
-    {
-      const coreProofAbs = join(repoRoot, coreProofRel);
-      if (existsSync(coreProofAbs)) {
-        paths.push(coreProofAbs);
-      }
+    const coreProofAbs = join(repoRoot, coreProofRel);
+    if (existsSync(coreProofAbs)) {
+      paths.push(coreProofAbs);
     }
   }
   return paths;
@@ -190,12 +188,10 @@ export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: b
   const coreHash = computeCoreVerifierFingerprint(repoRoot);
   const combined = [] as OpsProofCheckResult[];
   for (const proofPath of proofPaths) {
-    {
-      const bytes = readFileSync(proofPath, "utf8");
-      const res = runCachedOpsProofProgram(bytes, (() => Effect.runSync(run(JSON.parse(bytes), stdlib)) as readonly OpsProofCheckResult[]), repoRoot, { coreHash, force });
-      for (const item of res) {
-        combined.push(item);
-      }
+    const bytes = readFileSync(proofPath, "utf8");
+    const res = runCachedOpsProofProgram(bytes, (() => Effect.runSync(run(JSON.parse(bytes), stdlib)) as readonly OpsProofCheckResult[]), repoRoot, { coreHash, force });
+    for (const item of res) {
+      combined.push(item);
     }
   }
   return combined;
@@ -209,17 +205,15 @@ export const runOpsFormalVerificationAsync = async (repoRoot: string = REPOSITOR
   const cachedCombined = [] as OpsProofCheckResult[];
   let allHit: boolean = !(force);
   for (const proofPath of proofPaths) {
-    {
-      const bytes = readFileSync(proofPath, "utf8");
-      const lookup = readCachedOpsProofProgram(bytes, repoRoot, { coreHash, force });
-      cacheKeys.push(lookup.cacheKey);
-      if (allHit && lookup.hit && (lookup.results !== undefined)) {
-        for (const item of lookup.results) {
-          cachedCombined.push(item);
-        }
-      } else {
-        allHit = false;
+    const bytes = readFileSync(proofPath, "utf8");
+    const lookup = readCachedOpsProofProgram(bytes, repoRoot, { coreHash, force });
+    cacheKeys.push(lookup.cacheKey);
+    if (allHit && lookup.hit && (lookup.results !== undefined)) {
+      for (const item of lookup.results) {
+        cachedCombined.push(item);
       }
+    } else {
+      allHit = false;
     }
   }
   if (allHit) {
@@ -235,10 +229,8 @@ export const runOpsFormalVerificationAsync = async (repoRoot: string = REPOSITOR
   const child = spawn("bun", ["-e", evalScript, repoRoot, (force ? "1" : "0")], { "cwd": REPOSITORY, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "pipe"] });
   const chunks = [] as string[];
   if (child.stdout !== null) {
-    {
-      child.stdout.setEncoding("utf8");
-      child.stdout.on("data", ((c: unknown) => chunks.push(String(c))));
-    }
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", ((c: unknown) => chunks.push(String(c))));
   }
   let settled: boolean = false;
   const done = (res: readonly OpsProofCheckResult[]) => {
@@ -252,19 +244,15 @@ export const runOpsFormalVerificationAsync = async (repoRoot: string = REPOSITOR
   child.on("error", (() => done(runOpsFormalVerification(repoRoot, force))));
   return child.on("close", ((code: number | null) => {
   try {
-    {
-      if (code !== 0) {
-        {
-          done(runOpsFormalVerification(repoRoot, force));
-          return;
-        }
-      }
-      const parsed = JSON.parse(chunks.join("")) as readonly OpsProofCheckResult[];
-      if (Array.isArray(parsed)) {
-        done(parsed);
-      } else {
-        done(runOpsFormalVerification(repoRoot, force));
-      }
+    if (code !== 0) {
+      done(runOpsFormalVerification(repoRoot, force));
+      return;
+    }
+    const parsed = JSON.parse(chunks.join("")) as readonly OpsProofCheckResult[];
+    if (Array.isArray(parsed)) {
+      done(parsed);
+    } else {
+      done(runOpsFormalVerification(repoRoot, force));
     }
   } catch (parseErr) {
     done(runOpsFormalVerification(repoRoot, force));
@@ -316,21 +304,19 @@ export const writeInboxItems = (repoRoot: string, items: readonly OpsInboxItem[]
 /** Parses and validates the ?tab= query parameter from a Mission Control request URL. */
 export const parseOpsQueryTab = (rawUrl: string): OpsUiState["activeTab"] | undefined => {
   try {
-    {
-      const qIdx = rawUrl.indexOf("?");
-      if (qIdx < 0) {
-        return undefined;
-      }
-      const rawTab = (new URLSearchParams(rawUrl.slice((qIdx + 1)))).get("tab");
-      if (rawTab === null) {
-        return undefined;
-      }
-      const s = (rawTab.trim()).toLowerCase();
-      if ((s === "overview") || (s === "queue") || (s === "workers") || (s === "researchers") || (s === "merge") || (s === "proofs") || (s === "board")) {
-        return s as OpsUiState["activeTab"];
-      }
+    const qIdx = rawUrl.indexOf("?");
+    if (qIdx < 0) {
       return undefined;
     }
+    const rawTab = (new URLSearchParams(rawUrl.slice((qIdx + 1)))).get("tab");
+    if (rawTab === null) {
+      return undefined;
+    }
+    const s = (rawTab.trim()).toLowerCase();
+    if ((s === "overview") || (s === "queue") || (s === "workers") || (s === "researchers") || (s === "merge") || (s === "proofs") || (s === "board")) {
+      return s as OpsUiState["activeTab"];
+    }
+    return undefined;
   } catch (qErr) {
     return undefined;
   }
@@ -355,17 +341,15 @@ export const readOpsRequestBody = (req: IncomingMessage): Promise<string> =>
 /** Extracts an optional ?token= bootstrap secret from a Mission Control document request URL (used only on GET / to establish an HttpOnly SameSite=Strict session cookie). */
 export const parseOpsQueryToken = (rawUrl: string): string => {
   try {
-    {
-      const qIdx = rawUrl.indexOf("?");
-      if (qIdx < 0) {
-        return "";
-      }
-      const rawTok = (new URLSearchParams(rawUrl.slice((qIdx + 1)))).get("token");
-      if (rawTok === null) {
-        return "";
-      }
-      return rawTok.trim();
+    const qIdx = rawUrl.indexOf("?");
+    if (qIdx < 0) {
+      return "";
     }
+    const rawTok = (new URLSearchParams(rawUrl.slice((qIdx + 1)))).get("token");
+    if (rawTok === null) {
+      return "";
+    }
+    return rawTok.trim();
   } catch (tErr) {
     return "";
   }
@@ -380,41 +364,29 @@ export const renderOpsIndexHtml = (authToken: string): string => {
 /** Serves static GET routes (/, /index.html, /ops-shell.js, /ui-styles.css, /api/ops/research-explorer/:runId) with security headers and optional authenticated root cookie bootstrap, returning true if handled. */
 export const tryServeOpsStaticGet = (res: ServerResponse, pathOnly: string, repoRoot: string, shellJsPath: string, uiCssPath: string, allowedCorsOrigin: string | undefined, authToken?: string): boolean => {
   if ((pathOnly === "/") || (pathOnly === "/index.html")) {
-    {
-      if ((authToken !== undefined) && (authToken.length > 0)) {
-        {
-          sendOpsRootHtml(res, authToken);
-          return true;
-        }
-      }
-      sendOpsStaticAsset(res, "text/html; charset=utf-8", OPS_INDEX_HTML);
+    if ((authToken !== undefined) && (authToken.length > 0)) {
+      sendOpsRootHtml(res, authToken);
       return true;
     }
+    sendOpsStaticAsset(res, "text/html; charset=utf-8", OPS_INDEX_HTML);
+    return true;
   }
   if (pathOnly === "/ops-shell.js") {
-    {
-      if (!(existsSync(shellJsPath))) {
-        {
-          sendOpsJson(res, 503, { "error": "Missing packages/ui/dist/live-shell.js — run bun run build first." }, allowedCorsOrigin);
-          return true;
-        }
-      }
-      sendOpsStaticAsset(res, "application/javascript; charset=utf-8", readFileSync(shellJsPath, "utf8"));
+    if (!(existsSync(shellJsPath))) {
+      sendOpsJson(res, 503, { "error": "Missing packages/ui/dist/live-shell.js — run bun run build first." }, allowedCorsOrigin);
       return true;
     }
+    sendOpsStaticAsset(res, "application/javascript; charset=utf-8", readFileSync(shellJsPath, "utf8"));
+    return true;
   }
   if (pathOnly === "/ui-styles.css") {
-    {
-      const baseCss = existsSync(uiCssPath) ? readFileSync(uiCssPath, "utf8") : "";
-      sendOpsStaticAsset(res, "text/css; charset=utf-8", `${baseCss}${OPS_EXTRA_CSS}`);
-      return true;
-    }
+    const baseCss = existsSync(uiCssPath) ? readFileSync(uiCssPath, "utf8") : "";
+    sendOpsStaticAsset(res, "text/css; charset=utf-8", `${baseCss}${OPS_EXTRA_CSS}`);
+    return true;
   }
   if (pathOnly.startsWith("/api/ops/research-explorer/")) {
-    {
-      serveOpsResearchExplorer(res, repoRoot, pathOnly.slice(27), allowedCorsOrigin);
-      return true;
-    }
+    serveOpsResearchExplorer(res, repoRoot, pathOnly.slice(27), allowedCorsOrigin);
+    return true;
   }
   if (pathOnly.startsWith("/docs/")) {
     return serveOpsDocsAsset(res, repoRoot, pathOnly.slice(6), allowedCorsOrigin);
@@ -426,10 +398,8 @@ export const tryServeOpsStaticGet = (res: ServerResponse, pathOnly: string, repo
 export const serveOpsResearchExplorer = (res: ServerResponse, repoRoot: string, runIdParam: string, allowedCorsOrigin: string | undefined): void => {
   const exp = readResearchExplorerHtml(repoRoot, runIdParam);
   if (exp.status !== 200) {
-    {
-      sendOpsJson(res, exp.status, { "error": (exp.error ?? "Unavailable") }, allowedCorsOrigin);
-      return;
-    }
+    sendOpsJson(res, exp.status, { "error": (exp.error ?? "Unavailable") }, allowedCorsOrigin);
+    return;
   }
   sendOpsStaticAsset(res, "text/html; charset=utf-8", (exp.html ?? ""));
 };
@@ -444,12 +414,10 @@ export const sendOpsJson = (res: ServerResponse, status: number, payload: unknow
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
   if ((allowedCorsOrigin !== undefined) && (allowedCorsOrigin.length > 0) && (allowedCorsOrigin !== "*")) {
-    {
-      res.setHeader("Access-Control-Allow-Origin", allowedCorsOrigin);
-      res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Lion-Ops");
-      res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-      res.setHeader("Vary", "Origin");
-    }
+    res.setHeader("Access-Control-Allow-Origin", allowedCorsOrigin);
+    res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Lion-Ops");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Vary", "Origin");
   }
   res.end(JSON.stringify(payload));
   return;
@@ -458,27 +426,23 @@ export const sendOpsJson = (res: ServerResponse, status: number, payload: unknow
 /** Handles Mission Control operator approve-brief, approve-child, deny-child, and post-board mutations against the shared SQLite Project DB session. */
 export const handleOpsTeamworkAction = async (session: LionRuntimeSession, type: string, action: Record<string, unknown>, drafts: OpsDraftState): Promise<string> => {
   if ((type === "approve-child") || (type === "deny-child")) {
-    {
-      const reqId = (String((action["requestId"] ?? ""))).trim();
-      if (reqId.length === 0) {
-        throw new Error(`Missing requestId for ${type}.`);
-      }
-      const dec = type === "deny-child" ? "deny" : "approve";
-      const note = (String((action["note"] ?? ""))).trim();
-      await decideWorkChildApproval(session, reqId, dec, "human-ops", note);
-      return `Child approval ${reqId} -> ${dec}`;
+    const reqId = (String((action["requestId"] ?? ""))).trim();
+    if (reqId.length === 0) {
+      throw new Error(`Missing requestId for ${type}.`);
     }
+    const dec = type === "deny-child" ? "deny" : "approve";
+    const note = (String((action["note"] ?? ""))).trim();
+    await decideWorkChildApproval(session, reqId, dec, "human-ops", note);
+    return `Child approval ${reqId} -> ${dec}`;
   }
   if (type === "approve-brief") {
-    {
-      const briefId = (String((action["briefId"] ?? ""))).trim();
-      if (briefId.length === 0) {
-        throw new Error("Missing briefId for approve-brief.");
-      }
-      const dec = action["decision"] === "rejected" ? "rejected" : "approved";
-      await approveWorkBrief(session, briefId, "human-ops", dec);
-      return `Brief ${briefId} ${dec}`;
+    const briefId = (String((action["briefId"] ?? ""))).trim();
+    if (briefId.length === 0) {
+      throw new Error("Missing briefId for approve-brief.");
     }
+    const dec = action["decision"] === "rejected" ? "rejected" : "approved";
+    await approveWorkBrief(session, briefId, "human-ops", dec);
+    return `Brief ${briefId} ${dec}`;
   }
   const taskId = (String((action["taskId"] ?? (drafts.boardDraftTaskId ?? "general")))).trim();
   const body = (String((action["body"] ?? (drafts.boardDraftBody ?? "")))).trim();
@@ -563,24 +527,18 @@ export const archiveWorkerRunReportFiles = (repoRoot: string, taskId: string, ep
   const base = `${slug}-e${epoch}`;
   let moved: boolean = false;
   for (const runsDir of dirs) {
-    {
-      const archDir = join(runsDir, "archived");
-      const jsonSrc = join(runsDir, `${base}.json`);
-      const logSrc = join(runsDir, `${base}.log`);
-      if (existsSync(jsonSrc)) {
-        {
-          mkdirSync(archDir, { "recursive": true });
-          renameSync(jsonSrc, join(archDir, `${base}.json`));
-          moved = true;
-        }
-      }
-      if (existsSync(logSrc)) {
-        {
-          mkdirSync(archDir, { "recursive": true });
-          renameSync(logSrc, join(archDir, `${base}.log`));
-          moved = true;
-        }
-      }
+    const archDir = join(runsDir, "archived");
+    const jsonSrc = join(runsDir, `${base}.json`);
+    const logSrc = join(runsDir, `${base}.log`);
+    if (existsSync(jsonSrc)) {
+      mkdirSync(archDir, { "recursive": true });
+      renameSync(jsonSrc, join(archDir, `${base}.json`));
+      moved = true;
+    }
+    if (existsSync(logSrc)) {
+      mkdirSync(archDir, { "recursive": true });
+      renameSync(logSrc, join(archDir, `${base}.log`));
+      moved = true;
     }
   }
   return moved;
@@ -589,23 +547,17 @@ export const archiveWorkerRunReportFiles = (repoRoot: string, taskId: string, ep
 /** Writes the canonical 421, 403, or 401 fail-closed response for a rejected loopback HTTP admission verdict. */
 export const sendOpsAdmissionRejection = (res: ServerResponse, verdict: string, isDocRoot: boolean, tokenFilePath: string): void => {
   if (verdict === "reject_host_421") {
-    {
-      sendOpsJson(res, 421, { "error": "Rejected untrusted Host header on loopback Mission Control server." }, undefined);
-      return;
-    }
+    sendOpsJson(res, 421, { "error": "Rejected untrusted Host header on loopback Mission Control server." }, undefined);
+    return;
   }
   if ((verdict === "reject_cross_site_403") || (verdict === "reject_origin_403")) {
-    {
-      sendOpsJson(res, 403, { "error": "Rejected cross-site or cross-origin browser request on loopback Mission Control server." }, undefined);
-      return;
-    }
+    sendOpsJson(res, 403, { "error": "Rejected cross-site or cross-origin browser request on loopback Mission Control server." }, undefined);
+    return;
   }
   res.setHeader("WWW-Authenticate", "Bearer realm=\"lion-ops\"");
   if (isDocRoot) {
-    {
-      sendOpsUnauthorizedHtml(res, tokenFilePath);
-      return;
-    }
+    sendOpsUnauthorizedHtml(res, tokenFilePath);
+    return;
   }
   sendOpsJson(res, 401, { "error": "Missing or invalid Mission Control bearer token." }, undefined);
   return;
@@ -661,28 +613,24 @@ export const buildOpsMergeQueueArgs = (type: string, action: Record<string, unkn
     mqArgs.push("--store", storePath);
   }
   if (type === "auto-resolve-branch") {
-    {
-      const br = (String((action["branch"] ?? ""))).trim();
-      if (!(br.startsWith("worker/")) && !(br.startsWith("research/auto/"))) {
-        throw new Error("Only worker/* or research/auto/* branches may be auto-resolved from Mission Control.");
-      }
-      mqArgs.push("--branches", br, "--auto-resolve-conflicts");
-      if (autoPushMain) {
-        mqArgs.push("--auto-push");
-      }
+    const br = (String((action["branch"] ?? ""))).trim();
+    if (!(br.startsWith("worker/")) && !(br.startsWith("research/auto/"))) {
+      throw new Error("Only worker/* or research/auto/* branches may be auto-resolved from Mission Control.");
+    }
+    mqArgs.push("--branches", br, "--auto-resolve-conflicts");
+    if (autoPushMain) {
+      mqArgs.push("--auto-push");
     }
   } else {
-    {
-      const isDry = action["dryRun"] === true;
-      if (isDry) {
-        mqArgs.push("--dry-run");
-      }
-      if (action["autoResolve"] === true) {
-        mqArgs.push("--auto-resolve-conflicts");
-      }
-      if (autoPushMain && !(isDry)) {
-        mqArgs.push("--auto-push");
-      }
+    const isDry = action["dryRun"] === true;
+    if (isDry) {
+      mqArgs.push("--dry-run");
+    }
+    if (action["autoResolve"] === true) {
+      mqArgs.push("--auto-resolve-conflicts");
+    }
+    if (autoPushMain && !(isDry)) {
+      mqArgs.push("--auto-push");
     }
   }
   return mqArgs;
@@ -746,17 +694,15 @@ export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storeP
 /** Handles Mission Control requeue-merge-item and dismiss-merge-item mutations against the shared SQLite Project DB session. */
 export const handleOpsMergeItemAction = async (session: LionRuntimeSession, repoRoot: string, type: string, action: Record<string, unknown>): Promise<string> => {
   if (type === "requeue-merge-item") {
-    {
-      const br = (String((action["branch"] ?? ""))).trim();
-      if (br.length === 0) {
-        throw new Error("Missing branch for requeue-merge-item.");
-      }
-      const baseSha = resolveGitSha(repoRoot, "HEAD");
-      const headSha = resolveGitSha(repoRoot, br);
-      const idOpt = (String((action["id"] ?? ""))).trim();
-      const rq = await requeueMergeItem(session, { baseSha, "branch": br, headSha, "id": (idOpt.length > 0 ? idOpt : undefined) });
-      return `Requeued ${br} at epoch ${rq.epoch}`;
+    const br = (String((action["branch"] ?? ""))).trim();
+    if (br.length === 0) {
+      throw new Error("Missing branch for requeue-merge-item.");
     }
+    const baseSha = resolveGitSha(repoRoot, "HEAD");
+    const headSha = resolveGitSha(repoRoot, br);
+    const idOpt = (String((action["id"] ?? ""))).trim();
+    const rq = await requeueMergeItem(session, { baseSha, "branch": br, headSha, "id": (idOpt.length > 0 ? idOpt : undefined) });
+    return `Requeued ${br} at epoch ${rq.epoch}`;
   }
   const target = (String(((action["branch"] ?? action["id"]) ?? ""))).trim();
   if (target.length === 0) {
@@ -774,10 +720,8 @@ export const serveOpsDocsAsset = (res: ServerResponse, repoRoot: string, fileNam
   }
   const fullPath = resolveLionProgramPath(repoRoot, `docs/${fileName}`);
   if (!(existsSync(fullPath))) {
-    {
-      sendOpsJson(res, 404, { "error": `Docs asset not found: docs/${fileName}` }, allowedCorsOrigin);
-      return true;
-    }
+    sendOpsJson(res, 404, { "error": `Docs asset not found: docs/${fileName}` }, allowedCorsOrigin);
+    return true;
   }
   sendOpsStaticAsset(res, contentType, readFileSync(fullPath, "utf8"));
   return true;
@@ -823,19 +767,17 @@ export const broadcastOpsSseClients = (sseClients: Map<ServerResponse, OpsUiStat
   return built;
 };
   for (const entry of sseClients.entries()) {
-    {
-      const client = entry[0];
-      const clientTab = entry[1];
-      if ((tabFilter !== undefined) && !(tabFilter.has(clientTab))) {
-        continue;
-      }
-      getTreeForTab(clientTab);
-      const frame = framesByTab.get(clientTab) ?? "";
-      try {
-        client.write(frame);
-      } catch (writeErr) {
-        sseClients.delete(client);
-      }
+    const client = entry[0];
+    const clientTab = entry[1];
+    if ((tabFilter !== undefined) && !(tabFilter.has(clientTab))) {
+      continue;
+    }
+    getTreeForTab(clientTab);
+    const frame = framesByTab.get(clientTab) ?? "";
+    try {
+      client.write(frame);
+    } catch (writeErr) {
+      sseClients.delete(client);
     }
   }
   return getTreeForTab(targetTab);
@@ -849,15 +791,13 @@ export const computeDirtyOpsSseTabs = (sseClients: Map<ServerResponse, OpsUiStat
     countsByTab.set(t, ((countsByTab.get(t) ?? 0) + 1));
   }
   for (const pair of countsByTab.entries()) {
-    {
-      const ctab = pair[0];
-      const cnt = pair[1];
-      const nextK = computeOpsTabFingerprint(snap, state, proofChecks, ctab);
-      const changed = nextK !== lastTabKeys.get(ctab);
-      if (shouldBroadcastTabUpdate(changed, forceAll, cnt)) {
-        lastTabKeys.set(ctab, nextK);
-        dirtyTabs.add(ctab);
-      }
+    const ctab = pair[0];
+    const cnt = pair[1];
+    const nextK = computeOpsTabFingerprint(snap, state, proofChecks, ctab);
+    const changed = nextK !== lastTabKeys.get(ctab);
+    if (shouldBroadcastTabUpdate(changed, forceAll, cnt)) {
+      lastTabKeys.set(ctab, nextK);
+      dirtyTabs.add(ctab);
     }
   }
   return dirtyTabs;

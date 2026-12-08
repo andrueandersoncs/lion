@@ -122,16 +122,12 @@ const countValidJsonFiles = (repoRoot: string, relPaths: readonly string[]): num
   let valid: number = 0;
   for (const rp of relPaths) {
     try {
-      {
-        const parsed = JSON.parse(readFileSync(join(repoRoot, rp), "utf8"));
-        if ((parsed !== null) && ((typeof parsed) === "object")) {
-          valid += 1;
-        }
+      const parsed = JSON.parse(readFileSync(join(repoRoot, rp), "utf8"));
+      if ((parsed !== null) && ((typeof parsed) === "object")) {
+        valid += 1;
       }
     } catch (err) {
-      {
 
-      }
     }
   }
   return valid;
@@ -271,16 +267,14 @@ export const formatQualityReport = (report: QualityReport, top = 5, showProofDet
   const cov = report.proof.coverage;
   const lines: string[] = [`Lion 6-Cell Quality Scorecard (Unified Pareto Health: ${pct(report.unifiedHealth)})`, table(cellRows), "", "18 Metrics across 6 cells, 12 artifact layers, and all discovered packages & implementations:", table(metricRows), "", "Grounded Whole-Repo Coverage Inventory (derived in Lion from live filesystem):", `  repository files accounted for: ${cov.totalAnalyzedFiles} analyzed + ${cov.totalNonCodeFiles} justified non-code = ${cov.totalRepoFiles} / ${cov.totalRepoFiles} (unaccounted: ${report.proof.unaccountedRepoFiles.length})`, `  implementation files analyzed:  ${cov.totalImplFiles} / ${cov.totalImplFiles} across TS, JS/MJS, Python, Lion specs & JSON models (unchecked: ${report.proof.uncheckedImplFiles.length}, illegally excluded: ${report.proof.illegallyExcludedImpls.length})`, `  workspace packages checked:     ${cov.analyzedPackages} / ${cov.totalPackages} (unchecked: ${report.proof.uncheckedPackages.length})`, `  top-level directories covered:  ${cov.coveredTopDirs} / ${cov.totalTopDirs} (unchecked: ${report.proof.uncheckedTopDirs.length})`, `  Lion specs & core symbols:      ${cov.totalSpecs} specs (unchecked: ${report.proof.uncheckedSpecs.length}), ${cov.totalLangSymbols} core language symbols (unchecked: ${report.proof.uncheckedLangSymbols.length})`, "", "Lion Formal Proof (zero-solver proof/valid?):", `  comprehensiveness: ${pr.comprehensiveness.holds ? "PROVED & VALID" : "FAILED"} (${pr.comprehensiveness.obligations.length} obligations)`, `  completeness:      ${pr.completeness.holds ? "PROVED & VALID" : "FAILED"} (${pr.completeness.obligations.length} obligations)`, `  correctness:       ${pr.correctness.holds ? "PROVED & VALID" : "FAILED"} (${pr.correctness.obligations.length} obligations)`];
   if (showProofDetails) {
-    {
-      for (const ob of pr.comprehensiveness.obligations) {
-        lines.push(`    [comprehensiveness] ${ob.name}: proved=${ob.proved} valid=${ob.valid}`);
-      }
-      for (const ob of pr.completeness.obligations) {
-        lines.push(`    [completeness]      ${ob.name}: proved=${ob.proved} valid=${ob.valid}`);
-      }
-      for (const ob of pr.correctness.obligations) {
-        lines.push(`    [correctness]       ${ob.name}: proved=${ob.proved} valid=${ob.valid}`);
-      }
+    for (const ob of pr.comprehensiveness.obligations) {
+      lines.push(`    [comprehensiveness] ${ob.name}: proved=${ob.proved} valid=${ob.valid}`);
+    }
+    for (const ob of pr.completeness.obligations) {
+      lines.push(`    [completeness]      ${ob.name}: proved=${ob.proved} valid=${ob.valid}`);
+    }
+    for (const ob of pr.correctness.obligations) {
+      lines.push(`    [correctness]       ${ob.name}: proved=${ob.proved} valid=${ob.valid}`);
     }
   }
   lines.push("", `Top hotspots (limit ${top}):`);
@@ -317,11 +311,9 @@ export const runQualityCli = async (options: QualityCliOptions): Promise<void> =
     process.exitCode = 1;
   }
   if (options.attestDir !== undefined) {
-    {
-      const att = await Effect.runPromise(createQualityProofEnvelope(report, { "writeDir": options.attestDir }));
-      if (!(att.bundle.ok)) {
-        process.exitCode = 1;
-      }
+    const att = await Effect.runPromise(createQualityProofEnvelope(report, { "writeDir": options.attestDir }));
+    if (!(att.bundle.ok)) {
+      process.exitCode = 1;
     }
   }
 };

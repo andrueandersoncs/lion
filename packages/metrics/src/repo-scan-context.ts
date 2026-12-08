@@ -60,23 +60,19 @@ export const inferScriptKind = (filePath: string): ScriptKind => {
 export const parseGitattributesEntries = (text: string): readonly GitattributesMergeEntry[] => {
   const results = [] as GitattributesMergeEntry[];
   for (const rawLine of text.split("\n")) {
-    {
-      const line = rawLine.trim();
-      if ((line.length === 0) || line.startsWith("#")) {
-        continue;
-      }
-      const tokens = line.split(GITATTRIBUTES_WS_RE);
-      const pattern = tokens[0];
-      if ((pattern === undefined) || (pattern.length === 0) || (tokens.length < 2)) {
-        continue;
-      }
-      for (const token of tokens.slice(1)) {
-        {
-          const match = GITATTRIBUTES_MERGE_TOKEN_RE.exec(token);
-          if ((match !== null) && (match[1] !== undefined)) {
-            results.push({ "driver": (match[1] as string), pattern });
-          }
-        }
+    const line = rawLine.trim();
+    if ((line.length === 0) || line.startsWith("#")) {
+      continue;
+    }
+    const tokens = line.split(GITATTRIBUTES_WS_RE);
+    const pattern = tokens[0];
+    if ((pattern === undefined) || (pattern.length === 0) || (tokens.length < 2)) {
+      continue;
+    }
+    for (const token of tokens.slice(1)) {
+      const match = GITATTRIBUTES_MERGE_TOKEN_RE.exec(token);
+      if ((match !== null) && (match[1] !== undefined)) {
+        results.push({ "driver": (match[1] as string), pattern });
       }
     }
   }
@@ -87,16 +83,14 @@ export const parseGitattributesEntries = (text: string): readonly GitattributesM
 export const walkAstNodes = (sf: SourceFile, visitor: (node: Node) => void): void => {
   const stack = [sf] as Node[];
   while (stack.length > 0) {
-    {
-      const node = stack.pop();
-      if (node === undefined) {
-        continue;
-      }
-      visitor(node);
-      forEachChild(node, ((child: Node) => {
+    const node = stack.pop();
+    if (node === undefined) {
+      continue;
+    }
+    visitor(node);
+    forEachChild(node, ((child: Node) => {
   stack.push(child);
 }));
-    }
   }
 };
 

@@ -94,19 +94,15 @@ const ruleCountsByRelation = (store: LogicDatabase): { readonly byRelation: Read
   const byRelation = new Map<string, Set<unknown>>();
   const allRules = new Set<unknown>();
   for (const rule of writtenRules(store.rules)) {
-    {
-      if (rule.given) {
-        continue;
-      }
-      (allRules).add(rule.source);
-      for (const head of headsOf(rule)) {
-        {
-          const rName = head.relation.name;
-          const set = (byRelation).get(rName) ?? new Set<unknown>();
-          (set).add(rule.source);
-          (byRelation).set(rName, set);
-        }
-      }
+    if (rule.given) {
+      continue;
+    }
+    (allRules).add(rule.source);
+    for (const head of headsOf(rule)) {
+      const rName = head.relation.name;
+      const set = (byRelation).get(rName) ?? new Set<unknown>();
+      (set).add(rule.source);
+      (byRelation).set(rName, set);
     }
   }
   return { byRelation, "total": allRules.size };
@@ -216,10 +212,8 @@ const userRulesMap = (store: LogicDatabase): ReadonlyMap<string, unknown> => {
 const invariantsMap = (store: LogicDatabase): ReadonlyMap<string, { readonly assert: "none" | "some"; readonly goal: unknown }> => {
   const map = new Map<string, { readonly assert: "none" | "some"; readonly goal: unknown }>();
   for (const inv of store.invariants) {
-    {
-      const entry = { "assert": inv.assert, "goal": render(inv.goal) };
-      (map).set(valueKey(entry), entry);
-    }
+    const entry = { "assert": inv.assert, "goal": render(inv.goal) };
+    (map).set(valueKey(entry), entry);
   }
   return map;
 };
@@ -229,21 +223,17 @@ const diffRelations = (before: LogicDatabase, after: LogicDatabase, names: reado
   const removed = [] as string[];
   const changed = [] as { readonly after: RelationSpec; readonly before: RelationSpec; readonly name: string }[];
   for (const name of names) {
-    {
-      const prev = (before.relations).get(name);
-      const next = (after.relations).get(name);
-      if (((prev) === undefined) && !(((next) === undefined))) {
-        (added).push(name);
-      } else if (!(((prev) === undefined)) && ((next) === undefined)) {
-        (removed).push(name);
-      } else if (!(((prev) === undefined)) && !(((next) === undefined))) {
-        {
-          const beforeSpec = relationSpec(prev);
-          const afterSpec = relationSpec(next);
-          if (valueKey(beforeSpec) !== valueKey(afterSpec)) {
-            (changed).push({ "after": afterSpec, "before": beforeSpec, name });
-          }
-        }
+    const prev = (before.relations).get(name);
+    const next = (after.relations).get(name);
+    if (((prev) === undefined) && !(((next) === undefined))) {
+      (added).push(name);
+    } else if (!(((prev) === undefined)) && ((next) === undefined)) {
+      (removed).push(name);
+    } else if (!(((prev) === undefined)) && !(((next) === undefined))) {
+      const beforeSpec = relationSpec(prev);
+      const afterSpec = relationSpec(next);
+      if (valueKey(beforeSpec) !== valueKey(afterSpec)) {
+        (changed).push({ "after": afterSpec, "before": beforeSpec, name });
       }
     }
   }
@@ -256,16 +246,14 @@ const diffSchemas = (before: LogicDatabase, after: LogicDatabase): DatabaseDiff[
   const removed = [] as string[];
   const changed = [] as string[];
   for (const name of names) {
-    {
-      const prev = (before.schemas).get(name);
-      const next = (after.schemas).get(name);
-      if (((prev) === undefined) && !(((next) === undefined))) {
-        (added).push(name);
-      } else if (!(((prev) === undefined)) && ((next) === undefined)) {
-        (removed).push(name);
-      } else if (!(((prev) === undefined)) && !(((next) === undefined)) && (valueKey(render((schemaOf(prev))?.definition)) !== valueKey(render((schemaOf(next))?.definition)))) {
-        (changed).push(name);
-      }
+    const prev = (before.schemas).get(name);
+    const next = (after.schemas).get(name);
+    if (((prev) === undefined) && !(((next) === undefined))) {
+      (added).push(name);
+    } else if (!(((prev) === undefined)) && ((next) === undefined)) {
+      (removed).push(name);
+    } else if (!(((prev) === undefined)) && !(((next) === undefined)) && (valueKey(render((schemaOf(prev))?.definition)) !== valueKey(render((schemaOf(next))?.definition)))) {
+      (changed).push(name);
     }
   }
   return { added, changed, removed };
@@ -280,15 +268,11 @@ const diffBaseFacts = (before: LogicDatabase, after: LogicDatabase, names: reado
   let added = 0;
   let removed = 0;
   for (const name of names) {
-    {
-      const delta = diffTupleMaps(baseRowsOf(before, name), baseRowsOf(after, name));
-      if (!(((delta) === undefined))) {
-        {
-          facts[name] = delta;
-          added += (delta.added).length;
-          removed += (delta.removed).length;
-        }
-      }
+    const delta = diffTupleMaps(baseRowsOf(before, name), baseRowsOf(after, name));
+    if (!(((delta) === undefined))) {
+      facts[name] = delta;
+      added += (delta.added).length;
+      removed += (delta.removed).length;
     }
   }
   return { added, facts, removed };
@@ -300,17 +284,13 @@ const diffDerivedRows = (before: LogicDatabase, after: LogicDatabase, names: rea
   let added = 0;
   let removed = 0;
   for (const name of names) {
-    {
-      const bRows = yield* derivedRowsOf(before, name);
-      const aRows = yield* derivedRowsOf(after, name);
-      const delta = diffTupleMaps(bRows, aRows);
-      if (!(((delta) === undefined))) {
-        {
-          derived[name] = delta;
-          added += (delta.added).length;
-          removed += (delta.removed).length;
-        }
-      }
+    const bRows = yield* derivedRowsOf(before, name);
+    const aRows = yield* derivedRowsOf(after, name);
+    const delta = diffTupleMaps(bRows, aRows);
+    if (!(((delta) === undefined))) {
+      derived[name] = delta;
+      added += (delta.added).length;
+      removed += (delta.removed).length;
     }
   }
   return { added, derived, removed };
@@ -330,11 +310,9 @@ export const diffDatabases = (before: LogicDatabase, after: LogicDatabase, optio
   const counts = { "factsAdded": base.added, "factsRemoved": base.removed, "invariantsAdded": (invariants.added).length, "invariantsRemoved": (invariants.removed).length, "relationsAdded": (relations.added).length, "relationsChanged": (relations.changed).length, "relationsRemoved": (relations.removed).length, "rulesAdded": (rules.added).length, "rulesRemoved": (rules.removed).length, "schemasAdded": (schemas.added).length, "schemasChanged": (schemas.changed).length, "schemasRemoved": (schemas.removed).length } as Record<string, unknown>;
   const out = { counts, "facts": base.facts, invariants, relations, rules, schemas } as Record<string, unknown>;
   if (!(((derived) === undefined))) {
-    {
-      out.derived = derived.derived;
-      counts.derivedAdded = derived.added;
-      counts.derivedRemoved = derived.removed;
-    }
+    out.derived = derived.derived;
+    counts.derivedAdded = derived.added;
+    counts.derivedRemoved = derived.removed;
   }
   return (out as unknown) as DatabaseDiff;
 });
