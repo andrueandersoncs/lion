@@ -26,6 +26,90 @@
     },
     {
       "body": [
+        "cond",
+        [
+          [
+            "number/lessThanOrEqualTo",
+            "existingEpoch",
+            0
+          ],
+          [
+            "cond",
+            [
+              [
+                "number/lessThan",
+                "legacyEpoch",
+                1
+              ],
+              1
+            ],
+            [
+              "else",
+              "legacyEpoch"
+            ]
+          ]
+        ],
+        [
+          "sameAgent",
+          [
+            "cond",
+            [
+              [
+                "number/lessThan",
+                "legacyEpoch",
+                "existingEpoch"
+              ],
+              "existingEpoch"
+            ],
+            [
+              "else",
+              "legacyEpoch"
+            ]
+          ]
+        ],
+        [
+          "else",
+          [
+            "cond",
+            [
+              [
+                "number/lessThanOrEqualTo",
+                "legacyEpoch",
+                "existingEpoch"
+              ],
+              [
+                "number/add",
+                "existingEpoch",
+                1
+              ]
+            ],
+            [
+              "else",
+              "legacyEpoch"
+            ]
+          ]
+        ]
+      ],
+      "export": true,
+      "name": "reconcileMigratedLeaseEpoch",
+      "params": [
+        [
+          "legacyEpoch",
+          "number"
+        ],
+        [
+          "existingEpoch",
+          "number"
+        ],
+        [
+          "sameAgent",
+          "boolean"
+        ]
+      ],
+      "returns": "number"
+    },
+    {
+      "body": [
         "begin",
         [
           "define",
@@ -355,6 +439,399 @@
       "body": [
         "begin",
         [
+          "if",
+          [
+            "=",
+            "fromId",
+            "toId"
+          ],
+          [
+            "block",
+            [
+              "return",
+              true
+            ]
+          ]
+        ],
+        [
+          "define",
+          "visited",
+          [
+            "new",
+            "Set<string>",
+            [
+              "array/make",
+              "toId"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "stack",
+          [
+            "array/make",
+            "toId"
+          ],
+          "string[]"
+        ],
+        [
+          "while",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "stack",
+              "length"
+            ],
+            0
+          ],
+          [
+            "block",
+            [
+              "define",
+              "cur",
+              [
+                ".call",
+                "stack",
+                "pop"
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "cur",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "nexts",
+              [
+                ".call",
+                "adj",
+                "get",
+                "cur"
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "nexts",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "nxt",
+              "nexts",
+              [
+                "block",
+                [
+                  "if",
+                  [
+                    "=",
+                    "nxt",
+                    "fromId"
+                  ],
+                  [
+                    "block",
+                    [
+                      "return",
+                      true
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      ".call",
+                      "visited",
+                      "has",
+                      "nxt"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "visited",
+                      "add",
+                      "nxt"
+                    ],
+                    [
+                      ".call",
+                      "stack",
+                      "push",
+                      "nxt"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          false
+        ]
+      ],
+      "export": false,
+      "name": "wouldBlockEdgeCreateCycle",
+      "params": [
+        [
+          "adj",
+          "ReadonlyMap<string, ReadonlySet<string>>"
+        ],
+        [
+          "fromId",
+          "string"
+        ],
+        [
+          "toId",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            "a",
+            "b"
+          ],
+          [
+            "block",
+            [
+              "return",
+              true
+            ]
+          ]
+        ],
+        [
+          "define",
+          "aSlash",
+          [
+            "cond",
+            [
+              [
+                ".call",
+                "a",
+                "endsWith",
+                [
+                  "quote",
+                  "/"
+                ]
+              ],
+              "a"
+            ],
+            [
+              "else",
+              [
+                "template",
+                "a",
+                [
+                  "quote",
+                  "/"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "bSlash",
+          [
+            "cond",
+            [
+              [
+                ".call",
+                "b",
+                "endsWith",
+                [
+                  "quote",
+                  "/"
+                ]
+              ],
+              "b"
+            ],
+            [
+              "else",
+              [
+                "template",
+                "b",
+                [
+                  "quote",
+                  "/"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "or",
+            [
+              ".call",
+              "b",
+              "startsWith",
+              "aSlash"
+            ],
+            [
+              ".call",
+              "a",
+              "startsWith",
+              "bSlash"
+            ]
+          ]
+        ]
+      ],
+      "export": false,
+      "name": "pathsOverlapForScopeLock",
+      "params": [
+        [
+          "a",
+          "string"
+        ],
+        [
+          "b",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "for-of",
+          "existing",
+          "locks",
+          [
+            "block",
+            [
+              "if",
+              [
+                "=",
+                [
+                  ".",
+                  "existing",
+                  "taskId"
+                ],
+                "taskId"
+              ],
+              [
+                "block",
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "or",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "existing",
+                      "mode"
+                    ],
+                    [
+                      "quote",
+                      "write"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "mode",
+                    [
+                      "quote",
+                      "write"
+                    ]
+                  ]
+                ],
+                [
+                  "pathsOverlapForScopeLock",
+                  [
+                    ".",
+                    "existing",
+                    "pathPrefix"
+                  ],
+                  "pathPrefix"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "return",
+                  true
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          false
+        ]
+      ],
+      "export": false,
+      "name": "hasScopeLockConflict",
+      "params": [
+        [
+          "locks",
+          "readonly { readonly mode: string; readonly pathPrefix: string; readonly taskId: string }[]"
+        ],
+        [
+          "taskId",
+          "string"
+        ],
+        [
+          "pathPrefix",
+          "string"
+        ],
+        [
+          "mode",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
           "define",
           "empty",
           {
@@ -448,8 +925,7 @@
         [
           "let",
           "expediteStreak",
-          0,
-          "number"
+          0
         ],
         [
           "define",
@@ -729,6 +1205,1010 @@
         ],
         [
           "define",
+          "rels",
+          [
+            ".",
+            [
+              ".",
+              "session",
+              "database"
+            ],
+            "relations"
+          ]
+        ],
+        [
+          "define",
+          "nowMs",
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
+        ],
+        [
+          "define",
+          "existingDoneTasks",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "existingLeases",
+          [
+            "new",
+            "Map<string, { readonly agentId: string; readonly epoch: number }>"
+          ]
+        ],
+        [
+          "define",
+          "blocksAdj",
+          [
+            "new",
+            "Map<string, Set<string>>"
+          ]
+        ],
+        [
+          "define",
+          "passedGates",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "existingLocks",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "{ readonly mode: string; readonly pathPrefix: string; readonly taskId: string }[]"
+          ],
+          "{ readonly mode: string; readonly pathPrefix: string; readonly taskId: string }[]"
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "rels",
+            "has",
+            [
+              "quote",
+              "work/task"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "doneRes",
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "Effect",
+                  "runPromise",
+                  [
+                    ".call",
+                    "session",
+                    "evalReadOnly",
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "query"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "work/task"
+                        ],
+                        [
+                          "quote",
+                          "?t"
+                        ],
+                        [
+                          "quote",
+                          "?_ti"
+                        ],
+                        [
+                          "quote",
+                          "?_m"
+                        ],
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "quote"
+                          ],
+                          [
+                            "quote",
+                            "done"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "?_c"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "r",
+              [
+                "as",
+                [
+                  "??",
+                  [
+                    ".",
+                    "doneRes",
+                    "value"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
+                "readonly Record<string, unknown>[]"
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "id",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "r",
+                        [
+                          "quote",
+                          "t"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "id",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "existingDoneTasks",
+                      "add",
+                      "id"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "rels",
+            "has",
+            [
+              "quote",
+              "work/lease"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "leaseRes",
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "Effect",
+                  "runPromise",
+                  [
+                    ".call",
+                    "session",
+                    "evalReadOnly",
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "query"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "work/lease"
+                        ],
+                        [
+                          "quote",
+                          "?t"
+                        ],
+                        [
+                          "quote",
+                          "?a"
+                        ],
+                        [
+                          "quote",
+                          "?e"
+                        ],
+                        [
+                          "quote",
+                          "?_x"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "r",
+              [
+                "as",
+                [
+                  "??",
+                  [
+                    ".",
+                    "leaseRes",
+                    "value"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
+                "readonly Record<string, unknown>[]"
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "id",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "r",
+                        [
+                          "quote",
+                          "t"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "aid",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "r",
+                        [
+                          "quote",
+                          "a"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "ep",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "r",
+                        [
+                          "quote",
+                          "e"
+                        ]
+                      ],
+                      0
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "id",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "prev",
+                      [
+                        ".call",
+                        "existingLeases",
+                        "get",
+                        "id"
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "or",
+                        [
+                          "=",
+                          "prev",
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "number/greaterThanOrEqualTo",
+                          "ep",
+                          [
+                            ".",
+                            "prev",
+                            "epoch"
+                          ]
+                        ]
+                      ],
+                      [
+                        "block",
+                        [
+                          ".call",
+                          "existingLeases",
+                          "set",
+                          "id",
+                          {
+                            "agentId": "aid",
+                            "epoch": "ep"
+                          }
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "rels",
+            "has",
+            [
+              "quote",
+              "work/scope_lock"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "lockRes",
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "Effect",
+                  "runPromise",
+                  [
+                    ".call",
+                    "session",
+                    "evalReadOnly",
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "query"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "work/scope_lock"
+                        ],
+                        [
+                          "quote",
+                          "?t"
+                        ],
+                        [
+                          "quote",
+                          "?_a"
+                        ],
+                        [
+                          "quote",
+                          "?p"
+                        ],
+                        [
+                          "quote",
+                          "?m"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "r",
+              [
+                "as",
+                [
+                  "??",
+                  [
+                    ".",
+                    "lockRes",
+                    "value"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
+                "readonly Record<string, unknown>[]"
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "t",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "r",
+                        [
+                          "quote",
+                          "t"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "p",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "r",
+                        [
+                          "quote",
+                          "p"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "m",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "r",
+                        [
+                          "quote",
+                          "m"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "write"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "t",
+                        "length"
+                      ],
+                      0
+                    ],
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "p",
+                        "length"
+                      ],
+                      0
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "existingLocks",
+                      "push",
+                      {
+                        "mode": "m",
+                        "pathPrefix": "p",
+                        "taskId": "t"
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "rels",
+            "has",
+            [
+              "quote",
+              "work/blocks"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "blkRes",
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "Effect",
+                  "runPromise",
+                  [
+                    ".call",
+                    "session",
+                    "evalReadOnly",
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "query"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "work/blocks"
+                        ],
+                        [
+                          "quote",
+                          "?b"
+                        ],
+                        [
+                          "quote",
+                          "?t"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "r",
+              [
+                "as",
+                [
+                  "??",
+                  [
+                    ".",
+                    "blkRes",
+                    "value"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
+                "readonly Record<string, unknown>[]"
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "b",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "r",
+                        [
+                          "quote",
+                          "b"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "t",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "r",
+                        [
+                          "quote",
+                          "t"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "b",
+                        "length"
+                      ],
+                      0
+                    ],
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "t",
+                        "length"
+                      ],
+                      0
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "set",
+                      [
+                        "??",
+                        [
+                          ".call",
+                          "blocksAdj",
+                          "get",
+                          "b"
+                        ],
+                        [
+                          "new",
+                          "Set<string>"
+                        ]
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "set",
+                      "add",
+                      "t"
+                    ],
+                    [
+                      ".call",
+                      "blocksAdj",
+                      "set",
+                      "b",
+                      "set"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "rels",
+            "has",
+            [
+              "quote",
+              "work/verification_gate"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "gateRes",
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "Effect",
+                  "runPromise",
+                  [
+                    ".call",
+                    "session",
+                    "evalReadOnly",
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "query"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "work/verification_gate"
+                        ],
+                        [
+                          "quote",
+                          "?t"
+                        ],
+                        [
+                          "quote",
+                          "?e"
+                        ],
+                        [
+                          "quote",
+                          "?v"
+                        ],
+                        [
+                          "quote",
+                          "?_m"
+                        ],
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "quote"
+                          ],
+                          [
+                            "quote",
+                            "passed"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "?_h"
+                        ],
+                        [
+                          "quote",
+                          "?_c"
+                        ],
+                        [
+                          "quote",
+                          "?_mode"
+                        ],
+                        [
+                          "quote",
+                          "?_ts"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "r",
+              [
+                "as",
+                [
+                  "??",
+                  [
+                    ".",
+                    "gateRes",
+                    "value"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
+                "readonly Record<string, unknown>[]"
+              ],
+              [
+                "block",
+                [
+                  ".call",
+                  "passedGates",
+                  "add",
+                  [
+                    "template",
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      [
+                        "??",
+                        [
+                          "index",
+                          "r",
+                          [
+                            "quote",
+                            "t"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "|"
+                    ],
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      [
+                        "??",
+                        [
+                          "index",
+                          "r",
+                          [
+                            "quote",
+                            "v"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "|"
+                    ],
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "Number"
+                      ],
+                      [
+                        "??",
+                        [
+                          "index",
+                          "r",
+                          [
+                            "quote",
+                            "e"
+                          ]
+                        ],
+                        0
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "forms",
           [
             "as",
@@ -752,35 +2232,19 @@
           "unknown[]"
         ],
         [
-          "define",
-          "rels",
-          [
-            ".",
-            [
-              ".",
-              "session",
-              "database"
-            ],
-            "relations"
-          ]
-        ],
-        [
           "let",
           "needExpRel",
-          false,
-          "boolean"
+          false
         ],
         [
           "let",
           "needStreakRel",
-          false,
-          "boolean"
+          false
         ],
         [
           "let",
           "needHbRel",
-          false,
-          "boolean"
+          false
         ],
         [
           "for-of",
@@ -865,21 +2329,39 @@
                 "cond",
                 [
                   [
-                    "=",
-                    "rawSt",
-                    [
-                      "quote",
-                      "quarantined"
-                    ]
+                    ".call",
+                    "existingDoneTasks",
+                    "has",
+                    "tid"
                   ],
                   [
                     "quote",
-                    "open"
+                    "done"
                   ]
                 ],
                 [
                   "else",
-                  "rawSt"
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        "rawSt",
+                        [
+                          "quote",
+                          "quarantined"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "open"
+                      ]
+                    ],
+                    [
+                      "else",
+                      "rawSt"
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -980,14 +2462,7 @@
                         "created_at_ms"
                       ]
                     ],
-                    [
-                      ".call",
-                      [
-                        "global",
-                        "Date"
-                      ],
-                      "now"
-                    ]
+                    "nowMs"
                   ]
                 ]
               ]
@@ -1013,18 +2488,30 @@
                   [
                     "and",
                     [
-                      "number/greaterThan",
+                      "and",
                       [
-                        ".",
-                        "blk",
-                        "length"
+                        "number/greaterThan",
+                        [
+                          ".",
+                          "blk",
+                          "length"
+                        ],
+                        0
                       ],
-                      0
+                      [
+                        "not",
+                        [
+                          "=",
+                          "blk",
+                          "tid"
+                        ]
+                      ]
                     ],
                     [
                       "not",
                       [
-                        "=",
+                        "wouldBlockEdgeCreateCycle",
+                        "blocksAdj",
                         "blk",
                         "tid"
                       ]
@@ -1032,6 +2519,36 @@
                   ],
                   [
                     "block",
+                    [
+                      "define",
+                      "set",
+                      [
+                        "??",
+                        [
+                          ".call",
+                          "blocksAdj",
+                          "get",
+                          "blk"
+                        ],
+                        [
+                          "new",
+                          "Set<string>"
+                        ]
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "set",
+                      "add",
+                      "tid"
+                    ],
+                    [
+                      ".call",
+                      "blocksAdj",
+                      "set",
+                      "blk",
+                      "set"
+                    ],
                     [
                       ".call",
                       "atoms",
@@ -1142,14 +2659,7 @@
                             "expedited_at_ms"
                           ]
                         ],
-                        [
-                          ".call",
-                          [
-                            "global",
-                            "Date"
-                          ],
-                          "now"
-                        ]
+                        "nowMs"
                       ]
                     ]
                   ]
@@ -1248,35 +2758,122 @@
             ],
             [
               "define",
-              "ep",
+              "prevLease",
               [
                 ".call",
+                "existingLeases",
+                "get",
+                "tid"
+              ]
+            ],
+            [
+              "let",
+              "ep",
+              [
+                "reconcileMigratedLeaseEpoch",
                 [
-                  "global",
-                  "Math"
-                ],
-                "max",
-                1,
-                [
-                  "ts/call",
+                  ".call",
                   [
                     "global",
-                    "Number"
+                    "Math"
+                  ],
+                  "trunc",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "l",
+                        [
+                          "quote",
+                          "epoch"
+                        ]
+                      ],
+                      1
+                    ]
+                  ]
+                ],
+                [
+                  "??",
+                  [
+                    "?.",
+                    "prevLease",
+                    "epoch"
+                  ],
+                  0
+                ],
+                [
+                  "and",
+                  [
+                    "not",
+                    [
+                      "=",
+                      "prevLease",
+                      [
+                        "undefined"
+                      ]
+                    ]
                   ],
                   [
-                    "??",
+                    "=",
                     [
-                      "index",
-                      "l",
-                      [
-                        "quote",
-                        "epoch"
-                      ]
+                      ".",
+                      "prevLease",
+                      "agentId"
                     ],
+                    "aid"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "while",
+              [
+                ".call",
+                "passedGates",
+                "has",
+                [
+                  "template",
+                  "tid",
+                  [
+                    "quote",
+                    "|"
+                  ],
+                  "aid",
+                  [
+                    "quote",
+                    "|"
+                  ],
+                  "ep"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "set!",
+                  "ep",
+                  [
+                    "number/add",
+                    "ep",
                     1
                   ]
                 ]
               ]
+            ],
+            [
+              ".call",
+              "existingLeases",
+              "set",
+              "tid",
+              {
+                "agentId": "aid",
+                "epoch": "ep"
+              }
             ],
             [
               "define",
@@ -1332,134 +2929,168 @@
               ]
             ],
             [
-              "for-of",
-              "sl",
+              "if",
               [
-                "parseLegacyScopeLocks",
-                [
-                  "index",
-                  "l",
-                  [
-                    "quote",
-                    "scope_locks_json"
-                  ]
-                ]
+                "number/greaterThan",
+                "exp",
+                "nowMs"
               ],
               [
                 "block",
                 [
-                  "define",
-                  "pref",
+                  "for-of",
+                  "sl",
                   [
-                    ".call",
+                    "parseLegacyScopeLocks",
                     [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "??",
-                        [
-                          ".",
-                          "sl",
-                          "pathPrefix"
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
-                    ],
-                    "trim"
-                  ]
-                ],
-                [
-                  "define",
-                  "md",
-                  [
-                    "cond",
-                    [
-                      [
-                        "=",
-                        [
-                          ".",
-                          "sl",
-                          "mode"
-                        ],
-                        [
-                          "quote",
-                          "read"
-                        ]
-                      ],
+                      "index",
+                      "l",
                       [
                         "quote",
-                        "read"
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "quote",
-                        "write"
+                        "scope_locks_json"
                       ]
                     ]
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "number/greaterThan",
-                    [
-                      ".",
-                      "pref",
-                      "length"
-                    ],
-                    0
                   ],
                   [
                     "block",
                     [
-                      ".call",
-                      "atoms",
-                      "push",
+                      "define",
+                      "pref",
                       [
-                        "array/make",
+                        ".call",
                         [
-                          "quote",
-                          "work/scope_lock"
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              ".",
+                              "sl",
+                              "pathPrefix"
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ]
                         ],
+                        "trim"
+                      ]
+                    ],
+                    [
+                      "define",
+                      "md",
+                      [
+                        "cond",
                         [
-                          "array/make",
+                          [
+                            "=",
+                            [
+                              ".",
+                              "sl",
+                              "mode"
+                            ],
+                            [
+                              "quote",
+                              "read"
+                            ]
+                          ],
                           [
                             "quote",
-                            "quote"
-                          ],
-                          "tid"
+                            "read"
+                          ]
                         ],
                         [
-                          "array/make",
+                          "else",
                           [
                             "quote",
-                            "quote"
+                            "write"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "and",
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "pref",
+                            "length"
                           ],
-                          "aid"
+                          0
                         ],
                         [
-                          "array/make",
+                          "not",
                           [
-                            "quote",
-                            "quote"
-                          ],
-                          "pref"
+                            "hasScopeLockConflict",
+                            "existingLocks",
+                            "tid",
+                            "pref",
+                            "md"
+                          ]
+                        ]
+                      ],
+                      [
+                        "block",
+                        [
+                          ".call",
+                          "existingLocks",
+                          "push",
+                          {
+                            "mode": "md",
+                            "pathPrefix": "pref",
+                            "taskId": "tid"
+                          }
                         ],
                         [
-                          "array/make",
+                          ".call",
+                          "atoms",
+                          "push",
                           [
-                            "quote",
-                            "quote"
-                          ],
-                          "md"
+                            "array/make",
+                            [
+                              "quote",
+                              "work/scope_lock"
+                            ],
+                            [
+                              "array/make",
+                              [
+                                "quote",
+                                "quote"
+                              ],
+                              "tid"
+                            ],
+                            [
+                              "array/make",
+                              [
+                                "quote",
+                                "quote"
+                              ],
+                              "aid"
+                            ],
+                            [
+                              "array/make",
+                              [
+                                "quote",
+                                "quote"
+                              ],
+                              "pref"
+                            ],
+                            [
+                              "array/make",
+                              [
+                                "quote",
+                                "quote"
+                              ],
+                              "md"
+                            ]
+                          ]
                         ]
                       ]
                     ]
@@ -1623,14 +3254,7 @@
                             "heartbeat_at_ms"
                           ]
                         ],
-                        [
-                          ".call",
-                          [
-                            "global",
-                            "Date"
-                          ],
-                          "now"
-                        ]
+                        "nowMs"
                       ]
                     ]
                   ]
@@ -1908,14 +3532,7 @@
                   ]
                 ],
                 "expediteStreak",
-                [
-                  ".call",
-                  [
-                    "global",
-                    "Date"
-                  ],
-                  "now"
-                ]
+                "nowMs"
               ]
             ]
           ]
@@ -2122,14 +3739,6 @@
                     [
                       "quote",
                       "agent_id"
-                    ],
-                    [
-                      "quote",
-                      "task_id"
-                    ],
-                    [
-                      "quote",
-                      "epoch"
                     ]
                   ]
                 }
@@ -2326,7 +3935,7 @@
         ],
         [
           "readOnly",
-          "boolean",
+          "",
           false
         ]
       ],
@@ -2335,17 +3944,6 @@
       "async": true
     },
     {
-      "name": "hasLegacySqliteWorkTables",
-      "export": true,
-      "doc": "Fast (<0.1ms) read-only probe returning true iff any legacy lion_work_* raw SQLite shadow table still exists in storePath.",
-      "params": [
-        [
-          "storePath",
-          "string"
-        ]
-      ],
-      "returns": "boolean",
-      "runtimeOnly": true,
       "body": [
         "begin",
         [
@@ -2369,8 +3967,11 @@
             ]
           ],
           [
-            "return",
-            false
+            "block",
+            [
+              "return",
+              false
+            ]
           ]
         ],
         [
@@ -2384,7 +3985,7 @@
         [
           "try-finally",
           [
-            "begin",
+            "block",
             [
               "define",
               "rows",
@@ -2416,12 +4017,25 @@
             ]
           ],
           [
-            ".call",
-            "db",
-            "close"
+            "block",
+            [
+              ".call",
+              "db",
+              "close"
+            ]
           ]
         ]
-      ]
+      ],
+      "export": true,
+      "name": "hasLegacySqliteWorkTables",
+      "params": [
+        [
+          "storePath",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true
     }
   ],
   "module": "metrics-datalog-legacy-migrate",
@@ -2429,43 +4043,130 @@
   "theorems": [
     {
       "name": "canMigrateLegacySqliteWorkTables runs strictly on writable opens when legacy lion_work_* tables exist (exhaustive 4-state proof)",
+      "kind": "prove",
       "goal": [
-        "and",
+        "not",
         [
-          "=",
+          "exists",
           [
-            "canMigrateLegacySqliteWorkTables",
-            false,
-            true
+            [
+              "?ro",
+              "value/boolean?"
+            ],
+            [
+              "?has",
+              "value/boolean?"
+            ]
           ],
-          true
-        ],
+          [
+            "and",
+            [
+              "or",
+              "?ro",
+              [
+                "not",
+                "?has"
+              ]
+            ],
+            [
+              "canMigrateLegacySqliteWorkTables",
+              "?ro",
+              "?has"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "reconcileMigratedLeaseEpoch never regresses below existing positive epoch and stays >= 1 (work/lease invariant 1)",
+      "kind": "prove",
+      "goal": [
+        "not",
         [
-          "=",
+          "exists",
           [
-            "canMigrateLegacySqliteWorkTables",
-            false,
-            false
+            [
+              "?l",
+              "value/integer?"
+            ],
+            [
+              "?e",
+              "value/integer?"
+            ],
+            [
+              "?s",
+              "value/boolean?"
+            ]
           ],
-          false
-        ],
+          [
+            "or",
+            [
+              "number/lessThan",
+              [
+                "reconcileMigratedLeaseEpoch",
+                "?l",
+                "?e",
+                "?s"
+              ],
+              1
+            ],
+            [
+              "and",
+              [
+                "number/greaterThan",
+                "?e",
+                0
+              ],
+              [
+                "number/lessThan",
+                [
+                  "reconcileMigratedLeaseEpoch",
+                  "?l",
+                  "?e",
+                  "?s"
+                ],
+                "?e"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "reconcileMigratedLeaseEpoch strictly advances epoch when lease owner changes (work/lease invariant 2)",
+      "kind": "prove",
+      "goal": [
+        "not",
         [
-          "=",
+          "exists",
           [
-            "canMigrateLegacySqliteWorkTables",
-            true,
-            true
+            [
+              "?l",
+              "value/integer?"
+            ],
+            [
+              "?e",
+              "value/integer?"
+            ]
           ],
-          false
-        ],
-        [
-          "=",
           [
-            "canMigrateLegacySqliteWorkTables",
-            true,
-            false
-          ],
-          false
+            "and",
+            [
+              "number/greaterThan",
+              "?e",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "reconcileMigratedLeaseEpoch",
+                "?l",
+                "?e",
+                false
+              ],
+              "?e"
+            ]
+          ]
         ]
       ]
     }

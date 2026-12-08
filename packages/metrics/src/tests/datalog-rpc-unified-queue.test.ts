@@ -7,6 +7,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 import { parseOpsArgs } from "../../ops.ts";
 import { parseWorkerArgs } from "../../worker.ts";
+import { reconcileMigratedLeaseEpoch } from "../datalog-legacy-migrate.ts";
 import {
   canMigrateLegacySqliteWorkTables,
   discoverLiveDatalogRpcEndpoint,
@@ -29,7 +30,12 @@ import {
 import { startOpsServer } from "../ops-server.ts";
 import { collectOpsSnapshot } from "../ops-snapshot.ts";
 import { runOpsFormalVerification } from "../ops-ui.ts";
-import { claimNextClaimableWork, withSharedQueueRetry } from "../queue-cli.ts";
+import {
+  claimNextClaimableWork,
+  openSharedQueueSession,
+  queryQueueStatus,
+  withSharedQueueRetry,
+} from "../queue-cli.ts";
 import { buildSelectiveBatchRegenCmd } from "../regen.ts";
 import { REPOSITORY } from "../sources.ts";
 import {
@@ -477,5 +483,156 @@ describe("Pure Lion Datalog single-writer RPC, zero shadow SQLite tables, and ze
           expect(c.valid, `${c.name}: ${c.detail}`).toBe(true);
         }
       })
+  );
+
+  it.prop(
+    "reconcileMigratedLeaseEpoch satisfies both work/lease monotonic fencing invariants",
+    {
+      existingEpoch: intArb,
+      legacyEpoch: intArb,
+      sameAgent: Schema.Boolean,
+    },
+    ({ existingEpoch, legacyEpoch, sameAgent }) => {
+      const next = reconcileMigratedLeaseEpoch(
+        legacyEpoch,
+        existingEpoch,
+        sameAgent
+      );
+      expect(next).toBeGreaterThanOrEqual(1);
+      if (existingEpoch > 0) {
+        expect(next).toBeGreaterThanOrEqual(existingEpoch);
+        if (!sameAgent) {
+          expect(next).toBeGreaterThan(existingEpoch);
+        }
+      }
+    }
+  );
+
+  it.effect.prop(
+    "migrateAndDropLegacySqliteWorkTables reconciles colliding lease owners/epochs, skips expired conflicting scope locks, preserves done tasks, and drops shadow tables",
+    { slug: slugArb },
+    ({ slug }) =>
+      Effect.promise(async () => {
+        const tmp = mkdtempSync(join(tmpdir(), `lion-mig-inv-${slug}-`));
+        const storePath = join(tmp, "project.sqlite");
+        try {
+          const init = await openSharedQueueSession(tmp, storePath, {
+            forceDirect: true,
+            readOnly: false,
+          });
+          try {
+            await enqueueWorkTask(init.session, {
+              id: `done-${slug}`,
+              magnitude: "S",
+              title: "Already done in Datalog",
+            });
+            await Effect.runPromise(
+              init.session.commit([
+                "fact",
+                [
+                  "work/task",
+                  ["quote", `done-${slug}`],
+                  ["quote", "Already done in Datalog"],
+                  ["quote", "S"],
+                  ["quote", "done"],
+                  1000,
+                ],
+                [
+                  "work/lease",
+                  ["quote", `collide-${slug}`],
+                  ["quote", "merge-queue-recovery"],
+                  1,
+                  Date.now() + 60_000,
+                ],
+              ])
+            );
+          } finally {
+            init.close();
+          }
+
+          // Inject legacy SQLite shadow rows that violate Datalog fencing + scope_conflict
+          const req = createRequire(import.meta.url);
+          const isBun =
+            typeof (globalThis as { Bun?: unknown }).Bun !== "undefined";
+          const sqlMod = req(isBun ? "bun:sqlite" : "node:sqlite") as {
+            Database?: new (
+              p: string
+            ) => {
+              exec: (s: string) => void;
+              prepare: (s: string) => { all: () => unknown[] };
+              close: () => void;
+            };
+            DatabaseSync?: new (
+              p: string
+            ) => {
+              exec: (s: string) => void;
+              prepare: (s: string) => { all: () => unknown[] };
+              close: () => void;
+            };
+          };
+          const Ctor = isBun ? sqlMod.Database : sqlMod.DatabaseSync;
+          if (Ctor === undefined) {
+            throw new Error("sqlite module missing");
+          }
+          const raw = new Ctor(storePath);
+          try {
+            const expired = Date.now() - 10_000;
+            raw.exec(`
+              CREATE TABLE lion_work_tasks (task_id TEXT PRIMARY KEY, title TEXT, magnitude TEXT, status TEXT, created_at_ms INTEGER, blocked_by_json TEXT, expedited INTEGER, expedited_at_ms INTEGER);
+              CREATE TABLE lion_work_leases (task_id TEXT PRIMARY KEY, agent_id TEXT, epoch INTEGER, expires_at_ms INTEGER, branch TEXT, pid INTEGER, phase TEXT, heartbeat_at_ms INTEGER, scope_locks_json TEXT);
+              CREATE TABLE lion_work_merge_items (item_id TEXT PRIMARY KEY, branch TEXT, base_sha TEXT, head_sha TEXT, epoch INTEGER, status TEXT);
+              CREATE TABLE lion_work_meta (key TEXT PRIMARY KEY, value TEXT);
+              INSERT INTO lion_work_tasks VALUES ('done-${slug}','Old status','S','open',900,'[]',0,0);
+              INSERT INTO lion_work_tasks VALUES ('collide-${slug}','Colliding','S','claimed',900,'[]',0,0);
+              INSERT INTO lion_work_tasks VALUES ('t2-${slug}','Second','S','open',900,'[]',0,0);
+              INSERT INTO lion_work_leases VALUES ('collide-${slug}','worker-2',1,${expired},'worker/c',0,'stopped',${expired},'[{"pathPrefix":"packages/metrics","mode":"write"}]');
+              INSERT INTO lion_work_leases VALUES ('t2-${slug}','worker-3',1,${expired},'worker/t2',0,'stopped',${expired},'[{"pathPrefix":"packages/metrics","mode":"write"}]');
+            `);
+          } finally {
+            raw.close();
+          }
+
+          // Reopen writable -> migration must succeed cleanly without LogicError
+          const migrated = await openSharedQueueSession(tmp, storePath, {
+            forceDirect: true,
+            readOnly: false,
+          });
+          try {
+            const status = await queryQueueStatus(migrated.session, storePath);
+            const doneTask = status.tasks.find((t) => t.id === `done-${slug}`);
+            expect(doneTask?.status).toBe("done");
+            const leaseRes = await Effect.runPromise(
+              migrated.session.evalReadOnly([
+                "query",
+                ["work/lease", ["quote", `collide-${slug}`], "?a", "?e", "?_x"],
+              ])
+            );
+            const rows = (leaseRes.value ?? []) as readonly {
+              a?: string;
+              e?: number;
+            }[];
+            expect(rows.some((r) => r.a === "worker-2" && r.e === 2)).toBe(
+              true
+            );
+          } finally {
+            migrated.close();
+          }
+
+          const checkDb = new Ctor(storePath);
+          try {
+            const leftover = checkDb
+              .prepare(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('lion_work_tasks','lion_work_leases','lion_work_merge_items','lion_work_meta')"
+              )
+              .all();
+            expect(leftover).toEqual([]);
+          } finally {
+            checkDb.close();
+          }
+        } finally {
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
   );
 });
