@@ -41,17 +41,6 @@
       "typeNames": [
         "WorkTaskProvenanceInput"
       ]
-    },
-    {
-      "from": "./work-queue-sqlite.ts",
-      "names": [
-        "mirrorSessionLeaseUpsert",
-        "mirrorSessionMergeDelete",
-        "mirrorSessionMergeEnqueue",
-        "mirrorSessionMergeSettle",
-        "mirrorSessionTaskStatus",
-        "mirrorSessionTaskUpsert"
-      ]
     }
   ],
   "interfaces": {
@@ -973,58 +962,6 @@
               ]
             ]
           ]
-        ],
-        [
-          "mirrorSessionTaskUpsert",
-          "session",
-          {
-            "blockedBy": [
-              "??",
-              [
-                ".",
-                "task",
-                "blockedBy"
-              ],
-              [
-                "array/make"
-              ]
-            ],
-            "createdAtMs": [
-              "??",
-              [
-                ".",
-                "task",
-                "createdAtMs"
-              ],
-              [
-                ".call",
-                [
-                  "global",
-                  "Date"
-                ],
-                "now"
-              ]
-            ],
-            "id": [
-              ".",
-              "task",
-              "id"
-            ],
-            "magnitude": [
-              ".",
-              "task",
-              "magnitude"
-            ],
-            "status": [
-              "quote",
-              "open"
-            ],
-            "title": [
-              ".",
-              "task",
-              "title"
-            ]
-          }
         ],
         [
           "return",
@@ -2514,40 +2451,6 @@
           ]
         ],
         [
-          "mirrorSessionLeaseUpsert",
-          "session",
-          {
-            "agentId": [
-              ".",
-              "req",
-              "agentId"
-            ],
-            "epoch": "epoch",
-            "expiresAtMs": "expiresAtMs",
-            "nowMs": [
-              ".",
-              "req",
-              "nowMs"
-            ],
-            "scopeLocks": [
-              "??",
-              [
-                ".",
-                "req",
-                "scopeLocks"
-              ],
-              [
-                "array/make"
-              ]
-            ],
-            "taskId": [
-              ".",
-              "req",
-              "taskId"
-            ]
-          }
-        ],
-        [
           "return",
           {
             "agentId": [
@@ -2881,33 +2784,6 @@
               ]
             ]
           ]
-        ],
-        [
-          "mirrorSessionLeaseUpsert",
-          "session",
-          {
-            "agentId": [
-              ".",
-              "req",
-              "agentId"
-            ],
-            "epoch": [
-              ".",
-              "req",
-              "epoch"
-            ],
-            "expiresAtMs": "expiresAtMs",
-            "nowMs": [
-              ".",
-              "req",
-              "nowMs"
-            ],
-            "taskId": [
-              ".",
-              "req",
-              "taskId"
-            ]
-          }
         ],
         [
           "return",
@@ -3420,16 +3296,6 @@
           ]
         ],
         [
-          "mirrorSessionTaskStatus",
-          "session",
-          [
-            ".",
-            "req",
-            "taskId"
-          ],
-          "nextStatus"
-        ],
-        [
           "return",
           [
             "ts/call",
@@ -3845,54 +3711,6 @@
           [
             "block",
             [
-              "if",
-              [
-                "or",
-                [
-                  "=",
-                  "taskRow",
-                  [
-                    "undefined"
-                  ]
-                ],
-                [
-                  "=",
-                  [
-                    "ts/call",
-                    [
-                      "global",
-                      "String"
-                    ],
-                    [
-                      "??",
-                      [
-                        ".",
-                        "taskRow",
-                        "status"
-                      ],
-                      [
-                        "quote",
-                        ""
-                      ]
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "done"
-                  ]
-                ]
-              ],
-              [
-                "mirrorSessionTaskStatus",
-                "session",
-                "taskId",
-                [
-                  "quote",
-                  "done"
-                ]
-              ]
-            ],
-            [
               "return",
               "baseRev"
             ]
@@ -4160,15 +3978,6 @@
                 }
               ]
             ]
-          ]
-        ],
-        [
-          "mirrorSessionTaskStatus",
-          "session",
-          "taskId",
-          [
-            "quote",
-            "done"
           ]
         ],
         [
@@ -5057,19 +4866,6 @@
                 }
               ]
             ]
-          ]
-        ],
-        [
-          "mirrorSessionTaskStatus",
-          "session",
-          [
-            ".",
-            "req",
-            "taskId"
-          ],
-          [
-            "quote",
-            "open"
           ]
         ],
         [
@@ -6082,53 +5878,6 @@
               ]
             ]
           ]
-        ],
-        [
-          "mirrorSessionMergeSettle",
-          "session",
-          {
-            "baseSha": [
-              ".",
-              "req",
-              "baseSha"
-            ],
-            "branch": [
-              ".",
-              "req",
-              "branch"
-            ],
-            "epoch": [
-              ".",
-              "req",
-              "epoch"
-            ],
-            "headSha": [
-              ".",
-              "req",
-              "headSha"
-            ],
-            "id": [
-              ".",
-              "req",
-              "id"
-            ],
-            "outcome": [
-              ".",
-              "req",
-              "outcome"
-            ],
-            "reason": [
-              ".",
-              "req",
-              "reason"
-            ],
-            "requiresManualQa": [
-              ".",
-              "req",
-              "requiresManualQa"
-            ],
-            "taskId": "taskId"
-          }
         ],
         [
           "return",
@@ -7236,38 +6985,6 @@
           ]
         ],
         [
-          "mirrorSessionMergeEnqueue",
-          "session",
-          {
-            "baseSha": [
-              ".",
-              "item",
-              "baseSha"
-            ],
-            "branch": [
-              ".",
-              "item",
-              "branch"
-            ],
-            "epoch": [
-              ".",
-              "item",
-              "epoch"
-            ],
-            "headSha": [
-              ".",
-              "item",
-              "headSha"
-            ],
-            "id": [
-              ".",
-              "item",
-              "id"
-            ],
-            "status": "nextStatus"
-          }
-        ],
-        [
           "return",
           [
             "ts/call",
@@ -8094,11 +7811,6 @@
               ]
             ]
           ]
-        ],
-        [
-          "mirrorSessionMergeDelete",
-          "session",
-          "idOrBranch"
         ],
         [
           "if",
@@ -9861,15 +9573,6 @@
                 }
               ]
             ]
-          ]
-        ],
-        [
-          "mirrorSessionTaskStatus",
-          "session",
-          "taskId",
-          [
-            "quote",
-            "open"
           ]
         ],
         [

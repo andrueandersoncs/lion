@@ -13,7 +13,7 @@
 
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import { cleanGitEnv } from "./git-env.ts";
 import { DEFAULT_MERGE_VALIDATE_CMD, gitExec as gitInDir, labelGateCommand, splitShellGateSteps } from "./merge-queue-cli.ts";
 import { DEFAULT_USER_PRINCIPLES, formatActivePrinciplesPromptBlock, type OpsUserPrincipleItem } from "./ops-alignment.ts";
@@ -22,9 +22,6 @@ import { formatPromptGuardrailsSection, type PromptMemoryGuardrailItem } from ".
 import { inferTaskKind, isFeatureMagnitude } from "./worker-procedure-kernel.ts";
 import type { WorkGoalFeedbackRow, WorkGoalRow } from "./work-provenance.ts";
 import { REPOSITORY } from "./sources.ts";
-import { claimNextSqliteWorkTask, renewSqliteWorkLease } from "./work-queue-sqlite.ts";
-import { resolveWorkerHeartbeatTimestampMs, type WorkLeaseReceipt } from "./work-queue.ts";
-import { upsertCoordSession } from "@lionlang/cli/runtime";
 
 export interface WorkerResumeContext {
   readonly branch: string;
@@ -310,15 +307,6 @@ export const runWorktreeFastPrep = async (wtDir: string, files: readonly string[
   return;
 };
 
-/** Claims the next eligible task directly from lion_work_tasks in <0.5ms SQLite WAL. */
-export const claimSqliteWorkForPool = (storePath: string, agentId: string, nowMs: number, scopeLocks: readonly { readonly mode: "read" | "write"; readonly pathPrefix: string }[], ttlMs: number): { readonly magnitude: string; readonly receipt: WorkLeaseReceipt; readonly title: string } | undefined => {
-  const sqRec = claimNextSqliteWorkTask(storePath, { agentId, nowMs, "pid": process.pid, scopeLocks, ttlMs });
-  if (sqRec === undefined) {
-    return undefined;
-  }
-  return { "magnitude": sqRec.magnitude, "receipt": { "agentId": sqRec.agentId, "epoch": sqRec.epoch, "expiresAtMs": sqRec.expiresAtMs, "revision": sqRec.revision, "taskId": sqRec.taskId }, "title": sqRec.title };
-};
-
 /** Spawns one isolated OS child process (1 process = 1 worktree = 1 event loop) for a worker slot, streaming stderr live and parsing its JSON outcomes. */
 export const spawnIsolatedWorkerSlotChild = async (slotAgentId: string, cfg: { readonly customCmd?: string | undefined; readonly defaultModel: string; readonly defaultPrintTimeout: string; readonly effort?: string | undefined; readonly integrityMode?: string | undefined; readonly maxRepairs?: number | undefined; readonly maxTurns?: number | undefined; readonly model?: string | undefined; readonly noDefaultValidate?: boolean | undefined; readonly printTimeout?: string | undefined; readonly repoRoot: string; readonly runner?: string | undefined; readonly runnerBin?: string | undefined; readonly scopes?: readonly string[] | undefined; readonly storePath: string; readonly strictProcedure?: boolean | undefined; readonly targetBranch: string; readonly ttlMs: number; readonly validateCmd?: string | undefined }, liveChildren: Set<ChildProcess>): Promise<readonly unknown[]> => {
   const args = ["run", join(REPOSITORY, "packages/metrics/worker.ts"), "--concurrency", "1", "--once", "--slot-child", "--no-drain-merge-queue", "--json", "--prefix", slotAgentId, "--store", cfg.storePath, "--target", cfg.targetBranch, "--ttl", String(cfg.ttlMs), "--runner", (cfg.runner ?? "lion"), "--model", (cfg.model ?? cfg.defaultModel), "--effort", (cfg.effort ?? "high"), "--print-timeout", (cfg.printTimeout ?? cfg.defaultPrintTimeout), "--repo", cfg.repoRoot];
@@ -405,21 +393,6 @@ export const runIsolatedWorkerSlotWave = async (slotIndices: readonly number[], 
     process.off("SIGINT", forwardStop);
     process.off("SIGTERM", forwardStop);
   }
-};
-
-/** Executes one <0.2ms SQLite WAL lease renewal, coord-session heartbeat upsert, and deduplicated worker heartbeat log line. */
-export const runSqliteFastHeartbeatTick = (cfg: { readonly activeGate: string; readonly agentId: string; readonly branch: string; readonly epoch: number; readonly hbState: { lastGate: string; suppressed: number }; readonly isAgentPhase: boolean; readonly lastProgressMs: number; readonly storePath: string; readonly taskId: string; readonly taskTitle?: string | undefined; readonly ttlMs: number; readonly workerLogPath: string; readonly workerPid: number; readonly wtDir: string }): void => {
-  const hbNow = Date.now();
-  const hbPhase = cfg.activeGate.startsWith("verify:") || cfg.activeGate.startsWith("validate:") ? "validating" : "running";
-  const hbProgressMs = resolveWorkerHeartbeatTimestampMs(hbNow, cfg.lastProgressMs, cfg.isAgentPhase);
-  renewSqliteWorkLease(cfg.storePath, { "agentId": cfg.agentId, "branch": cfg.branch, "epoch": cfg.epoch, "heartbeatAtMs": hbProgressMs, "nowMs": hbNow, "phase": hbPhase, "pid": cfg.workerPid, "taskId": cfg.taskId, "ttlMs": cfg.ttlMs });
-  try {
-    upsertCoordSession(cfg.storePath, { "agentId": `worker:${cfg.agentId}`, "branch": cfg.branch, "host": "worker", "intent": (cfg.taskTitle ?? cfg.taskId), "nowMs": hbNow, "pid": cfg.workerPid, "status": "active", "taskId": cfg.taskId, "ttlMs": cfg.ttlMs, "worktree": basename(cfg.wtDir) });
-  } catch (_sqCoordErr) {
-    undefined;
-  }
-  emitDedupedWorkerHeartbeat(cfg.hbState, cfg.agentId, cfg.taskId, cfg.activeGate, cfg.workerLogPath, DEFAULT_HEARTBEAT_SUMMARY_EVERY);
-  return;
 };
 
 /** Discovers any prior WIP epoch branch and merges it cleanly into the worker worktree, returning resumeContext and resumedFromBranch. */

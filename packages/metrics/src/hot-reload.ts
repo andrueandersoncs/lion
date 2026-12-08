@@ -15,6 +15,7 @@ import type { OpsAutonomyState, OpsUiState } from "./ops-ui.ts";
 import { loadResearchRoadmapAsync, type RoadmapCandidateItem } from "./research-promote.ts";
 
 export { gitExec } from "./git-env.ts";
+export { isLocalPidAlive } from "./datalog-rpc.ts";
 
 export interface CheckoutUpgradeResult {
   readonly fromSha: string;
@@ -50,22 +51,9 @@ export interface HotReloadDistRefreshResult {
   readonly rebuiltCount: number;
 }
 
-export const OPS_WATCHED_PATHS: readonly string[] = ["packages/metrics/src/hot-reload.ts", "packages/metrics/src/merge-queue-cli.ts", "packages/metrics/src/merge-queue-recovery.ts", "packages/metrics/src/ops-alignment.ts", "packages/metrics/src/ops-async-verify.ts", "packages/metrics/src/ops-conductor.ts", "packages/metrics/src/ops-kernel.ts", "packages/metrics/src/ops-server-helpers.ts", "packages/metrics/src/ops-server.ts", "packages/metrics/src/ops-snapshot-readers.ts", "packages/metrics/src/ops-snapshot.ts", "packages/metrics/src/ops-ui.ts", "packages/metrics/src/queue-cli.ts"];
+export const OPS_WATCHED_PATHS: readonly string[] = ["packages/metrics/src/hot-reload.ts", "packages/metrics/src/merge-queue-cli.ts", "packages/metrics/src/merge-queue-recovery.ts", "packages/metrics/src/ops-alignment.ts", "packages/metrics/src/ops-async-verify.ts", "packages/metrics/src/ops-conductor.ts", "packages/metrics/src/ops-kernel.ts", "packages/metrics/src/ops-server-helpers.ts", "packages/metrics/src/ops-server.ts", "packages/metrics/src/ops-snapshot-readers.ts", "packages/metrics/src/ops-snapshot.ts", "packages/metrics/src/ops-ui.ts", "packages/metrics/src/queue-cli.ts", "packages/metrics/src/datalog-rpc.ts", "packages/metrics/src/ops-detached-procs.ts"];
 
-export const WORKER_WATCHED_PATHS: readonly string[] = ["packages/metrics/src/agent-runner.ts", "packages/metrics/src/hot-reload.ts", "packages/metrics/src/merge-queue-cli.ts", "packages/metrics/src/merge-queue-recovery.ts", "packages/metrics/src/queue-cli.ts", "packages/metrics/src/worker-cli.ts", "packages/metrics/src/worker-followups.ts", "packages/metrics/src/worker-procedure-kernel.ts"];
-
-/** Checks whether a positive local OS process ID is currently alive using signal 0 (treating EPERM as alive and ESRCH as exited). */
-export const isLocalPidAlive = (pid: number): boolean => {
-  if (!(Number.isInteger(pid)) || (pid <= 0)) {
-    return false;
-  }
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (killErr) {
-    return (killErr !== null) && ((typeof killErr) === "object") && (((killErr as { readonly code?: string })).code === "EPERM");
-  }
-};
+export const WORKER_WATCHED_PATHS: readonly string[] = ["packages/metrics/src/agent-runner.ts", "packages/metrics/src/hot-reload.ts", "packages/metrics/src/merge-queue-cli.ts", "packages/metrics/src/merge-queue-recovery.ts", "packages/metrics/src/queue-cli.ts", "packages/metrics/src/worker-cli.ts", "packages/metrics/src/worker-followups.ts", "packages/metrics/src/worker-procedure-kernel.ts", "packages/metrics/src/datalog-rpc.ts"];
 
 /** Computes a fast stat-only mtime+size fingerprint across watched host TypeScript modules (<0.3ms) to detect self-improvement updates landed on disk. */
 export const computeCodeFingerprint = (repoRoot: string, relPaths: readonly string[]): string => {

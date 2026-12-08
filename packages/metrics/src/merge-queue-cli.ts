@@ -39,7 +39,7 @@ import { classifyQaSurfaceFromPath, mergeQaSurfaces, type OpsQaSurface, taskRequ
 import { enqueueVelocityBottleneckTasksOnSession, resolvePostLandingParentTaskId, runPostLandingClosureOnSession, shouldRunPostLandingClosureForLanding } from "./post-landing-closure.ts";
 import { finalizeAndQueueSessionSlowestAspectOnSession } from "./session-bottleneck.ts";
 import { appendCoordAgentEvent } from "@lionlang/cli/runtime";
-import { hasSqliteOperationalQueueBootstrapped, querySqliteQueueSnapshot } from "./work-queue-sqlite.ts";
+import { hasLegacySqliteWorkTables } from "./datalog-rpc.ts";
 
 export { clampWorkerConcurrency as clampMergeWindow } from "./agent-runner.ts";
 export { gitExec } from "./hot-reload.ts";
@@ -257,6 +257,11 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
   let prunedBranches: string[] = [] as string[];
   let supersededMerged: string[] = [] as string[];
   let closedReconciles: string[] = [] as string[];
+  if (useDb && !(dryRun) && hasLegacySqliteWorkTables(resolveSharedProjectDbPath(repoRoot, options.storePath))) {
+    await withSharedQueueRetry(repoRoot, options.storePath, (async (_h) => {
+  return;
+}));
+  }
   if (useDb && !(dryRun) && (explicitBranches.length === 0)) {
     const recRep = await recoverStaleMergeQueueItems(repoRoot, targetBranch, options.storePath, true);
     recoveredTesting = [...(recoveredTesting), ...(recRep.recoveredTesting)];
@@ -291,38 +296,6 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
       let leaseRows: readonly Record<string, unknown>[] = (((await Effect.runPromise(readHandle.session.evalReadOnly(["query", ["work/lease", "?task_id", "?agent_id", "?epoch", "?_exp"]])))).value ?? []) as readonly Record<string, unknown>[];
       const gates = gateRows.map(((g) => ({ "cheatingFlags": Number((g.cheating_flags ?? 0)), "epoch": Number((g.epoch ?? 0)), "evidenceHash": String((g.evidence_hash ?? "")), "integrityMode": String((g.integrity_mode ?? "standard")), "taskId": String((g.task_id ?? "")), "verdict": String((g.verdict ?? "failed")), "verifiedMs": Number((g.verified_ms ?? 0)), "verifierId": String((g.verifier_id ?? "")), "verifierModel": String((g.verifier_model ?? "")) }))) as readonly WorkVerificationGateRow[];
       readHandle.close();
-      const sqCandStore = resolveSharedProjectDbPath(repoRoot, options.storePath);
-      if (hasSqliteOperationalQueueBootstrapped(sqCandStore)) {
-        const sqCandSnap = querySqliteQueueSnapshot(sqCandStore);
-        const sqSeenIds = new Set<string>();
-        const mergedQueued = [] as Record<string, unknown>[];
-        const mergedTesting = [] as Record<string, unknown>[];
-        for (const sm of sqCandSnap.mergeItems) {
-          const smId = String((sm.id ?? ""));
-          const smSt = String((sm.status ?? ""));
-          if (smId.length > 0) {
-            sqSeenIds.add(smId);
-          }
-          if (smSt === "queued") {
-            mergedQueued.push(sm);
-          } else if (smSt === "testing") {
-            mergedTesting.push(sm);
-          }
-        }
-        for (const dm of rows) {
-          if (!(sqSeenIds.has(String((dm.id ?? ""))))) {
-            mergedQueued.push(dm);
-          }
-        }
-        for (const dt of testingRows) {
-          if (!(sqSeenIds.has(String((dt.id ?? ""))))) {
-            mergedTesting.push(dt);
-          }
-        }
-        rows = mergedQueued;
-        testingRows = mergedTesting;
-        leaseRows = [...(sqCandSnap.liveLeases), ...(leaseRows)];
-      }
       const dedupRows = dedupeMergeItemsByBranch(rows.map(((row: Record<string, unknown>) => ({ "baseSha": String((row.base_sha ?? initialTargetSha)), "branch": String((row.branch ?? "")), "epoch": Number((row.epoch ?? 1)), "headSha": String((row.head_sha ?? "")), "id": String((row.id ?? "")), "status": "queued" }))));
       for (const drow of dedupRows) {
         const branch = drow.branch;
@@ -650,24 +623,16 @@ export const reconcileMergeQueueInRepo = async (repoRoot: string = REPOSITORY, s
   const effSlotDir = slotDir ?? resolveComputeSlotDir(((reachMapStatus(repoRoot)).shared)?.path, repoRoot);
   const activeRunner = (countActiveLabeledComputeSlots(effSlotDir, "merge-queue") > 0) || isExternalMergeQueueLockActive(repoRoot, storePath);
   let needsWork: boolean = false;
-  const sqRecStore = resolveSharedProjectDbPath(repoRoot, storePath);
-  if (hasSqliteOperationalQueueBootstrapped(sqRecStore)) {
-    const sqRecSnap = querySqliteQueueSnapshot(sqRecStore);
-    const hasStuckSq = !(activeRunner) && sqRecSnap.mergeItems.some(((r) => (String((r.status ?? "")) === "testing") || (String((r.status ?? "")) === "bisected")));
-    const hasMergingSq = sqRecSnap.tasks.some(((t) => String((t.status ?? "")) === "merging"));
-    needsWork = hasStuckSq || hasMergingSq;
-  } else {
-    const ro = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
-    try {
-      const mRows = (((await Effect.runPromise(ro.session.evalReadOnly(["query", ["work/merge_item", "?id", "?_b", "?_base", "?_head", "?_ep", "?status"]])))).value ?? []) as readonly Record<string, unknown>[];
-      const tRows = (((await Effect.runPromise(ro.session.evalReadOnly(["query", ["work/task", "?id", "?_t", "?_m", ["quote", "merging"], "?_ts"]])))).value ?? []) as readonly Record<string, unknown>[];
-      ro.close();
-      const hasStuckTesting = !(activeRunner) && mRows.some(((r) => (String((r.status ?? "")) === "testing") || (String((r.status ?? "")) === "bisected")));
-      needsWork = hasStuckTesting || (tRows.length > 0);
-    } catch (roErr) {
-      ro.close();
-      return empty;
-    }
+  const ro = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
+  try {
+    const mRows = (((await Effect.runPromise(ro.session.evalReadOnly(["query", ["work/merge_item", "?id", "?_b", "?_base", "?_head", "?_ep", "?status"]])))).value ?? []) as readonly Record<string, unknown>[];
+    const tRows = (((await Effect.runPromise(ro.session.evalReadOnly(["query", ["work/task", "?id", "?_t", "?_m", ["quote", "merging"], "?_ts"]])))).value ?? []) as readonly Record<string, unknown>[];
+    ro.close();
+    const hasStuckTesting = !(activeRunner) && mRows.some(((r) => (String((r.status ?? "")) === "testing") || (String((r.status ?? "")) === "bisected")));
+    needsWork = hasStuckTesting || (tRows.length > 0);
+  } catch (roErr) {
+    ro.close();
+    return empty;
   }
   if (!(needsWork)) {
     return empty;

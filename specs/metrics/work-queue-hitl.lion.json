@@ -15,12 +15,6 @@
       "typeNames": [
         "LionRuntimeSession"
       ]
-    },
-    {
-      "from": "./work-queue-sqlite.ts",
-      "names": [
-        "mirrorSessionTaskExpedite"
-      ]
     }
   ],
   "interfaces": {
@@ -180,284 +174,6 @@
                 ".",
                 "session",
                 "revision"
-              ]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "normalizeWorkBoardKind",
-      "doc": "Maps legacy work/board_post kinds (status, human, verifier, watchdog) and canonical board/message kinds onto the canonical board/message kind vocabulary.",
-      "export": true,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "rawKind",
-          "string"
-        ]
-      ],
-      "returns": "string",
-      "body": [
-        "begin",
-        [
-          "define",
-          "k",
-          [
-            ".call",
-            [
-              ".call",
-              "rawKind",
-              "trim"
-            ],
-            "toLowerCase"
-          ]
-        ],
-        [
-          "return",
-          [
-            "cond",
-            [
-              [
-                "or",
-                [
-                  "=",
-                  "k",
-                  [
-                    "quote",
-                    "note"
-                  ]
-                ],
-                [
-                  "=",
-                  "k",
-                  [
-                    "quote",
-                    "question"
-                  ]
-                ],
-                [
-                  "=",
-                  "k",
-                  [
-                    "quote",
-                    "answer"
-                  ]
-                ],
-                [
-                  "=",
-                  "k",
-                  [
-                    "quote",
-                    "handoff"
-                  ]
-                ],
-                [
-                  "=",
-                  "k",
-                  [
-                    "quote",
-                    "claim"
-                  ]
-                ],
-                [
-                  "=",
-                  "k",
-                  [
-                    "quote",
-                    "decision"
-                  ]
-                ],
-                [
-                  "=",
-                  "k",
-                  [
-                    "quote",
-                    "blocker"
-                  ]
-                ],
-                [
-                  "=",
-                  "k",
-                  [
-                    "quote",
-                    "proof"
-                  ]
-                ],
-                [
-                  "=",
-                  "k",
-                  [
-                    "quote",
-                    "alert"
-                  ]
-                ],
-                [
-                  "=",
-                  "k",
-                  [
-                    "quote",
-                    "resolution"
-                  ]
-                ]
-              ],
-              "k"
-            ],
-            [
-              [
-                "=",
-                "k",
-                [
-                  "quote",
-                  "verifier"
-                ]
-              ],
-              [
-                "quote",
-                "decision"
-              ]
-            ],
-            [
-              [
-                "=",
-                "k",
-                [
-                  "quote",
-                  "watchdog"
-                ]
-              ],
-              [
-                "quote",
-                "alert"
-              ]
-            ],
-            [
-              "else",
-              [
-                "quote",
-                "note"
-              ]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "resolveWorkBoardChannel",
-      "doc": "Resolves the canonical board/message channel from an optional explicit channel or canonical message kind.",
-      "export": true,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "kind",
-          "string"
-        ],
-        [
-          "explicitChannel?",
-          "string"
-        ]
-      ],
-      "returns": "string",
-      "body": [
-        "begin",
-        [
-          "define",
-          "ch",
-          [
-            ".call",
-            [
-              ".call",
-              [
-                "??",
-                "explicitChannel",
-                [
-                  "quote",
-                  ""
-                ]
-              ],
-              "trim"
-            ],
-            "toLowerCase"
-          ]
-        ],
-        [
-          "if",
-          [
-            "number/greaterThan",
-            [
-              ".",
-              "ch",
-              "length"
-            ],
-            0
-          ],
-          [
-            "return",
-            "ch"
-          ]
-        ],
-        [
-          "return",
-          [
-            "cond",
-            [
-              [
-                "or",
-                [
-                  "=",
-                  "kind",
-                  [
-                    "quote",
-                    "blocker"
-                  ]
-                ],
-                [
-                  "=",
-                  "kind",
-                  [
-                    "quote",
-                    "alert"
-                  ]
-                ]
-              ],
-              [
-                "quote",
-                "blockers"
-              ]
-            ],
-            [
-              [
-                "=",
-                "kind",
-                [
-                  "quote",
-                  "handoff"
-                ]
-              ],
-              [
-                "quote",
-                "handoffs"
-              ]
-            ],
-            [
-              [
-                "=",
-                "kind",
-                [
-                  "quote",
-                  "proof"
-                ]
-              ],
-              [
-                "quote",
-                "proofs"
-              ]
-            ],
-            [
-              "else",
-              [
-                "quote",
-                "coordination"
               ]
             ]
           ]
@@ -4759,12 +4475,6 @@
           ]
         ],
         [
-          "mirrorSessionTaskExpedite",
-          "session",
-          "taskId",
-          true
-        ],
-        [
           "return",
           [
             "ts/call",
@@ -5000,12 +4710,6 @@
           ]
         ],
         [
-          "mirrorSessionTaskExpedite",
-          "session",
-          "taskId",
-          false
-        ],
-        [
           "return",
           [
             "ts/call",
@@ -5024,6 +4728,284 @@
                 ".",
                 "session",
                 "revision"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "normalizeWorkBoardKind",
+      "doc": "Maps legacy work/board_post kinds (status, human, verifier, watchdog) and canonical board/message kinds onto the canonical board/message kind vocabulary.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "rawKind",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "define",
+          "k",
+          [
+            ".call",
+            [
+              ".call",
+              "rawKind",
+              "trim"
+            ],
+            "toLowerCase"
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "or",
+                [
+                  "=",
+                  "k",
+                  [
+                    "quote",
+                    "note"
+                  ]
+                ],
+                [
+                  "=",
+                  "k",
+                  [
+                    "quote",
+                    "question"
+                  ]
+                ],
+                [
+                  "=",
+                  "k",
+                  [
+                    "quote",
+                    "answer"
+                  ]
+                ],
+                [
+                  "=",
+                  "k",
+                  [
+                    "quote",
+                    "handoff"
+                  ]
+                ],
+                [
+                  "=",
+                  "k",
+                  [
+                    "quote",
+                    "claim"
+                  ]
+                ],
+                [
+                  "=",
+                  "k",
+                  [
+                    "quote",
+                    "decision"
+                  ]
+                ],
+                [
+                  "=",
+                  "k",
+                  [
+                    "quote",
+                    "blocker"
+                  ]
+                ],
+                [
+                  "=",
+                  "k",
+                  [
+                    "quote",
+                    "proof"
+                  ]
+                ],
+                [
+                  "=",
+                  "k",
+                  [
+                    "quote",
+                    "alert"
+                  ]
+                ],
+                [
+                  "=",
+                  "k",
+                  [
+                    "quote",
+                    "resolution"
+                  ]
+                ]
+              ],
+              "k"
+            ],
+            [
+              [
+                "=",
+                "k",
+                [
+                  "quote",
+                  "verifier"
+                ]
+              ],
+              [
+                "quote",
+                "decision"
+              ]
+            ],
+            [
+              [
+                "=",
+                "k",
+                [
+                  "quote",
+                  "watchdog"
+                ]
+              ],
+              [
+                "quote",
+                "alert"
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                "note"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "resolveWorkBoardChannel",
+      "doc": "Resolves the canonical board/message channel from an optional explicit channel or canonical message kind.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "explicitChannel?",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "define",
+          "ch",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                "??",
+                "explicitChannel",
+                [
+                  "quote",
+                  ""
+                ]
+              ],
+              "trim"
+            ],
+            "toLowerCase"
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "ch",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            "ch"
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "or",
+                [
+                  "=",
+                  "kind",
+                  [
+                    "quote",
+                    "blocker"
+                  ]
+                ],
+                [
+                  "=",
+                  "kind",
+                  [
+                    "quote",
+                    "alert"
+                  ]
+                ]
+              ],
+              [
+                "quote",
+                "blockers"
+              ]
+            ],
+            [
+              [
+                "=",
+                "kind",
+                [
+                  "quote",
+                  "handoff"
+                ]
+              ],
+              [
+                "quote",
+                "handoffs"
+              ]
+            ],
+            [
+              [
+                "=",
+                "kind",
+                [
+                  "quote",
+                  "proof"
+                ]
+              ],
+              [
+                "quote",
+                "proofs"
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                "coordination"
               ]
             ]
           ]

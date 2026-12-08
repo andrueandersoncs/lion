@@ -1,0 +1,52 @@
+[
+  {
+    "area": "metrics",
+    "case": "pure-datalog-single-writer-rpc",
+    "program": [
+      "begin",
+      ["define", "rpc", ["repo/read", "packages/metrics/src/datalog-rpc.ts"]],
+      ["define", "mig", ["repo/read", "packages/metrics/src/datalog-legacy-migrate.ts"]],
+      ["define", "qc", ["repo/read", "packages/metrics/src/queue-cli.ts"]],
+      ["define", "os", ["repo/read", "packages/metrics/src/ops-server.ts"]],
+      ["define", "pg", ["repo/read", "packages/metrics/src/policy/worker-autonomy-guards.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "rpc", ["quote", ["createDatalogRpcHost", "tryOpenRemoteDatalogSession", "publishDatalogRpcEndpoint", "isDatalogRpcEndpointUsable"]]],
+            ["repo/includes-tokens?", "mig", ["quote", ["migrateAndDropLegacySqliteWorkTables", "canMigrateLegacySqliteWorkTables", "DROP TABLE IF EXISTS lion_work_tasks"]]],
+            ["repo/includes-tokens?", "qc", ["quote", ["getInProcessDatalogHost", "tryOpenRemoteDatalogSession", "migrateAndDropLegacySqliteWorkTables"]]],
+            ["repo/includes-tokens?", "os", ["quote", ["createDatalogRpcHost", "publishDatalogRpcEndpoint", "/api/datalog/"]]],
+            ["repo/includes-tokens?", "pg", ["quote", ["work-queue-sqlite", "lion_work_tasks", "checkForbiddenTokens"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "detached-zero-starvation-hot-reload",
+    "program": [
+      "begin",
+      ["define", "dp", ["repo/read", "packages/metrics/src/ops-detached-procs.ts"]],
+      ["define", "sh", ["repo/read", "packages/metrics/src/ops-server-helpers.ts"]],
+      ["define", "os", ["repo/read", "packages/metrics/src/ops-server.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "dp", ["quote", ["spawnDetachedOpsProcess", "saveDetachedProcsState", "restoreDetachedProcsState", "countAttachedRunningProcs"]]],
+            ["repo/includes-tokens?", "sh", ["quote", ["shouldKeepDetachedChildOnShutdown", "spawnDetachedOpsProcess", "saveDetachedProcsState"]]],
+            ["repo/includes-tokens?", "os", ["quote", ["countAttachedRunningProcs", "reconcileDetachedProcsTick", "restoreDetachedProcsState"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

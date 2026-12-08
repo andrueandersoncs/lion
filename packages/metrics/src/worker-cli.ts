@@ -21,7 +21,7 @@ import { HOT_RELOAD_EXIT_CODE, shouldTriggerHotReload } from "./ops-kernel.ts";
 import { queryStaleObservations, recordFileObservation } from "./mcp-repo.ts";
 import { gitExec as gitInDir, type GitMergeCycleReport, resolveGitSha, runGitSpeculativeMergeCycle } from "./merge-queue-cli.ts";
 import { hashRepoFile, resolveSharedProjectDbPath } from "./project-db-collectors.ts";
-import { claimNextClaimableWork, clampLeaseTtlMs, clampWatchIntervalMs, ensureSqliteOperationalQueueBootstrapped, extractTaskScopeSpecs, parseScopeSpecs, type SharedQueueSessionHandle, sleepWatchMs, withSharedQueueRetry as runWithSharedQueueRetry } from "./queue-cli.ts";
+import { claimNextClaimableWork, clampLeaseTtlMs, clampWatchIntervalMs, extractTaskScopeSpecs, parseScopeSpecs, type SharedQueueSessionHandle, sleepWatchMs, withSharedQueueRetry as runWithSharedQueueRetry } from "./queue-cli.ts";
 import { REPOSITORY } from "./sources.ts";
 import { type OpsUserPrincipleItem, queryUserPrinciples } from "./ops-alignment.ts";
 import { advanceWorkClock, completeWorkTask, DEFAULT_LEASE_TTL_MS, DEFAULT_WORKER_PROGRESS_POST_INTERVAL_MS, enqueueMergeItem, markWorkTaskMerging, MAX_WORKER_PROGRESS_POSTS_PER_EPOCH, postBoardMessage, queryRows, queryWorkGoalFeedback, queryWorkGoals, recordVerificationGate, recordWorkerHeartbeat, recordWorkFriction, recordWorkMilestone, recordWorkTelemetry, releaseWorkLease, renewWorkLease, reopenWorkTaskForContinuousRetry, resolveWorkerHeartbeatTimestampMs, shouldEmitWorkerProgressPost, type WorkGoalFeedbackRow, type WorkGoalRow, type WorkLeaseReceipt } from "./work-queue.ts";
@@ -30,7 +30,7 @@ import { buildGuardrailOutcomeProgram, buildSeedMemoryFormsForLionAgent, type Pr
 import { classifyWorkerRepairWaveAction, DEFAULT_STALL_WAVE_LIMIT, didWorkerRepairMakeProgress, workerFailureStageRank } from "./infinite-retry-kernel.ts";
 import { collectMissingProcedureDeliverablesForKind, computeWorkerAfi, extractBlogSlugsFromPaths, formatBlogLiveUrl, inferTaskKind, shouldAllowWorkerCompletion } from "./worker-procedure-kernel.ts";
 import { formatAutofixSummary, remediateLionJsonFiles } from "./lion-autofix.ts";
-import { appendWorkerLogLine, buildWorkerPrompt, claimSqliteWorkForPool, collectChangedRepoPaths, DEFAULT_FAST_WORKER_VALIDATE_CMD, DEFAULT_HEARTBEAT_SUMMARY_EVERY, emitDedupedWorkerHeartbeat, execCmdAsync, findPriorWipContextAndMerge, formatWorkerSelfRepairPrompt, nextHeartbeatSuppressedCount, persistWorkerRunReport, resolveSharedWorkerRunsDir, runIsolatedWorkerSlotWave, runSqliteFastHeartbeatTick, runWorktreeFastPrep, runWorktreeVerifyTail, sanitizeBranchSegment, shouldEmitWorkerHeartbeatLog, type WorkerResumeContext } from "./worker-cli-helpers.ts";
+import { appendWorkerLogLine, buildWorkerPrompt, collectChangedRepoPaths, DEFAULT_FAST_WORKER_VALIDATE_CMD, DEFAULT_HEARTBEAT_SUMMARY_EVERY, emitDedupedWorkerHeartbeat, execCmdAsync, findPriorWipContextAndMerge, formatWorkerSelfRepairPrompt, nextHeartbeatSuppressedCount, persistWorkerRunReport, resolveSharedWorkerRunsDir, runIsolatedWorkerSlotWave, runWorktreeFastPrep, runWorktreeVerifyTail, sanitizeBranchSegment, shouldEmitWorkerHeartbeatLog, type WorkerResumeContext } from "./worker-cli-helpers.ts";
 import { type BottomUpFleetOptions, type BottomUpFleetPlan, buildWorkerBriefing, combineConfirmedWorkerPatches, type CombinedPatchVerdict, type CombinePatchVerification, type ConfirmedPatchInput, type FleetWorkerBriefing, type FleetWorkerSummary, planBottomUpFleetRound } from "./fleet-orchestrator.ts";
 import { loadLiveFleetBriefingSection, pruneLiveFleetStateOnExit, recordLiveFleetWaveSnapshot } from "./worker-fleet-live.ts";
 import { loadBoardBriefingForWorker } from "./board-cli.ts";
@@ -39,7 +39,7 @@ import { shouldDistillContrastiveBounce } from "../../agent/src/guardrail-utilit
 import { appendCoordAgentEvent, releaseCoordSessionLocks, upsertCoordSession } from "@lionlang/cli/runtime";
 import { recordIterationTimingSafe } from "./iteration-speed-telemetry.ts";
 import { type ActiveWorkerWorktreeEntry, finalizeWorkerWorktreeCommit, installWorkerSignalTraps, type WorkerSignalShutdownInfo } from "./worker-signal-checkpoint.ts";
-import { completeSqliteWorkTask, markSqliteWorkTaskMerging, recordSqliteWorkHeartbeat, reopenSqliteWorkTaskForRetry, shouldRunIsolatedSlotProcesses } from "./work-queue-sqlite.ts";
+import { shouldRunIsolatedSlotProcesses, tryFetchRemotePromptGuardrails } from "./datalog-rpc.ts";
 
 export { screenCheating } from "./failure-analysis.ts";
 export { appendWorkerLogLine, buildWorkerPrompt, DEFAULT_HEARTBEAT_SUMMARY_EVERY, formatWorkerHeartbeatLogLine, nextHeartbeatSuppressedCount, normalizeWorkerGateLabel, parsePorcelainZPaths, resolveSharedWorkerRunsDir, sanitizeBranchSegment, shouldEmitWorkerHeartbeatLog, type WorkerResumeContext } from "./worker-cli-helpers.ts";
@@ -236,16 +236,11 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
 };
   const workerPid = process.pid;
   const workerLogPath = join(resolveSharedWorkerRunsDir(repoRoot, storePath), `${sanitizeBranchSegment(receipt.taskId)}-e${receipt.epoch}.log`);
-  const useFastSqlite = (options.executeTask === undefined) && (options.lionModelAdapter === undefined) && (options.strictProcedure !== true);
   appendWorkerLogLine(workerLogPath, `[${agentId}] claimed ${receipt.taskId} (epoch ${receipt.epoch}, pid ${workerPid}, branch ${branch})`);
-  if (useFastSqlite) {
-    recordSqliteWorkHeartbeat(storePath, { agentId, branch, "epoch": receipt.epoch, "phase": "running", "pid": workerPid, "taskId": receipt.taskId, "updatedAtMs": Date.now() });
-  } else {
-    try {
-      await withSharedQueueRetry(repoRoot, storePath, (async (s) => await recordWorkerHeartbeat(s, { agentId, branch, "epoch": receipt.epoch, "phase": "running", "pid": workerPid, "taskId": receipt.taskId, "updatedAtMs": Date.now() })), 3);
-    } catch (initHbErr) {
-      undefined;
-    }
+  try {
+    await withSharedQueueRetry(repoRoot, storePath, (async (s) => await recordWorkerHeartbeat(s, { agentId, branch, "epoch": receipt.epoch, "phase": "running", "pid": workerPid, "taskId": receipt.taskId, "updatedAtMs": Date.now() })), 3);
+  } catch (initHbErr) {
+    undefined;
   }
   try {
     upsertCoordSession(storePath, { "agentId": `worker:${agentId}`, branch, "host": "worker", "intent": (taskTitle ?? receipt.taskId), "pid": workerPid, "status": "active", "taskId": receipt.taskId, ttlMs, "worktree": basename(wtDir) });
@@ -262,14 +257,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
     return;
   }
   hbInFlight = true;
-  if (useFastSqlite) {
-    try {
-      runSqliteFastHeartbeatTick({ activeGate, agentId, branch, "epoch": receipt.epoch, hbState, "isAgentPhase": ((options.executeTask === undefined) && (activeGate === "agent")), lastProgressMs, storePath, "taskId": receipt.taskId, taskTitle, ttlMs, workerLogPath, workerPid, wtDir });
-    } finally {
-      hbInFlight = false;
-    }
-  } else {
-    (((withSharedQueueRetry(repoRoot, storePath, (async (s) => {
+  return (((withSharedQueueRetry(repoRoot, storePath, (async (s) => {
   const hbNow = Date.now();
   await renewWorkLease(s, { agentId, "epoch": receipt.epoch, "nowMs": hbNow, "taskId": receipt.taskId, ttlMs });
   const hbPhase = activeGate.startsWith("verify:") || activeGate.startsWith("validate:") ? "validating" : "running";
@@ -289,7 +277,6 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
 }), 3)).then((() => emitDedupedWorkerHeartbeat(hbState, agentId, receipt.taskId, activeGate, workerLogPath, DEFAULT_HEARTBEAT_SUMMARY_EVERY)))).catch((() => undefined))).finally((() => {
   hbInFlight = false;
 }));
-  }
 }), hbMs);
   process.stderr.write(`[${agentId}] claimed ${receipt.taskId} (epoch ${receipt.epoch}, branch ${branch})\n`);
   let resumeContext: WorkerResumeContext | undefined = undefined;
@@ -386,26 +373,29 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
       activeGate = "agent";
       const liveLogDir = resolveSharedWorkerRunsDir(repoRoot, storePath);
       const liveLogPath = join(liveLogDir, `${sanitizeBranchSegment(receipt.taskId)}-e${receipt.epoch}.live.ndjson`);
-      if (!(useFastSqlite)) {
-        try {
-          preloadedGuardrails = await withSharedQueueRetry(repoRoot, storePath, (async (s) => await selectPromptGuardrailsForTask(s.database, `${receipt.taskId} ${taskTitle ?? ""}`, 4)), 2);
-        } catch (memLoadErr) {
-          undefined;
-        }
+      try {
+        preloadedGuardrails = await withSharedQueueRetry(repoRoot, storePath, (async (s) => {
+  const qStr = `${receipt.taskId} ${taskTitle ?? ""}`;
+  const remoteG = await tryFetchRemotePromptGuardrails(s, qStr, 4);
+  if (remoteG !== undefined) {
+    return remoteG as readonly PromptMemoryGuardrailItem[];
+  }
+  return await selectPromptGuardrailsForTask(s.database, qStr, 4);
+}), 2);
+      } catch (memLoadErr) {
+        undefined;
       }
       try {
         preloadedPrinciples = await withSharedQueueRetry(repoRoot, storePath, (async (s) => await queryUserPrinciples(s)), 2);
       } catch (princLoadErr) {
         undefined;
       }
-      if (!(useFastSqlite)) {
-        try {
-          const gf = await withSharedQueueRetry(repoRoot, storePath, (async (s) => ({ "feedback": (await queryWorkGoalFeedback(s)), "goals": (await queryWorkGoals(s)) })), 2);
-          preloadedGoals = gf.goals;
-          preloadedGoalFeedback = gf.feedback;
-        } catch (goalLoadErr) {
-          undefined;
-        }
+      try {
+        const gf = await withSharedQueueRetry(repoRoot, storePath, (async (s) => ({ "feedback": (await queryWorkGoalFeedback(s)), "goals": (await queryWorkGoals(s)) })), 2);
+        preloadedGoals = gf.goals;
+        preloadedGoalFeedback = gf.feedback;
+      } catch (goalLoadErr) {
+        undefined;
       }
       const seedMemoryForms = buildSeedMemoryFormsForLionAgent(preloadedGuardrails);
       process.stderr.write(`[${agentId}] invoking ${options.runner ?? "lion"} model=${options.model ?? DEFAULT_WORKER_MODEL} effort=${options.effort ?? "high"} (timeout ${options.printTimeout ?? DEFAULT_WORKER_PRINT_TIMEOUT}, live log: ${liveLogPath})...\n`);
@@ -432,7 +422,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   const formatted = `[${agentId}] ${line}`;
   process.stderr.write(`${formatted}\n`);
   appendWorkerLogLine(workerLogPath, formatted);
-}), "printTimeout": (options.printTimeout ?? DEFAULT_WORKER_PRINT_TIMEOUT), "prompt": `${buildWorkerPrompt(receipt.taskId, taskTitle, agentId, receipt.epoch, branch, magnitude, resumeContext, preloadedGuardrails, preloadedPrinciples, preloadedGoals, preloadedGoalFeedback, (options.strictProcedure === true))}${loadLiveFleetBriefingSection(repoRoot, agentId, storePath)}${useFastSqlite ? "" : (await loadBoardBriefingForWorker(repoRoot, storePath, agentId, receipt.taskId))}`, "rolloutId": `${receipt.taskId}#e${receipt.epoch}`, "runner": (options.runner ?? "lion"), "runnerBin": options.runnerBin, seedMemoryForms, agentId, "boardStorePath": storePath });
+}), "printTimeout": (options.printTimeout ?? DEFAULT_WORKER_PRINT_TIMEOUT), "prompt": `${buildWorkerPrompt(receipt.taskId, taskTitle, agentId, receipt.epoch, branch, magnitude, resumeContext, preloadedGuardrails, preloadedPrinciples, preloadedGoals, preloadedGoalFeedback, (options.strictProcedure === true))}${loadLiveFleetBriefingSection(repoRoot, agentId, storePath)}${await loadBoardBriefingForWorker(repoRoot, storePath, agentId, receipt.taskId)}`, "rolloutId": `${receipt.taskId}#e${receipt.epoch}`, "runner": (options.runner ?? "lion"), "runnerBin": options.runnerBin, seedMemoryForms, agentId, "boardStorePath": storePath });
         if (runRes.atifTrajectory !== undefined) {
           atifTrajectory = runRes.atifTrajectory;
         }
@@ -562,14 +552,10 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
     recordIterationTimingSafe({ branch, "detail": receipt.taskId, "durationMs": agentEstMs, "loopKind": "worker_task", ok, "phase": "agent", "source": agentId }, { branch, storePath });
   }
   clearInterval(hbTimer);
-  if (useFastSqlite) {
-    recordSqliteWorkHeartbeat(storePath, { agentId, branch, "epoch": receipt.epoch, "phase": "stopped", "pid": workerPid, "taskId": receipt.taskId, "updatedAtMs": Date.now() });
-  } else {
-    try {
-      await withSharedQueueRetry(repoRoot, storePath, (async (s) => await recordWorkerHeartbeat(s, { agentId, branch, "epoch": receipt.epoch, "phase": "stopped", "pid": workerPid, "taskId": receipt.taskId, "updatedAtMs": Date.now() })), 3);
-    } catch (stopHbErr) {
-      undefined;
-    }
+  try {
+    await withSharedQueueRetry(repoRoot, storePath, (async (s) => await recordWorkerHeartbeat(s, { agentId, branch, "epoch": receipt.epoch, "phase": "stopped", "pid": workerPid, "taskId": receipt.taskId, "updatedAtMs": Date.now() })), 3);
+  } catch (stopHbErr) {
+    undefined;
   }
   try {
     releaseCoordSessionLocks(storePath, `worker:${agentId}`, "offline");
@@ -605,16 +591,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   const contrastiveDistillEligible = shouldDistillContrastiveBounce(totalBounces, ok, (changedFiles.length > 0));
   const reportPath = persistWorkerRunReport(repoRoot, storePath, receipt.taskId, receipt.epoch, { afi, agentId, blogUrls, branch, changedFiles, costUsd, "epoch": receipt.epoch, "error": errMsg, extractBounces, finalText, headSha, lintBounces, magnitude, missingDeliverables, ok, policyBounces, queriedBeforeFirstEdit, resumedFromBranch, selfRepairs, "taskId": receipt.taskId, taskTitle, tokens, turns, wipSaved, agentLatency, cacheHitPct, contrastiveDistillEligible });
   if (ok) {
-    if (hasCommits) {
-      markSqliteWorkTaskMerging(storePath, { agentId, baseSha, branch, "epoch": receipt.epoch, headSha, "taskId": receipt.taskId });
-    } else {
-      completeSqliteWorkTask(storePath, receipt.taskId);
-    }
-    if (useFastSqlite) {
-      return { afi, agentId, blogUrls, branch, costUsd, "enqueuedFollowups": [], "epoch": receipt.epoch, headSha, "mergedQueued": hasCommits, missingDeliverables, "ok": true, reportPath, resumedFromBranch, selfRepairs, "stalePaths": [], "taskId": receipt.taskId, tokens, turns, verificationGate, wipSaved };
-    }
-    {
-      const completionInfo = await withSharedQueueRetry(repoRoot, storePath, (async (s) => {
+    const completionInfo = await withSharedQueueRetry(repoRoot, storePath, (async (s) => {
   const staleAll = await Effect.runPromise(queryStaleObservations(s, repoRoot));
   const staleMine = (staleAll.filter(((st) => st.agentId === agentId))).map(((st) => st.path));
   if (staleMine.length > 0) {
@@ -651,17 +628,13 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   }
   return { enqueuedFollowups, "stalePaths": staleMine };
 }));
-      if (completionInfo.enqueuedFollowups.length > 0) {
-        appendWorkerLogLine(workerLogPath, `[${agentId}] auto-enqueued follow-ups: ${completionInfo.enqueuedFollowups.join(", ")}`);
-        process.stderr.write(`[${agentId}] auto-enqueued follow-ups: ${completionInfo.enqueuedFollowups.join(", ")}\n`);
-      }
-      return { afi, agentId, blogUrls, branch, costUsd, "enqueuedFollowups": completionInfo.enqueuedFollowups, "epoch": receipt.epoch, headSha, "mergedQueued": hasCommits, missingDeliverables, "ok": true, reportPath, resumedFromBranch, selfRepairs, "stalePaths": completionInfo.stalePaths, "taskId": receipt.taskId, tokens, turns, verificationGate, wipSaved };
+    if (completionInfo.enqueuedFollowups.length > 0) {
+      appendWorkerLogLine(workerLogPath, `[${agentId}] auto-enqueued follow-ups: ${completionInfo.enqueuedFollowups.join(", ")}`);
+      process.stderr.write(`[${agentId}] auto-enqueued follow-ups: ${completionInfo.enqueuedFollowups.join(", ")}\n`);
     }
+    return { afi, agentId, blogUrls, branch, costUsd, "enqueuedFollowups": completionInfo.enqueuedFollowups, "epoch": receipt.epoch, headSha, "mergedQueued": hasCommits, missingDeliverables, "ok": true, reportPath, resumedFromBranch, selfRepairs, "stalePaths": completionInfo.stalePaths, "taskId": receipt.taskId, tokens, turns, verificationGate, wipSaved };
   }
-  {
-    reopenSqliteWorkTaskForRetry(storePath, receipt.taskId);
-    if (!(useFastSqlite)) {
-      await withSharedQueueRetry(repoRoot, storePath, (async (s) => {
+  await withSharedQueueRetry(repoRoot, storePath, (async (s) => {
   if (verificationGate !== undefined) {
     await recordVerificationGate(s, { "cheatingFlags": verificationGate.cheatingFlags, "epoch": receipt.epoch, "evidenceHash": verificationGate.evidenceHash, "integrityMode": verificationGate.integrityMode, "taskId": receipt.taskId, "verdict": verificationGate.verdict, "verifierId": verificationGate.verifierId, "verifierModel": verificationGate.verifierModel });
     await postBoardMessage(s, { "author": verificationGate.verifierId, "body": `verification_gate=${verificationGate.verdict} reason=${verificationGate.reason ?? "rejected"}`, "kind": "verifier", "postId": `vg-fail-${runId}`, "taskId": receipt.taskId });
@@ -677,8 +650,6 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   }
   return await recordWorkFriction(s, { agentId, "category": ((errMsg !== undefined) && errMsg.startsWith("procedure-missing:") ? "procedure-missing" : "worker-failure"), "id": `fr-${receipt.taskId}-e${receipt.epoch}`, "source": "agent", "summary": (errMsg ?? "worker task failed"), "turn": turns });
 }));
-    }
-  }
   return { afi, agentId, blogUrls, branch, costUsd, "epoch": receipt.epoch, "error": errMsg, headSha, "mergedQueued": false, missingDeliverables, "ok": false, reportPath, resumedFromBranch, selfRepairs, "taskId": receipt.taskId, tokens, turns, verificationGate, wipSaved };
 };
 
@@ -692,13 +663,8 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
   const prefix = options.workerPrefix ?? "worker";
   const watchMode = options.watch === true;
   const limitPerWorker = options.once === true ? 1 : (watchMode || (options.drainMergeQueue === true) ? (options.maxTasks ?? 1) : (options.maxTasks ?? 100));
-  {
-    await ensureSqliteOperationalQueueBootstrapped(repoRoot, storePath);
-    if ((options.executeTask !== undefined) || (options.lionModelAdapter !== undefined)) {
-      if (options.advanceClock !== false) {
-        await withSharedQueueRetry(repoRoot, storePath, (async (s) => await advanceWorkClock(s, (options.clockNowMs ?? Date.now()))));
-      }
-    }
+  if (options.advanceClock !== false) {
+    await withSharedQueueRetry(repoRoot, storePath, (async (s) => await advanceWorkClock(s, (options.clockNowMs ?? Date.now()))));
   }
   const cliScopeLocks = parseScopeSpecs((options.scopes ?? []));
   const outcomes: WorkerTaskOutcome[] = [];
@@ -756,7 +722,7 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
       break;
     }
     const nowMs = options.clockNowMs ?? Date.now();
-    const claimed = (options.executeTask === undefined) && (options.lionModelAdapter === undefined) ? claimSqliteWorkForPool(storePath, agentId, nowMs, cliScopeLocks, ttlMs) : (await withSharedQueueRetry(repoRoot, storePath, (async (s) => {
+    const claimed = await withSharedQueueRetry(repoRoot, storePath, (async (s) => {
   const rec = await claimNextClaimableWork(s, { agentId, "maxRetries": 8, nowMs, "scopeLocks": cliScopeLocks, ttlMs });
   if (rec === undefined) {
     return undefined;
@@ -769,7 +735,7 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
     }
   }
   return { "magnitude": meta.magnitude, "receipt": rec, "title": meta.title };
-})));
+}));
     if (claimed === undefined) {
       break;
     }

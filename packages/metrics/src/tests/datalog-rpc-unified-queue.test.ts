@@ -1,0 +1,481 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "@effect/vitest";
+import { Effect, Schema } from "effect";
+import { parseOpsArgs } from "../../ops.ts";
+import { parseWorkerArgs } from "../../worker.ts";
+import {
+  canMigrateLegacySqliteWorkTables,
+  discoverLiveDatalogRpcEndpoint,
+  isDatalogRpcEndpointUsable,
+  isLoopbackRpcUrl,
+  shouldKeepDetachedChildOnShutdown,
+  shouldRunIsolatedSlotProcesses,
+  tryOpenRemoteDatalogSession,
+} from "../datalog-rpc.ts";
+import { cleanGitEnv } from "../git-env.ts";
+import { isLocalPidAlive } from "../hot-reload.ts";
+import {
+  countAttachedRunningProcs,
+  resolveDetachedProcsStatePath,
+  restoreDetachedProcsState,
+  saveDetachedProcsState,
+  spawnDetachedOpsProcess,
+  terminateManagedProcess,
+} from "../ops-detached-procs.ts";
+import { startOpsServer } from "../ops-server.ts";
+import { collectOpsSnapshot } from "../ops-snapshot.ts";
+import { runOpsFormalVerification } from "../ops-ui.ts";
+import { claimNextClaimableWork, withSharedQueueRetry } from "../queue-cli.ts";
+import { buildSelectiveBatchRegenCmd } from "../regen.ts";
+import { REPOSITORY } from "../sources.ts";
+import {
+  enqueueMergeItem,
+  enqueueWorkTask,
+  recordWorkerHeartbeat,
+  renewWorkLease,
+  settleMergeItemAndTaskAtomic,
+} from "../work-queue.ts";
+import { DEFAULT_WORKER_VALIDATE_CMD } from "../worker-cli.ts";
+import {
+  buildWorkerPrompt,
+  DEFAULT_FAST_WORKER_VALIDATE_CMD,
+} from "../worker-cli-helpers.ts";
+
+const slugArb = Schema.String.check(Schema.isPattern(/^[a-z]{3,8}$/));
+const intArb = Schema.Int.check(Schema.isBetween({ maximum: 16, minimum: -2 }));
+
+const git = (cwd: string, args: readonly string[]): string =>
+  execFileSync("git", [...args], {
+    cwd,
+    encoding: "utf8",
+    env: cleanGitEnv(),
+  }).trim();
+
+const openRawSqlite = (dbPath: string) => {
+  const req = createRequire(import.meta.url);
+  const isBun = typeof (globalThis as { Bun?: unknown }).Bun !== "undefined";
+  const mod = req(isBun ? "bun:sqlite" : "node:sqlite") as {
+    Database?: new (
+      p: string
+    ) => {
+      close: () => void;
+      exec: (s: string) => void;
+      prepare: (s: string) => {
+        all: () => unknown[];
+        run: (...a: unknown[]) => unknown;
+      };
+    };
+    DatabaseSync?: new (
+      p: string
+    ) => {
+      close: () => void;
+      exec: (s: string) => void;
+      prepare: (s: string) => {
+        all: () => unknown[];
+        run: (...a: unknown[]) => unknown;
+      };
+    };
+  };
+  const Ctor = (isBun ? mod.Database : mod.DatabaseSync) as new (
+    p: string
+  ) => {
+    close: () => void;
+    exec: (s: string) => void;
+    prepare: (s: string) => {
+      all: () => unknown[];
+      run: (...a: unknown[]) => unknown;
+    };
+  };
+  return new Ctor(dbPath);
+};
+
+describe("Pure Lion Datalog single-writer RPC, zero shadow SQLite tables, and zero-starvation detached hot-reload", () => {
+  it.prop(
+    "kernel laws for isolated worker processes, Datalog RPC endpoint safety, detached hot-reload, and selective regen hold universally",
+    {
+      alive: Schema.Boolean,
+      concurrency: intArb,
+      hasToken: Schema.Boolean,
+      isChild: Schema.Boolean,
+      isDetached: Schema.Boolean,
+      isLoopback: Schema.Boolean,
+      isRunning: Schema.Boolean,
+      pid: intArb,
+      preserveToken: Schema.Boolean,
+      readOnly: Schema.Boolean,
+      hasLegacy: Schema.Boolean,
+      slug: slugArb,
+    },
+    ({
+      alive,
+      concurrency,
+      hasLegacy,
+      hasToken,
+      isChild,
+      isDetached,
+      isLoopback,
+      isRunning,
+      pid,
+      preserveToken,
+      readOnly,
+      slug,
+    }) => {
+      expect(
+        shouldRunIsolatedSlotProcesses(concurrency, isChild, false, false)
+      ).toBe(concurrency > 1 && !isChild);
+      expect(
+        shouldRunIsolatedSlotProcesses(concurrency, false, true, false)
+      ).toBe(false);
+      expect(
+        shouldRunIsolatedSlotProcesses(concurrency, false, false, true)
+      ).toBe(false);
+
+      expect(
+        isDatalogRpcEndpointUsable(pid, 7, alive, isLoopback, hasToken)
+      ).toBe(pid > 0 && pid !== 7 && alive && isLoopback && hasToken);
+
+      expect(
+        shouldKeepDetachedChildOnShutdown(preserveToken, isDetached, isRunning)
+      ).toBe(preserveToken && isDetached && isRunning);
+
+      expect(canMigrateLegacySqliteWorkTables(readOnly, hasLegacy)).toBe(
+        !readOnly && hasLegacy
+      );
+
+      expect(isLoopbackRpcUrl("http://127.0.0.1:3040")).toBe(true);
+      expect(isLoopbackRpcUrl("http://localhost:3040")).toBe(true);
+      expect(isLoopbackRpcUrl("http://[::1]:3040")).toBe(true);
+      expect(isLoopbackRpcUrl(`https://${slug}.example.com:3040`)).toBe(false);
+      expect(isLoopbackRpcUrl("http://0.0.0.0:3040")).toBe(false);
+
+      const defWorker = parseWorkerArgs([]);
+      expect(defWorker.strictProcedure).toBe(false);
+      expect(defWorker.slotChild).toBe(false);
+      expect(defWorker.unknownFlags).toEqual([]);
+      expect(DEFAULT_WORKER_VALIDATE_CMD).toBe(
+        DEFAULT_FAST_WORKER_VALIDATE_CMD
+      );
+
+      const fastPrompt = buildWorkerPrompt(
+        `task-${slug}`,
+        `Implement ${slug}`,
+        "worker-1",
+        1,
+        `worker/task-${slug}-e1`,
+        "M"
+      );
+      expect(fastPrompt).toContain(DEFAULT_FAST_WORKER_VALIDATE_CMD);
+      expect(fastPrompt).toContain("Do NOT spend turns creating blog posts");
+
+      const codeOnlyRegen = buildSelectiveBatchRegenCmd(true, [
+        `specs/metrics/${slug}.lion.json`,
+      ]);
+      expect(codeOnlyRegen).toContain("bun run extract --changed");
+      expect(codeOnlyRegen).not.toContain("history write");
+      expect(codeOnlyRegen).not.toContain("bun run docs");
+
+      const opsArgs = parseOpsArgs([]);
+      expect(opsArgs.noAutoDrain).toBe(false);
+      expect(opsArgs.noAutoLand).toBe(false);
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.effect.prop(
+    "live Mission Control single-writer Datalog RPC serves concurrent claims, leases, heartbeats, and proofs with 0 writer fencing and 0 shadow SQLite tables",
+    {
+      slug: slugArb,
+    },
+    ({ slug }) =>
+      Effect.promise(async () => {
+        const tmp = mkdtempSync(join(tmpdir(), `lion-datalog-rpc-${slug}-`));
+        const storePath = join(tmp, "project.sqlite");
+        git(tmp, ["init", "-b", "main"]);
+        git(tmp, ["config", "user.email", "rpc@lionlang.dev"]);
+        git(tmp, ["config", "user.name", "RPC"]);
+        writeFileSync(join(tmp, "README.md"), "init\n", "utf8");
+        git(tmp, ["add", "."]);
+        git(tmp, ["commit", "-m", "init"]);
+
+        const srv = await startOpsServer({
+          autoDrainWorkers: false,
+          autoLandBranches: false,
+          autoUpgradeOnCodeChange: false,
+          host: "127.0.0.1",
+          pollIntervalMs: 0,
+          port: 0,
+          repoRoot: tmp,
+          researchIntervalMin: 0,
+          storePath,
+        });
+        try {
+          // Discovery record is published with this server's loopback URL & token
+          const disc = discoverLiveDatalogRpcEndpoint(
+            storePath,
+            process.pid + 1
+          );
+          expect(disc).toBeDefined();
+          expect(disc?.url).toBe(srv.url);
+          expect(disc?.token).toBe(srv.authToken);
+
+          // Same-process callers skip HTTP via in-process host; verify remote HTTP path directly
+          // by dialing /api/datalog/* using the published token as an external worker would
+          const evalHeaders = {
+            Authorization: `Bearer ${srv.authToken}`,
+            "Content-Type": "application/json",
+            "X-Lion-Ops": "1",
+          };
+          const metaRes = await fetch(`${srv.url}/api/datalog/meta`, {
+            headers: evalHeaders,
+          });
+          expect(metaRes.status).toBe(200);
+          const metaJson = (await metaRes.json()) as {
+            ok: boolean;
+            relations: string[];
+          };
+          expect(metaJson.ok).toBe(true);
+          expect(metaJson.relations).toContain("work/task");
+
+          // Enqueue 4 tasks through serialized host (in-process) and run 4 concurrent claims
+          const t0 = Date.now();
+          await withSharedQueueRetry(tmp, storePath, async (h) => {
+            for (let i = 1; i <= 4; i += 1) {
+              await enqueueWorkTask(h.session, {
+                createdAtMs: t0 + i,
+                id: `rpc-${slug}-${i}`,
+                magnitude: "S",
+                title: `Concurrent Datalog task ${i}`,
+              });
+            }
+          });
+
+          const claims = await Promise.all(
+            [1, 2, 3, 4].map((slot) =>
+              withSharedQueueRetry(tmp, storePath, async (h) =>
+                claimNextClaimableWork(h.session, {
+                  agentId: `worker-rpc-${slot}`,
+                  nowMs: t0 + 100,
+                  ttlMs: 60_000,
+                })
+              )
+            )
+          );
+          const claimedIds = new Set(
+            claims
+              .filter((c): c is NonNullable<typeof c> => c !== undefined)
+              .map((c) => c.taskId)
+          );
+          expect(claimedIds.size).toBe(4);
+
+          // Renew lease, record heartbeat, enqueue merge item, and settle atomically in pure Lion Datalog
+          const first = claims[0];
+          expect(first).toBeDefined();
+          if (first === undefined) {
+            return;
+          }
+          await withSharedQueueRetry(tmp, storePath, async (h) => {
+            await renewWorkLease(h.session, {
+              agentId: first.agentId,
+              epoch: first.epoch,
+              nowMs: t0 + 200,
+              taskId: first.taskId,
+              ttlMs: 60_000,
+            });
+            await recordWorkerHeartbeat(h.session, {
+              agentId: first.agentId,
+              branch: `worker/${first.taskId}-e${first.epoch}`,
+              epoch: first.epoch,
+              phase: "running",
+              pid: process.pid,
+              taskId: first.taskId,
+              updatedAtMs: t0 + 200,
+            });
+            await enqueueMergeItem(h.session, {
+              baseSha: "aaa111",
+              branch: `worker/${first.taskId}-e${first.epoch}`,
+              epoch: first.epoch,
+              headSha: "bbb222",
+              id: `mq-${first.taskId}-e${first.epoch}`,
+              status: "queued",
+            });
+            await settleMergeItemAndTaskAtomic(h.session, {
+              baseSha: "aaa111",
+              branch: `worker/${first.taskId}-e${first.epoch}`,
+              epoch: first.epoch,
+              headSha: "bbb222",
+              id: `mq-${first.taskId}-e${first.epoch}`,
+              outcome: "merged",
+              requiresManualQa: false,
+            });
+          });
+
+          // Verify Lion Datalog /api/datalog/eval sees the settled task directly AND can run proof/prove!
+          const evalRes = await fetch(`${srv.url}/api/datalog/eval`, {
+            body: JSON.stringify({
+              program: [
+                "query",
+                [
+                  "work/task",
+                  ["quote", first.taskId],
+                  "?_t",
+                  "?_m",
+                  "?st",
+                  "?_c",
+                ],
+              ],
+            }),
+            headers: evalHeaders,
+            method: "POST",
+          });
+          expect(evalRes.status).toBe(200);
+          const evalJson = (await evalRes.json()) as {
+            ok: boolean;
+            result: { value: { st: string }[] };
+          };
+          expect(evalJson.ok).toBe(true);
+          expect(evalJson.result.value[0]?.st).toBe("done");
+
+          // Verify 0 lion_work_* raw SQLite shadow tables exist!
+          const rawDb = openRawSqlite(storePath);
+          try {
+            const shadowTables = rawDb
+              .prepare(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'lion_work_%'"
+              )
+              .all();
+            expect(shadowTables).toEqual([]);
+          } finally {
+            rawDb.close();
+          }
+
+          // Snapshot sees liveWorkers from pure Lion Datalog without shadow tables
+          const snap = await collectOpsSnapshot({ repoRoot: tmp, storePath });
+          expect(snap.tasks.find((t) => t.id === first.taskId)?.status).toBe(
+            "done"
+          );
+
+          // Remote client proxy self-PID check prevents self-loop
+          expect(await tryOpenRemoteDatalogSession(storePath)).toBeUndefined();
+        } finally {
+          await srv.close();
+          // Discovery file cleaned up on shutdown
+          expect(
+            discoverLiveDatalogRpcEndpoint(storePath, process.pid + 1)
+          ).toBeUndefined();
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
+  );
+
+  it.effect.prop(
+    "detached child processes survive hot-reload handoff (0 attached blockers) and are cleanly terminated on explicit shutdown",
+    {
+      slug: slugArb,
+    },
+    ({ slug }) =>
+      Effect.promise(async () => {
+        const tmp = mkdtempSync(join(tmpdir(), `lion-detached-hr-${slug}-`));
+        const statePath = resolveDetachedProcsStatePath(tmp, 3999);
+        let spawnedPid: number | undefined;
+        try {
+          const { child, logPath } = spawnDetachedOpsProcess(tmp, `w-${slug}`, [
+            "-e",
+            "console.log('detached-alive'); setTimeout(() => {}, 30000);",
+          ]);
+          spawnedPid = child.pid;
+          expect(spawnedPid).toBeGreaterThan(0);
+          expect(existsSync(logPath)).toBe(true);
+
+          const rec = {
+            child,
+            command: "bun -e ...",
+            detached: true,
+            exitCode: null,
+            id: `w-${slug}`,
+            kind: "worker" as const,
+            logLines: [],
+            logPath,
+            pid: spawnedPid,
+            startedAt: new Date().toISOString(),
+            startedAtMs: Date.now(),
+            status: "running" as const,
+          };
+
+          // Detached running children do NOT block hot-reload!
+          expect(countAttachedRunningProcs([rec])).toBe(0);
+          // Attached running children DO block hot-reload
+          expect(countAttachedRunningProcs([{ ...rec, detached: false }])).toBe(
+            1
+          );
+
+          // Persist handoff state across simulated hot-reload & restore in next process
+          saveDetachedProcsState(statePath, [rec]);
+          const restored = restoreDetachedProcsState(statePath);
+          expect(restored.length).toBe(1);
+          const adopted = restored[0];
+          expect(adopted?.pid).toBe(spawnedPid);
+          expect(adopted?.detached).toBe(true);
+          expect(spawnedPid !== undefined && isLocalPidAlive(spawnedPid)).toBe(
+            true
+          );
+
+          // Explicit shutdown terminates detached process cleanly
+          if (adopted !== undefined) {
+            terminateManagedProcess(adopted);
+          }
+          for (
+            let i = 0;
+            i < 30 && spawnedPid !== undefined && isLocalPidAlive(spawnedPid);
+            i += 1
+          ) {
+            await new Promise((r) => setTimeout(r, 25));
+          }
+          expect(spawnedPid !== undefined && isLocalPidAlive(spawnedPid)).toBe(
+            false
+          );
+        } finally {
+          if (spawnedPid !== undefined && isLocalPidAlive(spawnedPid)) {
+            try {
+              process.kill(-spawnedPid, "SIGKILL");
+            } catch {
+              try {
+                process.kill(spawnedPid, "SIGKILL");
+              } catch {
+                // ignore
+              }
+            }
+          }
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
+  );
+
+  it.effect(
+    "all formal and TLA+ proofs in pure-datalog-rpc-and-hot-reload and fast-worker-queue-reset hold with proof/valid? = true",
+    () =>
+      Effect.sync(() => {
+        const checks = runOpsFormalVerification(REPOSITORY);
+        const rpcChecks = checks.filter(
+          (c) =>
+            c.name.startsWith("datalog_rpc:") ||
+            c.name.startsWith("hot_reload:") ||
+            c.name.startsWith("tla:single_writer_pure_datalog") ||
+            c.name.startsWith("tla:buggy_shadow_sqlite") ||
+            c.name.startsWith("tla:buggy_hot_reload_kills_detached") ||
+            c.name.startsWith("tla:zero_starvation_detached_hot_reload") ||
+            c.name.startsWith("tla:fast_worker_queue")
+        );
+        expect(rpcChecks.length).toBeGreaterThanOrEqual(12);
+        for (const c of rpcChecks) {
+          expect(c.holds, `${c.name}: ${c.detail}`).toBe(true);
+          expect(c.valid, `${c.name}: ${c.detail}`).toBe(true);
+        }
+      })
+  );
+});

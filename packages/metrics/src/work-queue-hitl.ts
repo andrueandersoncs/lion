@@ -7,7 +7,6 @@
 
 import { Effect } from "effect";
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
-import { mirrorSessionTaskExpedite } from "./work-queue-sqlite.ts";
 
 export interface WorkBoardPostInput {
   readonly author: string;
@@ -151,21 +150,6 @@ export const queryRows = async (session: LionRuntimeSession, program: unknown): 
 export const commitFactRev = async (session: LionRuntimeSession, fact: readonly unknown[]): Promise<number> => {
   const res = await Effect.runPromise(session.commit(["fact", fact]));
   return Number((res.revision ?? session.revision));
-};
-
-/** Maps legacy work/board_post kinds (status, human, verifier, watchdog) and canonical board/message kinds onto the canonical board/message kind vocabulary. */
-export const normalizeWorkBoardKind = (rawKind: string): string => {
-  const k = (rawKind.trim()).toLowerCase();
-  return (k === "note") || (k === "question") || (k === "answer") || (k === "handoff") || (k === "claim") || (k === "decision") || (k === "blocker") || (k === "proof") || (k === "alert") || (k === "resolution") ? k : (k === "verifier" ? "decision" : (k === "watchdog" ? "alert" : "note"));
-};
-
-/** Resolves the canonical board/message channel from an optional explicit channel or canonical message kind. */
-export const resolveWorkBoardChannel = (kind: string, explicitChannel?: string): string => {
-  const ch = (((explicitChannel ?? "")).trim()).toLowerCase();
-  if (ch.length > 0) {
-    return ch;
-  }
-  return (kind === "blocker") || (kind === "alert") ? "blockers" : (kind === "handoff" ? "handoffs" : (kind === "proof" ? "proofs" : "coordination"));
 };
 
 /** Appends a typed coordination post to the canonical board/message ontology (enforced <= 64 task-scoped messages per task by kernel invariant). */
@@ -356,7 +340,6 @@ export const expediteWorkTask = async (session: LionRuntimeSession, taskId: stri
   }
   forms.push(["fact", ["work/task_expedite", qStr(tid), 1, qStr(finalReason), ts]]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)]));
-  mirrorSessionTaskExpedite(session, taskId, true);
   return Number((res.revision ?? session.revision));
 };
 
@@ -373,6 +356,20 @@ export const unexpediteWorkTask = async (session: LionRuntimeSession, taskId: st
   }
   forms.push(["fact", ["work/task_expedite", qStr(tid), 0, qStr("cleared"), ts]]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)]));
-  mirrorSessionTaskExpedite(session, taskId, false);
   return Number((res.revision ?? session.revision));
+};
+
+/** Maps legacy work/board_post kinds (status, human, verifier, watchdog) and canonical board/message kinds onto the canonical board/message kind vocabulary. */
+export const normalizeWorkBoardKind = (rawKind: string): string => {
+  const k = (rawKind.trim()).toLowerCase();
+  return (k === "note") || (k === "question") || (k === "answer") || (k === "handoff") || (k === "claim") || (k === "decision") || (k === "blocker") || (k === "proof") || (k === "alert") || (k === "resolution") ? k : (k === "verifier" ? "decision" : (k === "watchdog" ? "alert" : "note"));
+};
+
+/** Resolves the canonical board/message channel from an optional explicit channel or canonical message kind. */
+export const resolveWorkBoardChannel = (kind: string, explicitChannel?: string): string => {
+  const ch = (((explicitChannel ?? "")).trim()).toLowerCase();
+  if (ch.length > 0) {
+    return ch;
+  }
+  return (kind === "blocker") || (kind === "alert") ? "blockers" : (kind === "handoff" ? "handoffs" : (kind === "proof" ? "proofs" : "coordination"));
 };

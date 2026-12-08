@@ -267,7 +267,36 @@
       "from": "./worker-memory-loop.ts",
       "names": [
         "curateOpsProposalOnSession",
-        "demoteOpsGuardrailOnSession"
+        "demoteOpsGuardrailOnSession",
+        "selectPromptGuardrailsForTask"
+      ]
+    },
+    {
+      "from": "./datalog-rpc.ts",
+      "names": [
+        "createDatalogRpcHost",
+        "publishDatalogRpcEndpoint",
+        "registerInProcessDatalogHost",
+        "unpublishDatalogRpcEndpoint",
+        "unregisterInProcessDatalogHost"
+      ],
+      "typeNames": [
+        "LocalDatalogRpcHost"
+      ]
+    },
+    {
+      "from": "./ops-detached-procs.ts",
+      "names": [
+        "countAttachedRunningProcs",
+        "reconcileDetachedProcsTick",
+        "resolveDetachedProcsStatePath",
+        "restoreDetachedProcsState"
+      ]
+    },
+    {
+      "from": "./project-db-collectors.ts",
+      "names": [
+        "resolveSharedProjectDbPath"
       ]
     }
   ],
@@ -695,20 +724,333 @@
           ]
         ],
         [
+          "define",
+          "resolvedStorePath",
+          [
+            "resolveSharedProjectDbPath",
+            "repoRoot",
+            "storePath"
+          ]
+        ],
+        [
           "let",
-          "replicaHandle",
+          "datalogRpcHost",
+          [
+            "undefined"
+          ],
+          "LocalDatalogRpcHost | undefined"
+        ],
+        [
+          "let",
+          "detachedStatePath",
+          [
+            "quote",
+            ""
+          ],
+          "string"
+        ],
+        [
+          "define",
+          "bootConductorCheck",
+          [
+            "if",
+            "passiveMirrorMode",
+            "conductorStatus",
+            [
+              "tryAcquireOrRenewOpsConductor",
+              "repoRoot",
+              "storePath",
+              [
+                ".",
+                [
+                  "global",
+                  "process"
+                ],
+                "pid"
+              ],
+              "requestedPort",
+              false
+            ]
+          ]
+        ],
+        [
+          "set!",
+          "conductorStatus",
+          "bootConductorCheck"
+        ],
+        [
+          "define",
+          "activateDatalogRpcHost",
+          [
+            "ts/async-lambda",
+            [
+              [
+                "portNum",
+                "number"
+              ],
+              [
+                "tokenStr",
+                "string"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "if",
+                [
+                  "=",
+                  "resolvedStorePath",
+                  [
+                    "quote",
+                    ":memory:"
+                  ]
+                ],
+                [
+                  "return"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "datalogRpcHost",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "define",
+                    "createdHost",
+                    [
+                      "ts/await",
+                      [
+                        "createDatalogRpcHost",
+                        {
+                          "openDirectWriter": [
+                            "ts/async-lambda",
+                            [],
+                            [
+                              "ts/await",
+                              [
+                                "openSharedQueueSession",
+                                "repoRoot",
+                                "storePath",
+                                {
+                                  "forceDirect": true,
+                                  "readOnly": false
+                                }
+                              ]
+                            ]
+                          ],
+                          "selectGuardrails": "selectPromptGuardrailsForTask",
+                          "storePath": "resolvedStorePath"
+                        }
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "datalogRpcHost",
+                    "createdHost"
+                  ],
+                  [
+                    "registerInProcessDatalogHost",
+                    "resolvedStorePath",
+                    "createdHost"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "number/greaterThan",
+                    "portNum",
+                    0
+                  ],
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "tokenStr",
+                      "length"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "publishDatalogRpcEndpoint",
+                  "resolvedStorePath",
+                  {
+                    "pid": [
+                      ".",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "pid"
+                    ],
+                    "port": "portNum",
+                    "startedAtMs": [
+                      ".call",
+                      [
+                        "global",
+                        "Date"
+                      ],
+                      "now"
+                    ],
+                    "storePath": "resolvedStorePath",
+                    "token": "tokenStr",
+                    "url": [
+                      "template",
+                      [
+                        "quote",
+                        "http://"
+                      ],
+                      "host",
+                      [
+                        "quote",
+                        ":"
+                      ],
+                      "portNum"
+                    ]
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "shouldRunConductorAutonomy",
+              [
+                ".",
+                "conductorStatus",
+                "isConductor"
+              ],
+              "passiveMirrorMode"
+            ],
+            [
+              "!=",
+              "resolvedStorePath",
+              [
+                "quote",
+                ":memory:"
+              ]
+            ]
+          ],
           [
             "ts/await",
             [
-              "openSharedQueueSession",
-              "repoRoot",
-              "storePath",
-              {
-                "readOnly": true
-              }
+              "ts/call",
+              "activateDatalogRpcHost",
+              0,
+              [
+                "quote",
+                ""
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "bootRpcHost",
+          [
+            "as",
+            "datalogRpcHost",
+            "LocalDatalogRpcHost | undefined"
+          ]
+        ],
+        [
+          "let",
+          "replicaHandle",
+          [
+            "if",
+            [
+              "!=",
+              "bootRpcHost",
+              [
+                "undefined"
+              ]
+            ],
+            {
+              "close": [
+                "lambda",
+                [],
+                [
+                  "undefined"
+                ]
+              ],
+              "session": [
+                ".call",
+                "bootRpcHost",
+                "getSession"
+              ],
+              "storePath": "resolvedStorePath"
+            },
+            [
+              "ts/await",
+              [
+                "openSharedQueueSession",
+                "repoRoot",
+                "storePath",
+                {
+                  "forceDirect": true,
+                  "readOnly": true
+                }
+              ]
             ]
           ],
           "SharedQueueSessionHandle"
+        ],
+        [
+          "define",
+          "activeSessionHandle",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              [
+                "if",
+                [
+                  "!=",
+                  "datalogRpcHost",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "return",
+                  {
+                    "close": [
+                      "lambda",
+                      [],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    "session": [
+                      ".call",
+                      "datalogRpcHost",
+                      "getSession"
+                    ],
+                    "storePath": "resolvedStorePath"
+                  }
+                ]
+              ],
+              [
+                "return",
+                "replicaHandle"
+              ]
+            ]
+          ]
         ],
         [
           "let",
@@ -954,65 +1296,61 @@
             "ts/async-lambda",
             [],
             [
-              "try",
+              "begin",
               [
-                "return",
+                "if",
                 [
-                  "object/spread",
-                  [
-                    "ts/await",
-                    [
-                      "collectOpsSnapshot",
-                      {
-                        "cachedRoadmap": "cachedRoadmap",
-                        "handle": "replicaHandle",
-                        "processes": [
-                          "ts/call",
-                          "snapshotProcs"
-                        ],
-                        "repoRoot": "repoRoot",
-                        "storePath": "storePath"
-                      }
-                    ]
-                  ],
-                  {
-                    "conductor": "conductorStatus"
-                  }
-                ]
-              ],
-              "syncErr",
-              [
-                "begin",
-                [
-                  "try",
-                  [
-                    "ts/call",
-                    [
-                      ".",
-                      "replicaHandle",
-                      "close"
-                    ]
-                  ],
-                  "closeErr",
+                  "!=",
+                  "datalogRpcHost",
                   [
                     "undefined"
                   ]
                 ],
                 [
-                  "set!",
-                  "replicaHandle",
+                  "return",
                   [
                     "ts/await",
                     [
-                      "openSharedQueueSession",
-                      "repoRoot",
-                      "storePath",
-                      {
-                        "readOnly": true
-                      }
+                      ".call",
+                      "datalogRpcHost",
+                      "runSerialized",
+                      [
+                        "ts/async-lambda",
+                        [
+                          [
+                            "h",
+                            "SharedQueueSessionHandle"
+                          ]
+                        ],
+                        [
+                          "object/spread",
+                          [
+                            "ts/await",
+                            [
+                              "collectOpsSnapshot",
+                              {
+                                "cachedRoadmap": "cachedRoadmap",
+                                "handle": "h",
+                                "processes": [
+                                  "ts/call",
+                                  "snapshotProcs"
+                                ],
+                                "repoRoot": "repoRoot",
+                                "storePath": "storePath"
+                              }
+                            ]
+                          ],
+                          {
+                            "conductor": "conductorStatus"
+                          }
+                        ]
+                      ]
                     ]
                   ]
-                ],
+                ]
+              ],
+              [
+                "try",
                 [
                   "return",
                   [
@@ -1036,6 +1374,63 @@
                     {
                       "conductor": "conductorStatus"
                     }
+                  ]
+                ],
+                "syncErr",
+                [
+                  "begin",
+                  [
+                    "try",
+                    [
+                      ".call",
+                      "replicaHandle",
+                      "close"
+                    ],
+                    "closeErr",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "replicaHandle",
+                    [
+                      "ts/await",
+                      [
+                        "openSharedQueueSession",
+                        "repoRoot",
+                        "storePath",
+                        {
+                          "forceDirect": true,
+                          "readOnly": true
+                        }
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "object/spread",
+                      [
+                        "ts/await",
+                        [
+                          "collectOpsSnapshot",
+                          {
+                            "cachedRoadmap": "cachedRoadmap",
+                            "handle": "replicaHandle",
+                            "processes": [
+                              "ts/call",
+                              "snapshotProcs"
+                            ],
+                            "repoRoot": "repoRoot",
+                            "storePath": "storePath"
+                          }
+                        ]
+                      ],
+                      {
+                        "conductor": "conductorStatus"
+                      }
+                    ]
                   ]
                 ]
               ]
@@ -1648,7 +2043,14 @@
                         ],
                         "rec",
                         "elapsedMs",
-                        [".call", ["global", "Date"], "now"]
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Date"
+                          ],
+                          "now"
+                        ]
                       ]
                     ],
                     [
@@ -2019,20 +2421,64 @@
                     "handleOpsAutonomyAction",
                     {
                       "authToken": "authToken",
-                      "opsBaseUrl": ["template", ["quote", "http://"], "host", ["quote", ":"], "boundPort"],
+                      "opsBaseUrl": [
+                        "template",
+                        [
+                          "quote",
+                          "http://"
+                        ],
+                        "host",
+                        [
+                          "quote",
+                          ":"
+                        ],
+                        "boundPort"
+                      ],
                       "repoRoot": "repoRoot",
                       "storePath": "storePath"
                     },
                     "action",
-                    ["??", [".", "uiState", "pages"], {}],
-                    ["??", [".", "uiState", "pageSizes"], {}],
-                    ["as", ["as", [".", "uiState", "drafts"], "unknown"], "Record<string, unknown>"]
+                    [
+                      "??",
+                      [
+                        ".",
+                        "uiState",
+                        "pages"
+                      ],
+                      {}
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "uiState",
+                        "pageSizes"
+                      ],
+                      {}
+                    ],
+                    [
+                      "as",
+                      [
+                        "as",
+                        [
+                          ".",
+                          "uiState",
+                          "drafts"
+                        ],
+                        "unknown"
+                      ],
+                      "Record<string, unknown>"
+                    ]
                   ]
                 ]
               ],
               [
                 "if",
-                [".", "autonomyRes", "handled"],
+                [
+                  ".",
+                  "autonomyRes",
+                  "handled"
+                ],
                 [
                   "begin",
                   [
@@ -2041,23 +2487,136 @@
                     [
                       "cond",
                       [
-                        ["or", ["!=", [".", "autonomyRes", "nextPages"], ["undefined"]], ["!=", [".", "autonomyRes", "nextPageSizes"], ["undefined"]]],
+                        [
+                          "or",
+                          [
+                            "!=",
+                            [
+                              ".",
+                              "autonomyRes",
+                              "nextPages"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            "!=",
+                            [
+                              ".",
+                              "autonomyRes",
+                              "nextPageSizes"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ],
                         [
                           "object/spread",
                           "uiState",
-                          ["when", ["!=", [".", "autonomyRes", "nextPages"], ["undefined"]], "pages", [".", "autonomyRes", "nextPages"]],
-                          ["when", ["!=", [".", "autonomyRes", "nextPageSizes"], ["undefined"]], "pageSizes", [".", "autonomyRes", "nextPageSizes"]]
+                          [
+                            "when",
+                            [
+                              "!=",
+                              [
+                                ".",
+                                "autonomyRes",
+                                "nextPages"
+                              ],
+                              [
+                                "undefined"
+                              ]
+                            ],
+                            "pages",
+                            [
+                              ".",
+                              "autonomyRes",
+                              "nextPages"
+                            ]
+                          ],
+                          [
+                            "when",
+                            [
+                              "!=",
+                              [
+                                ".",
+                                "autonomyRes",
+                                "nextPageSizes"
+                              ],
+                              [
+                                "undefined"
+                              ]
+                            ],
+                            "pageSizes",
+                            [
+                              ".",
+                              "autonomyRes",
+                              "nextPageSizes"
+                            ]
+                          ]
                         ]
                       ],
-                      ["else", "uiState"]
+                      [
+                        "else",
+                        "uiState"
+                      ]
                     ]
                   ],
                   [
                     "if",
-                    ["and", ["=", [".", "autonomyRes", "nextPages"], ["undefined"]], ["=", [".", "autonomyRes", "nextPageSizes"], ["undefined"]]],
-                    ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]]
+                    [
+                      "and",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "autonomyRes",
+                          "nextPages"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "=",
+                        [
+                          ".",
+                          "autonomyRes",
+                          "nextPageSizes"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "latestSnap",
+                      [
+                        "ts/await",
+                        [
+                          "ts/call",
+                          "buildCurrentSnapshot"
+                        ]
+                      ]
+                    ]
                   ],
-                  ["return", ["??", [".", "autonomyRes", "message"], ["quote", "Updated Mission Control state"]]]
+                  [
+                    "return",
+                    [
+                      "??",
+                      [
+                        ".",
+                        "autonomyRes",
+                        "message"
+                      ],
+                      [
+                        "quote",
+                        "Updated Mission Control state"
+                      ]
+                    ]
+                  ]
                 ]
               ],
               [
@@ -2105,6 +2664,15 @@
                       {
                         "conductor": "conductorStatus"
                       }
+                    ]
+                  ],
+                  [
+                    "ts/await",
+                    [
+                      "ts/call",
+                      "activateDatalogRpcHost",
+                      "boundPort",
+                      "authToken"
                     ]
                   ],
                   [
@@ -4257,7 +4825,10 @@
                             ]
                           ]
                         ],
-                        "replicaHandle": "replicaHandle",
+                        "replicaHandle": [
+                          "ts/call",
+                          "activeSessionHandle"
+                        ],
                         "repoRoot": "repoRoot",
                         "storePath": "storePath",
                         "uiState": "uiState"
@@ -4522,6 +5093,47 @@
                     [
                       "and",
                       [
+                        "!=",
+                        "datalogRpcHost",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "pathOnly",
+                        "startsWith",
+                        [
+                          "quote",
+                          "/api/datalog/"
+                        ]
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        "ts/await",
+                        [
+                          ".call",
+                          "datalogRpcHost",
+                          "handleHttpRequest",
+                          "req",
+                          "res",
+                          "pathOnly",
+                          "reqMethod",
+                          "corsHeaderOrigin"
+                        ]
+                      ],
+                      [
+                        "return"
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "and",
+                      [
                         "=",
                         "reqMethod",
                         [
@@ -4719,7 +5331,12 @@
             ]
           ]
         ],
-        ["let", "lastScoutAttemptMs", 0, "number"],
+        [
+          "let",
+          "lastScoutAttemptMs",
+          0,
+          "number"
+        ],
         [
           "define",
           "maybeTriggerScheduledResearch",
@@ -4728,17 +5345,449 @@
             [],
             [
               "begin",
-              ["define", "autoCfg", [".", "uiState", "autonomy"]],
-              ["define", "runningResearch", [".", [".call", "procs", "filter", ["lambda", [["p", "ManagedProcRecord"]], ["and", ["=", [".", "p", "status"], ["quote", "running"]], ["or", ["=", [".", "p", "kind"], ["quote", "research"]], ["=", [".", "p", "kind"], ["quote", "scout"]]]]]], "length"]],
-              ["define", "bd", [".", "latestSnap", "budget"]],
-              ["define", "nowMs", [".call", ["global", "Date"], "now"]],
-              ["define", "elapsedMs", ["if", ["=", [".", "autoCfg", "lastTriggeredAtMs"], 0], ["number/multiply", [".", "autoCfg", "researchIntervalMin"], 60000], ["number/subtract", "nowMs", [".", "autoCfg", "lastTriggeredAtMs"]]]],
-              ["if", ["or", ["number/lessThanOrEqualTo", [".", "autoCfg", "researchIntervalMin"], 0], ["not", ["evaluateOpsResearchDispatchGate", "autoCfg", ["??", [".", "bd", "allowance"], ["quote", "allow"]], "nowMs"]], ["not", ["or", ["shouldTriggerScheduledResearch", [".", "autoCfg", "researchIntervalMin"], "runningResearch", [".", "bd", "spentTodayCents"], [".", "bd", "dailyCapCents"], [".", "bd", "spentWeekCents"], [".", "bd", "weeklyCapCents"], "elapsedMs"], ["shouldAutoDispatchInboxResearch", [".", [".call", [".", "latestSnap", "inboxItems"], "filter", ["lambda", ["i"], ["isInboxLeadPendingResearch", ["??", [".", "i", "status"], ["quote", ""]], ["number/greaterThan", [".", ["??", [".", "i", "branchName"], ["quote", ""]], "length"], 0], ["number/greaterThan", [".", ["??", [".", "i", "runId"], ["quote", ""]], "length"], 0]]]], "length"], "runningResearch", [".", "bd", "spentTodayCents"], [".", "bd", "dailyCapCents"], [".", "bd", "spentWeekCents"], [".", "bd", "weeklyCapCents"]]]]], ["return", false]],
-              ["define", "plan", ["planOpsScheduledResearchAction", { "budget": "bd", "inboxItems": [".", "latestSnap", "inboxItems"], "nowMs": "nowMs", "repoRoot": "repoRoot", "researchModel": [".", [".", "uiState", "drafts"], "researchModel"], "researchRunner": ["quote", "lion"], "runningResearch": "runningResearch", "storePath": "storePath", "uncoveredNiches": [".", [".", "latestSnap", "frontier"], "uncoveredNiches"] }]],
-              ["if", ["or", ["=", [".", "plan", "kind"], ["quote", "none"]], ["and", ["=", [".", "plan", "kind"], ["quote", "scout"]], ["number/lessThan", ["number/subtract", "nowMs", "lastScoutAttemptMs"], 300000]]], ["return", false]],
-              ["ts/call", "spawnManaged", [".", "plan", "kind"], [".", "plan", "args"]],
-              ["if", ["=", [".", "plan", "kind"], ["quote", "scout"]], ["set!", "lastScoutAttemptMs", "nowMs"], ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", "autoCfg", { "lastTriggeredAtMs": "nowMs" }] }]]],
-              ["return", true]
+              [
+                "define",
+                "autoCfg",
+                [
+                  ".",
+                  "uiState",
+                  "autonomy"
+                ]
+              ],
+              [
+                "define",
+                "runningResearch",
+                [
+                  ".",
+                  [
+                    ".call",
+                    "procs",
+                    "filter",
+                    [
+                      "lambda",
+                      [
+                        [
+                          "p",
+                          "ManagedProcRecord"
+                        ]
+                      ],
+                      [
+                        "and",
+                        [
+                          "=",
+                          [
+                            ".",
+                            "p",
+                            "status"
+                          ],
+                          [
+                            "quote",
+                            "running"
+                          ]
+                        ],
+                        [
+                          "or",
+                          [
+                            "=",
+                            [
+                              ".",
+                              "p",
+                              "kind"
+                            ],
+                            [
+                              "quote",
+                              "research"
+                            ]
+                          ],
+                          [
+                            "=",
+                            [
+                              ".",
+                              "p",
+                              "kind"
+                            ],
+                            [
+                              "quote",
+                              "scout"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  "length"
+                ]
+              ],
+              [
+                "define",
+                "bd",
+                [
+                  ".",
+                  "latestSnap",
+                  "budget"
+                ]
+              ],
+              [
+                "define",
+                "nowMs",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Date"
+                  ],
+                  "now"
+                ]
+              ],
+              [
+                "define",
+                "elapsedMs",
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "autoCfg",
+                      "lastTriggeredAtMs"
+                    ],
+                    0
+                  ],
+                  [
+                    "number/multiply",
+                    [
+                      ".",
+                      "autoCfg",
+                      "researchIntervalMin"
+                    ],
+                    60000
+                  ],
+                  [
+                    "number/subtract",
+                    "nowMs",
+                    [
+                      ".",
+                      "autoCfg",
+                      "lastTriggeredAtMs"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "or",
+                  [
+                    "number/lessThanOrEqualTo",
+                    [
+                      ".",
+                      "autoCfg",
+                      "researchIntervalMin"
+                    ],
+                    0
+                  ],
+                  [
+                    "not",
+                    [
+                      "evaluateOpsResearchDispatchGate",
+                      "autoCfg",
+                      [
+                        "??",
+                        [
+                          ".",
+                          "bd",
+                          "allowance"
+                        ],
+                        [
+                          "quote",
+                          "allow"
+                        ]
+                      ],
+                      "nowMs"
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "or",
+                      [
+                        "shouldTriggerScheduledResearch",
+                        [
+                          ".",
+                          "autoCfg",
+                          "researchIntervalMin"
+                        ],
+                        "runningResearch",
+                        [
+                          ".",
+                          "bd",
+                          "spentTodayCents"
+                        ],
+                        [
+                          ".",
+                          "bd",
+                          "dailyCapCents"
+                        ],
+                        [
+                          ".",
+                          "bd",
+                          "spentWeekCents"
+                        ],
+                        [
+                          ".",
+                          "bd",
+                          "weeklyCapCents"
+                        ],
+                        "elapsedMs"
+                      ],
+                      [
+                        "shouldAutoDispatchInboxResearch",
+                        [
+                          ".",
+                          [
+                            ".call",
+                            [
+                              ".",
+                              "latestSnap",
+                              "inboxItems"
+                            ],
+                            "filter",
+                            [
+                              "lambda",
+                              [
+                                "i"
+                              ],
+                              [
+                                "isInboxLeadPendingResearch",
+                                [
+                                  "??",
+                                  [
+                                    ".",
+                                    "i",
+                                    "status"
+                                  ],
+                                  [
+                                    "quote",
+                                    ""
+                                  ]
+                                ],
+                                [
+                                  "number/greaterThan",
+                                  [
+                                    ".",
+                                    [
+                                      "??",
+                                      [
+                                        ".",
+                                        "i",
+                                        "branchName"
+                                      ],
+                                      [
+                                        "quote",
+                                        ""
+                                      ]
+                                    ],
+                                    "length"
+                                  ],
+                                  0
+                                ],
+                                [
+                                  "number/greaterThan",
+                                  [
+                                    ".",
+                                    [
+                                      "??",
+                                      [
+                                        ".",
+                                        "i",
+                                        "runId"
+                                      ],
+                                      [
+                                        "quote",
+                                        ""
+                                      ]
+                                    ],
+                                    "length"
+                                  ],
+                                  0
+                                ]
+                              ]
+                            ]
+                          ],
+                          "length"
+                        ],
+                        "runningResearch",
+                        [
+                          ".",
+                          "bd",
+                          "spentTodayCents"
+                        ],
+                        [
+                          ".",
+                          "bd",
+                          "dailyCapCents"
+                        ],
+                        [
+                          ".",
+                          "bd",
+                          "spentWeekCents"
+                        ],
+                        [
+                          ".",
+                          "bd",
+                          "weeklyCapCents"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  false
+                ]
+              ],
+              [
+                "define",
+                "plan",
+                [
+                  "planOpsScheduledResearchAction",
+                  {
+                    "budget": "bd",
+                    "inboxItems": [
+                      ".",
+                      "latestSnap",
+                      "inboxItems"
+                    ],
+                    "nowMs": "nowMs",
+                    "repoRoot": "repoRoot",
+                    "researchModel": [
+                      ".",
+                      [
+                        ".",
+                        "uiState",
+                        "drafts"
+                      ],
+                      "researchModel"
+                    ],
+                    "researchRunner": [
+                      "quote",
+                      "lion"
+                    ],
+                    "runningResearch": "runningResearch",
+                    "storePath": "storePath",
+                    "uncoveredNiches": [
+                      ".",
+                      [
+                        ".",
+                        "latestSnap",
+                        "frontier"
+                      ],
+                      "uncoveredNiches"
+                    ]
+                  }
+                ]
+              ],
+              [
+                "if",
+                [
+                  "or",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "plan",
+                      "kind"
+                    ],
+                    [
+                      "quote",
+                      "none"
+                    ]
+                  ],
+                  [
+                    "and",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "plan",
+                        "kind"
+                      ],
+                      [
+                        "quote",
+                        "scout"
+                      ]
+                    ],
+                    [
+                      "number/lessThan",
+                      [
+                        "number/subtract",
+                        "nowMs",
+                        "lastScoutAttemptMs"
+                      ],
+                      300000
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  false
+                ]
+              ],
+              [
+                "ts/call",
+                "spawnManaged",
+                [
+                  ".",
+                  "plan",
+                  "kind"
+                ],
+                [
+                  ".",
+                  "plan",
+                  "args"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  [
+                    ".",
+                    "plan",
+                    "kind"
+                  ],
+                  [
+                    "quote",
+                    "scout"
+                  ]
+                ],
+                [
+                  "set!",
+                  "lastScoutAttemptMs",
+                  "nowMs"
+                ],
+                [
+                  "set!",
+                  "uiState",
+                  [
+                    "object/spread",
+                    "uiState",
+                    {
+                      "autonomy": [
+                        "object/spread",
+                        "autoCfg",
+                        {
+                          "lastTriggeredAtMs": "nowMs"
+                        }
+                      ]
+                    }
+                  ]
+                ]
+              ],
+              [
+                "return",
+                true
+              ]
             ]
           ]
         ],
@@ -5374,7 +6423,11 @@
                 "if",
                 [
                   "or",
-                  ["number/lessThan", "cooldownMs", 0],
+                  [
+                    "number/lessThan",
+                    "cooldownMs",
+                    0
+                  ],
                   [
                     "boolean/not",
                     [
@@ -5920,37 +6973,23 @@
                 ]
               ],
               [
+                "if",
+                [
+                  "reconcileDetachedProcsTick",
+                  "procs"
+                ],
+                [
+                  "set!",
+                  "uiDirty",
+                  true
+                ]
+              ],
+              [
                 "define",
                 "runningProcs",
                 [
-                  ".",
-                  [
-                    ".call",
-                    "procs",
-                    "filter",
-                    [
-                      "lambda",
-                      [
-                        [
-                          "p",
-                          "ManagedProcRecord"
-                        ]
-                      ],
-                      [
-                        "=",
-                        [
-                          ".",
-                          "p",
-                          "status"
-                        ],
-                        [
-                          "quote",
-                          "running"
-                        ]
-                      ]
-                    ]
-                  ],
-                  "length"
+                  "countAttachedRunningProcs",
+                  "procs"
                 ]
               ],
               [
@@ -6404,7 +7443,10 @@
                         ".",
                         [
                           ".",
-                          "replicaHandle",
+                          [
+                            "ts/call",
+                            "activeSessionHandle"
+                          ],
                           "session"
                         ],
                         "revision"
@@ -6970,6 +8012,53 @@
           "authToken"
         ],
         [
+          "begin",
+          [
+            "set!",
+            "detachedStatePath",
+            [
+              "resolveDetachedProcsStatePath",
+              "repoRoot",
+              "actualPort"
+            ]
+          ],
+          [
+            "for-of",
+            "adoptedProc",
+            [
+              "restoreDetachedProcsState",
+              "detachedStatePath"
+            ],
+            [
+              ".call",
+              "procs",
+              "push",
+              "adoptedProc"
+            ]
+          ],
+          [
+            "if",
+            [
+              "shouldRunConductorAutonomy",
+              [
+                ".",
+                "conductorStatus",
+                "isConductor"
+              ],
+              "passiveMirrorMode"
+            ],
+            [
+              "ts/await",
+              [
+                "ts/call",
+                "activateDatalogRpcHost",
+                "actualPort",
+                "authToken"
+              ]
+            ]
+          ]
+        ],
+        [
           "define",
           "bootRestored",
           [
@@ -7262,6 +8351,33 @@
                 true
               ],
               [
+                "unpublishDatalogRpcEndpoint",
+                "resolvedStorePath",
+                [
+                  ".",
+                  [
+                    "global",
+                    "process"
+                  ],
+                  "pid"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "!=",
+                  "datalogRpcHost",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "unregisterInProcessDatalogHost",
+                  "resolvedStorePath",
+                  "datalogRpcHost"
+                ]
+              ],
+              [
                 "if",
                 [
                   "not",
@@ -7299,14 +8415,30 @@
                       "lambda",
                       [],
                       [
-                        "ts/call",
+                        "block",
                         [
-                          ".",
-                          "replicaHandle",
-                          "close"
+                          "if",
+                          [
+                            "!=",
+                            "datalogRpcHost",
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            ".call",
+                            "datalogRpcHost",
+                            "close"
+                          ],
+                          [
+                            ".call",
+                            "replicaHandle",
+                            "close"
+                          ]
                         ]
                       ]
                     ],
+                    "detachedProcsStatePath": "detachedStatePath",
                     "pollTimer": "pollTimer",
                     "preserveTokenOnClose": "preserveTokenOnClose",
                     "procs": "procs",
