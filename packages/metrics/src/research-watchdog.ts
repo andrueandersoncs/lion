@@ -251,7 +251,7 @@ export const reconcileZombieResearchRuns = (repoRoot: string, storePath: string 
           const stRes = gitExec(wtDir, ["status", "--porcelain", "-uall"]);
           if (stRes.ok && ((stRes.stdout.trim()).length > 0)) {
             gitExec(wtDir, ["add", "-A"]);
-            const cRes = gitExec(wtDir, ["commit", "--no-verify", "-m", `wip(research): crash-recovered checkpoint for ${slug}`]);
+            const cRes = gitExec(wtDir, ["commit", "-m", `wip(research): crash-recovered checkpoint for ${slug}`]);
             if (cRes.ok) {
               wipSaved = true;
             }
@@ -322,7 +322,7 @@ export const reconcileZombieResearchRuns = (repoRoot: string, storePath: string 
             const fSt = gitExec(fWtPath, ["status", "--porcelain", "-uall"]);
             if (fSt.ok && ((fSt.stdout.trim()).length > 0)) {
               gitExec(fWtPath, ["add", "-A"]);
-              gitExec(fWtPath, ["commit", "--no-verify", "-m", `wip(research): watchdog checkpoint for ${fEntry}`]);
+              gitExec(fWtPath, ["commit", "-m", `wip(research): watchdog checkpoint for ${fEntry}`]);
             }
           }
           gitExec(repoRoot, ["worktree", "remove", "--force", fWtPath]);

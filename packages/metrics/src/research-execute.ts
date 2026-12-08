@@ -513,7 +513,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
       const sigSt = gitExec(wtDir, ["status", "--porcelain", "-uall"]);
       if (sigSt.ok && ((sigSt.stdout.trim()).length > 0)) {
         gitExec(wtDir, ["add", "-A"]);
-        const sigCom = gitExec(wtDir, ["commit", "--no-verify", "-m", `wip(research): signal-checkpoint for ${slug}`]);
+        const sigCom = gitExec(wtDir, ["commit", "-m", `wip(research): signal-checkpoint for ${slug}`]);
         if (sigCom.ok) {
           wipSaved = true;
         }
@@ -711,7 +711,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
     if (stRes.ok && ((stRes.stdout.trim()).length > 0)) {
       gitExec(wtDir, ["add", "-A"]);
       const commitMsg = ok ? `docs(research): autonomous deep dive on ${slug} (${audit.scorecard.passedCount}/${audit.scorecard.totalCount} gates)` : `wip(research): partial autonomous run on ${slug}`;
-      const cRes = gitExec(wtDir, ["commit", "--no-verify", "-m", commitMsg]);
+      const cRes = gitExec(wtDir, ["commit", "-m", commitMsg]);
       if (!(ok) && cRes.ok) {
         wipSaved = true;
       }

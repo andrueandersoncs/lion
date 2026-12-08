@@ -317,7 +317,7 @@ export const releaseOrphanResearchBranchWorktree = (repoRoot: string, branchName
         const stRes = gitExec(curWt, ["status", "--porcelain", "-uall"]);
         if (stRes.ok && ((stRes.stdout.trim()).length > 0)) {
           gitExec(curWt, ["add", "-A"]);
-          gitExec(curWt, ["commit", "--no-verify", "-m", `wip(research): auto-recovered foreign worktree checkpoint for ${runKey}`]);
+          gitExec(curWt, ["commit", "-m", `wip(research): auto-recovered foreign worktree checkpoint for ${runKey}`]);
         }
       }
       gitExec(repoRoot, ["worktree", "remove", "--force", curWt]);

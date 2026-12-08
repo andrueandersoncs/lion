@@ -77,7 +77,7 @@ export const cleanupSubagentWorktree = (handle: SubagentWorktreeHandle, options:
       const stRes = spawnSync("git", ["status", "--porcelain", "-uall"], { "cwd": handle.worktreeDir, "encoding": "utf8", env });
       if ((stRes.status === 0) && ((((stRes.stdout ?? "")).trim()).length > 0)) {
         spawnSync("git", ["add", "-A"], { "cwd": handle.worktreeDir, "encoding": "utf8", env });
-        const commitRes = spawnSync("git", ["commit", "--no-verify", "-m", `wip(subagent): ${handle.branch} (${options.reason ?? "checkpoint"})`], { "cwd": handle.worktreeDir, "encoding": "utf8", env });
+        const commitRes = spawnSync("git", ["commit", "-m", `wip(subagent): ${handle.branch} (${options.reason ?? "checkpoint"})`], { "cwd": handle.worktreeDir, "encoding": "utf8", env });
         if (commitRes.status === 0) {
           wipSaved = true;
         }

@@ -365,7 +365,7 @@
                           [
                             "block",
                             ["gitExec", "wtDir", ["array/make", ["quote", "add"], ["quote", "-A"]]],
-                            ["define", "cRes", ["gitExec", "wtDir", ["array/make", ["quote", "commit"], ["quote", "--no-verify"], ["quote", "-m"], ["template", ["quote", "wip(research): crash-recovered checkpoint for "], "slug"]]]],
+                            ["define", "cRes", ["gitExec", "wtDir", ["array/make", ["quote", "commit"], ["quote", "-m"], ["template", ["quote", "wip(research): crash-recovered checkpoint for "], "slug"]]]],
                             ["if", [".", "cRes", "ok"], ["set!", "wipSaved", true]]
                           ]
                         ],
@@ -477,7 +477,7 @@
                             [
                               "block",
                               ["gitExec", "fWtPath", ["array/make", ["quote", "add"], ["quote", "-A"]]],
-                              ["gitExec", "fWtPath", ["array/make", ["quote", "commit"], ["quote", "--no-verify"], ["quote", "-m"], ["template", ["quote", "wip(research): watchdog checkpoint for "], "fEntry"]]]
+                              ["gitExec", "fWtPath", ["array/make", ["quote", "commit"], ["quote", "-m"], ["template", ["quote", "wip(research): watchdog checkpoint for "], "fEntry"]]]
                             ]
                           ]
                         ]

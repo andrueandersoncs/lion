@@ -245,7 +245,7 @@ export const resolveHandwrittenMergeConflicts = async (repoRoot: string, branch:
       if (stillU.stdout.length > 0) {
         return { "error": `unresolved-conflicts-remain:${branch}`, "ok": false };
       }
-      const cmRes = gitExec(resWt, ["commit", "--no-verify", "-m", `chore(merge-queue): resolve conflicts with ${targetBranch}`]);
+      const cmRes = gitExec(resWt, ["commit", "-m", `chore(merge-queue): resolve conflicts with ${targetBranch}`]);
       if (!(cmRes.ok)) {
         return { "error": `conflict-resolve-commit-failed:${cmRes.stderr}`, "ok": false };
       }
@@ -274,7 +274,7 @@ export const resolveHandwrittenMergeConflicts = async (repoRoot: string, branch:
       const semDirty = gitExec(resWt, ["status", "--porcelain"]);
       if (semDirty.stdout.length > 0) {
         gitExec(resWt, ["add", "-A"]);
-        const cmSem = gitExec(resWt, ["commit", "--no-verify", "-m", `chore(merge-queue): resolve semantic conflict with ${targetBranch}`]);
+        const cmSem = gitExec(resWt, ["commit", "-m", `chore(merge-queue): resolve semantic conflict with ${targetBranch}`]);
         if (!(cmSem.ok)) {
           return { "error": `conflict-resolve-commit-failed:${cmSem.stderr}`, "ok": false };
         }
@@ -415,7 +415,7 @@ export const validateBatchInWorktree = async (resolveGeneratedFn: (wtDir: string
     const dirty = gitExec(wtDir, ["status", "--porcelain"]);
     if (dirty.stdout.length > 0) {
       gitExec(wtDir, ["add", "-A"]);
-      gitExec(wtDir, ["commit", "--no-verify", "-m", "chore: single-batch merge-queue regen"]);
+      gitExec(wtDir, ["commit", "-m", "chore: single-batch merge-queue regen"]);
       emitMergeQueueProgress(options, formatMergeQueueProgressLine("regen", "committed single-batch regen artifacts", 0, 0, "ok", -1));
     }
   }
