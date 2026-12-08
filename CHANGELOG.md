@@ -330,6 +330,7 @@
 - verify all 7 Mission Control UX and idle research-runner invariants with modular Lion formal proofs, TLA+ models, property-based tests, and a published blog post (`ops-ux-formal-proofs-tla-and-tests` is `supported`)
 - exit 0 cleanly on empty-frontier research-runner execute ticks when charter allowance is allow while remaining fail-closed on charter allowance blocks (`research-runner-idle-empty-frontier-exit-zero` is `supported`)
 - Dogfood profileEvaluation in bench and scale behind opt-in --profile, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research behind opt-in --stats, and dry-run plus lion-check verified RFC 6902 suggestFixes autofix in bun run fix and autonomous workers. (`profiler-query-stats-autofix` is `supported`)
+- Dogfood signed Ed25519 ProofEnvelope attestations and lion check-certificate across release, policy, and quality using ephemeral or env-supplied keys, opt-in Draft 2020-12 lionProgramJsonSchema constrained decoding in @lionlang/agent and research-runner, and typed lion ingest and OSSIE round-trip verification in repository collectors. (`df-proof-envelopes-constrained-schema-and-ingest-ready` is `supported`)
 
 ### Documentation
 
@@ -515,6 +516,7 @@
 - stack up to 4 non-overlapping toasts in Mission Control with individual dismiss and TTL pruning (`ops-toast-stack-non-overlapping-design`: `ops-toast-stack-non-overlapping` over `single-overwriting-toast`)
 - exit 0 cleanly on empty-frontier research-runner execute ticks when charter allowance is allow while remaining fail-closed on charter allowance blocks (`research-runner-idle-empty-frontier-exit-zero-design`: `research-runner-idle-empty-frontier-exit-zero` over `throw-on-empty-frontier`)
 - Dogfood profileEvaluation in bench and scale behind opt-in --profile, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research behind opt-in --stats, and dry-run plus lion-check verified RFC 6902 suggestFixes autofix in bun run fix and autonomous workers. (`df-profiler-query-stats-and-autofix-dogfooding-design`: `profiler-query-stats-autofix` over `leave-profiler-stats-and-autofix-undogfooded`, `always-on-profiling-and-unverified-autofix`)
+- Dogfood signed Ed25519 ProofEnvelope attestations and lion check-certificate across release, policy, and quality using ephemeral or env-supplied keys, opt-in Draft 2020-12 lionProgramJsonSchema constrained decoding in @lionlang/agent and research-runner, and typed lion ingest and OSSIE round-trip verification in repository collectors. (`df-proof-envelopes-constrained-schema-and-ingest-design`: `proof-envelopes-constrained-schema-and-ingest` over `leave-envelope-schema-ingest-undogfooded`, `committed-keys-and-forced-constrained-decoding`)
 
 ### Rules
 
@@ -713,6 +715,7 @@
 - migrate research-scout onto DiskCachedObjectStore and research-ledger onto SqliteObjectStore + JournaledDatabase, unify ops-server and ui-commands onto shared @lionlang/cli admission/readBody/timeout/listen primitives (rule `reactive-journal-temporal-db-shared-server-invariant`)
 - verify all 7 Mission Control UX and idle research-runner invariants with modular Lion formal proofs, TLA+ models, property-based tests, and a published blog post (rule `ops-queue-layout-launch-ux-and-idle-research-exit-invariant`)
 - Dogfood profileEvaluation in bench and scale behind opt-in --profile, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research behind opt-in --stats, and dry-run plus lion-check verified RFC 6902 suggestFixes autofix in bun run fix and autonomous workers. (rule `df-profiler-query-stats-and-autofix-dogfooding-invariant`)
+- Dogfood signed Ed25519 ProofEnvelope attestations and lion check-certificate across release, policy, and quality using ephemeral or env-supplied keys, opt-in Draft 2020-12 lionProgramJsonSchema constrained decoding in @lionlang/agent and research-runner, and typed lion ingest and OSSIE round-trip verification in repository collectors. (rule `df-proof-envelopes-constrained-schema-and-ingest-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

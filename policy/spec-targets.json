@@ -21,6 +21,10 @@
       "target": "packages/agent/src/board.ts"
     },
     {
+      "spec": "specs/agent/constrained-schema-kernel.lion.json",
+      "target": "packages/agent/src/constrained-schema-kernel.ts"
+    },
+    {
       "spec": "specs/agent/context-helpers.lion.json",
       "target": "packages/agent/src/context-helpers.ts"
     },
@@ -1925,6 +1929,14 @@
       "target": "packages/metrics/src/project-db-collectors.ts"
     },
     {
+      "spec": "specs/metrics/proof-envelope-attestation-kernel.lion.json",
+      "target": "packages/metrics/src/proof-envelope-attestation-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/proof-envelope-attestation.lion.json",
+      "target": "packages/metrics/src/proof-envelope-attestation.ts"
+    },
+    {
       "spec": "specs/metrics/qa-video-capture.lion.json",
       "target": "packages/metrics/src/qa-video-capture.ts"
     },
@@ -2223,6 +2235,10 @@
     {
       "spec": "specs/metrics/turbo-test-deps-kernel.lion.json",
       "target": "packages/metrics/src/turbo-test-deps-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/typed-ingest-collectors.lion.json",
+      "target": "packages/metrics/src/typed-ingest-collectors.ts"
     },
     {
       "spec": "specs/metrics/universal-json-merge-kernel.lion.json",
@@ -2859,6 +2875,7 @@
     "packages/agent/src/board-kernel.ts",
     "packages/agent/src/board-sqlite.ts",
     "packages/agent/src/board.ts",
+    "packages/agent/src/constrained-schema-kernel.ts",
     "packages/agent/src/context-helpers.ts",
     "packages/agent/src/declarative-workflow.ts",
     "packages/agent/src/diagnostics.ts",
@@ -3335,6 +3352,8 @@
     "packages/metrics/src/proc-eval.ts",
     "packages/metrics/src/profiler-autofix-kernel.ts",
     "packages/metrics/src/project-db-collectors.ts",
+    "packages/metrics/src/proof-envelope-attestation-kernel.ts",
+    "packages/metrics/src/proof-envelope-attestation.ts",
     "packages/metrics/src/qa-video-capture.ts",
     "packages/metrics/src/qa-video-kernel.ts",
     "packages/metrics/src/quality-analysis-helpers.ts",
@@ -3410,6 +3429,7 @@
     "packages/metrics/src/ts-module-graph.ts",
     "packages/metrics/src/tsdown-asset-exports-kernel.ts",
     "packages/metrics/src/turbo-test-deps-kernel.ts",
+    "packages/metrics/src/typed-ingest-collectors.ts",
     "packages/metrics/src/universal-json-merge-kernel.ts",
     "packages/metrics/src/universal-json-merge.ts",
     "packages/metrics/src/unused-kernel-exports-kernel.ts",

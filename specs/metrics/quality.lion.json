@@ -103,6 +103,33 @@
       ]
     },
     {
+      "from": "@lionlang/core/logic/database",
+      "names": [
+        "LogicDatabase"
+      ]
+    },
+    {
+      "from": "@lionlang/core/logic/envelope",
+      "names": [
+        "createProofEnvelope"
+      ],
+      "typeNames": [
+        "SigningKeyPair"
+      ]
+    },
+    {
+      "from": "./proof-envelope-attestation.ts",
+      "names": [
+        "buildAttestationCertEntry",
+        "createAndVerifyAttestationBundle",
+        "writeAndCheckAttestationBundle"
+      ],
+      "typeNames": [
+        "SignedAttestationBundle",
+        "WrittenAttestationFiles"
+      ]
+    },
+    {
       "from": "./vocabulary.ts",
       "names": [
         "messagesIn"
@@ -118,7 +145,7 @@
     "QualityProofBundle": "{\n  readonly cells: readonly QualityCellResult[];\n  readonly coverage: CoverageSummary;\n  readonly cyclicImportFiles: readonly string[];\n  readonly illegallyExcludedImpls: readonly unknown[];\n  readonly outOfBoundsMetrics: readonly unknown[];\n  readonly partitionMismatches: readonly unknown[];\n  readonly proofs: {\n    readonly completeness: ProofGroupResult;\n    readonly comprehensiveness: ProofGroupResult;\n    readonly correctness: ProofGroupResult;\n  };\n  readonly unaccountedRepoFiles: readonly string[];\n  readonly uncheckedImplFiles: readonly unknown[];\n  readonly uncheckedLangSymbols: readonly unknown[];\n  readonly uncheckedPackages: readonly string[];\n  readonly uncheckedSpecs: readonly string[];\n  readonly uncheckedTopDirs: readonly string[];\n  readonly uncoveredCells: readonly unknown[];\n  readonly uncoveredLayers: readonly unknown[];\n  readonly unmappedExistingMetrics: readonly unknown[];\n  readonly unmeasuredMetrics: readonly unknown[];\n}",
     "QualityMetricEntry": "{\n  readonly axis: \"conceptual\" | \"literal\";\n  readonly id: string;\n  readonly quality: \"cohesion\" | \"consistency\" | \"redundancy\";\n  readonly value: number;\n}",
     "QualityReport": "{\n  readonly auxiliary: AuxiliaryAnalysis;\n  readonly cells: readonly QualityCellResult[];\n  readonly conceptual: ConceptualCorpusAnalysis;\n  readonly cyclicImportFiles: readonly string[];\n  readonly metrics: readonly QualityMetricEntry[];\n  readonly proof: QualityProofBundle;\n  readonly spec: SpecCorpusAnalysis;\n  readonly ts: TypeScriptCorpusAnalysis;\n  readonly unifiedHealth: number;\n}",
-    "QualityCliOptions": "{\n  readonly json: boolean;\n  readonly proof: boolean;\n  readonly top: number;\n}"
+    "QualityCliOptions": "{\n  readonly attestDir?: string | undefined;\n  readonly json: boolean;\n  readonly proof: boolean;\n  readonly top: number;\n}"
   },
   "constants": [
     {
@@ -5034,6 +5061,100 @@
             "exitCode",
             1
           ]
+        ],
+        [
+          "if",
+          ["not", ["=", [".", "options", "attestDir"], ["undefined"]]],
+          [
+            "block",
+            [
+              "define",
+              "att",
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "Effect",
+                  "runPromise",
+                  [
+                    "createQualityProofEnvelope",
+                    "report",
+                    { "writeDir": [".", "options", "attestDir"] }
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["not", [".", [".", "att", "bundle"], "ok"]],
+              ["set-prop!", ["global", "process"], "exitCode", 1]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "createQualityProofEnvelope",
+      "export": true,
+      "doc": "Creates and verifies a signed Ed25519 ProofEnvelope and lion check-certificate release certificate over the 6-cell QualityReport using ephemeral or env signing keys.",
+      "params": [
+        ["report", "QualityReport"],
+        ["options", "{ readonly issuer?: string; readonly keyPair?: SigningKeyPair; readonly writeDir?: string }", {}]
+      ],
+      "returns": "Effect.Effect<{ readonly bundle: SignedAttestationBundle; readonly written?: WrittenAttestationFiles }, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "effect/gen",
+          ["define", "db", ["new", "LogicDatabase"]],
+          ["define", "pr", [".", [".", "report", "proof"], "proofs"]],
+          ["define", "allHolds", ["and", [".", [".", "pr", "comprehensiveness"], "holds"], [".", [".", "pr", "completeness"], "holds"], [".", [".", "pr", "correctness"], "holds"]]],
+          [
+            "define",
+            "summary",
+            {
+              "allProofsHold": "allHolds",
+              "metricCount": [".", [".", "report", "metrics"], "length"],
+              "unifiedHealth": [".", "report", "unifiedHealth"]
+            }
+          ],
+          ["define", "entry", ["yield*", ["buildAttestationCertEntry", ["quote", "quality-6-cell-proof"], "summary", ["cond", ["allHolds", ["quote", "proven"]], ["else", ["quote", "failed"]]]]]],
+          ["define", "previewEnvelope", ["yield*", ["createProofEnvelope", { "database": "db", "issuer": ["??", [".", "options", "issuer"], ["quote", "lion-quality"]], "query": ["array/make", ["quote", "quality_6_cell"]], "result": "summary" }]]],
+          [
+            "define",
+            "bundle",
+            [
+              "yield*",
+              [
+                "createAndVerifyAttestationBundle",
+                [
+                  "object/spread",
+                  ["prop", "artifactPayload", "summary"],
+                  ["prop", "database", "db"],
+                  ["prop", "entries", ["array/make", "entry"]],
+                  ["prop", "issuer", ["??", [".", "options", "issuer"], ["quote", "lion-quality"]]],
+                  ["when", ["!=", [".", "options", "keyPair"], ["undefined"]], "keyPair", [".", "options", "keyPair"]],
+                  ["prop", "kind", ["quote", "quality"]],
+                  ["prop", "meta", { "previewHash": [".", "previewEnvelope", "payloadHash"] }],
+                  ["prop", "query", ["array/make", ["quote", "quality_6_cell"]]],
+                  ["prop", "result", "summary"]
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            ["not", ["=", [".", "options", "writeDir"], ["undefined"]]],
+            [
+              "return",
+              {
+                "bundle": "bundle",
+                "written": ["writeAndCheckAttestationBundle", [".", "options", "writeDir"], ["quote", "quality-attestation"], "bundle"]
+              }
+            ]
+          ],
+          ["return", { "bundle": "bundle" }]
         ]
       ]
     }

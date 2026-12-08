@@ -1,0 +1,307 @@
+[
+  "begin",
+  [
+    "define",
+    "p_attestation_pipeline_safety_inv",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "keyed"], 0],
+            ["=", ["object/get", "s", "signed"], 0],
+            ["=", ["object/get", "s", "envVerified"], 0],
+            ["=", ["object/get", "s", "certVerified"], 0],
+            ["=", ["object/get", "s", "accepted"], 0],
+            ["=", ["object/get", "s", "privateKeySaved"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "privateKeySaved"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "keyed"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "keyed"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "signed"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "signed"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "envVerified"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "envVerified"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "certVerified"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "certVerified"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "accepted"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "accepted"], 1],
+            [
+              "or",
+              ["=", ["object/get", "s", "signed"], 0],
+              ["=", ["object/get", "s", "keyed"], 1]
+            ],
+            [
+              "or",
+              ["=", ["object/get", "s", "accepted"], 0],
+              [
+                "and",
+                ["=", ["object/get", "s", "keyed"], 1],
+                ["=", ["object/get", "s", "signed"], 1],
+                ["=", ["object/get", "s", "envVerified"], 1],
+                ["=", ["object/get", "s", "certVerified"], 1]
+              ]
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "accepted"], 0],
+              ["=", ["object/get", "s2", "keyed"], 1],
+              ["=", ["object/get", "s2", "signed"], ["object/get", "s", "signed"]],
+              ["=", ["object/get", "s2", "envVerified"], ["object/get", "s", "envVerified"]],
+              ["=", ["object/get", "s2", "certVerified"], ["object/get", "s", "certVerified"]],
+              ["=", ["object/get", "s2", "accepted"], 0],
+              ["=", ["object/get", "s2", "privateKeySaved"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "keyed"], 1],
+              ["=", ["object/get", "s", "accepted"], 0],
+              ["=", ["object/get", "s2", "keyed"], 1],
+              ["=", ["object/get", "s2", "signed"], 1],
+              ["=", ["object/get", "s2", "envVerified"], ["object/get", "s", "envVerified"]],
+              ["=", ["object/get", "s2", "certVerified"], ["object/get", "s", "certVerified"]],
+              ["=", ["object/get", "s2", "accepted"], 0],
+              ["=", ["object/get", "s2", "privateKeySaved"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "signed"], 1],
+              ["=", ["object/get", "s", "accepted"], 0],
+              ["=", ["object/get", "s2", "keyed"], 1],
+              ["=", ["object/get", "s2", "signed"], 1],
+              ["=", ["object/get", "s2", "envVerified"], 1],
+              ["=", ["object/get", "s2", "certVerified"], 1],
+              ["=", ["object/get", "s2", "accepted"], 0],
+              ["=", ["object/get", "s2", "privateKeySaved"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "keyed"], 1],
+              ["=", ["object/get", "s", "signed"], 1],
+              ["=", ["object/get", "s", "envVerified"], 1],
+              ["=", ["object/get", "s", "certVerified"], 1],
+              ["=", ["object/get", "s2", "keyed"], 1],
+              ["=", ["object/get", "s2", "signed"], 1],
+              ["=", ["object/get", "s2", "envVerified"], 1],
+              ["=", ["object/get", "s2", "certVerified"], 1],
+              ["=", ["object/get", "s2", "accepted"], 1],
+              ["=", ["object/get", "s2", "privateKeySaved"], 0]
+            ]
+          ]
+        ],
+        "vars": {
+          "accepted": "value/integer?",
+          "certVerified": "value/integer?",
+          "envVerified": "value/integer?",
+          "keyed": "value/integer?",
+          "privateKeySaved": "value/integer?",
+          "signed": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_skip_check_certificate_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "certVerified"], 0],
+            ["=", ["object/get", "s", "accepted"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "certVerified"], 0],
+            ["=", ["object/get", "s2", "accepted"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "or",
+            ["=", ["object/get", "s", "accepted"], 0],
+            ["=", ["object/get", "s", "certVerified"], 1]
+          ]
+        ],
+        "vars": {
+          "accepted": "value/integer?",
+          "certVerified": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "attestation_liveness_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          ["and", ["=", "action", ["quote", "sign_ephemeral"]], ["=", ["object/get", "s", "phase"], 0]],
+          { "phase": 1 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "verify_cert_and_accept"]], ["=", ["object/get", "s", "phase"], 1]],
+          { "phase": 2 }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_attestation_termination_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", ["quote", "stutter"], ["quote", "sign_ephemeral"], ["quote", "verify_cert_and_accept"]],
+        "init": ["array/make", { "phase": 0 }],
+        "p": ["lambda", ["s"], ["number/lessThan", ["object/get", "s", "phase"], 2]],
+        "q": ["lambda", ["s"], ["=", ["object/get", "s", "phase"], 2]],
+        "step": "attestation_liveness_step",
+        "wf": ["array/make", ["quote", "sign_ephemeral"], ["quote", "verify_cert_and_accept"]]
+      }
+    ]
+  ],
+  [
+    "define",
+    "attestation_concrete_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          ["and", ["=", "action", ["quote", "provision_ephemeral_key"]], ["=", ["object/get", "s", "keyed"], 0], ["=", ["object/get", "s", "accepted"], 0]],
+          { "accepted": 0, "certVerified": 0, "envVerified": 0, "keyed": 1, "privateKeySaved": 0, "signed": 0 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "sign_envelope"]], ["=", ["object/get", "s", "keyed"], 1], ["=", ["object/get", "s", "signed"], 0]],
+          { "accepted": 0, "certVerified": 0, "envVerified": 0, "keyed": 1, "privateKeySaved": 0, "signed": 1 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "verify_envelope_and_cert"]], ["=", ["object/get", "s", "signed"], 1], ["=", ["object/get", "s", "certVerified"], 0]],
+          { "accepted": 0, "certVerified": 1, "envVerified": 1, "keyed": 1, "privateKeySaved": 0, "signed": 1 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "accept_attestation"]], ["=", ["object/get", "s", "envVerified"], 1], ["=", ["object/get", "s", "certVerified"], 1], ["=", ["object/get", "s", "accepted"], 0]],
+          { "accepted": 1, "certVerified": 1, "envVerified": 1, "keyed": 1, "privateKeySaved": 0, "signed": 1 }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_attestation_pipeline_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["lambda", ["a"], ["=", ["object/get", "a", "safe"], 1]],
+          "step": [
+            "lambda",
+            ["a", "a2"],
+            ["and", ["=", ["object/get", "a", "safe"], 1], ["=", ["object/get", "a2", "safe"], 1]]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", ["quote", "stutter"], ["quote", "provision_ephemeral_key"], ["quote", "sign_envelope"], ["quote", "verify_envelope_and_cert"], ["quote", "accept_attestation"]],
+          "init": ["array/make", { "accepted": 0, "certVerified": 0, "envVerified": 0, "keyed": 0, "privateKeySaved": 0, "signed": 0 }],
+          "step": "attestation_concrete_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          {
+            "safe": [
+              "cond",
+              [
+                [
+                  "and",
+                  ["=", ["object/get", "s", "privateKeySaved"], 0],
+                  [
+                    "or",
+                    ["=", ["object/get", "s", "accepted"], 0],
+                    [
+                      "and",
+                      ["=", ["object/get", "s", "keyed"], 1],
+                      ["=", ["object/get", "s", "signed"], 1],
+                      ["=", ["object/get", "s", "envVerified"], 1],
+                      ["=", ["object/get", "s", "certVerified"], 1]
+                    ]
+                  ]
+                ],
+                1
+              ],
+              ["else", 0]
+            ]
+          }
+        ],
+        "maxStates": 64
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "Inductive TLA+ safety: accepted attestations always require ephemeral/env key, Ed25519 signature, ProofEnvelope verification, lion check-certificate replay, and zero persisted private keys"],
+      "holds": ["object/get", "p_attestation_pipeline_safety_inv", "proved"],
+      "kind": ["quote", "proof/invariant"],
+      "name": ["quote", "tla:attestation_envelope_cert_and_zero_key_safety"],
+      "valid": ["proof/valid?", "p_attestation_pipeline_safety_inv"]
+    },
+    {
+      "detail": ["quote", "Injected-bug negative BMC catches an attestation accepted without lion check-certificate verification"],
+      "holds": ["boolean/not", ["object/get", "p_buggy_skip_check_certificate_bmc", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:buggy_unchecked_certificate_counterexample"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_skip_check_certificate_bmc", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "Under weak fairness on sign_ephemeral and verify_cert_and_accept, every pending attestation completes cleanly"],
+      "holds": ["object/get", "p_attestation_termination_liveness", "holds"],
+      "kind": ["quote", "proof/liveness"],
+      "name": ["quote", "tla:attestation_pipeline_termination_liveness"],
+      "valid": ["proof/valid?", "p_attestation_termination_liveness"]
+    },
+    {
+      "detail": ["quote", "Concrete provision_ephemeral_key -> sign_envelope -> verify_envelope_and_cert -> accept_attestation machine refines the safe abstract attestation specification"],
+      "holds": ["object/get", "p_attestation_pipeline_refines", "refines"],
+      "kind": ["quote", "proof/refines"],
+      "name": ["quote", "tla:attestation_pipeline_refines_safe_spec"],
+      "valid": ["proof/valid?", "p_attestation_pipeline_refines"]
+    }
+  ]
+]

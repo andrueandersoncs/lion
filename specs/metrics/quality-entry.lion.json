@@ -32,7 +32,7 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "args", ["readArguments", "argv", ["array/make", ["quote", "top"]]]],
+        ["define", "args", ["readArguments", "argv", ["array/make", ["quote", "attest"], ["quote", "top"]]]],
         ["stmt", ["assertKnownFlags", ["quote", "quality"], "args", "KNOWN_QUALITY_FLAGS"]],
         ["define", "rawTop", [".call", "args", "option", ["quote", "top"]]],
         ["define", "parsedTop", ["cond", [["=", "rawTop", ["undefined"]], 5], ["else", ["ts/call", ["global", "Number"], "rawTop"]]]],
@@ -48,6 +48,7 @@
         [
           "return",
           {
+            "attestDir": [".call", "args", "option", ["quote", "attest"]],
             "json": [".call", "args", "flag", ["quote", "json"]],
             "proof": ["not", [".call", "args", "flag", ["quote", "no-proof"]]],
             "top": "top"

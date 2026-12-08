@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 710 questions have been decided, 443 records explain them, and of what the records assert, 2258 hold when Lion is run, 0 are broken, 885 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 711 questions have been decided, 444 records explain them, and of what the records assert, 2260 hold when Lion is run, 0 are broken, 886 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -716,6 +716,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`ops-toast-stack-non-overlapping-design`](#ops-toast-stack-non-overlapping-design) | `ops-toast-stack-non-overlapping` | [Mission Control queue layout, optimistic launch UX, stacked toasts, Proofs warming, FIFO sync, and idle empty-frontier research exit](#ops-queue-layout-launch-ux-and-idle-research-exit) |
 | 2026-12-07 | [`research-runner-idle-empty-frontier-exit-zero-design`](#research-runner-idle-empty-frontier-exit-zero-design) | `research-runner-idle-empty-frontier-exit-zero` | [Mission Control queue layout, optimistic launch UX, stacked toasts, Proofs warming, FIFO sync, and idle empty-frontier research exit](#ops-queue-layout-launch-ux-and-idle-research-exit) |
 | 2026-12-07 | [`df-profiler-query-stats-and-autofix-dogfooding-design`](#df-profiler-query-stats-and-autofix-dogfooding-design) | `profiler-query-stats-autofix` | [Dogfood profileEvaluation, query stats slow-query diagnostics, and verified RFC 6902 suggestFixes autofix](#df-profiler-query-stats-and-autofix-dogfooding) |
+| 2026-12-07 | [`df-proof-envelopes-constrained-schema-and-ingest-design`](#df-proof-envelopes-constrained-schema-and-ingest-design) | `proof-envelopes-constrained-schema-and-ingest` | [Dogfood Ed25519 ProofEnvelope, lion check-certificate, lionProgramJsonSchema constrained decoding, and typed lion ingest/ossie](#df-proof-envelopes-constrained-schema-and-ingest) |
 
 <a id="program-representation"></a>
 
@@ -18338,3 +18339,34 @@ Recorded 2026-12-07 in `history/notes/df-profiler-query-stats-and-autofix-dogfoo
 - Stated, not checked by running Lion: decided `df-profiler-query-stats-and-autofix-dogfooding-design`: `profiler-query-stats-autofix`. "Dogfood profileEvaluation in bench and scale behind opt-in --profile, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research behind opt-in --stats, and dry-run plus lion-check verified RFC 6902 suggestFixes autofix in bun run fix and autonomous workers."
 - Holds when Lion is run: rule `df-profiler-query-stats-and-autofix-dogfooding-invariant` holds. "Dogfood profileEvaluation in bench and scale behind opt-in --profile, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research behind opt-in --stats, and dry-run plus lion-check verified RFC 6902 suggestFixes autofix in bun run fix and autonomous workers."
 - Holds when Lion is run: `profiler-query-stats-autofix` is `supported`. "Dogfood profileEvaluation in bench and scale behind opt-in --profile, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research behind opt-in --stats, and dry-run plus lion-check verified RFC 6902 suggestFixes autofix in bun run fix and autonomous workers."
+
+<a id="df-proof-envelopes-constrained-schema-and-ingest-design"></a>
+
+## df-proof-envelopes-constrained-schema-and-ingest-design
+
+Now: `proof-envelopes-constrained-schema-and-ingest`.
+
+- 2026-12-07 `df-proof-envelopes-constrained-schema-and-ingest-design`: `proof-envelopes-constrained-schema-and-ingest` over `leave-envelope-schema-ingest-undogfooded`, `committed-keys-and-forced-constrained-decoding`: "Dogfood signed Ed25519 ProofEnvelope attestations and lion check-certificate across release, policy, and quality using ephemeral or env-supplied keys, opt-in Draft 2020-12 lionProgramJsonSchema constrained decoding in @lionlang/agent and research-runner, and typed lion ingest and OSSIE round-trip verification in repository collectors." (`df-proof-envelopes-constrained-schema-and-ingest.json`)
+
+<a id="df-proof-envelopes-constrained-schema-and-ingest"></a>
+
+### Dogfood Ed25519 ProofEnvelope, lion check-certificate, lionProgramJsonSchema constrained decoding, and typed lion ingest/ossie
+
+Recorded 2026-12-07 in `history/notes/df-proof-envelopes-constrained-schema-and-ingest.json`.
+
+**Context.** The dogfooding comprehensiveness audit found Ed25519 ProofEnvelope had zero callers in release/policy/quality, lionProgramJsonSchema had zero callers in agent/research, and lion check-certificate, lion ingest, and lion ossie had zero repository workflow callers, subject to caveat df-c-envelope-key-management-and-constrained-schema-cost requiring ephemeral/env signing keys and opt-in provider-safe constrained decoding.
+
+**Decision.** Dogfood signed Ed25519 ProofEnvelope attestations and lion check-certificate across release, policy, and quality using ephemeral or env-supplied keys, opt-in Draft 2020-12 lionProgramJsonSchema constrained decoding in @lionlang/agent and research-runner, and typed lion ingest and OSSIE round-trip verification in repository collectors.
+
+**Consequences.** Flips live dogfooding capability probes cap-df-proof-envelope-release-policy and cap-df-constrained-schema-and-ingest with zero @lionlang/core changes, backed by 8 kernel theorems, 12 Mission Control formal/TLA+ obligations, and property-based tests.
+
+**Alternatives considered.**
+
+- Leave Ed25519 ProofEnvelope, lion check-certificate, lionProgramJsonSchema, and lion ingest/ossie unused outside narrow demos. Leaves cryptographic attestation, Draft 2020-12 constrained decoding, and typed ingestion undogfooded across release, policy, quality, agent, research, and repository collectors.
+- Commit static signing keys in the repository or force constrained decoding globally on every model provider. Violates caveat df-c-envelope-key-management-and-constrained-schema-cost by risking leaked private keys and breaking providers without clean tools+schema support.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `df-proof-envelopes-constrained-schema-and-ingest-design`: `proof-envelopes-constrained-schema-and-ingest`. "Dogfood signed Ed25519 ProofEnvelope attestations and lion check-certificate across release, policy, and quality using ephemeral or env-supplied keys, opt-in Draft 2020-12 lionProgramJsonSchema constrained decoding in @lionlang/agent and research-runner, and typed lion ingest and OSSIE round-trip verification in repository collectors."
+- Holds when Lion is run: rule `df-proof-envelopes-constrained-schema-and-ingest-invariant` holds. "Dogfood signed Ed25519 ProofEnvelope attestations and lion check-certificate across release, policy, and quality using ephemeral or env-supplied keys, opt-in Draft 2020-12 lionProgramJsonSchema constrained decoding in @lionlang/agent and research-runner, and typed lion ingest and OSSIE round-trip verification in repository collectors."
+- Holds when Lion is run: `df-proof-envelopes-constrained-schema-and-ingest-ready` is `supported`. "Dogfood signed Ed25519 ProofEnvelope attestations and lion check-certificate across release, policy, and quality using ephemeral or env-supplied keys, opt-in Draft 2020-12 lionProgramJsonSchema constrained decoding in @lionlang/agent and research-runner, and typed lion ingest and OSSIE round-trip verification in repository collectors."

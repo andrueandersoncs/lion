@@ -9,6 +9,7 @@
     { "from": "node:path", "names": ["dirname", "join"] },
     { "from": "node:url", "names": ["pathToFileURL"] },
     { "from": "@lionlang/agent/headless", "names": ["assertQuarantinedToolBoundary", "runQuarantinedAgent"] },
+    { "from": "@lionlang/agent/models", "names": ["buildConstrainedLionProgramSchema"], "typeNames": ["AgentModelProvider", "ConstrainedLionProgramSchemaResult"] },
     { "from": "@lionlang/agent/runtime", "typeNames": ["ModelAdapter"] },
     { "from": "@lionlang/core/evaluation/evaluate", "names": ["run"] },
     { "from": "@lionlang/core/logic/database", "names": ["LogicDatabase"] },
@@ -50,9 +51,9 @@
     "ScheduledCycleOptions": "{\n  readonly cadence?: \"daily\" | \"weekly\";\n  readonly channels?: readonly string[];\n  readonly checkGitStaleness?: boolean;\n  readonly dateCompact?: string;\n  readonly dryRun?: boolean;\n  readonly includeLiveHarvest?: boolean;\n  readonly ledgerPath?: string | undefined;\n  readonly limitPerChannel?: number;\n  readonly recentPromotions?: readonly number[] | undefined;\n  readonly repoRoot?: string;\n  readonly requestedSlots?: number;\n  readonly spentTodayCents?: number | undefined;\n  readonly spentWeekCents?: number | undefined;\n}",
     "ScheduledCycleResult": "{\n  readonly allowance: string;\n  readonly cadence: \"daily\" | \"weekly\";\n  readonly charter: ResearchCharter;\n  readonly dateCompact: string;\n  readonly exploreQuota: number;\n  readonly ledgerPath: string;\n  readonly plannedRuns: readonly PlannedResearchRun[];\n  readonly pullReport: DemandPullReport;\n  readonly slotsCap: number;\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly yieldReport: ResearchYieldReport;\n}",
     "StageBranchResult": "{\n  readonly branchName: string;\n  readonly digestPath: string;\n  readonly dryRun: boolean;\n  readonly mergeCommand: string;\n  readonly staged: boolean;\n  readonly worktreePath: string;\n}",
-    "QuarantinedResearchExtractOptions": "{\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly nonce?: string | undefined;\n  readonly policyViolations?: number | undefined;\n  readonly primarySourceCount?: number | undefined;\n  readonly reportProseOk?: boolean | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly sourceId: string;\n  readonly sourcesDir: string;\n  readonly sourceText: string;\n  readonly unexaminedAdoptions?: number | undefined;\n  readonly unquotedCount?: number | undefined;\n  readonly url: string;\n}",
-    "QuarantinedResearchExtractResult": "{\n  readonly acceptedClaims: readonly Record<string, unknown>[];\n  readonly antiSlopDecision: \"discard_branch\" | \"stage_branch\";\n  readonly envelopeNonce: string;\n  readonly ok: boolean;\n  readonly quarantined: true;\n  readonly rawReply: string;\n  readonly rejectedClaims: readonly { readonly id: string; readonly reason: string }[];\n  readonly toolCalls: readonly string[];\n}",
-    "RunnerCliOptions": "{\n  readonly allStage1: boolean;\n  readonly autoLand: boolean;\n  readonly branchName: string | undefined;\n  readonly cadence: \"daily\" | \"weekly\";\n  readonly candidateIds: readonly string[];\n  readonly channel: string | undefined;\n  readonly channels: readonly string[];\n  readonly checkGitStaleness: boolean;\n  readonly command: \"digest\" | \"execute\" | \"ledger\" | \"plan\" | \"promote\" | \"pull\" | \"quarantined-extract\" | \"record\" | \"roadmap\" | \"stage\" | \"yield\";\n  readonly costCents: number;\n  readonly deepReview: boolean;\n  readonly domain: string | undefined;\n  readonly dryRun: boolean;\n  readonly id: string | undefined;\n  readonly json: boolean;\n  readonly leadId: string | undefined;\n  readonly ledgerPath: string | undefined;\n  readonly level: string | undefined;\n  readonly limit: number;\n  readonly model: string | undefined;\n  readonly notes: string | undefined;\n  readonly outcome: string | undefined;\n  readonly printTimeout: string | undefined;\n  readonly promoted: boolean;\n  readonly relatedUrls: readonly string[];\n  readonly reviewerModel: string | undefined;\n  readonly runId: string | undefined;\n  readonly runner: AgentRunnerKind | undefined;\n  readonly slots: number;\n  readonly slowThresholdMs?: number | undefined;\n  readonly spentTodayCents: number | undefined;\n  readonly spentWeekCents: number | undefined;\n  readonly stats?: boolean | undefined;\n  readonly storePath: string | undefined;\n  readonly url: string | undefined;\n  readonly writeDigest: string | undefined;\n}"
+    "QuarantinedResearchExtractOptions": "{\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly constrainedLionSchema?: boolean | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly nonce?: string | undefined;\n  readonly policyViolations?: number | undefined;\n  readonly primarySourceCount?: number | undefined;\n  readonly provider?: AgentModelProvider | undefined;\n  readonly reportProseOk?: boolean | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly sourceId: string;\n  readonly sourcesDir: string;\n  readonly sourceText: string;\n  readonly unexaminedAdoptions?: number | undefined;\n  readonly unquotedCount?: number | undefined;\n  readonly url: string;\n}",
+    "QuarantinedResearchExtractResult": "{\n  readonly acceptedClaims: readonly Record<string, unknown>[];\n  readonly antiSlopDecision: \"discard_branch\" | \"stage_branch\";\n  readonly constrainedSchema?: ConstrainedLionProgramSchemaResult | undefined;\n  readonly envelopeNonce: string;\n  readonly ok: boolean;\n  readonly quarantined: true;\n  readonly rawReply: string;\n  readonly rejectedClaims: readonly { readonly id: string; readonly reason: string }[];\n  readonly toolCalls: readonly string[];\n}",
+    "RunnerCliOptions": "{\n  readonly allStage1: boolean;\n  readonly autoLand: boolean;\n  readonly branchName: string | undefined;\n  readonly cadence: \"daily\" | \"weekly\";\n  readonly candidateIds: readonly string[];\n  readonly channel: string | undefined;\n  readonly channels: readonly string[];\n  readonly checkGitStaleness: boolean;\n  readonly command: \"digest\" | \"execute\" | \"ledger\" | \"plan\" | \"promote\" | \"pull\" | \"quarantined-extract\" | \"record\" | \"roadmap\" | \"stage\" | \"yield\";\n  readonly constrainedSchema?: boolean | undefined;\n  readonly costCents: number;\n  readonly deepReview: boolean;\n  readonly domain: string | undefined;\n  readonly dryRun: boolean;\n  readonly id: string | undefined;\n  readonly json: boolean;\n  readonly leadId: string | undefined;\n  readonly ledgerPath: string | undefined;\n  readonly level: string | undefined;\n  readonly limit: number;\n  readonly model: string | undefined;\n  readonly notes: string | undefined;\n  readonly outcome: string | undefined;\n  readonly printTimeout: string | undefined;\n  readonly promoted: boolean;\n  readonly relatedUrls: readonly string[];\n  readonly reviewerModel: string | undefined;\n  readonly runId: string | undefined;\n  readonly runner: AgentRunnerKind | undefined;\n  readonly slots: number;\n  readonly slowThresholdMs?: number | undefined;\n  readonly spentTodayCents: number | undefined;\n  readonly spentWeekCents: number | undefined;\n  readonly stats?: boolean | undefined;\n  readonly storePath: string | undefined;\n  readonly url: string | undefined;\n  readonly writeDigest: string | undefined;\n}"
   },
   "constants": [
     {
@@ -63,7 +64,7 @@
     {
       "name": "RUNNER_KNOWN_FLAGS",
       "type": "readonly string[]",
-      "value": ["array/make", ["quote", "all-stage1"], ["quote", "branch"], ["quote", "cadence"], ["quote", "candidate"], ["quote", "channel"], ["quote", "channels"], ["quote", "cost-cents"], ["quote", "deep-review"], ["quote", "domain"], ["quote", "dry-run"], ["quote", "id"], ["quote", "json"], ["quote", "lead-id"], ["quote", "ledger"], ["quote", "level"], ["quote", "limit"], ["quote", "model"], ["quote", "no-auto-land"], ["quote", "no-deep-review"], ["quote", "no-git-stale"], ["quote", "notes"], ["quote", "outcome"], ["quote", "print-timeout"], ["quote", "promoted"], ["quote", "related"], ["quote", "reviewer-model"], ["quote", "run"], ["quote", "runner"], ["quote", "slots"], ["quote", "slow-ms"], ["quote", "spent-today-cents"], ["quote", "spent-week-cents"], ["quote", "stats"], ["quote", "store"], ["quote", "url"], ["quote", "write-digest"]]
+      "value": ["array/make", ["quote", "all-stage1"], ["quote", "branch"], ["quote", "cadence"], ["quote", "candidate"], ["quote", "channel"], ["quote", "channels"], ["quote", "constrained-schema"], ["quote", "cost-cents"], ["quote", "deep-review"], ["quote", "domain"], ["quote", "dry-run"], ["quote", "id"], ["quote", "json"], ["quote", "lead-id"], ["quote", "ledger"], ["quote", "level"], ["quote", "limit"], ["quote", "model"], ["quote", "no-auto-land"], ["quote", "no-deep-review"], ["quote", "no-git-stale"], ["quote", "notes"], ["quote", "outcome"], ["quote", "print-timeout"], ["quote", "promoted"], ["quote", "related"], ["quote", "reviewer-model"], ["quote", "run"], ["quote", "runner"], ["quote", "slots"], ["quote", "slow-ms"], ["quote", "spent-today-cents"], ["quote", "spent-week-cents"], ["quote", "stats"], ["quote", "store"], ["quote", "url"], ["quote", "write-digest"]]
     },
     {
       "name": "SLUG_SANITIZE_RE",
@@ -159,6 +160,7 @@
             "channels": "channels",
             "checkGitStaleness": ["not", [".call", "args", "flag", ["quote", "no-git-stale"]]],
             "command": ["as", "rawCmd", "\"digest\" | \"execute\" | \"ledger\" | \"plan\" | \"promote\" | \"pull\" | \"quarantined-extract\" | \"record\" | \"roadmap\" | \"stage\" | \"yield\""],
+            "constrainedSchema": [".call", "args", "flag", ["quote", "constrained-schema"]],
             "costCents": ["cond", ["costOpt", ["ts/call", ["global", "Number"], "costOpt"]], ["else", 0]],
             "deepReview": ["not", [".call", "args", "flag", ["quote", "no-deep-review"]]],
             "domain": [".call", "args", "option", ["quote", "domain"]],
@@ -464,6 +466,18 @@
         "begin",
         ["define", "requestedTools", ["??", [".", "options", "allowedTools"], ["array/make"]]],
         ["stmt", ["assertQuarantinedToolBoundary", "requestedTools"]],
+        [
+          "define",
+          "constrainedSchema",
+          [
+            "buildConstrainedLionProgramSchema",
+            {
+              "enabled": ["=", [".", "options", "constrainedLionSchema"], true],
+              "mode": ["quote", "query"],
+              "provider": ["??", [".", "options", "provider"], ["quote", "agy"]]
+            }
+          ]
+        ],
         ["define", "root", ["??", [".", "options", "repoRoot"], "REPOSITORY"]],
         ["define", "readerPath", ["join", "root", ["quote", "skills/lion-research/scripts/quarantined-reader.mjs"]]],
         [
@@ -536,6 +550,7 @@
           {
             "acceptedClaims": [".", "validation", "accepted"],
             "antiSlopDecision": "antiSlopDecision",
+            "constrainedSchema": "constrainedSchema",
             "envelopeNonce": [".", "spotlighted", "nonce"],
             "ok": ["=", "antiSlopDecision", ["quote", "stage_branch"]],
             "quarantined": true,
@@ -1018,7 +1033,7 @@
             ["define", "sourcesDir", ["or", [".", "options", "storePath"], ["join", "REPOSITORY", ["quote", "research/sources"]]]],
             ["define", "sourceFile", ["join", "sourcesDir", ["template", "sid", ["quote", ".txt"]]]],
             ["if", ["not", ["existsSync", "sourceFile"]], ["throw", ["new", "Error", ["template", ["quote", "Missing saved source file for quarantined extraction: "], "sourceFile"]]]],
-            ["define", "qRes", ["ts/await", ["runQuarantinedResearchExtraction", { "modelId": [".", "options", "model"], "repoRoot": "REPOSITORY", "sourceId": "sid", "sourcesDir": "sourcesDir", "sourceText": ["readFileSync", "sourceFile", ["quote", "utf8"]], "url": ["??", [".", "options", "url"], ["template", ["quote", "file://"], "sourceFile"]] }]]],
+            ["define", "qRes", ["ts/await", ["runQuarantinedResearchExtraction", { "constrainedLionSchema": ["=", [".", "options", "constrainedSchema"], true], "modelId": [".", "options", "model"], "repoRoot": "REPOSITORY", "sourceId": "sid", "sourcesDir": "sourcesDir", "sourceText": ["readFileSync", "sourceFile", ["quote", "utf8"]], "url": ["??", [".", "options", "url"], ["template", ["quote", "file://"], "sourceFile"]] }]]],
             ["if", ["not", [".", "qRes", "ok"]], ["set!", [".", ["global", "process"], "exitCode"], 1]],
             ["stmt", [".call", ["global", "console"], "log", [".call", ["global", "JSON"], "stringify", "qRes", null, 2]]],
             ["return"]

@@ -116,6 +116,59 @@
       "runtimeOnly": true
     },
     {
+      "name": "buildConstrainedLionProgramSchema",
+      "export": true,
+      "doc": "Opt-in Draft 2020-12 lionProgramJsonSchema builder gated by constrained-schema-kernel so constrained decoding is only enabled when explicitly requested on providers supporting tools+schema cleanly.",
+      "params": [
+        [
+          "options",
+          "{ readonly enabled?: boolean; readonly mode?: \"full\" | \"query\"; readonly provider?: AgentModelProvider; readonly schemaOptions?: LionProgramJsonSchemaOptions }",
+          {}
+        ]
+      ],
+      "returns": "ConstrainedLionProgramSchemaResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "provider", ["??", [".", "options", "provider"], ["quote", "agy"]]],
+        ["define", "dialect", ["normalizeConstrainedSchemaDialect", ["??", [".", "options", "mode"], ["quote", "query"]]]],
+        ["define", "mode", ["resolveConstrainedLionSchemaMode", ["=", [".", "options", "enabled"], true], "provider"]],
+        [
+          "if",
+          ["or", ["not", ["=", "mode", ["quote", "enabled"]]], ["not", ["providerSupportsConstrainedLionSchema", "provider"]]],
+          ["return", { "dialect": "dialect", "enabled": false, "mode": "mode", "provider": "provider" }]
+        ],
+        [
+          "define",
+          "schema",
+          [
+            "as",
+            [
+              "lionProgramJsonSchema",
+              [
+                "object/spread",
+                ["prop", "mode", "dialect"],
+                ["prop", "strictCalls", true],
+                ["...", ["??", [".", "options", "schemaOptions"], {}]]
+              ]
+            ],
+            "Readonly<Record<string, unknown>>"
+          ]
+        ],
+        [
+          "return",
+          {
+            "dialect": "dialect",
+            "enabled": true,
+            "mode": "mode",
+            "provider": "provider",
+            "schema": "schema",
+            "schemaJson": [".call", ["global", "JSON"], "stringify", "schema"]
+          }
+        ]
+      ]
+    },
+    {
       "body": [
         "begin",
         [
@@ -6647,6 +6700,23 @@
       ]
     },
     {
+      "from": "@lionlang/core/logic/json-schema",
+      "names": [
+        "lionProgramJsonSchema"
+      ],
+      "typeNames": [
+        "LionProgramJsonSchemaOptions"
+      ]
+    },
+    {
+      "from": "./constrained-schema-kernel.ts",
+      "names": [
+        "normalizeConstrainedSchemaDialect",
+        "providerSupportsConstrainedLionSchema",
+        "resolveConstrainedLionSchemaMode"
+      ]
+    },
+    {
       "from": "./context-helpers.ts",
       "names": [
         "DEFAULT_TOOL_CATALOG"
@@ -6658,9 +6728,10 @@
     "BuildAgentToolSchemasOptions": "{\n  readonly enableShellExec?: boolean;\n  readonly tier?: AgentHarnessTier;\n}",
     "ToModelMessagesOptions": "{\n  readonly provider?: AgentModelProvider;\n  readonly systemPrompt?: string;\n}",
     "AgentModelPrompt": "{\n  readonly instructions?: string;\n  readonly messages: ModelMessage[];\n}",
-    "SubqModelAdapterOptions": "{\n  readonly apiKey?: string;\n  readonly baseRetryDelayMs?: number;\n  readonly baseURL?: string;\n  readonly enableShellExec?: boolean;\n  readonly fetch?: typeof fetch;\n  readonly maxConcurrentInputTokens?: number;\n  readonly maxConcurrentRequests?: number;\n  readonly maxOutputTokens?: number;\n  readonly maxRetries?: number;\n  readonly maxRetryDelayMs?: number;\n  readonly model?: LanguageModel;\n  readonly modelId?: string;\n  readonly random?: () => number;\n  readonly reasoningEffort?: SubqReasoningEffort;\n  readonly systemPrompt?: string;\n  readonly tier?: AgentHarnessTier;\n}",
+    "SubqModelAdapterOptions": "{\n  readonly apiKey?: string;\n  readonly baseRetryDelayMs?: number;\n  readonly baseURL?: string;\n  readonly constrainedLionSchema?: boolean;\n  readonly constrainedLionSchemaMode?: \"full\" | \"query\";\n  readonly enableShellExec?: boolean;\n  readonly fetch?: typeof fetch;\n  readonly maxConcurrentInputTokens?: number;\n  readonly maxConcurrentRequests?: number;\n  readonly maxOutputTokens?: number;\n  readonly maxRetries?: number;\n  readonly maxRetryDelayMs?: number;\n  readonly model?: LanguageModel;\n  readonly modelId?: string;\n  readonly random?: () => number;\n  readonly reasoningEffort?: SubqReasoningEffort;\n  readonly systemPrompt?: string;\n  readonly tier?: AgentHarnessTier;\n}",
     "FireworksModelAdapterOptions": "{\n  readonly apiKey?: string;\n  readonly enableShellExec?: boolean;\n  readonly model?: LanguageModel;\n  readonly modelId?: string;\n  readonly systemPrompt?: string;\n  readonly tier?: AgentHarnessTier;\n}",
-    "AgyCliModelAdapterOptions": "{\n  readonly agyBin?: string | undefined;\n  readonly cwd?: string | undefined;\n  readonly effort?: string | undefined;\n  readonly enableShellExec?: boolean | undefined;\n  readonly jsonSchema?: string | false | undefined;\n  readonly modelId?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly persistent?: boolean | undefined;\n  readonly systemPrompt?: string | undefined;\n  readonly tier?: AgentHarnessTier | undefined;\n  readonly timeoutMs?: number | undefined;\n}",
+    "AgyCliModelAdapterOptions": "{\n  readonly agyBin?: string | undefined;\n  readonly constrainedLionSchema?: boolean | undefined;\n  readonly constrainedLionSchemaMode?: \"full\" | \"query\" | undefined;\n  readonly cwd?: string | undefined;\n  readonly effort?: string | undefined;\n  readonly enableShellExec?: boolean | undefined;\n  readonly jsonSchema?: string | false | undefined;\n  readonly modelId?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly persistent?: boolean | undefined;\n  readonly systemPrompt?: string | undefined;\n  readonly tier?: AgentHarnessTier | undefined;\n  readonly timeoutMs?: number | undefined;\n}",
+    "ConstrainedLionProgramSchemaResult": "{\n  readonly dialect: \"full\" | \"query\";\n  readonly enabled: boolean;\n  readonly mode: \"enabled\" | \"disabled-opt-out\" | \"disabled-provider-unsupported\";\n  readonly provider: AgentModelProvider;\n  readonly schema?: Readonly<Record<string, unknown>> | undefined;\n  readonly schemaJson?: string | undefined;\n}",
     "AgyCliJsonEnvelope": "{\n  readonly conversationId: string;\n  readonly durationMs: number;\n  readonly result: string;\n  readonly status: string;\n  readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number };\n}",
     "ResolvedAgentModelConfig": "{\n  readonly autoCompactMode: AgentAutoCompactMode;\n  readonly compactThreshold: number;\n  readonly contextLimit: number;\n  readonly contextWindow?: number;\n  readonly model: ModelAdapter;\n  readonly modelId: string;\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly provider: AgentModelProvider;\n  readonly systemPrompt: string;\n  readonly tier: AgentHarnessTier;\n}"
   },

@@ -16,6 +16,8 @@ import { type AtifTrajectoryDiff as AtifTrajectoryDiffSpec, type RecordedModelTu
 import { type AgentAutoCompactMode, type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, type AgentToolCall, estimateTokens, type ModelAdapter } from "./runtime.ts";
 import { selectAgyFormatRepairMode, selectAgySessionAction, shouldIncludeAgyJsonSchema } from "./agy-session-kernel.ts";
 import { createAgySubprocessRunner } from "./agy-transport.ts";
+import { lionProgramJsonSchema, type LionProgramJsonSchemaOptions } from "@lionlang/core/logic/json-schema";
+import { normalizeConstrainedSchemaDialect, providerSupportsConstrainedLionSchema, resolveConstrainedLionSchemaMode } from "./constrained-schema-kernel.ts";
 import { DEFAULT_TOOL_CATALOG } from "./context-helpers.ts";
 
 export { computeBackoffMs, formatResourceMeterLine, isEncryptedReasoningTrace, isRetryableSubqError, parseAgyStructuredTurn, toModelMessages, toModelPrompt } from "./model-helpers.ts";
@@ -49,6 +51,8 @@ export interface SubqModelAdapterOptions {
   readonly apiKey?: string;
   readonly baseRetryDelayMs?: number;
   readonly baseURL?: string;
+  readonly constrainedLionSchema?: boolean;
+  readonly constrainedLionSchemaMode?: "full" | "query";
   readonly enableShellExec?: boolean;
   readonly fetch?: typeof fetch;
   readonly maxConcurrentInputTokens?: number;
@@ -75,6 +79,8 @@ export interface FireworksModelAdapterOptions {
 
 export interface AgyCliModelAdapterOptions {
   readonly agyBin?: string | undefined;
+  readonly constrainedLionSchema?: boolean | undefined;
+  readonly constrainedLionSchemaMode?: "full" | "query" | undefined;
   readonly cwd?: string | undefined;
   readonly effort?: string | undefined;
   readonly enableShellExec?: boolean | undefined;
@@ -85,6 +91,15 @@ export interface AgyCliModelAdapterOptions {
   readonly systemPrompt?: string | undefined;
   readonly tier?: AgentHarnessTier | undefined;
   readonly timeoutMs?: number | undefined;
+}
+
+export interface ConstrainedLionProgramSchemaResult {
+  readonly dialect: "full" | "query";
+  readonly enabled: boolean;
+  readonly mode: "enabled" | "disabled-opt-out" | "disabled-provider-unsupported";
+  readonly provider: AgentModelProvider;
+  readonly schema?: Readonly<Record<string, unknown>> | undefined;
+  readonly schemaJson?: string | undefined;
 }
 
 export interface AgyCliJsonEnvelope {
@@ -182,6 +197,18 @@ export const buildAgentToolSchemas = (options: BuildAgentToolSchemasOptions = { 
     }
   }
   return base;
+};
+
+/** Opt-in Draft 2020-12 lionProgramJsonSchema builder gated by constrained-schema-kernel so constrained decoding is only enabled when explicitly requested on providers supporting tools+schema cleanly. */
+export const buildConstrainedLionProgramSchema = (options: { readonly enabled?: boolean; readonly mode?: "full" | "query"; readonly provider?: AgentModelProvider; readonly schemaOptions?: LionProgramJsonSchemaOptions } = {  }): ConstrainedLionProgramSchemaResult => {
+  const provider = options.provider ?? "agy";
+  const dialect = normalizeConstrainedSchemaDialect((options.mode ?? "query"));
+  const mode = resolveConstrainedLionSchemaMode((options.enabled === true), provider);
+  if ((mode !== "enabled") || !(providerSupportsConstrainedLionSchema(provider))) {
+    return { dialect, "enabled": false, mode, provider };
+  }
+  const schema = lionProgramJsonSchema({ "mode": dialect, "strictCalls": true, ...((options.schemaOptions ?? {  })) }) as Readonly<Record<string, unknown>>;
+  return { dialect, "enabled": true, mode, provider, schema, "schemaJson": JSON.stringify(schema) };
 };
 
 export const createSubqModelAdapter = (options: SubqModelAdapterOptions = {  }): ModelAdapter => {

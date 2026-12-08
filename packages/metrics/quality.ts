@@ -12,12 +12,12 @@ const KNOWN_QUALITY_FLAGS: readonly string[] = ["json", "no-proof", "proof"];
 
 /** Parses and validates CLI flags for bun run quality. */
 export const parseQualityArgs = (argv: readonly string[]): QualityCliOptions => {
-  const args = readArguments(argv, ["top"]);
+  const args = readArguments(argv, ["attest", "top"]);
   assertKnownFlags("quality", args, KNOWN_QUALITY_FLAGS);
   const rawTop = args.option("top");
   const parsedTop = rawTop === undefined ? 5 : Number(rawTop);
   const top = Number.isInteger(parsedTop) && (parsedTop > 0) ? parsedTop : 5;
-  return { "json": args.flag("json"), "proof": !(args.flag("no-proof")), top };
+  return { "attestDir": args.option("attest"), "json": args.flag("json"), "proof": !(args.flag("no-proof")), top };
 };
 
 if (import.meta.main) {

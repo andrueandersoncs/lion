@@ -17288,6 +17288,69 @@
       ],
       "returns": "string | undefined",
       "runtimeOnly": true
+    },
+    {
+      "name": "createPolicyProofEnvelope",
+      "export": true,
+      "doc": "Creates and verifies a signed Ed25519 ProofEnvelope and lion check-certificate release certificate over a PolicyReport using ephemeral or env signing keys.",
+      "params": [
+        ["report", "PolicyReport"],
+        ["options", "{ readonly issuer?: string; readonly keyPair?: SigningKeyPair; readonly writeDir?: string }", {}]
+      ],
+      "returns": "Effect.Effect<{ readonly bundle: SignedAttestationBundle; readonly written?: WrittenAttestationFiles }, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "effect/gen",
+          ["define", "db", ["new", "LogicDatabase"]],
+          [
+            "define",
+            "summary",
+            {
+              "factCount": [".", "report", "factCount"],
+              "ok": [".", "report", "ok"],
+              "violationCount": [".", [".", "report", "violations"], "length"]
+            }
+          ],
+          ["define", "entry", ["yield*", ["buildAttestationCertEntry", ["quote", "policy-invariants"], "summary", ["cond", [[".", "report", "ok"], ["quote", "proven"]], ["else", ["quote", "failed"]]]]]],
+          ["define", "previewEnvelope", ["yield*", ["createProofEnvelope", { "database": "db", "issuer": ["??", [".", "options", "issuer"], ["quote", "lion-policy"]], "query": ["array/make", ["quote", "policy_violation"]], "result": "summary" }]]],
+          [
+            "define",
+            "bundle",
+            [
+              "yield*",
+              [
+                "createAndVerifyAttestationBundle",
+                [
+                  "object/spread",
+                  ["prop", "artifactPayload", "summary"],
+                  ["prop", "database", "db"],
+                  ["prop", "entries", ["array/make", "entry"]],
+                  ["prop", "issuer", ["??", [".", "options", "issuer"], ["quote", "lion-policy"]]],
+                  ["when", ["!=", [".", "options", "keyPair"], ["undefined"]], "keyPair", [".", "options", "keyPair"]],
+                  ["prop", "kind", ["quote", "policy"]],
+                  ["prop", "meta", { "previewHash": [".", "previewEnvelope", "payloadHash"] }],
+                  ["prop", "query", ["array/make", ["quote", "policy_violation"]]],
+                  ["prop", "result", "summary"]
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            ["not", ["=", [".", "options", "writeDir"], ["undefined"]]],
+            [
+              "return",
+              {
+                "bundle": "bundle",
+                "written": ["writeAndCheckAttestationBundle", [".", "options", "writeDir"], ["quote", "policy-attestation"], "bundle"]
+              }
+            ]
+          ],
+          ["return", { "bundle": "bundle" }]
+        ]
+      ]
     }
   ],
   "module": "metrics-policy",
@@ -17310,6 +17373,33 @@
         "join",
         "relative",
         "resolve"
+      ]
+    },
+    {
+      "from": "@lionlang/core/logic/database",
+      "names": [
+        "LogicDatabase"
+      ]
+    },
+    {
+      "from": "@lionlang/core/logic/envelope",
+      "names": [
+        "createProofEnvelope"
+      ],
+      "typeNames": [
+        "SigningKeyPair"
+      ]
+    },
+    {
+      "from": "./proof-envelope-attestation.ts",
+      "names": [
+        "buildAttestationCertEntry",
+        "createAndVerifyAttestationBundle",
+        "writeAndCheckAttestationBundle"
+      ],
+      "typeNames": [
+        "SignedAttestationBundle",
+        "WrittenAttestationFiles"
       ]
     },
     {
