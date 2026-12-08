@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 715 questions have been decided, 448 records explain them, and of what the records assert, 2282 hold when Lion is run, 0 are broken, 890 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 716 questions have been decided, 449 records explain them, and of what the records assert, 2287 hold when Lion is run, 0 are broken, 891 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -721,6 +721,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-08 | [`continuous-consolidation-engine-design`](#continuous-consolidation-engine-design) | `continuous-zero-loss-consolidation-engine` | [Continuous Zero-Loss Consolidation Engine and Mission Control Redundancy Collapse](#continuous-consolidation-engine) |
 | 2026-12-08 | [`max-parallelism-lion-runner-design`](#max-parallelism-lion-runner-design) | `max-parallelism-lion-runner-ready` | [Enforce maximum parallelism, Lion Agent runner, and zero timeout in Mission Control and @lionlang/agent](#max-parallelism-lion-runner) |
 | 2026-12-08 | [`no-backwards-compatibility`](#no-backwards-compatibility) | `zero-backwards-compatibility-policy` | [Codify zero-backwards-compatibility rule in AGENTS.md, CLAUDE.md, and guidelines/designing-features.md](#no-backwards-compatibility) |
+| 2026-12-08 | [`unify-smt-disequality-and-proof-spine-design`](#unify-smt-disequality-and-proof-spine-design) | `lazy-disequality-dpll-t-and-cdcl-first-spine` | [Unify TLA+ and proof obligations onto CDCL DPLL(T) with lazy certified disequality splitting](#unify-smt-disequality-and-proof-spine) |
 
 <a id="program-representation"></a>
 
@@ -18513,3 +18514,37 @@ Recorded 2026-12-08 in `history/notes/no-backwards-compatibility.json`.
 - Stated, not checked by running Lion: decided `no-backwards-compatibility`: `zero-backwards-compatibility-policy`. "NEVER allow backwards compatibility: delete legacy code, flags, aliases, re-exports, and superseded semantics outright instead of keeping compatibility shims"
 - Holds when Lion is run: rule `no-backwards-compatibility-guideline` holds. "AGENTS.md Goal #16 and guidelines/designing-features.md forbid backwards-compatibility shims, deprecated flags, legacy aliases, and dual-path fallbacks, requiring atomic caller migration and immediate deletion of superseded paths"
 - Holds when Lion is run: `no-backwards-compatibility-rule` is `enforced`. "Codify zero-backwards-compatibility rule in AGENTS.md, CLAUDE.md, and guidelines/designing-features.md"
+
+<a id="unify-smt-disequality-and-proof-spine-design"></a>
+
+## unify-smt-disequality-and-proof-spine-design
+
+Now: `lazy-disequality-dpll-t-and-cdcl-first-spine`.
+
+- 2026-12-08 `unify-smt-disequality-and-proof-spine-design`: `lazy-disequality-dpll-t-and-cdcl-first-spine` over `eager-2k-disequality-cases`, `dnf-symbolic-first-obligation-routing`: "solve convex linear constraints first in smt.ts and emit lazy certified trichotomy splitting lemmas only when a candidate model violates an asserted disequality" (`unify-smt-disequality-and-proof-spine.json`)
+
+<a id="unify-smt-disequality-and-proof-spine"></a>
+
+### Unify TLA+ and proof obligations onto CDCL DPLL(T) with lazy certified disequality splitting
+
+Recorded 2026-12-08 in `history/notes/unify-smt-disequality-and-proof-spine.json`.
+
+**Context.** In @lionlang/core, smt.ts checkTheoryConjunction passed every negated equality atom from inactive SAT disjuncts as a linear != constraint into solver.ts cases(), which eagerly splits 2^k branches and crashes at k >= 13 (> 4,096 cases), while bmc.ts dischargeObligation always ran the DNF symbolic prover before CDCL solveSmt.
+
+**Decision.** We will solve convex linear constraints first in smt.ts and emit lazy certified trichotomy splitting lemmas only when a candidate model violates an asserted disequality, short-circuit convex infeasibility before eager disequality splitting in solver.ts, route pure SMT verification obligations in bmc.ts through CDCL solveSmt before falling back to DNF symbolic execution and add SMT fallback for DNF overflow in proof.ts, and ship formal proofs, a full unsplit 10-var 8-action TLA+ safety invariant, property tests, and modular policy invariant policy/invariants/unified-smt-proof-spine.json.
+
+**Consequences.** Eliminates the 2^12 = 4,096 eager disequality case-split wall in @lionlang/core, allows multi-action TLA+ invariants (such as 10-variable, 8-action protocols) to discharge directly via CDCL DPLL(T) with zero new trusted certificate kinds, and enforces the invariant via policy/invariants/unified-smt-proof-spine.json and property-based tests.
+
+**Alternatives considered.**
+
+- Raise MOST_CASES above 4,096 or split multi-action TLA+ invariants manually. Leaves the exponential 2^k disequality blowup in smt.ts and solver.ts intact and forces every large TLA+ spec to work around DNF case-split ceilings.
+- Introduce a brand-new unverified trichotomy certificate kind. Expands the trusted verification kernel unnecessarily when certifying [lhs != rhs, lhs >= rhs, lhs <= rhs] produces a standard 2-branch Farkas linear certificate checked by the existing kernel.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unify-smt-disequality-and-proof-spine-design`: `lazy-disequality-dpll-t-and-cdcl-first-spine`. "solve convex linear constraints first in smt.ts and emit lazy certified trichotomy splitting lemmas only when a candidate model violates an asserted disequality"
+- Holds when Lion is run: rule `unify-smt-disequality-and-proof-spine-invariant` holds. "solve convex linear constraints first in smt.ts and emit lazy certified trichotomy splitting lemmas only when a candidate model violates an asserted disequality"
+- Holds when Lion is run: `lazy-disequality-dpll-t-splitting` is `supported`. "solve convex linear constraints first in smt.ts and emit lazy certified trichotomy splitting lemmas only when a candidate model violates an asserted disequality"
+- Holds when Lion is run: `solver-convex-fast-path` is `supported`. "short-circuit convex infeasibility before eager disequality splitting in solver.ts"
+- Holds when Lion is run: `cdcl-first-obligation-discharge` is `supported`. "route pure SMT verification obligations in bmc.ts through CDCL solveSmt before falling back to DNF symbolic execution and add SMT fallback for DNF overflow in proof.ts"
+- Holds when Lion is run: `unified-smt-formal-tla-and-policy` is `supported`. "ship formal proofs, a full unsplit 10-var 8-action TLA+ safety invariant, property tests, and modular policy invariant policy/invariants/unified-smt-proof-spine.json"

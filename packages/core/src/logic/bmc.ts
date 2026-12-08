@@ -13,8 +13,8 @@ import { type LogicDatabase, proveWithRegisteredProver } from "@/logic/database"
 import { Model } from "@/logic/model";
 import { conjoinPdrLemmas, type PdrLemma, runPdrStrengthening } from "@/logic/pdr";
 import { isNonNegativeInt } from "@/logic/query-options-kernel";
-import { logicFormToSmtExpr, solveSmt } from "@/logic/smt";
-import { buildOf, forAllGoal, isGoal, isPlainObject, LogicForm, LogicVariable, nameOf, optionalField, schemaOf, show } from "@/logic/terms";
+import { buildSmtInputFromGuards, solveSmt } from "@/logic/smt";
+import { forAllGoal, isGoal, isPlainObject, LogicForm, type LogicVariable, optionalField, show } from "@/logic/terms";
 import { buildSymbolicState, decodeWitnessPair, decodeWitnessState, decodeWitnessTrace, type NamedFnMap, optionalFunctionField, optionsObjectError, parseNamedFnMap, parseTransitionSystemSpec, proofSpecError, requireFunctionField, type SymbolicState, type TransitionSpec, validateVarsSpec } from "@/logic/transition-spec";
 import type { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluationError } from "@/types/evaluation";
@@ -191,41 +191,15 @@ const evalTransitionFormula = (trans: TransitionSpec, fromState: unknown, toStat
 const evalInvariantFormula = (inv: InvariantSpec, state: unknown, label: string) =>
   evalFormulaOrMap(inv.invFn, inv.named, [state], label, "and");
 
-const isIntegerSchema = (schema: unknown, seen: Set<unknown> = new Set()): boolean => {
-  if (seen.has(schema)) {
-    return false;
+const completeSmtCounterexample = (model: Readonly<Record<string, unknown>> | undefined, varNames: readonly string[]): Record<string, unknown> | undefined => {
+  if (model === undefined) {
+    return undefined;
   }
-  if (nameOf(schema) === "value/integer?") {
-    return true;
-  }
-  seen.add(schema);
-  const built = buildOf(schema);
-  if ((built !== undefined) && (nameOf(built.by) === "schema/allOf")) {
-    return built.args.some(((part) => isIntegerSchema(part, seen)));
-  }
-  const named = schemaOf(schema);
-  return (named !== undefined) && isIntegerSchema(named.definition, seen);
-};
-
-const collectGuardSorts = (node: unknown, out: Record<string, "integer" | "real">): void => {
-  if (!((node instanceof LogicForm))) {
-    return;
-  }
-  if (node.form === "and") {
-    for (const part of node.parts) {
-      collectGuardSorts(part, out);
+  const out: Record<string, unknown> = { ...(model) };
+  for (const v of varNames) {
+    if (!(Object.hasOwn(out, v))) {
+      out[v] = 0;
     }
-    return;
-  }
-  if ((node.form === "schema/fits?") && (node.parts[0] instanceof LogicVariable)) {
-    out[node.parts[0].name] = isIntegerSchema(node.parts[1]) ? "integer" : "real";
-  }
-};
-
-const extractSmtVarSorts = (premises: readonly unknown[]): Record<string, "integer" | "real"> => {
-  const out: Record<string, "integer" | "real"> = {  };
-  for (const premise of premises) {
-    collectGuardSorts(premise, out);
   }
   return out;
 };
@@ -241,19 +215,20 @@ export const dischargeObligation = (model: Model, varNames: readonly string[], p
 > => {
   const goal = forAllGoal(varNames, premises, conclusion);
   const body = (((goal.parts[0] as LogicForm)).parts)[1] as LogicForm;
-  const smtVars = extractSmtVarSorts(premises);
+  const { exactPureSmt, smtInput } = buildSmtInputFromGuards(body, premises);
   return Effect.gen(function* () {
-  const res = (yield* (proveWithRegisteredProver(model, goal)).pipe(Effect.catch((() => Effect.succeed({ "counterexample": undefined, "proof": undefined, "proved": false }))))) as { readonly counterexample?: unknown; readonly proof?: unknown; readonly proved?: boolean };
-  if (res.proved === true) {
-    return { ...(optionalField("proof", res.proof)), "proved": true };
-  }
-  const smtFormula = logicFormToSmtExpr(body);
-  const smtInput = (Object.keys(smtVars)).length > 0 ? { "formula": smtFormula, "vars": smtVars } : smtFormula;
   const smtRes = yield* (solveSmt(smtInput)).pipe(Effect.catch((() => Effect.succeed(undefined))));
   if (((smtRes !== undefined) && !(smtRes.satisfiable)) && (smtRes.proof !== undefined)) {
     return { "proof": smtRes.proof, "proved": true };
   }
-  return { ...(optionalField("counterexample", (res.counterexample ?? smtRes?.model))), ...(optionalField("proof", res.proof)), "proved": false };
+  if ((exactPureSmt && (smtRes !== undefined)) && (smtRes.satisfiable === true)) {
+    return { ...(optionalField("counterexample", completeSmtCounterexample(smtRes.model, varNames))), "proved": false };
+  }
+  const res = (yield* (proveWithRegisteredProver(model, goal)).pipe(Effect.catch((() => Effect.succeed({ "counterexample": undefined, "proof": undefined, "proved": false }))))) as { readonly counterexample?: unknown; readonly proof?: unknown; readonly proved?: boolean };
+  if (res.proved === true) {
+    return { ...(optionalField("proof", res.proof)), "proved": true };
+  }
+  return { ...(optionalField("counterexample", (res.counterexample ?? completeSmtCounterexample(smtRes?.model, varNames)))), ...(optionalField("proof", res.proof)), "proved": false };
 });
 };
 

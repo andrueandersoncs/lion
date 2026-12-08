@@ -76,7 +76,8 @@
     {
       "from": "./ops-kernel.ts",
       "names": [
-        "canPruneTempWorktree"
+        "canPruneTempWorktree",
+        "isActiveMergeItemStatus"
       ]
     }
   ],
@@ -2855,10 +2856,198 @@
         ],
         [
           "define",
+          "updatedStatusById",
+          [
+            "new",
+            "Map<string, string>"
+          ]
+        ],
+        [
+          "for-of",
+          "upd",
+          "itemUpdates",
+          [
+            ".call",
+            "updatedStatusById",
+            "set",
+            [
+              ".",
+              "upd",
+              "id"
+            ],
+            [
+              ".",
+              "upd",
+              "status"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "dismissedIds",
+          [
+            "new",
+            "Set<string>",
+            "itemsToDismiss"
+          ]
+        ],
+        [
+          "define",
+          "activeMergeBranches",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "for-of",
+          "row",
+          "itemRows",
+          [
+            "block",
+            [
+              "define",
+              "id",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "row",
+                    [
+                      "quote",
+                      "id"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                ".call",
+                "dismissedIds",
+                "has",
+                "id"
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
+              "effSt",
+              [
+                "??",
+                [
+                  ".call",
+                  "updatedStatusById",
+                  "get",
+                  "id"
+                ],
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      "index",
+                      "row",
+                      [
+                        "quote",
+                        "status"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "br",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "row",
+                    [
+                      "quote",
+                      "branch"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "br",
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "isActiveMergeItemStatus",
+                  "effSt"
+                ]
+              ],
+              [
+                ".call",
+                "activeMergeBranches",
+                "add",
+                "br"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "activeWorkerBranches",
           [
             "new",
             "Set<string>"
+          ]
+        ],
+        [
+          "for-of",
+          "activeBr",
+          "activeMergeBranches",
+          [
+            ".call",
+            "activeWorkerBranches",
+            "add",
+            "activeBr"
           ]
         ],
         [
@@ -2992,7 +3181,8 @@
                   "pruneSupersededWorkerBranches",
                   "repoRoot",
                   "targetBranch",
-                  "taskStatusById"
+                  "taskStatusById",
+                  "activeMergeBranches"
                 ]
               ],
               [
@@ -3133,9 +3323,59 @@
       ]
     },
     {
+      "name": "canPruneWorkerBranch",
+      "export": true,
+      "doc": "Fail-closed worker branch prune guard: never deletes non-worker branches, branches checked out in an active worktree, or any branch with an active queued/testing/bisected work/merge_item even when an earlier epoch or reconcile task for the same slug is done.",
+      "params": [
+        [
+          "isWorkerBranch",
+          "boolean"
+        ],
+        [
+          "hasActiveWorktree",
+          "boolean"
+        ],
+        [
+          "hasActiveMergeItem",
+          "boolean"
+        ],
+        [
+          "isMergedIntoTarget",
+          "boolean"
+        ],
+        [
+          "isTaskDone",
+          "boolean"
+        ],
+        [
+          "isSupersededEpoch",
+          "boolean"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "isWorkerBranch",
+        [
+          "not",
+          "hasActiveWorktree"
+        ],
+        [
+          "not",
+          "hasActiveMergeItem"
+        ],
+        [
+          "or",
+          "isMergedIntoTarget",
+          "isTaskDone",
+          "isSupersededEpoch"
+        ]
+      ]
+    },
+    {
       "name": "pruneSupersededWorkerBranches",
       "export": true,
-      "doc": "Safely deletes local worker/* branches that are not checked out in any active worktree and are already merged into targetBranch, belong to a done task, or are superseded by a higher-epoch branch.",
+      "doc": "Safely deletes local worker/* branches that are not checked out in any active worktree, have no active queued/testing/bisected work/merge_item, and are already merged into targetBranch, belong to a done task, or are superseded by a higher-epoch branch.",
       "params": [
         [
           "repoRoot",
@@ -3148,6 +3388,14 @@
         [
           "taskStatusById",
           "ReadonlyMap<string, string>"
+        ],
+        [
+          "activeMergeBranches",
+          "ReadonlySet<string>",
+          [
+            "new",
+            "Set<string>"
+          ]
         ]
       ],
       "returns": "readonly string[]",
@@ -3520,6 +3768,16 @@
             ],
             [
               "define",
+              "hasActiveMergeItem",
+              [
+                ".call",
+                "activeMergeBranches",
+                "has",
+                "br"
+              ]
+            ],
+            [
+              "define",
               "bState",
               [
                 "inspectBranchState",
@@ -3586,26 +3844,47 @@
               ]
             ],
             [
+              "define",
+              "isWorkerBranch",
+              [
+                ".call",
+                "br",
+                "startsWith",
+                [
+                  "quote",
+                  "worker/"
+                ]
+              ]
+            ],
+            [
               "if",
               [
-                "shouldPruneOrphanWorkerBranch",
+                "and",
                 [
-                  ".call",
-                  "br",
-                  "startsWith",
+                  "canPruneWorkerBranch",
+                  "isWorkerBranch",
+                  "hasActiveWorktree",
+                  "hasActiveMergeItem",
                   [
-                    "quote",
-                    "worker/"
-                  ]
+                    ".",
+                    "bState",
+                    "mergedIntoTarget"
+                  ],
+                  "isTaskDone",
+                  "isSupersededEpoch"
                 ],
-                "hasActiveWorktree",
                 [
-                  ".",
-                  "bState",
-                  "mergedIntoTarget"
-                ],
-                "isTaskDone",
-                "isSupersededEpoch"
+                  "shouldPruneOrphanWorkerBranch",
+                  "isWorkerBranch",
+                  "hasActiveWorktree",
+                  [
+                    ".",
+                    "bState",
+                    "mergedIntoTarget"
+                  ],
+                  "isTaskDone",
+                  "isSupersededEpoch"
+                ]
               ],
               [
                 "block",
@@ -4117,6 +4396,14 @@
           ]
         ],
         [
+          "define",
+          "activeMergeBranches",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
           "for-of",
           "br",
           "mergedBranches",
@@ -4172,6 +4459,11 @@
               ],
               [
                 "begin",
+                [
+                  ".call",
+                  "activeMergeBranches",
+                  "clear"
+                ],
                 [
                   "define",
                   "mRows",
@@ -4449,6 +4741,31 @@
                           "push",
                           "id"
                         ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "and",
+                          [
+                            "number/greaterThan",
+                            [
+                              ".",
+                              "br",
+                              "length"
+                            ],
+                            0
+                          ],
+                          [
+                            "isActiveMergeItemStatus",
+                            "st"
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "activeMergeBranches",
+                          "add",
+                          "br"
+                        ]
                       ]
                     ]
                   ]
@@ -4701,7 +5018,8 @@
                 "pruneSupersededWorkerBranches",
                 "repoRoot",
                 "targetBranch",
-                "taskStatusById"
+                "taskStatusById",
+                "activeMergeBranches"
               ]
             ],
             [
@@ -6406,5 +6724,171 @@
       ]
     }
   ],
-  "theorems": []
+  "theorems": [
+    {
+      "name": "canPruneWorkerBranch never prunes branches with active merge items, active worktrees, or non-worker prefixes across all boolean combinations",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?w",
+            "?wt",
+            "?am",
+            "?m",
+            "?d",
+            "?s"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?w",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?wt",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?am",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?m",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?d",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?s",
+              "value/boolean?"
+            ],
+            [
+              "=",
+              [
+                "canPruneWorkerBranch",
+                "?w",
+                "?wt",
+                "?am",
+                "?m",
+                "?d",
+                "?s"
+              ],
+              true
+            ],
+            [
+              "or",
+              [
+                "not",
+                "?w"
+              ],
+              "?wt",
+              "?am",
+              [
+                "and",
+                [
+                  "not",
+                  "?m"
+                ],
+                [
+                  "not",
+                  "?d"
+                ],
+                [
+                  "not",
+                  "?s"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "canPruneWorkerBranch preserves active merge items even when task is done or superseded and permits pruning eligible inactive orphan worker branches",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?w",
+            "?wt",
+            "?am",
+            "?m",
+            "?d",
+            "?s"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?w",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?wt",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?am",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?m",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?d",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?s",
+              "value/boolean?"
+            ],
+            "?w",
+            [
+              "not",
+              "?wt"
+            ],
+            [
+              "not",
+              "?am"
+            ],
+            [
+              "or",
+              "?m",
+              "?d",
+              "?s"
+            ],
+            [
+              "=",
+              [
+                "canPruneWorkerBranch",
+                "?w",
+                "?wt",
+                "?am",
+                "?m",
+                "?d",
+                "?s"
+              ],
+              false
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
 }

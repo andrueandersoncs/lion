@@ -344,6 +344,10 @@
 - Mission Control's active Conductor automatically mines and drains bounded zero-click consolidation tasks traced to power-density-100 and zero-dead-surface goals. (`consolidate-zero-click-conductor` is `supported`)
 - Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited. (`lion-agent-zero-timeout-ready` is `supported`; `max-parallelism-lion-runner-ready` is `supported`; `mission-control-zero-dead-config-policy-ready` is `supported`)
 - Codify zero-backwards-compatibility rule in AGENTS.md, CLAUDE.md, and guidelines/designing-features.md (`no-backwards-compatibility-rule` is `enforced`)
+- route pure SMT verification obligations in bmc.ts through CDCL solveSmt before falling back to DNF symbolic execution and add SMT fallback for DNF overflow in proof.ts (`cdcl-first-obligation-discharge` is `supported`)
+- solve convex linear constraints first in smt.ts and emit lazy certified trichotomy splitting lemmas only when a candidate model violates an asserted disequality (`lazy-disequality-dpll-t-splitting` is `supported`)
+- short-circuit convex infeasibility before eager disequality splitting in solver.ts (`solver-convex-fast-path` is `supported`)
+- ship formal proofs, a full unsplit 10-var 8-action TLA+ safety invariant, property tests, and modular policy invariant policy/invariants/unified-smt-proof-spine.json (`unified-smt-formal-tla-and-policy` is `supported`)
 
 ### Documentation
 
@@ -534,6 +538,7 @@
 - Add Lion's Continuous Zero-Loss Consolidation Engine (bun run consolidate) measuring whole-repo Power Density with a hard zero-loss capability floor, 6x5 MAP-Elites consolidation frontier, zero-click Conductor auto-draining, formal/TLA+ proofs, modular policy invariants, and a flagship single-home consolidation of Mission Control. (`continuous-consolidation-engine-design`: `continuous-zero-loss-consolidation-engine` over `one-off-manual-cleanups`, `unconstrained-loc-minimization`)
 - Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited. (`max-parallelism-lion-runner-design`: `max-parallelism-lion-runner-ready` over `keep-manual-worker-pool-config-controls`, `ui-only-dropdown-removal`)
 - NEVER allow backwards compatibility: delete legacy code, flags, aliases, re-exports, and superseded semantics outright instead of keeping compatibility shims (`no-backwards-compatibility`: `zero-backwards-compatibility-policy` over `backwards-compatibility-shims-and-legacy-aliases`, `gradual-deprecation-dual-paths`)
+- solve convex linear constraints first in smt.ts and emit lazy certified trichotomy splitting lemmas only when a candidate model violates an asserted disequality (`unify-smt-disequality-and-proof-spine-design`: `lazy-disequality-dpll-t-and-cdcl-first-spine` over `eager-2k-disequality-cases`, `dnf-symbolic-first-obligation-routing`)
 
 ### Rules
 
@@ -740,6 +745,7 @@
 - Add Lion's Continuous Zero-Loss Consolidation Engine (bun run consolidate) measuring whole-repo Power Density with a hard zero-loss capability floor, 6x5 MAP-Elites consolidation frontier, zero-click Conductor auto-draining, formal/TLA+ proofs, modular policy invariants, and a flagship single-home consolidation of Mission Control. (rule `continuous-consolidation-engine-invariant`)
 - Remove useless Worker Pool and Research Runner configuration controls from Mission Control, enforce dynamic straggler-free maximum parallelism (16 slots with headroom refill), pin Mission Control workers and researchers to Lion Agent (@lionlang/agent), and eliminate the hidden 300s per-turn timeout in @lionlang/agent so timeoutMs=0 runs truly unlimited. (rule `max-parallelism-lion-runner-invariant`)
 - AGENTS.md Goal #16 and guidelines/designing-features.md forbid backwards-compatibility shims, deprecated flags, legacy aliases, and dual-path fallbacks, requiring atomic caller migration and immediate deletion of superseded paths (rule `no-backwards-compatibility-guideline`)
+- solve convex linear constraints first in smt.ts and emit lazy certified trichotomy splitting lemmas only when a candidate model violates an asserted disequality (rule `unify-smt-disequality-and-proof-spine-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 
