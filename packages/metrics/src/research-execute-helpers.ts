@@ -77,14 +77,10 @@ export const parseRelatedUrlsText = (raw: string): readonly string[] => {
   const seen = new Set<string>();
   const out = [] as string[];
   for (const part of (raw.trim()).split(URL_SPLIT_RE)) {
-    {
-      const u = part.trim();
-      if (isCleanHttpUrl(u) && !(seen.has(u))) {
-        {
-          seen.add(u);
-          out.push(u);
-        }
-      }
+    const u = part.trim();
+    if (isCleanHttpUrl(u) && !(seen.has(u))) {
+      seen.add(u);
+      out.push(u);
     }
   }
   return out;
@@ -105,116 +101,96 @@ export const hydrateResearchLeadMetadata = async (rawUrl: string, existingTitle:
   let defaultBranch: string = "main";
   let canonicalUrl: string = cleanUrl;
   if (arxivId.length > 0) {
-    {
-      canonicalUrl = `https://arxiv.org/abs/${arxivId}`;
-      htmlUrl = `https://arxiv.org/html/${arxivId}`;
-      try {
-        {
-          const apiUrl = `https://export.arxiv.org/api/query?id_list=${arxivId}`;
-          const resp = await fn(apiUrl, { "headers": { "user-agent": "lion-research-scout/1.0" }, "signal": AbortSignal.timeout(10_000) });
-          if (resp.ok) {
-            {
-              const xml = await resp.text();
-              const entryMatch = ENTRY_RE.exec(xml);
-              const blockText = entryMatch?.[1] ?? xml;
-              const tMatch = TITLE_RE.exec(blockText);
-              const sMatch = SUMMARY_RE.exec(blockText);
-              const pMatch = PUBLISHED_RE.exec(blockText);
-              const parsedTitle = collapseSpaces((tMatch?.[1] ?? ""));
-              if ((parsedTitle.length > 0) && ((title.length === 0) || (title === cleanUrl) || title.startsWith("http"))) {
-                title = parsedTitle;
-              }
-              abstract = collapseSpaces((sMatch?.[1] ?? ""));
-              const rawPub = ((pMatch?.[1] ?? "")).trim();
-              if (rawPub.length >= 10) {
-                publishedCompact = (rawPub.slice(0, 10)).replaceAll("-", "");
-              }
-              const catMatches = Array.from(blockText.matchAll(CATEGORY_RE));
-              const cats = catMatches.map(((m: RegExpMatchArray) => m[1] ?? ""));
-              categories = (cats.filter(((c: string) => c.length > 0))).join(", ");
-              const authMatches = Array.from(blockText.matchAll(AUTHOR_RE));
-              const auths = (authMatches.slice(0, 8)).map(((m: RegExpMatchArray) => collapseSpaces((m[1] ?? ""))));
-              authors = (auths.filter(((a: string) => a.length > 0))).join(", ");
-            }
-          }
+    canonicalUrl = `https://arxiv.org/abs/${arxivId}`;
+    htmlUrl = `https://arxiv.org/html/${arxivId}`;
+    try {
+      const apiUrl = `https://export.arxiv.org/api/query?id_list=${arxivId}`;
+      const resp = await fn(apiUrl, { "headers": { "user-agent": "lion-research-scout/1.0" }, "signal": AbortSignal.timeout(10_000) });
+      if (resp.ok) {
+        const xml = await resp.text();
+        const entryMatch = ENTRY_RE.exec(xml);
+        const blockText = entryMatch?.[1] ?? xml;
+        const tMatch = TITLE_RE.exec(blockText);
+        const sMatch = SUMMARY_RE.exec(blockText);
+        const pMatch = PUBLISHED_RE.exec(blockText);
+        const parsedTitle = collapseSpaces((tMatch?.[1] ?? ""));
+        if ((parsedTitle.length > 0) && ((title.length === 0) || (title === cleanUrl) || title.startsWith("http"))) {
+          title = parsedTitle;
         }
-      } catch (arxivErr) {
-        undefined;
+        abstract = collapseSpaces((sMatch?.[1] ?? ""));
+        const rawPub = ((pMatch?.[1] ?? "")).trim();
+        if (rawPub.length >= 10) {
+          publishedCompact = (rawPub.slice(0, 10)).replaceAll("-", "");
+        }
+        const catMatches = Array.from(blockText.matchAll(CATEGORY_RE));
+        const cats = catMatches.map(((m: RegExpMatchArray) => m[1] ?? ""));
+        categories = (cats.filter(((c: string) => c.length > 0))).join(", ");
+        const authMatches = Array.from(blockText.matchAll(AUTHOR_RE));
+        const auths = (authMatches.slice(0, 8)).map(((m: RegExpMatchArray) => collapseSpaces((m[1] ?? ""))));
+        authors = (auths.filter(((a: string) => a.length > 0))).join(", ");
       }
+    } catch (arxivErr) {
+      undefined;
     }
   } else if (githubRepo.length > 0) {
-    {
-      canonicalUrl = `https://github.com/${githubRepo}`;
-      try {
-        {
-          const ghApiUrl = `https://api.github.com/repos/${githubRepo}`;
-          const ghResp = await fn(ghApiUrl, { "headers": { "accept": "application/vnd.github+json", "user-agent": "lion-research-scout/1.0" }, "signal": AbortSignal.timeout(8000) });
-          if (ghResp.ok) {
-            {
-              const ghJson = (await ghResp.json()) as Record<string, unknown>;
-              const fullName = String((ghJson["full_name"] ?? githubRepo));
-              const desc = collapseSpaces(String((ghJson["description"] ?? "")));
-              const defBr = String((ghJson["default_branch"] ?? "main"));
-              if (defBr.length > 0) {
-                defaultBranch = defBr;
-              }
-              const ownerObj = (ghJson["owner"] ?? {  }) as Record<string, unknown>;
-              const ownerLogin = String((ownerObj["login"] ?? ""));
-              if (ownerLogin.length > 0) {
-                authors = ownerLogin;
-              }
-              const langStr = String((ghJson["language"] ?? ""));
-              const rawTopics = Array.isArray(ghJson["topics"]) ? ((ghJson["topics"] as unknown[])).map(((tp: unknown) => String(tp))) : [];
-              const catList = langStr.length > 0 ? rawTopics.concat([langStr]) : rawTopics;
-              categories = catList.join(", ");
-              abstract = desc;
-              const rawPushed = String(((ghJson["pushed_at"] ?? ghJson["created_at"]) ?? ""));
-              if (rawPushed.length >= 10) {
-                publishedCompact = (rawPushed.slice(0, 10)).replaceAll("-", "");
-              }
-              const ghTitle = desc.length > 0 ? `${fullName}: ${desc}` : fullName;
-              if ((title.length === 0) || (title === cleanUrl) || (title === githubRepo) || title.startsWith("http")) {
-                title = ghTitle;
-              }
-            }
-          }
+    canonicalUrl = `https://github.com/${githubRepo}`;
+    try {
+      const ghApiUrl = `https://api.github.com/repos/${githubRepo}`;
+      const ghResp = await fn(ghApiUrl, { "headers": { "accept": "application/vnd.github+json", "user-agent": "lion-research-scout/1.0" }, "signal": AbortSignal.timeout(8000) });
+      if (ghResp.ok) {
+        const ghJson = (await ghResp.json()) as Record<string, unknown>;
+        const fullName = String((ghJson["full_name"] ?? githubRepo));
+        const desc = collapseSpaces(String((ghJson["description"] ?? "")));
+        const defBr = String((ghJson["default_branch"] ?? "main"));
+        if (defBr.length > 0) {
+          defaultBranch = defBr;
         }
-      } catch (ghErr) {
-        undefined;
+        const ownerObj = (ghJson["owner"] ?? {  }) as Record<string, unknown>;
+        const ownerLogin = String((ownerObj["login"] ?? ""));
+        if (ownerLogin.length > 0) {
+          authors = ownerLogin;
+        }
+        const langStr = String((ghJson["language"] ?? ""));
+        const rawTopics = Array.isArray(ghJson["topics"]) ? ((ghJson["topics"] as unknown[])).map(((tp: unknown) => String(tp))) : [];
+        const catList = langStr.length > 0 ? rawTopics.concat([langStr]) : rawTopics;
+        categories = catList.join(", ");
+        abstract = desc;
+        const rawPushed = String(((ghJson["pushed_at"] ?? ghJson["created_at"]) ?? ""));
+        if (rawPushed.length >= 10) {
+          publishedCompact = (rawPushed.slice(0, 10)).replaceAll("-", "");
+        }
+        const ghTitle = desc.length > 0 ? `${fullName}: ${desc}` : fullName;
+        if ((title.length === 0) || (title === cleanUrl) || (title === githubRepo) || title.startsWith("http")) {
+          title = ghTitle;
+        }
       }
-      if ((title.length === 0) || (title === cleanUrl) || (title === githubRepo)) {
-        try {
-          {
-            const resp = await fn(canonicalUrl, { "headers": { "user-agent": "Mozilla/5.0 (compatible; lion-research-reader)" }, "signal": AbortSignal.timeout(8000) });
-            if (resp.ok) {
-              {
-                const html = ((await resp.text())).slice(0, 65_536);
-                const tMatch = TITLE_RE.exec(html);
-                const parsedTitle = cleanSourceTitle(collapseSpaces((tMatch?.[1] ?? "")), githubRepo);
-                if (parsedTitle.length > 0) {
-                  title = parsedTitle;
-                }
-              }
-            }
+    } catch (ghErr) {
+      undefined;
+    }
+    if ((title.length === 0) || (title === cleanUrl) || (title === githubRepo)) {
+      try {
+        const resp = await fn(canonicalUrl, { "headers": { "user-agent": "Mozilla/5.0 (compatible; lion-research-reader)" }, "signal": AbortSignal.timeout(8000) });
+        if (resp.ok) {
+          const html = ((await resp.text())).slice(0, 65_536);
+          const tMatch = TITLE_RE.exec(html);
+          const parsedTitle = cleanSourceTitle(collapseSpaces((tMatch?.[1] ?? "")), githubRepo);
+          if (parsedTitle.length > 0) {
+            title = parsedTitle;
           }
-        } catch (ghHtmlErr) {
-          undefined;
         }
+      } catch (ghHtmlErr) {
+        undefined;
       }
     }
   } else if (((title.length === 0) || (title === cleanUrl)) && (cleanUrl.startsWith("https://") || cleanUrl.startsWith("http://"))) {
     try {
-      {
-        const resp = await fn(cleanUrl, { "headers": { "user-agent": "Mozilla/5.0 (compatible; lion-research-reader)" }, "signal": AbortSignal.timeout(8000) });
-        if (resp.ok) {
-          {
-            const html = ((await resp.text())).slice(0, 65_536);
-            const tMatch = TITLE_RE.exec(html);
-            const parsedTitle = cleanSourceTitle(collapseSpaces((tMatch?.[1] ?? "")), "");
-            if (parsedTitle.length > 0) {
-              title = parsedTitle;
-            }
-          }
+      const resp = await fn(cleanUrl, { "headers": { "user-agent": "Mozilla/5.0 (compatible; lion-research-reader)" }, "signal": AbortSignal.timeout(8000) });
+      if (resp.ok) {
+        const html = ((await resp.text())).slice(0, 65_536);
+        const tMatch = TITLE_RE.exec(html);
+        const parsedTitle = cleanSourceTitle(collapseSpaces((tMatch?.[1] ?? "")), "");
+        if (parsedTitle.length > 0) {
+          title = parsedTitle;
         }
       }
     } catch (htmlErr) {
@@ -264,12 +240,11 @@ export const updateInboxLeadStatus = (repoRoot: string, leadId: string, url: str
     return;
   }
   try {
-    {
-      const parsed = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly description?: string; readonly items?: readonly Record<string, unknown>[]; readonly version?: number };
-      const items = parsed.items ?? [];
-      const nowIso = (new Date()).toISOString();
-      let matched: boolean = false;
-      const nextItems = items.map(((it: Record<string, unknown>) => {
+    const parsed = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly description?: string; readonly items?: readonly Record<string, unknown>[]; readonly version?: number };
+    const items = parsed.items ?? [];
+    const nowIso = (new Date()).toISOString();
+    let matched: boolean = false;
+    const nextItems = items.map(((it: Record<string, unknown>) => {
   const same = (String((it["id"] ?? "")) === leadId) || (String((it["url"] ?? "")) === url);
   if (!(same)) {
     return it;
@@ -288,9 +263,8 @@ export const updateInboxLeadStatus = (repoRoot: string, leadId: string, url: str
   }
   return baseUpdate;
 }));
-      if (matched) {
-        writeFileSync(inboxPath, `${JSON.stringify({ "description": (parsed.description ?? "Manual human drop-box for ad-hoc links, X threads, papers, repos, or UX ideas. Entries are harvested at top human priority by `bun run research-scout`."), "items": nextItems, "version": (parsed.version ?? 1) }, null, 2)}\n`, "utf8");
-      }
+    if (matched) {
+      writeFileSync(inboxPath, `${JSON.stringify({ "description": (parsed.description ?? "Manual human drop-box for ad-hoc links, X threads, papers, repos, or UX ideas. Entries are harvested at top human priority by `bun run research-scout`."), "items": nextItems, "version": (parsed.version ?? 1) }, null, 2)}\n`, "utf8");
     }
   } catch (inboxErr) {
     undefined;
@@ -310,66 +284,52 @@ export const releaseOrphanResearchBranchWorktree = (repoRoot: string, branchName
   const commonRes = gitExec(repoRoot, ["rev-parse", "--git-common-dir"]);
   const runsDir = commonRes.ok ? join(commonRes.stdout.trim(), "lion-research-runs") : join(repoRoot, ".cache/research-runs");
   for (const rawLn of wtListRes.stdout.split("\n")) {
-    {
-      const ln = rawLn.trim();
-      if (ln.startsWith("worktree ")) {
-        curWt = ln.slice(9);
-      } else if ((ln === wantRef) && (curWt.length > 0) && (curWt !== targetWtDir) && curWt.includes("/.cache/research-worktrees/")) {
-        {
-          const runKey = basename(curWt);
-          let ownerAlive: boolean = false;
-          try {
-            {
-              const recPath = join(runsDir, `${runKey}.json`);
-              if (existsSync(recPath)) {
-                {
-                  const recObj = JSON.parse(readFileSync(recPath, "utf8")) as Record<string, unknown>;
-                  const recPid = Number((recObj["pid"] ?? 0));
-                  const recPhase = String((recObj["phase"] ?? ""));
-                  if (Number.isInteger(recPid) && (recPid > 0) && (recPhase !== "retrying") && (recPhase !== "landed") && (recPhase !== "merged")) {
-                    try {
-                      {
-                        process.kill(recPid, 0);
-                        ownerAlive = true;
-                      }
-                    } catch (_kErr) {
-                      if (((_kErr as { readonly code?: string }))?.code === "EPERM") {
-                        ownerAlive = true;
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          } catch (_recErr) {
-            undefined;
-          }
-          if (ownerAlive) {
-            continue;
-          }
-          if (existsSync(curWt)) {
-            {
-              const stRes = gitExec(curWt, ["status", "--porcelain", "-uall"]);
-              if (stRes.ok && ((stRes.stdout.trim()).length > 0)) {
-                {
-                  gitExec(curWt, ["add", "-A"]);
-                  gitExec(curWt, ["commit", "--no-verify", "-m", `wip(research): auto-recovered foreign worktree checkpoint for ${runKey}`]);
-                }
+    const ln = rawLn.trim();
+    if (ln.startsWith("worktree ")) {
+      curWt = ln.slice(9);
+    } else if ((ln === wantRef) && (curWt.length > 0) && (curWt !== targetWtDir) && curWt.includes("/.cache/research-worktrees/")) {
+      const runKey = basename(curWt);
+      let ownerAlive: boolean = false;
+      try {
+        const recPath = join(runsDir, `${runKey}.json`);
+        if (existsSync(recPath)) {
+          const recObj = JSON.parse(readFileSync(recPath, "utf8")) as Record<string, unknown>;
+          const recPid = Number((recObj["pid"] ?? 0));
+          const recPhase = String((recObj["phase"] ?? ""));
+          if (Number.isInteger(recPid) && (recPid > 0) && (recPhase !== "retrying") && (recPhase !== "landed") && (recPhase !== "merged")) {
+            try {
+              process.kill(recPid, 0);
+              ownerAlive = true;
+            } catch (_kErr) {
+              if (((_kErr as { readonly code?: string }))?.code === "EPERM") {
+                ownerAlive = true;
               }
             }
           }
-          gitExec(repoRoot, ["worktree", "remove", "--force", curWt]);
-          try {
-            if (existsSync(curWt)) {
-              rmSync(curWt, { "force": true, "recursive": true });
-            }
-          } catch (_rmErr) {
-            undefined;
-          }
-          gitExec(repoRoot, ["worktree", "prune"]);
-          removedAny = true;
+        }
+      } catch (_recErr) {
+        undefined;
+      }
+      if (ownerAlive) {
+        continue;
+      }
+      if (existsSync(curWt)) {
+        const stRes = gitExec(curWt, ["status", "--porcelain", "-uall"]);
+        if (stRes.ok && ((stRes.stdout.trim()).length > 0)) {
+          gitExec(curWt, ["add", "-A"]);
+          gitExec(curWt, ["commit", "-m", `wip(research): auto-recovered foreign worktree checkpoint for ${runKey}`]);
         }
       }
+      gitExec(repoRoot, ["worktree", "remove", "--force", curWt]);
+      try {
+        if (existsSync(curWt)) {
+          rmSync(curWt, { "force": true, "recursive": true });
+        }
+      } catch (_rmErr) {
+        undefined;
+      }
+      gitExec(repoRoot, ["worktree", "prune"]);
+      removedAny = true;
     }
   }
   return removedAny;
@@ -383,10 +343,8 @@ export const prepareResearchWorktreeForRun = (repoRoot: string, wtDir: string, b
   const pushCand = (b: string) => {
   const tr = b.trim();
   if ((tr.length > 0) && tr.startsWith("research/auto/") && !(seen.has(tr))) {
-    {
-      seen.add(tr);
-      candidates.push(tr);
-    }
+    seen.add(tr);
+    candidates.push(tr);
   }
 };
   pushCand(existingBranchName);
@@ -398,27 +356,23 @@ export const prepareResearchWorktreeForRun = (repoRoot: string, wtDir: string, b
     }
   }
   for (const cand of candidates) {
-    {
-      const verRes = gitExec(repoRoot, ["rev-parse", "--verify", "--quiet", `refs/heads/${cand}`]);
-      if (!(verRes.ok)) {
-        continue;
+    const verRes = gitExec(repoRoot, ["rev-parse", "--verify", "--quiet", `refs/heads/${cand}`]);
+    if (!(verRes.ok)) {
+      continue;
+    }
+    releaseOrphanResearchBranchWorktree(repoRoot, cand, wtDir);
+    const aheadRes = gitExec(repoRoot, ["rev-list", "--count", `${baseSha}..refs/heads/${cand}`]);
+    const aheadCount = aheadRes.ok ? Number(aheadRes.stdout.trim()) : 0;
+    if (!(Number.isFinite(aheadCount)) || (aheadCount <= 0)) {
+      continue;
+    }
+    const resumeRes = gitExec(repoRoot, ["worktree", "add", wtDir, cand]);
+    if (resumeRes.ok) {
+      const mergeRes = gitExec(wtDir, ["merge", "--no-edit", baseSha]);
+      if (!(mergeRes.ok)) {
+        gitExec(wtDir, ["merge", "--abort"]);
       }
-      releaseOrphanResearchBranchWorktree(repoRoot, cand, wtDir);
-      const aheadRes = gitExec(repoRoot, ["rev-list", "--count", `${baseSha}..refs/heads/${cand}`]);
-      const aheadCount = aheadRes.ok ? Number(aheadRes.stdout.trim()) : 0;
-      if (!(Number.isFinite(aheadCount)) || (aheadCount <= 0)) {
-        continue;
-      }
-      const resumeRes = gitExec(repoRoot, ["worktree", "add", wtDir, cand]);
-      if (resumeRes.ok) {
-        {
-          const mergeRes = gitExec(wtDir, ["merge", "--no-edit", baseSha]);
-          if (!(mergeRes.ok)) {
-            gitExec(wtDir, ["merge", "--abort"]);
-          }
-          return { "branchName": cand, "mergedBaseCleanly": mergeRes.ok, "resumed": true };
-        }
-      }
+      return { "branchName": cand, "mergedBaseCleanly": mergeRes.ok, "resumed": true };
     }
   }
   releaseOrphanResearchBranchWorktree(repoRoot, defaultBranchName, wtDir);
@@ -434,21 +388,17 @@ export const sortEligibleInboxLeads = (items: readonly Record<string, unknown>[]
   const eligible = [] as { readonly idx: number; readonly item: Record<string, unknown>; readonly lastAttemptMs: number }[];
   let idx: number = 0;
   for (const it of items) {
-    {
-      const st = String((it["status"] ?? ""));
-      const hasBranch = (String((it["branchName"] ?? ""))).length > 0;
-      const hasRun = (String((it["runId"] ?? ""))).length > 0;
-      if (isInboxLeadPendingResearch(st, hasBranch, hasRun)) {
-        {
-          const lastRaw = String((it["lastAttemptAt"] ?? ""));
-          const parsedMs = lastRaw.length > 0 ? Date.parse(lastRaw) : 0;
-          const normSt = (st.trim()).toLowerCase();
-          const attemptMs = Number.isFinite(parsedMs) && (parsedMs > 0) ? parsedMs : (normSt === "retrying" ? 1 : 0);
-          eligible.push({ idx, "item": it, "lastAttemptMs": attemptMs });
-        }
-      }
-      idx += 1;
+    const st = String((it["status"] ?? ""));
+    const hasBranch = (String((it["branchName"] ?? ""))).length > 0;
+    const hasRun = (String((it["runId"] ?? ""))).length > 0;
+    if (isInboxLeadPendingResearch(st, hasBranch, hasRun)) {
+      const lastRaw = String((it["lastAttemptAt"] ?? ""));
+      const parsedMs = lastRaw.length > 0 ? Date.parse(lastRaw) : 0;
+      const normSt = (st.trim()).toLowerCase();
+      const attemptMs = Number.isFinite(parsedMs) && (parsedMs > 0) ? parsedMs : (normSt === "retrying" ? 1 : 0);
+      eligible.push({ idx, "item": it, "lastAttemptMs": attemptMs });
     }
+    idx += 1;
   }
   eligible.sort(((a: { readonly idx: number; readonly lastAttemptMs: number }, b: { readonly idx: number; readonly lastAttemptMs: number }) => comparePendingInboxLeads(a.lastAttemptMs, a.idx, b.lastAttemptMs, b.idx)));
   return eligible.map(((entry: { readonly item: Record<string, unknown> }) => entry.item));
@@ -458,18 +408,16 @@ export const sortEligibleInboxLeads = (items: readonly Record<string, unknown>[]
 export const pickNextEligibleInboxLead = (items: readonly Record<string, unknown>[], nowMs: number = Date.now()): Record<string, unknown> | undefined => {
   const sorted = sortEligibleInboxLeads(items);
   for (const it of sorted) {
-    {
-      const st = ((String((it["status"] ?? ""))).trim()).toLowerCase();
-      if (st !== "retrying") {
-        return it;
-      }
-      const lastRaw = String((it["lastAttemptAt"] ?? ""));
-      const parsedMs = lastRaw.length > 0 ? Date.parse(lastRaw) : 0;
-      const retries = Number((it["retryCount"] ?? 0));
-      const cooldownMs = Number.isFinite(parsedMs) && (parsedMs > 0) && Number.isFinite(retries) && (retries > 0) ? computeRetryBackoffMs(retries, DEFAULT_RETRY_BASE_COOLDOWN_MS, DEFAULT_RETRY_MAX_COOLDOWN_MS) : 0;
-      if ((cooldownMs <= 0) || ((nowMs - parsedMs) >= cooldownMs)) {
-        return it;
-      }
+    const st = ((String((it["status"] ?? ""))).trim()).toLowerCase();
+    if (st !== "retrying") {
+      return it;
+    }
+    const lastRaw = String((it["lastAttemptAt"] ?? ""));
+    const parsedMs = lastRaw.length > 0 ? Date.parse(lastRaw) : 0;
+    const retries = Number((it["retryCount"] ?? 0));
+    const cooldownMs = Number.isFinite(parsedMs) && (parsedMs > 0) && Number.isFinite(retries) && (retries > 0) ? computeRetryBackoffMs(retries, DEFAULT_RETRY_BASE_COOLDOWN_MS, DEFAULT_RETRY_MAX_COOLDOWN_MS) : 0;
+    if ((cooldownMs <= 0) || ((nowMs - parsedMs) >= cooldownMs)) {
+      return it;
     }
   }
   return undefined;
@@ -479,19 +427,17 @@ export const pickNextEligibleInboxLead = (items: readonly Record<string, unknown
 export const findUnrelatedModifiedResearchFiles = (modifiedPaths: readonly string[], slug: string, prefix: string): readonly string[] => {
   const flagged = [] as string[];
   for (const rawRel of modifiedPaths) {
-    {
-      const rel = rawRel.trim();
-      if (rel.length === 0) {
-        continue;
-      }
-      const isPriorHistory = rel.startsWith("research/steps/") || rel.startsWith("research/notes/") || rel.startsWith("research/sources/");
-      const belongsToRun = rel.includes(`-${prefix}-`) || rel.includes(`/${prefix}-`) || rel.includes(slug);
-      if (isPriorHistory && !(belongsToRun)) {
-        flagged.push(rel);
-      }
-      if (rel.startsWith("research/runs/") && !(rel.startsWith(`research/runs/${slug}/`))) {
-        flagged.push(rel);
-      }
+    const rel = rawRel.trim();
+    if (rel.length === 0) {
+      continue;
+    }
+    const isPriorHistory = rel.startsWith("research/steps/") || rel.startsWith("research/notes/") || rel.startsWith("research/sources/");
+    const belongsToRun = rel.includes(`-${prefix}-`) || rel.includes(`/${prefix}-`) || rel.includes(slug);
+    if (isPriorHistory && !(belongsToRun)) {
+      flagged.push(rel);
+    }
+    if (rel.startsWith("research/runs/") && !(rel.startsWith(`research/runs/${slug}/`))) {
+      flagged.push(rel);
     }
   }
   return flagged;

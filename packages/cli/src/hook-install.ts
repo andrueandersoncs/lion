@@ -88,22 +88,20 @@ export const buildDesiredHostHooks = (host: HookHost, commandPrefix: string): Re
   const out = {  } as Record<string, readonly unknown[]>;
   const events = managedEventsForHost(host);
   for (const ev of events) {
-    {
-      const cmd = `${commandPrefix} hook --host ${host} ${ev}`;
-      const entry = { "command": cmd, "timeout": HOOK_HOST_TIMEOUT_SECONDS, "type": ("command" as "command") };
-      const isPreTool = ev === "PreToolUse";
-      const isPostTool = ev === "PostToolUse";
-      const isTool = isPreTool || isPostTool;
-      if (host === "antigravity") {
-        if (isTool) {
-          out[ev] = [{ "hooks": [entry], "matcher": (isPreTool ? ANTIGRAVITY_PRETOOL_MATCHER : ANTIGRAVITY_POSTTOOL_MATCHER) }];
-        } else {
-          out[ev] = [entry];
-        }
+    const cmd = `${commandPrefix} hook --host ${host} ${ev}`;
+    const entry = { "command": cmd, "timeout": HOOK_HOST_TIMEOUT_SECONDS, "type": ("command" as "command") };
+    const isPreTool = ev === "PreToolUse";
+    const isPostTool = ev === "PostToolUse";
+    const isTool = isPreTool || isPostTool;
+    if (host === "antigravity") {
+      if (isTool) {
+        out[ev] = [{ "hooks": [entry], "matcher": (isPreTool ? ANTIGRAVITY_PRETOOL_MATCHER : ANTIGRAVITY_POSTTOOL_MATCHER) }];
       } else {
-        const group = isPreTool ? { "hooks": [entry], "matcher": "Write|Edit" } : (isPostTool ? { "hooks": [entry], "matcher": "Write|Edit" } : { "hooks": [entry] });
-        out[ev] = [group];
+        out[ev] = [entry];
       }
+    } else {
+      const group = isPreTool ? { "hooks": [entry], "matcher": "Write|Edit" } : (isPostTool ? { "hooks": [entry], "matcher": "Write|Edit" } : { "hooks": [entry] });
+      out[ev] = [group];
     }
   }
   return out;
@@ -116,36 +114,32 @@ const stripOwnHookEntriesFromList = (rawItems: unknown): { readonly foreignCount
     return { "foreignCount": 0, "items": kept };
   }
   for (const rawItem of rawItems) {
-    {
-      if (((typeof rawItem) !== "object") || (rawItem === null)) {
-        continue;
-      }
-      const obj = rawItem as Record<string, unknown>;
-      const rawHooks = obj.hooks;
-      if (Array.isArray(rawHooks)) {
-        const keptHooks = [] as unknown[];
-        for (const rawEntry of rawHooks) {
-          {
-            const cmd = ((typeof rawEntry) === "object") && (rawEntry !== null) && ((typeof ((rawEntry as Record<string, unknown>)).command) === "string") ? (((rawEntry as Record<string, unknown>)).command as string) : "";
-            if ((cmd.length > 0) && isOwnLionHookCommand(cmd)) {
-              continue;
-            }
-            foreignCount += 1;
-            keptHooks.push(rawEntry);
-          }
-        }
-        if (keptHooks.length > 0) {
-          kept.push({ ...(obj), "hooks": keptHooks });
-        }
-        continue;
-      }
-      const flatCmd = (typeof obj.command) === "string" ? (obj.command as string) : "";
-      if ((flatCmd.length > 0) && isOwnLionHookCommand(flatCmd)) {
-        continue;
-      }
-      foreignCount += 1;
-      kept.push(obj);
+    if (((typeof rawItem) !== "object") || (rawItem === null)) {
+      continue;
     }
+    const obj = rawItem as Record<string, unknown>;
+    const rawHooks = obj.hooks;
+    if (Array.isArray(rawHooks)) {
+      const keptHooks = [] as unknown[];
+      for (const rawEntry of rawHooks) {
+        const cmd = ((typeof rawEntry) === "object") && (rawEntry !== null) && ((typeof ((rawEntry as Record<string, unknown>)).command) === "string") ? (((rawEntry as Record<string, unknown>)).command as string) : "";
+        if ((cmd.length > 0) && isOwnLionHookCommand(cmd)) {
+          continue;
+        }
+        foreignCount += 1;
+        keptHooks.push(rawEntry);
+      }
+      if (keptHooks.length > 0) {
+        kept.push({ ...(obj), "hooks": keptHooks });
+      }
+      continue;
+    }
+    const flatCmd = (typeof obj.command) === "string" ? (obj.command as string) : "";
+    if ((flatCmd.length > 0) && isOwnLionHookCommand(flatCmd)) {
+      continue;
+    }
+    foreignCount += 1;
+    kept.push(obj);
   }
   return { foreignCount, "items": kept };
 };
@@ -155,19 +149,17 @@ const stripOwnFromEventMap = (eventMap: Record<string, unknown>): { readonly cle
   let foreignCount = 0;
   let hasRemaining = false;
   for (const ev of Object.keys(eventMap)) {
-    {
-      const val = eventMap[ev];
-      if (!(Array.isArray(val))) {
-        next[ev] = val;
-        hasRemaining = true;
-        continue;
-      }
-      const stripped = stripOwnHookEntriesFromList(val);
-      foreignCount += stripped.foreignCount;
-      if (stripped.items.length > 0) {
-        next[ev] = stripped.items;
-        hasRemaining = true;
-      }
+    const val = eventMap[ev];
+    if (!(Array.isArray(val))) {
+      next[ev] = val;
+      hasRemaining = true;
+      continue;
+    }
+    const stripped = stripOwnHookEntriesFromList(val);
+    foreignCount += stripped.foreignCount;
+    if (stripped.items.length > 0) {
+      next[ev] = stripped.items;
+      hasRemaining = true;
     }
   }
   return { "cleaned": next, foreignCount, hasRemaining };
@@ -180,21 +172,19 @@ export const mergeHostHookSettings = (existing: Record<string, unknown>, host: H
     const merged = {  } as Record<string, unknown>;
     let preservedForeignHooks = 0;
     for (const topKey of Object.keys(existing)) {
-      {
-        if (topKey === ANTIGRAVITY_LION_HOOK_NAME) {
-          continue;
-        }
-        const val = existing[topKey];
-        if (((typeof val) === "object") && (val !== null) && !(Array.isArray(val))) {
-          const res = stripOwnFromEventMap((val as Record<string, unknown>));
-          preservedForeignHooks += res.foreignCount;
-          if (res.hasRemaining) {
-            merged[topKey] = res.cleaned;
-          }
-          continue;
-        }
-        merged[topKey] = val;
+      if (topKey === ANTIGRAVITY_LION_HOOK_NAME) {
+        continue;
       }
+      const val = existing[topKey];
+      if (((typeof val) === "object") && (val !== null) && !(Array.isArray(val))) {
+        const res = stripOwnFromEventMap((val as Record<string, unknown>));
+        preservedForeignHooks += res.foreignCount;
+        if (res.hasRemaining) {
+          merged[topKey] = res.cleaned;
+        }
+        continue;
+      }
+      merged[topKey] = val;
     }
     const existingLion = existing[ANTIGRAVITY_LION_HOOK_NAME];
     if (((typeof existingLion) === "object") && (existingLion !== null) && !(Array.isArray(existingLion))) {
@@ -205,11 +195,9 @@ export const mergeHostHookSettings = (existing: Record<string, unknown>, host: H
         nextLion[k] = lionRes.cleaned[k];
       }
       for (const ev of Object.keys(desired)) {
-        {
-          const prevEv = nextLion[ev];
-          const prevArr = Array.isArray(prevEv) ? prevEv : [];
-          nextLion[ev] = [...(prevArr), ...((desired[ev] ?? []))];
-        }
+        const prevEv = nextLion[ev];
+        const prevArr = Array.isArray(prevEv) ? prevEv : [];
+        nextLion[ev] = [...(prevArr), ...((desired[ev] ?? []))];
       }
       merged[ANTIGRAVITY_LION_HOOK_NAME] = nextLion;
     } else {
@@ -233,14 +221,12 @@ export const mergeHostHookSettings = (existing: Record<string, unknown>, host: H
   const nextHooks = {  } as Record<string, unknown>;
   let preservedForeignHooks = 0;
   for (const ev of allEventNames) {
-    {
-      const stripped = stripOwnHookEntriesFromList(existingHooks[ev]);
-      preservedForeignHooks += stripped.foreignCount;
-      const ownGroups = desired[ev] ?? [];
-      const combined = [...(stripped.items), ...(ownGroups)];
-      if (combined.length > 0) {
-        nextHooks[ev] = combined;
-      }
+    const stripped = stripOwnHookEntriesFromList(existingHooks[ev]);
+    preservedForeignHooks += stripped.foreignCount;
+    const ownGroups = desired[ev] ?? [];
+    const combined = [...(stripped.items), ...(ownGroups)];
+    if (combined.length > 0) {
+      nextHooks[ev] = combined;
     }
   }
   const merged = { ...(existing), "hooks": nextHooks };
@@ -253,18 +239,16 @@ export const uninstallHostHookSettings = (existing: Record<string, unknown>, hos
     const cleaned = {  } as Record<string, unknown>;
     let preservedForeignHooks = 0;
     for (const topKey of Object.keys(existing)) {
-      {
-        const val = existing[topKey];
-        if (((typeof val) === "object") && (val !== null) && !(Array.isArray(val))) {
-          const res = stripOwnFromEventMap((val as Record<string, unknown>));
-          preservedForeignHooks += res.foreignCount;
-          if (res.hasRemaining) {
-            cleaned[topKey] = res.cleaned;
-          }
-          continue;
+      const val = existing[topKey];
+      if (((typeof val) === "object") && (val !== null) && !(Array.isArray(val))) {
+        const res = stripOwnFromEventMap((val as Record<string, unknown>));
+        preservedForeignHooks += res.foreignCount;
+        if (res.hasRemaining) {
+          cleaned[topKey] = res.cleaned;
         }
-        cleaned[topKey] = val;
+        continue;
       }
+      cleaned[topKey] = val;
     }
     return { cleaned, preservedForeignHooks };
   }
@@ -276,12 +260,10 @@ export const uninstallHostHookSettings = (existing: Record<string, unknown>, hos
   const nextHooks = {  } as Record<string, unknown>;
   let preservedForeignHooks = 0;
   for (const ev of Object.keys(existingHooks)) {
-    {
-      const stripped = stripOwnHookEntriesFromList(existingHooks[ev]);
-      preservedForeignHooks += stripped.foreignCount;
-      if (stripped.items.length > 0) {
-        nextHooks[ev] = stripped.items;
-      }
+    const stripped = stripOwnHookEntriesFromList(existingHooks[ev]);
+    preservedForeignHooks += stripped.foreignCount;
+    if (stripped.items.length > 0) {
+      nextHooks[ev] = stripped.items;
     }
   }
   const cleaned = { ...(existing), "hooks": nextHooks };
@@ -306,19 +288,17 @@ export const installHooks = (options: InstallHooksOptions): InstallHooksResult =
   const prefix = options.commandPrefix ?? resolveDefaultCommandPrefix(cwd);
   const results = [] as InstallHooksHostResult[];
   for (const host of hosts) {
-    {
-      const rel = hostConfigRelativePath(host);
-      const abs = join(cwd, rel);
-      const loaded = readSettingsObject(abs);
-      const res = mergeHostHookSettings(loaded.value, host, prefix);
-      const nextJson = `${JSON.stringify(res.merged, null, 2)}\n`;
-      const changed = !(loaded.exists) || (loaded.raw !== nextJson);
-      if (changed && !(dryRun)) {
-        mkdirSync(dirname(abs), { "recursive": true });
-        writeFileSync(abs, nextJson, "utf8");
-      }
-      results.push({ changed, "configPath": rel, host, "preservedForeignHooks": res.preservedForeignHooks, "written": (changed && !(dryRun)) });
+    const rel = hostConfigRelativePath(host);
+    const abs = join(cwd, rel);
+    const loaded = readSettingsObject(abs);
+    const res = mergeHostHookSettings(loaded.value, host, prefix);
+    const nextJson = `${JSON.stringify(res.merged, null, 2)}\n`;
+    const changed = !(loaded.exists) || (loaded.raw !== nextJson);
+    if (changed && !(dryRun)) {
+      mkdirSync(dirname(abs), { "recursive": true });
+      writeFileSync(abs, nextJson, "utf8");
     }
+    results.push({ changed, "configPath": rel, host, "preservedForeignHooks": res.preservedForeignHooks, "written": (changed && !(dryRun)) });
   }
   return { "commandPrefix": prefix, dryRun, results };
 };
@@ -331,38 +311,34 @@ export const checkHooks = (options: Omit<InstallHooksOptions, "dryRun">): { read
   const reports = [] as HostHookDriftReport[];
   let allInSync = true;
   for (const host of hosts) {
-    {
-      const rel = hostConfigRelativePath(host);
-      const abs = join(cwd, rel);
-      const loaded = readSettingsObject(abs);
-      const mergedRes = mergeHostHookSettings(loaded.value, host, prefix);
-      const expectedEvents = managedEventsForHost(host);
-      const containerKey = host === "antigravity" ? ANTIGRAVITY_LION_HOOK_NAME : "hooks";
-      const rawActual = loaded.value[containerKey];
-      const actualHooks = ((typeof rawActual) === "object") && (rawActual !== null) && !(Array.isArray(rawActual)) ? (rawActual as Record<string, unknown>) : {  };
-      const expectedHooks = mergedRes.merged[containerKey] as Record<string, unknown>;
-      const missingEvents = [] as string[];
-      const driftedEvents = [] as string[];
-      for (const ev of expectedEvents) {
-        {
-          const cur = actualHooks[ev];
-          const exp = expectedHooks[ev];
-          if ((cur) === undefined) {
-            missingEvents.push(ev);
-          } else if (JSON.stringify(cur) !== JSON.stringify(exp)) {
-            driftedEvents.push(ev);
-          }
-        }
+    const rel = hostConfigRelativePath(host);
+    const abs = join(cwd, rel);
+    const loaded = readSettingsObject(abs);
+    const mergedRes = mergeHostHookSettings(loaded.value, host, prefix);
+    const expectedEvents = managedEventsForHost(host);
+    const containerKey = host === "antigravity" ? ANTIGRAVITY_LION_HOOK_NAME : "hooks";
+    const rawActual = loaded.value[containerKey];
+    const actualHooks = ((typeof rawActual) === "object") && (rawActual !== null) && !(Array.isArray(rawActual)) ? (rawActual as Record<string, unknown>) : {  };
+    const expectedHooks = mergedRes.merged[containerKey] as Record<string, unknown>;
+    const missingEvents = [] as string[];
+    const driftedEvents = [] as string[];
+    for (const ev of expectedEvents) {
+      const cur = actualHooks[ev];
+      const exp = expectedHooks[ev];
+      if ((cur) === undefined) {
+        missingEvents.push(ev);
+      } else if (JSON.stringify(cur) !== JSON.stringify(exp)) {
+        driftedEvents.push(ev);
       }
-      if ((host === "antigravity") && !(((loaded.value.hooks) === undefined))) {
-        driftedEvents.push("legacy:hooks");
-      }
-      const inSync = loaded.exists && (missingEvents.length === 0) && (driftedEvents.length === 0);
-      if (!(inSync)) {
-        allInSync = false;
-      }
-      reports.push({ "configPath": rel, driftedEvents, "exists": loaded.exists, host, inSync, missingEvents, "preservedForeignHooks": mergedRes.preservedForeignHooks });
     }
+    if ((host === "antigravity") && !(((loaded.value.hooks) === undefined))) {
+      driftedEvents.push("legacy:hooks");
+    }
+    const inSync = loaded.exists && (missingEvents.length === 0) && (driftedEvents.length === 0);
+    if (!(inSync)) {
+      allInSync = false;
+    }
+    reports.push({ "configPath": rel, driftedEvents, "exists": loaded.exists, host, inSync, missingEvents, "preservedForeignHooks": mergedRes.preservedForeignHooks });
   }
   return { "inSync": allInSync, reports };
 };
@@ -374,22 +350,20 @@ export const uninstallHooks = (options: Omit<InstallHooksOptions, "commandPrefix
   const dryRun = options.dryRun === true;
   const results = [] as InstallHooksHostResult[];
   for (const host of hosts) {
-    {
-      const rel = hostConfigRelativePath(host);
-      const abs = join(cwd, rel);
-      const loaded = readSettingsObject(abs);
-      if (!(loaded.exists)) {
-        results.push({ "changed": false, "configPath": rel, host, "preservedForeignHooks": 0, "written": false });
-        continue;
-      }
-      const res = uninstallHostHookSettings(loaded.value, host);
-      const nextJson = `${JSON.stringify(res.cleaned, null, 2)}\n`;
-      const changed = loaded.raw !== nextJson;
-      if (changed && !(dryRun)) {
-        writeFileSync(abs, nextJson, "utf8");
-      }
-      results.push({ changed, "configPath": rel, host, "preservedForeignHooks": res.preservedForeignHooks, "written": (changed && !(dryRun)) });
+    const rel = hostConfigRelativePath(host);
+    const abs = join(cwd, rel);
+    const loaded = readSettingsObject(abs);
+    if (!(loaded.exists)) {
+      results.push({ "changed": false, "configPath": rel, host, "preservedForeignHooks": 0, "written": false });
+      continue;
     }
+    const res = uninstallHostHookSettings(loaded.value, host);
+    const nextJson = `${JSON.stringify(res.cleaned, null, 2)}\n`;
+    const changed = loaded.raw !== nextJson;
+    if (changed && !(dryRun)) {
+      writeFileSync(abs, nextJson, "utf8");
+    }
+    results.push({ changed, "configPath": rel, host, "preservedForeignHooks": res.preservedForeignHooks, "written": (changed && !(dryRun)) });
   }
   return { dryRun, results };
 };

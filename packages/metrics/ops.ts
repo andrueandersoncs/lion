@@ -58,30 +58,22 @@ export const parseOpsArgs = (argv: readonly string[]): OpsCliOptions => {
 /** Executes bun run ops CLI (either one-shot JSON snapshot or live loopback HTTP+SSE Mission Control server). */
 export const runOpsCli = async (opts: OpsCliOptions): Promise<void> => {
   if (opts.unknownFlags.length > 0) {
-    {
-      console.error(`Unknown option(s): ${opts.unknownFlags.join(", ")}`);
-      console.error(OPS_CLI_USAGE);
-      process.exit(2);
-    }
+    console.error(`Unknown option(s): ${opts.unknownFlags.join(", ")}`);
+    console.error(OPS_CLI_USAGE);
+    process.exit(2);
   }
   if (opts.help) {
-    {
-      process.stdout.write(OPS_CLI_USAGE);
-      return;
-    }
+    process.stdout.write(OPS_CLI_USAGE);
+    return;
   }
   if (opts.onceSnapshot) {
-    {
-      const snap = await collectOpsSnapshot({ "includeRoadmap": opts.includeRoadmap, "storePath": opts.storePath });
-      process.stdout.write(`${JSON.stringify(snap, null, 2)}\n`);
-      return;
-    }
+    const snap = await collectOpsSnapshot({ "includeRoadmap": opts.includeRoadmap, "storePath": opts.storePath });
+    process.stdout.write(`${JSON.stringify(snap, null, 2)}\n`);
+    return;
   }
   if (!(opts.noHotReload) && (process.env["LION_OPS_CHILD"] !== "1")) {
-    {
-      const code = await runSupervisedHotReloadLoop({ "argv": process.argv.slice(2), "childEnvKey": "LION_OPS_CHILD", "entryScript": "packages/metrics/ops.ts", "label": "ops", "repoRoot": REPOSITORY });
-      process.exit(code);
-    }
+    const code = await runSupervisedHotReloadLoop({ "argv": process.argv.slice(2), "childEnvKey": "LION_OPS_CHILD", "entryScript": "packages/metrics/ops.ts", "label": "ops", "repoRoot": REPOSITORY });
+    process.exit(code);
   }
   const isSupervisedChild = !(opts.noHotReload) && (process.env["LION_OPS_CHILD"] === "1");
   const handle = await startOpsServer({ "autoDrainWorkers": !(opts.noAutoDrain), "autoLandBranches": !(opts.noAutoLand), "autoPushMain": !(opts.noAutoPush), "autoWorkers": opts.autoWorkers, "exitOnHotReload": isSupervisedChild, "host": opts.host, "includeInitialRoadmap": opts.includeRoadmap, "port": opts.port, "preserveToken": !(opts.noHotReload), "researchIntervalMin": (opts.noResearch ? 0 : opts.researchIntervalMin), "rex": opts.rex, "storePath": opts.storePath });

@@ -3923,11 +3923,38 @@
                                   "cond",
                                   [
                                     [
-                                      "=",
-                                      "bpk",
+                                      "or",
                                       [
-                                        "quote",
-                                        "verifier"
+                                        "=",
+                                        "bpk",
+                                        [
+                                          "quote",
+                                          "verifier"
+                                        ]
+                                      ],
+                                      [
+                                        "=",
+                                        "bpk",
+                                        [
+                                          "quote",
+                                          "decision"
+                                        ]
+                                      ],
+                                      [
+                                        "=",
+                                        "bpk",
+                                        [
+                                          "quote",
+                                          "proof"
+                                        ]
+                                      ],
+                                      [
+                                        "=",
+                                        "bpk",
+                                        [
+                                          "quote",
+                                          "resolution"
+                                        ]
                                       ]
                                     ],
                                     [
@@ -3937,11 +3964,22 @@
                                   ],
                                   [
                                     [
-                                      "=",
-                                      "bpk",
+                                      "or",
                                       [
-                                        "quote",
-                                        "blocker"
+                                        "=",
+                                        "bpk",
+                                        [
+                                          "quote",
+                                          "blocker"
+                                        ]
+                                      ],
+                                      [
+                                        "=",
+                                        "bpk",
+                                        [
+                                          "quote",
+                                          "alert"
+                                        ]
                                       ]
                                     ],
                                     [
@@ -3951,11 +3989,30 @@
                                   ],
                                   [
                                     [
-                                      "=",
-                                      "bpk",
+                                      "or",
                                       [
-                                        "quote",
-                                        "human"
+                                        "=",
+                                        "bpk",
+                                        [
+                                          "quote",
+                                          "human"
+                                        ]
+                                      ],
+                                      [
+                                        "=",
+                                        "bpk",
+                                        [
+                                          "quote",
+                                          "handoff"
+                                        ]
+                                      ],
+                                      [
+                                        "=",
+                                        "bpk",
+                                        [
+                                          "quote",
+                                          "question"
+                                        ]
                                       ]
                                     ],
                                     [

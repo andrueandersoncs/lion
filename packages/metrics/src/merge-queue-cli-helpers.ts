@@ -146,10 +146,8 @@ export const formatMergeQueueProgressLine = (phase: string, detail: string, step
 /** Streams one merge-queue progress line to options.onProgress or process.stderr unless quiet mode is enabled. */
 export const emitMergeQueueProgress = (options: GitMergeCycleOptions, line: string): void => {
   if (options.onProgress !== undefined) {
-    {
-      options.onProgress(line);
-      return;
-    }
+    options.onProgress(line);
+    return;
   }
   if (options.quiet !== true) {
     process.stderr.write(`${line}\n`);
@@ -184,23 +182,19 @@ export const runGatePipelineInDir = async (cwd: string, cmd: string, phase: stri
   const steps = splitShellGateSteps(cmd);
   const total = steps.length;
   for (let i = 0; i < total; i += 1) {
-    {
-      const step = steps[i] ?? "";
-      const gate = labelGateCommand(step);
-      const stepNum = i + 1;
-      emitMergeQueueProgress(options, formatMergeQueueProgressLine(phase, gate, stepNum, total, "running", -1));
-      const t0 = Date.now();
-      const res = await runShellInDirAsync(cwd, step);
-      const elapsed = Date.now() - t0;
-      recordIterationTimingSafe({ "detail": gate, "durationMs": elapsed, "loopKind": "merge_queue", "ok": res.ok, "phase": normalizeIterationGatePhase(phase, gate), "source": "merge-queue" }, { "storePath": options.storePath });
-      if (!(res.ok)) {
-        {
-          emitMergeQueueProgress(options, formatMergeQueueProgressLine(phase, gate, stepNum, total, "failed", elapsed));
-          return { "failedGate": gate, "ok": false, "output": res.output };
-        }
-      }
-      emitMergeQueueProgress(options, formatMergeQueueProgressLine(phase, gate, stepNum, total, "ok", elapsed));
+    const step = steps[i] ?? "";
+    const gate = labelGateCommand(step);
+    const stepNum = i + 1;
+    emitMergeQueueProgress(options, formatMergeQueueProgressLine(phase, gate, stepNum, total, "running", -1));
+    const t0 = Date.now();
+    const res = await runShellInDirAsync(cwd, step);
+    const elapsed = Date.now() - t0;
+    recordIterationTimingSafe({ "detail": gate, "durationMs": elapsed, "loopKind": "merge_queue", "ok": res.ok, "phase": normalizeIterationGatePhase(phase, gate), "source": "merge-queue" }, { "storePath": options.storePath });
+    if (!(res.ok)) {
+      emitMergeQueueProgress(options, formatMergeQueueProgressLine(phase, gate, stepNum, total, "failed", elapsed));
+      return { "failedGate": gate, "ok": false, "output": res.output };
     }
+    emitMergeQueueProgress(options, formatMergeQueueProgressLine(phase, gate, stepNum, total, "ok", elapsed));
   }
   return { "ok": true, "output": "" };
 };
@@ -224,108 +218,88 @@ export const resolveHandwrittenMergeConflicts = async (repoRoot: string, branch:
     }
     const mRes = gitExec(resWt, ["merge", "--no-ff", "--no-edit", baseSha]);
     if (!(mRes.ok)) {
-      {
-        const uRes = gitExec(resWt, ["diff", "--name-only", "--diff-filter=U"]);
-        const conflicted = uRes.ok && (uRes.stdout.length > 0) ? ((uRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0)) : ([] as string[]);
-        const sem = resolveFrictionConflictsInRepo(resWt, conflicted, mergeFrictionJson);
-        const wtGenSet = new Set<string>(generatedPathsOf(resWt));
-        wtGenSet.add("packages/examples/capability-atlas.json");
-        const classified = classifyConflicts(sem.remaining, wtGenSet);
-        for (const genPath of classified.generated) {
-          {
-            const coRes = gitExec(resWt, ["checkout", "--theirs", "--", genPath]);
-            if (coRes.ok) {
-              gitExec(resWt, ["add", "--", genPath]);
-            } else {
-              gitExec(resWt, ["rm", "-f", "--", genPath]);
-            }
-          }
-        }
-        const handwritten = [...(classified.handwritten), ...(sem.failed.map(((f: { readonly path: string }) => f.path)))];
-        if (handwritten.length > 0) {
-          {
-            if (options.resolveConflictBranch === undefined) {
-              ensureWorktreeDepsInstalled(resWt);
-            }
-            if (options.resolveConflictBranch !== undefined) {
-              {
-                const customRes = await options.resolveConflictBranch({ branch, "conflictedFiles": handwritten, targetBranch, "worktreeDir": resWt });
-                if (!(customRes.ok)) {
-                  return { "error": (customRes.error ?? `conflict-resolver-failed:${branch}`), "ok": false };
-                }
-              }
-            } else {
-              {
-                const prompt = `You are resolving git merge conflicts for verified Lion worker branch ${branch} merging latest ${targetBranch}.\nConflicted handwritten files:\n- ${handwritten.join("\n- ")}\n\nRules:\n1. Preserve BOTH ${targetBranch}'s features/fixes AND ${branch}'s complete feature/fix.\n2. Resolve every conflict marker in the listed handwritten files only (NEVER hand-edit generated .ts or docs/* files).\n3. After resolving all conflict markers, run: git diff --check && bun run extract --changed && bun run typecheck && bun run check && bun run policy\n4. Stage resolved files (git add -A) but do NOT switch branches or push.\n`;
-                process.stderr.write(`[merge-queue] auto-resolving ${handwritten.length} handwritten conflict(s) on ${branch} (model=${options.conflictModel ?? DEFAULT_WORKER_MODEL})...\n`);
-                const agRes = await runAgentPromptAsync({ "cwd": resWt, "effort": (options.conflictEffort ?? "high"), "model": (options.conflictModel ?? DEFAULT_WORKER_MODEL), "onProgress": ((line: string) => process.stderr.write(`[merge-resolve] ${line}\n`)), "printTimeout": "0s", prompt, "runner": (options.conflictRunner ?? "agy") });
-                if (agRes.exitCode !== 0) {
-                  return { "error": `conflict-resolver-agent-exit:${agRes.exitCode}`, "ok": false };
-                }
-              }
-            }
-          }
-        }
-        const chkRes = gitExec(resWt, ["diff", "--check"]);
-        if (!(chkRes.ok)) {
-          return { "error": `conflict-markers-remain:${branch}`, "ok": false };
-        }
-        gitExec(resWt, ["add", "-A"]);
-        const stillU = gitExec(resWt, ["diff", "--name-only", "--diff-filter=U"]);
-        if (stillU.stdout.length > 0) {
-          return { "error": `unresolved-conflicts-remain:${branch}`, "ok": false };
-        }
-        const cmRes = gitExec(resWt, ["commit", "--no-verify", "-m", `chore(merge-queue): resolve conflicts with ${targetBranch}`]);
-        if (!(cmRes.ok)) {
-          return { "error": `conflict-resolve-commit-failed:${cmRes.stderr}`, "ok": false };
+      const uRes = gitExec(resWt, ["diff", "--name-only", "--diff-filter=U"]);
+      const conflicted = uRes.ok && (uRes.stdout.length > 0) ? ((uRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0)) : ([] as string[]);
+      const sem = resolveFrictionConflictsInRepo(resWt, conflicted, mergeFrictionJson);
+      const wtGenSet = new Set<string>(generatedPathsOf(resWt));
+      wtGenSet.add("packages/examples/capability-atlas.json");
+      const classified = classifyConflicts(sem.remaining, wtGenSet);
+      for (const genPath of classified.generated) {
+        const coRes = gitExec(resWt, ["checkout", "--theirs", "--", genPath]);
+        if (coRes.ok) {
+          gitExec(resWt, ["add", "--", genPath]);
+        } else {
+          gitExec(resWt, ["rm", "-f", "--", genPath]);
         }
       }
-    } else if (semanticError !== undefined) {
-      {
-        const semMsg = semanticError.length > 0 ? semanticError : "regeneration/validation command exited non-zero";
+      const handwritten = [...(classified.handwritten), ...(sem.failed.map(((f: { readonly path: string }) => f.path)))];
+      if (handwritten.length > 0) {
         if (options.resolveConflictBranch === undefined) {
           ensureWorktreeDepsInstalled(resWt);
         }
         if (options.resolveConflictBranch !== undefined) {
-          {
-            const customRes = await options.resolveConflictBranch({ branch, "conflictedFiles": ["<semantic-merge-failure>"], targetBranch, "worktreeDir": resWt });
-            if (!(customRes.ok)) {
-              return { "error": (customRes.error ?? `conflict-resolver-failed:${branch}`), "ok": false };
-            }
+          const customRes = await options.resolveConflictBranch({ branch, "conflictedFiles": handwritten, targetBranch, "worktreeDir": resWt });
+          if (!(customRes.ok)) {
+            return { "error": (customRes.error ?? `conflict-resolver-failed:${branch}`), "ok": false };
           }
         } else {
-          {
-            const semPrompt = `You are resolving a semantic merge incompatibility for verified Lion worker branch ${branch} after cleanly merging latest ${targetBranch}.\nRegeneration/validation failed with:\n${extractFailureDiagnostic(semMsg, 1500)}\n\nRules:\n1. Preserve BOTH ${targetBranch}'s features/fixes AND ${branch}'s complete feature/fix.\n2. Fix the root cause in declarative specs/*.lion.json or source files (NEVER hand-edit generated .ts or docs/* files).\n3. Run: bun run extract --changed && bun run build && bun run check && bun run policy\n4. Stage resolved files (git add -A) without switching branches or pushing.\n`;
-            process.stderr.write(`[merge-queue] auto-resolving semantic merge failure on ${branch} (model=${options.conflictModel ?? DEFAULT_WORKER_MODEL})...\n`);
-            const agRes = await runAgentPromptAsync({ "cwd": resWt, "effort": (options.conflictEffort ?? "high"), "model": (options.conflictModel ?? DEFAULT_WORKER_MODEL), "onProgress": ((line: string) => process.stderr.write(`[merge-resolve] ${line}\n`)), "printTimeout": "0s", "prompt": semPrompt, "runner": (options.conflictRunner ?? "agy") });
-            if (agRes.exitCode !== 0) {
-              return { "error": `conflict-resolver-agent-exit:${agRes.exitCode}`, "ok": false };
-            }
+          const prompt = `You are resolving git merge conflicts for verified Lion worker branch ${branch} merging latest ${targetBranch}.\nConflicted handwritten files:\n- ${handwritten.join("\n- ")}\n\nRules:\n1. Preserve BOTH ${targetBranch}'s features/fixes AND ${branch}'s complete feature/fix.\n2. Resolve every conflict marker in the listed handwritten files only (NEVER hand-edit generated .ts or docs/* files).\n3. After resolving all conflict markers, run: git diff --check && bun run extract --changed && bun run typecheck && bun run check && bun run policy\n4. Stage resolved files (git add -A) but do NOT switch branches or push.\n`;
+          process.stderr.write(`[merge-queue] auto-resolving ${handwritten.length} handwritten conflict(s) on ${branch} (model=${options.conflictModel ?? DEFAULT_WORKER_MODEL})...\n`);
+          const agRes = await runAgentPromptAsync({ "cwd": resWt, "effort": (options.conflictEffort ?? "high"), "model": (options.conflictModel ?? DEFAULT_WORKER_MODEL), "onProgress": ((line: string) => process.stderr.write(`[merge-resolve] ${line}\n`)), "printTimeout": "0s", prompt, "runner": (options.conflictRunner ?? "agy") });
+          if (agRes.exitCode !== 0) {
+            return { "error": `conflict-resolver-agent-exit:${agRes.exitCode}`, "ok": false };
           }
         }
-        const chkRes = gitExec(resWt, ["diff", "--check"]);
-        if (!(chkRes.ok)) {
-          return { "error": `conflict-markers-remain:${branch}`, "ok": false };
+      }
+      const chkRes = gitExec(resWt, ["diff", "--check"]);
+      if (!(chkRes.ok)) {
+        return { "error": `conflict-markers-remain:${branch}`, "ok": false };
+      }
+      gitExec(resWt, ["add", "-A"]);
+      const stillU = gitExec(resWt, ["diff", "--name-only", "--diff-filter=U"]);
+      if (stillU.stdout.length > 0) {
+        return { "error": `unresolved-conflicts-remain:${branch}`, "ok": false };
+      }
+      const cmRes = gitExec(resWt, ["commit", "-m", `chore(merge-queue): resolve conflicts with ${targetBranch}`]);
+      if (!(cmRes.ok)) {
+        return { "error": `conflict-resolve-commit-failed:${cmRes.stderr}`, "ok": false };
+      }
+    } else if (semanticError !== undefined) {
+      const semMsg = semanticError.length > 0 ? semanticError : "regeneration/validation command exited non-zero";
+      if (options.resolveConflictBranch === undefined) {
+        ensureWorktreeDepsInstalled(resWt);
+      }
+      if (options.resolveConflictBranch !== undefined) {
+        const customRes = await options.resolveConflictBranch({ branch, "conflictedFiles": ["<semantic-merge-failure>"], targetBranch, "worktreeDir": resWt });
+        if (!(customRes.ok)) {
+          return { "error": (customRes.error ?? `conflict-resolver-failed:${branch}`), "ok": false };
         }
-        const semDirty = gitExec(resWt, ["status", "--porcelain"]);
-        if (semDirty.stdout.length > 0) {
-          {
-            gitExec(resWt, ["add", "-A"]);
-            const cmSem = gitExec(resWt, ["commit", "--no-verify", "-m", `chore(merge-queue): resolve semantic conflict with ${targetBranch}`]);
-            if (!(cmSem.ok)) {
-              return { "error": `conflict-resolve-commit-failed:${cmSem.stderr}`, "ok": false };
-            }
-          }
+      } else {
+        const semPrompt = `You are resolving a semantic merge incompatibility for verified Lion worker branch ${branch} after cleanly merging latest ${targetBranch}.\nRegeneration/validation failed with:\n${extractFailureDiagnostic(semMsg, 1500)}\n\nRules:\n1. Preserve BOTH ${targetBranch}'s features/fixes AND ${branch}'s complete feature/fix.\n2. Fix the root cause in declarative specs/*.lion.json or source files (NEVER hand-edit generated .ts or docs/* files).\n3. Run: bun run extract --changed && bun run build && bun run check && bun run policy\n4. Stage resolved files (git add -A) without switching branches or pushing.\n`;
+        process.stderr.write(`[merge-queue] auto-resolving semantic merge failure on ${branch} (model=${options.conflictModel ?? DEFAULT_WORKER_MODEL})...\n`);
+        const agRes = await runAgentPromptAsync({ "cwd": resWt, "effort": (options.conflictEffort ?? "high"), "model": (options.conflictModel ?? DEFAULT_WORKER_MODEL), "onProgress": ((line: string) => process.stderr.write(`[merge-resolve] ${line}\n`)), "printTimeout": "0s", "prompt": semPrompt, "runner": (options.conflictRunner ?? "agy") });
+        if (agRes.exitCode !== 0) {
+          return { "error": `conflict-resolver-agent-exit:${agRes.exitCode}`, "ok": false };
+        }
+      }
+      const chkRes = gitExec(resWt, ["diff", "--check"]);
+      if (!(chkRes.ok)) {
+        return { "error": `conflict-markers-remain:${branch}`, "ok": false };
+      }
+      const semDirty = gitExec(resWt, ["status", "--porcelain"]);
+      if (semDirty.stdout.length > 0) {
+        gitExec(resWt, ["add", "-A"]);
+        const cmSem = gitExec(resWt, ["commit", "-m", `chore(merge-queue): resolve semantic conflict with ${targetBranch}`]);
+        if (!(cmSem.ok)) {
+          return { "error": `conflict-resolve-commit-failed:${cmSem.stderr}`, "ok": false };
         }
       }
     }
     const newSha = resolveGitSha(resWt, "HEAD");
     if (newSha !== oldBranchSha) {
-      {
-        const upd = gitExec(repoRoot, ["update-ref", `refs/heads/${branch}`, newSha, oldBranchSha]);
-        if (!(upd.ok)) {
-          return { "error": `conflict-resolve-cas-failed:${upd.stderr}`, "ok": false };
-        }
+      const upd = gitExec(repoRoot, ["update-ref", `refs/heads/${branch}`, newSha, oldBranchSha]);
+      if (!(upd.ok)) {
+        return { "error": `conflict-resolve-cas-failed:${upd.stderr}`, "ok": false };
       }
     }
     return { "newBranchSha": newSha, "ok": true };
@@ -362,51 +336,41 @@ export const validateBatchInWorktree = async (resolveGeneratedFn: (wtDir: string
   let depsInstalled: boolean = false;
   let needsGeneratedRegen: boolean = false;
   for (const item of batch) {
-    {
-      const mRes = gitExec(wtDir, ["merge", "--no-ff", "--no-edit", item.branch]);
-      if (!(mRes.ok)) {
-        {
-          const genRes = resolveGeneratedFn(wtDir, item.branch, mRes.stderr);
-          if (!(genRes.ok)) {
-            {
-              const maxRes = Math.max(0, Math.floor((options.maxConflictResolves ?? 3)));
-              const prevAtt = resolveStats.attemptsByBranch.get(item.branch) ?? 0;
-              const hasHw = (genRes.handwritten !== undefined) && (genRes.handwritten.length > 0);
-              if (hasHw) {
-                resolveStats.conflictedFilesByBranch.set(item.branch, (genRes.handwritten ?? []));
-              }
-              const canAutoResolve = casTry > 0 ? shouldRunCasConflictResolve(hasHw, (batch.length === 1), prevAtt, maxRes, casTry, 3) : ((batch.length === 1) && shouldRunConflictResolve(hasHw, prevAtt, maxRes));
-              if ((options.autoResolveConflicts === true) && (options.dryRun !== true) && canAutoResolve) {
-                {
-                  resolveStats.attemptsByBranch.set(item.branch, (prevAtt + 1));
-                  const rRes = await resolveHandwrittenMergeConflicts(repoRoot, item.branch, (options.targetBranch ?? "main"), baseSha, options, undefined);
-                  if (!(rRes.ok)) {
-                    return { "error": (rRes.error ?? `git-merge-conflict:${item.branch}`), "ok": false };
-                  }
-                  resolveStats.count = resolveStats.count + 1;
-                  needsGeneratedRegen = true;
-                  const retryMerge = gitExec(wtDir, ["merge", "--no-ff", "--no-edit", item.branch]);
-                  if (!(retryMerge.ok)) {
-                    {
-                      const retryGen = resolveGeneratedFn(wtDir, item.branch, retryMerge.stderr);
-                      if ((retryGen.handwritten !== undefined) && (retryGen.handwritten.length > 0)) {
-                        resolveStats.conflictedFilesByBranch.set(item.branch, retryGen.handwritten);
-                      }
-                      if (!(retryGen.ok)) {
-                        return { "error": (retryGen.error ?? `git-merge-conflict:${item.branch}`), "ok": false };
-                      }
-                    }
-                  }
-                }
-              } else {
-                return { "error": (genRes.error ?? `git-merge-conflict:${item.branch}`), "ok": false };
-              }
+    const mRes = gitExec(wtDir, ["merge", "--no-ff", "--no-edit", item.branch]);
+    if (!(mRes.ok)) {
+      const genRes = resolveGeneratedFn(wtDir, item.branch, mRes.stderr);
+      if (!(genRes.ok)) {
+        const maxRes = Math.max(0, Math.floor((options.maxConflictResolves ?? 3)));
+        const prevAtt = resolveStats.attemptsByBranch.get(item.branch) ?? 0;
+        const hasHw = (genRes.handwritten !== undefined) && (genRes.handwritten.length > 0);
+        if (hasHw) {
+          resolveStats.conflictedFilesByBranch.set(item.branch, (genRes.handwritten ?? []));
+        }
+        const canAutoResolve = casTry > 0 ? shouldRunCasConflictResolve(hasHw, (batch.length === 1), prevAtt, maxRes, casTry, 3) : ((batch.length === 1) && shouldRunConflictResolve(hasHw, prevAtt, maxRes));
+        if ((options.autoResolveConflicts === true) && (options.dryRun !== true) && canAutoResolve) {
+          resolveStats.attemptsByBranch.set(item.branch, (prevAtt + 1));
+          const rRes = await resolveHandwrittenMergeConflicts(repoRoot, item.branch, (options.targetBranch ?? "main"), baseSha, options, undefined);
+          if (!(rRes.ok)) {
+            return { "error": (rRes.error ?? `git-merge-conflict:${item.branch}`), "ok": false };
+          }
+          resolveStats.count = resolveStats.count + 1;
+          needsGeneratedRegen = true;
+          const retryMerge = gitExec(wtDir, ["merge", "--no-ff", "--no-edit", item.branch]);
+          if (!(retryMerge.ok)) {
+            const retryGen = resolveGeneratedFn(wtDir, item.branch, retryMerge.stderr);
+            if ((retryGen.handwritten !== undefined) && (retryGen.handwritten.length > 0)) {
+              resolveStats.conflictedFilesByBranch.set(item.branch, retryGen.handwritten);
+            }
+            if (!(retryGen.ok)) {
+              return { "error": (retryGen.error ?? `git-merge-conflict:${item.branch}`), "ok": false };
             }
           }
-          if (genRes.resolvedGenerated > 0) {
-            needsGeneratedRegen = true;
-          }
+        } else {
+          return { "error": (genRes.error ?? `git-merge-conflict:${item.branch}`), "ok": false };
         }
+      }
+      if (genRes.resolvedGenerated > 0) {
+        needsGeneratedRegen = true;
       }
     }
   }
@@ -425,83 +389,65 @@ export const validateBatchInWorktree = async (resolveGeneratedFn: (wtDir: string
   const effectiveRegenCmd = options.regenCmd !== undefined ? options.regenCmd : (shouldRunBatchRegen(isLionRepo, needsGeneratedRegen, batch.length, mergedChangedPaths) && (selRegenCmd.length > 0) ? selRegenCmd : undefined);
   const effectiveValidateCmd = options.validateCmd !== undefined ? options.validateCmd : ((options.validateWorktree === undefined) && (options.noDefaultValidate !== true) && isLionRepo ? defaultValidateCmd : undefined);
   if (!(depsInstalled) && ((effectiveValidateCmd !== undefined) || (effectiveRegenCmd !== undefined)) && existsSync(join(wtDir, "bun.lock"))) {
-    {
-      emitMergeQueueProgress(options, formatMergeQueueProgressLine("deps", "installing worktree dependencies", 0, 0, "running", -1));
-      const depsT0 = Date.now();
-      ensureWorktreeDepsInstalled(wtDir);
-      const depsElapsed = Date.now() - depsT0;
-      recordIterationTimingSafe({ "detail": branchList, "durationMs": depsElapsed, "loopKind": "merge_queue", "ok": true, "phase": "deps", "source": "merge-queue" }, { "storePath": options.storePath });
-      emitMergeQueueProgress(options, formatMergeQueueProgressLine("deps", "worktree dependencies ready", 0, 0, "ok", depsElapsed));
-      depsInstalled = true;
-    }
+    emitMergeQueueProgress(options, formatMergeQueueProgressLine("deps", "installing worktree dependencies", 0, 0, "running", -1));
+    const depsT0 = Date.now();
+    ensureWorktreeDepsInstalled(wtDir);
+    const depsElapsed = Date.now() - depsT0;
+    recordIterationTimingSafe({ "detail": branchList, "durationMs": depsElapsed, "loopKind": "merge_queue", "ok": true, "phase": "deps", "source": "merge-queue" }, { "storePath": options.storePath });
+    emitMergeQueueProgress(options, formatMergeQueueProgressLine("deps", "worktree dependencies ready", 0, 0, "ok", depsElapsed));
+    depsInstalled = true;
   }
   if (effectiveRegenCmd !== undefined) {
-    {
-      const rRes = await runGatePipelineInDir(wtDir, effectiveRegenCmd, "regen", options);
-      if (!(rRes.ok)) {
-        {
-          const singleItem = batch.length === 1 ? batch[0] : undefined;
-          const maxRes = Math.max(0, Math.floor((options.maxConflictResolves ?? 3)));
-          const prevAtt = singleItem !== undefined ? (resolveStats.attemptsByBranch.get(singleItem.branch) ?? 0) : 99;
-          const canSemResolve = casTry > 0 ? shouldRunCasConflictResolve(true, (singleItem !== undefined), prevAtt, maxRes, casTry, 3) : ((singleItem !== undefined) && shouldRunConflictResolve(true, prevAtt, maxRes));
-          if ((singleItem !== undefined) && (options.autoResolveConflicts === true) && (options.dryRun !== true) && canSemResolve) {
-            {
-              resolveStats.attemptsByBranch.set(singleItem.branch, (prevAtt + 1));
-              const srRes = await resolveHandwrittenMergeConflicts(repoRoot, singleItem.branch, (options.targetBranch ?? "main"), baseSha, options, rRes.output);
-              if (!(srRes.ok)) {
-                return { "error": (srRes.error ?? formatRegenFailedReason(rRes.output)), "ok": false };
-              }
-              resolveStats.count = resolveStats.count + 1;
-              gitExec(wtDir, ["reset", "--hard", baseSha]);
-              const reMerge = gitExec(wtDir, ["merge", "--no-ff", "--no-edit", singleItem.branch]);
-              if (!(reMerge.ok)) {
-                {
-                  const reGen = resolveGeneratedFn(wtDir, singleItem.branch, reMerge.stderr);
-                  if (!(reGen.ok)) {
-                    return { "error": (reGen.error ?? `git-merge-conflict:${singleItem.branch}`), "ok": false };
-                  }
-                }
-              }
-              const rRes2 = await runGatePipelineInDir(wtDir, effectiveRegenCmd, "regen", options);
-              if (!(rRes2.ok)) {
-                return { "error": formatRegenFailedReason(rRes2.output), "ok": false };
-              }
-            }
-          } else {
-            return { "error": formatRegenFailedReason(rRes.output), "ok": false };
+    const rRes = await runGatePipelineInDir(wtDir, effectiveRegenCmd, "regen", options);
+    if (!(rRes.ok)) {
+      const singleItem = batch.length === 1 ? batch[0] : undefined;
+      const maxRes = Math.max(0, Math.floor((options.maxConflictResolves ?? 3)));
+      const prevAtt = singleItem !== undefined ? (resolveStats.attemptsByBranch.get(singleItem.branch) ?? 0) : 99;
+      const canSemResolve = casTry > 0 ? shouldRunCasConflictResolve(true, (singleItem !== undefined), prevAtt, maxRes, casTry, 3) : ((singleItem !== undefined) && shouldRunConflictResolve(true, prevAtt, maxRes));
+      if ((singleItem !== undefined) && (options.autoResolveConflicts === true) && (options.dryRun !== true) && canSemResolve) {
+        resolveStats.attemptsByBranch.set(singleItem.branch, (prevAtt + 1));
+        const srRes = await resolveHandwrittenMergeConflicts(repoRoot, singleItem.branch, (options.targetBranch ?? "main"), baseSha, options, rRes.output);
+        if (!(srRes.ok)) {
+          return { "error": (srRes.error ?? formatRegenFailedReason(rRes.output)), "ok": false };
+        }
+        resolveStats.count = resolveStats.count + 1;
+        gitExec(wtDir, ["reset", "--hard", baseSha]);
+        const reMerge = gitExec(wtDir, ["merge", "--no-ff", "--no-edit", singleItem.branch]);
+        if (!(reMerge.ok)) {
+          const reGen = resolveGeneratedFn(wtDir, singleItem.branch, reMerge.stderr);
+          if (!(reGen.ok)) {
+            return { "error": (reGen.error ?? `git-merge-conflict:${singleItem.branch}`), "ok": false };
           }
         }
-      }
-      const dirty = gitExec(wtDir, ["status", "--porcelain"]);
-      if (dirty.stdout.length > 0) {
-        {
-          gitExec(wtDir, ["add", "-A"]);
-          gitExec(wtDir, ["commit", "--no-verify", "-m", "chore: single-batch merge-queue regen"]);
-          emitMergeQueueProgress(options, formatMergeQueueProgressLine("regen", "committed single-batch regen artifacts", 0, 0, "ok", -1));
+        const rRes2 = await runGatePipelineInDir(wtDir, effectiveRegenCmd, "regen", options);
+        if (!(rRes2.ok)) {
+          return { "error": formatRegenFailedReason(rRes2.output), "ok": false };
         }
+      } else {
+        return { "error": formatRegenFailedReason(rRes.output), "ok": false };
       }
+    }
+    const dirty = gitExec(wtDir, ["status", "--porcelain"]);
+    if (dirty.stdout.length > 0) {
+      gitExec(wtDir, ["add", "-A"]);
+      gitExec(wtDir, ["commit", "-m", "chore: single-batch merge-queue regen"]);
+      emitMergeQueueProgress(options, formatMergeQueueProgressLine("regen", "committed single-batch regen artifacts", 0, 0, "ok", -1));
     }
   }
   if (options.validateWorktree !== undefined) {
-    {
-      emitMergeQueueProgress(options, formatMergeQueueProgressLine("validate", "custom-worktree-validator", 1, 1, "running", -1));
-      const valT0 = Date.now();
-      const vRes = await options.validateWorktree(wtDir, batch);
-      const valElapsed = Date.now() - valT0;
-      if (!(vRes.ok)) {
-        {
-          emitMergeQueueProgress(options, formatMergeQueueProgressLine("validate", "custom-worktree-validator", 1, 1, "failed", valElapsed));
-          return vRes;
-        }
-      }
-      emitMergeQueueProgress(options, formatMergeQueueProgressLine("validate", "custom-worktree-validator", 1, 1, "ok", valElapsed));
+    emitMergeQueueProgress(options, formatMergeQueueProgressLine("validate", "custom-worktree-validator", 1, 1, "running", -1));
+    const valT0 = Date.now();
+    const vRes = await options.validateWorktree(wtDir, batch);
+    const valElapsed = Date.now() - valT0;
+    if (!(vRes.ok)) {
+      emitMergeQueueProgress(options, formatMergeQueueProgressLine("validate", "custom-worktree-validator", 1, 1, "failed", valElapsed));
+      return vRes;
     }
+    emitMergeQueueProgress(options, formatMergeQueueProgressLine("validate", "custom-worktree-validator", 1, 1, "ok", valElapsed));
   } else if (effectiveValidateCmd !== undefined) {
-    {
-      const shRes = await runGatePipelineInDir(wtDir, effectiveValidateCmd, "validate", options);
-      if (!(shRes.ok)) {
-        return { "error": `validate-failed:${extractFailureDiagnostic(shRes.output)}`, "ok": false };
-      }
+    const shRes = await runGatePipelineInDir(wtDir, effectiveValidateCmd, "validate", options);
+    if (!(shRes.ok)) {
+      return { "error": `validate-failed:${extractFailureDiagnostic(shRes.output)}`, "ok": false };
     }
   }
   const mergedSha = resolveGitSha(wtDir, "HEAD");

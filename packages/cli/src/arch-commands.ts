@@ -72,45 +72,33 @@ export const runFmtCli = (opts: FmtCliOptions): FmtCliResult => {
   const changed = [] as string[];
   const writtenEvidence = [] as string[];
   for (const filePath of opts.files) {
-    {
-      const raw = readFileSync(filePath, "utf8");
-      const parsed = JSON.parse(raw);
-      if (opts.separateEvidence) {
-        {
-          const split = splitModelAndEvidence(parsed);
-          const formattedModel = formatCanonicalLionJson(split.model);
-          if (raw !== formattedModel) {
-            {
-              (changed).push(filePath);
-              if (!(opts.check)) {
-                writeFileSync(filePath, formattedModel, "utf8");
-              }
-            }
-          }
-          const evPath = join(dirname(filePath), "evidence.json");
-          const evFormatted = formatCanonicalLionJson(split.evidence);
-          const prevEv = existsSync(evPath) ? readFileSync(evPath, "utf8") : "";
-          if (Array.isArray(split.evidence) && ((split.evidence).length > 1) && (prevEv !== evFormatted)) {
-            {
-              (changed).push(evPath);
-              (writtenEvidence).push(evPath);
-              if (!(opts.check)) {
-                writeFileSync(evPath, evFormatted, "utf8");
-              }
-            }
-          }
+    const raw = readFileSync(filePath, "utf8");
+    const parsed = JSON.parse(raw);
+    if (opts.separateEvidence) {
+      const split = splitModelAndEvidence(parsed);
+      const formattedModel = formatCanonicalLionJson(split.model);
+      if (raw !== formattedModel) {
+        (changed).push(filePath);
+        if (!(opts.check)) {
+          writeFileSync(filePath, formattedModel, "utf8");
         }
-      } else {
-        {
-          const formatted = formatCanonicalLionJson(parsed);
-          if (raw !== formatted) {
-            {
-              (changed).push(filePath);
-              if (!(opts.check)) {
-                writeFileSync(filePath, formatted, "utf8");
-              }
-            }
-          }
+      }
+      const evPath = join(dirname(filePath), "evidence.json");
+      const evFormatted = formatCanonicalLionJson(split.evidence);
+      const prevEv = existsSync(evPath) ? readFileSync(evPath, "utf8") : "";
+      if (Array.isArray(split.evidence) && ((split.evidence).length > 1) && (prevEv !== evFormatted)) {
+        (changed).push(evPath);
+        (writtenEvidence).push(evPath);
+        if (!(opts.check)) {
+          writeFileSync(evPath, evFormatted, "utf8");
+        }
+      }
+    } else {
+      const formatted = formatCanonicalLionJson(parsed);
+      if (raw !== formatted) {
+        (changed).push(filePath);
+        if (!(opts.check)) {
+          writeFileSync(filePath, formatted, "utf8");
         }
       }
     }
@@ -127,43 +115,35 @@ export const buildDiffSharePayload = (diff: Record<string, unknown>, baseLabel =
   const safeKind = (raw: string, fallback: string): string => isValidShareWord("kind", raw) ? raw : fallback;
   const safePresence = (raw: string): string => isValidShareWord("presence", raw) ? raw : "observed";
   if (!(((baselineModel) === undefined))) {
-    {
-      const baseGraph = projectArchitectureModelToGraph(baselineModel, `${baseLabel} -> ${headLabel}`);
-      const bNodes = (baseGraph).nodes;
-      const bGroups = (baseGraph).groups;
-      const bEdges = (baseGraph).edges;
-      if (Array.isArray(bNodes)) {
-        for (const bn of bNodes) {
-          {
-            const rec = bn as Record<string, unknown>;
-            const id = String(((rec).id ?? ""));
-            if (id.length > 0) {
-              (nodeMap).set(id, { ...(rec), "ch": "same" });
-            }
-          }
+    const baseGraph = projectArchitectureModelToGraph(baselineModel, `${baseLabel} -> ${headLabel}`);
+    const bNodes = (baseGraph).nodes;
+    const bGroups = (baseGraph).groups;
+    const bEdges = (baseGraph).edges;
+    if (Array.isArray(bNodes)) {
+      for (const bn of bNodes) {
+        const rec = bn as Record<string, unknown>;
+        const id = String(((rec).id ?? ""));
+        if (id.length > 0) {
+          (nodeMap).set(id, { ...(rec), "ch": "same" });
         }
       }
-      if (Array.isArray(bGroups)) {
-        for (const bg of bGroups) {
-          {
-            const rec = bg as Record<string, unknown>;
-            const gid = String(((rec).id ?? ""));
-            if (gid.length > 0) {
-              (groupMap).set(gid, rec);
-            }
-          }
+    }
+    if (Array.isArray(bGroups)) {
+      for (const bg of bGroups) {
+        const rec = bg as Record<string, unknown>;
+        const gid = String(((rec).id ?? ""));
+        if (gid.length > 0) {
+          (groupMap).set(gid, rec);
         }
       }
-      if (Array.isArray(bEdges)) {
-        for (const be of bEdges) {
-          {
-            const rec = be as Record<string, unknown>;
-            const src = String(((rec).from ?? ((rec).src ?? "")));
-            const tgt = String(((rec).to ?? ((rec).tgt ?? "")));
-            if ((src.length > 0) && (tgt.length > 0)) {
-              (edgeMap).set(`${src}->${tgt}`, { ...(rec), "ch": "same" });
-            }
-          }
+    }
+    if (Array.isArray(bEdges)) {
+      for (const be of bEdges) {
+        const rec = be as Record<string, unknown>;
+        const src = String(((rec).from ?? ((rec).src ?? "")));
+        const tgt = String(((rec).to ?? ((rec).tgt ?? "")));
+        if ((src.length > 0) && (tgt.length > 0)) {
+          (edgeMap).set(`${src}->${tgt}`, { ...(rec), "ch": "same" });
         }
       }
     }
@@ -172,31 +152,25 @@ export const buildDiffSharePayload = (diff: Record<string, unknown>, baseLabel =
   const cycleNodes = new Set<string>();
   const derived = (diff).derived;
   if ((typeof (derived) === "object" && (derived) !== null && !Array.isArray(derived)) && !(((derived) === null)) && !(Array.isArray(derived))) {
-    {
-      const dRec = derived as Record<string, unknown>;
-      const lv = (dRec).layer_violation;
-      if ((typeof (lv) === "object" && (lv) !== null && !Array.isArray(lv)) && !(((lv) === null))) {
-        {
-          const lvAdded = ((lv as Record<string, unknown>)).added;
-          if (Array.isArray(lvAdded)) {
-            for (const row of lvAdded) {
-              if (Array.isArray(row) && ((row).length >= 2)) {
-                (brokenKeys).add(`${String(row[0])}->${String(row[1])}`);
-              }
-            }
+    const dRec = derived as Record<string, unknown>;
+    const lv = (dRec).layer_violation;
+    if ((typeof (lv) === "object" && (lv) !== null && !Array.isArray(lv)) && !(((lv) === null))) {
+      const lvAdded = ((lv as Record<string, unknown>)).added;
+      if (Array.isArray(lvAdded)) {
+        for (const row of lvAdded) {
+          if (Array.isArray(row) && ((row).length >= 2)) {
+            (brokenKeys).add(`${String(row[0])}->${String(row[1])}`);
           }
         }
       }
-      const ic = (dRec).in_cycle;
-      if ((typeof (ic) === "object" && (ic) !== null && !Array.isArray(ic)) && !(((ic) === null))) {
-        {
-          const icAdded = ((ic as Record<string, unknown>)).added;
-          if (Array.isArray(icAdded)) {
-            for (const row of icAdded) {
-              if (Array.isArray(row) && ((row).length >= 1)) {
-                (cycleNodes).add(String(row[0]));
-              }
-            }
+    }
+    const ic = (dRec).in_cycle;
+    if ((typeof (ic) === "object" && (ic) !== null && !Array.isArray(ic)) && !(((ic) === null))) {
+      const icAdded = ((ic as Record<string, unknown>)).added;
+      if (Array.isArray(icAdded)) {
+        for (const row of icAdded) {
+          if (Array.isArray(row) && ((row).length >= 1)) {
+            (cycleNodes).add(String(row[0]));
           }
         }
       }
@@ -210,13 +184,11 @@ export const buildDiffSharePayload = (diff: Record<string, unknown>, baseLabel =
   const facts = (diff).facts;
   if ((typeof (facts) === "object" && (facts) !== null && !Array.isArray(facts)) && !(((facts) === null)) && !(Array.isArray(facts))) {
     for (const entry of Object.entries((facts as Record<string, unknown>))) {
-      {
-        const rel = entry[0];
-        const val = entry[1];
-        if ((typeof (val) === "object" && (val) !== null && !Array.isArray(val)) && !(((val) === null))) {
-          {
-            const dRec = val as Record<string, unknown>;
-            const procRows = (rows: unknown, ch: string): void => {
+      const rel = entry[0];
+      const val = entry[1];
+      if ((typeof (val) === "object" && (val) !== null && !Array.isArray(val)) && !(((val) === null))) {
+        const dRec = val as Record<string, unknown>;
+        const procRows = (rows: unknown, ch: string): void => {
   if (Array.isArray(rows)) {
     for (const row of rows) {
       if (Array.isArray(row) && ((row).length >= 1)) {
@@ -252,10 +224,8 @@ export const buildDiffSharePayload = (diff: Record<string, unknown>, baseLabel =
     }
   }
 };
-            procRows((dRec).added, "add");
-            procRows((dRec).removed, "del");
-          }
-        }
+        procRows((dRec).added, "add");
+        procRows((dRec).removed, "del");
       }
     }
   }
@@ -267,24 +237,20 @@ export const formatDiffCliOutput = (diff: Record<string, unknown>, opts: DiffRen
   let shareUrl = undefined as string | undefined;
   let warning = undefined as string | undefined;
   if (opts.link) {
-    {
-      const payload = buildDiffSharePayload(diff, (opts.baseLabel ?? "base"), (opts.headLabel ?? "head"), opts.baselineModel);
-      const enc = encodeShareFragment(payload, opts.viewerUrl, opts.lionVersion, "change");
-      if (enc.exceedsBudget) {
-        warning = `Share link fragment is ${enc.bytes} bytes (> 16 KiB URL budget); emit a standalone HTML artifact with --out instead.`;
-      }
-      shareUrl = enc.url;
+    const payload = buildDiffSharePayload(diff, (opts.baseLabel ?? "base"), (opts.headLabel ?? "head"), opts.baselineModel);
+    const enc = encodeShareFragment(payload, opts.viewerUrl, opts.lionVersion, "change");
+    if (enc.exceedsBudget) {
+      warning = `Share link fragment is ${enc.bytes} bytes (> 16 KiB URL budget); emit a standalone HTML artifact with --out instead.`;
     }
+    shareUrl = enc.url;
   }
   if (opts.format === "markdown") {
-    {
-      const bPath = opts.beforeEvidencePath;
-      const aPath = opts.afterEvidencePath;
-      const bEv = !(((bPath) === undefined)) && existsSync(bPath) ? extractAnchorsFromJson(readJsonFileSafe(bPath)) : ([] as CodeAnchorRecord[]);
-      const aEv = !(((aPath) === undefined)) && existsSync(aPath) ? extractAnchorsFromJson(readJsonFileSafe(aPath)) : ([] as CodeAnchorRecord[]);
-      const md = renderMarkdownPrDiffReport(diff, { "afterEvidence": aEv, "baseLabel": opts.baseLabel, "beforeEvidence": bEv, "headLabel": opts.headLabel, shareUrl });
-      return { "output": md, shareUrl, warning };
-    }
+    const bPath = opts.beforeEvidencePath;
+    const aPath = opts.afterEvidencePath;
+    const bEv = !(((bPath) === undefined)) && existsSync(bPath) ? extractAnchorsFromJson(readJsonFileSafe(bPath)) : ([] as CodeAnchorRecord[]);
+    const aEv = !(((aPath) === undefined)) && existsSync(aPath) ? extractAnchorsFromJson(readJsonFileSafe(aPath)) : ([] as CodeAnchorRecord[]);
+    const md = renderMarkdownPrDiffReport(diff, { "afterEvidence": aEv, "baseLabel": opts.baseLabel, "beforeEvidence": bEv, "headLabel": opts.headLabel, shareUrl });
+    return { "output": md, shareUrl, warning };
   }
   const jsonOut = !(((shareUrl) === undefined)) ? JSON.stringify({ diff, shareUrl, warning }) : JSON.stringify(diff, null, 2);
   return { "output": jsonOut, shareUrl, warning };
@@ -324,28 +290,24 @@ export const buildArtifactCommand = (cfg: { readonly runtimeScriptUrl: URL; read
   const readRaw = Effect.tryPromise({ "catch": ((cause) => new CliError.UserError({ cause })), "try": (() => sourcePath === "-" ? (new Response(process.stdin)).text() : readFile(sourcePath, "utf8")) });
   return readRaw.pipe(Effect.flatMap(((rawJson) => readJson(rawJson))), Effect.flatMap(((parsed) => {
   if (args.link) {
-    {
-      const graphPayload = projectArchitectureModelToGraph(parsed, args.title);
-      const share = encodeShareFragment(graphPayload, args.viewerUrl, cfg.version, "view");
-      const logShare = Console.log(JSON.stringify(share, null, 2));
-      return share.exceedsBudget ? (Console.error(`Share URL fragment is ${share.bytes} bytes (> 16 KiB budget); use --out for standalone HTML.`)).pipe(Effect.flatMap((() => logShare))) : logShare;
-    }
+    const graphPayload = projectArchitectureModelToGraph(parsed, args.title);
+    const share = encodeShareFragment(graphPayload, args.viewerUrl, cfg.version, "view");
+    const logShare = Console.log(JSON.stringify(share, null, 2));
+    return share.exceedsBudget ? (Console.error(`Share URL fragment is ${share.bytes} bytes (> 16 KiB budget); use --out for standalone HTML.`)).pipe(Effect.flatMap((() => logShare))) : logShare;
   }
   if (args.staticGraph) {
-    {
-      const viewerFile = fileURLToPath(new URL("./static-viewer.js", cfg.runtimeScriptUrl));
-      const inlineViewerJs = existsSync(viewerFile) ? readFileSync(viewerFile, "utf8") : undefined;
-      const sOpts = { "lionVersion": cfg.version, "payload": projectArchitectureModelToGraph(parsed, args.title), "theme": (args.theme === "light" ? "light" : "dark"), "title": args.title } as Record<string, unknown>;
-      if (!(((inlineViewerJs) === undefined))) {
-        sOpts.inlineViewerJs = inlineViewerJs;
-      }
-      const staticHtml = buildStaticGraphArtifactHtml(((sOpts as unknown) as Parameters<typeof buildStaticGraphArtifactHtml>[0]));
-      const sOut = Option.getOrUndefined(args.out);
-      if ((sOut) === undefined) {
-        return Console.log(staticHtml);
-      }
-      return (Effect.tryPromise({ "catch": ((cause) => new CliError.UserError({ cause })), "try": (() => writeFile(sOut, staticHtml, "utf8")) })).pipe(Effect.flatMap((() => Console.log(JSON.stringify({ "bytes": Buffer.byteLength(staticHtml, "utf8"), "out": sOut })))));
+    const viewerFile = fileURLToPath(new URL("./static-viewer.js", cfg.runtimeScriptUrl));
+    const inlineViewerJs = existsSync(viewerFile) ? readFileSync(viewerFile, "utf8") : undefined;
+    const sOpts = { "lionVersion": cfg.version, "payload": projectArchitectureModelToGraph(parsed, args.title), "theme": (args.theme === "light" ? "light" : "dark"), "title": args.title } as Record<string, unknown>;
+    if (!(((inlineViewerJs) === undefined))) {
+      sOpts.inlineViewerJs = inlineViewerJs;
     }
+    const staticHtml = buildStaticGraphArtifactHtml(((sOpts as unknown) as Parameters<typeof buildStaticGraphArtifactHtml>[0]));
+    const sOut = Option.getOrUndefined(args.out);
+    if ((sOut) === undefined) {
+      return Console.log(staticHtml);
+    }
+    return (Effect.tryPromise({ "catch": ((cause) => new CliError.UserError({ cause })), "try": (() => writeFile(sOut, staticHtml, "utf8")) })).pipe(Effect.flatMap((() => Console.log(JSON.stringify({ "bytes": Buffer.byteLength(staticHtml, "utf8"), "out": sOut })))));
   }
   const extRuntime = Option.getOrUndefined(args.runtimeSrc);
   const readAssets = Effect.tryPromise({ "catch": ((cause) => new CliError.UserError({ cause })), "try": (async () => {

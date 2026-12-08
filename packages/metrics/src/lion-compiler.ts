@@ -1621,9 +1621,21 @@ const foldStmtForms = (forms: unknown, initEnv: unknown, indent: unknown, tailTa
 const emitStmtSequence = (forms: unknown, initEnv: unknown, indent: unknown, tailTarget: unknown): string =>
   ((__get(foldStmtForms(forms, initEnv, indent, tailTarget), "lines", []) as unknown as readonly unknown[])).join("\n");
 
-/** Emits either a `begin` statement sequence or a single statement. */
+/** Unwraps redundant single-element `block` or `begin` wrappers around a statement sequence already enclosed in braces. */
+const unwrapBlockForms = (__init_forms: unknown): readonly unknown[] => {
+  let forms = __init_forms;
+  while (true) {
+    if ((((forms as unknown as readonly unknown[])).length === 1) && Array.isArray(((forms as unknown as readonly unknown[])).at(0)) && ((((((forms as unknown as readonly unknown[])).at(0) as unknown as readonly unknown[])).at(0) === "block") || (((((forms as unknown as readonly unknown[])).at(0) as unknown as readonly unknown[])).at(0) === "begin"))) {
+      forms = ((((forms as unknown as readonly unknown[])).at(0) as unknown as readonly unknown[])).slice(1);
+      continue;
+    }
+    return ((forms) as unknown as readonly unknown[]);
+  }
+};
+
+/** Emits either a `begin`/`block` statement sequence or a single statement. */
 const emitStmtBlock = (form: unknown, env: unknown, indent: unknown, tailTarget: unknown): string =>
-  Array.isArray(form) && (((form as unknown as readonly unknown[])).at(0) === "begin") && (((form as unknown as readonly unknown[])).length >= 2) ? emitStmtSequence(((form as unknown as readonly unknown[])).slice(1), env, indent, tailTarget) : emitStmt(form, env, indent, tailTarget);
+  Array.isArray(form) && ((((form as unknown as readonly unknown[])).at(0) === "begin") || (((form as unknown as readonly unknown[])).at(0) === "block")) ? emitStmtSequence(unwrapBlockForms(((form as unknown as readonly unknown[])).slice(1)), env, indent, tailTarget) : emitStmt(form, env, indent, tailTarget);
 
 /** Emits a TypeScript `return` (or `return yield*`) statement. */
 const emitReturnStmt = (form: unknown, env: unknown, indent: unknown): string => {
@@ -1680,7 +1692,7 @@ const emitForOfStmt = (form: unknown, env: unknown, indent: unknown, tailTarget:
   const bindTs = forOfBindTs(binding);
   const iterTs = stripOuterParens(compileExpr(((form as unknown as readonly unknown[])).at(2), env));
   const loopEnv = { ...((env as unknown as Record<string, unknown>)), locals: loopLocals };
-  return `${indent}${(((form as unknown as readonly unknown[])).at(0) === "for-await" ? "for await (const " : "for (const ")}${bindTs}${" of "}${iterTs}${") {\n"}${emitStmtSequence(((form as unknown as readonly unknown[])).slice(3), loopEnv, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"}"}`;
+  return `${indent}${(((form as unknown as readonly unknown[])).at(0) === "for-await" ? "for await (const " : "for (const ")}${bindTs}${" of "}${iterTs}${") {\n"}${emitStmtSequence(unwrapBlockForms(((form as unknown as readonly unknown[])).slice(3)), loopEnv, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"}"}`;
 };
 
 /** Emits a TypeScript `for (let i = start; i < end; i += 1)` loop statement. */
@@ -1689,7 +1701,7 @@ const emitForRangeStmt = (form: unknown, env: unknown, indent: unknown, tailTarg
   const startTs = stripOuterParens(compileExpr(((form as unknown as readonly unknown[])).at(2), env));
   const endTs = stripOuterParens(compileExpr(((form as unknown as readonly unknown[])).at(3), env));
   const loopEnv = { ...((env as unknown as Record<string, unknown>)), locals: { ...((__get(env, "locals", {  }) as unknown as Record<string, unknown>)), [(idxVar as unknown as string)]: true } };
-  return `${indent}${"for (let "}${idxVar}${" = "}${startTs}${"; "}${idxVar}${" < "}${endTs}${"; "}${idxVar}${" += 1) {\n"}${emitStmtSequence(((form as unknown as readonly unknown[])).slice(4), loopEnv, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"}"}`;
+  return `${indent}${"for (let "}${idxVar}${" = "}${startTs}${"; "}${idxVar}${" < "}${endTs}${"; "}${idxVar}${" += 1) {\n"}${emitStmtSequence(unwrapBlockForms(((form as unknown as readonly unknown[])).slice(4)), loopEnv, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"}"}`;
 };
 
 /** Emits a TypeScript `try { ... } catch (err) { ... }` statement. */
@@ -1754,7 +1766,7 @@ const emitForStmt = (form: unknown, env: unknown, indent: unknown, tailTarget: u
   const condForm = ((form as unknown as readonly unknown[])).at(2);
   const condTs = ((condForm) === null) || ((condForm) === undefined) ? "" : stripOuterParens(compileExpr(condForm, loopEnv));
   const updTs = emitForUpdate(((form as unknown as readonly unknown[])).at(3), loopEnv);
-  return `${indent}${"for ("}${initTs}${"; "}${condTs}${"; "}${updTs}${") {\n"}${emitStmtSequence(((form as unknown as readonly unknown[])).slice(4), loopEnv, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"}"}`;
+  return `${indent}${"for ("}${initTs}${"; "}${condTs}${"; "}${updTs}${") {\n"}${emitStmtSequence(unwrapBlockForms(((form as unknown as readonly unknown[])).slice(4)), loopEnv, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"}"}`;
 };
 
 /** Emits lines for a single `case` or `default` clause of a `switch` statement. */
@@ -1786,7 +1798,7 @@ const emitControlStmt = (head: unknown, form: unknown, env: unknown, indent: unk
     return emitIfStmt(form, env, indent, tailTarget);
   }
   if ((head === "while") && (((form as unknown as readonly unknown[])).length >= 3)) {
-    return `${indent}${"while ("}${stripOuterParens(compileExpr(((form as unknown as readonly unknown[])).at(1), env))}${") {\n"}${emitStmtSequence(((form as unknown as readonly unknown[])).slice(2), env, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"}"}`;
+    return `${indent}${"while ("}${stripOuterParens(compileExpr(((form as unknown as readonly unknown[])).at(1), env))}${") {\n"}${emitStmtSequence(unwrapBlockForms(((form as unknown as readonly unknown[])).slice(2)), env, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"}"}`;
   }
   if ((head === "for") && (((form as unknown as readonly unknown[])).length >= 5)) {
     return emitForStmt(form, env, indent, tailTarget);
@@ -1843,7 +1855,7 @@ const emitStmt = (form: unknown, env: unknown, indent: unknown, tailTarget: unkn
     return ((assigned) as unknown as string);
   }
   if ((head === "block") || (head === "begin")) {
-    return `${indent}${"{\n"}${emitStmtSequence(((form as unknown as readonly unknown[])).slice(1), env, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"}"}`;
+    return `${indent}${"{\n"}${emitStmtSequence(unwrapBlockForms(((form as unknown as readonly unknown[])).slice(1)), env, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"}"}`;
   }
   if ((head === "stmt") && (((form as unknown as readonly unknown[])).length === 2)) {
     return `${indent}${stripOuterParens(compileExpr(((form as unknown as readonly unknown[])).at(1), env))}${";"}`;
@@ -1891,7 +1903,7 @@ const emitStmtOrBlockBody = (body: unknown, env: unknown, indent: unknown): stri
   }
   if (Array.isArray(body) && (((body as unknown as readonly unknown[])).at(0) === "block")) {
     if (((body as unknown as readonly unknown[])).length >= 2) {
-      return emitStmtSequence(((body as unknown as readonly unknown[])).slice(1), env, indent, undefined);
+      return emitStmtSequence(unwrapBlockForms(((body as unknown as readonly unknown[])).slice(1)), env, indent, undefined);
     }
     return "";
   }

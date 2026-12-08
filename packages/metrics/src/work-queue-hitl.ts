@@ -7,14 +7,16 @@
 
 import { Effect } from "effect";
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
-import { mirrorSessionMergeDelete, mirrorSessionTaskExpedite } from "./work-queue-sqlite.ts";
 
 export interface WorkBoardPostInput {
   readonly author: string;
   readonly body: string;
+  readonly channel?: string;
   readonly createdMs?: number;
-  readonly kind: "blocker" | "handoff" | "human" | "status" | "verifier" | "watchdog";
+  readonly kind: "alert" | "answer" | "blocker" | "claim" | "decision" | "handoff" | "human" | "note" | "proof" | "question" | "resolution" | "status" | "verifier" | "watchdog";
+  readonly path?: string;
   readonly postId: string;
+  readonly replyTo?: string;
   readonly taskId: string;
 }
 
@@ -150,15 +152,46 @@ export const commitFactRev = async (session: LionRuntimeSession, fact: readonly 
   return Number((res.revision ?? session.revision));
 };
 
-/** Appends a typed coordination post to the CALM work/board_post feed (enforced <= 64 posts per task by kernel invariant). */
-export const postBoardMessage = async (session: LionRuntimeSession, post: WorkBoardPostInput): Promise<number> =>
-  commitFactRev(session, ["work/board_post", qStr(post.postId), qStr(post.taskId), qStr(post.author), qStr(post.kind), qStr(post.body), (post.createdMs ?? Date.now())]);
+/** Appends a typed coordination post to the canonical board/message ontology (enforced <= 64 task-scoped messages per task by kernel invariant). */
+export const postBoardMessage = async (session: LionRuntimeSession, post: WorkBoardPostInput): Promise<number> => {
+  const kind = normalizeWorkBoardKind(post.kind);
+  const channel = resolveWorkBoardChannel(kind, post.channel);
+  const replyTo = ((post.replyTo ?? "")).trim();
+  const path = ((post.path ?? "")).trim();
+  const createdMs = post.createdMs ?? Date.now();
+  return await commitFactRev(session, ["board/message", qStr(post.postId), qStr(channel), qStr(post.author), qStr(kind), qStr(post.body), qStr(replyTo), qStr(post.taskId), qStr(path), createdMs]);
+};
 
-/** Queries append-only work/board_post facts ordered newest-first, optionally filtered by taskId. */
+/** Queries task-scoped canonical board/message facts (plus any legacy work/board_post rows in older WALs) ordered newest-first, optionally filtered by taskId. */
 export const queryBoardPosts = async (session: LionRuntimeSession, taskId?: string): Promise<readonly WorkBoardPostRow[]> => {
-  const atom = taskId === undefined ? ["work/board_post", "?post_id", "?task_id", "?author", "?kind", "?body", "?created_ms"] : ["work/board_post", "?post_id", qStr(taskId), "?author", "?kind", "?body", "?created_ms"];
-  const rows = await queryRows(session, ["query", atom]);
-  return (rows.map(((r) => ({ "author": String((r.author ?? "")), "body": String((r.body ?? "")), "createdMs": Number((r.created_ms ?? 0)), "kind": String((r.kind ?? "status")), "postId": String((r.post_id ?? "")), "taskId": (taskId === undefined ? String((r.task_id ?? "")) : taskId) })))).sort(((a, b) => b.createdMs - a.createdMs));
+  const out = [] as WorkBoardPostRow[];
+  const seen = new Set<string>();
+  if (session.database.relations.has("board/message")) {
+    const atom = taskId === undefined ? ["board/message", "?post_id", "?_ch", "?author", "?kind", "?body", "?_reply", "?task_id", "?_path", "?created_ms"] : ["board/message", "?post_id", "?_ch", "?author", "?kind", "?body", "?_reply", qStr(taskId), "?_path", "?created_ms"];
+    const rows = await queryRows(session, ["query", atom]);
+    for (const r of rows) {
+      const rowTaskId = taskId === undefined ? String((r.task_id ?? "")) : taskId;
+      if (rowTaskId !== "") {
+        const postId = String((r.post_id ?? ""));
+        if (!(seen.has(postId))) {
+          seen.add(postId);
+          out.push({ "author": String((r.author ?? "")), "body": String((r.body ?? "")), "createdMs": Number((r.created_ms ?? 0)), "kind": String((r.kind ?? "note")), postId, "taskId": rowTaskId });
+        }
+      }
+    }
+  }
+  if (session.database.relations.has("work/board_post")) {
+    const legacyAtom = taskId === undefined ? ["work/board_post", "?post_id", "?task_id", "?author", "?kind", "?body", "?created_ms"] : ["work/board_post", "?post_id", qStr(taskId), "?author", "?kind", "?body", "?created_ms"];
+    const legacyRows = await queryRows(session, ["query", legacyAtom]);
+    for (const r of legacyRows) {
+      const postId = String((r.post_id ?? ""));
+      if (!(seen.has(postId))) {
+        seen.add(postId);
+        out.push({ "author": String((r.author ?? "")), "body": String((r.body ?? "")), "createdMs": Number((r.created_ms ?? 0)), "kind": String((r.kind ?? "note")), postId, "taskId": (taskId === undefined ? String((r.task_id ?? "")) : taskId) });
+      }
+    }
+  }
+  return out.sort(((a, b) => b.createdMs - a.createdMs));
 };
 
 /** Advances work/clock and queries the zero-token deterministic Datalog work/stalled_task watchdog. */
@@ -307,7 +340,6 @@ export const expediteWorkTask = async (session: LionRuntimeSession, taskId: stri
   }
   forms.push(["fact", ["work/task_expedite", qStr(tid), 1, qStr(finalReason), ts]]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)]));
-  mirrorSessionTaskExpedite(session, taskId, true);
   return Number((res.revision ?? session.revision));
 };
 
@@ -324,82 +356,20 @@ export const unexpediteWorkTask = async (session: LionRuntimeSession, taskId: st
   }
   forms.push(["fact", ["work/task_expedite", qStr(tid), 0, qStr("cleared"), ts]]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)]));
-  mirrorSessionTaskExpedite(session, taskId, false);
   return Number((res.revision ?? session.revision));
 };
 
-/** Atomically retracts work/merge_item row(s) matching an item ID or branch and clears any associated work/merge_rejection diagnostic. */
-export const dismissMergeItem = async (session: LionRuntimeSession, idOrBranch: string): Promise<{ readonly dismissed: number; readonly revision: number }> => {
-  const allItems = await queryRows(session, ["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", "?status"]]);
-  const forms = [] as unknown[];
-  const branchesToClear = new Set<string>();
-  let dismissed: number = 0;
-  for (const row of allItems) {
-    {
-      const rid = String((row["id"] ?? ""));
-      const rbr = String((row["branch"] ?? ""));
-      if ((rid === idOrBranch) || (rbr === idOrBranch)) {
-        {
-          forms.push(["retract", ["work/merge_item", qStr(rid), qStr(rbr), qStr(String((row["base_sha"] ?? ""))), qStr(String((row["head_sha"] ?? ""))), Number((row["epoch"] ?? 1)), qStr(String((row["status"] ?? "queued")))]]);
-          if (rbr.length > 0) {
-            branchesToClear.add(rbr);
-          }
-          dismissed += 1;
-        }
-      }
-    }
-  }
-  branchesToClear.add(idOrBranch);
-  if (session.database.relations.has("work/merge_rejection")) {
-    for (const br of branchesToClear) {
-      {
-        const rejs = await queryRows(session, ["query", ["work/merge_rejection", qStr(br), "?iid", "?ep", "?rsn", "?cf", "?ts"]]);
-        for (const rj of rejs) {
-          forms.push(["retract", ["work/merge_rejection", qStr(br), qStr(String((rj["iid"] ?? ""))), Number((rj["ep"] ?? 1)), qStr(String((rj["rsn"] ?? ""))), qStr(String((rj["cf"] ?? ""))), Number((rj["ts"] ?? 0))]]);
-        }
-      }
-    }
-  }
-  mirrorSessionMergeDelete(session, idOrBranch);
-  if (forms.length === 0) {
-    return { "dismissed": 0, "revision": session.revision };
-  }
-  const res = await Effect.runPromise(session.commit(["begin", ...(forms)]));
-  return { dismissed, "revision": Number((res.revision ?? session.revision)) };
+/** Maps legacy work/board_post kinds (status, human, verifier, watchdog) and canonical board/message kinds onto the canonical board/message kind vocabulary. */
+export const normalizeWorkBoardKind = (rawKind: string): string => {
+  const k = (rawKind.trim()).toLowerCase();
+  return (k === "note") || (k === "question") || (k === "answer") || (k === "handoff") || (k === "claim") || (k === "decision") || (k === "blocker") || (k === "proof") || (k === "alert") || (k === "resolution") ? k : (k === "verifier" ? "decision" : (k === "watchdog" ? "alert" : "note"));
 };
 
-/** Atomically retracts work/merge_rejection rows whose branch has no active rejected work/merge_item row so stale diagnostics never linger after merges, reconciles, or dismissals. */
-export const pruneOrphanMergeRejections = async (session: LionRuntimeSession): Promise<{ readonly pruned: readonly string[]; readonly revision: number }> => {
-  if (!(session.database.relations.has("work/merge_rejection"))) {
-    return { "pruned": [], "revision": session.revision };
+/** Resolves the canonical board/message channel from an optional explicit channel or canonical message kind. */
+export const resolveWorkBoardChannel = (kind: string, explicitChannel?: string): string => {
+  const ch = (((explicitChannel ?? "")).trim()).toLowerCase();
+  if (ch.length > 0) {
+    return ch;
   }
-  const rejs = await queryRows(session, ["query", ["work/merge_rejection", "?branch", "?iid", "?ep", "?rsn", "?cf", "?ts"]]);
-  if (rejs.length === 0) {
-    return { "pruned": [], "revision": session.revision };
-  }
-  const items = await queryRows(session, ["query", ["work/merge_item", "?_id", "?branch", "?_b", "?_h", "?_e", "?status"]]);
-  const rejectedBranches = new Set<string>();
-  for (const it of items) {
-    if (String((it["status"] ?? "")) === "rejected") {
-      rejectedBranches.add(String((it["branch"] ?? "")));
-    }
-  }
-  const forms = [] as unknown[];
-  const pruned = [] as string[];
-  for (const rj of rejs) {
-    {
-      const br = String((rj["branch"] ?? ""));
-      if (!(rejectedBranches.has(br))) {
-        {
-          forms.push(["retract", ["work/merge_rejection", qStr(br), qStr(String((rj["iid"] ?? ""))), Number((rj["ep"] ?? 1)), qStr(String((rj["rsn"] ?? ""))), qStr(String((rj["cf"] ?? ""))), Number((rj["ts"] ?? 0))]]);
-          pruned.push(br);
-        }
-      }
-    }
-  }
-  if (forms.length === 0) {
-    return { "pruned": [], "revision": session.revision };
-  }
-  const res = await Effect.runPromise(session.commit(["begin", ...(forms)]));
-  return { pruned, "revision": Number((res.revision ?? session.revision)) };
+  return (kind === "blocker") || (kind === "alert") ? "blockers" : (kind === "handoff" ? "handoffs" : (kind === "proof" ? "proofs" : "coordination"));
 };

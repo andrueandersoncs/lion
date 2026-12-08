@@ -41,21 +41,15 @@ export const shouldCheckDistFreshnessInCommand = (env: NodeJS.ProcessEnv = proce
 
 const withFreshDist = (runCommand: () => Effect.Effect<Outcome, unknown>): Effect.Effect<Outcome, unknown> => {
   if (!(distVerifiedThisRun) && shouldCheckDistFreshnessInCommand()) {
-    {
-      const rebuilt = ensureBuiltPackagesFresh(REPOSITORY);
-      if (!(rebuilt.ok)) {
-        {
-          return Effect.succeed({ "ok": false, "text": `Failed to rebuild stale workspace package(s): ${rebuilt.rebuilt.join(", ")}` });
-        }
-      }
-      const freshness = checkBuiltDistFreshness(REPOSITORY);
-      if (!(freshness.ok)) {
-        {
-          return Effect.succeed({ "ok": false, "text": (freshness.message ?? "Built dist/ is stale. Run: bun run build") });
-        }
-      }
-      distVerifiedThisRun = true;
+    const rebuilt = ensureBuiltPackagesFresh(REPOSITORY);
+    if (!(rebuilt.ok)) {
+      return Effect.succeed({ "ok": false, "text": `Failed to rebuild stale workspace package(s): ${rebuilt.rebuilt.join(", ")}` });
     }
+    const freshness = checkBuiltDistFreshness(REPOSITORY);
+    if (!(freshness.ok)) {
+      return Effect.succeed({ "ok": false, "text": (freshness.message ?? "Built dist/ is stale. Run: bun run build") });
+    }
+    distVerifiedThisRun = true;
   }
   return runCommand();
 };
@@ -70,16 +64,12 @@ const warmShippedClaimsCache = (built: {
   Effect.gen(function* () {
   const fingerprint = historyQueryFingerprint(REPOSITORY, SHIPPED_CLAIMS_QUERY);
   if (fingerprint === undefined) {
-    {
-      return;
-    }
+    return;
   }
   const unsaidSet = new Set(built.unsaid);
   const unsaidHasCommits = (unsaidSet.size > 0) && (readEntries(REPOSITORY)).some(((entry) => entry.path.startsWith("history/notes/") && (claimsOf(entry.path, (entry.data as Notes))).some(((claim) => (unsaidSet.has(claim.id) && (claim.commits !== undefined)) && (claim.commits.length > 0)))));
   if (unsaidHasCommits) {
-    {
-      return;
-    }
+    return;
   }
   const value = yield* run((SHIPPED_CLAIMS_QUERY as never), stdlib, { "database": built.database });
   const entries = readQueryCache(REPOSITORY);
@@ -95,36 +85,26 @@ export const shouldReexecAfterAutoBuild = (command: string, rebuilt: readonly st
 
 const cachedCheckOutcome = (fingerprint: string | undefined): Outcome | undefined => {
   if ((fingerprint === undefined) || !(existsSync(join(REPOSITORY, RESEARCH, "model.json")))) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const cached = readReportCache(REPOSITORY, undefined, fingerprint);
   if (((cached === undefined) || (cached.fingerprint !== fingerprint)) || !(cached.ok)) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const outOfDate = checkCachedPages(REPOSITORY, cached.pages);
   if (outOfDate.length === 0) {
-    {
-      return { "ok": true, "text": cached.checkText };
-    }
+    return { "ok": true, "text": cached.checkText };
   }
   return { "ok": false, "text": ([...(outOfDate.map(((name) => `✗ ${name} is not what the model writes. Run: bun run history write`))), "The model does not hold."]).join("\n") };
 };
 
 export const ensureBuiltPackagesFresh = (repository: string, runBuild?: (cwd: string, stale: readonly string[]) => boolean): { readonly ok: boolean; readonly rebuilt: readonly string[] } => {
   if ((((process.env.LION_SKIP_AUTO_BUILD === "1") || (process.env.LION_AUTO_BUILD_DIST === "0")) || (process.env[REEXEC_ENV_VAR] === "1")) || (process.env.LION_DIST_REFRESHED === "1")) {
-    {
-      return { "ok": true, "rebuilt": [] };
-    }
+    return { "ok": true, "rebuilt": [] };
   }
   const stale = findStaleBuiltPackages(repository);
   if (stale.length === 0) {
-    {
-      return { "ok": true, "rebuilt": [] };
-    }
+    return { "ok": true, "rebuilt": [] };
   }
   console.error(`[history] Rebuilding ${stale.length} stale workspace package(s) (${stale.join(", ")}) before evaluating the model...`);
   const ok = runBuild === undefined ? ((spawnSync("bun", [...(buildFilteredTurboDirArgs(stale))], { "cwd": repository, "stdio": "inherit" })).status === 0) : runBuild(repository, stale);
@@ -133,15 +113,11 @@ export const ensureBuiltPackagesFresh = (repository: string, runBuild?: (cwd: st
 
 const cachedWriteOutcome = (fingerprint: string | undefined): Outcome | undefined => {
   if ((fingerprint === undefined) || !(existsSync(join(REPOSITORY, RESEARCH, "model.json")))) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const cached = readReportCache(REPOSITORY, undefined, fingerprint);
   if (((cached === undefined) || (cached.fingerprint !== fingerprint)) || !(cached.ok)) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const written = writePages(cached.pages, REPOSITORY);
   return { "ok": true, "text": ([...(written.map(((page) => `wrote ${page}`))), cached.writeText]).join("\n") };
@@ -149,9 +125,7 @@ const cachedWriteOutcome = (fingerprint: string | undefined): Outcome | undefine
 
 export const unexpectedNoArgCommandError = (command: string, extraArgs: readonly string[]): string | undefined => {
   if (((command === "check") || (command === "write")) && (extraArgs.length > 0)) {
-    {
-      return `Unexpected argument(s) for "history ${command}": ${extraArgs.join(" ")}\nHint: to run a single test file, use: bunx vitest run <path>`;
-    }
+    return `Unexpected argument(s) for "history ${command}": ${extraArgs.join(" ")}\nHint: to run a single test file, use: bunx vitest run <path>`;
   }
   return undefined;
 };
@@ -163,59 +137,43 @@ const runCli = async (): Promise<void> => {
   const extraError = unexpectedNoArgCommandError(command, args);
   const chosen = COMMANDS[command];
   if (extraError !== undefined) {
-    {
-      console.error(extraError);
-      process.exitCode = 1;
-      return;
-    }
+    console.error(extraError);
+    process.exitCode = 1;
+    return;
   }
   if (chosen === undefined) {
-    {
-      console.error(USAGE);
+    console.error(USAGE);
+    process.exitCode = 1;
+    return;
+  }
+  if (needsFreshDistForCommand(command)) {
+    const fresh = ensureBuiltPackagesFresh(REPOSITORY);
+    if (!(fresh.ok)) {
+      console.error(`Failed to rebuild stale workspace package(s): ${fresh.rebuilt.join(", ")}`);
       process.exitCode = 1;
       return;
     }
-  }
-  if (needsFreshDistForCommand(command)) {
-    {
-      const fresh = ensureBuiltPackagesFresh(REPOSITORY);
-      if (!(fresh.ok)) {
-        {
-          console.error(`Failed to rebuild stale workspace package(s): ${fresh.rebuilt.join(", ")}`);
-          process.exitCode = 1;
-          return;
-        }
-      }
-      if (shouldReexecAfterAutoBuild(command, fresh.rebuilt)) {
-        {
-          const reexec = spawnSync("bun", ["run", import.meta.filename, ...(process.argv.slice(2))], { "cwd": process.cwd(), "env": { ...(process.env), "LION_DIST_REFRESHED": "1", [REEXEC_ENV_VAR]: "1" }, "stdio": "inherit" });
-          process.exitCode = reexec.status ?? 1;
-          return;
-        }
-      }
-      const freshness = checkBuiltDistFreshness(REPOSITORY);
-      if (!(freshness.ok)) {
-        {
-          console.error((freshness.message ?? "Built dist/ is stale. Run: bun run build"));
-          process.exitCode = 1;
-          return;
-        }
-      }
-      distVerifiedThisRun = true;
+    if (shouldReexecAfterAutoBuild(command, fresh.rebuilt)) {
+      const reexec = spawnSync("bun", ["run", import.meta.filename, ...(process.argv.slice(2))], { "cwd": process.cwd(), "env": { ...(process.env), "LION_DIST_REFRESHED": "1", [REEXEC_ENV_VAR]: "1" }, "stdio": "inherit" });
+      process.exitCode = reexec.status ?? 1;
+      return;
     }
+    const freshness = checkBuiltDistFreshness(REPOSITORY);
+    if (!(freshness.ok)) {
+      console.error((freshness.message ?? "Built dist/ is stale. Run: bun run build"));
+      process.exitCode = 1;
+      return;
+    }
+    distVerifiedThisRun = true;
   }
   const exit = await Effect.runPromiseExit(chosen(args));
   if (Exit.isSuccess(exit)) {
-    {
-      ((exit.value.ok ? console.log : console.error))(exit.value.text);
-      process.exitCode = exit.value.ok ? 0 : 1;
-    }
+    ((exit.value.ok ? console.log : console.error))(exit.value.text);
+    process.exitCode = exit.value.ok ? 0 : 1;
   } else {
-    {
-      const error = Cause.squash(exit.cause);
-      console.error((error instanceof Error ? error.message : String(error)));
-      process.exitCode = 1;
-    }
+    const error = Cause.squash(exit.cause);
+    console.error((error instanceof Error ? error.message : String(error)));
+    process.exitCode = 1;
   }
 };
 
@@ -238,21 +196,17 @@ const COMMANDS: Record<
   const fingerprint = isHistoryCacheDisabled() ? undefined : historyFingerprint(REPOSITORY);
   const cached = cachedCheckOutcome(fingerprint);
   if (cached !== undefined) {
-    {
-      return cached;
-    }
+    return cached;
   }
   const built = yield* buildModel(REPOSITORY);
   const pages = yield* pagesOf(built.database, REPOSITORY);
   const report = yield* checkModel(built, REPOSITORY, undefined, pages);
   if (((fingerprint !== undefined) && report.ok) && (built.problems.length === 0)) {
-    {
-      yield* warmShippedClaimsCache(built);
-      const __d1 = reportTextsOf(report);
-      const checkText = __d1.checkText;
-      const writeText = __d1.writeText;
-      writeReportCache(REPOSITORY, { checkText, fingerprint, "ok": true, pages, writeText });
-    }
+    yield* warmShippedClaimsCache(built);
+    const __d1 = reportTextsOf(report);
+    const checkText = __d1.checkText;
+    const writeText = __d1.writeText;
+    writeReportCache(REPOSITORY, { checkText, fingerprint, "ok": true, pages, writeText });
   }
   return { "ok": report.ok, "text": report.text };
 })))), "merge-probes": ((__p0) => {
@@ -266,9 +220,7 @@ const COMMANDS: Record<
 }), "new-note": ((args) => Effect.sync((() => {
   const parsed = parseNewNoteArgs(args);
   if (parsed === undefined) {
-    {
-      return { "ok": false, "text": USAGE };
-    }
+    return { "ok": false, "text": USAGE };
   }
   return writePlanScaffold(REPOSITORY, parsed);
 }))), "plan": ((__p0) => {
@@ -281,35 +233,27 @@ const COMMANDS: Record<
   const fingerprint = isHistoryCacheDisabled() ? undefined : historyFingerprint(REPOSITORY);
   const cached = cachedWriteOutcome(fingerprint);
   if (cached !== undefined) {
-    {
-      return cached;
-    }
+    return cached;
   }
   const built = yield* buildModel(REPOSITORY);
   if (built.problems.length > 0) {
-    {
-      const __d5 = yield* checkModel(built, REPOSITORY, {  });
-      const text = __d5.text;
-      return { "ok": false, "text": `${text}\nNo page was written: the model is missing the notes above.` };
-    }
+    const __d5 = yield* checkModel(built, REPOSITORY, {  });
+    const text = __d5.text;
+    return { "ok": false, "text": `${text}\nNo page was written: the model is missing the notes above.` };
   }
   const pages = yield* pagesOf(built.database, REPOSITORY);
   const written = writePages(pages, REPOSITORY);
   const report = yield* checkModel(built, REPOSITORY, pages);
   if ((fingerprint !== undefined) && report.ok) {
-    {
-      yield* warmShippedClaimsCache(built);
-      const __d6 = reportTextsOf(report);
-      const checkText = __d6.checkText;
-      const writeText = __d6.writeText;
-      writeReportCache(REPOSITORY, { checkText, fingerprint, "ok": true, pages, writeText });
-    }
+    yield* warmShippedClaimsCache(built);
+    const __d6 = reportTextsOf(report);
+    const checkText = __d6.checkText;
+    const writeText = __d6.writeText;
+    writeReportCache(REPOSITORY, { checkText, fingerprint, "ok": true, pages, writeText });
   }
   return { "ok": report.ok, "text": ([...(written.map(((page) => `wrote ${page}`))), report.text]).join("\n") };
 })))) };
 
 if (import.meta.main) {
-  {
-    await runCli();
-  }
+  await runCli();
 }

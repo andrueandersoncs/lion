@@ -2545,10 +2545,6 @@
                       ],
                       [
                         "quote",
-                        "--no-verify"
-                      ],
-                      [
-                        "quote",
                         "-m"
                       ],
                       [
@@ -3022,10 +3018,6 @@
                             [
                               "quote",
                               "commit"
-                            ],
-                            [
-                              "quote",
-                              "--no-verify"
                             ],
                             [
                               "quote",
@@ -5166,10 +5158,6 @@
                       [
                         "quote",
                         "commit"
-                      ],
-                      [
-                        "quote",
-                        "--no-verify"
                       ],
                       [
                         "quote",

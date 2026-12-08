@@ -69,23 +69,19 @@ export const parseOnlyTargets = (raw: string, present: readonly string[]): { rea
   const matched = new Set<string>();
   const unknown: string[] = [];
   for (const part of raw.split(",")) {
-    {
-      const cleaned = (part.trim()).replace(LEADING_DOT_SLASH, "");
-      if (cleaned.length === 0) {
-        continue;
-      }
-      if (presentSet.has(cleaned)) {
-        {
-          matched.add(cleaned);
-          continue;
-        }
-      }
-      const suffixMatches = present.filter(((file) => file.endsWith(`/${cleaned}`)));
-      if ((suffixMatches.length === 1) && (suffixMatches[0] !== undefined)) {
-        matched.add(suffixMatches[0]);
-      } else {
-        unknown.push(cleaned);
-      }
+    const cleaned = (part.trim()).replace(LEADING_DOT_SLASH, "");
+    if (cleaned.length === 0) {
+      continue;
+    }
+    if (presentSet.has(cleaned)) {
+      matched.add(cleaned);
+      continue;
+    }
+    const suffixMatches = present.filter(((file) => file.endsWith(`/${cleaned}`)));
+    if ((suffixMatches.length === 1) && (suffixMatches[0] !== undefined)) {
+      matched.add(suffixMatches[0]);
+    } else {
+      unknown.push(cleaned);
     }
   }
   return { "matched": ([...(matched)]).sort(), unknown };
@@ -114,13 +110,11 @@ export const knownFilesForMap = (raw: Pick<ReachMap, "tests">, commitFiles: read
   }
   const known = new Set<string>(commitFiles);
   for (const entry of raw.tests) {
-    {
-      if (!(isCommandTestEntry(entry.test))) {
-        known.add(entry.test);
-      }
-      for (const file of entry.reaches) {
-        known.add(file);
-      }
+    if (!(isCommandTestEntry(entry.test))) {
+      known.add(entry.test);
+    }
+    for (const file of entry.reaches) {
+      known.add(file);
     }
   }
   return ([...(known)]).sort();

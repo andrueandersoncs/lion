@@ -38,9 +38,7 @@ const resolveVNodeId = (child: ReturnType<typeof Object> & {
   }, seq: number): string => {
   const idAttr = child.attrs?.id;
   if (((typeof idAttr) === "string") && (idAttr.length > 0)) {
-    {
-      return idAttr;
-    }
+    return idAttr;
   }
   return (child.dataset?.uiKey || child.key) || `${child.tag}-${seq}`;
 };
@@ -54,15 +52,11 @@ const emitSingleVNodeFact = (viewId: string, child: Extract<DomVChild, { readonl
   const hasAlt = (typeof attrs.alt) === "string" ? 1 : 0;
   facts.push(["vdom_el", viewId, id, child.tag, role, (inLabel ? 1 : 0), hasAriaLabel, hasType, hasAlt]);
   if ((child.tag === "a") && ((typeof attrs.href) === "string")) {
-    {
-      facts.push(["vdom_href", viewId, id, attrs.href, (isSafeHrefProtocol(attrs.href) ? 1 : 0)]);
-    }
+    facts.push(["vdom_href", viewId, id, attrs.href, (isSafeHrefProtocol(attrs.href) ? 1 : 0)]);
   }
   if ((child.tag === "dialog") || (role === "dialog")) {
-    {
-      const hasModal = attrs["aria-modal"] === "true" ? 1 : 0;
-      facts.push(["vdom_dialog_aria", viewId, id, hasModal, hasAriaLabel]);
-    }
+    const hasModal = attrs["aria-modal"] === "true" ? 1 : 0;
+    facts.push(["vdom_dialog_aria", viewId, id, hasModal, hasAriaLabel]);
   }
 };
 
@@ -70,17 +64,13 @@ export const emitLoweredVNodeFacts = (viewId: string, root: DomVNode, facts: unk
   let seq = 0;
   const walk = (child: DomVChild, inLabel: boolean) => {
   if (!(isDomElementVNode(child))) {
-    {
-      return;
-    }
+    return;
   }
   seq += 1;
   emitSingleVNodeFact(viewId, child, inLabel, seq, facts);
   const nextInLabel = inLabel || (child.tag === "label");
   for (const c of child.children ?? []) {
-    {
-      walk(c, nextInLabel);
-    }
+    walk(c, nextInLabel);
   }
 };
   walk(root, false);

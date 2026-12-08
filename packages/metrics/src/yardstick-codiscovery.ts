@@ -72,24 +72,20 @@ export const assertSandboxedYardstickPolicy = (sandboxMode: YardstickSandboxMode
     violations.push(`Unsupported yardstick sandbox mode: ${sandboxMode}`);
   }
   for (const rawPath of writePaths) {
-    {
-      const norm = (rawPath.replace("\\", "/")).trim();
-      if (sandboxMode === "env_scrubbed_readonly") {
-        violations.push(`Read-only yardstick sandbox forbids write path: ${norm}`);
-      }
-      for (const pref of FORBIDDEN_JUDGE_WRITE_PREFIXES) {
-        if (norm.startsWith(pref) || norm.includes(`/${pref}`)) {
-          violations.push(`Yardstick write forbidden on protected surface ${pref}: ${norm}`);
-        }
+    const norm = (rawPath.replace("\\", "/")).trim();
+    if (sandboxMode === "env_scrubbed_readonly") {
+      violations.push(`Read-only yardstick sandbox forbids write path: ${norm}`);
+    }
+    for (const pref of FORBIDDEN_JUDGE_WRITE_PREFIXES) {
+      if (norm.startsWith(pref) || norm.includes(`/${pref}`)) {
+        violations.push(`Yardstick write forbidden on protected surface ${pref}: ${norm}`);
       }
     }
   }
   for (const ek of envKeys) {
-    {
-      const up = (ek.trim()).toUpperCase();
-      if (FORBIDDEN_AMBIENT_SECRET_KEYS.includes(up) || up.includes("SECRET") || up.includes("API_KEY") || up.includes("TOKEN")) {
-        violations.push(`Yardstick environment leaked secret key: ${ek}`);
-      }
+    const up = (ek.trim()).toUpperCase();
+    if (FORBIDDEN_AMBIENT_SECRET_KEYS.includes(up) || up.includes("SECRET") || up.includes("API_KEY") || up.includes("TOKEN")) {
+      violations.push(`Yardstick environment leaked secret key: ${ek}`);
     }
   }
   return { "ok": (violations.length === 0), violations };
@@ -137,18 +133,16 @@ const evaluateMeteredLionExamples = (ast: unknown, examples: readonly YardstickS
   let totalLoss = 0;
   let totalSteps = 0;
   for (const ex of examples) {
-    {
-      let captured: ExecutionMetrics | undefined;
-      const env = { ...(safeStdlib), ...(ex.bindings) };
-      const outcome = yield* Effect.exit(run(ast, env, { limits, "onMetrics": ((m: ExecutionMetrics) => {
+    let captured: ExecutionMetrics | undefined;
+    const env = { ...(safeStdlib), ...(ex.bindings) };
+    const outcome = yield* Effect.exit(run(ast, env, { limits, "onMetrics": ((m: ExecutionMetrics) => {
   captured = m;
 }) }));
-      if (outcome._tag === "Failure") {
-        return { "ok": (false as const), "steps": totalSteps };
-      }
-      totalLoss += lossFn(outcome.value, ex.expected);
-      totalSteps += (captured !== undefined ? captured.steps : 1);
+    if (outcome._tag === "Failure") {
+      return { "ok": (false as const), "steps": totalSteps };
     }
+    totalLoss += lossFn(outcome.value, ex.expected);
+    totalSteps += (captured !== undefined ? captured.steps : 1);
   }
   return { "ok": (true as const), "steps": totalSteps, totalLoss };
 });
@@ -175,16 +169,14 @@ export const screenCandidateWithSandboxedYardstick = (params: {
   let stepsUsed = 0;
   let yScore: number | undefined;
   if (useYardstick) {
-    {
-      const yRes = yield* evaluateMeteredLionExamples(params.ast, params.yardstickExamples, params.limits, params.lossFn);
-      stepsUsed += yRes.steps;
-      if (!(yRes.ok)) {
-        return { "confirmedTrueScore": undefined, "promoted": false, "reason": "yardstick_execution_failed", "screenedByYardstick": true, stepsUsed, "yardstickScore": undefined };
-      }
-      yScore = yRes.totalLoss;
-      if (yRes.totalLoss > params.maxYardstickLoss) {
-        return { "confirmedTrueScore": undefined, "promoted": false, "reason": "pruned_by_validated_yardstick", "screenedByYardstick": true, stepsUsed, "yardstickScore": yScore };
-      }
+    const yRes = yield* evaluateMeteredLionExamples(params.ast, params.yardstickExamples, params.limits, params.lossFn);
+    stepsUsed += yRes.steps;
+    if (!(yRes.ok)) {
+      return { "confirmedTrueScore": undefined, "promoted": false, "reason": "yardstick_execution_failed", "screenedByYardstick": true, stepsUsed, "yardstickScore": undefined };
+    }
+    yScore = yRes.totalLoss;
+    if (yRes.totalLoss > params.maxYardstickLoss) {
+      return { "confirmedTrueScore": undefined, "promoted": false, "reason": "pruned_by_validated_yardstick", "screenedByYardstick": true, stepsUsed, "yardstickScore": yScore };
     }
   }
   const tRes = yield* evaluateMeteredLionExamples(params.ast, params.fullExamples, params.limits, params.lossFn);

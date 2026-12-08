@@ -62,9 +62,7 @@ const prepare = (work: string, task: Task, attempts: string): unknown => {
   mkdirSync(work, { "recursive": true });
   writeFileSync(join(work, "TASK.md"), taskText(task));
   if ((Object.keys(task.inputs)).length > 0) {
-    {
-      writeFileSync(join(work, "inputs.json"), `${JSON.stringify(task.inputs, null, 2)}\n`);
-    }
+    writeFileSync(join(work, "inputs.json"), `${JSON.stringify(task.inputs, null, 2)}\n`);
   }
   copyFileSync(DOCS, join(work, "LION.md"));
   script(join(work, "try"), `LION_ATTEMPTS=${quotedForShell(attempts)} exec bun ${quotedForShell(TRY)} "$(dirname "$0")"`);
@@ -85,9 +83,7 @@ const work = async (task: Task, run: string, options: AgentsOptions): Promise<Wo
   writeFileSync(join(run, "transcripts", `${task.id}.json`), output);
   const solution = join(folder, "solution.json");
   if (existsSync(solution)) {
-    {
-      copyFileSync(solution, join(run, "solutions", `${task.id}.json`));
-    }
+    copyFileSync(solution, join(run, "solutions", `${task.id}.json`));
   }
   rmSync(folder, { "force": true, "recursive": true });
   return { "attempts": attemptsOf(readFileSync(attempts, "utf8")), "spent": spentOf(output), "task": task.id };
@@ -103,16 +99,12 @@ export const readRun = (run: string): AgentsRun => {
 
 export const runAgents = async (tasks: readonly Task[], out: string, options: AgentsOptions): Promise<AgentsRun> => {
   if (!(existsSync(CLI))) {
-    {
-      throw new Error(`There is no ${CLI}: build the workspace first, with bunx turbo build.`);
-    }
+    throw new Error(`There is no ${CLI}: build the workspace first, with bunx turbo build.`);
   }
   const stamp = ((new Date()).toISOString()).replaceAll(/[:.]/g, "-");
   const run = join(out, stamp);
   for (const part of ["attempts", "solutions", "transcripts"]) {
-    {
-      mkdirSync(join(run, part), { "recursive": true });
-    }
+    mkdirSync(join(run, part), { "recursive": true });
   }
   mkdirSync(WORK, { "recursive": true });
   chmodSync(WORK, 192);
@@ -124,15 +116,11 @@ export const runAgents = async (tasks: readonly Task[], out: string, options: Ag
   const next = async () => {
   const task = queue.shift();
   if (task === undefined) {
-    {
-      return;
-    }
+    return;
   }
   if ((spent + (options.taskBudget * (running + 1))) > options.budget) {
-    {
-      notRun.push(task.id, ...((queue.splice(0)).map(((each) => each.id))));
-      return;
-    }
+    notRun.push(task.id, ...((queue.splice(0)).map(((each) => each.id))));
+    return;
   }
   running += 1;
   const done = await work(task, run, options);
