@@ -522,6 +522,7 @@
       "!packages/metrics/src/policy/turbo-docs-cache.ts",
       "!packages/metrics/src/policy/turbo-test-deps.ts",
       "!packages/metrics/src/policy/types.ts",
+      "!packages/metrics/src/policy/unified-smt-proof-spine.ts",
       "!packages/metrics/src/policy/unisolated-process-global-test.ts",
       "!packages/metrics/src/policy/universal-post-landing-closure.ts",
       "!packages/metrics/src/policy/unsanitized-git-spawn.ts",

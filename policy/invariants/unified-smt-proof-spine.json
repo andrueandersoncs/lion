@@ -1,0 +1,31 @@
+[
+  "begin",
+  [
+    "relation",
+    "unified_smt_proof_spine_problem",
+    ["subject", "detail"],
+    {
+      "certified": true,
+      "description": "Lazy DPLL(T) disequality splitting, convex-first solver fast-path, CDCL-first bmc/proof routing, or formal/TLA+ proof shards regressed",
+      "key": ["subject", "detail"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "unified-smt-proof-spine",
+      "Maintain lazy DPLL(T) disequality splitting in smt.ts, convex-first short-circuiting in solver.ts, CDCL-first obligation routing in bmc.ts, SMT fallback in proof.ts, and verified formal/TLA+ proof shards ({subject}: {detail})"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "unified-smt-proof-spine",
+      "?subject",
+      "?detail"
+    ],
+    ["unified_smt_proof_spine_problem", "?subject", "?detail"]
+  ]
+]

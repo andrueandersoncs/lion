@@ -544,6 +544,7 @@ packages/metrics/src/policy/tsdown-asset-exports.ts merge=lion-generated
 packages/metrics/src/policy/turbo-docs-cache.ts merge=lion-generated
 packages/metrics/src/policy/turbo-test-deps.ts merge=lion-generated
 packages/metrics/src/policy/types.ts merge=lion-generated
+packages/metrics/src/policy/unified-smt-proof-spine.ts merge=lion-generated
 packages/metrics/src/policy/unisolated-process-global-test.ts merge=lion-generated
 packages/metrics/src/policy/universal-post-landing-closure.ts merge=lion-generated
 packages/metrics/src/policy/unsanitized-git-spawn.ts merge=lion-generated
