@@ -544,103 +544,23 @@
       ],
       "returns": "readonly string[]",
       "body": [
-        "cond",
+        "collectMissingProcedureDeliverables",
+        "magnitude",
+        "isResearchTask",
+        "hasHistoryNote",
         [
+          "or",
+          "hasBlogPost",
           [
-            "and",
+            "=",
+            "taskKind",
             [
-              "not",
-              [
-                "isFeatureMagnitude",
-                "magnitude"
-              ]
-            ],
-            [
-              "not",
-              "isResearchTask"
+              "quote",
+              "refactor"
             ]
-          ],
-          [
-            "array/make"
           ]
         ],
-        [
-          "else",
-          [
-            "array/concat",
-            [
-              "cond",
-              [
-                "hasHistoryNote",
-                [
-                  "array/make"
-                ]
-              ],
-              [
-                "else",
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "history-note"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "array/concat",
-              [
-                "cond",
-                [
-                  [
-                    "or",
-                    "hasBlogPost",
-                    [
-                      "=",
-                      "taskKind",
-                      [
-                        "quote",
-                        "refactor"
-                      ]
-                    ]
-                  ],
-                  [
-                    "array/make"
-                  ]
-                ],
-                [
-                  "else",
-                  [
-                    "array/make",
-                    [
-                      "quote",
-                      "blog-post"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "cond",
-                [
-                  "hasTestFile",
-                  [
-                    "array/make"
-                  ]
-                ],
-                [
-                  "else",
-                  [
-                    "array/make",
-                    [
-                      "quote",
-                      "property-tests"
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ]
+        "hasTestFile"
       ]
     },
     {

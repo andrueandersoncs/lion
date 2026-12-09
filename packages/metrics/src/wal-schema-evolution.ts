@@ -9,7 +9,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createSourceFile, type Expression, isArrayLiteralExpression, isIdentifier, isNoSubstitutionTemplateLiteral, isNumericLiteral, isObjectLiteralExpression, isPrefixUnaryExpression, isPropertyAssignment, isStringLiteral, isVariableStatement, ScriptKind, ScriptTarget, SyntaxKind } from "typescript";
 import { propNameText, unwrapExpr } from "./policy-ast-helpers.ts";
-import { classifyRelationEvolution, isCompatibleArity, shouldAcceptFactAtom, shouldAcceptSchemaForm, UNKNOWN_PERSISTED_ARITY } from "./wal-schema-evolution-kernel.ts";
+import { classifyPolicyArityCheck, classifyRelationEvolution, isCompatibleArity, shouldAcceptFactAtom, shouldAcceptSchemaForm, UNKNOWN_PERSISTED_ARITY } from "./wal-schema-evolution-kernel.ts";
 
 export interface SchemaArityMismatch {
   readonly declaredArity: number;
@@ -340,10 +340,11 @@ export const scanPolicyInvariantRelationArities = (repoRoot: string): { readonly
   const aritiesByName = new Map<string, number>();
   const conflictingNames = new Set<string>();
   for (const entry of entries) {
-    const prev = aritiesByName.get(entry.name);
-    if (prev === undefined) {
+    const prev = aritiesByName.get(entry.name) ?? UNKNOWN_PERSISTED_ARITY;
+    const arityCheck = classifyPolicyArityCheck(prev, entry.arity);
+    if (arityCheck === "untracked_new") {
       aritiesByName.set(entry.name, entry.arity);
-    } else if (prev !== entry.arity) {
+    } else if (arityCheck === "mutated_arity") {
       conflictingNames.add(entry.name);
     }
   }

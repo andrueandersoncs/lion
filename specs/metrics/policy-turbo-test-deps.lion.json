@@ -16,9 +16,9 @@
       "from": "../turbo-test-deps-kernel.ts",
       "names": [
         "extractPkgNameFromTestTask",
-        "isBuildDepCovered",
         "isCustomPkgTestTask",
-        "isDistExportTarget"
+        "isDistExportTarget",
+        "missingBuildDepsForTestTask"
       ]
     },
     {
@@ -224,6 +224,7 @@
             ["define", "pkgInfo", [".call", "pkgMap", "get", "pkgName"]],
             ["if", ["not", "pkgInfo"], ["continue"]],
             ["define", "declared", [".", "cfg", "dependsOn"]],
+            ["define", "requiredDeps", ["as", ["array/make"], "string[]"]],
             [
               "for-of",
               "dep",
@@ -231,17 +232,23 @@
               [
                 "block",
                 ["define", "depInfo", [".call", "pkgMap", "get", "dep"]],
-                ["if", ["or", ["not", "depInfo"], ["not", [".", "depInfo", "hasDistExports"]]], ["continue"]],
-                [
-                  ".call",
-                  "audits",
-                  "push",
-                  {
-                    "covered": ["isBuildDepCovered", "declared", "dep"],
-                    "dep": "dep",
-                    "task": "taskName"
-                  }
-                ]
+                ["if", ["and", "depInfo", [".", "depInfo", "hasDistExports"]], [".call", "requiredDeps", "push", "dep"]]
+              ]
+            ],
+            ["define", "missingSet", ["new", "Set<string>", ["missingBuildDepsForTestTask", "declared", "requiredDeps"]]],
+            [
+              "for-of",
+              "dep",
+              "requiredDeps",
+              [
+                ".call",
+                "audits",
+                "push",
+                {
+                  "covered": ["not", [".call", "missingSet", "has", "dep"]],
+                  "dep": "dep",
+                  "task": "taskName"
+                }
               ]
             ]
           ]

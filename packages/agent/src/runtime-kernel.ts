@@ -28,10 +28,6 @@ export const needsMiddleTruncation = (outputLength: number, maxChars: number): b
 export const canRunShellTool = (enableShell: boolean, commandLength: number): boolean =>
   enableShell && (commandLength > 0);
 
-/** Returns true iff estimated context tokens exceed the compaction threshold. */
-export const shouldTriggerCompaction = (contextTokens: number, thresholdTokens: number): boolean =>
-  (thresholdTokens > 0) && (contextTokens >= thresholdTokens);
-
 /** Returns true iff either an active cost cap (maxCostMicros >= 0) or active call cap (maxCalls >= 0) has been reached or exceeded. Pass -1 for an uncapped dimension. */
 export const isBudgetPoolExceeded = (usedCostMicros: number, maxCostMicros: number, usedCalls: number, maxCalls: number): boolean =>
   ((maxCostMicros >= 0) && (usedCostMicros >= maxCostMicros)) || ((maxCalls >= 0) && (usedCalls >= maxCalls));

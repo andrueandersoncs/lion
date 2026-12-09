@@ -9,7 +9,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { gitEnvForCwd } from "./git-env.ts";
-import { isSupportedAdviceVersion, isVerifiedAdviceClass, MIRRORS_ADVICE_VERSION, MIRRORS_DEFAULT_COMMIT_HORIZON, type VerifiedAdviceClass } from "./mirrors-kernel.ts";
+import { isSupportedAdviceVersion, MIRRORS_ADVICE_VERSION, MIRRORS_DEFAULT_COMMIT_HORIZON, shouldEmitAdviceForFamily, type VerifiedAdviceClass } from "./mirrors-kernel.ts";
 import { type MigrationArrow, migrationArrowLabel, mineGitMigrationArrows } from "./mirrors-migrations.ts";
 import { analyzeMirrorsRestatements, type HandListRestatement } from "./mirrors-restatements.ts";
 import { listNonTestPackageTs } from "./quality-inventory.ts";
@@ -137,7 +137,7 @@ export const buildAdviceSnapshot = (repoRoot: string = REPOSITORY, maxCommits: n
   const restatements = [] as AdviceRestatementEntry[];
   const items = [] as AdviceFastItem[];
   for (const r of restatementReport.allRestatements) {
-    if (!(isVerifiedAdviceClass(r.adviceClass))) {
+    if (!(shouldEmitAdviceForFamily(MIRRORS_ADVICE_VERSION, r.adviceClass, false, false, false))) {
       continue;
     }
     const msg = formatRestatementMessage(r);
@@ -193,7 +193,7 @@ export const verifyAdviceSnapshotFile = (repoRoot: string): AdviceSnapshotVerifi
       return { "ok": false, "reason": "Snapshot missing arrows array." };
     }
     for (const r of snap.restatements) {
-      if (!(isVerifiedAdviceClass(r.adviceClass))) {
+      if (!(shouldEmitAdviceForFamily(snap.version, r.adviceClass, false, false, false))) {
         return { "ok": false, "reason": `Unverified advice class in snapshot: ${r.adviceClass}` };
       }
     }

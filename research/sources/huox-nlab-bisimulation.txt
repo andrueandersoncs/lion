@@ -1,0 +1,56 @@
+nLab
+bisimulation
+Skip the Navigation Links |
+Home Page |
+All Pages |
+Latest Revisions |
+Discuss this page |
+Contents
+Definition
+In set theory
+In category theory
+See also
+References
+Definition
+In set theory
+Let S S be a set equipped with a binary relation ≺ \prec . Then a bisimulation is a binary relation ∼ \sim on S S such that for all x , y ∈ S x, y \in S with x ∼ y x \sim y , the following conditions hold:
+for all a ∈ S a \in S such that a ≺ x a \prec x , there exists a b ∈ S b \in S such that b ≺ y b \prec y and a ∼ b a \sim b
+for all b ∈ S b \in S such that b ≺ y b \prec y , there exists a a ∈ S a \in S such that a ≺ x a \prec x and a ∼ b a \sim b
+For labelled transition systems , Walker 1994 gives a definition equivalent to the following:
+Definition
+On a system with points P , Q , … P,Q,\ldots and transition relations { → α : α ∈ L } \{\overset{\alpha}{\rightarrow} \colon \alpha\in L\} , a bisimulation is a symmetric relation ∼ \sim such that whenever P ∼ Q P\sim Q , α ∈ L \alpha\in L and P → α P ′ P\overset{\alpha}{\rightarrow}P' , then Q → α Q ′ Q\overset{\alpha}{\rightarrow}Q' with P ′ ∼ Q ′ P'\sim Q' .
+Definition
+The union of all bisimulation relations, as subsets of S × S S \times S , is a relation called bisimilarity .
+Let traces ( s ) \mathrm{traces}(s) be the set of all possible (finite or infinite) transition sequences starting as s s . Trace equivalence, defined as s ∼ t s\sim t if and only if traces ( s ) = traces ( t ) \mathrm{traces}(s)=\mathrm{traces}(t) , is a bisimulation.
+In category theory
+In Joyal-Nielsen-Winskel (p.13) is given the following definition. For what a “path category in a category of models” is, see there.
+Definition
+Let P P be a path category in a category of models M M . Two objects X 1 , X 2 X_1,X_2 are called to be P P -bisimilar if there is a span of P P -open maps X 1 ← X → X 2 X_1\leftarrow X\to X_2 .
+The relation of P P -open maps and open map s is given by Proposition 11, p.32:
+Proposition
+If P P is a dense full subcategory of M M , then f f -is P P -open iff M ( − , f ) M(-,f) is an open map .
+See also
+simulation
+extensional relation
+transition system
+cotopos
+coinduction
+References
+Wikipedia (English), Bisimulation
+Peter Aczel , Non-Well-Founded Sets , especially Chapter 4.
+Sam Staton , Relating coalgebraic notions of bisimulation
+Davide Sangiorgi, On the Origins of Bisimulation and Coinduction
+André Joyal , Mogens Nielsen, Glynn Winskel , Bisimulation from open maps , pdf
+Bard Bloom, Sorin Istrail, Albert Meyer, Bisimulation can’t be traced, pdf
+Yde Venema, Algebras and Coalgebras, §6 (p.332-426).11(p.398-403) in Blackburn, van Benthem, Wolter, Handbook of modal logic, Elsevier, 2007.
+Pedro Resende , Quantales, finite observations and strong bisimulation , Theor. Comp. Sci. 254 :1–2 (2001) 95–149, doi
+David Walker, On Bisimulation in the
+π
+\pi
+-calculus , CONCUR ‘94: Concurrency Theory (1994).
+Last revised on February 15, 2024 at 10:07:37.
+See the history of this page for a list of all contributions to it.
+Edit Discuss Previous revision Changes from previous revision History (14 revisions)
+Cite
+Print
+Source

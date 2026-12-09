@@ -58,11 +58,11 @@ export const isDiscardNatural = (tier: EffectTier): boolean =>
 
 /** Least upper bound in the effect-tier join-semilattice (`cartesian < markov < linear`). */
 export const joinEffectTiers = (a: EffectTier, b: EffectTier): EffectTier => {
-  if ((a === "linear") || (b === "linear")) {
+  if (!(isDiscardNatural(a)) || !(isDiscardNatural(b))) {
     return "linear";
   }
-  if ((a === "markov") || (b === "markov")) {
-    return "markov";
+  if (isCopyNatural(a) && isCopyNatural(b)) {
+    return "cartesian";
   }
-  return "cartesian";
+  return "markov";
 };

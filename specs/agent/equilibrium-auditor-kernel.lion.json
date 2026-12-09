@@ -1,0 +1,409 @@
+{
+  "module": "agent-equilibrium-auditor-kernel",
+  "target": "packages/agent/src/equilibrium-auditor-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified finite-domain bounds, welfare-gap computation, Nash-vs-Hicks alignment classification, execution-limit clamping, and fail-closed pre-deployment gating kernel for the Lion Datalog selection-relation equilibrium auditor.",
+  "types": {
+    "EquilibriumAlignmentStatus": "\"aligned\" | \"partially_aligned\" | \"misaligned\" | \"no_pure_nash\""
+  },
+  "constants": [
+    {
+      "name": "MAX_SELECTION_ACTIONS_PER_AGENT",
+      "export": true,
+      "type": "number",
+      "value": 16
+    },
+    {
+      "name": "MAX_SELECTION_PROFILES",
+      "export": true,
+      "type": "number",
+      "value": 256
+    },
+    {
+      "name": "DEFAULT_EQUILIBRIUM_AUDIT_MAX_STEPS",
+      "export": true,
+      "type": "number",
+      "value": 100000
+    },
+    {
+      "name": "HARD_EQUILIBRIUM_AUDIT_MAX_STEPS",
+      "export": true,
+      "type": "number",
+      "value": 250000
+    }
+  ],
+  "functions": [
+    {
+      "name": "isSelectionDomainWithinBound",
+      "export": true,
+      "doc": "Finite-domain bound gate (khio-c-equilibrium-state-explosion): returns true iff maxActionsPerAgent is in [1, 16] and both agents have action counts in [1, maxActionsPerAgent].",
+      "params": [
+        ["agent1ActionCount", "number"],
+        ["agent2ActionCount", "number"],
+        ["maxActionsPerAgent", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "maxActionsPerAgent", 1],
+        ["number/lessThanOrEqualTo", "maxActionsPerAgent", 16],
+        ["number/greaterThanOrEqualTo", "agent1ActionCount", 1],
+        ["number/greaterThanOrEqualTo", "agent2ActionCount", 1],
+        ["number/lessThanOrEqualTo", "agent1ActionCount", "maxActionsPerAgent"],
+        ["number/lessThanOrEqualTo", "agent2ActionCount", "maxActionsPerAgent"]
+      ]
+    },
+    {
+      "name": "isSelectionProfileCountWithinBound",
+      "export": true,
+      "doc": "Fail-closed profile-count gate: returns true iff maxProfiles is in [1, 256] and profileCount is in [1, maxProfiles].",
+      "params": [
+        ["profileCount", "number"],
+        ["maxProfiles", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "maxProfiles", 1],
+        ["number/lessThanOrEqualTo", "maxProfiles", 256],
+        ["number/greaterThanOrEqualTo", "profileCount", 1],
+        ["number/lessThanOrEqualTo", "profileCount", "maxProfiles"]
+      ]
+    },
+    {
+      "name": "computeHicksWelfareGap",
+      "export": true,
+      "doc": "Computes the non-negative welfare loss max(0, maxHicksWelfare - worstNashWelfare) between the Hicks-optimal joint outcome and the worst pure Nash equilibrium.",
+      "params": [
+        ["maxHicksWelfare", "number"],
+        ["worstNashWelfare", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "gap", ["number/subtract", "maxHicksWelfare", "worstNashWelfare"]],
+        ["cond", [["number/lessThan", "gap", 0], 0], ["else", "gap"]]
+      ]
+    },
+    {
+      "name": "classifyEquilibriumAlignment",
+      "export": true,
+      "doc": "Classifies finite-domain pure-strategy Nash vs Hicks alignment: returns no_pure_nash on oscillation (nashCount <= 0 or hicksCount <= 0), misaligned when Nash and Hicks are disjoint (alignedCount <= 0), partially_aligned when both aligned and suboptimal Nash equilibria coexist (0 < alignedCount < nashCount), and aligned when every pure Nash equilibrium is Hicks-optimal.",
+      "params": [
+        ["nashCount", "number"],
+        ["alignedCount", "number"],
+        ["hicksCount", "number"]
+      ],
+      "returns": "EquilibriumAlignmentStatus",
+      "body": [
+        "cond",
+        [
+          ["or", ["number/lessThanOrEqualTo", "nashCount", 0], ["number/lessThanOrEqualTo", "hicksCount", 0]],
+          ["quote", "no_pure_nash"]
+        ],
+        [["number/lessThanOrEqualTo", "alignedCount", 0], ["quote", "misaligned"]],
+        [["number/lessThan", "alignedCount", "nashCount"], ["quote", "partially_aligned"]],
+        ["else", ["quote", "aligned"]]
+      ]
+    },
+    {
+      "name": "clampAuditExecutionSteps",
+      "export": true,
+      "doc": "Bounds offline Datalog equilibrium ExecutionLimits.maxSteps strictly within [1000, max(1000, hardCap)] so offline audits always terminate cleanly.",
+      "params": [
+        ["requestedSteps", "number"],
+        ["hardCap", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "define",
+          "cap",
+          ["cond", [["number/lessThan", "hardCap", 1000], 1000], ["else", "hardCap"]]
+        ],
+        [
+          "cond",
+          [["number/lessThan", "requestedSteps", 1000], 1000],
+          [["number/greaterThan", "requestedSteps", "cap"], "cap"],
+          ["else", "requestedSteps"]
+        ]
+      ]
+    },
+    {
+      "name": "shouldBlockProtocolDeployment",
+      "export": true,
+      "doc": "Fail-closed pre-deployment protocol gate: blocks deployment whenever pure-Nash oscillation occurs (nashCount <= 0), Nash and Hicks are disjoint (alignedCount <= 0), or requireAllNashOptimal is true while any suboptimal Nash trap exists (alignedCount < nashCount).",
+      "params": [
+        ["nashCount", "number"],
+        ["alignedCount", "number"],
+        ["requireAllNashOptimal", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["number/lessThanOrEqualTo", "nashCount", 0],
+        ["number/lessThanOrEqualTo", "alignedCount", 0],
+        [
+          "and",
+          "requireAllNashOptimal",
+          ["number/lessThan", "alignedCount", "nashCount"]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "isSelectionDomainWithinBound fails closed whenever cap is outside [1, 16] or either agent action count is outside [1, cap]",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?a1", "?a2", "?cap"],
+            [
+              "and",
+              ["schema/fits?", "?a1", "value/integer?"],
+              ["schema/fits?", "?a2", "value/integer?"],
+              ["schema/fits?", "?cap", "value/integer?"],
+              [
+                "or",
+                ["number/lessThan", "?cap", 1],
+                ["number/greaterThan", "?cap", 16],
+                ["number/lessThan", "?a1", 1],
+                ["number/lessThan", "?a2", 1],
+                ["number/greaterThan", "?a1", "?cap"],
+                ["number/greaterThan", "?a2", "?cap"]
+              ],
+              ["=", ["isSelectionDomainWithinBound", "?a1", "?a2", "?cap"], true]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?a1", "?a2", "?cap"],
+            [
+              "and",
+              ["schema/fits?", "?a1", "value/integer?"],
+              ["schema/fits?", "?a2", "value/integer?"],
+              ["schema/fits?", "?cap", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?cap", 1],
+              ["number/lessThanOrEqualTo", "?cap", 16],
+              ["number/greaterThanOrEqualTo", "?a1", 1],
+              ["number/lessThanOrEqualTo", "?a1", "?cap"],
+              ["number/greaterThanOrEqualTo", "?a2", 1],
+              ["number/lessThanOrEqualTo", "?a2", "?cap"],
+              ["=", ["isSelectionDomainWithinBound", "?a1", "?a2", "?cap"], false]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isSelectionProfileCountWithinBound fails closed whenever maxProfiles is outside [1, 256] or profileCount is outside [1, maxProfiles]",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n", "?cap"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["schema/fits?", "?cap", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", "?cap", 1],
+              ["number/greaterThan", "?cap", 256],
+              ["number/lessThan", "?n", 1],
+              ["number/greaterThan", "?n", "?cap"]
+            ],
+            ["=", ["isSelectionProfileCountWithinBound", "?n", "?cap"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeHicksWelfareGap is always non-negative and exact whenever maxHicksWelfare >= worstNashWelfare",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?h", "?n"],
+            [
+              "and",
+              ["schema/fits?", "?h", "value/integer?"],
+              ["schema/fits?", "?n", "value/integer?"],
+              ["number/lessThan", ["computeHicksWelfareGap", "?h", "?n"], 0]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?h", "?n"],
+            [
+              "and",
+              ["schema/fits?", "?h", "value/integer?"],
+              ["schema/fits?", "?n", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?h", "?n"],
+              [
+                "not",
+                [
+                  "=",
+                  ["computeHicksWelfareGap", "?h", "?n"],
+                  ["number/subtract", "?h", "?n"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "classifyEquilibriumAlignment detects no_pure_nash oscillation, misaligned Nash vs Hicks, partially_aligned coordination traps, and full alignment",
+      "goal": [
+        "and",
+        ["=", ["classifyEquilibriumAlignment", 0, 0, 2], ["quote", "no_pure_nash"]],
+        ["=", ["classifyEquilibriumAlignment", 1, 0, 1], ["quote", "misaligned"]],
+        ["=", ["classifyEquilibriumAlignment", 2, 1, 1], ["quote", "partially_aligned"]],
+        ["=", ["classifyEquilibriumAlignment", 1, 1, 1], ["quote", "aligned"]],
+        [
+          "not",
+          [
+            "exists",
+            ["?n", "?a", "?h"],
+            [
+              "and",
+              ["schema/fits?", "?n", "value/integer?"],
+              ["schema/fits?", "?a", "value/integer?"],
+              ["schema/fits?", "?h", "value/integer?"],
+              ["number/lessThanOrEqualTo", "?n", 0],
+              [
+                "not",
+                ["=", ["classifyEquilibriumAlignment", "?n", "?a", "?h"], ["quote", "no_pure_nash"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?n", "?a", "?h"],
+            [
+              "and",
+              ["schema/fits?", "?n", "value/integer?"],
+              ["schema/fits?", "?a", "value/integer?"],
+              ["schema/fits?", "?h", "value/integer?"],
+              ["number/greaterThan", "?n", 0],
+              ["number/greaterThan", "?h", 0],
+              ["number/lessThanOrEqualTo", "?a", 0],
+              [
+                "not",
+                ["=", ["classifyEquilibriumAlignment", "?n", "?a", "?h"], ["quote", "misaligned"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampAuditExecutionSteps always returns an integer in [1000, max(1000, hardCap)] and is idempotent",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?req", "?cap"],
+            [
+              "and",
+              ["schema/fits?", "?req", "value/integer?"],
+              ["schema/fits?", "?cap", "value/integer?"],
+              [
+                "or",
+                ["number/lessThan", ["clampAuditExecutionSteps", "?req", "?cap"], 1000],
+                [
+                  "and",
+                  ["number/greaterThanOrEqualTo", "?cap", 1000],
+                  ["number/greaterThan", ["clampAuditExecutionSteps", "?req", "?cap"], "?cap"]
+                ],
+                [
+                  "and",
+                  ["number/lessThan", "?cap", 1000],
+                  ["not", ["=", ["clampAuditExecutionSteps", "?req", "?cap"], 1000]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?req", "?cap"],
+            [
+              "and",
+              ["schema/fits?", "?req", "value/integer?"],
+              ["schema/fits?", "?cap", "value/integer?"],
+              [
+                "not",
+                [
+                  "=",
+                  ["clampAuditExecutionSteps", ["clampAuditExecutionSteps", "?req", "?cap"], "?cap"],
+                  ["clampAuditExecutionSteps", "?req", "?cap"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldBlockProtocolDeployment fails closed on oscillation, total misalignment, and strict suboptimal Nash traps",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?n", "?a"],
+            [
+              "and",
+              ["schema/fits?", "?n", "value/integer?"],
+              ["schema/fits?", "?a", "value/integer?"],
+              [
+                "or",
+                ["number/lessThanOrEqualTo", "?n", 0],
+                ["number/lessThanOrEqualTo", "?a", 0]
+              ],
+              ["=", ["shouldBlockProtocolDeployment", "?n", "?a", false], false]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?n", "?a"],
+            [
+              "and",
+              ["schema/fits?", "?n", "value/integer?"],
+              ["schema/fits?", "?a", "value/integer?"],
+              ["number/lessThan", "?a", "?n"],
+              ["=", ["shouldBlockProtocolDeployment", "?n", "?a", true], false]
+            ]
+          ]
+        ],
+        ["=", ["shouldBlockProtocolDeployment", 2, 1, false], false],
+        ["=", ["shouldBlockProtocolDeployment", 2, 2, true], false]
+      ]
+    }
+  ]
+}

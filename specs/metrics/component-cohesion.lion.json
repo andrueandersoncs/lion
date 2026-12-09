@@ -10,6 +10,7 @@
         "cnmModularityDelta",
         "GRAVITY_WELL_FAN_IN",
         "isGravityWell",
+        "isSetInclusionSubset",
         "isStaleCycleBaselineMember",
         "isSurfaceViolation",
         "isUnbaselinedCycleMember",
@@ -24,7 +25,7 @@
     "GravityWellDiagnostic": "{\n  readonly callerCount: number;\n  readonly callers: readonly string[];\n  readonly component: string;\n  readonly file: string;\n}",
     "SplitClusterGroup": "{\n  readonly members: readonly string[];\n  readonly size: number;\n}",
     "SplitClusterDiagnostic": "{\n  readonly clusters: readonly SplitClusterGroup[];\n  readonly component: string;\n  readonly edges: number;\n  readonly files: number;\n  readonly modularityQ: number;\n}",
-    "ComponentCohesionAnalysis": "{\n  readonly componentCycles: readonly (readonly string[])[];\n  readonly gravityWells: readonly GravityWellDiagnostic[];\n  readonly splitClusters: readonly SplitClusterDiagnostic[];\n  readonly staleCycleBaselineComponents: readonly string[];\n  readonly surfaceViolations: readonly SurfaceViolation[];\n  readonly unbaselinedCycleComponents: readonly string[];\n}"
+    "ComponentCohesionAnalysis": "{\n  readonly componentCycles: readonly (readonly string[])[];\n  readonly cycleBaselinePreserved?: boolean | undefined;\n  readonly gravityWells: readonly GravityWellDiagnostic[];\n  readonly splitClusters: readonly SplitClusterDiagnostic[];\n  readonly staleCycleBaselineComponents: readonly string[];\n  readonly surfaceViolations: readonly SurfaceViolation[];\n  readonly unbaselinedCycleComponents: readonly string[];\n}"
   },
   "functions": [
     {
@@ -782,7 +783,8 @@
         ["define", "surfaceViolations", ["detectSurfaceViolations", "files", "importEdges", "exposedByComp"]],
         ["define", "gravityWells", ["detectGravityWells", "files", "importEdges", "exposedByComp", true]],
         ["define", "splitClusters", ["detectSplitClusters", "files", "importEdges"]],
-        ["return", { "componentCycles": "componentCycles", "gravityWells": "gravityWells", "splitClusters": "splitClusters", "staleCycleBaselineComponents": "staleCycleBaselineComponents", "surfaceViolations": "surfaceViolations", "unbaselinedCycleComponents": "unbaselinedCycleComponents" }]
+        ["define", "cycleBaselinePreserved", ["isSetInclusionSubset", [".", "cycleBaseline", "size"], ["number/subtract", [".", "cycleBaseline", "size"], [".", "staleCycleBaselineComponents", "length"]], [".", "unbaselinedCycleComponents", "length"]]],
+        ["return", { "componentCycles": "componentCycles", "cycleBaselinePreserved": "cycleBaselinePreserved", "gravityWells": "gravityWells", "splitClusters": "splitClusters", "staleCycleBaselineComponents": "staleCycleBaselineComponents", "surfaceViolations": "surfaceViolations", "unbaselinedCycleComponents": "unbaselinedCycleComponents" }]
       ]
     }
   ],

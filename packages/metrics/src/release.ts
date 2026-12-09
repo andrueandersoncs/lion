@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cleanGitEnv } from "./git-env.ts";
 import { auditLockfileWorkspaceVersions, collectDeclaredWorkspaceVersions, parseLockfileWorkspaceVersions } from "./lockfile-workspace-versions.ts";
-import { classifyReleaseTagAction, findPackedManifestDrift, formatReleaseTagName, isRegistryPropagated, shouldSkipPublishedVersion } from "./release-kernel.ts";
+import { bumpSemver, classifyReleaseTagAction, findPackedManifestDrift, formatReleaseTagName, isRegistryPropagated, shouldSkipPublishedVersion } from "./release-kernel.ts";
 import { assertKnownFlags, readArguments, table } from "./report.ts";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import { createProofEnvelope, type SigningKeyPair } from "@lionlang/core/logic/envelope";
@@ -338,7 +338,7 @@ export const runReleaseCli = async (options: ReleaseCliOptions, repoRoot: string
   const waves = computePublishWaves(packages);
   const lockDrift = findLockfileDrift(repoRoot);
   if (options.command === "status") {
-    const rows = [["package", "version", "dir", "publish wave"]] as string[][];
+    const rows = [["package", "version", "next patch", "dir", "publish wave"]] as string[][];
     for (const pkg of packages) {
       let waveIdx = 0;
       for (const w of waves) {
@@ -347,7 +347,12 @@ export const runReleaseCli = async (options: ReleaseCliOptions, repoRoot: string
         }
         waveIdx += 1;
       }
-      rows.push([pkg.name, pkg.version, pkg.dir, `wave ${String(waveIdx)}`]);
+      const verParts = pkg.version.split(".");
+      const maj = Number.parseInt((verParts[0] ?? "0"), 10);
+      const min = Number.parseInt((verParts[1] ?? "0"), 10);
+      const pat = Number.parseInt((verParts[2] ?? "0"), 10);
+      const nextPatch = Number.isFinite(maj) && Number.isFinite(min) && Number.isFinite(pat) ? bumpSemver(maj, min, pat, "patch") : "";
+      rows.push([pkg.name, pkg.version, nextPatch, pkg.dir, `wave ${String(waveIdx)}`]);
     }
     console.log(table(rows));
     if (lockDrift.length > 0) {

@@ -9,6 +9,7 @@
  * - [prove] isLoopbackRpcUrl accepts explicit loopback hosts (127.0.0.1, localhost, [::1]) and rejects remote or non-HTTP URLs (proved: true, proof/valid?: true)
  * - [prove] shouldFallbackToDirectSqliteWriter refuses direct SQLite writer fallback whenever a live Mission Control Datalog RPC host endpoint is present (proved: true, proof/valid?: true)
  * - [prove] isWriterEpochFenceOnly never treats local OCC ConflictError as an external writer-epoch fence (exhaustive 4-state proof) (proved: true, proof/valid?: true)
+ * - [prove] countCompactionBlockingWriters never blocks compaction under a live single-writer RPC host and otherwise counts every non-negative independent writer (proved: true, proof/valid?: true)
  */
 
 import { ConflictError } from "@lionlang/core/errors/evaluation";
@@ -95,6 +96,17 @@ export const isDatalogRpcEndpointUsable = (pid: number, selfPid: number, pidAliv
 /** Fail-closed single-writer guard: permits direct local SQLite writer fallback iff no live Mission Control Datalog RPC host endpoint is currently published and alive. */
 export const shouldFallbackToDirectSqliteWriter = (liveRpcEndpointPresent: boolean): boolean =>
   !(liveRpcEndpointPresent);
+
+/** Counts writers that must block shared-DB auto-compaction: zero whenever the in-process single-writer Datalog RPC host is live (compaction runs inside its serialized writer chain alongside RPC merge-queue/worker commits), otherwise every independent running writer. */
+export const countCompactionBlockingWriters = (runningWriters: number, hasSingleWriterRpcHost: boolean): number => {
+  if (hasSingleWriterRpcHost) {
+    return 0;
+  }
+  if (runningWriters < 0) {
+    return 0;
+  }
+  return runningWriters;
+};
 
 /** Distinguishes true external writer-epoch fences from local OCC ConflictError revision mismatches so normal OCC retries return HTTP 409 in <1ms without reloading the 150MB in-memory JournaledDatabase. */
 export const isWriterEpochFenceOnly = (isConflictErr: boolean, isFenceErr: boolean): boolean =>
@@ -252,6 +264,14 @@ const sendWireJson = (res: ServerResponse, status: number, payload: unknown, cor
   res.end(stringifyWire(payload));
 };
 
+/** Measures the true on-disk footprint of a SQLite store as main file plus its -wal sidecar, so compaction savings account for uncheckpointed WAL pages. */
+export const measureSqliteStoreBytes = (storePath: string): number => {
+  const mainBytes = existsSync(storePath) ? (statSync(storePath)).size : 0;
+  const walPath = `${storePath}-wal`;
+  const walBytes = existsSync(walPath) ? (statSync(walPath)).size : 0;
+  return mainBytes + walBytes;
+};
+
 export const createDatalogRpcHost = async (options: {
   readonly openDirectWriter: () => Promise<DatalogRpcSessionHandle>;
   readonly selectGuardrails?: (
@@ -298,7 +318,7 @@ export const createDatalogRpcHost = async (options: {
   }
 };
   const compact = async (): Promise<DatalogRpcCompactResult> => runSerialized((async (h) => {
-  const beforeBytes = existsSync(resolvedStore) ? (statSync(resolvedStore)).size : 0;
+  const beforeBytes = measureSqliteStoreBytes(resolvedStore);
   const j = h.session.journal;
   const osj = h.session.objectStoreJournal;
   let checkpointRevision = h.session.revision;
@@ -313,9 +333,17 @@ export const createDatalogRpcHost = async (options: {
       deletedBlocks = gcRes.deletedBlocks;
       deletedManifests = gcRes.deletedManifests;
       deletedWalObjects = gcRes.deletedWalObjects;
+      const vacStore = osj.objectStore as { readonly vacuum?: () => void };
+      try {
+        if (vacStore.vacuum !== undefined) {
+          vacStore.vacuum();
+        }
+      } catch (_vacErr) {
+        undefined;
+      }
     }
   }
-  const afterBytes = existsSync(resolvedStore) ? (statSync(resolvedStore)).size : 0;
+  const afterBytes = measureSqliteStoreBytes(resolvedStore);
   return { afterBytes, beforeBytes, checkpointRevision, deletedBlocks, deletedManifests, deletedWalObjects, "storePath": resolvedStore };
 }));
   const handleHttpRequest = async (req: IncomingMessage, res: ServerResponse, pathOnly: string, reqMethod: string, corsOrigin: string | undefined): Promise<boolean> => {

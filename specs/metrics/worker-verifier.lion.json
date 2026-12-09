@@ -758,7 +758,7 @@
     {
       "name": "isAntiMockSkippedDiffPath",
       "export": true,
-      "doc": "Returns true iff a git diff path belongs to generated HTML docs (docs/*.html, docs/**/*.html), root changelogs (CHANGELOG.md, DECISIONS.md), or blog prose JSON (docs-model/blog/*.json) without path traversal segments.",
+      "doc": "Returns true iff a git diff path belongs to generated HTML docs (docs/*.html, docs/**/*.html), root changelogs (CHANGELOG.md, DECISIONS.md), blog prose JSON (docs-model/blog/*.json), or verbatim external primary source snapshots (research/sources/*.txt) without path traversal segments.",
       "params": [
         [
           "relPath",
@@ -832,6 +832,25 @@
               [
                 "quote",
                 ".json"
+              ]
+            ]
+          ],
+          [
+            "and",
+            [
+              "string/startsWith",
+              "relPath",
+              [
+                "quote",
+                "research/sources/"
+              ]
+            ],
+            [
+              "string/endsWith",
+              "relPath",
+              [
+                "quote",
+                ".txt"
               ]
             ]
           ]
@@ -3356,7 +3375,7 @@
   ],
   "theorems": [
     {
-      "name": "isAntiMockSkippedDiffPath skips generated HTML docs, root changelogs, and blog JSON while never skipping source, spec, test, or traversal paths",
+      "name": "isAntiMockSkippedDiffPath skips generated HTML docs, root changelogs, blog JSON, and verbatim research source snapshots while never skipping source, spec, test, or traversal paths",
       "goal": [
         "and",
         [

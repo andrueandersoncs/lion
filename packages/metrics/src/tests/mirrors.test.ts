@@ -33,7 +33,6 @@ import {
   MIRRORS_MARK_BITS,
   MIRRORS_RARITY_MIN_BITS,
   migrationDirectionalityBps,
-  mirrorsWriteTimeExitCode,
   shouldEmitAdviceForFamily,
 } from "../mirrors-kernel.ts";
 import {
@@ -111,7 +110,7 @@ describe("mirrors verified kernel invariants", () => {
   );
 
   it.prop(
-    "strictly allows only the 5 verified advice classes, enforces >=3 items & >=18 bits for hand-lists, and always exits 0",
+    "strictly allows only the 5 verified advice classes and enforces >=3 items & >=18 bits for hand-lists",
     {
       badCls: unverifiedClassArb,
       bits: nonNegIntArb,
@@ -119,16 +118,13 @@ describe("mirrors verified kernel invariants", () => {
       items: Schema.Int.pipe(
         Schema.check(Schema.isBetween({ maximum: 10, minimum: 0 }))
       ),
-      match: Schema.Boolean,
-      stale: Schema.Boolean,
     },
-    ({ badCls, bits, goodCls, items, match, stale }) => {
+    ({ badCls, bits, goodCls, items }) => {
       expect(isVerifiedAdviceClass(goodCls)).toBe(true);
       expect(isVerifiedAdviceClass(badCls)).toBe(false);
       expect(isHandListCandidate(items, bits)).toBe(
         items >= 3 && bits >= MIRRORS_RARITY_MIN_BITS
       );
-      expect(mirrorsWriteTimeExitCode(match, stale)).toBe(0);
       expect(
         shouldEmitAdviceForFamily(
           MIRRORS_ADVICE_VERSION,

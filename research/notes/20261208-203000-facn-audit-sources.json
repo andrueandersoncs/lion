@@ -1,0 +1,139 @@
+{
+  "sources": [
+    {
+      "id": "facn-src-segment-bounds-lean",
+      "url": "https://raw.githubusercontent.com/leostera/fatedb/main/formal/FateDB/SegmentBounds.lean",
+      "title": "FateDB Lean 4 Source: formal/FateDB/SegmentBounds.lean (Wave-4 Bug #21 & escapeValue)",
+      "publisher": "Leandro Ostera (FateDB)",
+      "kind": "primary",
+      "published": 20261208
+    },
+    {
+      "id": "facn-src-schema-observation-lean",
+      "url": "https://raw.githubusercontent.com/leostera/fatedb/main/formal/FateDB/SchemaObservation.lean",
+      "title": "FateDB Lean 4 Source: formal/FateDB/SchemaObservation.lean (tagsOf Pigeonhole Soundness)",
+      "publisher": "Leandro Ostera (FateDB)",
+      "kind": "primary",
+      "published": 20261208
+    },
+    {
+      "id": "facn-src-projection-gen-spock",
+      "url": "https://raw.githubusercontent.com/leostera/fatedb/main/specs/projection-delivery-generation.spock",
+      "title": "FateDB SPOCK Source: specs/projection-delivery-generation.spock (Generation & Stop Guards)",
+      "publisher": "Leandro Ostera (FateDB)",
+      "kind": "primary",
+      "published": 20261208
+    },
+    {
+      "id": "facn-src-manifest-swr-spock",
+      "url": "https://raw.githubusercontent.com/leostera/fatedb/main/specs/manifest-swr.spock",
+      "title": "FateDB SPOCK Source: specs/manifest-swr.spock (Colo Cache SWR & ReadToken Monotonicity)",
+      "publisher": "Leandro Ostera (FateDB)",
+      "kind": "primary",
+      "published": 20261208
+    },
+    {
+      "id": "facn-src-auth-grant-spock",
+      "url": "https://raw.githubusercontent.com/leostera/fatedb/main/specs/auth-grant-escalation-isolation.spock",
+      "title": "FateDB SPOCK Source: specs/auth-grant-escalation-isolation.spock (Explicit Deny & Fail-Closed Policy)",
+      "publisher": "Leandro Ostera (FateDB)",
+      "kind": "primary",
+      "published": 20261208
+    },
+    {
+      "id": "facn-src-read-token-ts",
+      "url": "https://raw.githubusercontent.com/leostera/fatedb/main/packages/fatedb/src/domain/read-token.ts",
+      "title": "FateDB TypeScript Source: packages/fatedb/src/domain/read-token.ts (rw1 Wire Format & Merge)",
+      "publisher": "Leandro Ostera (FateDB)",
+      "kind": "primary",
+      "published": 20261208
+    },
+    {
+      "id": "facn-src-spock-bug-model-dl",
+      "url": "https://raw.githubusercontent.com/leostera/fatedb/main/.semguard/rules/spock-has-bug-model.dl",
+      "title": "FateDB SEMGUARD Datalog Rule: .semguard/rules/spock-has-bug-model.dl",
+      "publisher": "Leandro Ostera (FateDB)",
+      "kind": "primary",
+      "published": 20261208
+    }
+  ],
+  "claims": [
+    {
+      "id": "facn-s44",
+      "source": "facn-src-segment-bounds-lean",
+      "where": "Module header (Wave-4 Bug #21)",
+      "quote": "including the monotonicity theorem whose violation in `key.slice(BOUND_CHARS).includes(\"\\uffff\")` caused silent block-skipping (Wave-4 Bug #21).",
+      "says": {
+        "covers": "monotonic UTF-16 0xFFFF-safe truncated string block bounds in LSM/Prolly run metadata",
+        "by": "segment-header pigeonhole tag-count schema observation with open fallback and monotonic UTF-16 0xFFFF-safe truncated block bounds",
+        "is": true
+      }
+    },
+    {
+      "id": "facn-s45",
+      "source": "facn-src-schema-observation-lean",
+      "where": "tagsOf_active_sound theorem",
+      "quote": "Whenever `classifyTag` returns `.active` from header counts alone, there MUST exist at least one tuple `x` that is genuinely active in the merged graph.",
+      "says": {
+        "covers": "header-only tagsOf pigeonhole schema observation avoiding O(facts) block hydration on spilled LSM spines",
+        "by": "segment-header pigeonhole tag-count schema observation with open fallback and monotonic UTF-16 0xFFFF-safe truncated block bounds",
+        "is": true
+      }
+    },
+    {
+      "id": "facn-s46",
+      "source": "facn-src-projection-gen-spock",
+      "where": "Module header (GUARD_DELIVERY_GENERATION & GUARD_STOP_ON_FAILURE)",
+      "quote": "an in-flight delivery exhausting retries after `stop()`\n//     paused the projection overwrites `status` from `stopped` to `error`.",
+      "says": {
+        "covers": "facn-c-projection-lag-and-storage-amp",
+        "by": "watermark-gated durable log projections with chunk-safe cursors, DLQ, generation-fenced replay, and R2 entity tombstones",
+        "is": false
+      }
+    },
+    {
+      "id": "facn-s47",
+      "source": "facn-src-manifest-swr-spock",
+      "where": "Module header (SWR & ReadToken floor)",
+      "quote": "Callers with a `readToken` floor (or\n// `own-writes` requiring the newer watermark) must NEVER accept a cached manifest below the\n// token's watermark.",
+      "says": {
+        "covers": "single-snapshot batched queryMany endpoint and causal ReadToken join-semilattice propagation with strict SWR bypass",
+        "by": "Web Fetch API edge server adapter with single-snapshot queryMany batching, causal ReadToken join-semilattice, and plain Result RPC",
+        "is": true
+      }
+    },
+    {
+      "id": "facn-s48",
+      "source": "facn-src-auth-grant-spock",
+      "where": "Module header (Explicit Deny & Fail-Closed Policy)",
+      "quote": "Also a malformed grant entry must fail closed\n// for the entire policy rather than partially authorizing other entries:",
+      "says": {
+        "covers": "explicit per-tenant and per-graph deny overrides taking precedence over wildcard grants in ApiKeyRegistry",
+        "by": "explicit per-graph deny-over-wildcard grant precedence paired with OAuth 2.1 RFC8414/PKCE and rotating JWKS MCP authorization",
+        "is": true
+      }
+    },
+    {
+      "id": "facn-s49",
+      "source": "facn-src-read-token-ts",
+      "where": "mergeReadTokens (session isolation)",
+      "quote": "if (a.session !== b.session) throw new RangeError(\"read tokens of different sessions cannot be merged\");",
+      "says": {
+        "covers": "single-snapshot batched queryMany endpoint and causal ReadToken join-semilattice propagation with strict SWR bypass",
+        "by": "Web Fetch API edge server adapter with single-snapshot queryMany batching, causal ReadToken join-semilattice, and plain Result RPC",
+        "is": true
+      }
+    },
+    {
+      "id": "facn-s50",
+      "source": "facn-src-spock-bug-model-dl",
+      "where": "SEMGUARD Datalog policy rule",
+      "quote": "A spec whose invariants or properties are never tripped by a counterexample model cannot prove they detect regressions.",
+      "says": {
+        "covers": "policy invariant requiring every formal state-machine spec to include a failing buggy-variant counterexample model",
+        "by": "policy-enforced mandatory negative bug-model counterexamples paired with closed-loop runtime trace conformance against formal state machines",
+        "is": true
+      }
+    }
+  ]
+}

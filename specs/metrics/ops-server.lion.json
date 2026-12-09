@@ -138,6 +138,7 @@
         "shouldAutoLandMergeQueue",
         "shouldPauseConductorSpawnsForHotReload",
         "shouldRunConductorAutonomy",
+        "shouldRunScheduledMergeSweep",
         "shouldSpawnOpsJazEval",
         "shouldTriggerScheduledResearch",
         "shouldTripAutoDrainCircuitBreaker"
@@ -274,6 +275,7 @@
     {
       "from": "./datalog-rpc.ts",
       "names": [
+        "countCompactionBlockingWriters",
         "createDatalogRpcHost",
         "publishDatalogRpcEndpoint",
         "registerInProcessDatalogHost",
@@ -6408,6 +6410,55 @@
                 ]
               ],
               [
+                "define",
+                "sweepElapsedMs",
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "autoCfg",
+                      "lastMergeSweepAtMs"
+                    ],
+                    0
+                  ],
+                  [
+                    "number/multiply",
+                    [
+                      ".",
+                      "autoCfg",
+                      "mergeSweepIntervalMin"
+                    ],
+                    60000
+                  ],
+                  [
+                    "number/subtract",
+                    "nowMs",
+                    [
+                      ".",
+                      "autoCfg",
+                      "lastMergeSweepAtMs"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "scheduledSweepReady",
+                [
+                  "shouldRunScheduledMergeSweep",
+                  [
+                    ".",
+                    "autoCfg",
+                    "mergeSweepIntervalMin"
+                  ],
+                  "runningMerge",
+                  "queuedCount",
+                  "sweepElapsedMs"
+                ]
+              ],
+              [
                 "if",
                 [
                   "or",
@@ -6419,16 +6470,20 @@
                   [
                     "boolean/not",
                     [
-                      "shouldAutoLandMergeQueue",
+                      "or",
                       [
-                        ".",
-                        "autoCfg",
-                        "autoLandBranches"
+                        "shouldAutoLandMergeQueue",
+                        [
+                          ".",
+                          "autoCfg",
+                          "autoLandBranches"
+                        ],
+                        "queuedCount",
+                        "runningMerge",
+                        "elapsedMs",
+                        "cooldownMs"
                       ],
-                      "queuedCount",
-                      "runningMerge",
-                      "elapsedMs",
-                      "cooldownMs"
+                      "scheduledSweepReady"
                     ]
                   ]
                 ],
@@ -6456,7 +6511,17 @@
                       "object/spread",
                       "autoCfg",
                       {
-                        "lastAutoLandAtMs": "nowMs"
+                        "lastAutoLandAtMs": "nowMs",
+                        "lastMergeSweepAtMs": [
+                          "if",
+                          "scheduledSweepReady",
+                          "nowMs",
+                          [
+                            ".",
+                            "autoCfg",
+                            "lastMergeSweepAtMs"
+                          ]
+                        ]
                       }
                     ]
                   }
@@ -7045,6 +7110,92 @@
                     true
                   ],
                   [
+                    "define",
+                    "rebuiltNote",
+                    [
+                      "if",
+                      [
+                        "and",
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "hrCheck",
+                            "distRefresh"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            [
+                              ".",
+                              "hrCheck",
+                              "distRefresh"
+                            ],
+                            "rebuiltCount"
+                          ],
+                          0
+                        ]
+                      ],
+                      [
+                        "string/concat",
+                        [
+                          "quote",
+                          " (rebuilt "
+                        ],
+                        [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            ".",
+                            [
+                              ".",
+                              "hrCheck",
+                              "distRefresh"
+                            ],
+                            "rebuiltCount"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          " stale dist package(s): "
+                        ],
+                        [
+                          ".call",
+                          [
+                            ".",
+                            [
+                              ".",
+                              "hrCheck",
+                              "distRefresh"
+                            ],
+                            "packages"
+                          ],
+                          "join",
+                          [
+                            "quote",
+                            ", "
+                          ]
+                        ],
+                        [
+                          "quote",
+                          ")"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ],
+                  [
                     ".call",
                     [
                       ".",
@@ -7056,8 +7207,16 @@
                     ],
                     "write",
                     [
-                      "quote",
-                      "[ops] Host code upgrade detected — hot-reloading cleanly...\n"
+                      "string/concat",
+                      [
+                        "quote",
+                        "[ops] Host code upgrade detected"
+                      ],
+                      "rebuiltNote",
+                      [
+                        "quote",
+                        " — hot-reloading cleanly...\n"
+                      ]
                     ]
                   ],
                   [
@@ -7322,7 +7481,28 @@
                                       "reconcileOpsAutonomousMemoriesOnStore",
                                       "repoRoot",
                                       "storePath",
-                                      "latestSnap"
+                                      "latestSnap",
+                                      [
+                                        "string/concat",
+                                        [
+                                          "quote",
+                                          "http://"
+                                        ],
+                                        "host",
+                                        [
+                                          "quote",
+                                          ":"
+                                        ],
+                                        [
+                                          "ts/call",
+                                          [
+                                            "global",
+                                            "String"
+                                          ],
+                                          "boundPort"
+                                        ]
+                                      ],
+                                      "authToken"
                                     ]
                                   ],
                                   [
@@ -7514,61 +7694,71 @@
                         "revision"
                       ],
                       [
-                        "number/add",
+                        "countCompactionBlockingWriters",
                         [
-                          ".",
+                          "number/add",
                           [
-                            ".call",
-                            "procs",
-                            "filter",
+                            ".",
                             [
-                              "lambda",
+                              ".call",
+                              "procs",
+                              "filter",
                               [
+                                "lambda",
                                 [
-                                  "p",
-                                  "ManagedProcRecord"
-                                ]
-                              ],
-                              [
-                                "and",
-                                [
-                                  "=",
                                   [
-                                    ".",
                                     "p",
-                                    "status"
-                                  ],
-                                  [
-                                    "quote",
-                                    "running"
+                                    "ManagedProcRecord"
                                   ]
                                 ],
                                 [
-                                  "=",
+                                  "and",
                                   [
-                                    ".",
-                                    "p",
-                                    "kind"
+                                    "=",
+                                    [
+                                      ".",
+                                      "p",
+                                      "status"
+                                    ],
+                                    [
+                                      "quote",
+                                      "running"
+                                    ]
                                   ],
                                   [
-                                    "quote",
-                                    "merge-queue"
+                                    "=",
+                                    [
+                                      ".",
+                                      "p",
+                                      "kind"
+                                    ],
+                                    [
+                                      "quote",
+                                      "merge-queue"
+                                    ]
                                   ]
                                 ]
                               ]
-                            ]
+                            ],
+                            "length"
                           ],
-                          "length"
+                          [
+                            "if",
+                            [
+                              "isExternalMergeQueueLockActive",
+                              "repoRoot",
+                              "storePath"
+                            ],
+                            1,
+                            0
+                          ]
                         ],
                         [
-                          "if",
+                          "!=",
+                          "datalogRpcHost",
                           [
-                            "isExternalMergeQueueLockActive",
-                            "repoRoot",
-                            "storePath"
-                          ],
-                          1,
-                          0
+                            "undefined"
+                          ]
                         ]
                       ],
                       "tickNowMs",

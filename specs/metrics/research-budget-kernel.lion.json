@@ -2,7 +2,7 @@
   "module": "metrics-research-budget-kernel",
   "target": "packages/metrics/src/research-budget-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Verified budget-cap and yield circuit-breaker kernel enforcing hard per-run, daily, and weekly cent ceilings for nonstop autonomous research.",
+  "description": "Verified remaining-budget arithmetic kernel clamping non-negative remaining cent headroom against daily and weekly ceilings for nonstop autonomous research.",
   "functions": [
     {
       "name": "remainingBudgetCents",
@@ -17,81 +17,38 @@
         [["number/greaterThanOrEqualTo", "spentCents", "capCents"], 0],
         ["else", ["number/subtract", "capCents", "spentCents"]]
       ]
-    },
-    {
-      "name": "checkBudgetAllowance",
-      "doc": "Fail-closed check ensuring nextCostCents fits within per-run, daily, and weekly cent ceilings.",
-      "params": [
-        ["spentRunCents", "number"],
-        ["runCapCents", "number"],
-        ["spentDayCents", "number"],
-        ["dayCapCents", "number"],
-        ["spentWeekCents", "number"],
-        ["weekCapCents", "number"],
-        ["nextCostCents", "number"]
-      ],
-      "returns": "\"allow\" | \"invalid_cost\" | \"pause_day_cap\" | \"pause_run_cap\" | \"pause_week_cap\"",
-      "body": [
-        "cond",
-        [["number/lessThan", "nextCostCents", 0], ["quote", "invalid_cost"]],
-        [
-          ["number/greaterThan", ["number/add", "spentRunCents", "nextCostCents"], "runCapCents"],
-          ["quote", "pause_run_cap"]
-        ],
-        [
-          ["number/greaterThan", ["number/add", "spentDayCents", "nextCostCents"], "dayCapCents"],
-          ["quote", "pause_day_cap"]
-        ],
-        [
-          ["number/greaterThan", ["number/add", "spentWeekCents", "nextCostCents"], "weekCapCents"],
-          ["quote", "pause_week_cap"]
-        ],
-        ["else", ["quote", "allow"]]
-      ]
-    },
-    {
-      "name": "shouldCircuitBreakYield",
-      "doc": "Trips auto-pause when at least minRunsBeforeCheck runs completed and exact integer cross-multiplied yield falls below minPromotedPerTenRuns / 10.",
-      "params": [
-        ["runsCompleted", "number"],
-        ["minRunsBeforeCheck", "number"],
-        ["promotedCount", "number"],
-        ["minPromotedPerTenRuns", "number"]
-      ],
-      "returns": "boolean",
-      "body": [
-        "and",
-        ["number/greaterThanOrEqualTo", "runsCompleted", "minRunsBeforeCheck"],
-        ["number/greaterThan", "runsCompleted", 0],
-        [
-          "number/lessThan",
-          ["number/multiply", "promotedCount", 10],
-          ["number/multiply", "runsCompleted", "minPromotedPerTenRuns"]
-        ]
-      ]
     }
   ],
   "theorems": [
     {
-      "name": "checkBudgetAllowance blocks any spend exceeding run, daily, or weekly caps",
+      "name": "remainingBudgetCents is always non-negative and equals exact cap minus spent when under cap",
       "goal": [
-        "and",
-        ["=", ["checkBudgetAllowance", 100, 600, 500, 2500, 4000, 10000, 400], ["quote", "allow"]],
-        ["=", ["checkBudgetAllowance", 300, 600, 500, 2500, 4000, 10000, 400], ["quote", "pause_run_cap"]],
-        ["=", ["checkBudgetAllowance", 100, 600, 2200, 2500, 4000, 10000, 400], ["quote", "pause_day_cap"]],
-        ["=", ["checkBudgetAllowance", 100, 600, 500, 2500, 9800, 10000, 400], ["quote", "pause_week_cap"]],
-        ["=", ["checkBudgetAllowance", 0, 600, 0, 2500, 0, 10000, -1], ["quote", "invalid_cost"]]
-      ]
-    },
-    {
-      "name": "shouldCircuitBreakYield holds off below warmup runs and trips accurately on low yield",
-      "goal": [
-        "and",
-        ["=", ["shouldCircuitBreakYield", 3, 5, 0, 2], false],
-        ["=", ["shouldCircuitBreakYield", 10, 5, 1, 2], true],
-        ["=", ["shouldCircuitBreakYield", 10, 5, 2, 2], false],
-        ["=", ["remainingBudgetCents", 12000, 10000], 0],
-        ["=", ["remainingBudgetCents", 4000, 10000], 6000]
+        "not",
+        [
+          "exists",
+          ["?spent", "?cap"],
+          [
+            "and",
+            ["schema/fits?", "?spent", "value/integer?"],
+            ["schema/fits?", "?cap", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?spent", 0],
+            ["number/greaterThanOrEqualTo", "?cap", 0],
+            [
+              "or",
+              ["number/lessThan", ["remainingBudgetCents", "?spent", "?cap"], 0],
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?spent", "?cap"],
+                ["!=", ["remainingBudgetCents", "?spent", "?cap"], 0]
+              ],
+              [
+                "and",
+                ["number/lessThan", "?spent", "?cap"],
+                ["!=", ["remainingBudgetCents", "?spent", "?cap"], ["number/subtract", "?cap", "?spent"]]
+              ]
+            ]
+          ]
+        ]
       ]
     }
   ]

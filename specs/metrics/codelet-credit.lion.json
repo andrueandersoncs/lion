@@ -3,6 +3,12 @@
   "target": "packages/metrics/src/codelet-credit.ts",
   "tier": "compiled-module",
   "description": "Exact paired counterfactual credit assignment for Global Workspace codelets.",
+  "imports": [
+    {
+      "from": "./codelet-credit-kernel.ts",
+      "names": ["isCodeletOverfit", "recommendCodelet"]
+    }
+  ],
   "interfaces": {
     "CodeletRunSample": "{\n  readonly codelet: string;\n  readonly offPassed: boolean;\n  readonly offTokens: number;\n  readonly onPassed: boolean;\n  readonly onTokens: number;\n  readonly split: \"held-out\" | \"train\";\n  readonly task: string;\n}",
     "SplitCreditSummary": "{\n  readonly accuracyLift: number;\n  readonly flipsToFail: number;\n  readonly flipsToPass: number;\n  readonly offPassRate: number;\n  readonly onPassRate: number;\n  readonly taskCount: number;\n  readonly tokenReductionRate: number;\n  readonly tokensSaved: number;\n}",
@@ -452,101 +458,35 @@
             "define",
             "overfitWarning",
             [
-              "and",
-              [
-                "and",
-                [
-                  "number/greaterThan",
-                  [
-                    ".",
-                    "heldOut",
-                    "taskCount"
-                  ],
-                  0
-                ],
-                [
-                  "number/greaterThan",
-                  [
-                    ".",
-                    "train",
-                    "accuracyLift"
-                  ],
-                  0
-                ]
-              ],
-              [
-                "number/lessThan",
-                "heldOutLift",
-                0
-              ]
-            ]
-          ],
-          [
-            "let-decl",
-            "recommendation",
-            "\"disable\" | \"keep\" | \"needs-held-out\""
-          ],
-          [
-            "if",
-            [
-              "=",
+              "isCodeletOverfit",
               [
                 ".",
                 "heldOut",
                 "taskCount"
               ],
-              0
-            ],
-            [
-              "set!",
-              "recommendation",
               [
-                "quote",
-                "needs-held-out"
-              ]
-            ],
-            [
-              "if",
-              [
-                "or",
-                [
-                  "number/lessThan",
-                  "heldOutLift",
-                  0
-                ],
-                [
-                  "and",
-                  [
-                    "=",
-                    "heldOutLift",
-                    0
-                  ],
-                  [
-                    "number/lessThanOrEqualTo",
-                    [
-                      ".",
-                      "heldOut",
-                      "tokensSaved"
-                    ],
-                    0
-                  ]
-                ]
+                ".",
+                "train",
+                "accuracyLift"
               ],
+              "heldOutLift"
+            ]
+          ],
+          [
+            "define",
+            "recommendation",
+            [
+              "recommendCodelet",
               [
-                "set!",
-                "recommendation",
-                [
-                  "quote",
-                  "disable"
-                ]
+                ".",
+                "heldOut",
+                "taskCount"
               ],
+              "heldOutLift",
               [
-                "set!",
-                "recommendation",
-                [
-                  "quote",
-                  "keep"
-                ]
+                ".",
+                "heldOut",
+                "tokensSaved"
               ]
             ]
           ],

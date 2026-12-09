@@ -1,0 +1,298 @@
+{
+  "sources": [
+    {
+      "id": "lion-host-huox-20261208",
+      "url": "research/sources/lion-host-huox-20261208.txt",
+      "title": "Lion Coinduction & Bisimulation Host Audit (HEAD 4253b6f63, @lionlang/core 0.27.0)",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261208153000
+    },
+    {
+      "id": "lion-probes-huox-20261208",
+      "url": "research/sources/lion-probes-huox-20261208.txt",
+      "title": "Lion Coinduction & Bisimulation Formal Proof Suite (huox-formal-proofs.json)",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261208153100
+    }
+  ],
+  "claims": [
+    {
+      "id": "huox-l1",
+      "source": "lion-host-huox-20261208",
+      "where": "Section 1, Core Proof Surface",
+      "quote": "core_non_test_ts_files=176",
+      "says": { "counted": "huox core non test ts files", "n": 176 }
+    },
+    {
+      "id": "huox-l2",
+      "source": "lion-host-huox-20261208",
+      "where": "Section 1, Core Proof Surface",
+      "quote": "proof_primitives_count=20",
+      "says": { "counted": "huox proof primitives count", "n": 20 }
+    },
+    {
+      "id": "huox-l3",
+      "source": "lion-host-huox-20261208",
+      "where": "Section 1, Core Proof Surface",
+      "quote": "kinded_proof_verifiers_count=18",
+      "says": { "counted": "huox kinded proof verifiers count", "n": 18 }
+    },
+    {
+      "id": "huox-l4",
+      "source": "lion-host-huox-20261208",
+      "where": "Section 1, Core Proof Surface",
+      "quote": "induction_bases_count=4",
+      "says": { "counted": "huox induction bases count", "n": 4 }
+    },
+    {
+      "id": "huox-l5",
+      "source": "lion-host-huox-20261208",
+      "where": "Section 1, Core Proof Surface",
+      "quote": "coinduction_bases_count=0",
+      "says": { "counted": "huox coinduction bases count", "n": 0 }
+    },
+    {
+      "id": "huox-l6",
+      "source": "lion-host-huox-20261208",
+      "where": "Section 1, Core Proof Surface",
+      "quote": "core_bisim_or_coinduction_files=0",
+      "says": { "counted": "huox core bisim files count", "n": 0 }
+    },
+    {
+      "id": "huox-l7",
+      "source": "lion-host-huox-20261208",
+      "where": "Section 2, Impure Forms",
+      "quote": "impure_forms_count=14",
+      "says": { "counted": "huox impure forms count", "n": 14 }
+    },
+    {
+      "id": "huox-l8",
+      "source": "lion-host-huox-20261208",
+      "where": "Section 2, Existing Lion Capabilities",
+      "quote": "has_one_way_proof_refines=true",
+      "says": {
+        "lion": "one-way proof/refines, proof/bmc, proof/invariant, memoized delay/force, EUF congruence closure, and stratified LFP Datalog",
+        "has": true
+      }
+    },
+    {
+      "id": "huox-l9",
+      "source": "lion-host-huox-20261208",
+      "where": "Section 2, Existing Lion Capabilities",
+      "quote": "has_bmc_and_inductive_invariant=true",
+      "says": {
+        "covers": "one-way proof/refines, proof/bmc, proof/invariant, memoized delay/force, EUF congruence closure, and stratified LFP Datalog",
+        "by": "one-way refinement, bounded model checking, inductive invariants, memoized delay promises, EUF congruence closure, and stratified LFP Datalog",
+        "is": true
+      }
+    },
+    {
+      "id": "huox-l10",
+      "source": "lion-host-huox-20261208",
+      "where": "Section 1, Core Proof Surface",
+      "quote": "example_bisim_or_cofix_files=0",
+      "says": {
+        "lion": "reusable pure-Lion Datalog complement-duality finite bisimulation and CoFix fmap/zip/every library",
+        "has": false
+      }
+    },
+    {
+      "id": "huox-l11",
+      "source": "lion-host-huox-20261208",
+      "where": "Section 3, Live Gaps",
+      "quote": "has_proof_bisim=false",
+      "says": {
+        "lion": "relational bisimulation verification (R subset Phi(R)) with zero-solver kernel certificate",
+        "has": false
+      }
+    },
+    {
+      "id": "huox-l12",
+      "source": "lion-host-huox-20261208",
+      "where": "Section 3, Live Gaps",
+      "quote": "has_bidirectional_bisim_in_refines=false",
+      "says": {
+        "lion": "single-step coalgebra-morphism proof shorthand catching stuttering-refinement blindness",
+        "has": false
+      }
+    },
+    {
+      "id": "huox-l13",
+      "source": "lion-host-huox-20261208",
+      "where": "Section 3, Live Gaps",
+      "quote": "has_eq_upto_observational_refuter=false",
+      "says": {
+        "lion": "graduated bounded eq_upto observational refuter paired with coinduction without premature proven promotion",
+        "has": false
+      }
+    },
+    {
+      "id": "huox-l14",
+      "source": "lion-host-huox-20261208",
+      "where": "Section 3, Live Gaps",
+      "quote": "has_upto_congruence_bisim=false",
+      "says": {
+        "lion": "sound bisimulation up-to equivalence and EUF congruence closure combinators",
+        "has": false
+      }
+    },
+    {
+      "id": "huox-l15",
+      "source": "lion-host-huox-20261208",
+      "where": "Section 3, Live Gaps",
+      "quote": "has_bisimulation_transport=false",
+      "says": {
+        "lion": "proof/transport lifting observational properties across verified bisimulation quotients",
+        "has": false
+      }
+    },
+    {
+      "id": "huox-l16",
+      "source": "lion-host-huox-20261208",
+      "where": "Section 3, Live Gaps",
+      "quote": "has_coinductive_eta_equality=false",
+      "says": {
+        "lion": "structural equality (=) deciding coinductive eta-equality and bisimilarity on arbitrary delay thunks",
+        "has": false
+      }
+    },
+    {
+      "id": "huox-l17",
+      "source": "lion-host-huox-20261208",
+      "where": "Section 3, Live Gaps",
+      "quote": "has_positive_cofix_type_system=false",
+      "says": {
+        "lion": "positive constructor-guarded CoInductive datatype system and syntactic productivity checker in core",
+        "has": false
+      }
+    },
+    {
+      "id": "huox-l18",
+      "source": "lion-host-huox-20261208",
+      "where": "Section 2, Impure Forms",
+      "quote": "delay_in_induction_impure_forms=true",
+      "says": {
+        "lion": "effectful or host-IO CoFix unfold thunks inside proof and Datalog bisimulation checks",
+        "has": false
+      }
+    },
+    {
+      "id": "huox-l19",
+      "source": "lion-host-huox-20261208",
+      "where": "Section 1, Core Proof Surface",
+      "quote": "kinded_proof_verifiers_count=18",
+      "says": {
+        "covers": "huox-c-core-proof-surface-budget",
+        "by": "relational coinduction (R subset Phi(R)) and single-step coalgebra morphism verification",
+        "is": false
+      }
+    },
+    {
+      "id": "huox-l20",
+      "source": "lion-probes-huox-20261208",
+      "where": "huox-formal-proofs.json output",
+      "quote": "\"datalog_bisim_pairs_count\": 15",
+      "says": { "counted": "huox datalog bisim pairs count", "n": 15 }
+    },
+    {
+      "id": "huox-l21",
+      "source": "lion-probes-huox-20261208",
+      "where": "huox-formal-proofs.json output",
+      "quote": "\"datalog_dist_pairs_count\": 34",
+      "says": { "counted": "huox datalog dist pairs count", "n": 34 }
+    },
+    {
+      "id": "huox-l22",
+      "source": "lion-probes-huox-20261208",
+      "where": "huox-formal-proofs.json output",
+      "quote": "\"stutter_refines_live_stuttering_steps\": 1",
+      "says": { "counted": "huox stutter refines live stuttering steps", "n": 1 }
+    },
+    {
+      "id": "huox-l23",
+      "source": "lion-probes-huox-20261208",
+      "where": "huox-formal-proofs.json output",
+      "quote": "\"stutter_refines_live_abstract_steps\": 0",
+      "says": { "counted": "huox stutter refines live abstract steps", "n": 0 }
+    },
+    {
+      "id": "huox-l24",
+      "source": "lion-probes-huox-20261208",
+      "where": "huox-formal-proofs.json output",
+      "quote": "\"cut_chain_agree_max\": 9",
+      "says": { "counted": "huox cut chain agree max", "n": 9 }
+    },
+    {
+      "id": "huox-l25",
+      "source": "lion-probes-huox-20261208",
+      "where": "huox-formal-proofs.json output",
+      "quote": "\"spine_unfold_cost_min\": 3",
+      "says": { "counted": "huox spine unfold cost min", "n": 3 }
+    },
+    {
+      "id": "huox-l26",
+      "source": "lion-probes-huox-20261208",
+      "where": "huox-formal-proofs.json output",
+      "quote": "\"spine_unfold_cost_max\": 101",
+      "says": { "counted": "huox spine unfold cost max", "n": 101 }
+    },
+    {
+      "id": "huox-l27",
+      "source": "lion-probes-huox-20261208",
+      "where": "huox-formal-proofs.json output",
+      "quote": "\"quotient_compression_min\": 4",
+      "says": { "counted": "huox quotient compression min", "n": 4 }
+    },
+    {
+      "id": "huox-l28",
+      "source": "lion-probes-huox-20261208",
+      "where": "huox-formal-proofs.json output",
+      "quote": "\"quotient_compression_max\": 10",
+      "says": { "counted": "huox quotient compression max", "n": 10 }
+    },
+    {
+      "id": "huox-l29",
+      "source": "lion-probes-huox-20261208",
+      "where": "huox-formal-proofs.json output",
+      "quote": "\"valid_core_proofs_count\": 6",
+      "says": { "counted": "huox valid core proofs count", "n": 6 }
+    },
+    {
+      "id": "huox-l30",
+      "source": "lion-probes-huox-20261208",
+      "where": "huox-formal-proofs.json output",
+      "quote": "\"bmc_catches_premature_promotion_depth\": 2",
+      "says": { "counted": "huox bmc premature promotion depth", "n": 2 }
+    },
+    {
+      "id": "huox-l31",
+      "source": "lion-host-huox-20261208",
+      "where": "Section 1, Core Proof, Ceiling & Fixed-Point Surface",
+      "quote": "temporal_ts_loc=911",
+      "says": { "counted": "huox temporal ts loc", "n": 911 }
+    },
+    {
+      "id": "huox-l32",
+      "source": "lion-probes-huox-20261208",
+      "where": "huox-formal-proofs.json output",
+      "quote": "\"bmc_non_bisim_breaks_approx_depth\": 1",
+      "says": { "counted": "huox bmc non bisim breaks approx depth", "n": 1 }
+    },
+    {
+      "id": "huox-l33",
+      "source": "lion-probes-huox-20261208",
+      "where": "huox-comprehensiveness-proof.json output",
+      "quote": "\"universe_total\": 34",
+      "says": { "counted": "huox comprehensiveness universe total", "n": 34 }
+    },
+    {
+      "id": "huox-l34",
+      "source": "lion-probes-huox-20261208",
+      "where": "huox-comprehensiveness-proof.json output",
+      "quote": "\"n_hosts\": 15",
+      "says": { "counted": "huox audited host modules count", "n": 15 }
+    }
+  ]
+}

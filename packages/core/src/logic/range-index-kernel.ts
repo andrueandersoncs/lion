@@ -5,7 +5,6 @@
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] invertMonotoneOp flips iff decreasing, rejects zero-factor and right-hand division, and linear preimage inversion is an exact equivalence (proved: true, proof/valid?: true)
  * - [prove] isRangeContradictoryCmp detects empty intervals and shouldUseKeyedRange never selects ranges larger than the equality bucket (proved: true, proof/valid?: true)
- * - [prove] matchesRangeCmp accepts exact boundary values iff the bound is inclusive (proved: true, proof/valid?: true)
  * - [prove] clampRangeStart and clampRangeEnd always keep start and end within [0, length] for non-negative length (proved: true, proof/valid?: true)
  * - [prove] flipComparisonOp is an involution on ordered comparisons, swaps lower/upper direction, preserves inclusivity, and normalizeComparisonOp covers all NUMERIC_ORDER_OPS (proved: true, proof/valid?: true)
  */
@@ -57,10 +56,6 @@ export const isUpperBoundOp = (op: string): boolean =>
 /** Whether a Lion comparison operator includes its boundary value (`>=`, `<=`). */
 export const isInclusiveRangeOp = (op: string): boolean =>
   (op === "number/greaterThanOrEqualTo") || (op === "number/lessThanOrEqualTo");
-
-/** Whether a value with comparison signs `cmpLower = cmp(v, lower)` and `cmpUpper = cmp(v, upper)` falls inside the active interval bounds. */
-export const matchesRangeCmp = (cmpLower: number, hasLower: boolean, lowerInclusive: boolean, cmpUpper: number, hasUpper: boolean, upperInclusive: boolean): boolean =>
-  (!(hasLower) || (cmpLower > 0) || (lowerInclusive && (cmpLower === 0))) && (!(hasUpper) || (cmpUpper < 0) || (upperInclusive && (cmpUpper === 0)));
 
 /** Clamps a binary-search range start index into `[0, length]`. */
 export const clampRangeStart = (index: number, length: number): number => {

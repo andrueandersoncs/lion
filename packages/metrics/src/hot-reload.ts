@@ -18,6 +18,7 @@ export { gitExec } from "./git-env.ts";
 export { isLocalPidAlive } from "./datalog-rpc.ts";
 
 export interface CheckoutUpgradeResult {
+  readonly distRefresh?: HotReloadDistRefreshResult | undefined;
   readonly fromSha: string;
   readonly reason: string;
   readonly toSha: string;
@@ -42,6 +43,7 @@ export interface SupervisedHotReloadOptions {
   readonly label: string;
   readonly maxCrashes?: number | undefined;
   readonly repoRoot?: string | undefined;
+  readonly retryDelayMs?: number | undefined;
   readonly skipDistFreshness?: boolean | undefined;
 }
 
@@ -51,7 +53,7 @@ export interface HotReloadDistRefreshResult {
   readonly rebuiltCount: number;
 }
 
-export const OPS_WATCHED_PATHS: readonly string[] = ["packages/metrics/src/hot-reload.ts", "packages/metrics/src/merge-queue-cli.ts", "packages/metrics/src/merge-queue-recovery.ts", "packages/metrics/src/ops-alignment.ts", "packages/metrics/src/ops-async-verify.ts", "packages/metrics/src/ops-conductor.ts", "packages/metrics/src/ops-kernel.ts", "packages/metrics/src/ops-server-helpers.ts", "packages/metrics/src/ops-server.ts", "packages/metrics/src/ops-snapshot-readers.ts", "packages/metrics/src/ops-snapshot.ts", "packages/metrics/src/ops-ui.ts", "packages/metrics/src/queue-cli.ts", "packages/metrics/src/datalog-rpc.ts", "packages/metrics/src/ops-detached-procs.ts"];
+export const OPS_WATCHED_PATHS: readonly string[] = ["packages/metrics/src/hot-reload.ts", "packages/metrics/src/merge-queue-cli.ts", "packages/metrics/src/merge-queue-recovery.ts", "packages/metrics/src/ops-alignment.ts", "packages/metrics/src/ops-async-verify.ts", "packages/metrics/src/ops-conductor.ts", "packages/metrics/src/ops-kernel.ts", "packages/metrics/src/ops-server-helpers.ts", "packages/metrics/src/ops-server.ts", "packages/metrics/src/ops-snapshot-readers.ts", "packages/metrics/src/ops-snapshot.ts", "packages/metrics/src/ops-ui.ts", "packages/metrics/src/queue-cli.ts", "packages/metrics/src/datalog-rpc.ts", "packages/metrics/src/ops-detached-procs.ts", "packages/metrics/src/dist-freshness.ts", "packages/metrics/src/ops-autonomy-data.ts", "packages/metrics/src/ops-zero-click-autonomy.ts", "packages/metrics/src/qa-video-capture.ts", "packages/metrics/src/qa-video-kernel.ts"];
 
 export const WORKER_WATCHED_PATHS: readonly string[] = ["packages/metrics/src/agent-runner.ts", "packages/metrics/src/hot-reload.ts", "packages/metrics/src/merge-queue-cli.ts", "packages/metrics/src/merge-queue-recovery.ts", "packages/metrics/src/queue-cli.ts", "packages/metrics/src/worker-cli.ts", "packages/metrics/src/worker-followups.ts", "packages/metrics/src/worker-procedure-kernel.ts", "packages/metrics/src/datalog-rpc.ts"];
 
@@ -218,7 +220,7 @@ export const syncOpsRoadmapIfChanged = async (repoRoot: string, prevMtime: numbe
   }
 };
 
-/** Detects stale built workspace dist/ packages via SHA-256 content hashes and runs filtered rebuilds before launching or hot-reloading a supervised daemon so code upgrades never crash-loop on stale dist exports. */
+/** Detects stale built workspace dist/ packages via SHA-256 content hashes and runs filtered rebuilds before launching, crash-retrying, or post-merge upgrading a supervised daemon so code upgrades never crash-loop on stale dist exports. */
 export const ensureFreshBuiltPackagesForHotReload = (repoRoot: string, label = "ops"): HotReloadDistRefreshResult => {
   if (!(existsSync(join(repoRoot, "packages")))) {
     return { "ok": true, "packages": [], "rebuiltCount": 0 };
@@ -233,15 +235,17 @@ export const ensureFreshBuiltPackagesForHotReload = (repoRoot: string, label = "
   if (!(res.ok)) {
     process.stderr.write(`[hot-reload] ${label} stale dist rebuild failed for: ${names.join(", ")}\n`);
   }
-  return { "ok": res.ok, "packages": names, "rebuiltCount": names.length };
+  return { "ok": res.ok, "packages": names, "rebuiltCount": (res.ok ? names.length : 0) };
 };
 
-/** Thin parent supervisor loop that refreshes stale dist/ packages before launch/respawn, spawns a Lion daemon child, and automatically respawns it on HOT_RELOAD_EXIT_CODE (75) with crash-loop protection. */
+/** Thin parent supervisor loop that refreshes stale dist/ packages before launch, on hot-reload respawn, and on crash retries, spawning a Lion daemon child and automatically respawning it on HOT_RELOAD_EXIT_CODE (75) with crash-loop protection. */
 export const runSupervisedHotReloadLoop = async (options: SupervisedHotReloadOptions): Promise<number> => {
   const maxCrashes = options.maxCrashes ?? 3;
+  const retryDelayMs = options.retryDelayMs ?? 2000;
   const distRepoRoot = options.repoRoot ?? options.cwd;
   let crashCount: number = 0;
   let stopping: boolean = false;
+  let skipNextPrelaunchDistCheck: boolean = false;
   let activeChild: ReturnType<typeof spawn> | null = null;
   const forwardStop = () => {
   stopping = true;
@@ -252,7 +256,9 @@ export const runSupervisedHotReloadLoop = async (options: SupervisedHotReloadOpt
   process.on("SIGINT", forwardStop);
   process.on("SIGTERM", forwardStop);
   while (!(stopping)) {
-    if ((options.skipDistFreshness !== true) && (distRepoRoot !== undefined) && (distRepoRoot.length > 0)) {
+    if (skipNextPrelaunchDistCheck) {
+      skipNextPrelaunchDistCheck = false;
+    } else if ((options.skipDistFreshness !== true) && (distRepoRoot !== undefined) && (distRepoRoot.length > 0)) {
       ensureFreshBuiltPackagesForHotReload(distRepoRoot, options.label);
     }
     const startedAt = Date.now();
@@ -292,8 +298,12 @@ export const runSupervisedHotReloadLoop = async (options: SupervisedHotReloadOpt
       process.off("SIGTERM", forwardStop);
       return exitCode;
     }
-    process.stderr.write(`[hot-reload] ${options.label} exited with code ${exitCode} (crash ${crashCount}/${maxCrashes}) — retrying in 2s...\n`);
-    await new Promise<void>(((r: () => void) => setTimeout(r, 2000)));
+    process.stderr.write(`[hot-reload] ${options.label} exited with code ${exitCode} (crash ${crashCount}/${maxCrashes}) — checking stale dist/ and retrying in ${retryDelayMs}ms...\n`);
+    if ((options.skipDistFreshness !== true) && (distRepoRoot !== undefined) && (distRepoRoot.length > 0)) {
+      ensureFreshBuiltPackagesForHotReload(distRepoRoot, `${options.label}-crash-retry`);
+      skipNextPrelaunchDistCheck = true;
+    }
+    await new Promise<void>(((r: () => void) => setTimeout(r, retryDelayMs)));
   }
   process.off("SIGINT", forwardStop);
   process.off("SIGTERM", forwardStop);
@@ -324,21 +334,27 @@ export const inspectCheckoutUpgradeState = (repoRoot: string, targetBranch = "ma
   return { branch, "canFastForward": false, headSha, "isCleanTree": porcelainClean, isMainCheckout, "mode": "none", targetSha };
 };
 
-/** Safely fast-forwards a clean targetBranch checkout when refs/heads/<targetBranch> advances and activeChildren <= 0, governed by verified shouldAutoFastForwardCheckout. */
-export const tryAutoFastForwardCheckout = (repoRoot: string, targetBranch = "main", activeChildren = 0, enabled = true, bootHeadSha = ""): CheckoutUpgradeResult => {
+/** Safely fast-forwards a clean targetBranch checkout when refs/heads/<targetBranch> advances and activeChildren <= 0, governed by verified shouldAutoFastForwardCheckout, and rebuilds stale workspace dist/ packages on post-merge landing. */
+export const tryAutoFastForwardCheckout = (repoRoot: string, targetBranch = "main", activeChildren = 0, enabled = true, bootHeadSha = "", skipDistFreshness = false): CheckoutUpgradeResult => {
   const st = inspectCheckoutUpgradeState(repoRoot, targetBranch, bootHeadSha);
   if (!(shouldAutoFastForwardCheckout(enabled, st.isMainCheckout, st.isCleanTree, st.canFastForward, activeChildren))) {
     return { "fromSha": st.headSha, "reason": "guard-not-satisfied", "toSha": st.targetSha, "upgraded": false };
   }
   const res = st.mode === "sync-updated-ref" ? gitExec(repoRoot, ["reset", "--hard", `refs/heads/${targetBranch}`]) : gitExec(repoRoot, ["merge", "--ff-only", `refs/heads/${targetBranch}`]);
-  return { "fromSha": st.headSha, "reason": (res.ok ? st.mode : (res.stderr.length > 0 ? res.stderr : "git-ff-failed")), "toSha": st.targetSha, "upgraded": res.ok };
+  const reason = res.ok ? st.mode : (res.stderr.length > 0 ? res.stderr : "git-ff-failed");
+  const distRefresh = res.ok && !(skipDistFreshness) ? ensureFreshBuiltPackagesForHotReload(repoRoot, "post-merge") : undefined;
+  if (distRefresh === undefined) {
+    return { "fromSha": st.headSha, reason, "toSha": st.targetSha, "upgraded": res.ok };
+  } else {
+    return { distRefresh, "fromSha": st.headSha, reason, "toSha": st.targetSha, "upgraded": res.ok };
+  }
 };
 
-/** Checks whether a clean main checkout can safely auto-fast-forward and whether Mission Control should exit with HOT_RELOAD_EXIT_CODE for zero-downtime supervised restart. */
-export const evaluateOpsHotReloadTick = (repoRoot: string, bootFingerprint: string, bootHeadSha: string, runningProcs: number, enabled: boolean, exitOnHotReload: boolean): { readonly codeChanged: boolean; readonly ffUpgraded: boolean; readonly shouldReload: boolean } => {
-  const ffRes = enabled && exitOnHotReload && (runningProcs === 0) ? tryAutoFastForwardCheckout(repoRoot, "main", runningProcs, true, bootHeadSha) : { "fromSha": "", "reason": "skipped", "toSha": "", "upgraded": false };
+/** Checks whether a clean main checkout can safely auto-fast-forward (with stale dist/ auto-rebuild) and whether Mission Control should exit with HOT_RELOAD_EXIT_CODE for zero-downtime supervised restart. */
+export const evaluateOpsHotReloadTick = (repoRoot: string, bootFingerprint: string, bootHeadSha: string, runningProcs: number, enabled: boolean, exitOnHotReload: boolean): { readonly codeChanged: boolean; readonly distRefresh?: HotReloadDistRefreshResult | undefined; readonly ffUpgraded: boolean; readonly shouldReload: boolean } => {
+  const ffRes = enabled && exitOnHotReload && (runningProcs === 0) ? tryAutoFastForwardCheckout(repoRoot, "main", runningProcs, true, bootHeadSha) : { "distRefresh": undefined, "fromSha": "", "reason": "skipped", "toSha": "", "upgraded": false };
   const checkoutPending = enabled && exitOnHotReload && (runningProcs > 0) && (inspectCheckoutUpgradeState(repoRoot, "main", bootHeadSha)).canFastForward;
   const codeChanged = ffRes.upgraded || checkoutPending || (computeCodeFingerprint(repoRoot, OPS_WATCHED_PATHS) !== bootFingerprint);
   const shouldReload = enabled && exitOnHotReload && codeChanged && shouldTriggerHotReload(true, codeChanged, runningProcs, 0, 3);
-  return { codeChanged, "ffUpgraded": ffRes.upgraded, shouldReload };
+  return { codeChanged, "distRefresh": ffRes.distRefresh, "ffUpgraded": ffRes.upgraded, shouldReload };
 };
