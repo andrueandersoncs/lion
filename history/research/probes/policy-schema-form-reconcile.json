@@ -3,23 +3,51 @@
     "area": "metrics",
     "case": "policy-schema-edits-reach-stored-db",
     "program": [
-      "cond",
+      "begin",
       [
+        "define",
+        "m",
         [
-          "=",
-          1,
-          2
-        ],
-        [
-          "quote",
-          "supported"
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/mcp-repo.ts"
+          ]
         ]
       ],
       [
-        "else",
+        "cond",
         [
-          "quote",
-          "missing"
+          [
+            "and",
+            [
+              "string/includes",
+              "m",
+              [
+                "quote",
+                "export const reconcileSchemaRuleForms"
+              ]
+            ],
+            [
+              "string/includes",
+              "m",
+              [
+                "quote",
+                "yield* reconcileSchemaRuleForms(session, buildSchemaForms(repoRoot, options))"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "supported"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
         ]
       ]
     ]

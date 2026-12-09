@@ -1,25 +1,30 @@
 {
   "alternatives": [
     {
-      "option": "Leave policy-schema-form-reconcile unchanged",
-      "rejected": "Does not satisfy policy-schema-edits-reach-stored-db."
+      "option": "Hand-retract stale forms after each policy change",
+      "rejected": "Repeats the manual migration for every edit and silently leaves new invariants uninstalled."
+    },
+    {
+      "option": "Rebuild the DB schema from scratch on each open",
+      "rejected": "Would discard stored facts and derived state the WAL keeps."
     }
   ],
   "claims": [
     {
-      "quote": "implement policy-schema-edits-reach-stored-db for policy-schema-form-reconcile",
+      "quote": "every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added",
       "says": {
         "area": "metrics",
-        "because": "policy-schema-form-reconcile requires verified policy-schema-edits-reach-stored-db behavior",
-        "chose": "policy-schema-edits-reach-stored-db",
+        "because": "Lion rule and invariant forms are set-like (idempotent assert, single retract), so a manifest diff applied in one commit is exact and safe.",
+        "chose": "manifest-diff-reconcile-on-writer-open",
         "decision": "policy-schema-form-reconcile-design",
         "over": [
-          "skip-policy-schema-form-reconcile"
+          "manual-retraction-per-policy-edit",
+          "schema-rebuild-on-open"
         ]
       }
     },
     {
-      "quote": "implement policy-schema-edits-reach-stored-db for policy-schema-form-reconcile",
+      "quote": "every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added",
       "says": {
         "area": "metrics",
         "holds": true,
@@ -34,16 +39,19 @@
       }
     },
     {
-      "quote": "implement policy-schema-edits-reach-stored-db for policy-schema-form-reconcile",
+      "quote": "every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added",
       "says": {
         "area": "metrics",
         "behavior": "policy-schema-edits-reach-stored-db",
         "is": "supported"
-      }
+      },
+      "commits": [
+        "d64a328bf"
+      ]
     }
   ],
-  "consequences": "Verifies policy-schema-edits-reach-stored-db via an executable probe in history/research/probes/policy-schema-form-reconcile.json.",
-  "context": "Plan for policy-schema-form-reconcile (area: metrics). Replace this context with the concrete problem statement.",
-  "decision": "We will implement policy-schema-edits-reach-stored-db for policy-schema-form-reconcile and verify it with property-based tests and Lion probes.",
+  "consequences": "Policy edits to rules and invariants take effect on the next writer open with no manual DB surgery; a violated new invariant never blocks queue writes.",
+  "context": "The shared Project DB writer only committed schema forms for relations it lacked, so editing an existing relation's invariant or rule in policy/*.json never reached the stored DB. Removing the manual QA gate exposed it: the old manual_qa mode invariant kept refusing live_qa rows after a full restart until it was retracted by hand, and the new invariant was never installed.",
+  "decision": "Track the policy-installed rule and invariant forms in a meta/schema_form manifest and reconcile on every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added, in one atomic commit; when current data violates a new invariant, still retract the dropped forms and defer only the additions.",
   "title": "Policy rule and invariant edits reach the stored Project DB"
 }

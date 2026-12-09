@@ -383,6 +383,7 @@
 - Researchers also default to local LM Studio Qwen4; DEFAULT_RESEARCH_MODEL is gone and research uses DEFAULT_WORKER_MODEL. (`research-default-model-is-lmstudio-qwen4` is `supported`)
 - Landing a research branch records its inbox status in runtime storage under the git common dir, never in git-tracked research/inbox.json, so the main checkout stays clean and merge-main is never blocked by it. (`research-landing-never-dirties-tracked-inbox` is `supported`)
 - every landed task goes straight to done, automated QA capture stays the only QA gate (`manual-qa-gate-removed` is `supported`)
+- every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added (`policy-schema-edits-reach-stored-db` is `supported`)
 
 ### Documentation
 
@@ -597,6 +598,7 @@
 - Add first-class local LM Studio OpenAI-compatible inference support (--provider lmstudio, default qwen/qwen4-35b-a3b) to @lionlang/agent and Mission Control (`agent-lmstudio-provider`: `first-class-lmstudio-adapter-with-qwen-xml-and-native-tools` over `generic-openai-sdk-only`)
 - Mission Control workers default to local LM Studio Qwen4 (qwen/qwen4-35b-a3b). (`worker-default-lmstudio-qwen4`: `lmstudio-qwen4-default-from-one-constant` over `hosted-gemini-default`, `repeated-literal-defaults`)
 - every landed task goes straight to done, automated QA capture stays the only QA gate (`remove-manual-qa-gate-design`: `automated-qa-gate-with-optional-operator-flags` over `blocking-manual-qa-gate`, `manual-qa-only-for-ambiguous-intent`)
+- every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added (`policy-schema-form-reconcile-design`: `manifest-diff-reconcile-on-writer-open` over `manual-retraction-per-policy-edit`, `schema-rebuild-on-open`)
 
 ### Rules
 
@@ -833,6 +835,7 @@
 - selecting one makes auto-drain workers and research runs drive the Lion Agent with Claude Code as the reasoning model via the local `claude` CLI subscription login (no API key) (rule `claude-code-backend-invariant`)
 - Gate every merge-queue batch on a Lion-native policy ratchet (bun run policy --new-only, built on diffRepoPolicy) (rule `merge-queue-policy-gate-invariant`)
 - every landed task goes straight to done, automated QA capture stays the only QA gate (rule `remove-manual-qa-gate-invariant`)
+- every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added (rule `policy-schema-form-reconcile-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

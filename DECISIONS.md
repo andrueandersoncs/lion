@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 739 questions have been decided, 470 records explain them, and of what the records assert, 2341 hold when Lion is run, 6 are broken, 930 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 740 questions have been decided, 471 records explain them, and of what the records assert, 2343 hold when Lion is run, 6 are broken, 931 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -745,6 +745,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-09 | [`agent-lmstudio-provider`](#agent-lmstudio-provider) | `first-class-lmstudio-adapter-with-qwen-xml-and-native-tools` | [First-class LM Studio local inference provider (--provider lmstudio) for Lion Agent](#agent-lmstudio-provider) |
 | 2026-12-09 | [`worker-default-lmstudio-qwen4`](#worker-default-lmstudio-qwen4) | `lmstudio-qwen4-default-from-one-constant` | [Workers default to local LM Studio Qwen4](#worker-default-lmstudio-qwen4) |
 | 2026-12-09 | [`remove-manual-qa-gate-design`](#remove-manual-qa-gate-design) | `automated-qa-gate-with-optional-operator-flags` | [Remove the blocking manual QA gate; automated QA gates, humans flag](#remove-manual-qa-gate) |
+| 2026-12-09 | [`policy-schema-form-reconcile-design`](#policy-schema-form-reconcile-design) | `manifest-diff-reconcile-on-writer-open` | [Policy rule and invariant edits reach the stored Project DB](#policy-schema-form-reconcile) |
 
 <a id="program-representation"></a>
 
@@ -19263,3 +19264,34 @@ Recorded 2026-12-09 in `history/notes/remove-manual-qa-gate.json`.
 - Stated, not checked by running Lion: decided `remove-manual-qa-gate-design`: `automated-qa-gate-with-optional-operator-flags`. "every landed task goes straight to done, automated QA capture stays the only QA gate"
 - Holds when Lion is run: rule `remove-manual-qa-gate-invariant` holds. "every landed task goes straight to done, automated QA capture stays the only QA gate"
 - Holds when Lion is run: `manual-qa-gate-removed` is `supported`. "every landed task goes straight to done, automated QA capture stays the only QA gate"
+
+<a id="policy-schema-form-reconcile-design"></a>
+
+## policy-schema-form-reconcile-design
+
+Now: `manifest-diff-reconcile-on-writer-open`.
+
+- 2026-12-09 `policy-schema-form-reconcile-design`: `manifest-diff-reconcile-on-writer-open` over `manual-retraction-per-policy-edit`, `schema-rebuild-on-open`: "every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added" (`policy-schema-form-reconcile.json`)
+
+<a id="policy-schema-form-reconcile"></a>
+
+### Policy rule and invariant edits reach the stored Project DB
+
+Recorded 2026-12-09 in `history/notes/policy-schema-form-reconcile.json`.
+
+**Context.** The shared Project DB writer only committed schema forms for relations it lacked, so editing an existing relation's invariant or rule in policy/*.json never reached the stored DB. Removing the manual QA gate exposed it: the old manual_qa mode invariant kept refusing live_qa rows after a full restart until it was retracted by hand, and the new invariant was never installed.
+
+**Decision.** Track the policy-installed rule and invariant forms in a meta/schema_form manifest and reconcile on every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added, in one atomic commit; when current data violates a new invariant, still retract the dropped forms and defer only the additions.
+
+**Consequences.** Policy edits to rules and invariants take effect on the next writer open with no manual DB surgery; a violated new invariant never blocks queue writes.
+
+**Alternatives considered.**
+
+- Hand-retract stale forms after each policy change. Repeats the manual migration for every edit and silently leaves new invariants uninstalled.
+- Rebuild the DB schema from scratch on each open. Would discard stored facts and derived state the WAL keeps.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `policy-schema-form-reconcile-design`: `manifest-diff-reconcile-on-writer-open`. "every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added"
+- Holds when Lion is run: rule `policy-schema-form-reconcile-invariant` holds. "every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added"
+- Holds when Lion is run: `policy-schema-edits-reach-stored-db` is `supported`. "every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added"
