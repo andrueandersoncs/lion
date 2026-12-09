@@ -6,15 +6,15 @@
    "source",
    [
     "quote",
-    "lion-host-weif-20261208-v2"
+    "lion-host-weif-20261208-v3"
    ],
    [
     "quote",
-    "research/sources/lion-host-weif-20261208-v2.txt"
+    "research/sources/lion-host-weif-20261208-v3.txt"
    ],
    [
     "quote",
-    "Lion Ergodis host audit v2 (commit cc2307ba9, @lionlang/core 0.27.0)"
+    "Lion Ergodis host audit v3 (commit 054582574, @lionlang/core 0.27.0)"
    ],
    [
     "quote",
@@ -26,22 +26,22 @@
    ],
    [
     "quote",
-    20261208161600
+    20261208181300
    ]
   ],
   [
    "source",
    [
     "quote",
-    "lion-probes-weif-20261208-v2"
+    "lion-probes-weif-20261208-v3"
    ],
    [
     "quote",
-    "research/sources/lion-probes-weif-20261208-v2.txt"
+    "research/sources/lion-probes-weif-20261208-v3.txt"
    ],
    [
     "quote",
-    "Lion Ergodis formal proof suite v2 (weif-formal-proofs.json)"
+    "Lion Ergodis formal proof suite v3 (weif-formal-proofs.json)"
    ],
    [
     "quote",
@@ -53,7 +53,7 @@
    ],
    [
     "quote",
-    20261208161630
+    20261208181400
    ]
   ],
   [
@@ -64,7 +64,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208-v2"
+    "lion-host-weif-20261208-v3"
    ],
    [
     "quote",
@@ -97,7 +97,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208-v2"
+    "lion-host-weif-20261208-v3"
    ],
    [
     "quote",
@@ -130,7 +130,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208-v2"
+    "lion-host-weif-20261208-v3"
    ],
    [
     "quote",
@@ -163,7 +163,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208-v2"
+    "lion-host-weif-20261208-v3"
    ],
    [
     "quote",
@@ -196,17 +196,17 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208-v2"
+    "lion-host-weif-20261208-v3"
    ],
    [
     "quote",
-    "core_kinded_proof_verifiers=18"
+    "core_kinded_proof_verifiers_total=28"
    ],
    [
     "quote",
     {
      "counted": "weif core kinded proof verifiers",
-     "n": 18
+     "n": 28
     }
    ]
   ],
@@ -229,17 +229,17 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208-v2"
+    "lion-host-weif-20261208-v3"
    ],
    [
     "quote",
-    "core_proof_ts_solver_imports=4"
+    "core_proof_ts_solver_imports=6"
    ],
    [
     "quote",
     {
      "counted": "weif core proof ts solver imports",
-     "n": 4
+     "n": 6
     }
    ]
   ],
@@ -262,7 +262,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208-v2"
+    "lion-host-weif-20261208-v3"
    ],
    [
     "quote",
@@ -295,7 +295,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208-v2"
+    "lion-host-weif-20261208-v3"
    ],
    [
     "quote",
@@ -324,11 +324,110 @@
    "claim",
    [
     "quote",
+    "weif-l6d"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v3"
+   ],
+   [
+    "quote",
+    "core_subverifier_modules_with_solver_imports=6"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif core subverifier modules with solver imports",
+     "n": 6
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l6d"
+   ],
+   [
+    "quote",
+    "Section 1, Core Solver & Proof Kernel Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l6e"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v3"
+   ],
+   [
+    "quote",
+    "core_host_loc_ceiling=1100"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif core host loc ceiling",
+     "n": 1100
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l6e"
+   ],
+   [
+    "quote",
+    "Section 1, Core Solver & Proof Kernel Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l6f"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v3"
+   ],
+   [
+    "quote",
+    "core_handwritten_host_ts_files=21"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif core handwritten host ts files",
+     "n": 21
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l6f"
+   ],
+   [
+    "quote",
+    "Section 1, Core Solver & Proof Kernel Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
     "weif-l7"
    ],
    [
     "quote",
-    "lion-host-weif-20261208-v2"
+    "lion-host-weif-20261208-v3"
    ],
    [
     "quote",
@@ -361,7 +460,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208-v2"
+    "lion-host-weif-20261208-v3"
    ],
    [
     "quote",
@@ -394,7 +493,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208-v2"
+    "lion-host-weif-20261208-v3"
    ],
    [
     "quote",
@@ -428,7 +527,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208-v2"
+    "lion-host-weif-20261208-v3"
    ],
    [
     "quote",
@@ -461,7 +560,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208-v2"
+    "lion-host-weif-20261208-v3"
    ],
    [
     "quote",
@@ -494,7 +593,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208-v2"
+    "lion-host-weif-20261208-v3"
    ],
    [
     "quote",
@@ -527,7 +626,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208-v2"
+    "lion-host-weif-20261208-v3"
    ],
    [
     "quote",
@@ -560,7 +659,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208-v2"
+    "lion-host-weif-20261208-v3"
    ],
    [
     "quote",
@@ -593,7 +692,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208-v2"
+    "lion-host-weif-20261208-v3"
    ],
    [
     "quote",
@@ -626,7 +725,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208-v2"
+    "lion-host-weif-20261208-v3"
    ],
    [
     "quote",
@@ -659,7 +758,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208-v2"
+    "lion-host-weif-20261208-v3"
    ],
    [
     "quote",
@@ -692,7 +791,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208-v2"
+    "lion-host-weif-20261208-v3"
    ],
    [
     "quote",
@@ -725,7 +824,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208-v2"
+    "lion-host-weif-20261208-v3"
    ],
    [
     "quote",
@@ -758,7 +857,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208-v2"
+    "lion-host-weif-20261208-v3"
    ],
    [
     "quote",
@@ -791,7 +890,7 @@
    ],
    [
     "quote",
-    "lion-host-weif-20261208-v2"
+    "lion-host-weif-20261208-v3"
    ],
    [
     "quote",
@@ -824,7 +923,7 @@
    ],
    [
     "quote",
-    "lion-probes-weif-20261208-v2"
+    "lion-probes-weif-20261208-v3"
    ],
    [
     "quote",
@@ -857,7 +956,7 @@
    ],
    [
     "quote",
-    "lion-probes-weif-20261208-v2"
+    "lion-probes-weif-20261208-v3"
    ],
    [
     "quote",
@@ -890,7 +989,7 @@
    ],
    [
     "quote",
-    "lion-probes-weif-20261208-v2"
+    "lion-probes-weif-20261208-v3"
    ],
    [
     "quote",
@@ -923,7 +1022,7 @@
    ],
    [
     "quote",
-    "lion-probes-weif-20261208-v2"
+    "lion-probes-weif-20261208-v3"
    ],
    [
     "quote",
@@ -956,7 +1055,7 @@
    ],
    [
     "quote",
-    "lion-probes-weif-20261208-v2"
+    "lion-probes-weif-20261208-v3"
    ],
    [
     "quote",
@@ -989,7 +1088,7 @@
    ],
    [
     "quote",
-    "lion-probes-weif-20261208-v2"
+    "lion-probes-weif-20261208-v3"
    ],
    [
     "quote",
@@ -1022,7 +1121,7 @@
    ],
    [
     "quote",
-    "lion-probes-weif-20261208-v2"
+    "lion-probes-weif-20261208-v3"
    ],
    [
     "quote",
@@ -1055,7 +1154,7 @@
    ],
    [
     "quote",
-    "lion-probes-weif-20261208-v2"
+    "lion-probes-weif-20261208-v3"
    ],
    [
     "quote",
@@ -1088,7 +1187,7 @@
    ],
    [
     "quote",
-    "lion-probes-weif-20261208-v2"
+    "lion-probes-weif-20261208-v3"
    ],
    [
     "quote",
@@ -1121,7 +1220,7 @@
    ],
    [
     "quote",
-    "lion-probes-weif-20261208-v2"
+    "lion-probes-weif-20261208-v3"
    ],
    [
     "quote",
@@ -1154,7 +1253,7 @@
    ],
    [
     "quote",
-    "lion-probes-weif-20261208-v2"
+    "lion-probes-weif-20261208-v3"
    ],
    [
     "quote",
@@ -1187,7 +1286,7 @@
    ],
    [
     "quote",
-    "lion-probes-weif-20261208-v2"
+    "lion-probes-weif-20261208-v3"
    ],
    [
     "quote",
@@ -1220,7 +1319,7 @@
    ],
    [
     "quote",
-    "lion-probes-weif-20261208-v2"
+    "lion-probes-weif-20261208-v3"
    ],
    [
     "quote",
@@ -1253,7 +1352,7 @@
    ],
    [
     "quote",
-    "lion-probes-weif-20261208-v2"
+    "lion-probes-weif-20261208-v3"
    ],
    [
     "quote",

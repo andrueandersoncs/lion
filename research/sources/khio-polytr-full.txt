@@ -1,0 +1,610 @@
+Skip to main content
+Report GitHub Issue
+×
+Title:
+Content selection saved. Describe the issue below:
+Description:
+Submit without GitHub
+Submit in GitHub
+Why HTML?
+Report Issue
+Back to Abstract
+Download PDF
+Contents
+Reading mode
+Colour theme
+Abstract
+1 Introduction
+Plan of the paper.
+2 Preliminaries
+1 Polynomial functors and their maps
+2 Monoidal structures on 𝐏𝐨𝐥𝐲 \mathbf{Poly}
+Dirichlet product and closure.
+Substitution product.
+3 The cofree comonad
+4 Universe polynomials
+3 The category 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{PolyTr}_{\mathbb{U}} of polynomial trees
+5 Polynomial trees
+6 The category of polynomial trees
+7 Monoidal structure
+8 Monoidal closure
+4 Relationship to 𝐏𝐨𝐥𝐲 \mathbf{Poly} and 𝕆 ​ 𝐫𝐠 \mathbb{O}\mathbf{rg} ; the bicategory 𝕆 ​ 𝐫𝐠𝐓𝐫 \mathbb{O}\mathbf{rgTr}
+9 The parametrized hom
+10 Recovering 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{PolyTr}_{\mathbb{U}} and 𝕆 ​ 𝐫𝐠 \mathbb{O}\mathbf{rg}
+References
+License: CC BY 4.0
+arXiv:2602.17917v1 [math.CT] 20 Feb 2026
+\settrims
+0pt0pt \settypeblocksize *35pc* \setlrmargins **1 \setulmarginsandblock .98in.98in* \setheadfoot \onelineskip 2 \onelineskip \setheaderspaces *1.5 \onelineskip * \checkandfixthelayout \setlistdepth 6
+\setsecnumdepth section
+\settocdepth section
+Interactions that reshape the interfaces of the interacting parties
+David I. Spivak
+† † thanks: This material is based upon work supported by the Air Force Office of Scientific Research under award number FA9550-23-1-0376.
+Abstract
+Polynomial functors model systems with interfaces: each polynomial specifies the outputs a system can produce and, for each output, the inputs it accepts. The bicategory 𝕆 ​ 𝐫𝐠 \mathbb{O}\mathbf{rg} of dynamic organizations [ Spi21 ] gives a notion of state-driven interaction patterns that evolves over time, but each system’s interface remains fixed throughout the interaction. Yet in many systems, the outputs sent and inputs received can reshape the interface itself: a cell differentiating in response to chemical signals gains or loses receptors; a sensor damaged by its input loses a channel; a neural network may grow its output resolution during training.
+Here we introduce polynomial trees , elements of the terminal ( u ⊲ u ) (\mathrm{u}\mathbin{\triangleleft}\mathrm{u}) -coalgebra where u \mathrm{u} is the universe polynomial, to model such systems: a polynomial tree is a coinductive tree whose nodes carry polynomials, and in which each round of interaction—an output chosen and an input received—determines a child tree, hence the next interface. We construct a monoidal closed category 𝐏𝐨𝐥𝐲𝐓𝐫 \mathbf{PolyTr} of polynomial trees, with coinductively-defined morphisms, tensor product, and internal hom. We then build a bicategory 𝕆 ​ 𝐫𝐠𝐓𝐫 \mathbb{O}\mathbf{rgTr} generalizing 𝕆 ​ 𝐫𝐠 \mathbb{O}\mathbf{rg} , whose hom-categories parametrize morphisms by state sets with coinductive action-and-update data. We provide a locally fully faithful functor 𝕆 ​ 𝐫𝐠 → 𝕆 ​ 𝐫𝐠𝐓𝐫 \mathbb{O}\mathbf{rg}\to\mathbb{O}\mathbf{rgTr} via constant trees, those for which the interfaces do not change through time. We illustrate the generalization by suggesting a notion of progressive generative adversarial networks, where gradient feedback determines when the image-generation interface grows to a higher resolution.
+Chapter 1 Introduction
+Wiring diagrams are a common way to represent information flow, e.g. block diagrams in control theory [ BE15 , BSZ14 ] , compartmental models in epidemiology [ Lib+22 ] , and many other graphical formalisms for compositional systems [ Sel10 , Spi13 , VSL15 ] .
+Each box has an interface —a collection of input and output ports—and the wiring specifies how outputs of one box flow to inputs of another, and how that whole structure implements a box at a higher level of abstraction.
+But these wiring diagrams are static , in contrast to many real-world settings, where the interaction pattern is dynamic . That is, the stuff that flows between entities can affect the very channels by which they flow: water carves a deeper channel for itself; a “disconnect” signal causes the disconnection of a signal-carrying wire. In training an artificial neural network, the accuracy of the informational transformation cascading through a model causes changes in the connection strengths (weights) constituting that very transformation.
+This phenomenon—interaction patterns that reconfigure in response to what flows through them—has been formalized as dynamic categorical structures : categories, operads, and monoidal categories enriched in the bicategory 𝕆 ​ 𝐫𝐠 \mathbb{O}\mathbf{rg} of dynamic organizations [ SS22 ] . In this framework, each box is assigned a fixed polynomial interface p ∈ 𝐏𝐨𝐥𝐲 p\in\mathbf{Poly} (a functor ∑ i : I 𝓎 A i : 𝐒𝐞𝐭 → 𝐒𝐞𝐭 \sum_{i:I}{\mathcal{y}}^{A_{i}}\colon\mathbf{Set}\to\mathbf{Set} , where I I is the set of positions and A i A_{i} is the set of directions at position i i ; see Chapter 2 ), and the wiring between boxes is governed by a coalgebra whose state evolves over time. Applications include prediction markets, where trader successes reconfigure the wealth distribution, as well as gradient descent, where prediction error reconfigure a model’s weight parameters.
+However, in many situations of interest it is not only the wiring that changes but the interfaces themselves. A neuron can die; a sensor can be damaged, losing an input channel; an organism can gain a prosthetic limb, acquiring new capabilities. In all these cases, the signals flowing through the system modify the very shapes of the boxes they flow between. None of this can be captured by the framework of [ SS22 ] , in which each box retains its fixed interface for all time.
+The present paper develops a more general categorical framework accommodating this phenomenon. We replace each fixed polynomial with a polynomial tree : a coinductive tree in which each node carries a polynomial, with a branch for each position and direction of that polynomial. Such a tree encodes an interface that evolves: after each round of interaction, the interface may transition to a different polynomial, and the process continues coinductively. In particular, an interface can die (transition to the zero polynomial) or divide, or undergo any other structural change, all determined by what flows to and from the interface over the course of the interaction.
+The technical engine is a universe polynomial u ≔ ∑ I ∈ 𝕌 𝓎 | I | \mathrm{u}\coloneqq\sum_{I\in\mathbb{U}}{\mathcal{y}}^{|I|} , where 𝕌 \mathbb{U} is a fixed universe of cardinalities (e.g. the finite cardinalities). Its self-substitution u ⊲ u \mathrm{u}\mathbin{\triangleleft}\mathrm{u} is a polynomial whose positions encode polynomials with arities from 𝕌 \mathbb{U} : a position in 𝚙 : u ⊲ u ⁡ ( 1 ) \mathtt{p}:\mathrm{u}\mathbin{\triangleleft}\mathrm{u}(1) consists of a 𝕌 \mathbb{U} -set of positions together with a 𝕌 \mathbb{U} -set of directions for each. Polynomial trees are then elements of the terminal ( u ⊲ u ) (\mathrm{u}\mathbin{\triangleleft}\mathrm{u}) -coalgebra, i.e. coinductive trees in which each node carries such an encoded polynomial.
+Our main construction is a category 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{PolyTr}_{\mathbb{U}} whose objects are polynomial trees and whose morphisms are coinductively-defined systems of polynomial maps, one at each node along every possible interaction path. We show that 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{PolyTr}_{\mathbb{U}} has:
+•
+a symmetric monoidal product ⊗ \otimes , extending parallel composition of interfaces to the evolving setting;
+•
+an internal hom [ − , − ] [-,-] , making 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{PolyTr}_{\mathbb{U}} monoidal closed;
+•
+a coproduct + + distributed over by ⊗ \otimes .
+The full subcategory 𝐏𝐨𝐥𝐲 𝕌 ⊆ 𝐏𝐨𝐥𝐲 \mathbf{Poly}_{\mathbb{U}}\subseteq\mathbf{Poly} of polynomials with arities from 𝕌 \mathbb{U} embeds faithfully into 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{PolyTr}_{\mathbb{U}} via constant trees , which repeat the same polynomial at every node. We also develop a 𝐂𝐚𝐭 \mathbf{Cat} -enriched version of 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{PolyTr}_{\mathbb{U}} , in which a morphism p → q p\to q is specified by a state set in 𝕌 \mathbb{U} together with a coinductive system of polynomial-map–valued actions and state updates. The resulting bicategory 𝕆 ​ 𝐫𝐠𝐓𝐫 \mathbb{O}\mathbf{rgTr} generalizes 𝕆 ​ 𝐫𝐠 \mathbb{O}\mathbf{rg} : for constant polynomial trees, the hom categories of 𝕆 ​ 𝐫𝐠 \mathbb{O}\mathbf{rg} embed fully faithfully into the hom-categories of 𝕆 ​ 𝐫𝐠𝐓𝐫 \mathbb{O}\mathbf{rgTr} . Enrichment in 𝕆 ​ 𝐫𝐠𝐓𝐫 \mathbb{O}\mathbf{rgTr} yields dynamic categories, operads, and monoidal categories in which both the wiring and the interfaces co-evolve.
+Plan of the paper.
+In Chapter 2 we review polynomial functors and their monoidal structures. In Chapter 3 we define polynomial trees as elements of the cofree ( u ⊲ u ) (\mathrm{u}\mathbin{\triangleleft}\mathrm{u}) -coalgebra and construct the category 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{PolyTr}_{\mathbb{U}} with its coinductively-defined morphisms, tensor product, and monoidal closed structure. In Chapter 4 we study the relationship between 𝐏𝐨𝐥𝐲 \mathbf{Poly} and 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{PolyTr}_{\mathbb{U}} , construct the bicategory 𝕆 ​ 𝐫𝐠𝐓𝐫 \mathbb{O}\mathbf{rgTr} generalizing 𝕆 ​ 𝐫𝐠 \mathbb{O}\mathbf{rg} , and illustrate it with an example from progressive deep learning.
+Chapter 2 Preliminaries
+We briefly review the category 𝐏𝐨𝐥𝐲 \mathbf{Poly} of polynomial functors in one variable on 𝐒𝐞𝐭 \mathbf{Set} and some relevant structures; see [ NS24 ] for a comprehensive treatment and [ Spi22 ] for a concise reference.
+1 Polynomial functors and their maps
+As in the introduction, a polynomial functor is an endofunctor p : 𝐒𝐞𝐭 → 𝐒𝐞𝐭 p\colon\mathbf{Set}\to\mathbf{Set} of the form ∑ i : I 𝓎 A i \sum_{i:I}{\mathcal{y}}^{A_{i}} , where I I is the set of positions and A i A_{i} is the set of directions at position i i . Since p ( 1 ) = ∑ i : I 1 = I p(1)=\sum_{i:I}1=I , we can avoid inventing a variable and use the compact notation p ⁡ ( 1 ) p(1) for the position set and p ⁡ [ i ] ≔ A i p[i]\coloneqq A_{i} for the direction set at i : p ⁡ ( 1 ) i:p(1) , so that
+p = ∑ i : p ⁡ ( 1 ) 𝓎 p ⁡ [ i ] = ∑ i : p ⁡ ( 1 ) ∏ d : p ⁡ [ i ] 𝓎 . p=\sum_{i:p(1)}{\mathcal{y}}^{p[i]}=\sum_{i:p(1)}\;\prod_{d:p[i]}{\mathcal{y}}.
+(1)
+As in high school algebra, we use juxtaposition for scalar multiplication: p ​ q ≔ p × q pq\coloneqq p\times q , and we write 1 = 𝓎 0 1={\mathcal{y}}^{0} . A monomial is a polynomial of the form M 𝓎 N = ∑ m : M 𝓎 N M{\mathcal{y}}^{N}=\sum_{m:M}{\mathcal{y}}^{N} ; we refer to 𝓎 N {\mathcal{y}}^{N} as a representable and to M = M ​ 𝓎 0 M=M{\mathcal{y}}^{0} as a constant .
+A morphism φ : p → q \varphi\colon p\to q in 𝐏𝐨𝐥𝐲 \mathbf{Poly} (i.e. a natural transformation of the corresponding functors) is equivalently a map forward on positions and backward on directions:
+𝐏𝐨𝐥𝐲 ( p , q ) = ∏ i : p ⁡ ( 1 ) ∑ j : q ⁡ ( 1 ) ∏ e : q ⁡ [ j ] ∑ d : p ⁡ [ i ] 1 . \mathbf{Poly}(p,q)=\prod_{i:p(1)}\;\sum_{j:q(1)}\;\prod_{e:q[j]}\;\sum_{d:p[i]}1.
+(2)
+By the type-theoretic axiom of choice , 1 1
+1
+The type-theoretic axiom of choice states that products distribute over sums,
+∏ a : A ∑ b : B ⁡ ( a ) C ( a , b ) ≅ ∑ b : ∏ a : A B ( a ) ∏ a : A C ( a , b ( a ) ) . \prod_{a:A}\sum_{b:B(a)}C(a,b)\cong\sum_{b:\prod_{a:A}B(a)}\prod_{a:A}C(a,b(a)).
+That is, a dependent product of dependent sums is equivalently a sum over choice functions of the original dependent product. Unlike the set-theoretic axiom of choice, this is provable in type theory; see [ Voevodsky:2013a , Theorem 2.15.7] .
+the outer ∏ i ∑ j \prod_{i}\sum_{j} yields a function φ 1 : p ⁡ ( 1 ) → q ⁡ ( 1 ) \varphi_{1}\colon p(1)\to q(1) , and the inner ∏ e ∑ d \prod_{e}\sum_{d} yields, for each i : p ⁡ ( 1 ) i:p(1) , a function φ i # : q ⁡ [ φ 1 ​ ( i ) ] → p ⁡ [ i ] \varphi^{\#}_{i}\colon q[\varphi_{1}(i)]\to p[i] . The subscript φ 1 \varphi_{1} records the component of the natural transformation φ \varphi at 1 : 𝐒𝐞𝐭 1:\mathbf{Set} . We say φ \varphi is cartesian if each φ i # \varphi^{\#}_{i} is an isomorphism. 2 2
+2
+The term cartesian is surprisingly robust. The map φ \varphi is cartesian if its naturality squares are pullbacks, iff φ \varphi corresponds to a pullback square connecting the associated bundles, iff φ \varphi is cartesian in the sense of the Grothendieck fibration 𝐏𝐨𝐥𝐲 → 𝐒𝐞𝐭 \mathbf{Poly}\to\mathbf{Set} sending p ↦ p ⁡ ( 1 ) p\mapsto p(1) .
+2 Monoidal structures on 𝐏𝐨𝐥𝐲 \mathbf{Poly}
+In this section we recall the monoidal structures on 𝐏𝐨𝐥𝐲 \mathbf{Poly} that will be lifted to 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{PolyTr}_{\mathbb{U}} .
+The category 𝐏𝐨𝐥𝐲 \mathbf{Poly} has all coproducts and products: for any family ( p α ) α : A (p_{\alpha})_{\alpha:A} of polynomials,
+( ∑ α : A p α ) ( 1 ) = ∑ α : A p α ( 1 ) , ( ∏ α : A p α ) ( 1 ) = ∏ α : A p α ( 1 ) \Big(\sum_{\alpha:A}p_{\alpha}\Big)(1)=\sum_{\alpha:A}p_{\alpha}(1),\qquad\Big(\prod_{\alpha:A}p_{\alpha}\Big)(1)=\prod_{\alpha:A}p_{\alpha}(1)
+(3)
+with directions ( ∑ α : A p α ) [ ( α , i ) ] = p α [ i ] (\sum_{\alpha:A}p_{\alpha})[(\alpha,i)]=p_{\alpha}[i] and ( ∏ α : A p α ) [ ( i α ) α : A ] = ∑ α : A p α [ i α ] (\prod_{\alpha:A}p_{\alpha})[(i_{\alpha})_{\alpha:A}]=\sum_{\alpha:A}p_{\alpha}[i_{\alpha}] . The initial polynomial 0 0 has no positions and the terminal polynomial 1 = 𝓎 0 1={\mathcal{y}}^{0} has one position and no directions. In the binary case we write p + q p+q and p × q p\times q .
+Beyond sums and products, 𝐏𝐨𝐥𝐲 \mathbf{Poly} carries two additional monoidal structures relevant to the present paper.
+Dirichlet product and closure.
+For polynomials p , q p,q , their Dirichlet tensor product is
+( p ⊗ q ) ​ ( 1 ) ≔ p ⁡ ( 1 ) × q ⁡ ( 1 ) , ( p ⊗ q ) ​ [ ( i , j ) ] ≔ p ⁡ [ i ] × q ⁡ [ j ] . (p\otimes q)(1)\coloneqq p(1)\times q(1),\qquad(p\otimes q)[(i,j)]\coloneqq p[i]\times q[j].
+(4)
+The unit is 𝓎 = 𝓎 1 {\mathcal{y}}={\mathcal{y}}^{1} . Both × \times and ⊗ \otimes distribute over + + . The Dirichlet product is symmetric monoidal and closed: the internal hom is
+[ p , q ] = ∑ φ : 𝐏𝐨𝐥𝐲 ⁡ ( p , q ) 𝓎 ∑ i : p ⁡ ( 1 ) q [ φ 1 ( i ) ] = ∏ i : p ⁡ ( 1 ) ∑ j : q ⁡ ( 1 ) ∏ e : q ⁡ [ j ] ∑ d : p ⁡ [ i ] 𝓎 [p,q]=\sum_{\varphi:\mathbf{Poly}(p,q)}{\mathcal{y}}^{\sum_{i:p(1)}q[\varphi_{1}(i)]}=\prod_{i:p(1)}\;\sum_{j:q(1)}\;\prod_{e:q[j]}\;\sum_{d:p[i]}{\mathcal{y}}
+(5)
+satisfying 𝐏𝐨𝐥𝐲 ⁡ ( r ⊗ p , q ) ≅ 𝐏𝐨𝐥𝐲 ⁡ ( r , [ p , q ] ) \mathbf{Poly}(r\otimes p,\,q)\cong\mathbf{Poly}(r,\,[p,q]) naturally in r r .
+Note that [ p , q ] ​ ( 1 ) = 𝐏𝐨𝐥𝐲 ​ ( p , q ) [p,q](1)=\mathbf{Poly}(p,q) , as is immediate from comparing ( 5 ) with ( 2 ). A direction at φ : [ p , q ] ​ ( 1 ) \varphi:[p,q](1) consists of a pair ( i , e ) (i,e) , where i : p ⁡ ( 1 ) i:p(1) is a p p -position and e : q ​ [ φ 1 ​ ( i ) ] e:q[\varphi_{1}(i)] is a q q -direction. But note that this data also implicitly specifies positions and directions of both polynomials: we have the a q q -position j ≔ φ 1 ​ ( i ) j\coloneqq\varphi_{1}(i) and we also have a p p -direction d ≔ φ i ♯ ​ ( e ) d\coloneqq\varphi_{i}^{\sharp}(e) .
+Remark 2.1 .
+Wiring diagrams can be used to represent polynomial maps, from a tensor product of “inner” boxes to a single “outer” box. Each monomial of the form W ​ 𝓎 X W{\mathcal{y}}^{X} is drawn as a box
+, which outputs values in W W and inputs values in X X , where W , X : 𝐒𝐞𝐭 W,X:\mathbf{Set} .
+Then a wiring diagram like the following
+φ ≔ \varphi\coloneqq\hbox to97.41pt{\vbox to61.42pt{\pgfpicture\makeatletter\hbox{\hskip 30.27539pt\lower-23.82214pt\hbox to0.0pt{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@begingroup@{stroke=#000000} \lxSVG@begingroup@{fill=#000000} \lxSVG@setlinewidth{\the\pgflinewidth}\lxSVG@begingroup@{stroke-width=0.4pt} \lx@inpgf@ignorespaces\nullfont\hbox to0.0pt{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@setlinewidth{\the\pgflinewidth}\lxSVG@begingroup@{stroke-width=0.6pt} \lx@inpgf@ignorespaces{\lx@inpgf@ignorespaces}\lx@inpgf@ignorespaces{\lx@inpgf@ignorespaces}\lx@inpgf@ignorespaces
+{\lx@inpgf@ignorespaces}{{}}{
+{}}{}{{}}{}{}{{}}{}{{{\lx@inpgf@ignorespaces}{}}{}}{{}}{}{{}}
+{{}{}}{}{{}}{
+{}}{}{{}}{}{}{{}}{}{{{\lx@inpgf@ignorespaces}{}}{}}{{}}{}{{}}
+{{}{}}{}{{}}{{}}{}{
+{}}{}{}{{}}{}{{}{}}{{}}{}{{}}
+{{{\lx@inpgf@ignorespaces}{}}{}}{}{{}}{{}}{}{
+{}}{}{}{{}}{}{{}{}}{{}}{}{{}}
+{{{\lx@inpgf@ignorespaces}{}}{}}{}{{}}{}\lxSVG@stroke\lxSVG@drawpath@unclipped{M -13.78 7.63 M -17.93 7.63 L -13.78 7.63 M -13.78 -7.63 M -17.93 -7.63 L -13.78 -7.63 M 13.78 7.63 M 13.78 7.63 L 17.93 7.63 M 13.78 -7.63 M 13.78 -7.63 L 17.93 -7.63}{fill:none} \lx@inpgf@ignorespaces\hbox{\hbox{\hbox{\hbox{\hbox{\hbox{\hbox{\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{{}}{}{}}
+\lxSVG@closescope }}}\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{{}}{}{}}
+\lxSVG@closescope }}}\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{{}}{}{}}
+\lxSVG@closescope }}}\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{{}}{}{}}
+\lxSVG@closescope }}}\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{{}}{}{}}
+\lxSVG@closescope }}}\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{{}}{}{}}
+\lxSVG@closescope }}}\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{{}}{}{}}
+\lxSVG@closescope }}}\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{{}}{}{}}
+\lxSVG@closescope }}}
+{
+{}{}{}}{{}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-4.75868pt}{8.59473pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -6.58 11.89)} \pgfsys@hbox{58}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@setlinewidth{\the\pgflinewidth}\lxSVG@begingroup@{stroke-width=0.8pt} \lx@inpgf@ignorespaces{{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}{}{}{}{}{}
+{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@setlinewidth{\the\pgflinewidth}\lxSVG@begingroup@{stroke-width=0.8pt} \lx@inpgf@ignorespaces{{}{}{{}}}{{}{}{{}}}{}{}{{}{}{{}}}{{}{}{{}}}{}{}{{}{}{{}}}{{}{}{{}}}{}{}{{}{}{{}}}{{}{}{{}}}{}{}{}\lxSVG@stroke\lxSVG@drawpath@unclipped{M 11.01 22.88 L -11.01 22.88 C -12.54 22.88 -13.78 21.64 -13.78 20.11 L -13.78 -20.11 C -13.78 -21.64 -12.54 -22.88 -11.01 -22.88 L 11.01 -22.88 C 12.54 -22.88 13.78 -21.64 13.78 -20.11 L 13.78 20.11 C 13.78 21.64 12.54 22.88 11.01 22.88 Z M -13.78 -22.88}{fill:none} \lx@inpgf@ignorespaces
+\lxSVG@closescope }{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{0.0pt}{0.0pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 0 0)} \pgfsys@hbox{58}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{\lx@inpgf@ignorespaces}{{}}{}{}{{}}{{}}{
+{}}{}{{}}{}{}{{}}{}{{{\lx@inpgf@ignorespaces}{}}{}}{{}}{}{{}}
+{{}{}}{}{{}}{{}}{}{
+{}}{}{}{{}}{}{{}{}}{{}}{}{{}}
+{{{\lx@inpgf@ignorespaces}{}}{}}{}{{}}{}\lxSVG@stroke\lxSVG@drawpath@unclipped{M 37.22 7.63 M 33.07 7.63 L 37.22 7.63 M 64.78 7.63 M 64.78 7.63 L 68.93 7.63}{fill:none} \lx@inpgf@ignorespaces\hbox{\hbox{\hbox{\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{{}}{}{}}
+\lxSVG@closescope }}}\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{{}}{}{}}
+\lxSVG@closescope }}}\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{{}}{}{}}
+\lxSVG@closescope }}}\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{{}}{}{}}
+\lxSVG@closescope }}}
+{
+{}{}{}}{{}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{32.10002pt}{3.0838pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 44.42 4.27)} \pgfsys@hbox{58}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@setlinewidth{\the\pgflinewidth}\lxSVG@begingroup@{stroke-width=0.8pt} \lx@inpgf@ignorespaces{{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}{}{}{}{}{}
+{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@setlinewidth{\the\pgflinewidth}\lxSVG@begingroup@{stroke-width=0.8pt} \lx@inpgf@ignorespaces{{}{}{{}}}{{}{}{{}}}{}{}{{}{}{{}}}{{}{}{{}}}{}{}{{}{}{{}}}{{}{}{{}}}{}{}{{}{}{{}}}{{}{}{{}}}{}{}{}\lxSVG@stroke\lxSVG@drawpath@unclipped{M 62.01 15.25 L 39.99 15.25 C 38.46 15.25 37.22 14.01 37.22 12.48 L 37.22 2.77 C 37.22 1.24 38.46 0 39.99 0 L 62.01 0 C 63.54 0 64.78 1.24 64.78 2.77 L 64.78 12.48 C 64.78 14.01 63.54 15.25 62.01 15.25 Z M 37.22 0}{fill:none} \lx@inpgf@ignorespaces
+\lxSVG@closescope }{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{36.8587pt}{5.51126pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 51 7.63)} \pgfsys@hbox{58}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{\lx@inpgf@ignorespaces}{
+{}{}{}}{{{
+{}{}{}}}}{{{{}{}{}}}}{{{
+{}{}{}}}}{{{
+{}{}{}}}}{
+{}{}{}}{{{
+{}{}{}}}}{{{{}{}{}}}}{{{
+{}{}{}}}}{{{
+{}{}{}}}}{
+{}{}{}}{}{}{{}}{}
+{{}}{}\lxSVG@stroke\lxSVG@drawpath@unclipped{}{fill:none} \lx@inpgf@ignorespaces
+{
+{}{}{}}{{}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{16.0179pt}{29.26134pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 22.16 40.49)} \pgfsys@hbox{58}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@setlinewidth{\the\pgflinewidth}\lxSVG@begingroup@{stroke-width=0.8pt} \lx@inpgf@ignorespaces{{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}{}{}{}{}{}
+{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@setlinewidth{\the\pgflinewidth}\lxSVG@begingroup@{stroke-width=0.8pt} \lx@inpgf@ignorespaces{{}{}{{}}}{{}{}{{}}}{}{}{{}{}{{}}}{{}{}{{}}}{}{}{{}{}{{}}}{{}{}{{}}}{}{}{{}{}{{}}}{{}{}{{}}}{}{}{}\lxSVG@stroke\lxSVG@drawpath@unclipped{M 89.57 51.47 L -38.57 51.47 C -40.1 51.47 -41.34 50.23 -41.34 48.71 L -41.34 -29.64 C -41.34 -31.17 -40.1 -32.41 -38.57 -32.41 L 89.57 -32.41 C 91.1 -32.41 92.34 -31.17 92.34 -29.64 L 92.34 48.71 C 92.34 50.23 91.1 51.47 89.57 51.47 Z M -41.34 -32.41}{fill:none} \lx@inpgf@ignorespaces
+\lxSVG@closescope }{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-9.95847pt}{6.88887pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -13.78 9.53)} \pgfsys@hbox{58}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{{
+{}{}{}}{}{{}}{}}{}{{\lx@inpgf@ignorespaces}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{{}}{}{}}
+\lxSVG@closescope }}}
+{{{}{}{}}{}{{}}{}}{}{{\lx@inpgf@ignorespaces}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{{}}{}{}}
+\lxSVG@closescope }}}
+{{}}{}{{}}{}
+{\lx@inpgf@ignorespaces{}{}}{{\lx@inpgf@ignorespaces}{}\lx@inpgf@ignorespaces}{{}}
+{{{}}{{\lx@inpgf@ignorespaces}}}{{}}{\lx@inpgf@ignorespaces{}{}}{{{}}{{}}}{{}}{}{{}}{}{}{}{}{}{}{}{{}}{}\lxSVG@stroke\lxSVG@drawpath@unclipped{M -41.34 -7.63 C -32.21 -7.63 -27.06 -7.63 -17.93 -7.63}{fill:none} \lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-24.12613pt}{-1.87825pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -33.38 -2.6)} \pgfsys@hbox{58}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{{}}{}{{}}{}
+{\lx@inpgf@ignorespaces{}{}}{{\lx@inpgf@ignorespaces}{}\lx@inpgf@ignorespaces}{{}}
+{{{}}{{\lx@inpgf@ignorespaces}}}{{}}{\lx@inpgf@ignorespaces{}{}}{{{}}{{}}}{{}}{}{{}}{}{}{}{}{}{}{}{{}}{}\lxSVG@stroke\lxSVG@drawpath@unclipped{M 17.93 7.63 C 23.83 7.63 27.17 7.63 33.07 7.63}{fill:none} \lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{15.76923pt}{9.14424pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 21.82 12.65)} \pgfsys@hbox{58}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{{}}{}{{}}{}{{}}
+{}{}{}{}{{{}{}}}{}\lxSVG@stroke\lxSVG@drawpath@unclipped{M 17.93 -7.63 L 92.34 -7.63}{fill:none} \lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{36.98477pt}{-12.56093pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 51.18 -17.38)} \pgfsys@hbox{58}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{{}}{}{
+{}}{}
+{{}}{}{{}}{}
+{{\lx@inpgf@ignorespaces}{\lx@inpgf@ignorespaces}\lx@inpgf@ignorespaces}{{}}
+{{{}}{{\lx@inpgf@ignorespaces}}}{{}}{{{}}{{\lx@inpgf@ignorespaces}}}{\lx@inpgf@ignorespaces}{{}}{}{}{}{}{}{}{}{{}}
+{\lx@inpgf@ignorespaces}{}
+{\lx@inpgf@ignorespaces{}{}}{{\lx@inpgf@ignorespaces}{}\lx@inpgf@ignorespaces}{{}}
+{{{}}{{\lx@inpgf@ignorespaces}}}{{}}{\lx@inpgf@ignorespaces{}{}}{{{}}{{}}}{{}}{}{{}}{}{}{}{}{}{}{}{{}}{}\lxSVG@stroke\lxSVG@drawpath@unclipped{M 68.93 7.63 C 78.63 7.63 77.39 32.41 67.69 32.41 L -16.69 32.41 C -26.39 32.41 -27.63 7.63 -17.93 7.63}{fill:none} \lx@inpgf@ignorespaces{\lxSVG@begingroup@{_scopebegin=1}
+{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{{}{}\lx@inpgf@ignorespaces}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{{}{}\lx@inpgf@ignorespaces}{{}{}\lx@inpgf@ignorespaces}{}{}\lx@inpgf@ignorespaces{{}}{{}}{{}{}\lx@inpgf@ignorespaces}{{}{}{}{}{{}}{}{{\lx@inpgf@ignorespaces}}}{{}{}{}{}{{}}{}{{\lx@inpgf@ignorespaces}}}{{}{}{}{}{{}}{}{{\lx@inpgf@ignorespaces}}}{}{}\lx@inpgf@ignorespaces{{}}{{}}{{}{}\lx@inpgf@ignorespaces}{{}{}\lx@inpgf@ignorespaces}{{{{}{}{{}}
+}}{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@begingroup@{_scopebegin=1}
+{{\lx@inpgf@ignorespaces}}
+{{{
+{{}
+{}
+{\lx@inpgf@ignorespaces}
+{}
+\lxSVG@fill}}
+}{{{\lx@inpgf@ignorespaces}}{{{\lx@inpgf@ignorespaces}}{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{-1.0}{0.0}{0.0}{-1.0}{-0.63092pt}{23.42215pt}\lxSVG@begingroup@{transform=matrix(-1.0 0.0 0.0 -1.0 -0.87 32.41)} \lxSVG@begingroup@{_scopebegin=1} \lxSVG@drawpath@unclipped{M 3.18 0 L -1.91 2.55 L 0 0 L -1.91 -2.55}{stroke:none} \lxSVG@closescope \lxSVG@closescope }}{{\lx@inpgf@ignorespaces}}}}
+\lxSVG@closescope ;\lxSVG@closescope }{{{{}{}{{}}
+}}{{\lx@inpgf@ignorespaces}}}{{{{}{}{{}}
+}}{{\lx@inpgf@ignorespaces}}}{{{{}{}{{}}
+}}{{\lx@inpgf@ignorespaces}}
+{{}}
+}{{}{}\lx@inpgf@ignorespaces}{{}{}\lx@inpgf@ignorespaces}{{}{}\lx@inpgf@ignorespaces}{{}{}\lx@inpgf@ignorespaces}{{}{}\lx@inpgf@ignorespaces}{{}{}{}{}{{}}{}{{\lx@inpgf@ignorespaces}}
+{{}}
+}
+\lx@inpgf@ignorespaces
+\lxSVG@closescope }\hbox{\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{58.25916pt}{12.75835pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 80.61 17.65)} \pgfsys@hbox{58}\lxSVG@closescope }}}
+\lxSVG@closescope }}}\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{{}{}}}{{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-26.58109pt}{12.75838pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -36.78 17.65)} \pgfsys@hbox{58}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+\lxSVG@closescope {{
+{}{}{}}}{\lx@inpgf@ignorespaces}{\lx@inpgf@ignorespaces}\hss}\lxSVG@discardpath\lxSVG@closescope \hss}}\lxSVG@closescope\endpgfpicture}}
+represents a map φ : p 1 ⊗ p 2 → q \varphi\colon p_{1}\otimes p_{2}\to q , where p 1 = C ​ D ​ 𝓎 A ​ B p_{1}=CD{\mathcal{y}}^{AB} , p 2 = A ​ 𝓎 C p_{2}=A{\mathcal{y}}^{C} , and q = D ​ 𝓎 B q=D{\mathcal{y}}^{B} . Indeed, to specify a map
+C ​ D ​ A ​ 𝓎 A ​ B ​ C ≅ p 1 ⊗ p 2 → 𝜑 q = D ​ 𝓎 B CDA{\mathcal{y}}^{ABC}\cong p_{1}\otimes p_{2}\xrightarrow{\textnormal{$\varphi$}}q=D{\mathcal{y}}^{B}
+one needs a function φ 1 : C ​ D ​ A → D \varphi_{1}\colon CDA\to D and a function φ ♯ : C ​ D ​ A ​ B → A ​ B ​ C \varphi^{\sharp}\colon CDAB\to ABC ; we use the projection for each. 3 3
+3
+Wiring diagrams represent those polynomial maps between monomials W ​ 𝓎 X W{\mathcal{y}}^{X} that include only projection and diagonal maps.
+In Chapter 3 , we will generalize this idea to polynomial trees , where the interfaces of the boxes p 1 , p 2 , q p_{1},p_{2},q may change after each round of interaction—determined by what flows through the wires (the element of C ​ D ​ A ​ B CDAB )—and the interaction pattern φ \varphi must adapt accordingly.
+Substitution product.
+The substitution (or composition ) product is defined by ( p ⊲ q ) ​ ( S ) ≔ p ⁡ ( q ⁡ ( S ) ) (p\mathbin{\triangleleft}q)(S)\coloneqq p(q(S)) , with unit 𝓎 {\mathcal{y}} . Using the expanded form of ( 1 ):
+p ⊲ q = ∑ i : p ⁡ ( 1 ) ∏ d : p ⁡ [ i ] ∑ j : q ⁡ ( 1 ) ∏ e : q ⁡ [ j ] 𝓎 . p\mathbin{\triangleleft}q=\sum_{i:p(1)}\;\prod_{d:p[i]}\;\sum_{j:q(1)}\;\prod_{e:q[j]}{\mathcal{y}}.
+(6)
+Thus a position of p ⊲ q p\mathbin{\triangleleft}q is a pair ( i , j ) (i,j) where i : p ⁡ ( 1 ) i:p(1) and, by the type-theoretic axiom of choice, j : p ⁡ [ i ] → q ⁡ ( 1 ) j\colon p[i]\to q(1) , assigning a q q -position j d : q ⁡ ( 1 ) j_{d}:q(1) to each direction d : p ⁡ [ i ] d:p[i] at i i . The direction set is ( p ⊲ q ) [ ( i , j ) ] = ∑ d : p ⁡ [ i ] q [ j d ] (p\mathbin{\triangleleft}q)[(i,j)]=\sum_{d:p[i]}q[j_{d}] , so a direction is a pair ( d , e ) (d,e) of directions, d : p ⁡ [ i ] d:p[i] and e : q ⁡ [ j d ] e:q[j_{d}] .
+3 The cofree comonad
+In this section we recall the cofree comonad construction, which will provide the coinductive framework for polynomial trees.
+A ⊲ \mathbin{\triangleleft} -comonoid in 𝐏𝐨𝐥𝐲 \mathbf{Poly} is a comonoid for the substitution product: a polynomial c c equipped with a counit ϵ : c → 𝓎 \epsilon\colon c\to{\mathcal{y}} and comultiplication δ : c → c ⊲ c \delta\colon c\to c\mathbin{\triangleleft}c satisfying coassociativity and counitality. Since the substitution product is composition of endofunctors on 𝐒𝐞𝐭 \mathbf{Set} , a ⊲ \mathbin{\triangleleft} -comonoid is equivalently a (polynomial) comonad on 𝐒𝐞𝐭 \mathbf{Set} . Let 𝐂𝐦𝐝 ⁡ ( 𝐏𝐨𝐥𝐲 ) \mathbf{Cmd}(\mathbf{Poly}) denote the category of ⊲ \mathbin{\triangleleft} -comonoids and their morphisms.
+Proposition 3.2 ( [ LS24 ] ) .
+The forgetful functor U : 𝐂𝐦𝐝 ⁡ ( 𝐏𝐨𝐥𝐲 ) → 𝐏𝐨𝐥𝐲 U\colon\mathbf{Cmd}(\mathbf{Poly})\to\mathbf{Poly} has a right adjoint 𝔠 : 𝐏𝐨𝐥𝐲 → 𝐂𝐦𝐝 ⁡ ( 𝐏𝐨𝐥𝐲 ) \mathfrak{c}\colon\mathbf{Poly}\to\mathbf{Cmd}(\mathbf{Poly}) ,
+called the cofree comonad . For any polynomial p p , it is constructed as follows. Define polynomials p ( i ) p^{(i)} for i : ℕ i:\mathbb{N} by
+p ( 0 ) ≔ 𝓎 and p ( 1 + i ) ≔ 𝓎 × ( p ⊲ p ( i ) ) p^{(0)}\coloneqq{\mathcal{y}}\qquad\textnormal{and}\qquad p^{(1+i)}\coloneqq{\mathcal{y}}\times(p\mathbin{\triangleleft}p^{(i)})
+(7)
+with projection maps π ( i ) : p ( i + 1 ) → p ( i ) \pi^{(i)}\colon p^{(i+1)}\to p^{(i)} , where π ( 0 ) \pi^{(0)} is the terminal map and π ( i + 1 ) ≔ 𝓎 × ( p ⊲ π ( i ) ) \pi^{(i+1)}\coloneqq{\mathcal{y}}\times(p\mathbin{\triangleleft}\pi^{(i)}) . Then 𝔠 p ≔ lim i p ( i ) \mathfrak{c}_{p}\coloneqq\lim_{i}\,p^{(i)} .
+Thus the position set 𝔠 p ​ ( 1 ) \mathfrak{c}_{p}(1) consists of p p -behavior trees : coinductively, a p p -behavior tree t t has a root position t . 𝚛𝚘𝚘𝚝 : p ⁡ ( 1 ) t.\mathtt{root}:p(1) and a child-tree function t . 𝚛𝚎𝚜𝚝 : p [ t . 𝚛𝚘𝚘𝚝 ] → 𝔠 p ( 1 ) t.\mathtt{rest}\colon p[t.\mathtt{root}]\to\mathfrak{c}_{p}(1) , assigning a child tree t . 𝚛𝚎𝚜𝚝 d t.\mathtt{rest}_{d} to each direction d : p [ t . 𝚛𝚘𝚘𝚝 ] d:p[t.\mathtt{root}] . The direction set 𝔠 p [ t ] = 1 + ∑ d : p [ t . 𝚛𝚘𝚘𝚝 ] 𝔠 p [ t . 𝚛𝚎𝚜𝚝 d ] \mathfrak{c}_{p}[t]=1+\sum_{d:p[t.\mathtt{root}]}\mathfrak{c}_{p}[t.\mathtt{rest}_{d}] is the set of nodes of t t : either the root node, or a root direction d : p [ t . 𝚛𝚘𝚘𝚝 ] d:p[t.\mathtt{root}] followed by a node of t . 𝚛𝚎𝚜𝚝 d t.\mathtt{rest}_{d} .
+Recall that a coalgebra for the endofunctor p : 𝐒𝐞𝐭 → 𝐒𝐞𝐭 p\colon\mathbf{Set}\to\mathbf{Set} is a set S S equipped with a structure map β : S → p ⁡ ( S ) \beta\colon S\to p(S) . The set 𝔠 p ​ ( 1 ) \mathfrak{c}_{p}(1) of p p -behavior trees is the terminal p p -coalgebra : for any p p -coalgebra ( S , β ) (S,\beta) , there is a unique map S → 𝔠 p ​ ( 1 ) S\to\mathfrak{c}_{p}(1) sending each state to its coinductive behavior tree. This universal property will be used in Chapter 3 onward.
+4 Universe polynomials
+Fix a universe 𝕌 \mathbb{U} of cardinalities, closed under singletons, dependent sums, and dependent products, i.e. a Π ​ Σ \Pi\Sigma -universe in the sense of Martin-Löf type theory [ Mar75 ] . Any Grothendieck universe gives such a 𝕌 \mathbb{U} , as does the universe of finite cardinalities. For each cardinality I ∈ 𝕌 I\in\mathbb{U} , write | I | |I| for a canonical set of that cardinality. Define the universe polynomial
+u 𝕌 ≔ ∑ I ∈ 𝕌 𝓎 | I | \mathrm{u}_{\mathbb{U}}\coloneqq\sum_{I\in\mathbb{U}}{\mathcal{y}}^{|I|}
+(8)
+so u ⁡ ( 1 ) = 𝕌 \mathrm{u}(1)=\mathbb{U} and u ⁡ [ I ] = | I | \mathrm{u}[I]=|I| . For example, when 𝕌 \mathbb{U} is the universe of finite cardinalities, u 𝕌 \mathrm{u}_{\mathbb{U}} is the list polynomial 𝗅𝗂𝗌𝗍 ≔ ∑ N : ℕ 𝓎 N \mathsf{list}\coloneqq\sum_{N:\mathbb{N}}{\mathcal{y}}^{N} . We will generally drop the subscript and write simply u \mathrm{u} .
+Since 𝕌 \mathbb{U} is closed under singletons and dependent sums, u \mathrm{u} carries the structure of a cartesian monad in ( 𝐏𝐨𝐥𝐲 , 𝓎 , ⊲ ) (\mathbf{Poly},{\mathcal{y}},\mathbin{\triangleleft}) : the unit η : 𝓎 → u \eta\colon{\mathcal{y}}\to\mathrm{u} picks out the singleton, and the multiplication μ : u ⊲ u → u \mu\colon\mathrm{u}\mathbin{\triangleleft}\mathrm{u}\to\mathrm{u} sends a 𝕌 \mathbb{U} -set of 𝕌 \mathbb{U} -sets to their dependent sum; cartesianness enforces this (see end of Section 1 ). In the finite case, these are singleton list and concatenation of lists, e.g. μ \mu sends a list of natural numbers ( N 1 , … , N K ) (N_{1},\ldots,N_{K}) to their sum N 1 + ⋯ + N K N_{1}+\cdots+N_{K} , with the canonical bijection on directions. Closure under dependent products will be used starting in Chapter 3 .
+The composite u ⊲ u \mathrm{u}\mathbin{\triangleleft}\mathrm{u} will be central to this paper: its positions encode polynomials with arities from 𝕌 \mathbb{U} . By ( 6 ), a position 𝚠 = ( I , D ) : ( u ⊲ u ) ​ ( 1 ) \mathtt{w}=(I,D):(\mathrm{u}\mathbin{\triangleleft}\mathrm{u})(1) consists of I : u ⁡ ( 1 ) I:\mathrm{u}(1) and D : u ⁡ [ I ] → u ⁡ ( 1 ) D:\mathrm{u}[I]\to\mathrm{u}(1) , i.e. a cardinality I I together with a 𝕌 \mathbb{U} -indexed family of cardinalities. This data encodes the polynomial
+⟦ 𝚠 ⟧ ≔ ∑ i : | I | 𝓎 | D i | : 𝐏𝐨𝐥𝐲 . \llbracket\mathtt{w}\rrbracket\coloneqq\sum_{i:|I|}{\mathcal{y}}^{|D_{i}|}:\mathbf{Poly}.
+(9)
+The direction set ( u ⊲ u ) [ 𝚠 ] = ∑ i : u ⁡ [ I ] u [ D i ] = ∑ i : | I | | D i | (\mathrm{u}\mathbin{\triangleleft}\mathrm{u})[\mathtt{w}]=\sum_{i:\mathrm{u}[I]}\mathrm{u}[D_{i}]=\sum_{i:|I|}|D_{i}| (again by ( 6 )) consists of position-direction pairs ( i , d ) (i,d) of ⟦ 𝚠 ⟧ \llbracket\mathtt{w}\rrbracket , where i : | I | i:|I| and d : | D i | d:|D_{i}| .
+We say a polynomial p = ∑ i : p ⁡ ( 1 ) 𝓎 p ⁡ [ i ] : 𝐏𝐨𝐥𝐲 p=\sum_{i:p(1)}{\mathcal{y}}^{p[i]}:\mathbf{Poly} has arities from 𝕌 \mathbb{U} if p ⁡ ( 1 ) = | I | p(1)=|I| and p ⁡ [ i ] = | D i | p[i]=|D_{i}| for (necessarily unique) elements I , D i : u ⁡ ( 1 ) I,D_{i}:\mathrm{u}(1) , and write 𝐏𝐨𝐥𝐲 𝕌 ⊆ 𝐏𝐨𝐥𝐲 \mathbf{Poly}_{\mathbb{U}}\subseteq\mathbf{Poly} for the full subcategory of such polynomials. For any p : 𝐏𝐨𝐥𝐲 𝕌 p:\mathbf{Poly}_{\mathbb{U}} , define its code ⌜ ​ p ​ ⌝ ≔ ( I , D ) : ( u ⊲ u ) ​ ( 1 ) \ulcorner p\urcorner\coloneqq(I,\,D):(\mathrm{u}\mathbin{\triangleleft}\mathrm{u})(1) where I I and D D are the unique elements with | I | = p ⁡ ( 1 ) |I|=p(1) and | D i | = p ⁡ [ i ] |D_{i}|=p[i] . Then ⟦ ⋅ ⟧ \llbracket\cdot\rrbracket and ⌜ ⋅ ⌝ \ulcorner\cdot\urcorner are inverse bijections between ( u ⊲ u ) ​ ( 1 ) (\mathrm{u}\mathbin{\triangleleft}\mathrm{u})(1) and Ob ⁡ ( 𝐏𝐨𝐥𝐲 𝕌 ) \ob(\mathbf{Poly}_{\mathbb{U}}) : ⟦ ⌜ ​ p ​ ⌝ ⟧ = p \llbracket\ulcorner p\urcorner\rrbracket=p and ⌜ ⁡ ⟦ ( I , D ) ⟧ ​ ⌝ = ( I , D ) \ulcorner\llbracket(I,D)\rrbracket\urcorner=(I,D) . Every polynomial whose position and direction sets have cardinalities represented in 𝕌 \mathbb{U} is (noncanonically) isomorphic to one in 𝐏𝐨𝐥𝐲 𝕌 \mathbf{Poly}_{\mathbb{U}} .
+Chapter 3 The category 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{PolyTr}_{\mathbb{U}} of polynomial trees
+We now define polynomial trees—coinductive trees of evolving polynomial interfaces—and use them as the objects of a category 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{PolyTr}_{\mathbb{U}} .
+5 Polynomial trees
+In this section we define polynomial trees as elements 𝚙 : 𝔠 u ⊲ u ​ ( 1 ) \mathtt{p}:\mathfrak{c}_{\mathrm{u}\mathbin{\triangleleft}\mathrm{u}}(1) of the terminal ( u ⊲ u ) (\mathrm{u}\mathbin{\triangleleft}\mathrm{u}) -coalgebra and describe their coinductive structure.
+By ( 6 ), a position 𝚠 : ( u ⊲ u ) ​ ( 1 ) \mathtt{w}:(\mathrm{u}\mathbin{\triangleleft}\mathrm{u})(1) has two components: 𝚠 . 𝚙𝚘𝚜 : u ⁡ ( 1 ) \mathtt{w}.\mathtt{pos}:\mathrm{u}(1) and 𝚠 . 𝚍𝚒𝚛 : u [ 𝚠 . 𝚙𝚘𝚜 ] → u ( 1 ) \mathtt{w}.\mathtt{dir}:\mathrm{u}[\mathtt{w}.\mathtt{pos}]\to\mathrm{u}(1) , a position set | 𝚠 . 𝚙𝚘𝚜 | : 𝐒𝐞𝐭 |\mathtt{w}.\mathtt{pos}|:\mathbf{Set} and a direction assignment. Together these encode the polynomial ⟦ 𝚠 ⟧ = ∑ i : | 𝚠 . 𝚙𝚘𝚜 | 𝓎 | 𝚠 . 𝚍𝚒𝚛 i | : 𝐏𝐨𝐥𝐲 \llbracket\mathtt{w}\rrbracket=\sum_{i:|\mathtt{w}.\mathtt{pos}|}{\mathcal{y}}^{|\mathtt{w}.\mathtt{dir}_{i}|}:\mathbf{Poly} , cf. ( 9 ), with direction set ( u ⊲ u ) [ ( 𝚠 . 𝚙𝚘𝚜 , 𝚠 . 𝚍𝚒𝚛 ) ] = ∑ i : | 𝚠 . 𝚙𝚘𝚜 | | 𝚠 . 𝚍𝚒𝚛 i | (\mathrm{u}\mathbin{\triangleleft}\mathrm{u})[(\mathtt{w}.\mathtt{pos},\mathtt{w}.\mathtt{dir})]=\sum_{i:|\mathtt{w}.\mathtt{pos}|}|\mathtt{w}.\mathtt{dir}_{i}| , all directions of ⟦ 𝚠 ⟧ \llbracket\mathtt{w}\rrbracket .
+Definition 5.1 .
+A polynomial tree is an element 𝚙 : 𝔠 u ⊲ u ​ ( 1 ) \mathtt{p}:\mathfrak{c}_{\mathrm{u}\mathbin{\triangleleft}\mathrm{u}}(1) , the terminal ( u ⊲ u ) (\mathrm{u}\mathbin{\triangleleft}\mathrm{u}) -coalgebra ( Section 3 ). Coinductively, 𝚙 \mathtt{p} consists of:
+•
+a root code 𝚙 . 𝚛𝚘𝚘𝚝 = ( 𝚙 . 𝚙𝚘𝚜 , 𝚙 . 𝚍𝚒𝚛 ) : ( u ⊲ u ) ( 1 ) \mathtt{p}.\mathtt{root}=(\mathtt{p}.\mathtt{pos},\,\mathtt{p}.\mathtt{dir}):(\mathrm{u}\mathbin{\triangleleft}\mathrm{u})(1) , with 𝚙 . 𝚙𝚘𝚜 : u ⁡ ( 1 ) \mathtt{p}.\mathtt{pos}:\mathrm{u}(1) and 𝚙 . 𝚍𝚒𝚛 : u [ 𝚙 . 𝚙𝚘𝚜 ] → u ( 1 ) \mathtt{p}.\mathtt{dir}:\mathrm{u}[\mathtt{p}.\mathtt{pos}]\to\mathrm{u}(1) , encoding the root polynomial ⟦ 𝚙 . 𝚛𝚘𝚘𝚝 ⟧ = ∑ i : | 𝚙 . 𝚙𝚘𝚜 | 𝓎 | 𝚙 . 𝚍𝚒𝚛 i | : 𝐏𝐨𝐥𝐲 \llbracket\mathtt{p}.\mathtt{root}\rrbracket=\sum_{i:|\mathtt{p}.\mathtt{pos}|}{\mathcal{y}}^{|\mathtt{p}.\mathtt{dir}_{i}|}:\mathbf{Poly} ; together with
+•
+𝚙 . 𝚛𝚎𝚜𝚝 : ( u ⊲ u ) [ 𝚙 . 𝚛𝚘𝚘𝚝 ] → 𝔠 u ⊲ u ( 1 ) \mathtt{p}.\mathtt{rest}\colon(\mathrm{u}\mathbin{\triangleleft}\mathrm{u})[\mathtt{p}.\mathtt{root}]\to\mathfrak{c}_{\mathrm{u}\mathbin{\triangleleft}\mathrm{u}}(1) , assigning a child tree 𝚙 . 𝚛𝚎𝚜𝚝 i , d : \mathtt{p}.\mathtt{rest}_{i,d}: to each direction ( i , d ) : ( u ⊲ u ) [ 𝚙 . 𝚛𝚘𝚘𝚝 ] (i,d):(\mathrm{u}\mathbin{\triangleleft}\mathrm{u})[\mathtt{p}.\mathtt{root}] .
+A polynomial tree encodes an interface that evolves through interaction. The root polynomial ⟦ 𝚙 . 𝚛𝚘𝚘𝚝 ⟧ : 𝐏𝐨𝐥𝐲 \llbracket\mathtt{p}.\mathtt{root}\rrbracket:\mathbf{Poly} is the current interface; when position i : 𝚙 . 𝚙𝚘𝚜 i:\mathtt{p}.\mathtt{pos} is selected and direction d : | 𝚙 . 𝚍𝚒𝚛 i | d:|\mathtt{p}.\mathtt{dir}_{i}| is received, the interface transitions to ⟦ 𝚙 . 𝚛𝚎𝚜𝚝 i , d . 𝚛𝚘𝚘𝚝 ⟧ \llbracket\mathtt{p}.\mathtt{rest}_{i,d}.\mathtt{root}\rrbracket , and the process continues. The tree terminates along any branch where 𝚙 . 𝚛𝚘𝚘𝚝 = N ​ 𝓎 0 \mathtt{p}.\mathtt{root}=N{\mathcal{y}}^{0} is constant.
+Example 5.2 (Communication protocols) .
+A polynomial tree can specify a communication protocol whose available operations change over time. At each node, positions represent the message types a client may send, and directions represent the server’s possible responses.
+For instance, consider a server initially offering login (with responses success or failure ) and quit (no response): the root polynomial is 𝓎 2 + 1 {\mathcal{y}}^{2}+1 . After login / success \texttt{login}/\texttt{success} , the interface transitions to 𝖲𝗍𝗋𝗂𝗇𝗀 ​ 𝓎 𝖲𝗍𝗋𝗂𝗇𝗀 + 𝖲𝗍𝗋𝗂𝗇𝗀 ​ 𝓎 𝖨𝗇𝗍 + 1 \mathsf{String}{\mathcal{y}}^{\mathsf{String}}+\mathsf{String}{\mathcal{y}}^{\mathsf{Int}}+1 : the authenticated session offers query (sending a query 𝖲𝗍𝗋𝗂𝗇𝗀 \mathsf{String} , returning a result 𝖲𝗍𝗋𝗂𝗇𝗀 \mathsf{String} ), set (a write operation sending a 𝖲𝗍𝗋𝗂𝗇𝗀 \mathsf{String} and returning an 𝖨𝗇𝗍 \mathsf{Int} status code), and logout (terminating the session). After login / failure \texttt{login}/\texttt{failure} , it returns to 𝓎 2 + 1 {\mathcal{y}}^{2}+1 for a retry. The polynomial tree encodes the full protocol, with the coinductive structure capturing unbounded interaction. This perspective is closely related to session types [ Hon93 ] .
+Example 5.3 (Cell differentiation) .
+A cell’s interface changes as it differentiates. Let L L be a finite set of concentration levels, large enough to include all relevant amounts of any signaling molecule. Model a stem cell that outputs a concentration ℓ : L \ell:L of growth factor and receives signals simultaneously on three receptors, each detecting a concentration in L L . The root polynomial is L ​ 𝓎 L 3 : 𝐏𝐨𝐥𝐲 L{\mathcal{y}}^{L^{3}}:\mathbf{Poly} , with | 𝚙 . 𝚙𝚘𝚜 | = L |\mathtt{p}.\mathtt{pos}|=L and | 𝚙 . 𝚍𝚒𝚛 x | = L 3 |\mathtt{p}.\mathtt{dir}_{x}|=L^{3} for each x : L x:L . A direction d = ( ℓ 1 , ℓ 2 , ℓ 3 ) : L 3 d=(\ell_{1},\ell_{2},\ell_{3}):L^{3} is a triple of concentrations, one per receptor. The child tree depends on this input: for example, high ℓ 1 \ell_{1} might trigger ⟦ 𝚙 . 𝚛𝚎𝚜𝚝 x , d . 𝚛𝚘𝚘𝚝 ⟧ = L 𝓎 L \llbracket\mathtt{p}.\mathtt{rest}_{x,d}.\mathtt{root}\rrbracket=L{\mathcal{y}}^{L} (differentiation to a neuron that outputs neurotransmitter, one receptor), high ℓ 2 \ell_{2} might give ⟦ 𝚙 . 𝚛𝚎𝚜𝚝 x , d . 𝚛𝚘𝚘𝚝 ⟧ = L 𝓎 L 3 \llbracket\mathtt{p}.\mathtt{rest}_{x,d}.\mathtt{root}\rrbracket=L{\mathcal{y}}^{L^{3}} (growth signal, interface unchanged), and high ℓ 3 \ell_{3} might give ⟦ 𝚙 . 𝚛𝚎𝚜𝚝 x , d . 𝚛𝚘𝚘𝚝 ⟧ = 0 \llbracket\mathtt{p}.\mathtt{rest}_{x,d}.\mathtt{root}\rrbracket=0 (apoptosis). The neuron subtree might be constant at L ​ 𝓎 L L{\mathcal{y}}^{L} ; the growth subtree could equal 𝚙 \mathtt{p} itself coinductively.
+Example 5.4 (Chess) .
+A game of chess is naturally modeled as a polynomial tree. At each board state b b , the current player has a finite set M b M_{b} of legal moves; after playing m : M b m:M_{b} , the opponent has a set R b , m R_{b,m} of legal responses. The polynomial at state b b is thus ∑ m : M b 𝓎 R b , m \sum_{m:M_{b}}{\mathcal{y}}^{R_{b,m}} , and the child tree at ( m , r ) (m,r) is the polynomial tree for the resulting board state. The interface can change quite substantially from move to move: a pawn on e ​ 2 e2 can advance to e ​ 3 e3 or e ​ 4 e4 but can only capture diagonally on d ​ 3 d3 or f ​ 3 f3 if an opponent’s piece occupies that square; castling is available only when king and rook have not moved and no intermediate square is attacked; a pawn reaching the eighth rank must promote, replacing itself with a new piece and altering the move set for all subsequent positions. The polynomial tree for chess encodes the complete game tree, with the changing polynomial at each node reflecting the changing set of legal moves and responses.
+The simplest polynomial trees are constant : for any p : 𝐏𝐨𝐥𝐲 𝕌 p:\mathbf{Poly}_{\mathbb{U}} , the constant tree 𝚙 ¯ \overline{\mathtt{p}} is defined coinductively by 𝚙 ¯ . 𝚛𝚘𝚘𝚝 ≔ ⌜ ​ p ​ ⌝ \overline{\mathtt{p}}.\mathtt{root}\coloneqq\ulcorner p\urcorner and 𝚙 ¯ . 𝚛𝚎𝚜𝚝 i , d ≔ 𝚙 ¯ \overline{\mathtt{p}}.\mathtt{rest}_{i,d}\coloneqq\overline{\mathtt{p}} for all i i and d d , so that ⟦ 𝚙 ¯ . 𝚛𝚘𝚘𝚝 ⟧ = p \llbracket\overline{\mathtt{p}}.\mathtt{root}\rrbracket=p at every node. Constant trees model interfaces that never change; in Chapter 4 , we will show that p ↦ 𝚙 ¯ p\mapsto\overline{\mathtt{p}} extends to a faithful functor 𝐏𝐨𝐥𝐲 𝕌 → 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{Poly}_{\mathbb{U}}\to\mathbf{PolyTr}_{\mathbb{U}} .
+6 The category of polynomial trees
+In this section we define the morphism set 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚙 , 𝚚 ) \mathbf{PolyTr}_{\mathbb{U}}(\mathtt{p},\mathtt{q}) as a limit of finite approximations, making 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{PolyTr}_{\mathbb{U}} into a category with composition defined coinductively.
+Definition 6.5 .
+For polynomial trees 𝚙 , 𝚚 : 𝔠 u ⊲ u ​ ( 1 ) \mathtt{p},\mathtt{q}:\mathfrak{c}_{\mathrm{u}\mathbin{\triangleleft}\mathrm{u}}(1) , define sets 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( n ) ​ ( 𝚙 , 𝚚 ) \mathbf{PolyTr}_{\mathbb{U}}^{(n)}(\mathtt{p},\mathtt{q}) for n : ℕ n:\mathbb{N} by 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( 0 ) ​ ( 𝚙 , 𝚚 ) ≔ 1 \mathbf{PolyTr}_{\mathbb{U}}^{(0)}(\mathtt{p},\mathtt{q})\coloneqq 1 and
+𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( n + 1 ) ( 𝚙 , 𝚚 ) ≔ ∏ i : | 𝚙 . 𝚙𝚘𝚜 | ∑ j : | 𝚚 . 𝚙𝚘𝚜 | ∏ e : | 𝚚 . 𝚍𝚒𝚛 j | ∑ d : | 𝚙 . 𝚍𝚒𝚛 i | 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( n ) ( 𝚙 . 𝚛𝚎𝚜𝚝 i , d , 𝚚 . 𝚛𝚎𝚜𝚝 j , e ) . \mathbf{PolyTr}_{\mathbb{U}}^{(n+1)}(\mathtt{p},\mathtt{q})\coloneqq\prod_{i:|\mathtt{p}.\mathtt{pos}|}\;\sum_{j:|\mathtt{q}.\mathtt{pos}|}\;\prod_{e:|\mathtt{q}.\mathtt{dir}_{j}|}\;\sum_{d:|\mathtt{p}.\mathtt{dir}_{i}|}\mathbf{PolyTr}_{\mathbb{U}}^{(n)}(\mathtt{p}.\mathtt{rest}_{i,d},\,\mathtt{q}.\mathtt{rest}_{j,e}).
+(10)
+These form a cofiltered diagram of sets: there is a unique function π 0 : 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( 1 ) ​ ( 𝚙 , 𝚚 ) → 1 \pi_{0}\colon\mathbf{PolyTr}_{\mathbb{U}}^{(1)}(\mathtt{p},\mathtt{q})\to 1 and we define the projection recursively by π n + 1 : 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( n + 2 ) ​ ( 𝚙 , 𝚚 ) → 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( n + 1 ) ​ ( 𝚙 , 𝚚 ) \pi_{n+1}\colon\mathbf{PolyTr}_{\mathbb{U}}^{(n+2)}(\mathtt{p},\mathtt{q})\to\mathbf{PolyTr}_{\mathbb{U}}^{(n+1)}(\mathtt{p},\mathtt{q}) by ∏ i ∑ j ∏ e ∑ d π n \prod_{i}\sum_{j}\prod_{e}\sum_{d}\,\pi_{n} . The morphism set is taken to be the limit
+𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( 𝚙 , 𝚚 ) ≔ lim n : ℕ 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( n ) ( 𝚙 , 𝚚 ) . \mathbf{PolyTr}_{\mathbb{U}}(\mathtt{p},\mathtt{q})\coloneqq\lim_{n:\mathbb{N}}\,\mathbf{PolyTr}_{\mathbb{U}}^{(n)}(\mathtt{p},\mathtt{q}).
+Write h ≔ [ ⟦ 𝚙 . 𝚛𝚘𝚘𝚝 ⟧ , ⟦ 𝚚 . 𝚛𝚘𝚘𝚝 ⟧ ] : 𝐏𝐨𝐥𝐲 h\coloneqq[\llbracket\mathtt{p}.\mathtt{root}\rrbracket,\llbracket\mathtt{q}.\mathtt{root}\rrbracket]:\mathbf{Poly} for the internal hom of the root polynomials; then h ( 1 ) = 𝐏𝐨𝐥𝐲 ( ⟦ 𝚙 . 𝚛𝚘𝚘𝚝 ⟧ , ⟦ 𝚚 . 𝚛𝚘𝚘𝚝 ⟧ ) h(1)=\mathbf{Poly}(\llbracket\mathtt{p}.\mathtt{root}\rrbracket,\llbracket\mathtt{q}.\mathtt{root}\rrbracket) is the set of polynomial maps between them, and h [ φ ] = ∑ i : | 𝚙 . 𝚙𝚘𝚜 | | 𝚚 . 𝚍𝚒𝚛 φ 1 ​ ( i ) | h[\varphi]=\sum_{i:|\mathtt{p}.\mathtt{pos}|}|\mathtt{q}.\mathtt{dir}_{\varphi_{1}(i)}| is the direction set at a map φ : h ⁡ ( 1 ) \varphi:h(1) . Since 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( 0 ) = 1 \mathbf{PolyTr}_{\mathbb{U}}^{(0)}=1 , comparing ( 10 ) with ( 2 ) gives 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( 1 ) ( 𝚙 , 𝚚 ) = h ( 1 ) = 𝐏𝐨𝐥𝐲 ( ⟦ 𝚙 . 𝚛𝚘𝚘𝚝 ⟧ , ⟦ 𝚚 . 𝚛𝚘𝚘𝚝 ⟧ ) \mathbf{PolyTr}_{\mathbb{U}}^{(1)}(\mathtt{p},\mathtt{q})=h(1)=\mathbf{Poly}(\llbracket\mathtt{p}.\mathtt{root}\rrbracket,\llbracket\mathtt{q}.\mathtt{root}\rrbracket) .
+In general, an element φ : 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( n + 1 ) ​ ( 𝚙 , 𝚚 ) \varphi:\mathbf{PolyTr}_{\mathbb{U}}^{(n+1)}(\mathtt{p},\mathtt{q}) specifies:
+•
+a root map φ . 𝚛𝚘𝚘𝚝 : 𝐏𝐨𝐥𝐲 ( ⟦ 𝚙 . 𝚛𝚘𝚘𝚝 ⟧ , ⟦ 𝚚 . 𝚛𝚘𝚘𝚝 ⟧ ) \varphi.\mathtt{root}:\mathbf{Poly}(\llbracket\mathtt{p}.\mathtt{root}\rrbracket,\llbracket\mathtt{q}.\mathtt{root}\rrbracket) ; together with
+•
+for each direction ( i , e ) : h [ φ . 𝚛𝚘𝚘𝚝 ] (i,e):h[\varphi.\mathtt{root}] , letting j ≔ φ 1 ​ ( i ) j\coloneqq\varphi_{1}(i) and d ≔ φ i # ​ ( e ) d\coloneqq\varphi^{\#}_{i}(e) , a subtree element φ . 𝚛𝚎𝚜𝚝 i , e : 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( n ) ( 𝚙 . 𝚛𝚎𝚜𝚝 i , d , 𝚚 . 𝚛𝚎𝚜𝚝 j , e ) \varphi.\mathtt{rest}_{i,e}:\mathbf{PolyTr}_{\mathbb{U}}^{(n)}(\mathtt{p}.\mathtt{rest}_{i,d},\,\mathtt{q}.\mathtt{rest}_{j,e}) .
+Thus a morphism φ : 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚙 , 𝚚 ) \varphi:\mathbf{PolyTr}_{\mathbb{U}}(\mathtt{p},\mathtt{q}) consists of a root map φ . 𝚛𝚘𝚘𝚝 : h ⁡ ( 1 ) \varphi.\mathtt{root}:h(1) together with, for each direction of h h at φ . 𝚛𝚘𝚘𝚝 \varphi.\mathtt{root} , a morphism between the corresponding child trees, and so on along every path.
+Recall that a polynomial map φ : 𝐏𝐨𝐥𝐲 ⁡ ( p , q ) \varphi:\mathbf{Poly}(p,q) can be understood as an interaction pattern, generalizing a wiring diagram ( Section 2 ): φ \varphi specifies how outputs and inputs are routed between p p and q q . A morphism φ : 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚙 , 𝚚 ) \varphi:\mathbf{PolyTr}_{\mathbb{U}}(\mathtt{p},\mathtt{q}) is a tree of such interaction patterns: at the root, φ . 𝚛𝚘𝚘𝚝 \varphi.\mathtt{root} wires the current interface ⟦ 𝚙 . 𝚛𝚘𝚘𝚝 ⟧ \llbracket\mathtt{p}.\mathtt{root}\rrbracket to ⟦ 𝚚 . 𝚛𝚘𝚘𝚝 ⟧ \llbracket\mathtt{q}.\mathtt{root}\rrbracket ; then after a round of interaction, the interfaces transition to new polynomial interfaces, and φ \varphi supplies a new interaction pattern adapted to the new interfaces. The coinductive definition ensures that these interaction patterns are defined along every interaction path. In general, a map 𝚙 1 ⊗ ⋯ ⊗ 𝚙 k → 𝚚 \mathtt{p}_{1}\otimes\cdots\otimes\mathtt{p}_{k}\to\mathtt{q} can be read as a way of implementing the interface 𝚚 \mathtt{q} using the interfaces 𝚙 1 , … , 𝚙 k \mathtt{p}_{1},\ldots,\mathtt{p}_{k} , with the wiring adapting as the interfaces evolve. We will define ⊗ \otimes for polynomial trees in Section 7 .
+Example 6.6 (Protocol refinement) .
+Consider the server protocol 𝚚 \mathtt{q} of Section 5 , with root 𝓎 2 + 1 {\mathcal{y}}^{2}+1 ( login or quit ). A read-only client protocol 𝚙 \mathtt{p} has the same initial root 𝓎 2 + 1 {\mathcal{y}}^{2}+1 , but after login / success \texttt{login}/\texttt{success} , transitions to 𝖲𝗍𝗋𝗂𝗇𝗀 ​ 𝓎 𝖲𝗍𝗋𝗂𝗇𝗀 + 1 \mathsf{String}{\mathcal{y}}^{\mathsf{String}}+1 ( query and logout only), while 𝚚 \mathtt{q} transitions to 𝖲𝗍𝗋𝗂𝗇𝗀 ​ 𝓎 𝖲𝗍𝗋𝗂𝗇𝗀 + 𝖲𝗍𝗋𝗂𝗇𝗀 ​ 𝓎 𝖨𝗇𝗍 + 1 \mathsf{String}{\mathcal{y}}^{\mathsf{String}}+\mathsf{String}{\mathcal{y}}^{\mathsf{Int}}+1 ( query , set , and logout ). A morphism φ : 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚙 , 𝚚 ) \varphi:\mathbf{PolyTr}_{\mathbb{U}}(\mathtt{p},\mathtt{q}) embeds the read-only protocol into the full one. At the initial root, φ . 𝚛𝚘𝚘𝚝 = id \varphi.\mathtt{root}=\mathrm{id} . At the authenticated root, φ 1 \varphi_{1} sends each query string s : 𝖲𝗍𝗋𝗂𝗇𝗀 s:\mathsf{String} to the same query string in 𝚚 \mathtt{q} and logout ↦ logout \texttt{logout}\mapsto\texttt{logout} , with φ # = id \varphi^{\#}=\mathrm{id} on directions at each; the set summand of 𝚚 \mathtt{q} is simply not in the image of φ 1 \varphi_{1} . After login / failure \texttt{login}/\texttt{failure} , both trees return to 𝓎 2 + 1 {\mathcal{y}}^{2}+1 and φ \varphi repeats; after query with response s : 𝖲𝗍𝗋𝗂𝗇𝗀 s:\mathsf{String} , both return to their respective authenticated roots and φ \varphi repeats. The read-only protocol sits inside the full protocol at every depth, using only a subset of 𝚚 \mathtt{q} ’s capabilities.
+Example 6.7 (Maps from and to 𝓎 ¯ \overline{\mathtt{{\mathcal{y}}}} ) .
+Since 𝓎 ¯ \overline{\mathtt{{\mathcal{y}}}} has one position and one direction at every node, maps from and to 𝓎 ¯ \overline{\mathtt{{\mathcal{y}}}} take a particularly simple form.
+A map 𝓎 ¯ → 𝚙 \overline{\mathtt{{\mathcal{y}}}}\to\mathtt{p} consists coinductively of a position j : | 𝚙 . 𝚙𝚘𝚜 | j:|\mathtt{p}.\mathtt{pos}| together with, for each direction e : | 𝚙 . 𝚍𝚒𝚛 j | e:|\mathtt{p}.\mathtt{dir}_{j}| , a map 𝓎 ¯ → 𝚙 . 𝚛𝚎𝚜𝚝 j , e \overline{\mathtt{{\mathcal{y}}}}\to\mathtt{p}.\mathtt{rest}_{j,e} : choose an output, then handle every possible input. Such a map exists iff ⟦ 𝚙 . 𝚛𝚘𝚘𝚝 ⟧ \llbracket\mathtt{p}.\mathtt{root}\rrbracket has a nonempty position set, and the same holds at all children reachable by following directions at chosen positions.
+A map 𝚙 → 𝓎 ¯ \mathtt{p}\to\overline{\mathtt{{\mathcal{y}}}} consists coinductively of, for each position i : | 𝚙 . 𝚙𝚘𝚜 | i:|\mathtt{p}.\mathtt{pos}| , a direction d : | 𝚙 . 𝚍𝚒𝚛 i | d:|\mathtt{p}.\mathtt{dir}_{i}| together with a map 𝚙 . 𝚛𝚎𝚜𝚝 i , d → 𝓎 ¯ \mathtt{p}.\mathtt{rest}_{i,d}\to\overline{\mathtt{{\mathcal{y}}}} : for each output, choose an input to respond with. Such a map exists iff every position of ⟦ 𝚙 . 𝚛𝚘𝚘𝚝 ⟧ \llbracket\mathtt{p}.\mathtt{root}\rrbracket has a nonempty direction set, and the same holds at all children reachable by following chosen directions.
+For the chess tree of Section 5 , a map w : 𝓎 ¯ → 𝚌𝚑𝚎𝚜𝚜 w\colon\overline{\mathtt{{\mathcal{y}}}}\to\mathtt{chess} is a non-losing strategy for White: at each board state, choose a legal move and handle every response. If the chosen move checkmates Black ( R b , m = ∅ R_{b,m}=\emptyset ), the branch terminates (the empty product is 1 1 ). Such a map w w exists iff Black cannot force a position where White has no legal moves. Dually, a map b : 𝚌𝚑𝚎𝚜𝚜 → 𝓎 ¯ b\colon\mathtt{chess}\to\overline{\mathtt{{\mathcal{y}}}} is a non-losing counter-strategy for Black: for each legal move, choose a response. Such a map b b exists iff no reachable move checkmates Black. 4 4
+4
+To model games that may end in a loss, include a terminal position WhiteLose (empty direction set) at every node of the 𝚌𝚑𝚎𝚜𝚜 \mathtt{chess} tree, so that 𝓎 ¯ → 𝚌𝚑𝚎𝚜𝚜 \overline{\mathtt{{\mathcal{y}}}}\to\mathtt{chess} is any White strategy. Let 𝚘 ≔ 𝓎 + { WhiteLose , BlackLose } ¯ \mathtt{o}\coloneqq\overline{\mathtt{{\mathcal{y}}+\{\texttt{WhiteLose},\texttt{BlackLose}\}}} be the outcome tree. A Black counter-strategy is a map 𝚌𝚑𝚎𝚜𝚜 → 𝚘 \mathtt{chess}\to\mathtt{o} commuting with the inclusions of { WhiteLose } \{\texttt{WhiteLose}\} into each side (so Black cannot misattribute a White loss); Black checkmated is sent to BlackLose . The composite 𝓎 ¯ → 𝚘 \overline{\mathtt{{\mathcal{y}}}}\to\mathtt{o} is the game’s result: each round either continues ( 𝓎 {\mathcal{y}} ) or ends in a win.
+Proposition 6.8 .
+Polynomial trees and their morphisms form a category 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{PolyTr}_{\mathbb{U}} .
+Proof 6.9 .
+We define composition and identity on the tower and pass to the limit.
+Identity. For 𝚙 : 𝔠 u ⊲ u ​ ( 1 ) \mathtt{p}:\mathfrak{c}_{\mathrm{u}\mathbin{\triangleleft}\mathrm{u}}(1) , define id 𝚙 ∈ 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚙 , 𝚙 ) \mathrm{id}_{\mathtt{p}}\in\mathbf{PolyTr}_{\mathbb{U}}(\mathtt{p},\mathtt{p}) by ( id 𝚙 ) . 𝚛𝚘𝚘𝚝 ≔ id ⟦ 𝚙 . 𝚛𝚘𝚘𝚝 ⟧ (\mathrm{id}_{\mathtt{p}}).\mathtt{root}\coloneqq\mathrm{id}_{\llbracket\mathtt{p}.\mathtt{root}\rrbracket} and ( id 𝚙 ) . 𝚛𝚎𝚜𝚝 i , d ≔ id 𝚙 . 𝚛𝚎𝚜𝚝 i , d (\mathrm{id}_{\mathtt{p}}).\mathtt{rest}_{i,d}\coloneqq\mathrm{id}_{\mathtt{p}.\mathtt{rest}_{i,d}} coinductively.
+Composition. Given φ : 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚙 , 𝚚 ) \varphi:\mathbf{PolyTr}_{\mathbb{U}}(\mathtt{p},\mathtt{q}) and ψ : 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚚 , 𝚛 ) \psi:\mathbf{PolyTr}_{\mathbb{U}}(\mathtt{q},\mathtt{r}) , we define ψ ∘ φ : 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚙 , 𝚛 ) \psi\circ\varphi:\mathbf{PolyTr}_{\mathbb{U}}(\mathtt{p},\mathtt{r}) by induction. At 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( 0 ) = 1 \mathbf{PolyTr}_{\mathbb{U}}^{(0)}=1 , composition is trivial. At level n + 1 n+1 , we must produce an element of
+∏ i : | 𝚙 . 𝚙𝚘𝚜 | ∑ k : | 𝚛 . 𝚙𝚘𝚜 | ∏ f : | 𝚛 . 𝚍𝚒𝚛 k | ∑ d : | 𝚙 . 𝚍𝚒𝚛 i | 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( n ) ( 𝚙 . 𝚛𝚎𝚜𝚝 i , d , 𝚛 . 𝚛𝚎𝚜𝚝 k , f ) . \prod_{i:|\mathtt{p}.\mathtt{pos}|}\;\sum_{k:|\mathtt{r}.\mathtt{pos}|}\;\prod_{f:|\mathtt{r}.\mathtt{dir}_{k}|}\;\sum_{d:|\mathtt{p}.\mathtt{dir}_{i}|}\mathbf{PolyTr}_{\mathbb{U}}^{(n)}(\mathtt{p}.\mathtt{rest}_{i,d},\,\mathtt{r}.\mathtt{rest}_{k,f}).
+Given i i , set j ≔ φ 1 ​ ( i ) j\coloneqq\varphi_{1}(i) and k ≔ ψ 1 ​ ( j ) k\coloneqq\psi_{1}(j) . Given f : | 𝚛 . 𝚍𝚒𝚛 k | f:|\mathtt{r}.\mathtt{dir}_{k}| , set e ≔ ψ j # ( f ) : | 𝚚 . 𝚍𝚒𝚛 j | e\coloneqq\psi^{\#}_{j}(f):|\mathtt{q}.\mathtt{dir}_{j}| and d ≔ φ i # ( e ) : | 𝚙 . 𝚍𝚒𝚛 i | d\coloneqq\varphi^{\#}_{i}(e):|\mathtt{p}.\mathtt{dir}_{i}| . The recursive component is
+ψ . 𝚛𝚎𝚜𝚝 j , f ∘ φ . 𝚛𝚎𝚜𝚝 i , e : 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( n ) ( 𝚙 . 𝚛𝚎𝚜𝚝 i , d , 𝚛 . 𝚛𝚎𝚜𝚝 k , f ) \psi.\mathtt{rest}_{j,f}\circ\varphi.\mathtt{rest}_{i,e}:\mathbf{PolyTr}_{\mathbb{U}}^{(n)}(\mathtt{p}.\mathtt{rest}_{i,d},\,\mathtt{r}.\mathtt{rest}_{k,f})
+defined by the inductive hypothesis.
+Associativity and unitality hold at each level 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( n ) \mathbf{PolyTr}_{\mathbb{U}}^{(n)} by induction, with base case 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( 0 ) = 1 \mathbf{PolyTr}_{\mathbb{U}}^{(0)}=1 trivial. They therefore hold in the limit.
+Proposition 6.10 .
+For p , q : 𝐏𝐨𝐥𝐲 𝕌 p,q:\mathbf{Poly}_{\mathbb{U}} , 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚙 ¯ , 𝚚 ¯ ) \mathbf{PolyTr}_{\mathbb{U}}(\overline{\mathtt{p}},\overline{\mathtt{q}}) is the terminal [ p , q ] [p,q] -coalgebra:
+𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚙 ¯ , 𝚚 ¯ ) ≅ 𝔠 [ p , q ] ​ ( 1 ) . \mathbf{PolyTr}_{\mathbb{U}}(\overline{\mathtt{p}},\overline{\mathtt{q}})\cong\mathfrak{c}_{[p,q]}(1).
+Proof 6.11 .
+Since 𝚙 ¯ . 𝚛𝚎𝚜𝚝 i , d = 𝚙 ¯ \overline{\mathtt{p}}.\mathtt{rest}_{i,d}=\overline{\mathtt{p}} and 𝚚 ¯ . 𝚛𝚎𝚜𝚝 j , e = 𝚚 ¯ \overline{\mathtt{q}}.\mathtt{rest}_{j,e}=\overline{\mathtt{q}} for all i , d , j , e i,d,j,e , the recurrence ( 10 ) becomes
+𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( n + 1 ) ( 𝚙 ¯ , 𝚚 ¯ ) = ∏ i : p ⁡ ( 1 ) ∑ j : q ⁡ ( 1 ) ∏ e : q ⁡ [ j ] ∑ d : p ⁡ [ i ] 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( n ) ( 𝚙 ¯ , 𝚚 ¯ ) = [ p , q ] ( 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( n ) ( 𝚙 ¯ , 𝚚 ¯ ) ) \mathbf{PolyTr}_{\mathbb{U}}^{(n+1)}(\overline{\mathtt{p}},\overline{\mathtt{q}})=\prod_{i:p(1)}\;\sum_{j:q(1)}\;\prod_{e:q[j]}\;\sum_{d:p[i]}\mathbf{PolyTr}_{\mathbb{U}}^{(n)}(\overline{\mathtt{p}},\overline{\mathtt{q}})=[p,q]\big(\mathbf{PolyTr}_{\mathbb{U}}^{(n)}(\overline{\mathtt{p}},\overline{\mathtt{q}})\big)
+with 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( 0 ) ​ ( 𝚙 ¯ , 𝚚 ¯ ) = 1 \mathbf{PolyTr}_{\mathbb{U}}^{(0)}(\overline{\mathtt{p}},\overline{\mathtt{q}})=1 . Evaluating ( 7 ) at 1 : 𝐒𝐞𝐭 1:\mathbf{Set} with [ p , q ] [p,q] in place of p p , and using 𝓎 ⁡ ( 1 ) = 1 {\mathcal{y}}(1)=1 , gives the same recurrence, so the limit is 𝔠 [ p , q ] ​ ( 1 ) \mathfrak{c}_{[p,q]}(1) .
+The category 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{PolyTr}_{\mathbb{U}} has finite coproducts. For polynomial trees 𝚙 , 𝚚 : 𝔠 u ⊲ u ​ ( 1 ) \mathtt{p},\mathtt{q}:\mathfrak{c}_{\mathrm{u}\mathbin{\triangleleft}\mathrm{u}}(1) , define 𝚙 + 𝚚 : 𝔠 u ⊲ u ​ ( 1 ) \mathtt{p}+\mathtt{q}:\mathfrak{c}_{\mathrm{u}\mathbin{\triangleleft}\mathrm{u}}(1) by
+⟦ ( 𝚙 + 𝚚 ) . 𝚛𝚘𝚘𝚝 ⟧ ≔ ⟦ 𝚙 . 𝚛𝚘𝚘𝚝 ⟧ + ⟦ 𝚚 . 𝚛𝚘𝚘𝚝 ⟧ \llbracket(\mathtt{p}+\mathtt{q}).\mathtt{root}\rrbracket\coloneqq\llbracket\mathtt{p}.\mathtt{root}\rrbracket+\llbracket\mathtt{q}.\mathtt{root}\rrbracket
+with ( 𝚙 + 𝚚 ) . 𝚛𝚎𝚜𝚝 i , d ≔ 𝚙 . 𝚛𝚎𝚜𝚝 i , d (\mathtt{p}+\mathtt{q}).\mathtt{rest}_{i,d}\coloneqq\mathtt{p}.\mathtt{rest}_{i,d} for i : | 𝚙 . 𝚙𝚘𝚜 | i:|\mathtt{p}.\mathtt{pos}| and ( 𝚙 + 𝚚 ) . 𝚛𝚎𝚜𝚝 j , e ≔ 𝚚 . 𝚛𝚎𝚜𝚝 j , e (\mathtt{p}+\mathtt{q}).\mathtt{rest}_{j,e}\coloneqq\mathtt{q}.\mathtt{rest}_{j,e} for j : | 𝚚 . 𝚙𝚘𝚜 | j:|\mathtt{q}.\mathtt{pos}| . No coinduction is needed: the children are inherited directly from the summands.
+Proposition 6.12 .
+𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{PolyTr}_{\mathbb{U}} has finite coproducts, with 𝟶 ¯ \overline{\mathtt{0}} initial.
+Proof 6.13 .
+The inclusions ι 1 : 𝚙 → 𝚙 + 𝚚 \iota_{1}\colon\mathtt{p}\to\mathtt{p}+\mathtt{q} and ι 2 : 𝚚 → 𝚙 + 𝚚 \iota_{2}\colon\mathtt{q}\to\mathtt{p}+\mathtt{q} are defined by the coproduct inclusion at the root and the identity on subtrees. Given φ : 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚙 , 𝚛 ) \varphi:\mathbf{PolyTr}_{\mathbb{U}}(\mathtt{p},\mathtt{r}) and ψ : 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚚 , 𝚛 ) \psi:\mathbf{PolyTr}_{\mathbb{U}}(\mathtt{q},\mathtt{r}) , the copairing ( φ , ψ ) : 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚙 + 𝚚 , 𝚛 ) (\varphi,\psi):\mathbf{PolyTr}_{\mathbb{U}}(\mathtt{p}+\mathtt{q},\,\mathtt{r}) is defined by ( φ . 𝚛𝚘𝚘𝚝 , ψ . 𝚛𝚘𝚘𝚝 ) (\varphi.\mathtt{root},\psi.\mathtt{root}) at the root, with subtree data restricting to that of φ \varphi on the first summand and of ψ \psi on the second. Uniqueness holds at each level. For the initial object, 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( n + 1 ) ( 𝟶 ¯ , 𝚚 ) = ∏ i : ∅ ⋯ = 1 \mathbf{PolyTr}_{\mathbb{U}}^{(n+1)}(\overline{\mathtt{0}},\mathtt{q})=\prod_{i:\emptyset}\cdots=1 for all n n , so 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝟶 ¯ , 𝚚 ) = 1 \mathbf{PolyTr}_{\mathbb{U}}(\overline{\mathtt{0}},\mathtt{q})=1 .
+The constant-tree construction from the end of Section 5 extends to morphisms: given φ : p → q \varphi\colon p\to q in 𝐏𝐨𝐥𝐲 𝕌 \mathbf{Poly}_{\mathbb{U}} , define φ ¯ : 𝚙 ¯ → 𝚚 ¯ \overline{\varphi}\colon\overline{\mathtt{p}}\to\overline{\mathtt{q}} by φ ¯ . 𝚛𝚘𝚘𝚝 ≔ φ \overline{\varphi}.\mathtt{root}\coloneqq\varphi and φ ¯ . 𝚛𝚎𝚜𝚝 i , e ≔ φ ¯ \overline{\varphi}.\mathtt{rest}_{i,e}\coloneqq\overline{\varphi} coinductively, applying φ \varphi at every depth. This defines a faithful functor
+( − ) ¯ : 𝐏𝐨𝐥𝐲 𝕌 → 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 . \overline{\mathtt{(-)}}\colon\mathbf{Poly}_{\mathbb{U}}\to\mathbf{PolyTr}_{\mathbb{U}}.
+(11)
+Indeed, faithfulness is immediate from the retraction φ ¯ . 𝚛𝚘𝚘𝚝 = φ \overline{\varphi}.\mathtt{root}=\varphi .
+Remark 6.14 .
+The functor ( − ) ¯ \overline{\mathtt{(-)}} does not preserve coproducts. For p , q : 𝐏𝐨𝐥𝐲 𝕌 p,q:\mathbf{Poly}_{\mathbb{U}} , the trees 𝚙 ¯ + 𝚚 ¯ \overline{\mathtt{p}}+\overline{\mathtt{q}} and 𝚙 + 𝚚 ¯ \overline{\mathtt{p+q}} share the same root polynomial p + q p+q , but their children differ: ( 𝚙 ¯ + 𝚚 ¯ ) . 𝚛𝚎𝚜𝚝 i , d = 𝚙 ¯ (\overline{\mathtt{p}}+\overline{\mathtt{q}}).\mathtt{rest}_{i,d}=\overline{\mathtt{p}} on the p p -summand and 𝚚 ¯ \overline{\mathtt{q}} on the q q -summand, while 𝚙 + 𝚚 ¯ . 𝚛𝚎𝚜𝚝 i , d = 𝚙 + 𝚚 ¯ \overline{\mathtt{p+q}}.\mathtt{rest}_{i,d}=\overline{\mathtt{p+q}} on both summands.
+7 Monoidal structure
+In this section we lift the Dirichlet tensor product from 𝐏𝐨𝐥𝐲 \mathbf{Poly} to 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{PolyTr}_{\mathbb{U}} and show that it distributes over coproducts. For polynomial trees 𝚙 , 𝚚 : 𝔠 u ⊲ u ​ ( 1 ) \mathtt{p},\mathtt{q}:\mathfrak{c}_{\mathrm{u}\mathbin{\triangleleft}\mathrm{u}}(1) , define the tensor product 𝚙 ⊗ 𝚚 : 𝔠 u ⊲ u ​ ( 1 ) \mathtt{p}\otimes\mathtt{q}:\mathfrak{c}_{\mathrm{u}\mathbin{\triangleleft}\mathrm{u}}(1) coinductively by
+⟦ ( 𝚙 ⊗ 𝚚 ) . 𝚛𝚘𝚘𝚝 ⟧ \displaystyle\llbracket(\mathtt{p}\otimes\mathtt{q}).\mathtt{root}\rrbracket
+≔ ⟦ 𝚙 . 𝚛𝚘𝚘𝚝 ⟧ ⊗ ⟦ 𝚚 . 𝚛𝚘𝚘𝚝 ⟧ \displaystyle\coloneqq\llbracket\mathtt{p}.\mathtt{root}\rrbracket\otimes\llbracket\mathtt{q}.\mathtt{root}\rrbracket
+( 𝚙 ⊗ 𝚚 ) . 𝚛𝚎𝚜𝚝 ( i , j ) , ( d , e ) \displaystyle(\mathtt{p}\otimes\mathtt{q}).\mathtt{rest}_{(i,j),(d,e)}
+≔ 𝚙 . 𝚛𝚎𝚜𝚝 i , d ⊗ 𝚚 . 𝚛𝚎𝚜𝚝 j , e \displaystyle\coloneqq\mathtt{p}.\mathtt{rest}_{i,d}\otimes\mathtt{q}.\mathtt{rest}_{j,e}
+for i : | 𝚙 . 𝚙𝚘𝚜 | i:|\mathtt{p}.\mathtt{pos}| , j : | 𝚚 . 𝚙𝚘𝚜 | j:|\mathtt{q}.\mathtt{pos}| , d : | 𝚙 . 𝚍𝚒𝚛 i | d:|\mathtt{p}.\mathtt{dir}_{i}| , e : | 𝚚 . 𝚍𝚒𝚛 j | e:|\mathtt{q}.\mathtt{dir}_{j}| . This is well-defined coinductively: the root code lies in ( u ⊲ u ) ​ ( 1 ) (\mathrm{u}\mathbin{\triangleleft}\mathrm{u})(1) by closure of 𝕌 \mathbb{U} under dependent products, and the children are again pairs of trees, so the construction repeats at every node.
+Example 7.15 (Organ from stem cells) .
+Consider three copies of the stem cell 𝚙 \mathtt{p} from Section 5 , each with root L ​ 𝓎 L 3 L{\mathcal{y}}^{L^{3}} . The tensor 𝚙 ⊗ 3 \mathtt{p}^{\otimes 3} has root L 3 ​ 𝓎 L 9 L^{3}{\mathcal{y}}^{L^{9}} : positions ( x 1 , x 2 , x 3 ) : L 3 (x_{1},x_{2},x_{3}):L^{3} are the cells’ output concentrations, and directions ( d 1 , d 2 , d 3 ) : L 3 × L 3 × L 3 (d_{1},d_{2},d_{3}):L^{3}\times L^{3}\times L^{3} are the nine receptor signals.
+Model the organ as the constant tree 𝚚 ≔ 𝙻 ​ 𝓎 𝙻 ¯ \mathtt{q}\coloneqq\overline{\mathtt{L{\mathcal{y}}^{L}}} : one aggregate output concentration, one environmental signal, unchanging over time. A morphism φ : 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚙 ⊗ 3 , 𝚚 ) \varphi:\mathbf{PolyTr}_{\mathbb{U}}(\mathtt{p}^{\otimes 3},\mathtt{q}) implements this fixed external interface using three evolving cells. At the root, φ . 𝚛𝚘𝚘𝚝 \varphi.\mathtt{root} is a polynomial map L 3 ​ 𝓎 L 9 → L ​ 𝓎 L L^{3}{\mathcal{y}}^{L^{9}}\to L{\mathcal{y}}^{L} , given by an aggregation φ 1 ≔ α : L 3 → L \varphi_{1}\coloneqq\alpha\colon L^{3}\to L and, for each ( x 1 , x 2 , x 3 ) : L 3 (x_{1},x_{2},x_{3}):L^{3} , a distribution φ ( x 1 , x 2 , x 3 ) # : L → L 9 \varphi^{\#}_{(x_{1},x_{2},x_{3})}\colon L\to L^{9} routing the environmental signal to the nine receptors. The distribution may depend on the cells’ current outputs: for instance, it could preferentially signal cells producing low concentrations. After one round at outputs ( x 1 , x 2 , x 3 ) (x_{1},x_{2},x_{3}) with signal ℓ : L \ell:L , each cell k k receives a triple d k : L 3 d_{k}:L^{3} determined by φ ( x 1 , x 2 , x 3 ) # ​ ( ℓ ) \varphi^{\#}_{(x_{1},x_{2},x_{3})}(\ell) and transitions to 𝚙 . 𝚛𝚎𝚜𝚝 x k , d k \mathtt{p}.\mathtt{rest}_{x_{k},d_{k}} , whose root polynomial may differ from L ​ 𝓎 L 3 L{\mathcal{y}}^{L^{3}} ( Section 5 ). The child tensor 𝚙 . 𝚛𝚎𝚜𝚝 x 1 , d 1 ⊗ 𝚙 . 𝚛𝚎𝚜𝚝 x 2 , d 2 ⊗ 𝚙 . 𝚛𝚎𝚜𝚝 x 3 , d 3 \mathtt{p}.\mathtt{rest}_{x_{1},d_{1}}\otimes\mathtt{p}.\mathtt{rest}_{x_{2},d_{2}}\otimes\mathtt{p}.\mathtt{rest}_{x_{3},d_{3}} therefore has a new root polynomial, but 𝚚 \mathtt{q} remains at L ​ 𝓎 L L{\mathcal{y}}^{L} ; the morphism φ \varphi must supply a new polynomial map at this depth adapted to the changed cellular interface, and so on coinductively.
+Proposition 7.16 .
+( 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 , 0 ¯ , + , 𝓎 ¯ , ⊗ ) (\mathbf{PolyTr}_{\mathbb{U}},\overline{0},+,\overline{\mathtt{{\mathcal{y}}}},\otimes) is a symmetric distributive monoidal category.
+Proof 7.17 .
+We construct the required data by induction on the tower.
+Functoriality of ⊗ \otimes . Given φ : 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚙 , 𝚚 ) \varphi:\mathbf{PolyTr}_{\mathbb{U}}(\mathtt{p},\mathtt{q}) and φ ′ : 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚙 ′ , 𝚚 ′ ) \varphi^{\prime}:\mathbf{PolyTr}_{\mathbb{U}}(\mathtt{p}^{\prime},\mathtt{q}^{\prime}) , define φ ⊗ φ ′ : 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚙 ⊗ 𝚙 ′ , 𝚚 ⊗ 𝚚 ′ ) \varphi\otimes\varphi^{\prime}:\mathbf{PolyTr}_{\mathbb{U}}(\mathtt{p}\otimes\mathtt{p}^{\prime},\,\mathtt{q}\otimes\mathtt{q}^{\prime}) by induction. At level n + 1 n+1 , we must produce an element of
+∏ ( i , i ′ ) ∑ ( j , j ′ ) ∏ ( e , e ′ ) ∑ ( d , d ′ ) 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( n ) ( 𝚙 . 𝚛𝚎𝚜𝚝 i , d ⊗ 𝚙 ′ . 𝚛𝚎𝚜𝚝 i ′ , d ′ , 𝚚 . 𝚛𝚎𝚜𝚝 j , e ⊗ 𝚚 ′ . 𝚛𝚎𝚜𝚝 j ′ , e ′ ) . \prod_{(i,i^{\prime})}\;\sum_{(j,j^{\prime})}\;\prod_{(e,e^{\prime})}\;\sum_{(d,d^{\prime})}\mathbf{PolyTr}_{\mathbb{U}}^{(n)}(\mathtt{p}.\mathtt{rest}_{i,d}\otimes\mathtt{p}^{\prime}.\mathtt{rest}_{i^{\prime},d^{\prime}},\;\mathtt{q}.\mathtt{rest}_{j,e}\otimes\mathtt{q}^{\prime}.\mathtt{rest}_{j^{\prime},e^{\prime}}).
+Given ( i , i ′ ) (i,i^{\prime}) , set ( j , j ′ ) ≔ ( φ 1 ​ ( i ) , φ 1 ′ ​ ( i ′ ) ) (j,j^{\prime})\coloneqq(\varphi_{1}(i),\varphi^{\prime}_{1}(i^{\prime})) . Given ( e , e ′ ) (e,e^{\prime}) , set ( d , d ′ ) ≔ ( φ i # ​ ( e ) , φ i ′ ′ # ​ ( e ′ ) ) (d,d^{\prime})\coloneqq(\varphi^{\#}_{i}(e),\varphi^{\prime\#}_{i^{\prime}}(e^{\prime})) . 5 5
+5
+This componentwise construction is an instance of the duoidal interchange between ⊗ \otimes and ⊲ \mathbin{\triangleleft} : the monoidal structures ( 𝐏𝐨𝐥𝐲 , 𝓎 , ⊗ ) (\mathbf{Poly},{\mathcal{y}},\otimes) and ( 𝐏𝐨𝐥𝐲 , 𝓎 , ⊲ ) (\mathbf{Poly},{\mathcal{y}},\mathbin{\triangleleft}) form a normal duoidal category [ AM10 , BS11 ] , so there is a natural map ( p ⊲ p ′ ) ⊗ ( q ⊲ q ′ ) → ( p ⊗ q ) ⊲ ( p ′ ⊗ q ′ ) (p\mathbin{\triangleleft}p^{\prime})\otimes(q\mathbin{\triangleleft}q^{\prime})\to(p\otimes q)\mathbin{\triangleleft}(p^{\prime}\otimes q^{\prime}) , which at the level of elements gives exactly the independent pairing used here. The recursive component is φ . 𝚛𝚎𝚜𝚝 i , e ⊗ φ ′ . 𝚛𝚎𝚜𝚝 i ′ , e ′ \varphi.\mathtt{rest}_{i,e}\otimes\varphi^{\prime}.\mathtt{rest}_{i^{\prime},e^{\prime}} , defined by the inductive hypothesis.
+Monoidal structure. The associator, unitors 𝓎 ¯ ⊗ 𝚙 → ≅ 𝚙 ← ≅ 𝚙 ⊗ 𝓎 ¯ \overline{\mathtt{{\mathcal{y}}}}\otimes\mathtt{p}\xrightarrow{\cong}\mathtt{p}\xleftarrow{\cong}\mathtt{p}\otimes\overline{\mathtt{{\mathcal{y}}}} , and braiding 𝚙 ⊗ 𝚚 → ≅ 𝚚 ⊗ 𝚙 \mathtt{p}\otimes\mathtt{q}\xrightarrow{\cong}\mathtt{q}\otimes\mathtt{p} are defined coinductively: at each root, apply the corresponding isomorphism in ( 𝐏𝐨𝐥𝐲 , 𝓎 , ⊗ ) (\mathbf{Poly},{\mathcal{y}},\otimes) , and note that the children are again tensor products (in swapped order for the braiding), so the construction recurses. Coherence at each level 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( n ) \mathbf{PolyTr}_{\mathbb{U}}^{(n)} follows from coherence in 𝐏𝐨𝐥𝐲 \mathbf{Poly} .
+Distributivity. At the root, distributivity in 𝐏𝐨𝐥𝐲 \mathbf{Poly} gives ⟦ 𝚙 . 𝚛𝚘𝚘𝚝 ⟧ ⊗ ( ⟦ 𝚚 . 𝚛𝚘𝚘𝚝 ⟧ + ⟦ 𝚛 . 𝚛𝚘𝚘𝚝 ⟧ ) ≅ ( ⟦ 𝚙 . 𝚛𝚘𝚘𝚝 ⟧ ⊗ ⟦ 𝚚 . 𝚛𝚘𝚘𝚝 ⟧ ) + ( ⟦ 𝚙 . 𝚛𝚘𝚘𝚝 ⟧ ⊗ ⟦ 𝚛 . 𝚛𝚘𝚘𝚝 ⟧ ) \llbracket\mathtt{p}.\mathtt{root}\rrbracket\otimes(\llbracket\mathtt{q}.\mathtt{root}\rrbracket+\llbracket\mathtt{r}.\mathtt{root}\rrbracket)\cong(\llbracket\mathtt{p}.\mathtt{root}\rrbracket\otimes\llbracket\mathtt{q}.\mathtt{root}\rrbracket)+(\llbracket\mathtt{p}.\mathtt{root}\rrbracket\otimes\llbracket\mathtt{r}.\mathtt{root}\rrbracket) . Since + + acts only at the root—children are inherited from the summands—the children of both sides are already identical: each is 𝚙 . 𝚛𝚎𝚜𝚝 i , d ⊗ 𝚚 . 𝚛𝚎𝚜𝚝 j , e \mathtt{p}.\mathtt{rest}_{i,d}\otimes\mathtt{q}.\mathtt{rest}_{j,e} or 𝚙 . 𝚛𝚎𝚜𝚝 i , d ⊗ 𝚛 . 𝚛𝚎𝚜𝚝 k , f \mathtt{p}.\mathtt{rest}_{i,d}\otimes\mathtt{r}.\mathtt{rest}_{k,f} . So the isomorphism lives entirely at the root level and requires no coinduction.
+Corollary 7.18 .
+The constant-tree functor ( 11 ) is strict monoidal: 𝚙 ¯ ⊗ 𝚚 ¯ = 𝚙 ⊗ 𝚚 ¯ \overline{\mathtt{p}}\otimes\overline{\mathtt{q}}=\overline{\mathtt{p\otimes q}} for all p , q : 𝐏𝐨𝐥𝐲 𝕌 p,q:\mathbf{Poly}_{\mathbb{U}} , and 𝓎 ¯ \overline{\mathtt{{\mathcal{y}}}} is the monoidal unit in both categories.
+Proof 7.19 .
+Both 𝚙 ¯ ⊗ 𝚚 ¯ \overline{\mathtt{p}}\otimes\overline{\mathtt{q}} and 𝚙 ⊗ 𝚚 ¯ \overline{\mathtt{p\otimes q}} have root p ⊗ q p\otimes q , and every child equals the whole tree: ( 𝚙 ¯ ⊗ 𝚚 ¯ ) . 𝚛𝚎𝚜𝚝 ( i , j ) , ( d , e ) = 𝚙 ¯ ⊗ 𝚚 ¯ (\overline{\mathtt{p}}\otimes\overline{\mathtt{q}}).\mathtt{rest}_{(i,j),(d,e)}=\overline{\mathtt{p}}\otimes\overline{\mathtt{q}} and 𝚙 ⊗ 𝚚 ¯ . 𝚛𝚎𝚜𝚝 ( i , j ) , ( d , e ) = 𝚙 ⊗ 𝚚 ¯ \overline{\mathtt{p\otimes q}}.\mathtt{rest}_{(i,j),(d,e)}=\overline{\mathtt{p\otimes q}} . By uniqueness of the terminal coalgebra, they are equal.
+Remark 7.20 .
+The category 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{PolyTr}_{\mathbb{U}} does not have finite products: given morphisms α : 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚛 , 𝚙 ) \alpha:\mathbf{PolyTr}_{\mathbb{U}}(\mathtt{r},\mathtt{p}) and β : 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚛 , 𝚚 ) \beta:\mathbf{PolyTr}_{\mathbb{U}}(\mathtt{r},\mathtt{q}) , a product would require combining them into a morphism to 𝚙 × 𝚚 \mathtt{p}\times\mathtt{q} , but a direction from 𝚙 \mathtt{p} forces 𝚛 \mathtt{r} to transition to a child tree about which β \beta carries no information. However, 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{PolyTr}_{\mathbb{U}} is a ( 𝐏𝐨𝐥𝐲 , 1 , × ) (\mathbf{Poly},1,\times) -actegory: for p : 𝐏𝐨𝐥𝐲 𝕌 p:\mathbf{Poly}_{\mathbb{U}} and 𝚚 : 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathtt{q}:\mathbf{PolyTr}_{\mathbb{U}} , define p × 𝚚 : 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 p\times\mathtt{q}:\mathbf{PolyTr}_{\mathbb{U}} coinductively by ⟦ ( p × 𝚚 ) . 𝚛𝚘𝚘𝚝 ⟧ ≔ p × ⟦ 𝚚 . 𝚛𝚘𝚘𝚝 ⟧ \llbracket(p\times\mathtt{q}).\mathtt{root}\rrbracket\coloneqq p\times\llbracket\mathtt{q}.\mathtt{root}\rrbracket , with child tree ( p × 𝚚 ) . 𝚛𝚎𝚜𝚝 ( i , j ) , d ≔ p × 𝚚 (p\times\mathtt{q}).\mathtt{rest}_{(i,j),d}\coloneqq p\times\mathtt{q} for d : p ⁡ [ i ] d:p[i] and ( p × 𝚚 ) . 𝚛𝚎𝚜𝚝 ( i , j ) , e ≔ p × 𝚚 . 𝚛𝚎𝚜𝚝 j , e (p\times\mathtt{q}).\mathtt{rest}_{(i,j),e}\coloneqq p\times\mathtt{q}.\mathtt{rest}_{j,e} for e : | 𝚚 . 𝚍𝚒𝚛 j | e:|\mathtt{q}.\mathtt{dir}_{j}| . Since p p is static, p p -directions cause no transition, and the actegory coherences follow coinductively from those of ( 𝐏𝐨𝐥𝐲 , 1 , × ) (\mathbf{Poly},1,\times) .
+8 Monoidal closure
+In this section we show that the Dirichlet tensor product on 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{PolyTr}_{\mathbb{U}} is closed, with internal hom defined by the same tower as the morphism set ( Section 6 ), but with base case 𝓎 {\mathcal{y}} in place of 1 1 .
+For polynomial trees 𝚙 , 𝚚 : 𝔠 u ⊲ u ​ ( 1 ) \mathtt{p},\mathtt{q}:\mathfrak{c}_{\mathrm{u}\mathbin{\triangleleft}\mathrm{u}}(1) , define internal hom polynomials [ 𝚙 , 𝚚 ] ( n ) [\mathtt{p},\mathtt{q}]^{(n)} for n : ℕ n:\mathbb{N} by [ 𝚙 , 𝚚 ] ( 0 ) ≔ 𝓎 [\mathtt{p},\mathtt{q}]^{(0)}\coloneqq{\mathcal{y}} and
+[ 𝚙 , 𝚚 ] ( n + 1 ) ≔ ∏ i : | 𝚙 . 𝚙𝚘𝚜 | ∑ j : | 𝚚 . 𝚙𝚘𝚜 | ∏ e : | 𝚚 . 𝚍𝚒𝚛 j | ∑ d : | 𝚙 . 𝚍𝚒𝚛 i | [ 𝚙 . 𝚛𝚎𝚜𝚝 i , d , 𝚚 . 𝚛𝚎𝚜𝚝 j , e ] ( n ) . [\mathtt{p},\mathtt{q}]^{(n+1)}\coloneqq\prod_{i:|\mathtt{p}.\mathtt{pos}|}\;\sum_{j:|\mathtt{q}.\mathtt{pos}|}\;\prod_{e:|\mathtt{q}.\mathtt{dir}_{j}|}\;\sum_{d:|\mathtt{p}.\mathtt{dir}_{i}|}[\mathtt{p}.\mathtt{rest}_{i,d},\,\mathtt{q}.\mathtt{rest}_{j,e}]^{(n)}.
+(12)
+Each [ 𝚙 , 𝚚 ] ( n ) [\mathtt{p},\mathtt{q}]^{(n)} is a polynomial with arities in 𝕌 \mathbb{U} , by closure under dependent sums and products. Define [ 𝚙 , 𝚚 ] ≔ lim n [ 𝚙 , 𝚚 ] ( n ) [\mathtt{p},\mathtt{q}]\coloneqq\lim_{n}\,[\mathtt{p},\mathtt{q}]^{(n)} .
+Comparing ( 12 ) with ( 10 ), the two towers share the same ∏ ∑ ∏ ∑ \prod\sum\prod\sum recurrence; they differ only in their base case: 𝓎 {\mathcal{y}} vs. 1 1 . Since 𝓎 ⁡ ( 1 ) = 1 {\mathcal{y}}(1)=1 and ∑ , ∏ \sum,\prod of polynomials commute with evaluation at any set, we obtain
+𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚙 , 𝚚 ) = [ 𝚙 , 𝚚 ] ​ ( 1 ) \mathbf{PolyTr}_{\mathbb{U}}(\mathtt{p},\mathtt{q})\;=\;[\mathtt{p},\mathtt{q}](1)
+(13)
+the polynomial-tree analogue of 𝐏𝐨𝐥𝐲 ​ ( p , q ) = [ p , q ] ​ ( 1 ) \mathbf{Poly}(p,q)=[p,q](1) . For constant trees, the tower ( 12 ) reduces to the cofree comonad tower ( 7 ) for the fixed polynomial [ p , q ] [p,q] , recovering Section 6 .
+Theorem 8.21 .
+( 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 , 𝓎 ¯ , ⊗ , [ − , − ] ) (\mathbf{PolyTr}_{\mathbb{U}},\overline{\mathtt{{\mathcal{y}}}},\otimes,[-,-]) is a monoidal closed category: for all polynomial trees 𝚙 , 𝚚 , 𝚛 \mathtt{p},\mathtt{q},\mathtt{r} ,
+𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚛 ⊗ 𝚙 , 𝚚 ) ≅ 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚛 , [ 𝚙 , 𝚚 ] ) . \mathbf{PolyTr}_{\mathbb{U}}(\mathtt{r}\otimes\mathtt{p},\,\mathtt{q})\cong\mathbf{PolyTr}_{\mathbb{U}}(\mathtt{r},\,[\mathtt{p},\mathtt{q}]).
+Proof 8.22 .
+We show 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( n ) ​ ( 𝚛 ⊗ 𝚙 , 𝚚 ) ≅ 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( n ) ​ ( 𝚛 , [ 𝚙 , 𝚚 ] ) \mathbf{PolyTr}_{\mathbb{U}}^{(n)}(\mathtt{r}\otimes\mathtt{p},\,\mathtt{q})\cong\mathbf{PolyTr}_{\mathbb{U}}^{(n)}(\mathtt{r},\,[\mathtt{p},\mathtt{q}]) for all n n by induction, compatibly with the projections, so the isomorphism passes to the limit.
+At n = 0 n=0 , both sides are 1 1 . For the inductive step, write I ≔ | 𝚙 . 𝚙𝚘𝚜 | I\coloneqq|\mathtt{p}.\mathtt{pos}| , J ≔ | 𝚚 . 𝚙𝚘𝚜 | J\coloneqq|\mathtt{q}.\mathtt{pos}| , K ≔ | 𝚛 . 𝚙𝚘𝚜 | K\coloneqq|\mathtt{r}.\mathtt{pos}| , D i ≔ | 𝚙 . 𝚍𝚒𝚛 i | D_{i}\coloneqq|\mathtt{p}.\mathtt{dir}_{i}| , E j ≔ | 𝚚 . 𝚍𝚒𝚛 j | E_{j}\coloneqq|\mathtt{q}.\mathtt{dir}_{j}| , F k ≔ | 𝚛 . 𝚍𝚒𝚛 k | F_{k}\coloneqq|\mathtt{r}.\mathtt{dir}_{k}| . Expanding the hom tower ( 10 ) at the root polynomials ⟦ 𝚛 . 𝚛𝚘𝚘𝚝 ⟧ ⊗ ⟦ 𝚙 . 𝚛𝚘𝚘𝚝 ⟧ \llbracket\mathtt{r}.\mathtt{root}\rrbracket\otimes\llbracket\mathtt{p}.\mathtt{root}\rrbracket and [ 𝚙 , 𝚚 ] ( 1 ) [\mathtt{p},\mathtt{q}]^{(1)} respectively, and applying the type-theoretic axiom of choice
+∏ a : A ∑ b : B a P ( a , b ) ≅ ∑ b : ∏ a : A B a ∏ a : A P ( a , b ( a ) ) \prod_{a:A}\sum_{b:B_{a}}P(a,b)\;\cong\;\sum_{b:\prod_{a:A}B_{a}}\prod_{a:A}P(a,b(a))
+(14)
+twice to the latter to recover the ∏ ∑ ∏ ∑ \prod\sum\prod\sum structure of [ 𝚙 , 𝚚 ] ( 1 ) [\mathtt{p},\mathtt{q}]^{(1)} , yields
+𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( n + 1 ) ​ ( 𝚛 ⊗ 𝚙 , 𝚚 ) \displaystyle\mathbf{PolyTr}_{\mathbb{U}}^{(n+1)}(\mathtt{r}\otimes\mathtt{p},\,\mathtt{q})\;
+= ∏ k : K ∏ i : I ∑ j : J ∏ e : E j ∑ f : F k ∑ d : D i T k , i , j , e , f , d \displaystyle=\;\prod_{k:K}\prod_{i:I}\sum_{j:J}\prod_{e:E_{j}}\sum_{f:F_{k}}\sum_{d:D_{i}}T_{k,i,j,e,f,d}
+(15)
+𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( n + 1 ) ​ ( 𝚛 , [ 𝚙 , 𝚚 ] ) \displaystyle\mathbf{PolyTr}_{\mathbb{U}}^{(n+1)}(\mathtt{r},\,[\mathtt{p},\mathtt{q}])\;
+≅ ∏ k : K ∏ i : I ∑ j : J ∏ e : E j ∑ d : D i ∑ f : F k T k , i , j , e , f , d \displaystyle\cong\;\prod_{k:K}\prod_{i:I}\sum_{j:J}\prod_{e:E_{j}}\sum_{d:D_{i}}\sum_{f:F_{k}}T_{k,i,j,e,f,d}
+(16)
+where T k , i , j , e , f , d ≔ 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( n ) ( 𝚛 . 𝚛𝚎𝚜𝚝 k , f ⊗ 𝚙 . 𝚛𝚎𝚜𝚝 i , d , 𝚚 . 𝚛𝚎𝚜𝚝 j , e ) T_{k,i,j,e,f,d}\coloneqq\mathbf{PolyTr}_{\mathbb{U}}^{(n)}(\mathtt{r}.\mathtt{rest}_{k,f}\otimes\mathtt{p}.\mathtt{rest}_{i,d},\,\mathtt{q}.\mathtt{rest}_{j,e}) . By the inductive hypothesis, T ≅ 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( n ) ( 𝚛 . 𝚛𝚎𝚜𝚝 k , f , [ 𝚙 . 𝚛𝚎𝚜𝚝 i , d , 𝚚 . 𝚛𝚎𝚜𝚝 j , e ] ) T\cong\mathbf{PolyTr}_{\mathbb{U}}^{(n)}(\mathtt{r}.\mathtt{rest}_{k,f},\,[\mathtt{p}.\mathtt{rest}_{i,d},\,\mathtt{q}.\mathtt{rest}_{j,e}]) . The two expressions differ only by commuting ∑ d : D i \sum_{d:D_{i}} and ∑ f : F k \sum_{f:F_{k}} . Compatibility with projections is immediate.
+Remark 8.23 .
+The set [ 𝚙 , 𝚚 ] ( 1 ) ( 1 ) = ∏ i : | I | ∑ j : | J | ∏ e : | E j | | D i | [\mathtt{p},\mathtt{q}]^{(1)}(1)=\prod_{i:|I|}\sum_{j:|J|}\prod_{e:|E_{j}|}|D_{i}| is well-defined, and its cardinality lies in 𝕌 \mathbb{U} by closure under dependent products and sums. But [ 𝚙 , 𝚚 ] ( 1 ) ​ ( 1 ) [\mathtt{p},\mathtt{q}]^{(1)}(1) is not literally of the form | K | |K| : it is a dependent product of canonical representatives, not itself a canonical representative. So [ 𝚙 , 𝚚 ] ( 1 ) [\mathtt{p},\mathtt{q}]^{(1)} is not in 𝐏𝐨𝐥𝐲 𝕌 \mathbf{Poly}_{\mathbb{U}} , only isomorphic to a polynomial in 𝐏𝐨𝐥𝐲 𝕌 \mathbf{Poly}_{\mathbb{U}} ( Section 4 ). This is the same gap that prevents u ⊲ u \mathrm{u}\mathbin{\triangleleft}\mathrm{u} from being a monad: the multiplication would require the type-theoretic axiom of choice ( 14 ) to be an equality of sets, not merely a bijection, and there is no such distributive law [ ZM19 ] . However, the hom tower ( 10 ) uses only the underlying sets [ 𝚙 , 𝚚 ] ( 1 ) ​ ( 1 ) [\mathtt{p},\mathtt{q}]^{(1)}(1) and [ 𝚙 , 𝚚 ] ( 1 ) ​ [ φ ] [\mathtt{p},\mathtt{q}]^{(1)}[\varphi] , not any 𝕌 \mathbb{U} -representation of them, and ( 14 ) is a set-level bijection. So the adjunction of Theorem 3.21 is unaffected.
+Chapter 4 Relationship to 𝐏𝐨𝐥𝐲 \mathbf{Poly} and 𝕆 ​ 𝐫𝐠 \mathbb{O}\mathbf{rg} ; the bicategory 𝕆 ​ 𝐫𝐠𝐓𝐫 \mathbb{O}\mathbf{rgTr}
+An element φ : 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚙 , 𝚚 ) \varphi:\mathbf{PolyTr}_{\mathbb{U}}(\mathtt{p},\mathtt{q}) specifies a polynomial map at every node along every interaction path. In practice, morphisms are more naturally described by a state set and a transition rule. This is a familiar pattern: for any endofunctor p : 𝐒𝐞𝐭 → 𝐒𝐞𝐭 p\colon\mathbf{Set}\to\mathbf{Set} , a p p -coalgebra ( S , β : S → p ( S ) ) (S,\,\beta\colon S\to p(S)) compactly encodes a family of elements of the terminal p p -coalgebra 𝔠 p ​ ( 1 ) \mathfrak{c}_{p}(1) ; each state s : S s:S determines a behavior tree by coinductive unfolding. In the bicategory 𝕆 ​ 𝐫𝐠 \mathbb{O}\mathbf{rg} of [ SS22 ] , this idea is applied to the internal hom polynomial [ p , q ] [p,q] : a morphism p → q p\to q in 𝕆 ​ 𝐫𝐠 \mathbb{O}\mathbf{rg} is an [ p , q ] [p,q] -coalgebra ( S , β : S → [ p , q ] ( S ) ) (S,\,\beta\colon S\to[p,q](S)) , specifying for each s : S s:S an action act ⁡ ( s ) : 𝐏𝐨𝐥𝐲 ⁡ ( p , q ) \mathrm{act}(s):\mathbf{Poly}(p,q) and an update upd s : [ p , q ] ​ [ act ⁡ ( s ) ] → S \mathrm{upd}_{s}\colon[p,q][\mathrm{act}(s)]\to S assigning a successor state to each direction. For instance, modeling gradient descent via a weight-update rule (a coalgebra on the weight space S S ) is far more practical than exhibiting the full tree of all possible training trajectories, which would be an element of 𝔠 [ p , q ] ​ ( 1 ) = 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚙 ¯ , 𝚚 ¯ ) \mathfrak{c}_{[p,q]}(1)=\mathbf{PolyTr}_{\mathbb{U}}(\overline{\mathtt{p}},\overline{\mathtt{q}}) ( Section 6 ).
+In this section, we make the same move for general polynomial trees: we parametrize the hom tower by a state set S ∈ 𝕌 S\in\mathbb{U} , obtaining for each pair 𝚙 , 𝚚 \mathtt{p},\mathtt{q} a category 𝕆 ​ 𝐫𝐠𝐓𝐫 ​ ( 𝚙 , 𝚚 ) : 𝐂𝐚𝐭 \mathbb{O}\mathbf{rgTr}(\mathtt{p},\mathtt{q}):\mathbf{Cat} whose objects are state-based descriptions. The set 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚙 , 𝚚 ) \mathbf{PolyTr}_{\mathbb{U}}(\mathtt{p},\mathtt{q}) is recovered using a state set of cardinality S = 1 S=1 ( Section 10 ). For constant trees, [ p , q ] ​ - ​ 𝐂𝐨𝐚𝐥𝐠 [p,q]\textnormal{-}\mathbf{Coalg} embeds fully faithfully into 𝕆 ​ 𝐫𝐠𝐓𝐫 ​ ( 𝚙 ¯ , 𝚚 ¯ ) \mathbb{O}\mathbf{rgTr}(\overline{\mathtt{p}},\overline{\mathtt{q}}) as the time-invariant objects ( Section 10 ), and the constant-tree functor ( 11 ) extends to a 𝐂𝐚𝐭 \mathbf{Cat} -enriched functor.
+9 The parametrized hom
+In this section we generalize the hom tower ( 10 ) by introducing a state set S S , so that morphisms can be described by an action-and-update rule rather than an explicit tree of polynomial maps.
+Definition 9.1 .
+For polynomial trees 𝚙 , 𝚚 : 𝔠 u ⊲ u ​ ( 1 ) \mathtt{p},\mathtt{q}:\mathfrak{c}_{\mathrm{u}\mathbin{\triangleleft}\mathrm{u}}(1) and a set S ∈ 𝕌 S\in\mathbb{U} , define sets H S ( n ) ​ ( 𝚙 , 𝚚 ) H_{S}^{(n)}(\mathtt{p},\mathtt{q}) for n : ℕ n:\mathbb{N} by H S ( 0 ) ​ ( 𝚙 , 𝚚 ) ≔ 1 H_{S}^{(0)}(\mathtt{p},\mathtt{q})\coloneqq 1 and
+H S ( n + 1 ) ( 𝚙 , 𝚚 ) ≔ ∏ s : S ∏ i : | 𝚙 . 𝚙𝚘𝚜 | ∑ j : | 𝚚 . 𝚙𝚘𝚜 | ∏ e : | 𝚚 . 𝚍𝚒𝚛 j | ∑ d : | 𝚙 . 𝚍𝚒𝚛 i | ∑ s ′ : S H S ( n ) ( 𝚙 . 𝚛𝚎𝚜𝚝 i , d , 𝚚 . 𝚛𝚎𝚜𝚝 j , e ) . H_{S}^{(n+1)}(\mathtt{p},\mathtt{q})\coloneqq\prod_{s:S}\;\prod_{i:|\mathtt{p}.\mathtt{pos}|}\;\sum_{j:|\mathtt{q}.\mathtt{pos}|}\;\prod_{e:|\mathtt{q}.\mathtt{dir}_{j}|}\;\sum_{d:|\mathtt{p}.\mathtt{dir}_{i}|}\;\sum_{s^{\prime}:S}H_{S}^{(n)}(\mathtt{p}.\mathtt{rest}_{i,d},\,\mathtt{q}.\mathtt{rest}_{j,e}).
+(17)
+The parametrized hom set is H S ( 𝚙 , 𝚚 ) ≔ lim n : ℕ H S ( n ) ( 𝚙 , 𝚚 ) H_{S}(\mathtt{p},\mathtt{q})\coloneqq\lim_{n:\mathbb{N}}\,H_{S}^{(n)}(\mathtt{p},\mathtt{q}) .
+Comparing with ( 10 ), the parametrized tower wraps the original in ∏ s : S \prod_{s:S} and inserts ∑ s ′ : S \sum_{s^{\prime}:S} before the recursive term. Write h ≔ [ ⟦ 𝚙 . 𝚛𝚘𝚘𝚝 ⟧ , ⟦ 𝚚 . 𝚛𝚘𝚘𝚝 ⟧ ] : 𝐏𝐨𝐥𝐲 h\coloneqq[\llbracket\mathtt{p}.\mathtt{root}\rrbracket,\llbracket\mathtt{q}.\mathtt{root}\rrbracket]:\mathbf{Poly} as in Section 6 . An element of H S ( n + 1 ) ​ ( 𝚙 , 𝚚 ) H_{S}^{(n+1)}(\mathtt{p},\mathtt{q}) specifies, for each state s : S s:S :
+•
+an action act ( s ) : h ( 1 ) = 𝐏𝐨𝐥𝐲 ( ⟦ 𝚙 . 𝚛𝚘𝚘𝚝 ⟧ , ⟦ 𝚚 . 𝚛𝚘𝚘𝚝 ⟧ ) \mathrm{act}(s):h(1)=\mathbf{Poly}(\llbracket\mathtt{p}.\mathtt{root}\rrbracket,\llbracket\mathtt{q}.\mathtt{root}\rrbracket) ; together with
+•
+for each direction ( i , e ) : h ⁡ [ act ⁡ ( s ) ] (i,e):h[\mathrm{act}(s)] , letting j ≔ act ​ ( s ) 1 ​ ( i ) j\coloneqq\mathrm{act}(s)_{1}(i) and d ≔ act ​ ( s ) i # ​ ( e ) d\coloneqq\mathrm{act}(s)^{\#}_{i}(e) , a successor state upd ⁡ ( s , i , e ) : S \mathrm{upd}(s,i,e):S and an element of H S ( n ) ( 𝚙 . 𝚛𝚎𝚜𝚝 i , d , 𝚚 . 𝚛𝚎𝚜𝚝 j , e ) H_{S}^{(n)}(\mathtt{p}.\mathtt{rest}_{i,d},\,\mathtt{q}.\mathtt{rest}_{j,e}) .
+The successor state records which polynomial map to apply at the next interaction step; the recursive element ensures this structure continues through all child trees.
+This structure is path-dependent : the child tree pair ( 𝚙 . 𝚛𝚎𝚜𝚝 i , d , 𝚚 . 𝚛𝚎𝚜𝚝 j , e ) (\mathtt{p}.\mathtt{rest}_{i,d},\mathtt{q}.\mathtt{rest}_{j,e}) varies with each interaction, so the recursive data at each node involves a potentially different polynomial hom than at the node’s parent. This is the key difference from [ p , q ] [p,q] -coalgebras, where p p and q q are fixed and the map S → [ p , q ] ​ ( S ) S\to[p,q](S) is always the same.
+Definition 9.2 .
+For polynomial trees 𝚙 , 𝚚 : 𝔠 u ⊲ u ​ ( 1 ) \mathtt{p},\mathtt{q}:\mathfrak{c}_{\mathrm{u}\mathbin{\triangleleft}\mathrm{u}}(1) , the hom-category 𝕆 ​ 𝐫𝐠𝐓𝐫 ​ ( 𝚙 , 𝚚 ) \mathbb{O}\mathbf{rgTr}(\mathtt{p},\mathtt{q}) is defined as follows.
+•
+Objects : pairs ( S , α ) (S,\alpha) where S ∈ 𝕌 S\in\mathbb{U} and α : H S ​ ( 𝚙 , 𝚚 ) \alpha:H_{S}(\mathtt{p},\mathtt{q}) .
+•
+Morphisms ( S , α ) → ( S ′ , α ′ ) (S,\alpha)\to(S^{\prime},\alpha^{\prime}) : functions f : S → S ′ f\colon S\to S^{\prime} such that for all s : S s:S ,
+(i)
+act ′ ​ ( f ⁡ ( s ) ) = act ⁡ ( s ) \mathrm{act}^{\prime}(f(s))=\mathrm{act}(s) ;
+(ii)
+f ⁡ ( upd ⁡ ( s , i , e ) ) = upd ′ ​ ( f ⁡ ( s ) , i , e ) f(\mathrm{upd}(s,i,e))=\mathrm{upd}^{\prime}(f(s),i,e) for all directions ( i , e ) (i,e) ;
+and the same conditions hold coinductively at all child tree pairs, with f f relating the successor states at every node.
+Composition and identity in 𝕆 ​ 𝐫𝐠𝐓𝐫 ​ ( 𝚙 , 𝚚 ) \mathbb{O}\mathbf{rgTr}(\mathtt{p},\mathtt{q}) are inherited from functions between sets.
+Proposition 9.3 .
+𝕆 ​ 𝐫𝐠𝐓𝐫 \mathbb{O}\mathbf{rgTr} is a bicategory, with composition ( S , α ) # ( T , β ) ≔ ( S × T , α # β ) (S,\alpha)\mathbin{\fatsemi}(T,\beta)\coloneqq(S\times T,\;\alpha\mathbin{\fatsemi}\beta) defined by composing actions as in Section 6 and pairing successor states. The identity on 𝚙 \mathtt{p} is ( 1 , id 𝚙 ) (1,\,\mathrm{id}_{\mathtt{p}}) .
+Proof 9.4 .
+Given ( S , α ) : 𝕆 ​ 𝐫𝐠𝐓𝐫 ​ ( 𝚙 , 𝚚 ) (S,\alpha):\mathbb{O}\mathbf{rgTr}(\mathtt{p},\mathtt{q}) and ( T , β ) : 𝕆 ​ 𝐫𝐠𝐓𝐫 ​ ( 𝚚 , 𝚛 ) (T,\beta):\mathbb{O}\mathbf{rgTr}(\mathtt{q},\mathtt{r}) , define α # β : H S × T ​ ( 𝚙 , 𝚛 ) \alpha\mathbin{\fatsemi}\beta:H_{S\times T}(\mathtt{p},\mathtt{r}) coinductively. For ( s , t ) : S × T (s,t):S\times T and i : | 𝚙 . 𝚙𝚘𝚜 | i:|\mathtt{p}.\mathtt{pos}| , set j ≔ act α ​ ( s ) 1 ​ ( i ) j\coloneqq\mathrm{act}_{\alpha}(s)_{1}(i) and k ≔ act β ​ ( t ) 1 ​ ( j ) k\coloneqq\mathrm{act}_{\beta}(t)_{1}(j) ; for f : | 𝚛 . 𝚍𝚒𝚛 k | f:|\mathtt{r}.\mathtt{dir}_{k}| , set e ≔ act β ​ ( t ) j # ​ ( f ) e\coloneqq\mathrm{act}_{\beta}(t)^{\#}_{j}(f) and d ≔ act α ​ ( s ) i # ​ ( e ) d\coloneqq\mathrm{act}_{\alpha}(s)^{\#}_{i}(e) . Then
+act α ; β ​ ( s , t ) ≔ act α ​ ( s ) # act β ​ ( t ) , upd α ; β ​ ( ( s , t ) , i , f ) ≔ ( upd α ​ ( s , i , e ) , upd β ​ ( t , j , f ) ) . \mathrm{act}_{\alpha;\beta}(s,t)\coloneqq\mathrm{act}_{\alpha}(s)\mathbin{\fatsemi}\mathrm{act}_{\beta}(t),\qquad\mathrm{upd}_{\alpha;\beta}((s,t),i,f)\coloneqq\big(\mathrm{upd}_{\alpha}(s,i,e),\;\mathrm{upd}_{\beta}(t,j,f)\big).
+The recursive factor at ( 𝚙 . 𝚛𝚎𝚜𝚝 i , d , 𝚛 . 𝚛𝚎𝚜𝚝 k , f ) (\mathtt{p}.\mathtt{rest}_{i,d},\,\mathtt{r}.\mathtt{rest}_{k,f}) is defined coinductively from the recursive data of α \alpha and β \beta at the intermediate child trees, following Section 6 . The identity ( 1 , id 𝚙 ) (1,\,\mathrm{id}_{\mathtt{p}}) applies the identity polynomial map at every node coinductively.
+For morphisms, given σ : ( S , α ) → ( S ′ , α ′ ) \sigma\colon(S,\alpha)\to(S^{\prime},\alpha^{\prime}) and τ : ( T , β ) → ( T ′ , β ′ ) \tau\colon(T,\beta)\to(T^{\prime},\beta^{\prime}) in the respective hom-categories, σ × τ : S × T → S ′ × T ′ \sigma\times\tau\colon S\times T\to S^{\prime}\times T^{\prime} intertwines the composite actions: condition (i) of Section 9 holds because act α ′ ​ ( σ ⁡ ( s ) ) = act α ​ ( s ) \mathrm{act}_{\alpha^{\prime}}(\sigma(s))=\mathrm{act}_{\alpha}(s) and act β ′ ​ ( τ ⁡ ( t ) ) = act β ​ ( t ) \mathrm{act}_{\beta^{\prime}}(\tau(t))=\mathrm{act}_{\beta}(t) , so the composed actions agree; condition (ii) holds because σ \sigma and τ \tau separately intertwine the successor states. The coinductive condition follows from the same argument at child trees. Associativity and unitality hold at each level of the tower by induction, hence in the limit.
+We illustrate the bicategory structure with an example from deep learning. Let t ≔ ∑ x : ℝ 𝓎 T x ∗ ​ ℝ t\coloneqq\sum_{x:\mathbb{R}}{\mathcal{y}}^{T^{*}_{x}\mathbb{R}} denote the polynomial encoding a single real-valued channel: positions are real numbers, directions are cotangent vectors (gradient feedback). In [ SS22 ] , a gradient descender mapping m m inputs to n n outputs is a [ t ⊗ m , t ⊗ n ] [t^{\otimes m},t^{\otimes n}] -coalgebra with state ( M , f , p ) (M,f,p) : a parameter dimension M : ℕ M:\mathbb{N} , a differentiable function f : ℝ M + m → ℝ n f\colon\mathbb{R}^{M+m}\to\mathbb{R}^{n} , and current parameters p : ℝ M p:\mathbb{R}^{M} . The action applies f ⁡ ( p , − ) f(p,-) as the forward pass, with backward pass ( D ​ f ) ⊤ (Df)^{\top} ; the update performs gradient descent on p p . These are 𝕆 ​ 𝐫𝐠 \mathbb{O}\mathbf{rg} -morphisms: the interface t t is fixed throughout.
+Example 9.5 (Progressive generative architectures) .
+In progressive training of generative adversarial networks [ Kar+18 ] , the image resolution grows during training: the generator begins producing small, coarsely pixelated images and gradually transitions to larger, higher-resolution ones, learning global structure before fine detail. The output polynomial changes at each resolution step, so the generator’s interface evolves in a controlled way during training, exactly what polynomial trees are meant to formalize. Let N 0 < N 1 < ⋯ < N L N_{0}<N_{1}<\cdots<N_{L} be pixel counts at increasing resolutions. The polynomial t ⊗ N l = ∑ x : ℝ N l 𝓎 T x ∗ ​ ℝ N l t^{\otimes N_{l}}=\sum_{x:\mathbb{R}^{N_{l}}}{\mathcal{y}}^{T^{*}_{x}\mathbb{R}^{N_{l}}} is the interface at resolution l l : positions are images ( N l N_{l} real-valued pixel intensities), directions are cotangent vectors carrying gradient feedback.
+The progressive image tree. Define a polynomial tree 𝚐 0 : 𝔠 u ⊲ u ​ ( 1 ) \mathtt{g}_{0}:\mathfrak{c}_{\mathrm{u}\mathbin{\triangleleft}\mathrm{u}}(1) with root 𝚐 0 . 𝚛𝚘𝚘𝚝 ≔ ⌜ ​ t ⊗ N 0 ​ ⌝ \mathtt{g}_{0}.\mathtt{root}\coloneqq\ulcorner t^{\otimes N_{0}}\urcorner . The direction set T x ∗ ​ ℝ N 0 T^{*}_{x}\mathbb{R}^{N_{0}} at each image x : ℝ N 0 x:\mathbb{R}^{N_{0}} is partitioned as
+T x ∗ ​ ℝ N 0 = D x stay ⊔ D x grow T^{*}_{x}\mathbb{R}^{N_{0}}=D^{\mathrm{stay}}_{x}\sqcup D^{\mathrm{grow}}_{x}
+(e.g. D x stay ≔ { v : ‖ v ‖ > ϵ } D^{\mathrm{stay}}_{x}\coloneqq\{v:\|v\|>\epsilon\} for a threshold ϵ > 0 \epsilon>0 : large gradients indicate continued learning, small gradients indicate convergence at the current resolution). The child trees branch accordingly:
+𝚐 0 . 𝚛𝚎𝚜𝚝 x , v ≔ { 𝚐 0 if ​ v ∈ D x stay , 𝚐 1 if ​ v ∈ D x grow , \mathtt{g}_{0}.\mathtt{rest}_{x,v}\coloneqq\begin{cases}\mathtt{g}_{0}&\text{if }v\in D^{\mathrm{stay}}_{x},\\
+\mathtt{g}_{1}&\text{if }v\in D^{\mathrm{grow}}_{x},\end{cases}
+where 𝚐 1 \mathtt{g}_{1} is defined similarly with root ⌜ ​ t ⊗ N 1 ​ ⌝ \ulcorner t^{\otimes N_{1}}\urcorner , and so on up to 𝚐 L ≔ 𝚝 ⊗ N L ¯ \mathtt{g}_{L}\coloneqq\overline{\mathtt{t}^{\otimes N_{L}}} (constant at the final resolution). The polynomial tree encodes all possible resolution trajectories, and the gradient feedback selects among them.
+The generator as an 𝕆 ​ 𝐫𝐠𝐓𝐫 \mathbb{O}\mathbf{rgTr} -morphism. Let k : ℕ k:\mathbb{N} be the dimension of the generator’s input space (the “latent space”: a fixed-dimensional space of random vectors from which images are generated). The generator is an object
+( W G , α G ) : 𝕆 ​ 𝐫𝐠𝐓𝐫 ​ ( 𝚝 ⊗ k ¯ , 𝚐 0 ) (W_{G},\,\alpha_{G}):\mathbb{O}\mathbf{rgTr}(\overline{\mathtt{t}^{\otimes k}},\,\mathtt{g}_{0})
+in the hom-category from the constant tree 𝚝 ⊗ k ¯ \overline{\mathtt{t}^{\otimes k}} (fixed input interface) to the progressive tree 𝚐 0 \mathtt{g}_{0} (evolving output interface). The state set W G : 𝕌 W_{G}:\mathbb{U} consists of the generator’s learnable parameters. At resolution level l l and state w : W G w:W_{G} , the action act α G ​ ( w ) : 𝐏𝐨𝐥𝐲 ⁡ ( t ⊗ k , t ⊗ N l ) \mathrm{act}_{\alpha_{G}}(w):\mathbf{Poly}(t^{\otimes k},t^{\otimes N_{l}}) applies the parameterized function f G ​ ( w , − ) : ℝ k → ℝ N l f_{G}(w,-):\mathbb{R}^{k}\to\mathbb{R}^{N_{l}} as the forward pass, with backward pass ( D ​ f G ) ⊤ (Df_{G})^{\top} carrying gradient feedback from the output back to the input. The successor state upd α G ​ ( w , z , v ) : W G \mathrm{upd}_{\alpha_{G}}(w,z,v):W_{G} performs gradient ascent : w ↦ w + ϵ ​ π W G ​ ( D ( w , z ) ​ f G ) ⊤ ⋅ v w\mapsto w+\epsilon\,\pi_{W_{G}}(D_{(w,z)}f_{G})^{\top}\cdot v , where z : ℝ k z:\mathbb{R}^{k} is the input and v : T f G ​ ( w , z ) ∗ ​ ℝ N l v:T^{*}_{f_{G}(w,z)}\mathbb{R}^{N_{l}} is the gradient feedback from the discriminator. The sign flip ( + ϵ +\epsilon rther than − ϵ -\epsilon ) reflects the adversarial objective: the generator ascends the discriminator’s loss. Whether v v falls in D stay D^{\mathrm{stay}} or D grow D^{\mathrm{grow}} determines the child tree, hence the next resolution level.
+Composition in 𝕆 ​ 𝐫𝐠𝐓𝐫 \mathbb{O}\mathbf{rgTr} . A discriminator ( W D , α D ) : 𝕆 ​ 𝐫𝐠𝐓𝐫 ​ ( 𝚐 0 , 𝚝 ¯ ) (W_{D},\alpha_{D}):\mathbb{O}\mathbf{rgTr}(\mathtt{g}_{0},\overline{\mathtt{t}}) is defined similarly: at resolution l l and state w : W D w:W_{D} , the action applies f D ​ ( w , − ) : ℝ N l → ℝ f_{D}(w,-):\mathbb{R}^{N_{l}}\to\mathbb{R} , classifying images as real or fake, with gradient descent update on W D W_{D} . Composition in 𝕆 ​ 𝐫𝐠𝐓𝐫 \mathbb{O}\mathbf{rgTr} gives
+( W G × W D , α G # α D ) : 𝕆 ​ 𝐫𝐠𝐓𝐫 ​ ( 𝚝 ⊗ k ¯ , 𝚝 ¯ ) . (W_{G}\times W_{D},\;\alpha_{G}\mathbin{\fatsemi}\alpha_{D}):\mathbb{O}\mathbf{rgTr}(\overline{\mathtt{t}^{\otimes k}},\,\overline{\mathtt{t}}).
+This is the end-to-end system with joint parameter space W G × W D W_{G}\times W_{D} : the composed action feeds a latent vector through the generator and then the discriminator, producing a single real output, and both parameter sets update simultaneously via backpropagation. The gradient feedback at the outermost interface 𝚝 ¯ \overline{\mathtt{t}} is provided by the loss function (e.g. binary cross-entropy against real data), which acts as the environment.
+Why 𝕆 ​ 𝐫𝐠𝐓𝐫 \mathbb{O}\mathbf{rgTr} , not 𝕆 ​ 𝐫𝐠 \mathbb{O}\mathbf{rg} . At resolution l l , the generator acts as a polynomial map t ⊗ k → t ⊗ N l t^{\otimes k}\to t^{\otimes N_{l}} . Since N l ≠ N l ′ N_{l}\neq N_{l^{\prime}} for l ≠ l ′ l\neq l^{\prime} , these are maps between genuinely different polynomials at different nodes of the tree; an 𝕆 ​ 𝐫𝐠 \mathbb{O}\mathbf{rg} -morphism would require a single fixed hom [ t ⊗ k , t ⊗ N ] [t^{\otimes k},t^{\otimes N}] for all time. After reaching level L L , the interfaces stabilize and the dynamics reduce to an 𝕆 ​ 𝐫𝐠 \mathbb{O}\mathbf{rg} -morphism, consistent with Section 10 below.
+Adaptive vs. fixed schedules. In [ Kar+18 ] , resolution growth follows a fixed schedule: train for N N steps, then grow. This amounts to using the polynomial tree in which all directions lead to the same child tree (the branching is trivial and a counter in the state controls the transition). The direction-dependent formulation above is more adaptive: the gradient feedback itself signals when the current resolution has been learned, triggering the transition to a higher resolution only when the training dynamics warrant it. This could reduce wasted computation at resolutions that have already converged and prevent premature growth before convergence is reached. This example is speculative; we have not implemented it.
+10 Recovering 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{PolyTr}_{\mathbb{U}} and 𝕆 ​ 𝐫𝐠 \mathbb{O}\mathbf{rg}
+In this section we show that 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{PolyTr}_{\mathbb{U}} is recovered from the parametrized hom ( Section 9 ) by setting S = 1 S=1 , and that 𝕆 ​ 𝐫𝐠 \mathbb{O}\mathbf{rg} embeds fully faithfully into 𝕆 ​ 𝐫𝐠𝐓𝐫 \mathbb{O}\mathbf{rgTr} via constant trees.
+Proposition 10.6 .
+For all polynomial trees 𝚙 , 𝚚 \mathtt{p},\mathtt{q} , there is an isomorphism
+H 1 ​ ( 𝚙 , 𝚚 ) ≅ 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚙 , 𝚚 ) . H_{1}(\mathtt{p},\mathtt{q})\cong\mathbf{PolyTr}_{\mathbb{U}}(\mathtt{p},\mathtt{q}).
+Proof 10.7 .
+When S = 1 S=1 , the factors ∏ s : 1 \prod_{s:1} and ∑ s ′ : 1 \sum_{s^{\prime}:1} in ( 17 ) are trivial, so H 1 ( n + 1 ) ​ ( 𝚙 , 𝚚 ) = 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ( n + 1 ) ​ ( 𝚙 , 𝚚 ) H_{1}^{(n+1)}(\mathtt{p},\mathtt{q})=\mathbf{PolyTr}_{\mathbb{U}}^{(n+1)}(\mathtt{p},\mathtt{q}) for all n n , by comparison with ( 10 ).
+Passing to the limit gives H 1 ​ ( 𝚙 , 𝚚 ) ≅ 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚙 , 𝚚 ) H_{1}(\mathtt{p},\mathtt{q})\cong\mathbf{PolyTr}_{\mathbb{U}}(\mathtt{p},\mathtt{q}) .
+Thus the objects of 𝕆 ​ 𝐫𝐠𝐓𝐫 ​ ( 𝚙 , 𝚚 ) \mathbb{O}\mathbf{rgTr}(\mathtt{p},\mathtt{q}) with singleton state set are exactly the morphisms of 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{PolyTr}_{\mathbb{U}} . Objects with larger state sets give compact, state-based descriptions of the same morphisms: any ( S , α ) (S,\alpha) and starting state s 0 : S s_{0}:S determines a unique φ : 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 ​ ( 𝚙 , 𝚚 ) \varphi:\mathbf{PolyTr}_{\mathbb{U}}(\mathtt{p},\mathtt{q}) by unfolding coinductively. Under the identification of Section 10 , composition in 𝕆 ​ 𝐫𝐠𝐓𝐫 \mathbb{O}\mathbf{rgTr} at S = T = 1 S=T=1 recovers composition in 𝐏𝐨𝐥𝐲𝐓𝐫 𝕌 \mathbf{PolyTr}_{\mathbb{U}} .
+Proposition 10.8 .
+For polynomials p , q : 𝐏𝐨𝐥𝐲 𝕌 p,q:\mathbf{Poly}_{\mathbb{U}} , there is a fully faithful functor [ p , q ] ​ - ​ 𝐂𝐨𝐚𝐥𝐠 → 𝕆 ​ 𝐫𝐠𝐓𝐫 ​ ( 𝚙 ¯ , 𝚚 ¯ ) [p,q]\textnormal{-}\mathbf{Coalg}\to\mathbb{O}\mathbf{rgTr}(\overline{\mathtt{p}},\overline{\mathtt{q}}) .
+Proof 10.9 .
+Write h ≔ [ p , q ] : 𝐏𝐨𝐥𝐲 h\coloneqq[p,q]:\mathbf{Poly} . For constant trees, ( 17 ) becomes
+H S ( n + 1 ) ( 𝚙 ¯ , 𝚚 ¯ ) = ∏ s : S ∏ i : p ⁡ ( 1 ) ∑ j : q ⁡ ( 1 ) ∏ e : q ⁡ [ j ] ∑ d : p ⁡ [ i ] ∑ s ′ : S H S ( n ) ( 𝚙 ¯ , 𝚚 ¯ ) . H_{S}^{(n+1)}(\overline{\mathtt{p}},\overline{\mathtt{q}})=\prod_{s:S}\;\prod_{i:p(1)}\;\sum_{j:q(1)}\;\prod_{e:q[j]}\;\sum_{d:p[i]}\;\sum_{s^{\prime}:S}H_{S}^{(n)}(\overline{\mathtt{p}},\overline{\mathtt{q}}).
+(18)
+A h h -coalgebra ( S , β : S → h ( S ) ) (S,\,\beta\colon S\to h(S)) determines an element h β : H S ​ ( 𝚙 ¯ , 𝚚 ¯ ) h_{\beta}:H_{S}(\overline{\mathtt{p}},\overline{\mathtt{q}}) as follows. Since h = ∏ i : p ⁡ ( 1 ) ∑ j : q ⁡ ( 1 ) ∏ e : q ⁡ [ j ] ∑ d : p ⁡ [ i ] 𝓎 h=\prod_{i:p(1)}\sum_{j:q(1)}\prod_{e:q[j]}\sum_{d:p[i]}{\mathcal{y}} by ( 5 ), an element β ⁡ ( s ) ∈ h ⁡ ( S ) \beta(s)\in h(S) specifies, for each i : p ⁡ ( 1 ) i:p(1) , a position j : q ⁡ ( 1 ) j:q(1) , and for each direction e : q ⁡ [ j ] e:q[j] , a direction d : p ⁡ [ i ] d:p[i] together with an element s ′ : S s^{\prime}:S . The choices of j j and d d give the action act ⁡ ( s ) : h ⁡ ( 1 ) \mathrm{act}(s):h(1) , and the elements s ′ s^{\prime} give the successor states upd ⁡ ( s , − ) : h ⁡ [ act ⁡ ( s ) ] → S \mathrm{upd}(s,-)\colon h[\mathrm{act}(s)]\to S . This is exactly the data required by ( 18 ) at each s : S s:S . The recursive factor H S ( n ) H_{S}^{(n)} at each direction is filled by the element being defined, since the child trees are constant: 𝚙 ¯ . 𝚛𝚎𝚜𝚝 i , d = 𝚙 ¯ \overline{\mathtt{p}}.\mathtt{rest}_{i,d}=\overline{\mathtt{p}} and 𝚚 ¯ . 𝚛𝚎𝚜𝚝 j , e = 𝚚 ¯ \overline{\mathtt{q}}.\mathtt{rest}_{j,e}=\overline{\mathtt{q}} . This coinductive definition uses the same β \beta at every node.
+A coalgebra morphism f : ( S , β ) → ( S ′ , β ′ ) f\colon(S,\beta)\to(S^{\prime},\beta^{\prime}) satisfies h ⁡ ( f ) ∘ β = β ′ ∘ f h(f)\circ\beta=\beta^{\prime}\circ f , which is precisely conditions (i)–(ii) of Section 9 for h β h_{\beta} and h β ′ h_{\beta^{\prime}} . Since the child trees are constant, the coinductive condition reduces to this single level. Conversely, any morphism f : ( S , h β ) → ( S ′ , h β ′ ) f\colon(S,h_{\beta})\to(S^{\prime},h_{\beta^{\prime}}) in 𝕆 ​ 𝐫𝐠𝐓𝐫 ​ ( 𝚙 ¯ , 𝚚 ¯ ) \mathbb{O}\mathbf{rgTr}(\overline{\mathtt{p}},\overline{\mathtt{q}}) satisfies (i)–(ii) at the root, giving h ⁡ ( f ) ∘ β = β ′ ∘ f h(f)\circ\beta=\beta^{\prime}\circ f . Thus the functor is fully faithful.
+Remark 10.10 .
+In ( 18 ), the recursive factor H S ( n ) H_{S}^{(n)} appears once for each direction at each state, so each direction at each state independently specifies an element of H S ( n ) H_{S}^{(n)} . A general object of 𝕆 ​ 𝐫𝐠𝐓𝐫 ​ ( 𝚙 ¯ , 𝚚 ¯ ) \mathbb{O}\mathbf{rgTr}(\overline{\mathtt{p}},\overline{\mathtt{q}}) may use a different map S → h ​ ( S ) = [ p , q ] ​ ( S ) S\to h(S)=[p,q](S) at each node: the action and update chosen after one interaction need not equal those chosen after another. The image of [ p , q ] ​ - ​ 𝐂𝐨𝐚𝐥𝐠 [p,q]\textnormal{-}\mathbf{Coalg} consists of the time-invariant objects, using the same β \beta at every node. Projection to root-level data gives a retraction 𝕆 ​ 𝐫𝐠𝐓𝐫 ​ ( 𝚙 ¯ , 𝚚 ¯ ) → [ p , q ] ​ - ​ 𝐂𝐨𝐚𝐥𝐠 \mathbb{O}\mathbf{rgTr}(\overline{\mathtt{p}},\overline{\mathtt{q}})\to[p,q]\textnormal{-}\mathbf{Coalg} .
+Corollary 10.11 .
+The constant-tree functor ( 11 ) extends to a locally fully faithful bifunctor 𝕆 ​ 𝐫𝐠 → 𝕆 ​ 𝐫𝐠𝐓𝐫 \mathbb{O}\mathbf{rg}\to\mathbb{O}\mathbf{rgTr} : on objects p ↦ 𝚙 ¯ p\mapsto\overline{\mathtt{p}} , and on hom-categories the fully faithful embedding [ p , q ] ​ - ​ 𝐂𝐨𝐚𝐥𝐠 ↪ 𝕆 ​ 𝐫𝐠𝐓𝐫 ​ ( 𝚙 ¯ , 𝚚 ¯ ) [p,q]\textnormal{-}\mathbf{Coalg}\hookrightarrow\mathbb{O}\mathbf{rgTr}(\overline{\mathtt{p}},\overline{\mathtt{q}}) of Section 10 .
+Proof 10.12 .
+We must check compatibility with composition. Given an [ p , q ] [p,q] -coalgebra ( S , β ) (S,\beta) and an [ q , r ] [q,r] -coalgebra ( T , γ ) (T,\gamma) , composition in 𝕆 ​ 𝐫𝐠 \mathbb{O}\mathbf{rg} yields an [ p , r ] [p,r] -coalgebra on S × T S\times T by composing actions and pairing successor states. The image of this coalgebra in 𝕆 ​ 𝐫𝐠𝐓𝐫 ​ ( 𝚙 ¯ , 𝚛 ¯ ) \mathbb{O}\mathbf{rgTr}(\overline{\mathtt{p}},\overline{\mathtt{r}}) equals the composite of the images of ( S , β ) (S,\beta) and ( T , γ ) (T,\gamma) under Section 9 , since both are defined by the same formula. Compatibility with identities is immediate.
+Remark 10.13 (Enrichment in 𝕆 ​ 𝐫𝐠𝐓𝐫 \mathbb{O}\mathbf{rgTr} ) .
+Since 𝕆 ​ 𝐫𝐠𝐓𝐫 \mathbb{O}\mathbf{rgTr} is a bicategory ( Section 9 ), enrichment in 𝕆 ​ 𝐫𝐠𝐓𝐫 \mathbb{O}\mathbf{rgTr} is a standard notion [ Kel82 ] : an 𝕆 ​ 𝐫𝐠𝐓𝐫 \mathbb{O}\mathbf{rgTr} -enriched category 𝒞 \mathcal{C} consists of a collection of objects, each assigned a polynomial tree 𝚙 X : 𝔠 u ⊲ u ​ ( 1 ) \mathtt{p}_{X}:\mathfrak{c}_{\mathrm{u}\mathbin{\triangleleft}\mathrm{u}}(1) , together with hom-objects ( S X , Y , α X , Y ) : 𝕆 ​ 𝐫𝐠𝐓𝐫 ​ ( 𝚙 X , 𝚙 Y ) (S_{X,Y},\,\alpha_{X,Y}):\mathbb{O}\mathbf{rgTr}(\mathtt{p}_{X},\mathtt{p}_{Y}) for each pair, and composition and identity morphisms in the appropriate hom-categories, satisfying associativity and unitality. In such a structure, both the interaction pattern between objects (governed by the state-dependent actions act \mathrm{act} ) and the interfaces of the objects themselves (governed by the polynomial trees) co-evolve with the interaction. When all objects are assigned constant trees, each hom-category 𝕆 ​ 𝐫𝐠𝐓𝐫 ​ ( 𝚙 ¯ , 𝚚 ¯ ) \mathbb{O}\mathbf{rgTr}(\overline{\mathtt{p}},\overline{\mathtt{q}}) still contains [ p , q ] ​ - ​ 𝐂𝐨𝐚𝐥𝐠 [p,q]\textnormal{-}\mathbf{Coalg} as the time-invariant objects ( Sections 10 and 10 ), but also includes time-varying morphisms that use different actions at different nodes. Thus 𝕆 ​ 𝐫𝐠𝐓𝐫 \mathbb{O}\mathbf{rgTr} -enrichment is strictly more general than the 𝕆 ​ 𝐫𝐠 \mathbb{O}\mathbf{rg} -enrichment of [ SS22 ] , even for constant trees. Finding relevant examples of 𝕆 ​ 𝐫𝐠𝐓𝐫 \mathbb{O}\mathbf{rgTr} -enriched categories, operads, and monoidal categories is left for future work.
+References
+[AM10]
+Marcelo Aguiar and Swapneel Mahajan
+“Monoidal Functors, Species and Hopf Algebras” 29 , CRM Monograph Series
+American Mathematical Society, 2010
+[BE15]
+John. Baez and Jason Erbele
+“Categories in control”
+In Theory and Applications of Categories 30 , 2015, pp. Paper No. 24836–881
+[BS11]
+Thomas Booker and Ross Street
+“Tannaka duality and convolution for duoidal categories”, 2011
+eprint:1111.5659
+[BSZ14]
+Filippo Bonchi, Paweł Sobociński and Fabio Zanasi
+“A categorical semantics of signal flow graphs”
+In International Conference on Concurrency Theory , 2014, pp. 435–450
+[Hon93]
+Kohei Honda
+“Types for Dyadic Interaction”
+In CONCUR’93: Concurrency Theory 715 , Lecture Notes in Computer Science
+Springer, 1993, pp. 509–523
+[Kar+18]
+Tero Karras, Timo Aila, Samuli Laine and Jaakko Lehtinen
+“Progressive growing of GANs for improved quality, stability, and variation”
+In International Conference on Learning Representations , 2018
+[Kel82]
+Gregory Kelly
+“Basic concepts of enriched category theory”
+CUP Archive, 1982
+[Lib+22]
+Sophie Libkind et al.
+“An Algebraic Framework for Structured Epidemic Modeling”
+arXiv, 2022
+URL: https://arxiv.org/abs/2203.16345
+[LS24]
+Sophie Libkind and David. Spivak
+“Pattern runs on matter: the free monad monad as a module over the cofree comonad comonad”
+In Proceedings of the 7th annual conference on Applied Category Theory , 2024
+EPTCS
+[Mar75]
+Per Martin-Löf
+“An intuitionistic theory of types: Predicative part”
+In Studies in Logic and the Foundations of Mathematics 80
+Elsevier, 1975, pp. 73–118
+[NS24]
+Nelson Niu and David. Spivak
+“Polynomial Functors: A Mathematical Theory of Interaction”, London Mathematical Society Lecture Notes, to appear
+Cambridge University Press, 2024
+[Sel10]
+Peter Selinger
+“A survey of graphical languages for monoidal categories”
+In New structures for physics
+Springer, 2010, pp. 289–355
+[Spi13]
+David. Spivak
+“The operad of wiring diagrams: formalizing a graphical language for databases, recursion, and plug-and-play circuits”, 2013
+eprint:arXiv: 1305.0297
+[Spi21]
+David. Spivak
+“Learners’ languages”
+In Proceedings of the 4th Annual Conference on Applied Category Theory , ACT
+Cambridge, UK: EPTCS, 2021
+[Spi22]
+David. Spivak
+“A reference for categorical structures on 𝐏𝐨𝐥𝐲 \mathbf{Poly} ”
+Electronic Proceedings in Theoretical Computer Science, 2022
+URL: https://arxiv.org/abs/2202.00534
+[SS22]
+Brandon. Shapiro and David. Spivak
+“Dynamic categories, dynamic operads: From deep learning to prediction markets”
+In Electronic Proceedings in Theoretical Computer Science , 2022
+[VSL15]
+Dmitry Vagner, David. Spivak and Eugene Lerman
+“Algebras of open dynamical systems on the operad of wiring diagrams”
+In Theory and Applications of Categories 30 , 2015, pp. Paper No. 511793–1822
+[ZM19]
+Maaike Zwart and Dan Marsden
+“No-go theorems for distributive laws” arXiv:2003.12531
+In Proceedings of the 34th Annual ACM/IEEE Symposium on Logic in Computer Science (LICS) , 2019
+DOI: 10.1109/LICS.2019.8785662
+Experimental support, please
+view the build logs
+for errors. Generated by
+L
+A
+T
+E
+xml
+.
+Instructions for reporting errors
+We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+methods listed below:
+Click the "Report Issue" ( ) button, located in the page header.
+Tip: You can select the relevant text first, to include it in your report.
+Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+all.
+Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+We gratefully acknowledge support from our major funders ,
+member institutions , ,
+and all contributors.
+About &middot;
+Help &middot;
+Contact &middot;
+Subscribe &middot;
+Copyright &middot;
+Privacy &middot;
+Accessibility &middot;
+Operational Status (opens in new tab)

@@ -225,21 +225,6 @@
         ["not", "isCanonicalHome"],
         ["not", "isExcludedPath"]
       ]
-    },
-    {
-      "name": "mirrorsWriteTimeExitCode",
-      "doc": "Write-time mirror advice is strictly advisory and always returns exit code 0 regardless of match or snapshot staleness.",
-      "params": [
-        ["hasMatch", "boolean"],
-        ["isStaleHead", "boolean"]
-      ],
-      "returns": "number",
-      "body": [
-        "cond",
-        ["hasMatch", 0],
-        ["isStaleHead", 0],
-        ["else", 0]
-      ]
     }
   ],
   "theorems": [
@@ -380,22 +365,6 @@
               ["=", "?excl", true]
             ],
             ["=", ["shouldEmitAdviceForFamily", "?ver", "?cls", "?seen", "?canon", "?excl"], true]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "write-time mirror advice always exits 0 (strictly advisory, never blocking)",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?match", "?stale"],
-          [
-            "and",
-            ["schema/fits?", "?match", "value/boolean?"],
-            ["schema/fits?", "?stale", "value/boolean?"],
-            ["!=", ["mirrorsWriteTimeExitCode", "?match", "?stale"], 0]
           ]
         ]
       ]

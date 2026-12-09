@@ -19,7 +19,7 @@
   ],
   "functions": [
     {
-      "name": "clampRangeStart",
+      "name": "clampByteRangeStart",
       "export": true,
       "doc": "Clamps an integer byte-range start offset (supporting negative suffix offsets) into [0, size].",
       "params": [
@@ -42,7 +42,7 @@
       ]
     },
     {
-      "name": "clampRangeEnd",
+      "name": "clampByteRangeEnd",
       "export": true,
       "doc": "Clamps an optional integer byte-range end offset into [lo, size].",
       "params": [
@@ -61,7 +61,7 @@
       ]
     },
     {
-      "name": "clampDiskCacheMaxBytes",
+      "name": "clampStorageDiskCacheMaxBytes",
       "export": true,
       "doc": "Clamps local disk cache capacity to at least MIN_DISK_CACHE_MAX_BYTES (1024 bytes).",
       "params": [["maxBytes", "number"]],
@@ -198,7 +198,7 @@
   ],
   "theorems": [
     {
-      "name": "clampRangeStart always stays within [0, size] for every non-negative size",
+      "name": "clampByteRangeStart always stays within [0, size] for every non-negative size",
       "goal": [
         "not",
         [
@@ -211,15 +211,15 @@
             ["number/greaterThanOrEqualTo", "?size", 0],
             [
               "or",
-              ["number/lessThan", ["clampRangeStart", "?size", "?start"], 0],
-              ["number/greaterThan", ["clampRangeStart", "?size", "?start"], "?size"]
+              ["number/lessThan", ["clampByteRangeStart", "?size", "?start"], 0],
+              ["number/greaterThan", ["clampByteRangeStart", "?size", "?start"], "?size"]
             ]
           ]
         ]
       ]
     },
     {
-      "name": "clampRangeEnd always stays within [lo, size] whenever 0 <= lo <= size",
+      "name": "clampByteRangeEnd always stays within [lo, size] whenever 0 <= lo <= size",
       "goal": [
         "not",
         [
@@ -235,15 +235,15 @@
             ["number/lessThanOrEqualTo", "?lo", "?size"],
             [
               "or",
-              ["number/lessThan", ["clampRangeEnd", "?size", "?lo", "?hasEnd", "?end"], "?lo"],
-              ["number/greaterThan", ["clampRangeEnd", "?size", "?lo", "?hasEnd", "?end"], "?size"]
+              ["number/lessThan", ["clampByteRangeEnd", "?size", "?lo", "?hasEnd", "?end"], "?lo"],
+              ["number/greaterThan", ["clampByteRangeEnd", "?size", "?lo", "?hasEnd", "?end"], "?size"]
             ]
           ]
         ]
       ]
     },
     {
-      "name": "clampDiskCacheMaxBytes is always at least 1024 and idempotent",
+      "name": "clampStorageDiskCacheMaxBytes is always at least 1024 and idempotent",
       "goal": [
         "not",
         [
@@ -254,13 +254,13 @@
             ["schema/fits?", "?n", "value/integer?"],
             [
               "or",
-              ["number/lessThan", ["clampDiskCacheMaxBytes", "?n"], 1024],
+              ["number/lessThan", ["clampStorageDiskCacheMaxBytes", "?n"], 1024],
               [
                 "not",
                 [
                   "=",
-                  ["clampDiskCacheMaxBytes", ["clampDiskCacheMaxBytes", "?n"]],
-                  ["clampDiskCacheMaxBytes", "?n"]
+                  ["clampStorageDiskCacheMaxBytes", ["clampStorageDiskCacheMaxBytes", "?n"]],
+                  ["clampStorageDiskCacheMaxBytes", "?n"]
                 ]
               ]
             ]

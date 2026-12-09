@@ -741,6 +741,240 @@
           "RexHelpCatalog | null"
         ],
         [
+          "let",
+          "controlManager",
+          [
+            "null"
+          ],
+          "RexControlSessionManager | null"
+        ],
+        [
+          "define",
+          "resolveControlEndpoint",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              [
+                "if",
+                [
+                  "!=",
+                  [
+                    ".",
+                    "options",
+                    "controlEndpoint"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    ".",
+                    "options",
+                    "controlEndpoint"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "!=",
+                  [
+                    ".",
+                    "options",
+                    "runner"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "null"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    ".",
+                    "options",
+                    "server"
+                  ],
+                  [
+                    "not",
+                    [
+                      ".call",
+                      "UNIX_SCHEME_RE",
+                      "test",
+                      [
+                        ".",
+                        "options",
+                        "server"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "null"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "sockPath",
+                [
+                  "if",
+                  [
+                    ".",
+                    "options",
+                    "server"
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "options",
+                      "server"
+                    ],
+                    "replace",
+                    "UNIX_SCHEME_RE",
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ],
+                  [
+                    "defaultRexSocketPath"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "if",
+                  [
+                    "verifyRexSocketOwnership",
+                    "sockPath"
+                  ],
+                  {
+                    "socketPath": "sockPath"
+                  },
+                  [
+                    "null"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "getControlManager",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              [
+                "if",
+                [
+                  "!=",
+                  "controlManager",
+                  [
+                    "null"
+                  ]
+                ],
+                [
+                  "return",
+                  "controlManager"
+                ]
+              ],
+              [
+                "define",
+                "ep",
+                [
+                  "resolveControlEndpoint"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "ep",
+                  [
+                    "null"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "null"
+                  ]
+                ]
+              ],
+              [
+                "set!",
+                "controlManager",
+                [
+                  "createRexControlSessionManager",
+                  {
+                    "endpoint": "ep"
+                  }
+                ]
+              ],
+              [
+                "return",
+                "controlManager"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "closeControl",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              [
+                "if",
+                [
+                  "!=",
+                  "controlManager",
+                  [
+                    "null"
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    ".call",
+                    "controlManager",
+                    "close"
+                  ],
+                  [
+                    "set!",
+                    "controlManager",
+                    [
+                      "null"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
           "define",
           "baseFlags",
           [
@@ -1574,6 +1808,172 @@
             [
               "begin",
               [
+                "if",
+                [
+                  "and",
+                  [
+                    "=",
+                    "method",
+                    [
+                      "quote",
+                      "data.connect"
+                    ]
+                  ],
+                  "params",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      [
+                        ".",
+                        "params",
+                        "session_id"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "string"
+                    ]
+                  ],
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      [
+                        ".",
+                        "params",
+                        "block_id"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "string"
+                    ]
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "define",
+                    "ctrl",
+                    [
+                      "getControlManager"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "!=",
+                      "ctrl",
+                      [
+                        "null"
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        "define",
+                        "dataRefId",
+                        [
+                          "if",
+                          [
+                            "=",
+                            [
+                              "typeof",
+                              [
+                                ".",
+                                "params",
+                                "data_ref_id"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "string"
+                            ]
+                          ],
+                          [
+                            "as",
+                            [
+                              ".",
+                              "params",
+                              "data_ref_id"
+                            ],
+                            "string"
+                          ],
+                          [
+                            "quote",
+                            "terminal"
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "subprotocol",
+                        [
+                          "if",
+                          [
+                            "=",
+                            [
+                              "typeof",
+                              [
+                                ".",
+                                "params",
+                                "subprotocol"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "string"
+                            ]
+                          ],
+                          [
+                            "as",
+                            [
+                              ".",
+                              "params",
+                              "subprotocol"
+                            ],
+                            "string"
+                          ],
+                          "REX_DATA_SUBPROTOCOL"
+                        ]
+                      ],
+                      [
+                        "return",
+                        [
+                          "ts/await",
+                          [
+                            ".call",
+                            "ctrl",
+                            "issueDataTicket",
+                            [
+                              "as",
+                              [
+                                ".",
+                                "params",
+                                "session_id"
+                              ],
+                              "string"
+                            ],
+                            [
+                              "as",
+                              [
+                                ".",
+                                "params",
+                                "block_id"
+                              ],
+                              "string"
+                            ],
+                            "dataRefId",
+                            "subprotocol"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
                 "define",
                 "args",
                 [
@@ -1729,6 +2129,94 @@
                       "null"
                     ]
                   ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "issueDataTicket",
+          [
+            "ts/async-lambda",
+            [
+              [
+                "sessionId",
+                "string"
+              ],
+              [
+                "blockId",
+                "string"
+              ],
+              [
+                "dataRefId",
+                "string",
+                [
+                  "quote",
+                  "terminal"
+                ]
+              ],
+              [
+                "subprotocol",
+                "string",
+                "REX_DATA_SUBPROTOCOL"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "ctrl",
+                [
+                  "getControlManager"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "!=",
+                  "ctrl",
+                  [
+                    "null"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "ts/await",
+                    [
+                      ".call",
+                      "ctrl",
+                      "issueDataTicket",
+                      "sessionId",
+                      "blockId",
+                      "dataRefId",
+                      "subprotocol"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "as",
+                  [
+                    "ts/await",
+                    [
+                      "callApi",
+                      [
+                        "quote",
+                        "data.connect"
+                      ],
+                      {
+                        "block_id": "blockId",
+                        "data_ref_id": "dataRefId",
+                        "session_id": "sessionId",
+                        "subprotocol": "subprotocol"
+                      }
+                    ]
+                  ],
+                  "RexControlDataTicket"
                 ]
               ]
             ]
@@ -2104,7 +2592,9 @@
                   "session_id": "sessionId"
                 }
               ]
-            ]
+            ],
+            "closeControl": "closeControl",
+            "issueDataTicket": "issueDataTicket"
           }
         ]
       ],
@@ -3728,14 +4218,31 @@
         "REX_SUPPORTED_MAX_API_REV",
         "REX_SUPPORTED_MIN_API_REV"
       ]
+    },
+    {
+      "from": "./pty-stream-kernel.ts",
+      "names": [
+        "REX_DATA_SUBPROTOCOL"
+      ]
+    },
+    {
+      "from": "./pty-stream-transport.ts",
+      "names": [
+        "createRexControlSessionManager"
+      ],
+      "typeNames": [
+        "RexControlDataTicket",
+        "RexControlSessionManager",
+        "RexDataEndpoint"
+      ]
     }
   ],
   "interfaces": {
     "RexCommandResult": "{\n  readonly exitCode: number;\n  readonly stderr: string;\n  readonly stdout: string;\n}",
     "RexHelpMethod": "{\n  readonly description?: string;\n  readonly input_schema?: Readonly<Record<string, unknown>>;\n  readonly method?: string;\n  readonly name?: string;\n  readonly output_schema?: Readonly<Record<string, unknown>>;\n}",
     "RexHelpCatalog": "{\n  readonly apiRevision: number | null;\n  readonly blockTypes: Readonly<Record<string, unknown>>;\n  readonly methods: ReadonlyMap<string, RexHelpMethod>;\n  readonly versionBanner: string;\n}",
-    "RexClientOptions": "{\n  readonly autostart?: boolean;\n  readonly binary?: string | null;\n  readonly runner?: RexCommandRunner;\n  readonly server?: string;\n  readonly timeoutMs?: number;\n}",
-    "RexClient": "{\n  readonly attachmentTier: () => Promise<\"tier1-documented\" | \"tier2-live\">;\n  readonly binary: string | null;\n  readonly callApi: (\n    method: string,\n    params?: Readonly<Record<string, unknown>>\n  ) => Promise<unknown>;\n  readonly captureTerminalFormat: (\n    sessionId: string,\n    blockId: string,\n    format?: \"html\" | \"text\" | \"vt\"\n  ) => Promise<string>;\n  readonly focusBlock: (sessionId: string, blockId: string) => Promise<unknown>;\n  readonly helpAll: () => Promise<RexHelpCatalog>;\n  readonly inspectSession: (sessionId: string) => Promise<unknown>;\n  readonly listBlockCreators: () => Promise<unknown>;\n  readonly listSessions: () => Promise<unknown>;\n  readonly openUrl: (\n    urlOrPath: string,\n    client?: string\n  ) => Promise<RexCommandResult>;\n  readonly performClientAction: (\n    clientId: string,\n    action: string,\n    args?: Readonly<Record<string, unknown>>\n  ) => Promise<unknown>;\n  readonly runCommand: (\n    args: readonly string[],\n    cwd?: string,\n    timeoutMs?: number\n  ) => Promise<RexCommandResult>;\n  readonly validateMethodCall: (\n    method: string,\n    params?: Readonly<Record<string, unknown>>\n  ) => Promise<{ readonly ok: boolean; readonly reason?: string }>;\n  readonly version: () => Promise<{\n    readonly apiRevision: number | null;\n    readonly banner: string;\n  }>;\n  readonly writeTerminal: (\n    sessionId: string,\n    blockId: string,\n    data: string\n  ) => Promise<unknown>;\n}",
+    "RexClientOptions": "{\n  readonly autostart?: boolean;\n  readonly binary?: string | null;\n  readonly controlEndpoint?: RexDataEndpoint;\n  readonly runner?: RexCommandRunner;\n  readonly server?: string;\n  readonly timeoutMs?: number;\n}",
+    "RexClient": "{\n  readonly attachmentTier: () => Promise<\"tier1-documented\" | \"tier2-live\">;\n  readonly binary: string | null;\n  readonly callApi: (\n    method: string,\n    params?: Readonly<Record<string, unknown>>\n  ) => Promise<unknown>;\n  readonly captureTerminalFormat: (\n    sessionId: string,\n    blockId: string,\n    format?: \"html\" | \"text\" | \"vt\"\n  ) => Promise<string>;\n  readonly closeControl?: () => void;\n  readonly focusBlock: (sessionId: string, blockId: string) => Promise<unknown>;\n  readonly helpAll: () => Promise<RexHelpCatalog>;\n  readonly inspectSession: (sessionId: string) => Promise<unknown>;\n  readonly issueDataTicket?: (\n    sessionId: string,\n    blockId: string,\n    dataRefId?: string,\n    subprotocol?: string\n  ) => Promise<RexControlDataTicket>;\n  readonly listBlockCreators: () => Promise<unknown>;\n  readonly listSessions: () => Promise<unknown>;\n  readonly openUrl: (\n    urlOrPath: string,\n    client?: string\n  ) => Promise<RexCommandResult>;\n  readonly performClientAction: (\n    clientId: string,\n    action: string,\n    args?: Readonly<Record<string, unknown>>\n  ) => Promise<unknown>;\n  readonly runCommand: (\n    args: readonly string[],\n    cwd?: string,\n    timeoutMs?: number\n  ) => Promise<RexCommandResult>;\n  readonly validateMethodCall: (\n    method: string,\n    params?: Readonly<Record<string, unknown>>\n  ) => Promise<{ readonly ok: boolean; readonly reason?: string }>;\n  readonly version: () => Promise<{\n    readonly apiRevision: number | null;\n    readonly banner: string;\n  }>;\n  readonly writeTerminal: (\n    sessionId: string,\n    blockId: string,\n    data: string\n  ) => Promise<unknown>;\n}",
     "RexLuaSetupOptions": "{\n  readonly bridgeUrl?: string;\n  readonly canvasKey?: string;\n  readonly checkKey?: string;\n  readonly configPath?: string;\n  readonly lionBin?: string;\n  readonly pickKey?: string;\n  readonly rexClient?: RexClient;\n  readonly sidecarKey?: string;\n  readonly skipReload?: boolean;\n}",
     "RexLuaSetupResult": "{\n  readonly backupPath: string | null;\n  readonly checked: boolean;\n  readonly configPath: string;\n  readonly ok: boolean;\n  readonly pluginPath: string;\n  readonly reloaded: boolean;\n  readonly rolledBack: boolean;\n  readonly warning?: string;\n}",
     "RexLiveContractReport": "{\n  readonly apiErrors: readonly string[];\n  readonly apiRevision: number | null;\n  readonly binary: string | null;\n  readonly cliErrors: readonly string[];\n  readonly luaErrors: readonly string[];\n  readonly ok: boolean;\n  readonly versionBanner: string;\n}"

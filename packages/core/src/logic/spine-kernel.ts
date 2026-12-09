@@ -9,7 +9,11 @@
  * - [prove] zoneMayOverlap and zoneContainsPoint never produce false negatives for any shared integer witness (proved: true, proof/valid?: true)
  * - [prove] Columnar block threshold clamp, row-count monotonicity, and strict non-expansion hold for all integers (proved: true, proof/valid?: true)
  * - [prove] Columnar delta encode/decode forms an exact bijection and RLE/dict predicates reject all-unique columns (proved: true, proof/valid?: true)
+ * - [prove] Header-only tagsOf pigeonhole classification has zero false positives and zero false negatives across deduplicated Z-set layers (proved: true, proof/valid?: true)
+ * - [prove] UTF-16 0xFFFF-safe hiBound decision preserves upper-bound soundness and strict monotonicity across all ordered pairs (Wave-4 Bug #21 fix) (proved: true, proof/valid?: true)
  */
+
+export type TagStatus = "active" | "inactive" | "open";
 
 /** Version tag for legacy row-JSON Prolly blocks (v1). */
 export const LEGACY_BLOCK_VERSION = 1;
@@ -19,6 +23,12 @@ export const COLUMNAR_BLOCK_VERSION = 2;
 
 /** Default minimum leaf entry count before v2 columnar block encoding activates. */
 export const DEFAULT_COLUMNAR_ROW_THRESHOLD = 64;
+
+/** Maximum UTF-16 code unit (U+FFFF = 65535) used for monotonic truncated upper string bounds. */
+export const UTF16_MAX_CHAR = 65_535;
+
+/** Default prefix length in UTF-16 code units for truncated run string bounds. */
+export const DEFAULT_STRING_BOUND_CHARS = 32;
 
 /** Clamps the LSM memtable flush limit to at least 1 entry. */
 export const clampMemtableLimit = (limit: number): number =>
@@ -91,3 +101,26 @@ export const isRleWorthwhile = (runCount: number, rowCount: number): boolean =>
 /** True when dictionary encoding reduces cardinality by at least 2x (`0 < distinctCount && distinctCount * 2 <= rowCount`). */
 export const isDictWorthwhile = (distinctCount: number, rowCount: number): boolean =>
   (distinctCount > 0) && ((distinctCount * 2) <= rowCount);
+
+/** Clamps the UTF-16 string bound truncation prefix length to at least 1 code unit. */
+export const clampStringBoundChars = (maxChars: number): number =>
+  Math.max(1, maxChars);
+
+/** True when `hiBound` must retain the full string (`strLen <= maxChars || charAtN === 0xFFFF`) to preserve UTF-16 monotonicity (Wave-4 Bug #21 fix). */
+export const shouldKeepFullHiBound = (strLen: number, maxChars: number, charAtN: number): boolean =>
+  (strLen <= maxChars) || (charAtN === UTF16_MAX_CHAR);
+
+/** Pigeonhole soundness predicate: true when a deduplicated layer's asserted count strictly exceeds all other layers' combined retractions (`asserted > 0 && asserted > otherRetracted`). */
+export const isDominantTagLayer = (asserted: number, otherRetracted: number): boolean =>
+  (asserted > 0) && (asserted > otherRetracted);
+
+/** Classifies a column value tag from header-only layer summaries as `active`, `open`, or `inactive`. */
+export const classifyTagStatus = (hasDominant: boolean, hasAnyAsserted: boolean): TagStatus => {
+  if (hasDominant) {
+    return "active";
+  }
+  if (hasAnyAsserted) {
+    return "open";
+  }
+  return "inactive";
+};

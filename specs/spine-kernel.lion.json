@@ -21,6 +21,18 @@
       "doc": "Default minimum leaf entry count before v2 columnar block encoding activates.",
       "export": true,
       "value": 64
+    },
+    {
+      "name": "UTF16_MAX_CHAR",
+      "doc": "Maximum UTF-16 code unit (U+FFFF = 65535) used for monotonic truncated upper string bounds.",
+      "export": true,
+      "value": 65535
+    },
+    {
+      "name": "DEFAULT_STRING_BOUND_CHARS",
+      "doc": "Default prefix length in UTF-16 code units for truncated run string bounds.",
+      "export": true,
+      "value": 32
     }
   ],
   "functions": [
@@ -417,6 +429,121 @@
             2
           ],
           "rowCount"
+        ]
+      ]
+    },
+    {
+      "name": "clampStringBoundChars",
+      "doc": "Clamps the UTF-16 string bound truncation prefix length to at least 1 code unit.",
+      "params": [
+        [
+          "maxChars",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "number/max",
+        1,
+        "maxChars"
+      ]
+    },
+    {
+      "name": "shouldKeepFullHiBound",
+      "doc": "True when `hiBound` must retain the full string (`strLen <= maxChars || charAtN === 0xFFFF`) to preserve UTF-16 monotonicity (Wave-4 Bug #21 fix).",
+      "params": [
+        [
+          "strLen",
+          "number"
+        ],
+        [
+          "maxChars",
+          "number"
+        ],
+        [
+          "charAtN",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "boolean/or",
+        [
+          "number/lessThanOrEqualTo",
+          "strLen",
+          "maxChars"
+        ],
+        [
+          "=",
+          "charAtN",
+          "UTF16_MAX_CHAR"
+        ]
+      ]
+    },
+    {
+      "name": "isDominantTagLayer",
+      "doc": "Pigeonhole soundness predicate: true when a deduplicated layer's asserted count strictly exceeds all other layers' combined retractions (`asserted > 0 && asserted > otherRetracted`).",
+      "params": [
+        [
+          "asserted",
+          "number"
+        ],
+        [
+          "otherRetracted",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "boolean/and",
+        [
+          "number/greaterThan",
+          "asserted",
+          0
+        ],
+        [
+          "number/greaterThan",
+          "asserted",
+          "otherRetracted"
+        ]
+      ]
+    },
+    {
+      "name": "classifyTagStatus",
+      "doc": "Classifies a column value tag from header-only layer summaries as `active`, `open`, or `inactive`.",
+      "params": [
+        [
+          "hasDominant",
+          "boolean"
+        ],
+        [
+          "hasAnyAsserted",
+          "boolean"
+        ]
+      ],
+      "returns": "TagStatus",
+      "body": [
+        "cond",
+        [
+          "hasDominant",
+          [
+            "quote",
+            "active"
+          ]
+        ],
+        [
+          "hasAnyAsserted",
+          [
+            "quote",
+            "open"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "inactive"
+          ]
         ]
       ]
     }
@@ -842,16 +969,61 @@
             ],
             [
               "and",
-              ["schema/fits?", "?zmin", "value/integer?"],
-              ["schema/fits?", "?zmax", "value/integer?"],
-              ["schema/fits?", "?qmin", "value/integer?"],
-              ["schema/fits?", "?qmax", "value/integer?"],
-              ["schema/fits?", "?v", "value/integer?"],
-              ["number/lessThanOrEqualTo", "?zmin", "?v"],
-              ["number/lessThanOrEqualTo", "?v", "?zmax"],
-              ["number/lessThanOrEqualTo", "?qmin", "?v"],
-              ["number/lessThanOrEqualTo", "?v", "?qmax"],
-              ["not", ["zoneMayOverlap", "?zmin", "?zmax", "?qmin", "?qmax"]]
+              [
+                "schema/fits?",
+                "?zmin",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?zmax",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?qmin",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?qmax",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?v",
+                "value/integer?"
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "?zmin",
+                "?v"
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "?v",
+                "?zmax"
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "?qmin",
+                "?v"
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "?v",
+                "?qmax"
+              ],
+              [
+                "not",
+                [
+                  "zoneMayOverlap",
+                  "?zmin",
+                  "?zmax",
+                  "?qmin",
+                  "?qmax"
+                ]
+              ]
             ]
           ]
         ],
@@ -866,12 +1038,40 @@
             ],
             [
               "and",
-              ["schema/fits?", "?zmin", "value/integer?"],
-              ["schema/fits?", "?zmax", "value/integer?"],
-              ["schema/fits?", "?v", "value/integer?"],
-              ["number/lessThanOrEqualTo", "?zmin", "?v"],
-              ["number/lessThanOrEqualTo", "?v", "?zmax"],
-              ["not", ["zoneContainsPoint", "?zmin", "?zmax", "?v"]]
+              [
+                "schema/fits?",
+                "?zmin",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?zmax",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?v",
+                "value/integer?"
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "?zmin",
+                "?v"
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "?v",
+                "?zmax"
+              ],
+              [
+                "not",
+                [
+                  "zoneContainsPoint",
+                  "?zmin",
+                  "?zmax",
+                  "?v"
+                ]
+              ]
             ]
           ]
         ]
@@ -886,19 +1086,41 @@
           "not",
           [
             "exists",
-            ["?m"],
+            [
+              "?m"
+            ],
             [
               "and",
-              ["schema/fits?", "?m", "value/integer?"],
+              [
+                "schema/fits?",
+                "?m",
+                "value/integer?"
+              ],
               [
                 "or",
-                ["number/lessThan", ["clampColumnarRowThreshold", "?m"], 1],
+                [
+                  "number/lessThan",
+                  [
+                    "clampColumnarRowThreshold",
+                    "?m"
+                  ],
+                  1
+                ],
                 [
                   "not",
                   [
                     "=",
-                    ["clampColumnarRowThreshold", ["clampColumnarRowThreshold", "?m"]],
-                    ["clampColumnarRowThreshold", "?m"]
+                    [
+                      "clampColumnarRowThreshold",
+                      [
+                        "clampColumnarRowThreshold",
+                        "?m"
+                      ]
+                    ],
+                    [
+                      "clampColumnarRowThreshold",
+                      "?m"
+                    ]
                   ]
                 ]
               ]
@@ -909,13 +1131,39 @@
           "not",
           [
             "exists",
-            ["?n", "?m"],
+            [
+              "?n",
+              "?m"
+            ],
             [
               "and",
-              ["schema/fits?", "?n", "value/integer?"],
-              ["schema/fits?", "?m", "value/integer?"],
-              ["shouldUseColumnarBlock", "?n", "?m"],
-              ["not", ["shouldUseColumnarBlock", ["number/add", "?n", 1], "?m"]]
+              [
+                "schema/fits?",
+                "?n",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?m",
+                "value/integer?"
+              ],
+              [
+                "shouldUseColumnarBlock",
+                "?n",
+                "?m"
+              ],
+              [
+                "not",
+                [
+                  "shouldUseColumnarBlock",
+                  [
+                    "number/add",
+                    "?n",
+                    1
+                  ],
+                  "?m"
+                ]
+              ]
             ]
           ]
         ],
@@ -923,12 +1171,26 @@
           "not",
           [
             "exists",
-            ["?n"],
+            [
+              "?n"
+            ],
             [
               "and",
-              ["schema/fits?", "?n", "value/integer?"],
-              ["number/lessThan", "?n", "DEFAULT_COLUMNAR_ROW_THRESHOLD"],
-              ["shouldUseColumnarBlock", "?n", "DEFAULT_COLUMNAR_ROW_THRESHOLD"]
+              [
+                "schema/fits?",
+                "?n",
+                "value/integer?"
+              ],
+              [
+                "number/lessThan",
+                "?n",
+                "DEFAULT_COLUMNAR_ROW_THRESHOLD"
+              ],
+              [
+                "shouldUseColumnarBlock",
+                "?n",
+                "DEFAULT_COLUMNAR_ROW_THRESHOLD"
+              ]
             ]
           ]
         ],
@@ -936,19 +1198,42 @@
           "not",
           [
             "exists",
-            ["?c", "?r"],
+            [
+              "?c",
+              "?r"
+            ],
             [
               "and",
-              ["schema/fits?", "?c", "value/integer?"],
-              ["schema/fits?", "?r", "value/integer?"],
+              [
+                "schema/fits?",
+                "?c",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?r",
+                "value/integer?"
+              ],
               [
                 "or",
                 [
                   "and",
-                  ["shouldAcceptCompressedBytes", "?c", "?r"],
-                  ["number/greaterThanOrEqualTo", "?c", "?r"]
+                  [
+                    "shouldAcceptCompressedBytes",
+                    "?c",
+                    "?r"
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "?c",
+                    "?r"
+                  ]
                 ],
-                ["shouldAcceptCompressedBytes", "?r", "?r"]
+                [
+                  "shouldAcceptCompressedBytes",
+                  "?r",
+                  "?r"
+                ]
               ]
             ]
           ]
@@ -964,19 +1249,43 @@
           "not",
           [
             "exists",
-            ["?prev", "?curr", "?d"],
+            [
+              "?prev",
+              "?curr",
+              "?d"
+            ],
             [
               "and",
-              ["schema/fits?", "?prev", "value/integer?"],
-              ["schema/fits?", "?curr", "value/integer?"],
-              ["schema/fits?", "?d", "value/integer?"],
+              [
+                "schema/fits?",
+                "?prev",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?curr",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?d",
+                "value/integer?"
+              ],
               [
                 "or",
                 [
                   "not",
                   [
                     "=",
-                    ["deltaStepDecode", "?prev", ["deltaStepEncode", "?prev", "?curr"]],
+                    [
+                      "deltaStepDecode",
+                      "?prev",
+                      [
+                        "deltaStepEncode",
+                        "?prev",
+                        "?curr"
+                      ]
+                    ],
                     "?curr"
                   ]
                 ],
@@ -984,7 +1293,15 @@
                   "not",
                   [
                     "=",
-                    ["deltaStepEncode", "?prev", ["deltaStepDecode", "?prev", "?d"]],
+                    [
+                      "deltaStepEncode",
+                      "?prev",
+                      [
+                        "deltaStepDecode",
+                        "?prev",
+                        "?d"
+                      ]
+                    ],
                     "?d"
                   ]
                 ]
@@ -996,15 +1313,33 @@
           "not",
           [
             "exists",
-            ["?n"],
+            [
+              "?n"
+            ],
             [
               "and",
-              ["schema/fits?", "?n", "value/integer?"],
-              ["number/greaterThanOrEqualTo", "?n", 1],
+              [
+                "schema/fits?",
+                "?n",
+                "value/integer?"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?n",
+                1
+              ],
               [
                 "or",
-                ["isRleWorthwhile", "?n", "?n"],
-                ["isDictWorthwhile", "?n", "?n"]
+                [
+                  "isRleWorthwhile",
+                  "?n",
+                  "?n"
+                ],
+                [
+                  "isDictWorthwhile",
+                  "?n",
+                  "?n"
+                ]
               ]
             ]
           ]
@@ -1013,22 +1348,860 @@
           "not",
           [
             "exists",
-            ["?k", "?n"],
+            [
+              "?k",
+              "?n"
+            ],
             [
               "and",
-              ["schema/fits?", "?k", "value/integer?"],
-              ["schema/fits?", "?n", "value/integer?"],
+              [
+                "schema/fits?",
+                "?k",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?n",
+                "value/integer?"
+              ],
               [
                 "or",
                 [
                   "and",
-                  ["isRleWorthwhile", "?k", "?n"],
-                  ["number/greaterThan", "?k", "?n"]
+                  [
+                    "isRleWorthwhile",
+                    "?k",
+                    "?n"
+                  ],
+                  [
+                    "number/greaterThan",
+                    "?k",
+                    "?n"
+                  ]
                 ],
                 [
                   "and",
-                  ["isDictWorthwhile", "?k", "?n"],
-                  ["number/greaterThan", "?k", "?n"]
+                  [
+                    "isDictWorthwhile",
+                    "?k",
+                    "?n"
+                  ],
+                  [
+                    "number/greaterThan",
+                    "?k",
+                    "?n"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "Header-only tagsOf pigeonhole classification has zero false positives and zero false negatives across deduplicated Z-set layers",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            [
+              "?a1",
+              "?r1",
+              "?a2",
+              "?r2",
+              "?a3",
+              "?r3",
+              "?active"
+            ],
+            [
+              "and",
+              [
+                "schema/fits?",
+                "?a1",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?r1",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?a2",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?r2",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?a3",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?r3",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?active",
+                "value/integer?"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?a1",
+                0
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?r1",
+                0
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?a2",
+                0
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?r2",
+                0
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?a3",
+                0
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?r3",
+                0
+              ],
+              [
+                "or",
+                [
+                  "isDominantTagLayer",
+                  "?a1",
+                  [
+                    "number/add",
+                    "?r2",
+                    "?r3"
+                  ]
+                ],
+                [
+                  "isDominantTagLayer",
+                  "?a2",
+                  [
+                    "number/add",
+                    "?r1",
+                    "?r3"
+                  ]
+                ],
+                [
+                  "isDominantTagLayer",
+                  "?a3",
+                  [
+                    "number/add",
+                    "?r1",
+                    "?r2"
+                  ]
+                ]
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?active",
+                [
+                  "number/subtract",
+                  "?a1",
+                  [
+                    "number/add",
+                    "?r2",
+                    "?r3"
+                  ]
+                ]
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?active",
+                [
+                  "number/subtract",
+                  "?a2",
+                  [
+                    "number/add",
+                    "?r1",
+                    "?r3"
+                  ]
+                ]
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?active",
+                [
+                  "number/subtract",
+                  "?a3",
+                  [
+                    "number/add",
+                    "?r1",
+                    "?r2"
+                  ]
+                ]
+              ],
+              [
+                "number/lessThan",
+                "?active",
+                1
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            [
+              "?r1",
+              "?r2",
+              "?r3"
+            ],
+            [
+              "and",
+              [
+                "schema/fits?",
+                "?r1",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?r2",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?r3",
+                "value/integer?"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?r1",
+                0
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?r2",
+                0
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?r3",
+                0
+              ],
+              [
+                "or",
+                [
+                  "isDominantTagLayer",
+                  0,
+                  [
+                    "number/add",
+                    "?r2",
+                    "?r3"
+                  ]
+                ],
+                [
+                  "isDominantTagLayer",
+                  0,
+                  [
+                    "number/add",
+                    "?r1",
+                    "?r3"
+                  ]
+                ],
+                [
+                  "isDominantTagLayer",
+                  0,
+                  [
+                    "number/add",
+                    "?r1",
+                    "?r2"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "value/equals?",
+          [
+            "classifyTagStatus",
+            true,
+            false
+          ],
+          [
+            "quote",
+            "active"
+          ]
+        ],
+        [
+          "value/equals?",
+          [
+            "classifyTagStatus",
+            true,
+            true
+          ],
+          [
+            "quote",
+            "active"
+          ]
+        ],
+        [
+          "value/equals?",
+          [
+            "classifyTagStatus",
+            false,
+            true
+          ],
+          [
+            "quote",
+            "open"
+          ]
+        ],
+        [
+          "value/equals?",
+          [
+            "classifyTagStatus",
+            false,
+            false
+          ],
+          [
+            "quote",
+            "inactive"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "UTF-16 0xFFFF-safe hiBound decision preserves upper-bound soundness and strict monotonicity across all ordered pairs (Wave-4 Bug #21 fix)",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            [
+              "?m"
+            ],
+            [
+              "and",
+              [
+                "schema/fits?",
+                "?m",
+                "value/integer?"
+              ],
+              [
+                "or",
+                [
+                  "number/lessThan",
+                  [
+                    "clampStringBoundChars",
+                    "?m"
+                  ],
+                  1
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "clampStringBoundChars",
+                      [
+                        "clampStringBoundChars",
+                        "?m"
+                      ]
+                    ],
+                    [
+                      "clampStringBoundChars",
+                      "?m"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            [
+              "?n",
+              "?la",
+              "?an",
+              "?anext"
+            ],
+            [
+              "and",
+              [
+                "schema/fits?",
+                "?n",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?la",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?an",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?anext",
+                "value/integer?"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?n",
+                1
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?la",
+                0
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?an",
+                -1
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "?an",
+                "UTF16_MAX_CHAR"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?anext",
+                -1
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "?anext",
+                "UTF16_MAX_CHAR"
+              ],
+              [
+                "or",
+                [
+                  "and",
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?la",
+                    "?n"
+                  ],
+                  [
+                    "=",
+                    "?an",
+                    -1
+                  ],
+                  [
+                    "=",
+                    "?anext",
+                    -1
+                  ]
+                ],
+                [
+                  "and",
+                  [
+                    "number/greaterThan",
+                    "?la",
+                    "?n"
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "?an",
+                    0
+                  ]
+                ]
+              ],
+              [
+                "or",
+                [
+                  "number/greaterThan",
+                  "?an",
+                  [
+                    "cond",
+                    [
+                      [
+                        "shouldKeepFullHiBound",
+                        "?la",
+                        "?n",
+                        "?an"
+                      ],
+                      "?an"
+                    ],
+                    [
+                      "else",
+                      "UTF16_MAX_CHAR"
+                    ]
+                  ]
+                ],
+                [
+                  "and",
+                  [
+                    "=",
+                    "?an",
+                    [
+                      "cond",
+                      [
+                        [
+                          "shouldKeepFullHiBound",
+                          "?la",
+                          "?n",
+                          "?an"
+                        ],
+                        "?an"
+                      ],
+                      [
+                        "else",
+                        "UTF16_MAX_CHAR"
+                      ]
+                    ]
+                  ],
+                  [
+                    "number/greaterThan",
+                    "?anext",
+                    [
+                      "cond",
+                      [
+                        [
+                          "shouldKeepFullHiBound",
+                          "?la",
+                          "?n",
+                          "?an"
+                        ],
+                        "?anext"
+                      ],
+                      [
+                        "else",
+                        -1
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            [
+              "?n",
+              "?la",
+              "?an",
+              "?anext",
+              "?lb",
+              "?bn",
+              "?bnext"
+            ],
+            [
+              "and",
+              [
+                "schema/fits?",
+                "?n",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?la",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?an",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?anext",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?lb",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?bn",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?bnext",
+                "value/integer?"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?n",
+                1
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?la",
+                0
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?lb",
+                0
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?an",
+                -1
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "?an",
+                "UTF16_MAX_CHAR"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?anext",
+                -1
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "?anext",
+                "UTF16_MAX_CHAR"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?bn",
+                -1
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "?bn",
+                "UTF16_MAX_CHAR"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?bnext",
+                -1
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "?bnext",
+                "UTF16_MAX_CHAR"
+              ],
+              [
+                "or",
+                [
+                  "and",
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?la",
+                    "?n"
+                  ],
+                  [
+                    "=",
+                    "?an",
+                    -1
+                  ],
+                  [
+                    "=",
+                    "?anext",
+                    -1
+                  ]
+                ],
+                [
+                  "and",
+                  [
+                    "number/greaterThan",
+                    "?la",
+                    "?n"
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "?an",
+                    0
+                  ]
+                ]
+              ],
+              [
+                "or",
+                [
+                  "and",
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?lb",
+                    "?n"
+                  ],
+                  [
+                    "=",
+                    "?bn",
+                    -1
+                  ],
+                  [
+                    "=",
+                    "?bnext",
+                    -1
+                  ]
+                ],
+                [
+                  "and",
+                  [
+                    "number/greaterThan",
+                    "?lb",
+                    "?n"
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "?bn",
+                    0
+                  ]
+                ]
+              ],
+              [
+                "or",
+                [
+                  "number/lessThan",
+                  "?an",
+                  "?bn"
+                ],
+                [
+                  "and",
+                  [
+                    "=",
+                    "?an",
+                    "?bn"
+                  ],
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?anext",
+                    "?bnext"
+                  ]
+                ]
+              ],
+              [
+                "or",
+                [
+                  "number/greaterThan",
+                  [
+                    "cond",
+                    [
+                      [
+                        "shouldKeepFullHiBound",
+                        "?la",
+                        "?n",
+                        "?an"
+                      ],
+                      "?an"
+                    ],
+                    [
+                      "else",
+                      "UTF16_MAX_CHAR"
+                    ]
+                  ],
+                  [
+                    "cond",
+                    [
+                      [
+                        "shouldKeepFullHiBound",
+                        "?lb",
+                        "?n",
+                        "?bn"
+                      ],
+                      "?bn"
+                    ],
+                    [
+                      "else",
+                      "UTF16_MAX_CHAR"
+                    ]
+                  ]
+                ],
+                [
+                  "and",
+                  [
+                    "=",
+                    [
+                      "cond",
+                      [
+                        [
+                          "shouldKeepFullHiBound",
+                          "?la",
+                          "?n",
+                          "?an"
+                        ],
+                        "?an"
+                      ],
+                      [
+                        "else",
+                        "UTF16_MAX_CHAR"
+                      ]
+                    ],
+                    [
+                      "cond",
+                      [
+                        [
+                          "shouldKeepFullHiBound",
+                          "?lb",
+                          "?n",
+                          "?bn"
+                        ],
+                        "?bn"
+                      ],
+                      [
+                        "else",
+                        "UTF16_MAX_CHAR"
+                      ]
+                    ]
+                  ],
+                  [
+                    "number/greaterThan",
+                    [
+                      "cond",
+                      [
+                        [
+                          "shouldKeepFullHiBound",
+                          "?la",
+                          "?n",
+                          "?an"
+                        ],
+                        "?anext"
+                      ],
+                      [
+                        "else",
+                        -1
+                      ]
+                    ],
+                    [
+                      "cond",
+                      [
+                        [
+                          "shouldKeepFullHiBound",
+                          "?lb",
+                          "?n",
+                          "?bn"
+                        ],
+                        "?bnext"
+                      ],
+                      [
+                        "else",
+                        -1
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -1036,5 +2209,8 @@
         ]
       ]
     }
-  ]
+  ],
+  "types": {
+    "TagStatus": "\"active\" | \"inactive\" | \"open\""
+  }
 }

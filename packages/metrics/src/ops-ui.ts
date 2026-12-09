@@ -27,6 +27,7 @@ import { approveWorkBrief, decideWorkChildApproval, dismissMergeItem, postBoardM
 import { formatOpsProofsBadge, isOpsProofsWarming, type OpsToastItem, shouldBroadcastTabUpdate } from "./ops-kernel.ts";
 import { computeCoreVerifierFingerprint, readCachedOpsProofProgram, runCachedOpsProofProgram } from "./ops-proof-cache.ts";
 import { loadOpsAppProgram } from "./ops-app-loader.ts";
+import { deriveOpsOptimizationLoops } from "./ops-optimization-loops.ts";
 
 export interface OpsAutonomyState {
   readonly asyncVerifyIntervalMin?: number | undefined;
@@ -289,7 +290,7 @@ export const buildOpsDashboardUi = (snap: OpsSnapshot, state: OpsUiState, proofC
   const tail = appProg[(appProg.length - 1)];
   const fullProg = (head.concat(factStmts)).concat([tail]);
   const database = new LogicDatabase();
-  const env = { ...(stdlib), ...({ ...(UI_BINDINGS), "ops/proof_checks": proofChecks, "ops/snapshot": JSON.parse(JSON.stringify(snap)), "ops/ui_state": JSON.parse(JSON.stringify(state)) }) };
+  const env = { ...(stdlib), ...({ ...(UI_BINDINGS), "ops/proof_checks": proofChecks, "ops/snapshot": JSON.parse(JSON.stringify(snap)), "ops/ui_state": JSON.parse(JSON.stringify(state)), "ops/optimization_loops": deriveOpsOptimizationLoops(snap) }) };
   return Effect.runSync(run(fullProg, env, { database })) as UiNode;
 };
 
@@ -741,7 +742,7 @@ export const computeOpsTabFingerprint = (snap: OpsSnapshot, state: OpsUiState, p
     return JSON.stringify({ "alignment": snap.alignment, "consolidationScore": snap.autonomyData?.consolidation?.powerDensityScore, "drafts": state.drafts, "frontier": { "covered": snap.frontier.coveredNiches, "total": snap.frontier.totalNiches }, header, "liveSummary": ((snap.liveWorkers ?? [])).map(((w) => `${w.taskId}:${w.phase}:${w.alive}`)), "pendingApprovals": ((snap.pendingChildApprovals ?? [])).length, "procsSummary": snap.processes.map(((p) => `${p.id}:${p.status}:${p.exitCode ?? 0}`)), "tasksSummary": snap.tasks.map(((t) => `${t.id}:${t.status}:${t.hasExpiredLease}`)) });
   }
   if (normTab === "queue") {
-    return JSON.stringify({ "alignment": snap.alignment, "boardPosts": snap.boardPosts, "branches": snap.branches, "childApprovalDecisions": snap.childApprovalDecisions, "drafts": state.drafts, "expediteMaxStreak": (snap.expediteMaxStreak ?? 3), "expediteStreak": (snap.expediteStreak ?? 0), "expediteYielding": (snap.expediteYielding === true), header, "mergeItems": snap.mergeItems, "pendingChildApprovals": snap.pendingChildApprovals, "scopeLocks": snap.scopeLocks, "stalledTasks": snap.stalledTasks, "tasks": snap.tasks, "verificationGates": snap.verificationGates, "workBriefs": snap.workBriefs });
+    return JSON.stringify({ "alignment": snap.alignment, "boardPosts": snap.boardPosts, "branches": snap.branches, "childApprovalDecisions": snap.childApprovalDecisions, "drafts": state.drafts, "expediteMaxStreak": (snap.expediteMaxStreak ?? 3), "expediteStreak": (snap.expediteStreak ?? 0), "expediteYielding": (snap.expediteYielding === true), header, "mergeItems": snap.mergeItems, "pendingChildApprovals": snap.pendingChildApprovals, "scopeLocks": snap.scopeLocks, "stalledTasks": snap.stalledTasks, "tasks": snap.tasks, "verificationGates": snap.verificationGates, "workBriefs": snap.workBriefs, "externalMergeLock": snap.externalMergeLock });
   }
   if (normTab === "researchers") {
     return JSON.stringify({ "budget": snap.budget, "drafts": state.drafts, "frontier": snap.frontier, header, "inboxItems": snap.inboxItems, "researchRuns": snap.researchRuns, "roadmap": snap.roadmap, "roadmapLoaded": snap.roadmapLoaded, "roadmapLoading": state.roadmapLoading, "scoutLeads": snap.scoutLeads, "selectedResearchRunId": state.selectedResearchRunId });

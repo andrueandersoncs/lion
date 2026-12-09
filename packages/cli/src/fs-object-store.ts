@@ -13,7 +13,7 @@ import { ConflictError, LogicError } from "@lionlang/core/errors/evaluation";
 import { type ObjectStore, sliceByteRange } from "@lionlang/core/logic/object-store";
 import { Effect } from "effect";
 import { errorCode, normalizeObjectKey, toLogicError } from "./s3-object-store.ts";
-import { clampRangeEnd, clampRangeStart } from "./storage-kernel.ts";
+import { clampByteRangeEnd, clampByteRangeStart } from "./storage-kernel.ts";
 
 /** Local filesystem `ObjectStore` using atomic `wx` (`O_CREAT | O_EXCL`) creation for `putIfNotExists` CAS and temp-file rename for `put`. */
 export class FsObjectStore implements ObjectStore {
@@ -62,8 +62,8 @@ export class FsObjectStore implements ObjectStore {
   try {
     const info = await fh.stat();
     const size = info.size;
-    const lo = (start < 0) && (Math.trunc(start) === 0) ? size : clampRangeStart(size, (start < 0 ? Math.trunc(start) : Math.floor(start)));
-    const hi = clampRangeEnd(size, lo, (end !== undefined), (end === undefined ? size : Math.floor(end)));
+    const lo = (start < 0) && (Math.trunc(start) === 0) ? size : clampByteRangeStart(size, (start < 0 ? Math.trunc(start) : Math.floor(start)));
+    const hi = clampByteRangeEnd(size, lo, (end !== undefined), (end === undefined ? size : Math.floor(end)));
     if (hi <= lo) {
       return new Uint8Array(0);
     }

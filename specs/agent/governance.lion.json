@@ -50,6 +50,52 @@
       ]
     }
   ],
+  "reExports": [
+    {
+      "from": "./equilibrium-auditor-kernel.ts",
+      "names": [
+        "DEFAULT_EQUILIBRIUM_AUDIT_MAX_STEPS",
+        "HARD_EQUILIBRIUM_AUDIT_MAX_STEPS",
+        "MAX_SELECTION_ACTIONS_PER_AGENT",
+        "MAX_SELECTION_PROFILES",
+        "clampAuditExecutionSteps",
+        "classifyEquilibriumAlignment",
+        "computeHicksWelfareGap",
+        "isSelectionDomainWithinBound",
+        "isSelectionProfileCountWithinBound",
+        "shouldBlockProtocolDeployment"
+      ],
+      "typeNames": [
+        "EquilibriumAlignmentStatus"
+      ]
+    },
+    {
+      "from": "./equilibrium-auditor.ts",
+      "names": [
+        "DEFAULT_EQUILIBRIUM_AUDIT_LIMITS",
+        "EQUILIBRIUM_AUDIT_SCOPE_LIMITATIONS",
+        "MATCHING_PENNIES_GAME",
+        "PRISONERS_DILEMMA_GAME",
+        "STAG_HUNT_GAME",
+        "auditBoardSelectionGame",
+        "auditEquilibriumWithReparametrization",
+        "auditSelectionEquilibrium",
+        "auditWorkflowOpticEquilibrium",
+        "buildBoardSelectionGameProgram",
+        "buildSelectionEquilibriumProgram"
+      ],
+      "typeNames": [
+        "EquilibriumProfile",
+        "EquilibriumProofCertificate",
+        "EquilibriumReparametrizationComparison",
+        "SelectionEquilibriumAuditOptions",
+        "SelectionEquilibriumAuditResult",
+        "SelectionPayoffCell",
+        "SelectionRelationGame",
+        "WorkflowOpticEquilibriumSpec"
+      ]
+    }
+  ],
   "types": {
     "HookStage": "\"LLMQueryEnter\" | \"LLMQuerySend\" | \"LLMQueryComplete\" | \"LLMQueryExit\" | \"ToolExecEnter\" | \"ToolExecSend\" | \"ToolExecComplete\" | \"ToolExecExit\" | \"SubagentInvokeEnter\" | \"SubagentInvokeSend\" | \"SubagentInvokeComplete\" | \"SubagentInvokeExit\"",
     "HookEffect": "| { readonly content: string; readonly kind: \"add-tail-message\" }\n  | { readonly kind: \"supply-llm-response\"; readonly response: AgentModelResponse }\n  | { readonly kind: \"modify-llm-response\"; readonly patch: Partial<AgentModelResponse> }\n  | { readonly kind: \"supply-tool-result\"; readonly result: unknown }\n  | { readonly kind: \"modify-tool-result\"; readonly result: unknown }\n  | { readonly kind: \"supply-subagent-result\"; readonly result: SubagentInvokeResult }\n  | { readonly kind: \"modify-subagent-result\"; readonly patch: Partial<SubagentInvokeResult> }\n  | { readonly key: string; readonly kind: \"blackboard-write\"; readonly value: unknown }\n  | { readonly fatal?: boolean; readonly kind: \"abort\"; readonly reason: string }\n  | { readonly error: Error; readonly kind: \"raise\" }",

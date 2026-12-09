@@ -17,7 +17,7 @@
         { "file": ["quote", "packages/metrics/src/ops-autonomy-data.ts"], "label": ["quote", "ops-autonomy-data-wired"], "needle": ["quote", "loadOpsAsyncVerifySummary"] },
         { "file": ["quote", "packages/metrics/src/work-provenance.ts"], "label": ["quote", "work-provenance-goal"], "needle": ["quote", "main-async-verify-100"] },
         { "file": ["quote", "packages/metrics/src/merge-driver.ts"], "label": ["quote", "merge-driver-unsets-hooks"], "needle": ["quote", "core.hooksPath"] },
-        { "file": ["quote", "packages/metrics/src/merge-queue-cli.ts"], "label": ["quote", "fast-merge-validate-default"], "needle": ["quote", "bun run extract --changed --check && bun run typecheck && bun run check"] },
+        { "file": ["quote", "packages/metrics/src/merge-queue-cli.ts"], "label": ["quote", "policy-gated-merge-validate-default"], "needle": ["quote", "bun run extract --changed --check && bun run typecheck && bun run check && bun run policy --new-only"] },
         { "file": ["quote", "packages/metrics/ops/tabs/overview.lion.json"], "label": ["quote", "ops-ui-overview-card"], "needle": ["quote", "ops-async-verify-card"] },
         { "file": ["quote", "packages/metrics/ops/proofs/async-verification.formal.lion.json"], "label": ["quote", "formal-proof"], "needle": ["quote", "async_verify:comprehensiveness_all_checks_and_states"] },
         { "file": ["quote", "packages/metrics/ops/proofs/async-verification.tla.lion.json"], "label": ["quote", "tla-proof"], "needle": ["quote", "tla:async_verify_refines_main_convergence"] }

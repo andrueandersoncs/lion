@@ -888,6 +888,11 @@
     ],
     [
       "project_root_entry",
+      "opencode.json",
+      "file"
+    ],
+    [
+      "project_root_entry",
       "package.json",
       "file"
     ],
@@ -1028,6 +1033,11 @@
       "non_exec_root",
       "LICENSE",
       "docs_or_model"
+    ],
+    [
+      "non_exec_root",
+      "opencode.json",
+      "config_or_lockfile"
     ],
     [
       "non_exec_root",
@@ -1359,6 +1369,12 @@
     [
       "project_artifact",
       "app:metrics:skill-eval",
+      "packages",
+      "cli_script"
+    ],
+    [
+      "project_artifact",
+      "app:metrics:skills",
       "packages",
       "cli_script"
     ],
@@ -1775,6 +1791,10 @@
     ],
     [
       "has_runnable_cli_entry",
+      "app:metrics:skills"
+    ],
+    [
+      "has_runnable_cli_entry",
       "app:metrics:try"
     ],
     [
@@ -2139,6 +2159,12 @@
     [
       "app_audit",
       "app:metrics:skill-eval",
+      "cli_or_ops_app",
+      "agent_first_verified"
+    ],
+    [
+      "app_audit",
+      "app:metrics:skills",
       "cli_or_ops_app",
       "agent_first_verified"
     ],
@@ -5977,6 +6003,42 @@
       "raw_app_option",
       "app:metrics:worker",
       "--max-attempts",
+      "value_option"
+    ],
+    [
+      "raw_app_option",
+      "app:metrics:worker",
+      "--strict-procedure",
+      "bool_flag"
+    ],
+    [
+      "raw_app_option",
+      "app:metrics:worker",
+      "--slot-child",
+      "bool_flag"
+    ],
+    [
+      "raw_app_option",
+      "app:metrics:worker",
+      "--repo",
+      "value_option"
+    ],
+    [
+      "raw_app_option",
+      "app:metrics:skills",
+      "--help",
+      "bool_flag"
+    ],
+    [
+      "raw_app_option",
+      "app:metrics:skills",
+      "--json",
+      "bool_flag"
+    ],
+    [
+      "raw_app_option",
+      "app:metrics:skills",
+      "--max",
       "value_option"
     ],
     [
@@ -10599,6 +10661,48 @@
       "option_audit",
       "app:metrics:worker",
       "--max-attempts",
+      "value_option",
+      "value_parameter"
+    ],
+    [
+      "option_audit",
+      "app:metrics:worker",
+      "--strict-procedure",
+      "bool_flag",
+      "justified_opt_in_mode"
+    ],
+    [
+      "option_audit",
+      "app:metrics:worker",
+      "--slot-child",
+      "bool_flag",
+      "justified_opt_in_mode"
+    ],
+    [
+      "option_audit",
+      "app:metrics:worker",
+      "--repo",
+      "value_option",
+      "value_parameter"
+    ],
+    [
+      "option_audit",
+      "app:metrics:skills",
+      "--help",
+      "bool_flag",
+      "justified_opt_in_mode"
+    ],
+    [
+      "option_audit",
+      "app:metrics:skills",
+      "--json",
+      "bool_flag",
+      "justified_opt_in_mode"
+    ],
+    [
+      "option_audit",
+      "app:metrics:skills",
+      "--max",
       "value_option",
       "value_parameter"
     ],

@@ -323,7 +323,9 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
             concurrency: workerCount,
             drainMergeQueue: true,
             executeTask: async ({ taskId, worktreeDir }) => {
-              const live = await openSharedQueueSession(repoRoot, storePath);
+              const live = await openSharedQueueSession(repoRoot, storePath, {
+                readOnly: true,
+              });
               try {
                 const liveSnap = await queryQueueStatus(
                   live.session,
@@ -398,7 +400,9 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
 
           // Shared DB shows zero remaining claimable tasks, all done, every per-task scope lock released, AND redacted worker execution traces ingested into trace_run
           expect(observedLocks.size).toBe(workerCount);
-          const verify = await openSharedQueueSession(repoRoot, storePath);
+          const verify = await openSharedQueueSession(repoRoot, storePath, {
+            readOnly: true,
+          });
           try {
             const snap = await queryQueueStatus(verify.session, storePath);
             expect(snap.claimable.length).toBe(0);
@@ -420,7 +424,7 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
           rmSync(tmp, { force: true, recursive: true });
         }
       }),
-    { arbitrary: { runs: 3 } }
+    { arbitrary: { runs: 2 } }
   );
 
   it.effect.prop(

@@ -41,7 +41,7 @@
     {
       "from": "./storage-kernel.ts",
       "fromSpec": "specs/cli/storage-kernel.lion.json",
-      "names": ["clampRangeEnd", "clampRangeStart"]
+      "names": ["clampByteRangeEnd", "clampByteRangeStart"]
     }
   ],
   "constants": [],
@@ -239,7 +239,7 @@
                                     [
                                       "else",
                                       [
-                                        "clampRangeStart",
+                                        "clampByteRangeStart",
                                         "size",
                                         [
                                           "cond",
@@ -254,7 +254,7 @@
                                   "define",
                                   "hi",
                                   [
-                                    "clampRangeEnd",
+                                    "clampByteRangeEnd",
                                     "size",
                                     "lo",
                                     ["not", ["=", "end", ["undefined"]]],

@@ -2210,1132 +2210,6 @@
             {
               "id": [
                 "quote",
-                "ops-launch-worker-card"
-              ],
-              "subtitle": [
-                "cond",
-                [
-                  [
-                    "=",
-                    [
-                      "object/get",
-                      "auto_cfg",
-                      [
-                        "quote",
-                        "autoDrainCircuitTripped"
-                      ],
-                      false
-                    ],
-                    true
-                  ],
-                  [
-                    "string/concat",
-                    [
-                      "quote",
-                      "Circuit breaker TRIPPED after "
-                    ],
-                    [
-                      "number/toString",
-                      [
-                        "object/get",
-                        "auto_cfg",
-                        [
-                          "quote",
-                          "autoDrainFastFailures"
-                        ],
-                        3
-                      ]
-                    ],
-                    [
-                      "quote",
-                      " fast worker crashes — "
-                    ],
-                    [
-                      "object/get",
-                      "auto_cfg",
-                      [
-                        "quote",
-                        "autoDrainLastCrash"
-                      ],
-                      [
-                        "quote",
-                        "inspect Managed Process Logs before resuming"
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "auto_drain",
-                  [
-                    "quote",
-                    "Auto-drain ON — maximum parallelism (up to 16 slots, dynamic headroom refill) · Lion Agent (@lionlang/agent) · No timeout · Strict procedure, verification gate + self-repair, and auto-merge always ON."
-                  ]
-                ],
-                [
-                  "else",
-                  [
-                    "quote",
-                    "Auto-drain PAUSED — re-enable Auto-drain open queue to resume maximum-parallelism Lion Agent worker waves."
-                  ]
-                ]
-              ],
-              "title": [
-                "quote",
-                "Worker Pool"
-              ]
-            },
-            [
-              "ui/row",
-              {
-                "align": [
-                  "quote",
-                  "end"
-                ],
-                "gap": [
-                  "quote",
-                  "md"
-                ],
-                "id": [
-                  "quote",
-                  "ops-worker-submit-row"
-                ]
-              },
-              [
-                "ui/select",
-                {
-                  "id": [
-                    "quote",
-                    "ops-w-model"
-                  ],
-                  "label": [
-                    "quote",
-                    "Model"
-                  ],
-                  "onChange": {
-                    "field": [
-                      "quote",
-                      "workerModel"
-                    ],
-                    "type": [
-                      "quote",
-                      "update-draft"
-                    ]
-                  },
-                  "options": [
-                    "array/make",
-                    {
-                      "label": [
-                        "quote",
-                        "Gemini 4 Neon (High)"
-                      ],
-                      "value": [
-                        "quote",
-                        "gemini-4-neon-high"
-                      ]
-                    },
-                    {
-                      "label": [
-                        "quote",
-                        "Gemini 4 Neon (XHigh)"
-                      ],
-                      "value": [
-                        "quote",
-                        "gemini-4-neon-xhigh"
-                      ]
-                    },
-                    {
-                      "label": [
-                        "quote",
-                        "Gemini 4 Neon (Medium)"
-                      ],
-                      "value": [
-                        "quote",
-                        "gemini-4-neon-medium"
-                      ]
-                    },
-                    {
-                      "label": [
-                        "quote",
-                        "Gemini 4 Neon (Low)"
-                      ],
-                      "value": [
-                        "quote",
-                        "gemini-4-neon-low"
-                      ]
-                    }
-                  ],
-                  "value": [
-                    "object/get",
-                    "d",
-                    [
-                      "quote",
-                      "workerModel"
-                    ],
-                    [
-                      "quote",
-                      "gemini-4-neon-high"
-                    ]
-                  ]
-                }
-              ],
-              [
-                "ui/toggle",
-                {
-                  "checked": "auto_drain",
-                  "id": [
-                    "quote",
-                    "ops-w-auto-drain"
-                  ],
-                  "label": [
-                    "quote",
-                    "Auto-drain open queue"
-                  ],
-                  "onChange": {
-                    "type": [
-                      "quote",
-                      "set-auto-drain"
-                    ]
-                  }
-                }
-              ],
-              [
-                "cond",
-                [
-                  [
-                    "=",
-                    [
-                      "object/get",
-                      "auto_cfg",
-                      [
-                        "quote",
-                        "autoDrainCircuitTripped"
-                      ],
-                      false
-                    ],
-                    true
-                  ],
-                  [
-                    "ui/badge",
-                    {
-                      "tone": [
-                        "quote",
-                        "ok"
-                      ],
-                      "id": [
-                        "quote",
-                        "ops-btn-reset-auto-drain-breaker"
-                      ]
-                    },
-                    [
-                      "quote",
-                      "Auto-recovering"
-                    ]
-                  ]
-                ],
-                [
-                  "else",
-                  null
-                ]
-              ]
-            ]
-          ],
-          [
-            "ui/card",
-            {
-              "id": [
-                "quote",
-                "ops-fleet-card"
-              ],
-              "subtitle": [
-                "cond",
-                [
-                  [
-                    "not",
-                    [
-                      "=",
-                      "fleet_state",
-                      null
-                    ]
-                  ],
-                  [
-                    "string/concat",
-                    [
-                      "quote",
-                      "DuoDiscover bottom-up fleet orchestration · wave "
-                    ],
-                    [
-                      "number/toString",
-                      [
-                        "object/get",
-                        "fleet_state",
-                        [
-                          "quote",
-                          "wave"
-                        ],
-                        0
-                      ]
-                    ],
-                    [
-                      "quote",
-                      " · updated "
-                    ],
-                    [
-                      "object/get",
-                      "fleet_state",
-                      [
-                        "quote",
-                        "updatedAt"
-                      ],
-                      [
-                        "quote",
-                        ""
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "else",
-                  [
-                    "quote",
-                    "DuoDiscover Stage 1+2 active: stall/budget termination, target deduplication, progress-weighted compute slots, and cross-worker briefings run automatically on every worker wave."
-                  ]
-                ]
-              ],
-              "title": [
-                "quote",
-                "DuoDiscover Live Fleet & Yardsticks"
-              ]
-            },
-            [
-              "cond",
-              [
-                [
-                  "not",
-                  [
-                    "=",
-                    "fleet_state",
-                    null
-                  ]
-                ],
-                [
-                  "begin",
-                  [
-                    "define",
-                    "fs_plan",
-                    [
-                      "object/get",
-                      "fleet_state",
-                      [
-                        "quote",
-                        "plan"
-                      ],
-                      {}
-                    ]
-                  ],
-                  [
-                    "define",
-                    "fs_slots",
-                    [
-                      "object/get",
-                      "fs_plan",
-                      [
-                        "quote",
-                        "slotAllocations"
-                      ],
-                      [
-                        "array/make"
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "fs_briefs",
-                    [
-                      "object/get",
-                      "fs_plan",
-                      [
-                        "quote",
-                        "briefings"
-                      ],
-                      [
-                        "array/make"
-                      ]
-                    ]
-                  ],
-                  [
-                    "ui/stack",
-                    {
-                      "gap": [
-                        "quote",
-                        "sm"
-                      ],
-                      "id": [
-                        "quote",
-                        "ops-fleet-body"
-                      ]
-                    },
-                    [
-                      "ui/grid",
-                      {
-                        "columns": 4,
-                        "gap": [
-                          "quote",
-                          "sm"
-                        ],
-                        "id": [
-                          "quote",
-                          "ops-fleet-kpi-grid"
-                        ]
-                      },
-                      [
-                        "ui/metric",
-                        {
-                          "id": [
-                            "quote",
-                            "ops-fleet-m-active"
-                          ],
-                          "label": [
-                            "quote",
-                            "Active / Slots"
-                          ],
-                          "value": [
-                            "string/concat",
-                            [
-                              "number/toString",
-                              [
-                                "object/get",
-                                "fleet_state",
-                                [
-                                  "quote",
-                                  "activeCount"
-                                ],
-                                0
-                              ]
-                            ],
-                            [
-                              "quote",
-                              " / "
-                            ],
-                            [
-                              "number/toString",
-                              [
-                                "object/get",
-                                "fleet_state",
-                                [
-                                  "quote",
-                                  "totalComputeSlots"
-                                ],
-                                0
-                              ]
-                            ]
-                          ]
-                        }
-                      ],
-                      [
-                        "ui/metric",
-                        {
-                          "id": [
-                            "quote",
-                            "ops-fleet-m-term"
-                          ],
-                          "label": [
-                            "quote",
-                            "Terminated (Stall/Cap)"
-                          ],
-                          "value": [
-                            "number/toString",
-                            [
-                              "object/get",
-                              "fleet_state",
-                              [
-                                "quote",
-                                "terminatedCount"
-                              ],
-                              0
-                            ]
-                          ]
-                        }
-                      ],
-                      [
-                        "ui/metric",
-                        {
-                          "id": [
-                            "quote",
-                            "ops-fleet-m-dedup"
-                          ],
-                          "label": [
-                            "quote",
-                            "Deduplicated Targets"
-                          ],
-                          "value": [
-                            "number/toString",
-                            [
-                              "object/get",
-                              "fleet_state",
-                              [
-                                "quote",
-                                "deduplicatedCount"
-                              ],
-                              0
-                            ]
-                          ]
-                        }
-                      ],
-                      [
-                        "ui/metric",
-                        {
-                          "id": [
-                            "quote",
-                            "ops-fleet-m-comb"
-                          ],
-                          "label": [
-                            "quote",
-                            "Combine Ready / Transfers"
-                          ],
-                          "value": [
-                            "string/concat",
-                            [
-                              "number/toString",
-                              [
-                                "object/get",
-                                "fleet_state",
-                                [
-                                  "quote",
-                                  "combineReadyCount"
-                                ],
-                                0
-                              ]
-                            ],
-                            [
-                              "quote",
-                              " / "
-                            ],
-                            [
-                              "number/toString",
-                              [
-                                "object/get",
-                                "fleet_state",
-                                [
-                                  "quote",
-                                  "transferCount"
-                                ],
-                                0
-                              ]
-                            ]
-                          ]
-                        }
-                      ]
-                    ],
-                    [
-                      "cond",
-                      [
-                        [
-                          "number/greaterThan",
-                          [
-                            "array/length",
-                            "fs_slots"
-                          ],
-                          0
-                        ],
-                        [
-                          "paginate_table",
-                          [
-                            "quote",
-                            "ops-fleet-slots-table"
-                          ],
-                          {
-                            "columns": [
-                              "array/make",
-                              {
-                                "key": [
-                                  "quote",
-                                  "worker"
-                                ],
-                                "label": [
-                                  "quote",
-                                  "Worker"
-                                ]
-                              },
-                              {
-                                "key": [
-                                  "quote",
-                                  "target"
-                                ],
-                                "label": [
-                                  "quote",
-                                  "Target"
-                                ]
-                              },
-                              {
-                                "key": [
-                                  "quote",
-                                  "weight"
-                                ],
-                                "label": [
-                                  "quote",
-                                  "Weight"
-                                ]
-                              },
-                              {
-                                "key": [
-                                  "quote",
-                                  "slots"
-                                ],
-                                "label": [
-                                  "quote",
-                                  "Slots"
-                                ]
-                              }
-                            ],
-                            "id": [
-                              "quote",
-                              "ops-fleet-slots-table"
-                            ],
-                            "rowKey": [
-                              "quote",
-                              "worker"
-                            ],
-                            "rows": [
-                              "array/map",
-                              "fs_slots",
-                              [
-                                "lambda",
-                                [
-                                  "sl"
-                                ],
-                                {
-                                  "slots": [
-                                    "number/toString",
-                                    [
-                                      "object/get",
-                                      "sl",
-                                      [
-                                        "quote",
-                                        "allocatedSlots"
-                                      ],
-                                      0
-                                    ]
-                                  ],
-                                  "target": [
-                                    "short_text",
-                                    [
-                                      "object/get",
-                                      "sl",
-                                      [
-                                        "quote",
-                                        "targetPath"
-                                      ],
-                                      [
-                                        "quote",
-                                        "—"
-                                      ]
-                                    ],
-                                    48
-                                  ],
-                                  "weight": [
-                                    "number/toString",
-                                    [
-                                      "object/get",
-                                      "sl",
-                                      [
-                                        "quote",
-                                        "weight"
-                                      ],
-                                      1
-                                    ]
-                                  ],
-                                  "worker": [
-                                    "object/get",
-                                    "sl",
-                                    [
-                                      "quote",
-                                      "workerId"
-                                    ],
-                                    [
-                                      "quote",
-                                      "worker"
-                                    ]
-                                  ]
-                                }
-                              ]
-                            ]
-                          },
-                          10
-                        ]
-                      ],
-                      [
-                        "else",
-                        null
-                      ]
-                    ],
-                    [
-                      "cond",
-                      [
-                        [
-                          "number/greaterThan",
-                          [
-                            "array/length",
-                            "fs_briefs"
-                          ],
-                          0
-                        ],
-                        [
-                          "ui/text",
-                          {
-                            "id": [
-                              "quote",
-                              "ops-fleet-brief-preview"
-                            ],
-                            "tone": [
-                              "quote",
-                              "muted"
-                            ]
-                          },
-                          [
-                            "object/get",
-                            [
-                              "array/head",
-                              "fs_briefs"
-                            ],
-                            [
-                              "quote",
-                              "summary"
-                            ],
-                            [
-                              "quote",
-                              ""
-                            ]
-                          ]
-                        ]
-                      ],
-                      [
-                        "else",
-                        null
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "else",
-                [
-                  "ui/row",
-                  {
-                    "gap": [
-                      "quote",
-                      "sm"
-                    ],
-                    "id": [
-                      "quote",
-                      "ops-fleet-ready-row"
-                    ]
-                  },
-                  [
-                    "ui/badge",
-                    {
-                      "id": [
-                        "quote",
-                        "ops-fleet-ready-badge"
-                      ],
-                      "tone": [
-                        "quote",
-                        "ok"
-                      ]
-                    },
-                    [
-                      "quote",
-                      "Stage 1+2 Active"
-                    ]
-                  ],
-                  [
-                    "ui/text",
-                    {
-                      "id": [
-                        "quote",
-                        "ops-fleet-ready-text"
-                      ],
-                      "tone": [
-                        "quote",
-                        "muted"
-                      ]
-                    },
-                    [
-                      "quote",
-                      "Noise-resolved Kendall-tau yardsticks, Student-t LCB benchmarks, and bottom-up fleet briefings are armed — awaiting next worker wave."
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ],
-          [
-            "cond",
-            [
-              [
-                "not",
-                [
-                  "=",
-                  "sel_proc",
-                  null
-                ]
-              ],
-              [
-                "begin",
-                [
-                  "define",
-                  "sp_id",
-                  [
-                    "object/get",
-                    "sel_proc",
-                    [
-                      "quote",
-                      "id"
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "sp_st",
-                  [
-                    "object/get",
-                    "sel_proc",
-                    [
-                      "quote",
-                      "status"
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "sp_lines",
-                  [
-                    "object/get",
-                    "sel_proc",
-                    [
-                      "quote",
-                      "logLines"
-                    ],
-                    [
-                      "array/make"
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "sp_pid",
-                  [
-                    "object/get",
-                    "sel_proc",
-                    [
-                      "quote",
-                      "pid"
-                    ],
-                    null
-                  ]
-                ],
-                [
-                  "define",
-                  "picker_buttons",
-                  [
-                    "array/map",
-                    "procs",
-                    [
-                      "lambda",
-                      [
-                        "p"
-                      ],
-                      [
-                        "begin",
-                        [
-                          "define",
-                          "pid",
-                          [
-                            "object/get",
-                            "p",
-                            [
-                              "quote",
-                              "id"
-                            ]
-                          ]
-                        ],
-                        [
-                          "define",
-                          "pst",
-                          [
-                            "object/get",
-                            "p",
-                            [
-                              "quote",
-                              "status"
-                            ]
-                          ]
-                        ],
-                        [
-                          "define",
-                          "pec",
-                          [
-                            "object/get",
-                            "p",
-                            [
-                              "quote",
-                              "exitCode"
-                            ],
-                            null
-                          ]
-                        ],
-                        [
-                          "define",
-                          "plbl",
-                          [
-                            "cond",
-                            [
-                              [
-                                "and",
-                                [
-                                  "=",
-                                  "pst",
-                                  [
-                                    "quote",
-                                    "exited"
-                                  ]
-                                ],
-                                [
-                                  "not",
-                                  [
-                                    "=",
-                                    "pec",
-                                    null
-                                  ]
-                                ]
-                              ],
-                              [
-                                "string/concat",
-                                "pid",
-                                [
-                                  "quote",
-                                  " · exit "
-                                ],
-                                [
-                                  "number/toString",
-                                  "pec"
-                                ]
-                              ]
-                            ],
-                            [
-                              "else",
-                              [
-                                "string/concat",
-                                "pid",
-                                [
-                                  "quote",
-                                  " ("
-                                ],
-                                "pst",
-                                [
-                                  "quote",
-                                  ")"
-                                ]
-                              ]
-                            ]
-                          ]
-                        ],
-                        [
-                          "ui/button",
-                          {
-                            "action": {
-                              "processId": "pid",
-                              "type": [
-                                "quote",
-                                "select-process"
-                              ]
-                            },
-                            "id": [
-                              "string/concat",
-                              [
-                                "quote",
-                                "ops-pick-proc-"
-                              ],
-                              "pid"
-                            ],
-                            "label": "plbl",
-                            "tone": [
-                              "proc_tone_for",
-                              "pid"
-                            ],
-                            "variant": [
-                              "quote",
-                              "ghost"
-                            ]
-                          }
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "ui/card",
-                  {
-                    "id": [
-                      "quote",
-                      "ops-proc-log-card"
-                    ],
-                    "subtitle": [
-                      "string/concat",
-                      [
-                        "object/get",
-                        "sel_proc",
-                        [
-                          "quote",
-                          "command"
-                        ]
-                      ],
-                      [
-                        "quote",
-                        " · PID "
-                      ],
-                      [
-                        "cond",
-                        [
-                          [
-                            "not",
-                            [
-                              "=",
-                              "sp_pid",
-                              null
-                            ]
-                          ],
-                          [
-                            "number/toString",
-                            "sp_pid"
-                          ]
-                        ],
-                        [
-                          "else",
-                          [
-                            "quote",
-                            "—"
-                          ]
-                        ]
-                      ]
-                    ],
-                    "title": [
-                      "string/concat",
-                      [
-                        "quote",
-                        "Managed Process Logs: "
-                      ],
-                      "sp_id"
-                    ]
-                  },
-                  [
-                    "ui/row",
-                    {
-                      "gap": [
-                        "quote",
-                        "sm"
-                      ],
-                      "id": [
-                        "quote",
-                        "ops-proc-picker"
-                      ]
-                    },
-                    "picker_buttons",
-                    [
-                      "cond",
-                      [
-                        [
-                          "=",
-                          "sp_st",
-                          [
-                            "quote",
-                            "running"
-                          ]
-                        ],
-                        [
-                          "ui/button",
-                          {
-                            "action": {
-                              "processId": "sp_id",
-                              "type": [
-                                "quote",
-                                "stop-process"
-                              ]
-                            },
-                            "id": [
-                              "quote",
-                              "ops-stop-selected-proc"
-                            ],
-                            "label": [
-                              "quote",
-                              "Stop Process"
-                            ],
-                            "tone": [
-                              "quote",
-                              "error"
-                            ],
-                            "variant": [
-                              "quote",
-                              "ghost"
-                            ]
-                          }
-                        ]
-                      ],
-                      [
-                        "else",
-                        null
-                      ]
-                    ]
-                  ],
-                  [
-                    "ui/code",
-                    {
-                      "id": [
-                        "quote",
-                        "ops-proc-log-code"
-                      ]
-                    },
-                    [
-                      "cond",
-                      [
-                        [
-                          "number/greaterThan",
-                          [
-                            "array/length",
-                            "sp_lines"
-                          ],
-                          0
-                        ],
-                        [
-                          "string/join",
-                          "sp_lines",
-                          [
-                            "quote",
-                            "\n"
-                          ]
-                        ]
-                      ],
-                      [
-                        "else",
-                        [
-                          "quote",
-                          "(waiting for process output...)"
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "else",
-              null
-            ]
-          ],
-          [
-            "ui/card",
-            {
-              "id": [
-                "quote",
                 "ops-runs-card"
               ],
               "subtitle": [
@@ -4129,107 +3003,1172 @@
             ]
           ],
           [
-            "cond",
+            "ui/accordion",
+            {
+              "id": [
+                "quote",
+                "ops-workers-details-drawer"
+              ],
+              "open": false,
+              "subtitle": [
+                "quote",
+                "Expand for Worker Pool controls, DuoDiscover fleet yardsticks, and raw agent tool telemetry."
+              ],
+              "title": [
+                "quote",
+                "Worker Pool, DuoDiscover Fleet & Raw Agent Telemetry"
+              ]
+            },
             [
-              [
-                "number/greaterThan",
-                [
-                  "array/length",
-                  "frics"
+              "ui/stack",
+              {
+                "gap": [
+                  "quote",
+                  "md"
                 ],
-                0
+                "id": [
+                  "quote",
+                  "ops-workers-details-body"
+                ]
+              },
+              [
+                "ui/card",
+                {
+                  "id": [
+                    "quote",
+                    "ops-launch-worker-card"
+                  ],
+                  "subtitle": [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "auto_cfg",
+                          [
+                            "quote",
+                            "autoDrainCircuitTripped"
+                          ],
+                          false
+                        ],
+                        true
+                      ],
+                      [
+                        "string/concat",
+                        [
+                          "quote",
+                          "Circuit breaker TRIPPED after "
+                        ],
+                        [
+                          "number/toString",
+                          [
+                            "object/get",
+                            "auto_cfg",
+                            [
+                              "quote",
+                              "autoDrainFastFailures"
+                            ],
+                            3
+                          ]
+                        ],
+                        [
+                          "quote",
+                          " fast worker crashes — "
+                        ],
+                        [
+                          "object/get",
+                          "auto_cfg",
+                          [
+                            "quote",
+                            "autoDrainLastCrash"
+                          ],
+                          [
+                            "quote",
+                            "inspect Managed Process Logs before resuming"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "auto_drain",
+                      [
+                        "quote",
+                        "Auto-drain ON — maximum parallelism (up to 16 slots, dynamic headroom refill) · Lion Agent (@lionlang/agent) · No timeout · Strict procedure, verification gate + self-repair, and auto-merge always ON."
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "Auto-drain PAUSED — re-enable Auto-drain open queue to resume maximum-parallelism Lion Agent worker waves."
+                      ]
+                    ]
+                  ],
+                  "title": [
+                    "quote",
+                    "Worker Pool"
+                  ]
+                },
+                [
+                  "ui/row",
+                  {
+                    "align": [
+                      "quote",
+                      "end"
+                    ],
+                    "gap": [
+                      "quote",
+                      "md"
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-worker-submit-row"
+                    ]
+                  },
+                  [
+                    "ui/select",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-w-model"
+                      ],
+                      "label": [
+                        "quote",
+                        "Model"
+                      ],
+                      "onChange": {
+                        "field": [
+                          "quote",
+                          "workerModel"
+                        ],
+                        "type": [
+                          "quote",
+                          "update-draft"
+                        ]
+                      },
+                      "options": [
+                        "array/make",
+                        {
+                          "label": [
+                            "quote",
+                            "Gemini 4 Neon (High)"
+                          ],
+                          "value": [
+                            "quote",
+                            "gemini-4-neon-high"
+                          ]
+                        },
+                        {
+                          "label": [
+                            "quote",
+                            "Gemini 4 Neon (XHigh)"
+                          ],
+                          "value": [
+                            "quote",
+                            "gemini-4-neon-xhigh"
+                          ]
+                        },
+                        {
+                          "label": [
+                            "quote",
+                            "Gemini 4 Neon (Medium)"
+                          ],
+                          "value": [
+                            "quote",
+                            "gemini-4-neon-medium"
+                          ]
+                        },
+                        {
+                          "label": [
+                            "quote",
+                            "Gemini 4 Neon (Low)"
+                          ],
+                          "value": [
+                            "quote",
+                            "gemini-4-neon-low"
+                          ]
+                        },
+                        {
+                          "label": [
+                            "quote",
+                            "Claude Opus (High)"
+                          ],
+                          "value": [
+                            "quote",
+                            "claude-opus-high"
+                          ]
+                        },
+                        {
+                          "label": [
+                            "quote",
+                            "Claude Opus (XHigh)"
+                          ],
+                          "value": [
+                            "quote",
+                            "claude-opus-xhigh"
+                          ]
+                        },
+                        {
+                          "label": [
+                            "quote",
+                            "Claude Opus (Medium)"
+                          ],
+                          "value": [
+                            "quote",
+                            "claude-opus-medium"
+                          ]
+                        },
+                        {
+                          "label": [
+                            "quote",
+                            "Claude Sonnet (High)"
+                          ],
+                          "value": [
+                            "quote",
+                            "claude-sonnet-high"
+                          ]
+                        },
+                        {
+                          "label": [
+                            "quote",
+                            "Claude Sonnet (Medium)"
+                          ],
+                          "value": [
+                            "quote",
+                            "claude-sonnet-medium"
+                          ]
+                        },
+                        {
+                          "label": [
+                            "quote",
+                            "Claude Haiku (Low)"
+                          ],
+                          "value": [
+                            "quote",
+                            "claude-haiku-low"
+                          ]
+                        }
+                      ],
+                      "value": [
+                        "object/get",
+                        "d",
+                        [
+                          "quote",
+                          "workerModel"
+                        ],
+                        [
+                          "quote",
+                          "gemini-4-neon-high"
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/toggle",
+                    {
+                      "checked": "auto_drain",
+                      "id": [
+                        "quote",
+                        "ops-w-auto-drain"
+                      ],
+                      "label": [
+                        "quote",
+                        "Auto-drain open queue"
+                      ],
+                      "onChange": {
+                        "type": [
+                          "quote",
+                          "set-auto-drain"
+                        ]
+                      }
+                    }
+                  ],
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "auto_cfg",
+                          [
+                            "quote",
+                            "autoDrainCircuitTripped"
+                          ],
+                          false
+                        ],
+                        true
+                      ],
+                      [
+                        "ui/badge",
+                        {
+                          "tone": [
+                            "quote",
+                            "ok"
+                          ],
+                          "id": [
+                            "quote",
+                            "ops-btn-reset-auto-drain-breaker"
+                          ]
+                        },
+                        [
+                          "quote",
+                          "Auto-recovering"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      null
+                    ]
+                  ]
+                ]
               ],
               [
                 "ui/card",
                 {
                   "id": [
                     "quote",
-                    "ops-friction-card"
+                    "ops-fleet-card"
                   ],
-                  "title": [
-                    "string/concat",
+                  "subtitle": [
+                    "cond",
                     [
-                      "quote",
-                      "Friction Events ("
-                    ],
-                    [
-                      "number/toString",
                       [
-                        "array/length",
-                        "frics"
+                        "not",
+                        [
+                          "=",
+                          "fleet_state",
+                          null
+                        ]
+                      ],
+                      [
+                        "string/concat",
+                        [
+                          "quote",
+                          "DuoDiscover bottom-up fleet orchestration · wave "
+                        ],
+                        [
+                          "number/toString",
+                          [
+                            "object/get",
+                            "fleet_state",
+                            [
+                              "quote",
+                              "wave"
+                            ],
+                            0
+                          ]
+                        ],
+                        [
+                          "quote",
+                          " · updated "
+                        ],
+                        [
+                          "object/get",
+                          "fleet_state",
+                          [
+                            "quote",
+                            "updatedAt"
+                          ],
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ]
                       ]
                     ],
                     [
-                      "quote",
-                      ")"
+                      "else",
+                      [
+                        "quote",
+                        "DuoDiscover Stage 1+2 active: stall/budget termination, target deduplication, progress-weighted compute slots, and cross-worker briefings run automatically on every worker wave."
+                      ]
                     ]
+                  ],
+                  "title": [
+                    "quote",
+                    "DuoDiscover Live Fleet & Yardsticks"
                   ]
                 },
                 [
-                  "paginate_table",
+                  "cond",
                   [
-                    "quote",
-                    "ops-friction-table"
+                    [
+                      "not",
+                      [
+                        "=",
+                        "fleet_state",
+                        null
+                      ]
+                    ],
+                    [
+                      "begin",
+                      [
+                        "define",
+                        "fs_plan",
+                        [
+                          "object/get",
+                          "fleet_state",
+                          [
+                            "quote",
+                            "plan"
+                          ],
+                          {}
+                        ]
+                      ],
+                      [
+                        "define",
+                        "fs_slots",
+                        [
+                          "object/get",
+                          "fs_plan",
+                          [
+                            "quote",
+                            "slotAllocations"
+                          ],
+                          [
+                            "array/make"
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "fs_briefs",
+                        [
+                          "object/get",
+                          "fs_plan",
+                          [
+                            "quote",
+                            "briefings"
+                          ],
+                          [
+                            "array/make"
+                          ]
+                        ]
+                      ],
+                      [
+                        "ui/stack",
+                        {
+                          "gap": [
+                            "quote",
+                            "sm"
+                          ],
+                          "id": [
+                            "quote",
+                            "ops-fleet-body"
+                          ]
+                        },
+                        [
+                          "cond",
+                          [
+                            [
+                              "number/greaterThan",
+                              [
+                                "array/length",
+                                "fs_slots"
+                              ],
+                              0
+                            ],
+                            [
+                              "paginate_table",
+                              [
+                                "quote",
+                                "ops-fleet-slots-table"
+                              ],
+                              {
+                                "columns": [
+                                  "array/make",
+                                  {
+                                    "key": [
+                                      "quote",
+                                      "worker"
+                                    ],
+                                    "label": [
+                                      "quote",
+                                      "Worker"
+                                    ]
+                                  },
+                                  {
+                                    "key": [
+                                      "quote",
+                                      "target"
+                                    ],
+                                    "label": [
+                                      "quote",
+                                      "Target"
+                                    ]
+                                  },
+                                  {
+                                    "key": [
+                                      "quote",
+                                      "weight"
+                                    ],
+                                    "label": [
+                                      "quote",
+                                      "Weight"
+                                    ]
+                                  },
+                                  {
+                                    "key": [
+                                      "quote",
+                                      "slots"
+                                    ],
+                                    "label": [
+                                      "quote",
+                                      "Slots"
+                                    ]
+                                  }
+                                ],
+                                "id": [
+                                  "quote",
+                                  "ops-fleet-slots-table"
+                                ],
+                                "rowKey": [
+                                  "quote",
+                                  "worker"
+                                ],
+                                "rows": [
+                                  "array/map",
+                                  "fs_slots",
+                                  [
+                                    "lambda",
+                                    [
+                                      "sl"
+                                    ],
+                                    {
+                                      "slots": [
+                                        "number/toString",
+                                        [
+                                          "object/get",
+                                          "sl",
+                                          [
+                                            "quote",
+                                            "allocatedSlots"
+                                          ],
+                                          0
+                                        ]
+                                      ],
+                                      "target": [
+                                        "short_text",
+                                        [
+                                          "object/get",
+                                          "sl",
+                                          [
+                                            "quote",
+                                            "targetPath"
+                                          ],
+                                          [
+                                            "quote",
+                                            "—"
+                                          ]
+                                        ],
+                                        48
+                                      ],
+                                      "weight": [
+                                        "number/toString",
+                                        [
+                                          "object/get",
+                                          "sl",
+                                          [
+                                            "quote",
+                                            "weight"
+                                          ],
+                                          1
+                                        ]
+                                      ],
+                                      "worker": [
+                                        "object/get",
+                                        "sl",
+                                        [
+                                          "quote",
+                                          "workerId"
+                                        ],
+                                        [
+                                          "quote",
+                                          "worker"
+                                        ]
+                                      ]
+                                    }
+                                  ]
+                                ]
+                              },
+                              10
+                            ]
+                          ],
+                          [
+                            "else",
+                            null
+                          ]
+                        ],
+                        [
+                          "cond",
+                          [
+                            [
+                              "number/greaterThan",
+                              [
+                                "array/length",
+                                "fs_briefs"
+                              ],
+                              0
+                            ],
+                            [
+                              "ui/text",
+                              {
+                                "id": [
+                                  "quote",
+                                  "ops-fleet-brief-preview"
+                                ],
+                                "tone": [
+                                  "quote",
+                                  "muted"
+                                ]
+                              },
+                              [
+                                "object/get",
+                                [
+                                  "array/head",
+                                  "fs_briefs"
+                                ],
+                                [
+                                  "quote",
+                                  "summary"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "else",
+                            null
+                          ]
+                        ]
+                      ]
+                    ]
                   ],
-                  {
-                    "columns": [
-                      "array/make",
+                  [
+                    "else",
+                    [
+                      "ui/row",
                       {
-                        "key": [
+                        "gap": [
                           "quote",
-                          "category"
+                          "sm"
                         ],
-                        "label": [
+                        "id": [
                           "quote",
-                          "Category"
+                          "ops-fleet-ready-row"
                         ]
                       },
-                      {
-                        "key": [
+                      [
+                        "ui/badge",
+                        {
+                          "id": [
+                            "quote",
+                            "ops-fleet-ready-badge"
+                          ],
+                          "tone": [
+                            "quote",
+                            "ok"
+                          ]
+                        },
+                        [
                           "quote",
-                          "agentId"
+                          "Stage 1+2 Active"
+                        ]
+                      ],
+                      [
+                        "ui/text",
+                        {
+                          "id": [
+                            "quote",
+                            "ops-fleet-ready-text"
+                          ],
+                          "tone": [
+                            "quote",
+                            "muted"
+                          ]
+                        },
+                        [
+                          "quote",
+                          "Noise-resolved Kendall-tau yardsticks, Student-t LCB benchmarks, and bottom-up fleet briefings are armed — awaiting next worker wave."
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "cond",
+                [
+                  [
+                    "not",
+                    [
+                      "=",
+                      "sel_proc",
+                      null
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "sp_id",
+                      [
+                        "object/get",
+                        "sel_proc",
+                        [
+                          "quote",
+                          "id"
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "sp_st",
+                      [
+                        "object/get",
+                        "sel_proc",
+                        [
+                          "quote",
+                          "status"
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "sp_lines",
+                      [
+                        "object/get",
+                        "sel_proc",
+                        [
+                          "quote",
+                          "logLines"
                         ],
-                        "label": [
+                        [
+                          "array/make"
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "sp_pid",
+                      [
+                        "object/get",
+                        "sel_proc",
+                        [
                           "quote",
-                          "Agent"
+                          "pid"
+                        ],
+                        null
+                      ]
+                    ],
+                    [
+                      "define",
+                      "picker_buttons",
+                      [
+                        "array/map",
+                        "procs",
+                        [
+                          "lambda",
+                          [
+                            "p"
+                          ],
+                          [
+                            "begin",
+                            [
+                              "define",
+                              "pid",
+                              [
+                                "object/get",
+                                "p",
+                                [
+                                  "quote",
+                                  "id"
+                                ]
+                              ]
+                            ],
+                            [
+                              "define",
+                              "pst",
+                              [
+                                "object/get",
+                                "p",
+                                [
+                                  "quote",
+                                  "status"
+                                ]
+                              ]
+                            ],
+                            [
+                              "define",
+                              "pec",
+                              [
+                                "object/get",
+                                "p",
+                                [
+                                  "quote",
+                                  "exitCode"
+                                ],
+                                null
+                              ]
+                            ],
+                            [
+                              "define",
+                              "plbl",
+                              [
+                                "cond",
+                                [
+                                  [
+                                    "and",
+                                    [
+                                      "=",
+                                      "pst",
+                                      [
+                                        "quote",
+                                        "exited"
+                                      ]
+                                    ],
+                                    [
+                                      "not",
+                                      [
+                                        "=",
+                                        "pec",
+                                        null
+                                      ]
+                                    ]
+                                  ],
+                                  [
+                                    "string/concat",
+                                    "pid",
+                                    [
+                                      "quote",
+                                      " · exit "
+                                    ],
+                                    [
+                                      "number/toString",
+                                      "pec"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "else",
+                                  [
+                                    "string/concat",
+                                    "pid",
+                                    [
+                                      "quote",
+                                      " ("
+                                    ],
+                                    "pst",
+                                    [
+                                      "quote",
+                                      ")"
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ],
+                            [
+                              "ui/button",
+                              {
+                                "action": {
+                                  "processId": "pid",
+                                  "type": [
+                                    "quote",
+                                    "select-process"
+                                  ]
+                                },
+                                "id": [
+                                  "string/concat",
+                                  [
+                                    "quote",
+                                    "ops-pick-proc-"
+                                  ],
+                                  "pid"
+                                ],
+                                "label": "plbl",
+                                "tone": [
+                                  "proc_tone_for",
+                                  "pid"
+                                ],
+                                "variant": [
+                                  "quote",
+                                  "ghost"
+                                ]
+                              }
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "ui/card",
+                      {
+                        "id": [
+                          "quote",
+                          "ops-proc-log-card"
+                        ],
+                        "subtitle": [
+                          "string/concat",
+                          [
+                            "object/get",
+                            "sel_proc",
+                            [
+                              "quote",
+                              "command"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            " · PID "
+                          ],
+                          [
+                            "cond",
+                            [
+                              [
+                                "not",
+                                [
+                                  "=",
+                                  "sp_pid",
+                                  null
+                                ]
+                              ],
+                              [
+                                "number/toString",
+                                "sp_pid"
+                              ]
+                            ],
+                            [
+                              "else",
+                              [
+                                "quote",
+                                "—"
+                              ]
+                            ]
+                          ]
+                        ],
+                        "title": [
+                          "string/concat",
+                          [
+                            "quote",
+                            "Managed Process Logs: "
+                          ],
+                          "sp_id"
                         ]
                       },
-                      {
-                        "key": [
-                          "quote",
-                          "summary"
-                        ],
-                        "label": [
-                          "quote",
-                          "Summary"
+                      [
+                        "ui/row",
+                        {
+                          "gap": [
+                            "quote",
+                            "sm"
+                          ],
+                          "id": [
+                            "quote",
+                            "ops-proc-picker"
+                          ]
+                        },
+                        "picker_buttons",
+                        [
+                          "cond",
+                          [
+                            [
+                              "=",
+                              "sp_st",
+                              [
+                                "quote",
+                                "running"
+                              ]
+                            ],
+                            [
+                              "ui/button",
+                              {
+                                "action": {
+                                  "processId": "sp_id",
+                                  "type": [
+                                    "quote",
+                                    "stop-process"
+                                  ]
+                                },
+                                "id": [
+                                  "quote",
+                                  "ops-stop-selected-proc"
+                                ],
+                                "label": [
+                                  "quote",
+                                  "Stop Process"
+                                ],
+                                "tone": [
+                                  "quote",
+                                  "error"
+                                ],
+                                "variant": [
+                                  "quote",
+                                  "ghost"
+                                ]
+                              }
+                            ]
+                          ],
+                          [
+                            "else",
+                            null
+                          ]
                         ]
-                      }
+                      ],
+                      [
+                        "ui/code",
+                        {
+                          "id": [
+                            "quote",
+                            "ops-proc-log-code"
+                          ]
+                        },
+                        [
+                          "cond",
+                          [
+                            [
+                              "number/greaterThan",
+                              [
+                                "array/length",
+                                "sp_lines"
+                              ],
+                              0
+                            ],
+                            [
+                              "string/join",
+                              "sp_lines",
+                              [
+                                "quote",
+                                "\n"
+                              ]
+                            ]
+                          ],
+                          [
+                            "else",
+                            [
+                              "quote",
+                              "(waiting for process output...)"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  null
+                ]
+              ],
+              [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    [
+                      "array/length",
+                      "frics"
                     ],
-                    "id": [
-                      "quote",
-                      "ops-friction-table"
-                    ],
-                    "rowKey": [
-                      "quote",
-                      "id"
-                    ],
-                    "rows": "frics"
-                  },
-                  10
+                    0
+                  ],
+                  [
+                    "ui/card",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-friction-card"
+                      ],
+                      "title": [
+                        "string/concat",
+                        [
+                          "quote",
+                          "Friction Events ("
+                        ],
+                        [
+                          "number/toString",
+                          [
+                            "array/length",
+                            "frics"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          ")"
+                        ]
+                      ]
+                    },
+                    [
+                      "paginate_table",
+                      [
+                        "quote",
+                        "ops-friction-table"
+                      ],
+                      {
+                        "columns": [
+                          "array/make",
+                          {
+                            "key": [
+                              "quote",
+                              "category"
+                            ],
+                            "label": [
+                              "quote",
+                              "Category"
+                            ]
+                          },
+                          {
+                            "key": [
+                              "quote",
+                              "agentId"
+                            ],
+                            "label": [
+                              "quote",
+                              "Agent"
+                            ]
+                          },
+                          {
+                            "key": [
+                              "quote",
+                              "summary"
+                            ],
+                            "label": [
+                              "quote",
+                              "Summary"
+                            ]
+                          }
+                        ],
+                        "id": [
+                          "quote",
+                          "ops-friction-table"
+                        ],
+                        "rowKey": [
+                          "quote",
+                          "id"
+                        ],
+                        "rows": "frics"
+                      },
+                      10
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  null
+                ]
+              ],
+              [
+                "build_agent_activity_section",
+                "snap",
+                [
+                  "quote",
+                  "wk-"
                 ]
               ]
-            ],
-            [
-              "else",
-              null
-            ]
-          ],
-          [
-            "build_agent_activity_section",
-            "snap",
-            [
-              "quote",
-              "wk-"
             ]
           ]
         ]

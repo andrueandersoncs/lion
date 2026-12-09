@@ -1,0 +1,466 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "comprehensiveness_proof",
+      "k-h-i-on-x",
+      26,
+      26,
+      "research/probes/khio-comprehensiveness-proof.json"
+    ],
+
+    [
+      "candidate",
+      "khio-reactive-reconciler-and-refinement-baseline",
+      "Existing Lion baseline: declarative want_act/act_done reconciler, assuming previewActs, proof/refines ready<->busy contract, and verified Deny>Ask>Allow permissions"
+    ],
+    [
+      "candidate",
+      "khio-dependent-polynomial-tool-interface-tree",
+      "Finite-state JSON polynomial tool-interface trees (PolyTr-inspired) pairing state-indexed tool positions with per-tool typed response schemas and epoch-gated transitions"
+    ],
+    [
+      "candidate",
+      "khio-protocol-refinement-and-capability-verifier",
+      "Verified multi-turn PolyTr protocol-refinement checker proving subagent forward tool narrowing and contravariant response coverage across reachable states (Spivak Ex. 6.6)"
+    ],
+    [
+      "candidate",
+      "khio-parametrized-bidirectional-workflow-optics",
+      "Compositional parametrized bidirectional workflow optics (Para(Optic)) over declarative-workflow.ts with backward coplay counterexample routing and composable reparametrization 2-cells"
+    ],
+    [
+      "candidate",
+      "khio-selection-relation-equilibrium-auditor",
+      "Finite-domain selection-relation and Nash-product equilibrium auditor in Lion Datalog detecting misaligned Nash vs Hicks-optimal equilibria in multi-agent protocols"
+    ],
+    [
+      "candidate",
+      "khio-unguarded-mid-turn-interface-reshaping",
+      "Unguarded mid-turn dynamic tool-schema mutation from external MCP notifications/tools/list_changed without epoch barriers or approval gates"
+    ],
+    [
+      "candidate",
+      "khio-full-bicategory-polytr-and-chu-in-core",
+      "General coinductive PolyTr_U / OrgTr bicategory and Chu(C, d) star-autonomous algebraic engine embedded inside @lionlang/core"
+    ],
+    [
+      "candidate",
+      "khio-graphical-string-diagram-and-live-optic-in-core",
+      "Non-JSON graphical string-diagram syntax and live network/LLM cybernetic feedback runtime embedded inside @lionlang/core"
+    ],
+
+    ["weighed_in", "khio-reactive-reconciler-and-refinement-baseline", "k-h-i-on-x"],
+    ["weighed_in", "khio-dependent-polynomial-tool-interface-tree", "k-h-i-on-x"],
+    ["weighed_in", "khio-protocol-refinement-and-capability-verifier", "k-h-i-on-x"],
+    ["weighed_in", "khio-parametrized-bidirectional-workflow-optics", "k-h-i-on-x"],
+    ["weighed_in", "khio-selection-relation-equilibrium-auditor", "k-h-i-on-x"],
+    ["weighed_in", "khio-unguarded-mid-turn-interface-reshaping", "k-h-i-on-x"],
+    ["weighed_in", "khio-full-bicategory-polytr-and-chu-in-core", "k-h-i-on-x"],
+    ["weighed_in", "khio-graphical-string-diagram-and-live-optic-in-core", "k-h-i-on-x"],
+
+    [
+      "uses",
+      "khio-reactive-reconciler-and-refinement-baseline",
+      "declarative want_act/act_done reconciler, assuming previewActs, proof/refines ready<->busy contract, and verified Deny>Ask>Allow permissions"
+    ],
+    [
+      "uses",
+      "khio-dependent-polynomial-tool-interface-tree",
+      "finite-state JSON polynomial interface trees pairing state-indexed tool positions with per-tool direction response schemas and epoch-gated transitions"
+    ],
+    [
+      "uses",
+      "khio-protocol-refinement-and-capability-verifier",
+      "PolyTr protocol-refinement verification checking forward position inclusion and contravariant direction coverage across reachable interaction states"
+    ],
+    [
+      "uses",
+      "khio-parametrized-bidirectional-workflow-optics",
+      "parametrized bidirectional workflow optics (Para(Optic)) pairing forward play with backward coplay counterexample routing and composable reparametrization 2-cells"
+    ],
+    [
+      "uses",
+      "khio-selection-relation-equilibrium-auditor",
+      "finite-domain selection-relation and Nash-product equilibrium auditing separating agent decisions from objective policies"
+    ],
+    [
+      "uses",
+      "khio-unguarded-mid-turn-interface-reshaping",
+      "unguarded mid-turn dynamic tool schema mutation from external MCP list_changed notifications without epoch barriers or approval"
+    ],
+    [
+      "uses",
+      "khio-full-bicategory-polytr-and-chu-in-core",
+      "general coinductive PolyTr_U / OrgTr bicategory and Chu(C, d) star-autonomous engine embedded in @lionlang/core"
+    ],
+    [
+      "uses",
+      "khio-graphical-string-diagram-and-live-optic-in-core",
+      "non-JSON graphical string-diagram syntax and live network/LLM cybernetic feedback runtime inside @lionlang/core"
+    ],
+
+    [
+      "offers",
+      "khio-reactive-reconciler-and-refinement-baseline",
+      "declarative pure-to-effectful agent reconciliation with counterfactual assuming preview, stuttering refinement proof, and verified permission precedence"
+    ],
+    [
+      "offers",
+      "khio-dependent-polynomial-tool-interface-tree",
+      "state-indexed polynomial agent tool interfaces with per-tool typed response schemas and epoch-gated reshaping"
+    ],
+    [
+      "offers",
+      "khio-protocol-refinement-and-capability-verifier",
+      "verified multi-turn PolyTr protocol refinement checking forward tool narrowing and contravariant response coverage for subagents"
+    ],
+    [
+      "offers",
+      "khio-parametrized-bidirectional-workflow-optics",
+      "compositional parametrized bidirectional workflow optics with backward feedback routing and reparametrization 2-cells"
+    ],
+    [
+      "offers",
+      "khio-selection-relation-equilibrium-auditor",
+      "formal multi-agent selection-relation and Nash vs Hicks equilibrium auditing over composed agent protocols"
+    ],
+    [
+      "offers",
+      "khio-unguarded-mid-turn-interface-reshaping",
+      "mid-turn unapproved dynamic tool-schema mutation during active inference"
+    ],
+    [
+      "offers",
+      "khio-full-bicategory-polytr-and-chu-in-core",
+      "general coinductive PolyTr_U bicategory and Chu(C, d) star-autonomous algebra inside @lionlang/core"
+    ],
+    [
+      "offers",
+      "khio-graphical-string-diagram-and-live-optic-in-core",
+      "native graphical string-diagram syntax and live LLM cybernetic loop inside @lionlang/core"
+    ],
+
+    [
+      "on",
+      "khio-selection-relation-equilibrium-auditor",
+      "compositional parametrized bidirectional workflow optics with backward feedback routing and reparametrization 2-cells"
+    ],
+
+    ["concern", "khio-c-finite-state-tree-truncation"],
+    ["concern", "khio-c-epoch-cache-invalidation-cost"],
+    ["concern", "khio-c-opaque-tool-output-direction-gap"],
+    ["concern", "khio-c-no-internal-feedback-loop-in-para-optic"],
+    ["concern", "khio-c-strict-commutativity-and-residual-memory-overhead"],
+    ["concern", "khio-c-informal-selection-boundary-and-finite-domain-scope"],
+    ["concern", "khio-c-equilibrium-state-explosion"],
+    ["concern", "khio-c-midturn-kv-cache-and-tool-poisoning-break"],
+    ["concern", "khio-c-nogo-distributive-law-and-core-bicategory-bloat"],
+    ["concern", "khio-c-cybernetics-narrower-than-whole-field"],
+    ["concern", "khio-c-chu-uniform-observation-arity-limit"],
+
+    ["concern_meta", "khio-c-finite-state-tree-truncation", "inherent_limit", "always_on"],
+    ["concern_meta", "khio-c-epoch-cache-invalidation-cost", "gateable_tradeoff", "threshold_gated"],
+    ["concern_meta", "khio-c-opaque-tool-output-direction-gap", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "khio-c-no-internal-feedback-loop-in-para-optic", "inherent_limit", "always_on"],
+    ["concern_meta", "khio-c-strict-commutativity-and-residual-memory-overhead", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "khio-c-informal-selection-boundary-and-finite-domain-scope", "inherent_limit", "always_on"],
+    ["concern_meta", "khio-c-equilibrium-state-explosion", "gateable_tradeoff", "threshold_gated"],
+    ["concern_meta", "khio-c-midturn-kv-cache-and-tool-poisoning-break", "composability_break", "always_on"],
+    ["concern_meta", "khio-c-nogo-distributive-law-and-core-bicategory-bloat", "complexity_cost", "always_on"],
+    ["concern_meta", "khio-c-cybernetics-narrower-than-whole-field", "inherent_limit", "always_on"],
+    ["concern_meta", "khio-c-chu-uniform-observation-arity-limit", "inherent_limit", "always_on"],
+
+    [
+      "mitigation",
+      "khio-c-epoch-cache-invalidation-cost",
+      "Restrict interface-tree transitions strictly to epoch boundaries (turn_in_flight = 0, approved = 1), batch MCP tools/list_changed updates at idle boundaries, and preserve static byte-0 system_prompt epochs so KV cache prefixes remain stable within each phase"
+    ],
+    [
+      "mitigation",
+      "khio-c-opaque-tool-output-direction-gap",
+      "Gradually attach typed Lion direction schemas (outputSchema) to the 32 DEFAULT_TOOL_CATALOG entries starting with mutating/approval/board/subagent tools, defaulting untyped legacy tools to explicit fail-closed direction checks"
+    ],
+    [
+      "mitigation",
+      "khio-c-strict-commutativity-and-residual-memory-overhead",
+      "Represent parameter spaces as keyed immutable JSON records (commutative by key lookup) and store optic residuals by sequence reference into Lion's existing append-only JournaledDatabase and tool_output_spill rather than duplicating payloads in memory"
+    ],
+    [
+      "mitigation",
+      "khio-c-equilibrium-state-explosion",
+      "Bound selection-relation equilibrium audits strictly to finite abstract action profiles (<= 16 actions/agent) in offline pre-deployment checks under ExecutionLimits, never on the hot per-turn inference path"
+    ],
+
+    [
+      "alternative_in_lion",
+      "khio-unguarded-mid-turn-interface-reshaping",
+      "Epoch-gated polynomial interface transitions at idle boundaries (turn_in_flight = 0) with explicit human approval and verified Deny > Ask > Allow precedence"
+    ],
+    [
+      "alternative_in_lion",
+      "khio-full-bicategory-polytr-and-chu-in-core",
+      "Finite-state JSON polynomial transition tables and Datalog refinement/equilibrium rules in outer @lionlang/agent reusing existing @lionlang/core schema/fits?, schema/includes?, and proof/prove"
+    ],
+    [
+      "alternative_in_lion",
+      "khio-graphical-string-diagram-and-live-optic-in-core",
+      "Canonical Lion JSON ASTs rendered visually in outer @lionlang/ui and <lion-rex-canvas>, with live LLM/network execution strictly inside outer @lionlang/agent"
+    ],
+
+    [
+      "lead",
+      "khio-lead-primary-x-and-papers",
+      "Read primary X thread (@qualiascript, @khoiiiind, @analytichegel, @capthaddockfan) and full HTML papers arXiv:2105.06332v2 (Categorical Cybernetics) and arXiv:2602.17917v1 (Polynomial Trees / OrgTr)",
+      3
+    ],
+    [
+      "lead",
+      "khio-lead-corroborating-theory-and-mcp",
+      "Corroborate against Niu & Spivak Poly monograph (2312.00990), Riley Categories of Optics (1809.00738), Myers Open Dynamical Systems (2005.05956), Gavranovic et al. ICML 2024 (2402.15332), nLab Chu construction, and MCP 2025-03-26 Tools spec",
+      3
+    ],
+    [
+      "lead",
+      "khio-lead-lion-host-and-formal-proofs",
+      "Audit Lion HEAD agent/core/rex/ui surfaces and execute kernel-verified Lion formal proofs (PolyTr refinement, Prisoner's Dilemma Nash vs Hicks, opposing reparametrization, Chu separation, epoch invariant + negative BMC, token bounds, and SMT coplay savings)",
+      3
+    ],
+
+    [
+      "pursues",
+      "khio-lead-primary-x-and-papers",
+      {
+        "covers": "state-indexed polynomial agent tool interfaces with per-tool typed response schemas and epoch-gated reshaping",
+        "by": "finite-state JSON polynomial interface trees pairing state-indexed tool positions with per-tool direction response schemas and epoch-gated transitions"
+      }
+    ],
+    [
+      "pursues",
+      "khio-lead-corroborating-theory-and-mcp",
+      {
+        "covers": "compositional parametrized bidirectional workflow optics with backward feedback routing and reparametrization 2-cells",
+        "by": "parametrized bidirectional workflow optics (Para(Optic)) pairing forward play with backward coplay counterexample routing and composable reparametrization 2-cells"
+      }
+    ],
+    [
+      "pursues",
+      "khio-lead-lion-host-and-formal-proofs",
+      {
+        "lion has": "state-indexed polynomial agent tool interfaces with per-tool typed response schemas and epoch-gated reshaping"
+      }
+    ],
+
+    [
+      "assumption",
+      "khio-a-categorical-cybernetics-covers-whole-intersection",
+      "Categorical cybernetics (parametrized lenses/optics) alone encompasses the entire intersection of PLT, formal verification, categorical semantics, and agent harness development"
+    ],
+    [
+      "assumption",
+      "khio-a-chu-spaces-subsume-dependent-tool-interfaces",
+      "Flat Chu(Set, 2) pairings with a single uniform observation set suffice to model heterogeneous agent tool schemas with per-tool response arities"
+    ],
+    [
+      "assumption",
+      "khio-a-lion-already-has-bidirectional-reshaping-harness",
+      "Lion's existing agent harness and workflow combinators already provide state-indexed polynomial tool trees and bidirectional Para(Optic) coplay channels"
+    ],
+    [
+      "assumption",
+      "khio-a-lion-covers-reconciler-and-refinement-baseline",
+      "Lion already provides a declarative want_act/act_done reconciler with counterfactual assuming preview, stuttering ready<->busy refinement proofs, and verified permission precedence"
+    ],
+
+    [
+      "expects",
+      "khio-a-categorical-cybernetics-covers-whole-intersection",
+      {
+        "covers": "khio-c-cybernetics-narrower-than-whole-field",
+        "by": "parametrized bidirectional workflow optics (Para(Optic)) pairing forward play with backward coplay counterexample routing and composable reparametrization 2-cells"
+      },
+      true
+    ],
+    [
+      "expects",
+      "khio-a-chu-spaces-subsume-dependent-tool-interfaces",
+      {
+        "covers": "khio-c-chu-uniform-observation-arity-limit",
+        "by": "general coinductive PolyTr_U / OrgTr bicategory and Chu(C, d) star-autonomous engine embedded in @lionlang/core"
+      },
+      true
+    ],
+    [
+      "expects",
+      "khio-a-lion-already-has-bidirectional-reshaping-harness",
+      {
+        "lion has": "state-indexed polynomial agent tool interfaces with per-tool typed response schemas and epoch-gated reshaping"
+      },
+      true
+    ],
+    [
+      "expects",
+      "khio-a-lion-covers-reconciler-and-refinement-baseline",
+      {
+        "lion has": "declarative pure-to-effectful agent reconciliation with counterfactual assuming preview, stuttering refinement proof, and verified permission precedence"
+      },
+      true
+    ],
+
+    [
+      "obligation",
+      "khio-ob-polytr-refinement-and-chu-separation",
+      "Prove in Lion (proof/prove + proof/smt + assuming + proof/valid? = true) that Spivak's PolyTr read-only protocol refinement over transitively reachable states yields 0 unmapped positions, functional phi_pos and phi_dir, 0 unhandled directions, and 0 exposed mutating ops while catching dropped-direction, leaked-mutation, and static-catalog custom-MCP-tool leaks, and prove via SMT both >= 12 spurious padding slots over (0,1,2,5) arities and strictly positive waste for any heterogeneous 4-tool catalog under uniform Chu duality"
+    ],
+    [
+      "obligation",
+      "khio-ob-para-optic-reparam-and-nash-hicks",
+      "Prove in Lion (proof/prove + proof/smt + proof/valid? = true) Capucci et al.'s Prisoner's Dilemma Nash (D,D) vs Hicks (C,C) disjointness, Matching Pennies pure-Nash non-existence (0 equilibria), Para(Optic) 2-cell reverse-mode coplay reparametrization functoriality, 3-stage sequential optic associativity, 3-law affine lens GetPut/PutGet/PutPut, and SMT residual-overhead break-even savings for backward coplay routing"
+    ],
+    [
+      "obligation",
+      "khio-ob-epoch-safety-bmc-and-token-bounds",
+      "Prove in Lion (proof/invariant + proof/bmc + proof/bounds + proof/valid? = true) across a guard-coupled 7-variable interleaving MCP list_changed state machine (with turn_start_epoch and approved_epoch) that epoch-gated transitions preserve active_schema_epoch = epoch, active_schema_epoch <= approved_epoch, and in-flight schema immutability (in_flight = 1 => active_schema_epoch = turn_start_epoch) forever, while removing the in_flight = 0 guard fails BMC via a 3-step attack trace at depth 3, and certify exact calibrated prompt-token savings bounds over Lion's measured 32-tool catalog (65 est. tokens/tool)"
+    ],
+    [
+      "obligation",
+      "khio-ob-guardrails-caveats-and-comprehensiveness",
+      "Verify every recommended adoption carries typed caveats and mitigations (unexamined_adoption = 0), unsafe/bloated options are excluded mechanically by Lion verdicts, and 26/26 grounded scope items are certified comprehensive by khio-comprehensiveness-proof.json"
+    ]
+  ],
+
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "khio-ob-polytr-refinement-and-chu-separation",
+      "proved",
+      "?detail"
+    ],
+    ["stated", { "counted": "khio cf dropped failure direction caught" }, "?cfDir"],
+    ["stated", { "counted": "khio cf leaked mutation caught" }, "?cfMut"],
+    ["stated", { "counted": "khio static blocklist leaked custom mcp tools" }, "?mcpLeak"],
+    ["stated", { "counted": "khio kernel valid formal proofs" }, "?kValid"],
+    ["stated", { "counted": "khio total formal proofs checked" }, "?kTotal"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "Lion proof/prove + proof/smt (proof/valid? = true across ",
+        ["number/toString", "?kValid"],
+        "/",
+        ["number/toString", "?kTotal"],
+        " theorems) certifies functional PolyTr refinement with 0 unmapped positions, 0 unhandled directions, and 0 exposed mutations, catches dropped-direction (",
+        ["number/toString", "?cfDir"],
+        "), leaked-mutation (",
+        ["number/toString", "?cfMut"],
+        "), and static-blocklist custom MCP tool leak (",
+        ["number/toString", "?mcpLeak"],
+        "), and proves faithful uniform Chu embeddings waste >= 12 spurious direction slots over (0,1,2,5) arities"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "khio-ob-para-optic-reparam-and-nash-hicks",
+      "proved",
+      "?detail"
+    ],
+    ["stated", { "counted": "khio prisoner dilemma nash welfare" }, "?nashW"],
+    ["stated", { "counted": "khio prisoner dilemma hicks welfare" }, "?hicksW"],
+    ["stated", { "counted": "khio matching pennies pure nash count" }, "?mpNash"],
+    ["stated", { "counted": "khio kernel valid formal proofs" }, "?kValid"],
+    ["stated", { "counted": "khio total formal proofs checked" }, "?kTotal"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "Lion proof/prove + proof/smt (",
+        ["number/toString", "?kValid"],
+        "/",
+        ["number/toString", "?kTotal"],
+        " proof/valid? = true) certifies unique Nash equilibrium (D,D) welfare ",
+        ["number/toString", "?nashW"],
+        " strictly disjoint from Hicks optimum (C,C) welfare ",
+        ["number/toString", "?hicksW"],
+        ", Matching Pennies pure-Nash non-existence (",
+        ["number/toString", "?mpNash"],
+        "), Para(Optic) reparametrization functoriality, Riley GetPut/PutGet lens laws, and SMT residual-overhead break-even savings for backward coplay routing"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "khio-ob-epoch-safety-bmc-and-token-bounds",
+      "proved",
+      "?detail"
+    ],
+    ["stated", { "counted": "khio bmc unguarded midturn depth" }, "?bmcD"],
+    ["stated", { "counted": "khio saved tokens per turn min" }, "?tokMin"],
+    ["stated", { "counted": "khio saved tokens per turn max" }, "?tokMax"],
+    ["stated", { "counted": "khio saved tokens 25turn min" }, "?s25Min"],
+    ["stated", { "counted": "khio saved tokens 25turn max" }, "?s25Max"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "Lion 7-var guard-coupled proof/invariant certifies active_schema_epoch = epoch, active_schema_epoch <= approved_epoch, and in-flight immutability (in_flight = 1 => active_schema_epoch = turn_start_epoch) forever under asynchronous MCP list_changed; negative proof/bmc finds a 3-step unguarded attack trace at depth ",
+        ["number/toString", "?bmcD"],
+        "; exact calibrated proof/bounds (65 est. tok/tool) certify [",
+        ["number/toString", "?tokMin"],
+        ", ",
+        ["number/toString", "?tokMax"],
+        "] saved tokens/turn (62.5%–87.5%) and [",
+        ["number/toString", "?s25Min"],
+        ", ",
+        ["number/toString", "?s25Max"],
+        "] saved tokens over 25 turns across Lion's 32-tool catalog"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "khio-ob-guardrails-caveats-and-comprehensiveness",
+      "proved",
+      "?detail"
+    ],
+    ["verdict", "khio-reactive-reconciler-and-refinement-baseline", "Lion does this already"],
+    ["verdict", "khio-unguarded-mid-turn-interface-reshaping", "defer (breaks composability)"],
+    ["verdict", "khio-full-bicategory-polytr-and-chu-in-core", "defer (high complexity)"],
+    ["verdict", "khio-graphical-string-diagram-and-live-optic-in-core", "conflicts with what Lion guarantees"],
+    ["comprehensiveness_proof", "k-h-i-on-x", "?u", "?c", "?_"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "All 4 adoptable candidates (3 Stage-1 + 1 Stage-2) carry typed caveats and mitigations (unexamined_adoption = 0); baseline already in Lion; unguarded mid-turn reshaping and in-core bicategory/Chu engine deferred; non-JSON string-diagram/live-optic core rejected; ",
+        ["number/toString", "?c"],
+        "/",
+        ["number/toString", "?u"],
+        " grounded scope items certified comprehensive"
+      ]
+    ]
+  ],
+
+  [
+    "invariant",
+    [
+      "and",
+      ["weighed_in", "?c", ["quote", "k-h-i-on-x"]],
+      ["unexamined_adoption", "?c"]
+    ],
+    { "assert": "none" }
+  ],
+  "khio-framed"
+]

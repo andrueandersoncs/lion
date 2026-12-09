@@ -1,6 +1,6 @@
 // Generated from specs/cli/runtime-barrel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Public @lionlang/cli/runtime subpath barrel re-exporting MCP runtime sessions, OSSIE bundle export/import, SQLite agent coordination, trace-memory auditing, and loopback HTTP/SSE admission utilities.
+ * Public @lionlang/cli/runtime subpath barrel re-exporting MCP stdio/HTTP runtime servers and sessions, OSSIE bundle export/import, SQLite agent coordination, trace-memory auditing, and loopback HTTP/SSE admission utilities.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
@@ -10,5 +10,9 @@ export { ackCoordBoardFeedMessage, appendCoordAgentEvent, appendCoordIterationTi
 export { checkCertificateFile } from "./ast-tools.ts";
 export { ingestContractSpec, ingestContractSpecFromFile, ingestCsvText, ingestInMemory, type IngestionFinding, type IngestionManifest, type IngestionReject, type IngestionReport, type IngestionSourceSpec, sniffCsv } from "./ingest.ts";
 export { auditMemorySurface, MEMORY_SURFACE_SCHEMA_FORMS, planMemoryApproveForSurface } from "./mcp-memory-tools.ts";
-export { extractErrorInfo, handleMcpRequest, type JsonRpcRequest, type JsonRpcResponse, type LionMcpOptions, LionRuntimeSession, type QuorumPeerConfig } from "./mcp.ts";
+export { extractErrorInfo, handleMcpRequest, type JsonRpcRequest, type JsonRpcResponse, type LionMcpOptions, LionRuntimeSession, type QuorumPeerConfig, serveMcpStdio } from "./mcp.ts";
 export { exportOssieBundle, importOssieBundle, OSSIE_EXPORT_FILES, type OssieBundle } from "./ossie.ts";
+export { createSessionProjectionSource, dispatchProjectionHttpRequest } from "./projections-http.ts";
+export { type MaterializedEntityDocument, type MaterializedEntityFact, materializedEntityPath, type ProjectionBackfillState, type ProjectionConfig, type ProjectionDeadLetter, type ProjectionDelivery, type ProjectionDurableState, type ProjectionManagerOptions, type ProjectionPendingBatch, type ProjectionSelector, type ProjectionSinkConfig, type ProjectionSource, type ProjectionStatusSnapshot, type ProjectionTickResult, type ProjectionWalCursor, type ProjectionWatermarkMode } from "./projections-selectors.ts";
+export { createProjectionManager, type ProjectionManager } from "./projections.ts";
+export { type LionServerOptions, type RunningLionServer, startLionServer } from "./server.ts";

@@ -237,10 +237,20 @@
         "define",
         "snapTxt",
         [
-          "repo/read",
+          "string/concat",
           [
-            "quote",
-            "specs/metrics/ops-snapshot.lion.json"
+            "repo/read",
+            [
+              "quote",
+              "specs/metrics/ops-snapshot.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "specs/metrics/ops-snapshot-readers.lion.json"
+            ]
           ]
         ]
       ],

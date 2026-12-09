@@ -5,77 +5,289 @@
   "description": "Verified pure MCP tool descriptors and /rex/callback Lion transaction builder for Superlogical Rex integration.",
   "constants": [
     {
-      "name": "REX_MCP_TOOLS",
       "export": true,
+      "name": "REX_MCP_TOOLS",
       "runtimeOnly": true,
       "value": [
         "as",
         [
           "array/make",
           {
-            "description": ["quote", "Inspect Superlogical Rex attachment status ($REX_BLOCK, $REX_SERVER), Rex version/API revision, and sessions via help.all-validated bindings."],
+            "description": [
+              "quote",
+              "Inspect Superlogical Rex attachment status ($REX_BLOCK, $REX_SERVER), Rex version/API revision, and sessions via help.all-validated bindings."
+            ],
             "inputSchema": {
+              "additionalProperties": false,
               "properties": {
                 "server": {
-                  "description": ["quote", "Optional Rex server target (-S <server>) to query instead of local default."],
-                  "type": ["quote", "string"]
+                  "description": [
+                    "quote",
+                    "Optional Rex server target (-S <server>) to query instead of local default."
+                  ],
+                  "type": [
+                    "quote",
+                    "string"
+                  ]
                 }
               },
-              "type": ["quote", "object"]
+              "type": [
+                "quote",
+                "object"
+              ]
             },
-            "name": ["quote", "lion_rex_status"]
+            "name": [
+              "quote",
+              "lion_rex_status"
+            ],
+            "outputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "attached": {
+                  "type": [
+                    "quote",
+                    "boolean"
+                  ]
+                },
+                "blockId": {
+                  "type": [
+                    "quote",
+                    "string"
+                  ]
+                },
+                "server": {
+                  "type": [
+                    "quote",
+                    "string"
+                  ]
+                },
+                "sessions": {
+                  "type": [
+                    "quote",
+                    "array"
+                  ]
+                },
+                "version": {
+                  "type": [
+                    "quote",
+                    "string"
+                  ]
+                }
+              },
+              "required": [
+                "array/make",
+                [
+                  "quote",
+                  "attached"
+                ]
+              ],
+              "type": [
+                "quote",
+                "object"
+              ]
+            }
           },
           {
-            "description": ["quote", "Query Lion's declarative Datalog RexWorkspaceConductor attention queue (blocked_permission, error, blocked_question, done) ranked by priority."],
+            "description": [
+              "quote",
+              "Query Lion's declarative Datalog RexWorkspaceConductor attention queue (blocked_permission, error, blocked_question, done) ranked by priority."
+            ],
             "inputSchema": {
+              "additionalProperties": false,
               "properties": {
                 "server": {
-                  "description": ["quote", "Optional Rex server target (-S <server>)."],
-                  "type": ["quote", "string"]
+                  "description": [
+                    "quote",
+                    "Optional Rex server target (-S <server>) to query instead of local default."
+                  ],
+                  "type": [
+                    "quote",
+                    "string"
+                  ]
                 }
               },
-              "type": ["quote", "object"]
+              "type": [
+                "quote",
+                "object"
+              ]
             },
-            "name": ["quote", "lion_rex_attention"]
+            "name": [
+              "quote",
+              "lion_rex_attention"
+            ],
+            "outputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "count": {
+                  "type": [
+                    "quote",
+                    "integer"
+                  ]
+                },
+                "items": {
+                  "type": [
+                    "quote",
+                    "array"
+                  ]
+                }
+              },
+              "required": [
+                "array/make",
+                [
+                  "quote",
+                  "items"
+                ]
+              ],
+              "type": [
+                "quote",
+                "object"
+              ]
+            }
           },
           {
-            "description": ["quote", "Evaluate a proposed Rex terminal.write against Lion's unsafe_rex_write Datalog policy with kernel-checked why provenance before optionally sending."],
+            "description": [
+              "quote",
+              "Evaluate a proposed Rex terminal.write against Lion's unsafe_rex_write Datalog policy with kernel-checked why provenance before optionally sending."
+            ],
             "inputSchema": {
+              "additionalProperties": false,
               "properties": {
                 "blockId": {
-                  "description": ["quote", "Target Rex block id (defaults to $REX_BLOCK)."],
-                  "type": ["quote", "string"]
+                  "description": [
+                    "quote",
+                    "Target Rex block id (defaults to $REX_BLOCK)."
+                  ],
+                  "type": [
+                    "quote",
+                    "string"
+                  ]
                 },
                 "data": {
-                  "description": ["quote", "Text payload to evaluate/write."],
-                  "type": ["quote", "string"]
+                  "description": [
+                    "quote",
+                    "Text payload to evaluate/write."
+                  ],
+                  "type": [
+                    "quote",
+                    "string"
+                  ]
                 },
                 "execute": {
-                  "description": ["quote", "If true and Lion's unsafe_rex_write check allows the write, send via terminal.write."],
-                  "type": ["quote", "boolean"]
+                  "description": [
+                    "quote",
+                    "If true and Lion's unsafe_rex_write check allows the write, send via terminal.write."
+                  ],
+                  "type": [
+                    "quote",
+                    "boolean"
+                  ]
                 },
                 "owner": {
-                  "description": ["quote", "Block owner (\"lion\" or \"user\"). Defaults to \"user\"."],
-                  "enum": ["array/make", ["quote", "lion"], ["quote", "user"]],
-                  "type": ["quote", "string"]
+                  "description": [
+                    "quote",
+                    "Block owner (\"lion\" or \"user\"). Defaults to \"user\"."
+                  ],
+                  "enum": [
+                    "array/make",
+                    [
+                      "quote",
+                      "lion"
+                    ],
+                    [
+                      "quote",
+                      "user"
+                    ]
+                  ],
+                  "type": [
+                    "quote",
+                    "string"
+                  ]
                 },
                 "process": {
-                  "description": ["quote", "Foreground process name in the block (e.g. \"zsh\", \"ssh\", \"sudo\")."],
-                  "type": ["quote", "string"]
+                  "description": [
+                    "quote",
+                    "Foreground process name in the block (e.g. \"zsh\", \"ssh\", \"sudo\")."
+                  ],
+                  "type": [
+                    "quote",
+                    "string"
+                  ]
                 },
                 "sessionId": {
-                  "description": ["quote", "Target Rex session id."],
-                  "type": ["quote", "string"]
+                  "description": [
+                    "quote",
+                    "Target Rex session id."
+                  ],
+                  "type": [
+                    "quote",
+                    "string"
+                  ]
                 },
                 "userApproved": {
-                  "description": ["quote", "Whether the human explicitly approved this write."],
-                  "type": ["quote", "boolean"]
+                  "description": [
+                    "quote",
+                    "Whether the human explicitly approved this write."
+                  ],
+                  "type": [
+                    "quote",
+                    "boolean"
+                  ]
                 }
               },
-              "required": ["array/make", ["quote", "data"]],
-              "type": ["quote", "object"]
+              "required": [
+                "array/make",
+                [
+                  "quote",
+                  "data"
+                ]
+              ],
+              "type": [
+                "quote",
+                "object"
+              ]
             },
-            "name": ["quote", "lion_rex_propose_write"]
+            "name": [
+              "quote",
+              "lion_rex_propose_write"
+            ],
+            "outputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "allowed": {
+                  "type": [
+                    "quote",
+                    "boolean"
+                  ]
+                },
+                "executed": {
+                  "type": [
+                    "quote",
+                    "boolean"
+                  ]
+                },
+                "reasons": {
+                  "type": [
+                    "quote",
+                    "array"
+                  ]
+                }
+              },
+              "required": [
+                "array/make",
+                [
+                  "quote",
+                  "allowed"
+                ],
+                [
+                  "quote",
+                  "executed"
+                ]
+              ],
+              "type": [
+                "quote",
+                "object"
+              ]
+            }
           }
         ],
         "const"
@@ -87,13 +299,39 @@
       "name": "isRexMcpToolName",
       "export": true,
       "doc": "Returns true iff name is one of the 3 focused Lion Rex MCP tools.",
-      "params": [["name", "string"]],
+      "params": [
+        [
+          "name",
+          "string"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "or",
-        ["=", "name", ["quote", "lion_rex_status"]],
-        ["=", "name", ["quote", "lion_rex_attention"]],
-        ["=", "name", ["quote", "lion_rex_propose_write"]]
+        [
+          "=",
+          "name",
+          [
+            "quote",
+            "lion_rex_status"
+          ]
+        ],
+        [
+          "=",
+          "name",
+          [
+            "quote",
+            "lion_rex_attention"
+          ]
+        ],
+        [
+          "=",
+          "name",
+          [
+            "quote",
+            "lion_rex_propose_write"
+          ]
+        ]
       ]
     },
     {
@@ -101,26 +339,85 @@
       "export": true,
       "doc": "Builds a canonical 6-column rex_callback_event Lion fact form: (id, session_id, block_id, source, payload, ts).",
       "params": [
-        ["id", "string"],
-        ["sessionId", "string"],
-        ["blockId", "string"],
-        ["source", "string"],
-        ["payloadJson", "string"],
-        ["timestampMs", "number"]
+        [
+          "id",
+          "string"
+        ],
+        [
+          "sessionId",
+          "string"
+        ],
+        [
+          "blockId",
+          "string"
+        ],
+        [
+          "source",
+          "string"
+        ],
+        [
+          "payloadJson",
+          "string"
+        ],
+        [
+          "timestampMs",
+          "number"
+        ]
       ],
       "returns": "readonly unknown[]",
       "runtimeOnly": true,
       "body": [
         "array/make",
-        ["quote", "fact"],
+        [
+          "quote",
+          "fact"
+        ],
         [
           "array/make",
-          ["quote", "rex_callback_event"],
-          ["array/make", ["quote", "quote"], "id"],
-          ["array/make", ["quote", "quote"], "sessionId"],
-          ["array/make", ["quote", "quote"], "blockId"],
-          ["array/make", ["quote", "quote"], "source"],
-          ["array/make", ["quote", "quote"], "payloadJson"],
+          [
+            "quote",
+            "rex_callback_event"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "quote"
+            ],
+            "id"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "quote"
+            ],
+            "sessionId"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "quote"
+            ],
+            "blockId"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "quote"
+            ],
+            "source"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "quote"
+            ],
+            "payloadJson"
+          ],
           "timestampMs"
         ]
       ]
@@ -130,34 +427,95 @@
       "export": true,
       "doc": "Builds a self-contained Lion transaction asserting a canonical 6-column provenance-tracked rex_callback_event fact.",
       "params": [
-        ["id", "string"],
-        ["sessionId", "string"],
-        ["blockId", "string"],
-        ["source", "string"],
-        ["payloadJson", "string"],
-        ["timestampMs", "number"]
+        [
+          "id",
+          "string"
+        ],
+        [
+          "sessionId",
+          "string"
+        ],
+        [
+          "blockId",
+          "string"
+        ],
+        [
+          "source",
+          "string"
+        ],
+        [
+          "payloadJson",
+          "string"
+        ],
+        [
+          "timestampMs",
+          "number"
+        ]
       ],
       "returns": "readonly unknown[]",
       "runtimeOnly": true,
       "body": [
         "array/make",
-        ["quote", "begin"],
+        [
+          "quote",
+          "begin"
+        ],
         [
           "array/make",
-          ["quote", "relation"],
-          ["quote", "rex_callback_event"],
+          [
+            "quote",
+            "relation"
+          ],
+          [
+            "quote",
+            "rex_callback_event"
+          ],
           [
             "array/make",
-            ["quote", "id"],
-            ["quote", "session_id"],
-            ["quote", "block_id"],
-            ["quote", "source"],
-            ["quote", "payload"],
-            ["quote", "ts"]
+            [
+              "quote",
+              "id"
+            ],
+            [
+              "quote",
+              "session_id"
+            ],
+            [
+              "quote",
+              "block_id"
+            ],
+            [
+              "quote",
+              "source"
+            ],
+            [
+              "quote",
+              "payload"
+            ],
+            [
+              "quote",
+              "ts"
+            ]
           ],
-          { "key": ["array/make", ["quote", "id"]] }
+          {
+            "key": [
+              "array/make",
+              [
+                "quote",
+                "id"
+              ]
+            ]
+          }
         ],
-        ["buildRexCallbackFact", "id", "sessionId", "blockId", "source", "payloadJson", "timestampMs"]
+        [
+          "buildRexCallbackFact",
+          "id",
+          "sessionId",
+          "blockId",
+          "source",
+          "payloadJson",
+          "timestampMs"
+        ]
       ]
     }
   ],
@@ -166,11 +524,46 @@
       "name": "isRexMcpToolName accepts exactly the 3 focused Rex MCP tools and rejects raw RPC duplication",
       "goal": [
         "and",
-        ["=", ["isRexMcpToolName", "lion_rex_status"], true],
-        ["=", ["isRexMcpToolName", "lion_rex_attention"], true],
-        ["=", ["isRexMcpToolName", "lion_rex_propose_write"], true],
-        ["=", ["isRexMcpToolName", "rex_terminal_write"], false],
-        ["=", ["isRexMcpToolName", "lion_eval"], false]
+        [
+          "=",
+          [
+            "isRexMcpToolName",
+            "lion_rex_status"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isRexMcpToolName",
+            "lion_rex_attention"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isRexMcpToolName",
+            "lion_rex_propose_write"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isRexMcpToolName",
+            "rex_terminal_write"
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isRexMcpToolName",
+            "lion_eval"
+          ],
+          false
+        ]
       ]
     }
   ]

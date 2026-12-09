@@ -7,11 +7,13 @@
 
 import { Effect } from "effect";
 import { gitExec } from "./hot-reload.ts";
+import { computeFirstPassQaPct } from "./ops-autonomy-kernel.ts";
 import { alignmentMisalignmentWeight, buildQaVerificationTarget, classifyQaSurfaceFromPath, computeAlignmentScorePct, computeAutonomyRatePct, isValidGitCommitSha, mergeQaSurfaces, type OpsQaSurface, selectQaDiffMode, selectQaPreviewPathSource, shouldProposePrincipleFromMismatch, taskRequiresManualQa } from "./ops-kernel.ts";
 import { extractTaskIdFromMergeItem, queryRows, settleMergeItemAndTaskAtomic, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkMergeSettleRequest } from "./work-queue.ts";
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 
 export interface OpsQaSurfaceClassification {
+  readonly inspectedPathCount?: number | undefined;
   readonly requiresManualQa: boolean;
   readonly surface: OpsQaSurface;
   readonly touchedSummary: string;
@@ -184,10 +186,12 @@ export const normalizeMismatchKind = (raw: string): "defect_regression" | "menta
 /** Classifies a set of changed repository paths plus task title into its highest-priority QA surface and whether live manual QA is required. */
 export const classifyPathsQaSurface = (paths: readonly string[], title: string): OpsQaSurfaceClassification => {
   let bestSurface: OpsQaSurface = "internal";
+  let inspectedPathCount: number = 0;
   const ufSet = new Set<string>();
   for (const rawPath of paths) {
     const p = rawPath.trim();
     if (p.length > 0) {
+      inspectedPathCount += 1;
       const surf = classifyQaSurfaceFromPath(p);
       if (surf !== "internal") {
         ufSet.add(p);
@@ -198,7 +202,7 @@ export const classifyPathsQaSurface = (paths: readonly string[], title: string):
   const ufFiles = (Array.from(ufSet)).sort();
   const requiresManualQa = taskRequiresManualQa(bestSurface, title);
   const touchedSummary = ufFiles.length > 4 ? `${(ufFiles.slice(0, 4)).join(", ")} (+${ufFiles.length - 4} more)` : (ufFiles.length > 0 ? ufFiles.join(", ") : (requiresManualQa ? "Tagged [qa:manual]" : "Internal changes only"));
-  return { requiresManualQa, "surface": bestSurface, touchedSummary, "userFacingFiles": ufFiles.slice(0, 12) };
+  return { inspectedPathCount, requiresManualQa, "surface": bestSurface, touchedSummary, "userFacingFiles": ufFiles.slice(0, 12) };
 };
 
 /** Previews a queued task's expected QA tier using the exact same canonical path classifier as post-land merge-queue settlement: strictly honors explicit or inline [scope:write:...] paths (never overridden by prose keywords), falling back to explicitly mentioned repo paths only when no scope is declared. */
@@ -506,7 +510,6 @@ export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, t
   let mentalModelGap: number = 0;
   let defectRegression: number = 0;
   let overengineeredScope: number = 0;
-  let firstPassAlignedQa: number = 0;
   let qaTotalCount: number = 0;
   const firstQaReviewByTask = new Map<string, OpsQaReviewItem>();
   for (const rev of reviews) {
@@ -534,11 +537,6 @@ export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, t
       } else {
         wrongIntent += 1;
       }
-    }
-  }
-  for (const firstRev of firstQaReviewByTask.values()) {
-    if (firstRev.verdict === "aligned") {
-      firstPassAlignedQa += 1;
     }
   }
   for (const sig of signals) {
@@ -590,7 +588,14 @@ export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, t
   const autonomyRatePct = rawAutonomy < 0 ? null : rawAutonomy;
   const interventionsPerLandedTask = totalLandedCount > 0 ? (Math.round(((ratedDecisions / totalLandedCount) * 100)) / 100) : 0;
   const preventableInterventionPct = ratedDecisions > 0 ? Math.floor(((misalignedCount * 100) / ratedDecisions)) : null;
-  const firstPassQaPct = firstQaReviewByTask.size > 0 ? Math.floor(((firstPassAlignedQa * 100) / firstQaReviewByTask.size)) : null;
+  let firstPassAlignedTasks: number = 0;
+  for (const firstRev of firstQaReviewByTask.values()) {
+    if (firstRev.verdict === "aligned") {
+      firstPassAlignedTasks += 1;
+    }
+  }
+  const rawFirstPassQa = computeFirstPassQaPct(firstPassAlignedTasks, firstQaReviewByTask.size);
+  const firstPassQaPct = rawFirstPassQa < 0 ? null : rawFirstPassQa;
   const clarityDenom = qaTotalCount + signals.length;
   const mentalModelClarityPct = clarityDenom > 0 ? Math.max(0, Math.floor((((clarityDenom - mentalModelGap) * 100) / clarityDenom))) : null;
   const confidence: "high" | "low" | "medium" | "unmeasured" = ratedDecisions === 0 ? "unmeasured" : (ratedDecisions < 5 ? "low" : (ratedDecisions < 15 ? "medium" : "high"));
@@ -759,7 +764,7 @@ export const readQaCommitFullDiff = (repoRoot: string, rawSha: string): { readon
   return { "diff": bounded, "status": 200 };
 };
 
-/** Re-classifies existing awaiting_qa tasks against the tightened visual UI/CLI classifier using each landed commit's git diff and atomically graduates internal-only false positives to done (work/qa_gate mode = auto_done). */
+/** Re-classifies existing awaiting_qa tasks against the tightened visual UI/CLI classifier using each landed branch's full git diff via classifyBranchQaSurface (with matching work/merge_item base_sha when present) and atomically graduates internal-only false positives to done (work/qa_gate mode = auto_done). */
 export const reconcileFalsePositivePendingQa = async (session: LionRuntimeSession, repoRoot: string): Promise<{ readonly checked: number; readonly graduated: readonly string[] }> => {
   if (!(session.database.relations.has("work/task")) || !(session.database.relations.has("work/qa_gate"))) {
     return { "checked": 0, "graduated": [] };
@@ -773,7 +778,20 @@ export const reconcileFalsePositivePendingQa = async (session: LionRuntimeSessio
       const ep = Number((g.ep ?? 1));
       const prev = gateByTask.get(tid);
       if ((prev === undefined) || (ep >= prev.epoch)) {
-        gateByTask.set(tid, { "commitSha": String((g.sha ?? "")), "epoch": ep, "landedMs": Number((g.ts ?? 0)) });
+        gateByTask.set(tid, { "commitSha": (String((g.sha ?? ""))).trim(), "epoch": ep, "landedMs": Number((g.ts ?? 0)) });
+      }
+    }
+  }
+  const mergeItems = [] as { readonly baseSha: string; readonly epoch: number; readonly headSha: string; readonly status: string; readonly taskId: string | undefined }[];
+  if (session.database.relations.has("work/merge_item")) {
+    const mRows = await queryRows(session, ["query", ["work/merge_item", "?id", "?branch", "?base", "?head", "?ep", "?st"]]);
+    for (const m of mRows) {
+      const mid = String((m.id ?? ""));
+      const mbranch = String((m.branch ?? ""));
+      const mbase = (String((m.base ?? ""))).trim();
+      const mhead = (String((m.head ?? ""))).trim();
+      if (isValidGitCommitSha(mbase)) {
+        mergeItems.push({ "baseSha": mbase, "epoch": Number((m.ep ?? 0)), "headSha": mhead, "status": String((m.st ?? "")), "taskId": extractTaskIdFromMergeItem(mid, mbranch) });
       }
     }
   }
@@ -793,15 +811,11 @@ export const reconcileFalsePositivePendingQa = async (session: LionRuntimeSessio
     if ((gate === undefined) || !(isValidGitCommitSha(gate.commitSha))) {
       continue;
     }
-    const sRes = gitExec(repoRoot, ["show", "-m", "--first-parent", "--pretty=format:", "--name-only", gate.commitSha]);
-    if (!(sRes.ok)) {
+    const baseSha = findMatchingMergeBaseSha(mergeItems, tid, gate.commitSha, gate.epoch);
+    const cls = classifyBranchQaSurface(repoRoot, baseSha, gate.commitSha, title);
+    if ((cls.inspectedPathCount ?? 0) === 0) {
       continue;
     }
-    const paths = ((sRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0));
-    if (paths.length === 0) {
-      continue;
-    }
-    const cls = classifyPathsQaSurface(paths, title);
     if (!(cls.requiresManualQa)) {
       forms.push(["fact", ["work/task", qStr(tid), qStr(title), qStr(mag), qStr("done"), cr]]);
       forms.push(["fact", ["work/qa_gate", qStr(tid), gate.epoch, qStr(gate.commitSha), qStr("internal"), qStr("Internal changes only (reconciled)"), qStr("auto_done"), gate.landedMs]]);
@@ -812,4 +826,36 @@ export const reconcileFalsePositivePendingQa = async (session: LionRuntimeSessio
     await Effect.runPromise(session.commit(["begin", ...(forms)]));
   }
   return { checked, graduated };
+};
+
+/** Selects the best matching work/merge_item base_sha for an awaiting_qa task and qa_gate (preferring matching taskId + headSha + merged status + epoch while never cross-matching distinct tasks). */
+export const findMatchingMergeBaseSha = (mergeItems: readonly { readonly baseSha: string; readonly epoch: number; readonly headSha: string; readonly status: string; readonly taskId: string | undefined }[], taskId: string, commitSha: string, epoch: number): string => {
+  let bestBase: string = "";
+  let bestScore: number = -1;
+  let bestDistinct: number = -1;
+  let bestEpoch: number = -1;
+  for (const m of mergeItems) {
+    if (!(isValidGitCommitSha(m.baseSha))) {
+      continue;
+    }
+    if ((m.taskId !== undefined) && (m.taskId !== taskId)) {
+      continue;
+    }
+    const sameTask = m.taskId === taskId;
+    const sameHead = m.headSha === commitSha;
+    const isMerged = m.status === "merged";
+    const sameEpoch = m.epoch === epoch;
+    if (!(((sameTask && sameHead) || (sameTask && (sameEpoch && isMerged)) || ((m.taskId === undefined) && sameHead)))) {
+      continue;
+    }
+    const score = ((sameTask ? 8 : 0) + (sameHead ? 4 : 0)) + ((isMerged ? 2 : 0) + (sameEpoch ? 1 : 0));
+    const distinct = m.baseSha !== commitSha ? 1 : 0;
+    if ((score > bestScore) || ((score === bestScore) && ((distinct > bestDistinct) || ((distinct === bestDistinct) && (m.epoch >= bestEpoch))))) {
+      bestBase = m.baseSha;
+      bestScore = score;
+      bestDistinct = distinct;
+      bestEpoch = m.epoch;
+    }
+  }
+  return bestBase;
 };

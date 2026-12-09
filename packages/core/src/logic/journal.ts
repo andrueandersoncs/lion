@@ -20,6 +20,8 @@ import { beginDeferredWatch, type DeferredWatch, flushDeferredWatch, takeDeferre
 import type { EvaluationError } from "@/types/evaluation";
 import { journalIdempotencyMsg } from "@/logic/terms";
 
+export { type AbortCapability, CopyOnSnapshotEventLog, createEventSourcingCapsule, type EventSchemaVersionRange, type EventSnapshot, EventSourcingAbortError, type EventSourcingCapsule, type EventSourcingContext, type EventSourcingFailure, type EventSourcingLogic, type EventSourcingResult, type EventSourcingRunOptions, type EventSourcingSuccess, type EventTransition, type ExternalRollbackParticipant, type ReaderCapability, type RecoverSomeMatch, replayEvents, type ReplayEventsOptions, runEventSourcing, runEventSourcingEffect, runEventSourcingInfallible, type StateCell, type StateReader, type TransitionEffectViolation, type TransitionValidationResult, verifyTransitionCartesian, writeEvent } from "@/logic/event-sourcing";
+
 export interface IdempotencyRecord {
   /** Canonical wire JSON of the original program for mismatch detection. */
   readonly programWire: string;

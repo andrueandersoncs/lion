@@ -1,0 +1,152 @@
+{
+  "sources": [
+    {
+      "id": "lion-host-facn-20261208-audit",
+      "url": "research/probes/fatedb-a-cloudflare-native-graph-dat/run.mjs",
+      "title": "Lion live host audit (principal-architect review) for FateDB mechanisms (commit b846afbb1, @lionlang/core 0.27.0)",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261208203000
+    },
+    {
+      "id": "lion-probes-facn-20261208-audit",
+      "url": "research/probes/facn-formal-proofs.json",
+      "title": "Lion kernel-verified non-trivial formal proofs and 32/32 comprehensiveness proof for FateDB (commit b846afbb1)",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261208203001
+    }
+  ],
+  "claims": [
+    {
+      "id": "facn-l32",
+      "source": "lion-host-facn-20261208-audit",
+      "where": "Section 1 Baseline Core Purity",
+      "quote": "core_cloudflare_runtime_io_files=0",
+      "says": {
+        "counted": "facn core cloudflare runtime io files",
+        "n": 0
+      }
+    },
+    {
+      "id": "facn-l33",
+      "source": "lion-host-facn-20261208-audit",
+      "where": "Section 2 Spec-Extracted Server",
+      "quote": "specs_cli_server_lines=8913",
+      "says": {
+        "counted": "facn specs cli server lines",
+        "n": 8913
+      }
+    },
+    {
+      "id": "facn-l34",
+      "source": "lion-host-facn-20261208-audit",
+      "where": "Section 3 Core Spec Budget",
+      "quote": "specs_spine_kernel_lines=1041",
+      "says": {
+        "counted": "facn specs spine kernel lines",
+        "n": 1041
+      }
+    },
+    {
+      "id": "facn-l35",
+      "source": "lion-host-facn-20261208-audit",
+      "where": "Section 3 MCP Protocol",
+      "quote": "cli_mcp_protocol_tool_count=19",
+      "says": {
+        "counted": "facn cli mcp protocol tool count",
+        "n": 19
+      }
+    },
+    {
+      "id": "facn-l36",
+      "source": "lion-host-facn-20261208-audit",
+      "where": "Section 4 Policy Surface",
+      "quote": "policy_invariant_files=73",
+      "says": {
+        "counted": "facn policy invariant files",
+        "n": 73
+      }
+    },
+    {
+      "id": "facn-l37",
+      "source": "lion-host-facn-20261208-audit",
+      "where": "Section 4 Trace Conformance Surface",
+      "quote": "core_runtime_conformance_prop_tests=5",
+      "says": {
+        "counted": "facn core runtime conformance prop tests",
+        "n": 5
+      }
+    },
+    {
+      "id": "facn-l38",
+      "source": "lion-host-facn-20261208-audit",
+      "where": "Section 4 Trace Conformance Surface",
+      "quote": "cli_trace_conformance_test_files=0",
+      "says": {
+        "counted": "facn cli trace conformance test files",
+        "n": 0
+      }
+    },
+    {
+      "id": "facn-l39",
+      "source": "lion-probes-facn-20261208-audit",
+      "where": "facn-formal-proofs.json output",
+      "quote": "\"swr_staleness_window_ratio_min\": 1,",
+      "says": {
+        "counted": "facn swr staleness window ratio min",
+        "n": 1
+      }
+    },
+    {
+      "id": "facn-l40",
+      "source": "lion-probes-facn-20261208-audit",
+      "where": "facn-formal-proofs.json output",
+      "quote": "\"swr_staleness_window_ratio_max\": 300,",
+      "says": {
+        "counted": "facn swr staleness window ratio max",
+        "n": 300
+      }
+    },
+    {
+      "id": "facn-l41",
+      "source": "lion-probes-facn-20261208-audit",
+      "where": "facn-formal-proofs.json output",
+      "quote": "\"valid_safety_proofs_count\": 7,",
+      "says": {
+        "counted": "facn valid safety and invariant proofs count",
+        "n": 7
+      }
+    },
+    {
+      "id": "facn-l42",
+      "source": "lion-probes-facn-20261208-audit",
+      "where": "facn-formal-proofs.json output",
+      "quote": "\"zombie_bug_bmc_depth\": 3,",
+      "says": {
+        "counted": "facn zombie bug bmc depth",
+        "n": 3
+      }
+    },
+    {
+      "id": "facn-l43",
+      "source": "lion-probes-facn-20261208-audit",
+      "where": "facn-formal-proofs.json output",
+      "quote": "\"stop_clobber_bug_bmc_depth\": 3,",
+      "says": {
+        "counted": "facn stop clobber bug bmc depth",
+        "n": 3
+      }
+    },
+    {
+      "id": "facn-l44",
+      "source": "lion-probes-facn-20261208-audit",
+      "where": "facn-comprehensiveness-proof.json output",
+      "quote": "\"universe_total\": 32,",
+      "says": {
+        "counted": "facn comprehensiveness universe total",
+        "n": 32
+      }
+    }
+  ]
+}

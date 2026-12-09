@@ -12,7 +12,7 @@ import { type ConflictError, LogicError } from "@lionlang/core/errors/evaluation
 import { type ObjectStore, readObjectRange, sliceByteRange } from "@lionlang/core/logic/object-store";
 import { Effect } from "effect";
 import { type AlignedRangeBlock, alignedRangeBlocks, defaultShouldCacheKey, defaultTenantFromKey, DiskCacheIndex, diskRangeBlockKey, errorCode, mergeWarmSetEntries, toLogicError, type WarmSetEntry } from "./s3-object-store.ts";
-import { canCacheObjectBytes, canPrewarmEntry, clampBlockSliceEnd, clampBlockSliceStart, clampDiskCacheMaxBytes, clampRangeBlockBytes, needsCacheEviction } from "./storage-kernel.ts";
+import { canCacheObjectBytes, canPrewarmEntry, clampBlockSliceEnd, clampBlockSliceStart, clampRangeBlockBytes, clampStorageDiskCacheMaxBytes, needsCacheEviction } from "./storage-kernel.ts";
 
 export interface DiskCachedObjectStoreOptions {
   /** Backing authoritative `ObjectStore`. */
@@ -73,7 +73,7 @@ export class DiskCachedObjectStore implements ObjectStore {
   constructor(options: DiskCachedObjectStoreOptions) {
     this.backing = options.backing;
     this.cacheDir = resolve(options.cacheDir);
-    this.maxBytes = clampDiskCacheMaxBytes(Math.floor((options.maxBytes ?? DEFAULT_DISK_CACHE_MAX_BYTES)));
+    this.maxBytes = clampStorageDiskCacheMaxBytes(Math.floor((options.maxBytes ?? DEFAULT_DISK_CACHE_MAX_BYTES)));
     this.rangeBlockBytes = clampRangeBlockBytes(Math.floor((options.rangeBlockBytes ?? DEFAULT_RANGE_BLOCK_BYTES)));
     this.shouldCache = options.shouldCache ?? defaultShouldCacheKey;
     this.tenantFromKey = options.tenantFromKey ?? defaultTenantFromKey;
