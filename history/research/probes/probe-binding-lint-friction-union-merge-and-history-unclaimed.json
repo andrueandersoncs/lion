@@ -4,7 +4,7 @@
     "area": "record",
     "program": [
       "begin",
-      ["define", "src", ["repo/read", "packages/history/src/plan.ts"]],
+      ["define", "src", ["repo/read-closure", "packages/history/src/plan.ts"]],
       [
         "cond",
         [
@@ -63,7 +63,7 @@
     "area": "record",
     "program": [
       "begin",
-      ["define", "plan", ["repo/read", "packages/history/src/plan.ts"]],
+      ["define", "plan", ["repo/read-closure", "packages/history/src/plan.ts"]],
       ["define", "cli", ["repo/read", "packages/history/history.ts"]],
       [
         "cond",

@@ -74,10 +74,8 @@ export const extractCitationIds = (sentence: string): readonly string[] => {
   while (m !== null) {
     const id = m[1];
     if ((id !== undefined) && !(isDiagnosticTagId(id)) && !(seen.has(id))) {
-      {
-        seen.add(id);
-        ids.push(id);
-      }
+      seen.add(id);
+      ids.push(id);
     }
     m = re.exec(sentence);
   }
@@ -97,24 +95,18 @@ export const splitCitedSentences = (markdown: string): readonly ParsedCitedSente
     const rawLine = lines[idx] ?? "";
     const trimmed = rawLine.trim();
     if ((idx === 0) && (trimmed === "---")) {
-      {
-        inFrontmatter = true;
-        continue;
-      }
+      inFrontmatter = true;
+      continue;
     }
     if (inFrontmatter) {
-      {
-        if (trimmed === "---") {
-          inFrontmatter = false;
-        }
-        continue;
+      if (trimmed === "---") {
+        inFrontmatter = false;
       }
+      continue;
     }
     if (trimmed.startsWith("```")) {
-      {
-        inFence = !(inFence);
-        continue;
-      }
+      inFence = !(inFence);
+      continue;
     }
     if (inFence || (trimmed.length === 0) || HEADING_RE.test(trimmed) || FOOTNOTE_DEF_RE.test(trimmed)) {
       continue;
@@ -210,30 +202,26 @@ const collectStandingEvidenceFromJournal = (journal: JournaledDatabase): { reado
   const formallyVerifiedIds = new Set<string>();
   const standingRows = Effect.runSync(Effect.orElseSucceed(run((["find",["array/make","?f","?c","?e","?s","?v"],["standing_fact","?f","?c","?e","?s","?v"]] as never), (safeStdlib as never), { "database": db, "permissions": { "readOnly": true } }), (() => [] as unknown[]))) as readonly (readonly unknown[])[];
   for (const row of standingRows) {
-    {
-      const fid = row[0];
-      const claim = row[1];
-      if (!((typeof (fid) === "string")) || !((typeof (claim) === "string"))) {
-        continue;
-      }
-      const proofValid = Effect.runSync(Effect.orElseSucceed(run((["begin", ["define", "w", ["why", ["standing_fact", fid, claim, row[2], row[3], row[4]]]], ["proof/valid?", "w"]] as never), (safeStdlib as never), { "database": db, "permissions": { "readOnly": true } }), (() => false)));
-      if (proofValid === true) {
-        formallyVerifiedIds.add(fid);
-      }
-      evidence.set(fid, [claim]);
+    const fid = row[0];
+    const claim = row[1];
+    if (!((typeof (fid) === "string")) || !((typeof (claim) === "string"))) {
+      continue;
     }
+    const proofValid = Effect.runSync(Effect.orElseSucceed(run((["begin", ["define", "w", ["why", ["standing_fact", fid, claim, row[2], row[3], row[4]]]], ["proof/valid?", "w"]] as never), (safeStdlib as never), { "database": db, "permissions": { "readOnly": true } }), (() => false)));
+    if (proofValid === true) {
+      formallyVerifiedIds.add(fid);
+    }
+    evidence.set(fid, [claim]);
   }
   const quoteRel = db.facts.get("fact_quote");
   if (quoteRel !== undefined) {
     for (const q of quoteRel.values()) {
-      {
-        const fid = q[0];
-        const txt = q[8];
-        if ((typeof (fid) === "string") && (typeof (txt) === "string") && (txt.length > 0)) {
-          const list = evidence.get(fid);
-          if (list !== undefined) {
-            list.push(txt);
-          }
+      const fid = q[0];
+      const txt = q[8];
+      if ((typeof (fid) === "string") && (typeof (txt) === "string") && (txt.length > 0)) {
+        const list = evidence.get(fid);
+        if (list !== undefined) {
+          list.push(txt);
         }
       }
     }
@@ -267,18 +255,16 @@ export const auditSentenceGrounding = (journal: JournaledDatabase, markdown: str
   }
   const records = [] as SentenceGroundingRecord[];
   for (const item of splitCitedSentences(markdown)) {
-    {
-      const missingCitationIds = item.citationIds.filter(((id: string) => !(evidence.has(id))));
-      const quotes = item.citationIds.flatMap(((id: string) => evidence.get(id) ?? []));
-      const plain = stripCitationMarkers(item.sentence);
-      const formallyVerified = (item.citationIds.length > 0) && (missingCitationIds.length === 0) && quotes.some(((q: string) => stripCitationMarkers(q) === plain)) && item.citationIds.every(((id: string) => formallyVerifiedIds.has(id) || (options.evidenceByFactId?.has(id) ?? false)));
-      let score = undefined as number | undefined;
-      if ((item.citationIds.length > 0) && (missingCitationIds.length === 0) && !(formallyVerified) && (options.budgetExceeded !== true) && (options.scorer !== undefined)) {
-        score = yield* evaluateSentenceScore((options.scorer as NonNullable<GroundingAuditOptions["scorer"]>), plain, quotes);
-      }
-      const tag = classifySentenceTag((item.citationIds.length > 0), (missingCitationIds.length > 0), formallyVerified, (options.budgetExceeded === true), (options.scorer !== undefined), score, minGrounding, (options.requireCitations === true));
-      records.push(({ "citationIds": item.citationIds, missingCitationIds, ...((score === undefined ? {  } : { score })), "sentence": item.sentence, tag, "verifiedByFormalProof": formallyVerified } as SentenceGroundingRecord));
+    const missingCitationIds = item.citationIds.filter(((id: string) => !(evidence.has(id))));
+    const quotes = item.citationIds.flatMap(((id: string) => evidence.get(id) ?? []));
+    const plain = stripCitationMarkers(item.sentence);
+    const formallyVerified = (item.citationIds.length > 0) && (missingCitationIds.length === 0) && quotes.some(((q: string) => stripCitationMarkers(q) === plain)) && item.citationIds.every(((id: string) => formallyVerifiedIds.has(id) || (options.evidenceByFactId?.has(id) ?? false)));
+    let score = undefined as number | undefined;
+    if ((item.citationIds.length > 0) && (missingCitationIds.length === 0) && !(formallyVerified) && (options.budgetExceeded !== true) && (options.scorer !== undefined)) {
+      score = yield* evaluateSentenceScore((options.scorer as NonNullable<GroundingAuditOptions["scorer"]>), plain, quotes);
     }
+    const tag = classifySentenceTag((item.citationIds.length > 0), (missingCitationIds.length > 0), formallyVerified, (options.budgetExceeded === true), (options.scorer !== undefined), score, minGrounding, (options.requireCitations === true));
+    records.push(({ "citationIds": item.citationIds, missingCitationIds, ...((score === undefined ? {  } : { score })), "sentence": item.sentence, tag, "verifiedByFormalProof": formallyVerified } as SentenceGroundingRecord));
   }
   return summarizeGroundingAudit(markdown, records, minGrounding);
 });

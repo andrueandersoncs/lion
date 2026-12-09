@@ -74,9 +74,7 @@ export const outsideSuites = (folder: string = OUTSIDE_SUITES): { readonly folde
 export const heldOutFolder = (environment: Readonly<Record<string, string | undefined>>, repository: string = REPOSITORY): { readonly folder?: string } | { readonly error: string } => {
   const named = environment[HELD_OUT_VARIABLE];
   if ((named === undefined) || (named === "")) {
-    {
-      return {  };
-    }
+    return {  };
   }
   const folder = resolve(named);
   const from = relative(resolve(repository), folder);
@@ -89,22 +87,16 @@ const jsonFiles = (folder: string): readonly string[] =>
 
 const read = (path: string): { value: unknown } | { error: string } => {
   try {
-    {
-      return { "value": (JSON.parse(readFileSync(path, "utf8")) as unknown) };
-    }
+    return { "value": (JSON.parse(readFileSync(path, "utf8")) as unknown) };
   } catch (error) {
-    {
-      return { "error": (error instanceof Error ? error.message : String(error)) };
-    }
+    return { "error": (error instanceof Error ? error.message : String(error)) };
   }
 };
 
 const taskSchema = (): unknown => {
   const read_ = read(join(PUBLIC_CORPUS, "task.json"));
   if ("error" in read_) {
-    {
-      throw new Error(`The task schema cannot be read: ${read_.error}`);
-    }
+    throw new Error(`The task schema cannot be read: ${read_.error}`);
   }
   return read_.value;
 };
@@ -112,9 +104,7 @@ const taskSchema = (): unknown => {
 const said = (misfit: Misfit) => {
   const where = misfit.path.length === 0 ? "the task" : misfit.path.join(".");
   if (!(("found" in misfit))) {
-    {
-      return `${where} is missing`;
-    }
+    return `${where} is missing`;
   }
   return "expected" in misfit ? `${where} must fit ${canonical(misfit.expected)} but is ${canonical(misfit.found)}` : `${where} is not a field of a task`;
 };
@@ -123,27 +113,19 @@ const taskIn = (lion: Lion, schema: unknown, folder: string, name: string): Effe
   Effect.gen(function* () {
   const file = read(join(folder, "tasks", name));
   if ("error" in file) {
-    {
-      return { "problems": [`tasks/${name} is not JSON: ${file.error}`] };
-    }
+    return { "problems": [`tasks/${name} is not JSON: ${file.error}`] };
   }
   const fits = yield* evaluate(lion, ["schema/problems", ["quote", file.value], schema]);
   if (!(fits.ok)) {
-    {
-      return { "problems": [`tasks/${name} cannot be checked: ${fits.error}`] };
-    }
+    return { "problems": [`tasks/${name} cannot be checked: ${fits.error}`] };
   }
   const misfits = fits.value as readonly Misfit[];
   if (misfits.length > 0) {
-    {
-      return { "problems": misfits.map(((misfit) => `tasks/${name}: ${said(misfit)}`)) };
-    }
+    return { "problems": misfits.map(((misfit) => `tasks/${name}: ${said(misfit)}`)) };
   }
   const task = file.value as Task;
   if (task.id !== basename(name, ".json")) {
-    {
-      return { "problems": [`tasks/${name} holds the task "${task.id}"`] };
-    }
+    return { "problems": [`tasks/${name} holds the task "${task.id}"`] };
   }
   return { task };
 });
@@ -151,22 +133,14 @@ const taskIn = (lion: Lion, schema: unknown, folder: string, name: string): Effe
 const solutionsIn = (folder: string, ids: ReadonlySet<string>, problems: string[]): Map<string, unknown> => {
   const solutions = new Map<string, unknown>();
   for (const name of jsonFiles(join(folder, "solutions"))) {
-    {
-      const id = basename(name, ".json");
-      const file = read(join(folder, "solutions", name));
-      if ("error" in file) {
-        {
-          problems.push(`solutions/${name} is not JSON: ${file.error}`);
-        }
-      } else if (ids.has(id)) {
-        {
-          solutions.set(id, file.value);
-        }
-      } else {
-        {
-          problems.push(`solutions/${name} solves no task`);
-        }
-      }
+    const id = basename(name, ".json");
+    const file = read(join(folder, "solutions", name));
+    if ("error" in file) {
+      problems.push(`solutions/${name} is not JSON: ${file.error}`);
+    } else if (ids.has(id)) {
+      solutions.set(id, file.value);
+    } else {
+      problems.push(`solutions/${name} solves no task`);
     }
   }
   return solutions;
@@ -176,34 +150,22 @@ const gapsIn = (folder: string, ids: ReadonlySet<string>, solutions: ReadonlyMap
   const gaps = new Map<string, string>();
   const gapsFile = join(folder, "gaps.json");
   if (!(existsSync(gapsFile))) {
-    {
-      return gaps;
-    }
+    return gaps;
   }
   const file = read(gapsFile);
   if ("error" in file) {
-    {
-      problems.push(`gaps.json is not JSON: ${file.error}`);
-      return gaps;
-    }
+    problems.push(`gaps.json is not JSON: ${file.error}`);
+    return gaps;
   }
   for (const __item0 of Object.entries((file.value as Record<string, unknown>))) {
-    {
-      const id = __item0[0];
-      const why = __item0[1];
-      if (!(ids.has(id))) {
-        {
-          problems.push(`gaps.json names "${id}", which is no task`);
-        }
-      } else if (solutions.has(id)) {
-        {
-          problems.push(`gaps.json names "${id}", which has a solution: take the gap out`);
-        }
-      } else {
-        {
-          gaps.set(id, String(why));
-        }
-      }
+    const id = __item0[0];
+    const why = __item0[1];
+    if (!(ids.has(id))) {
+      problems.push(`gaps.json names "${id}", which is no task`);
+    } else if (solutions.has(id)) {
+      problems.push(`gaps.json names "${id}", which has a solution: take the gap out`);
+    } else {
+      gaps.set(id, String(why));
     }
   }
   return gaps;
@@ -215,17 +177,11 @@ export const loadCorpus = (lion: Lion, folder: string): Effect.Effect<Corpus> =>
   const tasks = [] as Task[];
   const schema = taskSchema();
   for (const name of jsonFiles(join(folder, "tasks"))) {
-    {
-      const found = yield* taskIn(lion, schema, folder, name);
-      if ("task" in found) {
-        {
-          tasks.push(found.task);
-        }
-      } else {
-        {
-          problems.push(...(found.problems));
-        }
-      }
+    const found = yield* taskIn(lion, schema, folder, name);
+    if ("task" in found) {
+      tasks.push(found.task);
+    } else {
+      problems.push(...(found.problems));
     }
   }
   const ids = new Set(tasks.map(((task) => task.id)));
@@ -242,21 +198,15 @@ export const grade = (lion: Lion, task: Task, program: unknown): Effect.Effect<V
   const database = newDatabase(lion);
   const solved = yield* evaluate(lion, program, { database, "environment": task.inputs });
   if (!(solved.ok)) {
-    {
-      return failed(`the program failed: ${solved.error}`);
-    }
+    return failed(`the program failed: ${solved.error}`);
   }
   const made = yield* evaluate(lion, task.check, { "environment": task.inputs });
   if (!(made.ok)) {
-    {
-      return failed(`the check could not be made: ${made.error}`);
-    }
+    return failed(`the check could not be made: ${made.error}`);
   }
   const judged = yield* evaluate(lion, ["check", "result"], { database, "environment": { "check": made.value, "result": solved.value } });
   if (!(judged.ok)) {
-    {
-      return failed(`the check failed: ${judged.error}`);
-    }
+    return failed(`the check failed: ${judged.error}`);
   }
   return judged.value === true ? { "passed": true } : failed(`the check gave ${canonical(judged.value)}`);
 });

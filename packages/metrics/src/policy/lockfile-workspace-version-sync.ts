@@ -22,9 +22,7 @@ export const collectLockfileWorkspaceVersionAtoms = (repoRoot: string): readonly
   const records = auditLockfileWorkspaceVersions(declared, lockVersions);
   const atoms = [] as unknown[];
   for (const rec of records) {
-    {
-      atoms.push(["lockfile_workspace_version", ["quote", rec.pkg], ["quote", rec.pkgVersion], ["quote", rec.lockfileVersion]]);
-    }
+    atoms.push(["lockfile_workspace_version", ["quote", rec.pkg], ["quote", rec.pkgVersion], ["quote", rec.lockfileVersion]]);
   }
   return atoms;
 };

@@ -27,10 +27,8 @@ const main = Effect.gen(function* () {
   return verdict.kind === "disagrees" ? [`${caseText(c)}: ${verdict.why}`] : [];
 }));
   if (cliArgs.flag("json")) {
-    {
-      console.log(JSON.stringify({ "agrees": count("agrees"), "cases": all.length, disagreements, "undecided": count("undecided") }, null, 2));
-      return;
-    }
+    console.log(JSON.stringify({ "agrees": count("agrees"), "cases": all.length, disagreements, "undecided": count("undecided") }, null, 2));
+    return;
   }
   return console.log(([`Solver against plain code: ${all.length} cases`, `  agree       ${count("agrees")}`, `  undecided   ${count("undecided")}`, `solver disagreements, oracle: ${disagreements.length}`, ...(disagreements.map(((line) => `  ${line}`)))]).join("\n"));
 });

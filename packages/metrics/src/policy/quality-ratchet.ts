@@ -30,19 +30,17 @@ export const countCyclicImportFiles = (files: readonly string[], edges: readonly
   const adj = new Map<string, Set<string>>();
   const selfLoops = new Set<string>();
   for (const edge of edges) {
-    {
-      const u = edge[0];
-      const v = edge[1];
-      if (!(nodeSet.has(u)) || !(nodeSet.has(v))) {
-        continue;
-      }
-      if (u === v) {
-        selfLoops.add(u);
-      }
-      const bucket = adj.get(u) ?? new Set<string>();
-      bucket.add(v);
-      adj.set(u, bucket);
+    const u = edge[0];
+    const v = edge[1];
+    if (!(nodeSet.has(u)) || !(nodeSet.has(v))) {
+      continue;
     }
+    if (u === v) {
+      selfLoops.add(u);
+    }
+    const bucket = adj.get(u) ?? new Set<string>();
+    bucket.add(v);
+    adj.set(u, bucket);
   }
   let nextIdx: number = 0;
   const indexMap = new Map<string, number>();
@@ -60,44 +58,36 @@ export const countCyclicImportFiles = (files: readonly string[], edges: readonly
   if (neighbors !== undefined) {
     for (const w of neighbors) {
       if (!(indexMap.has(w))) {
-        {
-          dfs(w);
-          const lv = lowMap.get(v) ?? 0;
-          const lw = lowMap.get(w) ?? 0;
-          if (lw < lv) {
-            lowMap.set(v, lw);
-          }
+        dfs(w);
+        const lv = lowMap.get(v) ?? 0;
+        const lw = lowMap.get(w) ?? 0;
+        if (lw < lv) {
+          lowMap.set(v, lw);
         }
       } else if (onStack.has(w)) {
-        {
-          const lv = lowMap.get(v) ?? 0;
-          const iw = indexMap.get(w) ?? 0;
-          if (iw < lv) {
-            lowMap.set(v, iw);
-          }
+        const lv = lowMap.get(v) ?? 0;
+        const iw = indexMap.get(w) ?? 0;
+        if (iw < lv) {
+          lowMap.set(v, iw);
         }
       }
     }
   }
   if (lowMap.get(v) === indexMap.get(v)) {
-    {
-      const comp: string[] = [];
-      while (stack.length > 0) {
-        {
-          const w = stack.pop();
-          if (w === undefined) {
-            break;
-          }
-          onStack.delete(w);
-          comp.push(w);
-          if (w === v) {
-            break;
-          }
-        }
+    const comp: string[] = [];
+    while (stack.length > 0) {
+      const w = stack.pop();
+      if (w === undefined) {
+        break;
       }
-      if ((comp.length > 1) || ((comp.length === 1) && selfLoops.has(v))) {
-        cyclicCount += comp.length;
+      onStack.delete(w);
+      comp.push(w);
+      if (w === v) {
+        break;
       }
+    }
+    if ((comp.length > 1) || ((comp.length === 1) && selfLoops.has(v))) {
+      cyclicCount += comp.length;
     }
   }
 };
@@ -125,12 +115,10 @@ export const collectQualityRatchetAtoms = (repoRoot: string): readonly unknown[]
   const unextractedBps = tsAnalysis.nonTestFiles > 0 ? Math.round(((tsAnalysis.handwrittenFiles * 10_000) / tsAnalysis.nonTestFiles)) : 0;
   atoms.push(["quality_unextracted_surface_bps", unextractedBps, UNEXTRACTED_SURFACE_BPS_CEILING]);
   if (existsSync(join(repoRoot, "packages/metrics/src/message-rules.json"))) {
-    {
-      const conceptual = analyzeConceptualCorpus(repoRoot, [], {  }, specFiles);
-      atoms.push(["quality_message_readings_count", conceptual.messageReadingsTotal, MESSAGE_READINGS_CEILING]);
-      for (const split of conceptual.topicSplits) {
-        atoms.push(["quality_message_topic_split", ["quote", split.canonical], ["quote", split.topics.join(" / ")]]);
-      }
+    const conceptual = analyzeConceptualCorpus(repoRoot, [], {  }, specFiles);
+    atoms.push(["quality_message_readings_count", conceptual.messageReadingsTotal, MESSAGE_READINGS_CEILING]);
+    for (const split of conceptual.topicSplits) {
+      atoms.push(["quality_message_topic_split", ["quote", split.canonical], ["quote", split.topics.join(" / ")]]);
     }
   }
   const shrinkOnlyBaseline = auditRepoShrinkOnlyBaseline(repoRoot);

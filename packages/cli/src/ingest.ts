@@ -216,14 +216,10 @@ export const findingCategoryOf = (kind: FindingKind): FindingCategory =>
 
 const compareStr = (a: string, b: string): number => {
   if (a < b) {
-    {
-      return -1;
-    }
+    return -1;
   }
   if (a > b) {
-    {
-      return 1;
-    }
+    return 1;
   }
   return 0;
 };
@@ -234,32 +230,22 @@ export const sortFindings = (findings: readonly IngestionFinding[]): readonly In
 const buildOutputLionProgram = (relation: string | undefined, columns: readonly string[] | undefined, key: readonly string[] | undefined, rows: readonly IngestionRow[], findings: readonly IngestionFinding[], rejects: readonly IngestionReject[] = []): readonly unknown[] => {
   const forms: unknown[] = ["begin"];
   if (((relation !== undefined) && (columns !== undefined)) && (columns.length > 0)) {
-    {
-      const relForm: unknown[] = ["relation", relation, [...(columns)]];
-      if ((key !== undefined) && (key.length > 0)) {
-        {
-          relForm.push({ "key": (key.length === 1 ? key[0] : [...(key)]) });
-        }
-      }
-      forms.push(relForm);
-      for (const row of rows) {
-        {
-          forms.push(["fact", [relation, ...(row.values)]]);
-        }
-      }
+    const relForm: unknown[] = ["relation", relation, [...(columns)]];
+    if ((key !== undefined) && (key.length > 0)) {
+      relForm.push({ "key": (key.length === 1 ? key[0] : [...(key)]) });
+    }
+    forms.push(relForm);
+    for (const row of rows) {
+      forms.push(["fact", [relation, ...(row.values)]]);
     }
   }
   forms.push(["relation", "ingest_finding", ["kind", "category", "question", "where", "source", "detail"]]);
   for (const finding of findings) {
-    {
-      forms.push(["fact", ["ingest_finding", finding.kind, finding.category, finding.question, finding.where, finding.source, finding.detail]]);
-    }
+    forms.push(["fact", ["ingest_finding", finding.kind, finding.category, finding.question, finding.where, finding.source, finding.detail]]);
   }
   forms.push(["relation", "ingest_reject", ["source", "line", "column", "kind", "raw", "detail"]]);
   for (const rej of rejects) {
-    {
-      forms.push(["fact", ["ingest_reject", rej.source, rej.line, rej.column, rej.kind, rej.raw, rej.detail]]);
-    }
+    forms.push(["fact", ["ingest_reject", rej.source, rej.line, rej.column, rej.kind, rej.raw, rej.detail]]);
   }
   return forms;
 };
@@ -267,44 +253,28 @@ const buildOutputLionProgram = (relation: string | undefined, columns: readonly 
 const buildEvaluationFacts = (input: IngestionInput): unknown[] => {
   const facts: unknown[] = [] as unknown[];
   for (const lm of input.landmarks ?? []) {
-    {
-      facts.push(["fact", ["landmark", lm.name, lm.parent, lm.card]]);
-    }
+    facts.push(["fact", ["landmark", lm.name, lm.parent, lm.card]]);
   }
   for (const site of input.landmarkSites ?? []) {
-    {
-      facts.push(["fact", ["landmark_site", site.name, site.path]]);
-    }
+    facts.push(["fact", ["landmark_site", site.name, site.path]]);
   }
   for (const check of input.checks ?? []) {
-    {
-      facts.push(["fact", ["declared_check", check.name, check.underLandmark, (check.card ?? "required"), check.reason]]);
-    }
+    facts.push(["fact", ["declared_check", check.name, check.underLandmark, (check.card ?? "required"), check.reason]]);
   }
   for (const path of input.filesSeen ?? []) {
-    {
-      facts.push(["fact", ["file_seen", path]]);
-    }
+    facts.push(["fact", ["file_seen", path]]);
   }
   for (const read of input.filesRead ?? []) {
-    {
-      facts.push(["fact", ["file_read", read.path, read.reader]]);
-    }
+    facts.push(["fact", ["file_read", read.path, read.reader]]);
   }
   for (const ignored of input.filesIgnored ?? []) {
-    {
-      facts.push(["fact", ["file_ignored", ignored.path, ignored.reason]]);
-    }
+    facts.push(["fact", ["file_ignored", ignored.path, ignored.reason]]);
   }
   for (const rf of input.rawFindings ?? []) {
-    {
-      facts.push(["fact", ["raw_finding", rf.kind, rf.question, rf.where, rf.source, rf.detail]]);
-    }
+    facts.push(["fact", ["raw_finding", rf.kind, rf.question, rf.where, rf.source, rf.detail]]);
   }
   for (const rej of input.rejects ?? []) {
-    {
-      facts.push(["fact", ["raw_reject", rej.source, rej.line, rej.column, rej.kind, rej.raw, rej.detail]]);
-    }
+    facts.push(["fact", ["raw_reject", rej.source, rej.line, rej.column, rej.kind, rej.raw, rej.detail]]);
   }
   return facts;
 };
@@ -345,35 +315,23 @@ const parseJsonlRecords = (source: IngestionSourceSpec, rawText: string, rawFind
   const records: Record<string, unknown>[] = [] as Record<string, unknown>[];
   const lines = rawText.split(LINE_SPLIT_RE);
   for (let i = 0; i < lines.length; i += 1) {
-    {
-      const trimmed = ((lines[i] ?? "")).trim();
-      if (trimmed.length === 0) {
-        {
-          continue;
-        }
+    const trimmed = ((lines[i] ?? "")).trim();
+    if (trimmed.length === 0) {
+      continue;
+    }
+    const where = `${source.path}:${String((i + 1))}`;
+    try {
+      const parsed: unknown = JSON.parse(trimmed);
+      if (isPlainRecord(parsed)) {
+        records.push(parsed);
+      } else {
+        rawFindings.push({ "detail": `line ${String((i + 1))} is not a JSON object`, "kind": "unreadable", "question": "parse", "source": reader, where });
+        rejects.push({ "column": 1, "detail": `line ${String((i + 1))} is not a JSON object`, "kind": "malformed_json", "line": (i + 1), "raw": trimmed, "source": source.path });
       }
-      const where = `${source.path}:${String((i + 1))}`;
-      try {
-        {
-          const parsed: unknown = JSON.parse(trimmed);
-          if (isPlainRecord(parsed)) {
-            {
-              records.push(parsed);
-            }
-          } else {
-            {
-              rawFindings.push({ "detail": `line ${String((i + 1))} is not a JSON object`, "kind": "unreadable", "question": "parse", "source": reader, where });
-              rejects.push({ "column": 1, "detail": `line ${String((i + 1))} is not a JSON object`, "kind": "malformed_json", "line": (i + 1), "raw": trimmed, "source": source.path });
-            }
-          }
-        }
-      } catch (err) {
-        {
-          const errMsg = err instanceof Error ? err.message : String(err);
-          rawFindings.push({ "detail": errMsg, "kind": "unreadable", "question": "parse", "source": reader, where });
-          rejects.push({ "column": 1, "detail": errMsg, "kind": "malformed_json", "line": (i + 1), "raw": trimmed, "source": source.path });
-        }
-      }
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : String(err);
+      rawFindings.push({ "detail": errMsg, "kind": "unreadable", "question": "parse", "source": reader, where });
+      rejects.push({ "column": 1, "detail": errMsg, "kind": "malformed_json", "line": (i + 1), "raw": trimmed, "source": source.path });
     }
   }
   return records;
@@ -384,39 +342,25 @@ const parseJsonRecords = (source: IngestionSourceSpec, rawText: string, rawFindi
   const records: Record<string, unknown>[] = [] as Record<string, unknown>[];
   let parsed: unknown;
   try {
-    {
-      parsed = JSON.parse(rawText);
-    }
+    parsed = JSON.parse(rawText);
   } catch (err) {
-    {
-      rawFindings.push({ "detail": (err instanceof Error ? err.message : String(err)), "kind": "unreadable", "question": "parse", "source": reader, "where": source.path });
-      return records;
-    }
+    rawFindings.push({ "detail": (err instanceof Error ? err.message : String(err)), "kind": "unreadable", "question": "parse", "source": reader, "where": source.path });
+    return records;
   }
   if (Array.isArray(parsed)) {
-    {
-      for (let i = 0; i < parsed.length; i += 1) {
-        {
-          const entry = parsed[i];
-          if (isPlainRecord(entry)) {
-            {
-              records.push(entry);
-            }
-          } else {
-            {
-              rawFindings.push({ "detail": `element ${String(i)} is not a JSON object`, "kind": "unreadable", "question": "parse", "source": reader, "where": `${source.path}[${String(i)}]` });
-            }
-          }
-        }
+    for (let i = 0; i < parsed.length; i += 1) {
+      const entry = parsed[i];
+      if (isPlainRecord(entry)) {
+        records.push(entry);
+      } else {
+        rawFindings.push({ "detail": `element ${String(i)} is not a JSON object`, "kind": "unreadable", "question": "parse", "source": reader, "where": `${source.path}[${String(i)}]` });
       }
-      return records;
     }
+    return records;
   }
   if (isPlainRecord(parsed)) {
-    {
-      records.push(parsed);
-      return records;
-    }
+    records.push(parsed);
+    return records;
   }
   rawFindings.push({ "detail": "JSON root must be an object or array of objects", "kind": "unreadable", "question": "parse", "source": reader, "where": source.path });
   return records;
@@ -431,10 +375,8 @@ const parseCsvRecords = (source: IngestionSourceSpec, format: "csv" | "tsv", raw
     rawFindings.push({ "detail": warn, "kind": "contested", "question": "csv-dialect", "source": reader, "where": source.path });
   }
   for (const rej of parsed.rejects) {
-    {
-      rejects.push(rej);
-      rawFindings.push({ "detail": rej.detail, "kind": classifyRejectFindingKind(rej.kind), "question": "csv-parse", "source": reader, "where": `${source.path}${":"}${String(rej.line)}${":"}${String(rej.column)}` });
-    }
+    rejects.push(rej);
+    rawFindings.push({ "detail": rej.detail, "kind": classifyRejectFindingKind(rej.kind), "question": "csv-parse", "source": reader, "where": `${source.path}${":"}${String(rej.line)}${":"}${String(rej.column)}` });
   }
   return parsed.records;
 };
@@ -450,37 +392,27 @@ const extractSingleRecord = (state: RowExtractionState, source: IngestionSourceS
   let missingRequired = false;
   const values: unknown[] = [] as unknown[];
   for (const col of state.manifest.columns) {
-    {
-      const val = rec[col];
-      if (state.requiredSet.has(col) && ((val === undefined) || (val === null))) {
-        {
-          state.rawFindings.push({ "detail": `missing required column "${col}"`, "kind": "unbacked", "question": "schema", "source": reader, where });
-          missingRequired = true;
-        }
-      }
-      values.push((val === undefined ? null : val));
+    const val = rec[col];
+    if (state.requiredSet.has(col) && ((val === undefined) || (val === null))) {
+      state.rawFindings.push({ "detail": `missing required column "${col}"`, "kind": "unbacked", "question": "schema", "source": reader, where });
+      missingRequired = true;
     }
+    values.push((val === undefined ? null : val));
   }
   if (missingRequired) {
-    {
-      state.rejects.push({ "column": 1, "detail": "missing required column(s)", "kind": "missing_required_column", "line": (idx + 1), "raw": JSON.stringify(rec), "source": source.path });
-      return false;
-    }
+    state.rejects.push({ "column": 1, "detail": "missing required column(s)", "kind": "missing_required_column", "line": (idx + 1), "raw": JSON.stringify(rec), "source": source.path });
+    return false;
   }
   if (state.keyIndices.length > 0) {
-    {
-      const kVal = JSON.stringify(state.keyIndices.map(((k) => values[k])));
-      const fullVal = JSON.stringify(values);
-      const prev = state.seenKeys.get(kVal);
-      if ((prev !== undefined) && (prev !== fullVal)) {
-        {
-          state.rawFindings.push({ "detail": `duplicate key ${kVal} with conflicting column values`, "kind": "contested", "question": "key-uniqueness", "source": reader, where });
-          state.rejects.push({ "column": 1, "detail": `duplicate key ${kVal} with conflicting column values`, "kind": "duplicate_conflicting_key", "line": (idx + 1), "raw": JSON.stringify(rec), "source": source.path });
-          return false;
-        }
-      }
-      state.seenKeys.set(kVal, fullVal);
+    const kVal = JSON.stringify(state.keyIndices.map(((k) => values[k])));
+    const fullVal = JSON.stringify(values);
+    const prev = state.seenKeys.get(kVal);
+    if ((prev !== undefined) && (prev !== fullVal)) {
+      state.rawFindings.push({ "detail": `duplicate key ${kVal} with conflicting column values`, "kind": "contested", "question": "key-uniqueness", "source": reader, where });
+      state.rejects.push({ "column": 1, "detail": `duplicate key ${kVal} with conflicting column values`, "kind": "duplicate_conflicting_key", "line": (idx + 1), "raw": JSON.stringify(rec), "source": source.path });
+      return false;
     }
+    state.seenKeys.set(kVal, fullVal);
   }
   state.rows.push({ "source": source.path, values });
   return true;
@@ -490,16 +422,10 @@ const collectLandmarks = (manifest: IngestionManifest, files: Readonly<Record<st
   const landmarks: { card: LandmarkCard; name: string; parent: string }[] = [] as { card: LandmarkCard; name: string; parent: string }[];
   const landmarkSites: { name: string; path: string }[] = [] as { name: string; path: string }[];
   for (const lm of manifest.landmarks ?? []) {
-    {
-      landmarks.push({ "card": lm.card, "name": lm.name, "parent": (lm.parent ?? "root") });
-      for (const p of lm.paths ?? []) {
-        {
-          if (files[p] !== undefined) {
-            {
-              landmarkSites.push({ "name": lm.name, "path": p });
-            }
-          }
-        }
+    landmarks.push({ "card": lm.card, "name": lm.name, "parent": (lm.parent ?? "root") });
+    for (const p of lm.paths ?? []) {
+      if (files[p] !== undefined) {
+        landmarkSites.push({ "name": lm.name, "path": p });
       }
     }
   }
@@ -509,28 +435,20 @@ const collectLandmarks = (manifest: IngestionManifest, files: Readonly<Record<st
 const ingestSingleSource = (state: RowExtractionState, source: IngestionSourceSpec, files: Readonly<Record<string, string>>, filesRead: { path: string; reader: string }[]): void => {
   const rawText = files[source.path];
   if (rawText === undefined) {
-    {
-      state.rawFindings.push({ "detail": "declared source file is missing", "kind": "missing", "question": "source", "source": (source.reader ?? "manifest"), "where": source.path });
-      return;
-    }
+    state.rawFindings.push({ "detail": "declared source file is missing", "kind": "missing", "question": "source", "source": (source.reader ?? "manifest"), "where": source.path });
+    return;
   }
   filesRead.push({ "path": source.path, "reader": ((source.reader ?? source.format) ?? "json") });
   const records = parseSourceRecords(source, rawText, state.rawFindings, state.rejects, state.sniffedDialects);
   let validFromSource = 0;
   for (let idx = 0; idx < records.length; idx += 1) {
-    {
-      const rec = records[idx];
-      if ((rec !== undefined) && extractSingleRecord(state, source, rec, idx)) {
-        {
-          validFromSource += 1;
-        }
-      }
+    const rec = records[idx];
+    if ((rec !== undefined) && extractSingleRecord(state, source, rec, idx)) {
+      validFromSource += 1;
     }
   }
   if ((source.minRows !== undefined) && (validFromSource < source.minRows)) {
-    {
-      state.rawFindings.push({ "detail": `expected at least ${String(source.minRows)} valid rows, got ${String(validFromSource)}`, "kind": "coverage", "question": "row-coverage", "source": (source.reader ?? "manifest"), "where": source.path });
-    }
+    state.rawFindings.push({ "detail": `expected at least ${String(source.minRows)} valid rows, got ${String(validFromSource)}`, "kind": "coverage", "question": "row-coverage", "source": (source.reader ?? "manifest"), "where": source.path });
   }
 };
 
@@ -545,9 +463,7 @@ export const ingestInMemory = (manifest: IngestionManifest, files: Readonly<Reco
   const keyIndices = rawKeyIndices.every(((k) => k >= 0)) ? rawKeyIndices : [];
   const state: RowExtractionState = { keyIndices, manifest, rawFindings, rejects, "requiredSet": new Set((manifest.requiredColumns ?? [])), rows, "seenKeys": new Map<string, string>(), sniffedDialects };
   for (const source of manifest.sources) {
-    {
-      ingestSingleSource(state, source, files, filesRead);
-    }
+    ingestSingleSource(state, source, files, filesRead);
   }
   const __d0 = collectLandmarks(manifest, files);
   const landmarks = __d0.landmarks;
@@ -558,18 +474,12 @@ export const ingestInMemory = (manifest: IngestionManifest, files: Readonly<Reco
 const listFilesRecursive = async (rootDir: string, currentDir: string, out: Record<string, string>): Promise<void> => {
   const entries = await readdir(currentDir, { "withFileTypes": true });
   for (const entry of entries) {
-    {
-      const fullPath = joinPath(currentDir, entry.name);
-      if (entry.isDirectory()) {
-        {
-          await listFilesRecursive(rootDir, fullPath, out);
-        }
-      } else if (entry.isFile()) {
-        {
-          const relPath = (relative(rootDir, fullPath)).replaceAll("\\", "/");
-          out[relPath] = await readFile(fullPath, "utf8");
-        }
-      }
+    const fullPath = joinPath(currentDir, entry.name);
+    if (entry.isDirectory()) {
+      await listFilesRecursive(rootDir, fullPath, out);
+    } else if (entry.isFile()) {
+      const relPath = (relative(rootDir, fullPath)).replaceAll("\\", "/");
+      out[relPath] = await readFile(fullPath, "utf8");
     }
   }
 };
@@ -579,18 +489,14 @@ export const ingestFromDirectory = (manifest: IngestionManifest, rootDir: string
   const files: Record<string, string> = {  } as Record<string, string>;
   yield* Effect.tryPromise((() => listFilesRecursive(rootDir, rootDir, files)));
   for (const excluded of excludeRelativePaths) {
-    {
-      Reflect.deleteProperty(files, excluded.replaceAll("\\", "/"));
-    }
+    Reflect.deleteProperty(files, excluded.replaceAll("\\", "/"));
   }
   return yield* ingestInMemory(manifest, files);
 });
 
 const toEffect = <T>(value: MaybeEffect<T>): Effect.Effect<T, unknown> => {
   if (Effect.isEffect(value)) {
-    {
-      return value;
-    }
+    return value;
   }
   return value instanceof Promise ? Effect.tryPromise((() => value)) : Effect.succeed(value);
 };
@@ -608,19 +514,15 @@ const evaluateOrRepairCandidate = (candidate: ExtractedCandidate, quotes: readon
 > =>
   Effect.gen(function* () {
   if (options.evaluator === undefined) {
-    {
-      return { candidate, "evaluation": { "failedAxes": [], "passed": true, "repairable": false } };
-    }
+    return { candidate, "evaluation": { "failedAxes": [], "passed": true, "repairable": false } };
   }
   let current = candidate;
   let scores = yield* toEffect(options.evaluator(current, quotes, evidenceContext));
   let evaluation = evaluateDecisionFloors(scores, options.floors);
   if ((!(evaluation.passed) && evaluation.repairable) && (options.repairer !== undefined)) {
-    {
-      current = yield* toEffect(options.repairer(current, evaluation.failedAxes, quotes));
-      scores = yield* toEffect(options.evaluator(current, quotes, evidenceContext));
-      evaluation = evaluateDecisionFloors(scores, options.floors);
-    }
+    current = yield* toEffect(options.repairer(current, evaluation.failedAxes, quotes));
+    scores = yield* toEffect(options.evaluator(current, quotes, evidenceContext));
+    evaluation = evaluateDecisionFloors(scores, options.floors);
   }
   return { "candidate": current, evaluation, scores };
 });
@@ -632,16 +534,12 @@ const processExtractedCandidate = (cand: ExtractedCandidate, chunk: PassageChunk
   Effect.gen(function* () {
   const quotes = attachCodeQuotes(cand, chunk, input.documentId, input.uri, passageHashes, keepDocumentText);
   if (quotes === undefined) {
-    {
-      return { "rejected": { "candidate": cand, "reason": "invalid_passage_citation" } };
-    }
+    return { "rejected": { "candidate": cand, "reason": "invalid_passage_citation" } };
   }
   const firstStart = quotes[0]?.startOffset ?? 0;
   const judged = yield* evaluateOrRepairCandidate(cand, quotes, input.text.slice(Math.max(0, (firstStart - 1200)), firstStart), options);
   if (!(judged.evaluation.passed)) {
-    {
-      return { "rejected": { "candidate": judged.candidate, "failedAxes": judged.evaluation.failedAxes, "reason": "decision_floors" } };
-    }
+    return { "rejected": { "candidate": judged.candidate, "failedAxes": judged.evaluation.failedAxes, "reason": "decision_floors" } };
   }
   const normKey = JSON.stringify([(judged.candidate.entity ?? ""), (judged.candidate.slot ?? ""), judged.candidate.claim.trim()]);
   const factId = `fact_${((yield* sha256Hex(normKey))).slice(0, 16)}`;
@@ -655,40 +553,28 @@ export const extractFacts = (input: ProseDocumentInput, options: ExtractFactsOpt
   const contentHash = yield* sha256Hex(input.text);
   const passageHashes = new Map<number, string>();
   for (const p of passages) {
-    {
-      passageHashes.set(p.index, (yield* sha256Hex(p.text)));
-    }
+    passageHashes.set(p.index, (yield* sha256Hex(p.text)));
   }
   const rawChunks = chunkPassages(passages, (options.chunkSize ?? 4000), (options.chunkOverlap ?? 400));
   const chunks: PassageChunk[] = [] as PassageChunk[];
   const stagedFacts: CitedFactRecord[] = [] as CitedFactRecord[];
   const rejected: RejectedCandidate[] = [] as RejectedCandidate[];
   for (const rawChunk of rawChunks) {
-    {
-      const chunk = yield* situateChunk(input.text, rawChunk, options.situator);
-      chunks.push(chunk);
-      const candidates = yield* toEffect(options.extractor(chunk, formatNumberedPassages(chunk, input.sourceDatetime)));
-      for (const cand of candidates) {
-        {
-          const outcome = yield* processExtractedCandidate(cand, chunk, input, passageHashes, keepDocumentText, options);
-          if (outcome.rejected !== undefined) {
-            {
-              rejected.push(outcome.rejected);
-            }
-          } else if (outcome.fact !== undefined) {
-            {
-              stagedFacts.push(outcome.fact);
-            }
-          }
-        }
+    const chunk = yield* situateChunk(input.text, rawChunk, options.situator);
+    chunks.push(chunk);
+    const candidates = yield* toEffect(options.extractor(chunk, formatNumberedPassages(chunk, input.sourceDatetime)));
+    for (const cand of candidates) {
+      const outcome = yield* processExtractedCandidate(cand, chunk, input, passageHashes, keepDocumentText, options);
+      if (outcome.rejected !== undefined) {
+        rejected.push(outcome.rejected);
+      } else if (outcome.fact !== undefined) {
+        stagedFacts.push(outcome.fact);
       }
     }
   }
   const docRecord = buildDocumentRecord(input, contentHash, passages, passageHashes, keepDocumentText);
   if (options.journal === undefined) {
-    {
-      return { chunks, "committed": false, "document": docRecord, "facts": stagedFacts, rejected };
-    }
+    return { chunks, "committed": false, "document": docRecord, "facts": stagedFacts, rejected };
   }
   const commitProgram = buildAtomicIngestCommitProgram(options.journal.database, docRecord, chunks, stagedFacts, options.supersedes);
   const res = yield* options.journal.commit(commitProgram);
@@ -699,17 +585,13 @@ export const fetchText = (doc: Pick<IngestDocumentRecord, "contentHash" | "uri">
   Effect.gen(function* () {
   const raw = yield* toEffect(loader(doc.uri));
   if (((typeof raw) !== "string") || ((yield* sha256Hex(raw)) !== doc.contentHash)) {
-    {
-      return { "docHashValid": false, "quotes": makeMismatchHydratedQuotes(quotes) };
-    }
+    return { "docHashValid": false, "quotes": makeMismatchHydratedQuotes(quotes) };
   }
   const hydrated: HydratedQuoteResult[] = [] as HydratedQuoteResult[];
   for (const q of quotes) {
-    {
-      const cut = raw.slice(q.startOffset, q.endOffset);
-      const ok = (yield* sha256Hex(cut)) === q.textHash;
-      hydrated.push(makeHydratedQuote(q, (ok ? cut : null)));
-    }
+    const cut = raw.slice(q.startOffset, q.endOffset);
+    const ok = (yield* sha256Hex(cut)) === q.textHash;
+    hydrated.push(makeHydratedQuote(q, (ok ? cut : null)));
   }
   return { "docHashValid": true, "quotes": hydrated };
 });

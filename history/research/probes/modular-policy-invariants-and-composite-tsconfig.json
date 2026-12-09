@@ -4,8 +4,8 @@
     "area": "process",
     "program": [
       "begin",
-      ["define", "policyTs", ["repo/read", "packages/metrics/src/policy.ts"]],
-      ["define", "planTs", ["repo/read", "packages/history/src/plan.ts"]],
+      ["define", "policyTs", ["repo/read-closure", "packages/metrics/src/policy.ts"]],
+      ["define", "planTs", ["repo/read-closure", "packages/history/src/plan.ts"]],
       ["define", "invFiles", ["repo/files", "policy/invariants/*.json"]],
       [
         "cond",
@@ -82,7 +82,7 @@
     "kind": "capability",
     "program": [
       "begin",
-      ["define", "policyTs", ["repo/read", "packages/metrics/src/policy.ts"]],
+      ["define", "policyTs", ["repo/read-closure", "packages/metrics/src/policy.ts"]],
       ["define", "extFiles", ["repo/files", "packages/metrics/src/policy"]],
       [
         "and",

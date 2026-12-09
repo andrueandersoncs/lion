@@ -35,17 +35,13 @@ export class FsObjectStore implements ObjectStore {
   get(path: string): Effect.Effect<Uint8Array | undefined, LogicError> {
     return Effect.tryPromise({ "catch": ((error: unknown) => toLogicError(`FsObjectStore.get("${path}")`, error)), "try": (async () => {
   try {
-    {
-      const buf = await readFile(this.resolvePath(path));
-      return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
-    }
+    const buf = await readFile(this.resolvePath(path));
+    return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
   } catch (error) {
-    {
-      if (errorCode(error) === "ENOENT") {
-        return undefined;
-      }
-      throw error;
+    if (errorCode(error) === "ENOENT") {
+      return undefined;
     }
+    throw error;
   }
 }) });
   }
@@ -58,30 +54,24 @@ export class FsObjectStore implements ObjectStore {
   try {
     fh = await open(this.resolvePath(path), "r");
   } catch (error) {
-    {
-      if (errorCode(error) === "ENOENT") {
-        return undefined;
-      }
-      throw error;
+    if (errorCode(error) === "ENOENT") {
+      return undefined;
     }
+    throw error;
   }
   try {
-    {
-      const info = await fh.stat();
-      const size = info.size;
-      const lo = (start < 0) && (Math.trunc(start) === 0) ? size : clampRangeStart(size, (start < 0 ? Math.trunc(start) : Math.floor(start)));
-      const hi = clampRangeEnd(size, lo, (end !== undefined), (end === undefined ? size : Math.floor(end)));
-      if (hi <= lo) {
-        return new Uint8Array(0);
-      }
-      const buf = Buffer.alloc((hi - lo));
-      const readRes = await fh.read(buf, 0, (hi - lo), lo);
-      return new Uint8Array(buf.buffer, buf.byteOffset, readRes.bytesRead);
+    const info = await fh.stat();
+    const size = info.size;
+    const lo = (start < 0) && (Math.trunc(start) === 0) ? size : clampRangeStart(size, (start < 0 ? Math.trunc(start) : Math.floor(start)));
+    const hi = clampRangeEnd(size, lo, (end !== undefined), (end === undefined ? size : Math.floor(end)));
+    if (hi <= lo) {
+      return new Uint8Array(0);
     }
+    const buf = Buffer.alloc((hi - lo));
+    const readRes = await fh.read(buf, 0, (hi - lo), lo);
+    return new Uint8Array(buf.buffer, buf.byteOffset, readRes.bytesRead);
   } finally {
-    {
-      await fh.close();
-    }
+    await fh.close();
   }
 }) });
 });
@@ -125,10 +115,8 @@ export class FsObjectStore implements ObjectStore {
   try {
     await unlink(this.resolvePath(path));
   } catch (error) {
-    {
-      if (errorCode(error) !== "ENOENT") {
-        throw error;
-      }
+    if (errorCode(error) !== "ENOENT") {
+      throw error;
     }
   }
 }) });
@@ -137,17 +125,13 @@ export class FsObjectStore implements ObjectStore {
   stat(path: string): Effect.Effect<{ readonly modifiedAtMs: number; readonly size: number } | undefined, LogicError> {
     return Effect.tryPromise({ "catch": ((error: unknown) => toLogicError(`FsObjectStore.stat("${path}")`, error)), "try": (async () => {
   try {
-    {
-      const info = await stat(this.resolvePath(path));
-      return { "modifiedAtMs": info.mtimeMs, "size": info.size };
-    }
+    const info = await stat(this.resolvePath(path));
+    return { "modifiedAtMs": info.mtimeMs, "size": info.size };
   } catch (error) {
-    {
-      if (errorCode(error) === "ENOENT") {
-        return undefined;
-      }
-      throw error;
+    if (errorCode(error) === "ENOENT") {
+      return undefined;
     }
+    throw error;
   }
 }) });
   }
@@ -158,24 +142,18 @@ const walkFiles = async (dir: string, root: string, out: string[]): Promise<void
   try {
     entries = await readdir(dir, { "withFileTypes": true });
   } catch (error) {
-    {
-      if (errorCode(error) === "ENOENT") {
-        return;
-      }
-      throw error;
+    if (errorCode(error) === "ENOENT") {
+      return;
     }
+    throw error;
   }
   for (const entry of entries) {
-    {
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        await walkFiles(full, root, out);
-      } else if (entry.isFile() && !(entry.name.endsWith(".tmp"))) {
-        {
-          const rel = ((relative(root, full)).split(sep)).join("/");
-          (out).push(rel);
-        }
-      }
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      await walkFiles(full, root, out);
+    } else if (entry.isFile() && !(entry.name.endsWith(".tmp"))) {
+      const rel = ((relative(root, full)).split(sep)).join("/");
+      (out).push(rel);
     }
   }
 };

@@ -55,43 +55,27 @@ export const writeCommitSources = (repository: string, folder: string = RESEARCH
   mkdirSync(sources, { "recursive": true });
   mkdirSync(join(repository, folder, "notes"), { "recursive": true });
   for (const old of ["02-commits.json", "04-decisions.json"]) {
-    {
-      rmSync(join(repository, folder, "notes", old), { "force": true });
-    }
+    rmSync(join(repository, folder, "notes", old), { "force": true });
   }
   for (const commit of commits) {
-    {
-      const outPath = join(sources, `${sourceId(commit.hash)}.txt`);
-      if (!(existsSync(outPath))) {
-        {
-          writeHistoryFileAtomic(outPath, commitText(repository, commit.hash));
-        }
-      }
+    const outPath = join(sources, `${sourceId(commit.hash)}.txt`);
+    if (!(existsSync(outPath))) {
+      writeHistoryFileAtomic(outPath, commitText(repository, commit.hash));
     }
   }
   mkdirSync(join(sources, "notes"), { "recursive": true });
   for (const entry of readEntries(repository, "history")) {
-    {
-      if (entry.path.startsWith("history/notes/")) {
-        {
-          const text = notesText((entry.data as Notes));
-          for (const claim of claimsOf(entry.path, (entry.data as Notes))) {
-            {
-              if (claim.source === claimSource(claim.id)) {
-                {
-                  writeHistoryFileAtomic(join(sources, `${claim.source}.txt`), text);
-                }
-              }
-            }
-          }
+    if (entry.path.startsWith("history/notes/")) {
+      const text = notesText((entry.data as Notes));
+      for (const claim of claimsOf(entry.path, (entry.data as Notes))) {
+        if (claim.source === claimSource(claim.id)) {
+          writeHistoryFileAtomic(join(sources, `${claim.source}.txt`), text);
         }
       }
     }
   }
   for (const doc of DOCS) {
-    {
-      writeHistoryFileAtomic(join(sources, `${doc.id}.txt`), readFileSync(join(repository, doc.path), "utf8"));
-    }
+    writeHistoryFileAtomic(join(sources, `${doc.id}.txt`), readFileSync(join(repository, doc.path), "utf8"));
   }
   mkdirSync(join(repository, folder, "steps"), { "recursive": true });
   writeHistoryFileAtomic(join(repository, folder, "steps", "03-record.json"), `${JSON.stringify(programOf(readSources(repository, undefined, undefined, keep), "record"))}\n`);

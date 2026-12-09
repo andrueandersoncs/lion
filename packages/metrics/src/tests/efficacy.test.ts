@@ -3,9 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
-  countAstNodes,
   evaluateEfficacy,
-  KB_TASKS,
   summarizeEfficacyResults,
   type TaskResult,
 } from "../efficacy.ts";
@@ -23,6 +21,11 @@ import {
   isValidEfficacyPartition,
   sumEfficacyScoreComponents,
 } from "../efficacy-kernel.ts";
+import {
+  countAstNodes,
+  KB_TASKS,
+  scaledResearchKbProgram,
+} from "../efficacy-tasks.ts";
 import { load } from "../lion.ts";
 import {
   DEFAULT_TOOLING_FILE_LINE_CEILING,
@@ -39,6 +42,11 @@ const nonNegArb = Arbitrary.schema(
 const boolArb = Arbitrary.schema(Schema.Boolean);
 
 describe("research-KB efficacy benchmark & verified efficacy-kernel", () => {
+  it("defines unique non-empty KB task entries in efficacy-tasks", () => {
+    expect(KB_TASKS.length).toBeGreaterThan(0);
+    const ids = KB_TASKS.map((t) => t.id);
+    expect(new Set(ids).size).toBe(KB_TASKS.length);
+  });
   it.prop(
     "efficacy-kernel enforces verified mode priority, fast/economy thresholds, partition invariants, and 100-point rubric bounds",
     {
@@ -172,6 +180,8 @@ describe("research-KB efficacy benchmark & verified efficacy-kernel", () => {
       ),
     },
     ({ items }) => {
+      expect(countAstNodes(null)).toBe(1);
+      expect(countAstNodes("leaf")).toBe(1);
       expect(countAstNodes(items)).toBe(1 + items.length);
       expect(countAstNodes({ a: items, b: 1 })).toBe(
         1 + (1 + items.length) + 1
@@ -191,6 +201,25 @@ describe("research-KB efficacy benchmark & verified efficacy-kernel", () => {
       ).toBe(false);
     },
     { arbitrary: { runs: 20 } }
+  );
+
+  it.prop(
+    "scaledResearchKbProgram produces a valid begin program with optional feature queries",
+    {
+      hasNewFeatures: Arbitrary.schema(Schema.Boolean),
+    },
+    ({ hasNewFeatures }) => {
+      const prog = scaledResearchKbProgram(
+        hasNewFeatures
+      ) as readonly unknown[];
+      expect(prog[0]).toBe("begin");
+      const queryObj = prog.at(-1) as Record<string, unknown>;
+      expect(queryObj).toHaveProperty("corroborated");
+      expect("lca" in queryObj).toBe(hasNewFeatures);
+      expect("doms" in queryObj).toBe(hasNewFeatures);
+      expect("parsed" in queryObj).toBe(hasNewFeatures);
+      expect(countAstNodes(prog)).toBeGreaterThan(100);
+    }
   );
 
   it.effect.prop(

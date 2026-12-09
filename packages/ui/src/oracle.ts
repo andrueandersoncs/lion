@@ -145,30 +145,20 @@ export const BROWSER_SNAPSHOT_SCRIPT = "(function (snapshotId, rootSelector) {\n
 
 const applyTransitionLocally = (state: Readonly<Record<string, number | boolean | string>>, t: TransitionDescriptor): Record<string, number | boolean | string> | null => {
   for (const __item0 of Object.entries(t.guard)) {
-    {
-      const k = __item0[0];
-      const expected = __item0[1];
-      if (state[k] !== expected) {
-        {
-          return null;
-        }
-      }
+    const k = __item0[0];
+    const expected = __item0[1];
+    if (state[k] !== expected) {
+      return null;
     }
   }
   const next = { ...(state) };
   for (const __item1 of Object.entries(t.update)) {
-    {
-      const k = __item1[0];
-      const upd = __item1[1];
-      if ((((typeof upd) === "object") && (upd !== null)) && ("op" in upd)) {
-        {
-          next[k] = upd.op === "add" ? (Number((state[k] ?? 0)) + upd.value) : (Number((state[k] ?? 0)) - upd.value);
-        }
-      } else {
-        {
-          next[k] = upd;
-        }
-      }
+    const k = __item1[0];
+    const upd = __item1[1];
+    if ((((typeof upd) === "object") && (upd !== null)) && ("op" in upd)) {
+      next[k] = upd.op === "add" ? (Number((state[k] ?? 0)) + upd.value) : (Number((state[k] ?? 0)) - upd.value);
+    } else {
+      next[k] = upd;
     }
   }
   return next;
@@ -177,9 +167,7 @@ const applyTransitionLocally = (state: Readonly<Record<string, number | boolean 
 const initialFlowState = (flow: NonNullable<UiUxSpec["flow"]>): Record<string, number | boolean | string> => {
   const initial = {  } as Record<string, number | boolean | string>;
   for (const v of flow.vars) {
-    {
-      initial[v] = ((flow.initialValues ?? ({  } as Record<string, number | boolean | string>)))[v] ?? (!(((flow.stateSchema ?? ({  } as Record<string, number | boolean | string>)))[v] === "bool") && 0);
-    }
+    initial[v] = ((flow.initialValues ?? ({  } as Record<string, number | boolean | string>)))[v] ?? (!(((flow.stateSchema ?? ({  } as Record<string, number | boolean | string>)))[v] === "bool") && 0);
   }
   return initial;
 };
@@ -187,41 +175,29 @@ const initialFlowState = (flow: NonNullable<UiUxSpec["flow"]>): Record<string, n
 const generateFlowCases = (spec: UiUxSpec, vpMin: number, maxFlowDepth: number, maxStates: number): readonly GeneratedOracleCase[] => {
   const descriptors = spec.flow?.transitionDescriptors ?? [];
   if (!(spec.flow) || (descriptors.length === 0)) {
-    {
-      return [];
-    }
+    return [];
   }
   const initial = initialFlowState(spec.flow);
   const out = [] as GeneratedOracleCase[];
   const seen = new Set<string>([JSON.stringify(initial)]);
   const queue = [{ "actions": ([] as string[]), "state": initial }];
   while ((queue.length > 0) && (seen.size < maxStates)) {
-    {
-      const current = queue.shift();
-      if (!(current) || (current.actions.length >= maxFlowDepth)) {
-        {
-          continue;
-        }
+    const current = queue.shift();
+    if (!(current) || (current.actions.length >= maxFlowDepth)) {
+      continue;
+    }
+    for (const desc of descriptors) {
+      const next = applyTransitionLocally(current.state, desc);
+      const trace = [...(current.actions), desc.name];
+      if (next === null) {
+        out.push({ "actions": trace, "id": `adversarial-${current.actions.join("_") || "init"}-${desc.name}`, "kind": "adversarial-action", "sampleText": "Adversarial probe", "viewport": { "height": 800, "width": Math.max(vpMin, 1024) } });
+        continue;
       }
-      for (const desc of descriptors) {
-        {
-          const next = applyTransitionLocally(current.state, desc);
-          const trace = [...(current.actions), desc.name];
-          if (next === null) {
-            {
-              out.push({ "actions": trace, "id": `adversarial-${current.actions.join("_") || "init"}-${desc.name}`, "kind": "adversarial-action", "sampleText": "Adversarial probe", "viewport": { "height": 800, "width": Math.max(vpMin, 1024) } });
-              continue;
-            }
-          }
-          const key = JSON.stringify(next);
-          if (!(seen.has(key))) {
-            {
-              seen.add(key);
-              out.push({ "actions": trace, "id": `flow-${trace.join("_")}`, "kind": "flow-trace", "sampleText": "Flow probe", "viewport": { "height": 800, "width": Math.max(vpMin, 1024) } });
-              queue.push({ "actions": trace, "state": next });
-            }
-          }
-        }
+      const key = JSON.stringify(next);
+      if (!(seen.has(key))) {
+        seen.add(key);
+        out.push({ "actions": trace, "id": `flow-${trace.join("_")}`, "kind": "flow-trace", "sampleText": "Flow probe", "viewport": { "height": 800, "width": Math.max(vpMin, 1024) } });
+        queue.push({ "actions": trace, "state": next });
       }
     }
   }
@@ -241,9 +217,7 @@ export const generateOracleCases = (spec: UiUxSpec, options: { readonly maxFlowD
 
 const emitContainerOverflowFact = (snapId: string, node: BrowserNodeFact, facts: unknown[]): void => {
   if ((((node.overflowsContainer === undefined) && (node.scrollWidth === undefined)) && (node.clientWidth === undefined)) && (node.parentRight === undefined)) {
-    {
-      return;
-    }
+    return;
   }
   const overflows = node.overflowsContainer ?? elementOverflowsContainerX((node.scrollWidth ?? 0), (node.clientWidth ?? 0), 1);
   facts.push(["dom_container_overflow", snapId, node.id, (node.scrollWidth ?? 0), (node.clientWidth ?? 0), (node.parentRight ?? 0), (overflows ? 1 : 0)]);
@@ -251,31 +225,23 @@ const emitContainerOverflowFact = (snapId: string, node: BrowserNodeFact, facts:
 
 const lowerSnapshotNodes = (snapId: string, nodes: readonly BrowserNodeFact[], facts: unknown[]): void => {
   for (const node of nodes) {
-    {
-      facts.push(["dom_node", snapId, node.id, node.tag, node.role, node.name, (node.interactive ? 1 : 0), (node.visible ? 1 : 0), (node.disabled ? 1 : 0), (node.occluded ? 1 : 0), (node.inOpenDialog ? 1 : 0)]);
-      facts.push(["dom_box", snapId, node.id, node.box.x, node.box.y, node.box.width, node.box.height]);
-      if (node.domInstanceId !== undefined) {
-        {
-          facts.push(["dom_instance", snapId, node.id, node.domInstanceId]);
-        }
-      }
-      emitContainerOverflowFact(snapId, node, facts);
+    facts.push(["dom_node", snapId, node.id, node.tag, node.role, node.name, (node.interactive ? 1 : 0), (node.visible ? 1 : 0), (node.disabled ? 1 : 0), (node.occluded ? 1 : 0), (node.inOpenDialog ? 1 : 0)]);
+    facts.push(["dom_box", snapId, node.id, node.box.x, node.box.y, node.box.width, node.box.height]);
+    if (node.domInstanceId !== undefined) {
+      facts.push(["dom_instance", snapId, node.id, node.domInstanceId]);
     }
+    emitContainerOverflowFact(snapId, node, facts);
   }
 };
 
 const lowerSnapshotsToFacts = (spec: UiUxSpec, snapshots: readonly BrowserSnapshot[]): readonly unknown[] => {
   const facts = [["oracle_budget", "minTouchTarget", spec.tokens.minTouchTarget], ["oracle_budget", "maxSimultaneousDialogs", (spec.budgets?.maxSimultaneousDialogs ?? 1)], ["oracle_budget", "minInteractiveGap", (spec.budgets?.minInteractiveGap ?? 0)]];
   for (const snap of snapshots) {
-    {
-      facts.push(["snap_meta", snap.id, snap.viewport.width, snap.viewport.height, (snap.horizontalOverflow ? 1 : 0), snap.openDialogIds.length, (snap.activeElementId ?? "")]);
-      if (snap.previousSnapshotId !== undefined) {
-        {
-          facts.push(["snap_transition", snap.previousSnapshotId, snap.id, (snap.interactionTargetId ?? "")]);
-        }
-      }
-      lowerSnapshotNodes(snap.id, snap.nodes, facts);
+    facts.push(["snap_meta", snap.id, snap.viewport.width, snap.viewport.height, (snap.horizontalOverflow ? 1 : 0), snap.openDialogIds.length, (snap.activeElementId ?? "")]);
+    if (snap.previousSnapshotId !== undefined) {
+      facts.push(["snap_transition", snap.previousSnapshotId, snap.id, (snap.interactionTargetId ?? "")]);
     }
+    lowerSnapshotNodes(snap.id, snap.nodes, facts);
   }
   return facts;
 };
@@ -294,10 +260,8 @@ export const verifyBrowserSnapshots = (spec: UiUxSpec, snapshots: readonly Brows
     }[];
   const violations = [] as BrowserViolation[];
   for (const v of raw) {
-    {
-      const whyTree = yield* run(["why", ["browser_violation", v.rule, v.snapshotId, v.nodeId, v.message]], env, { "database": db });
-      violations.push({ "message": v.message, "nodeId": v.nodeId, "rule": v.rule, "snapshotId": v.snapshotId, "why": whyTree });
-    }
+    const whyTree = yield* run(["why", ["browser_violation", v.rule, v.snapshotId, v.nodeId, v.message]], env, { "database": db });
+    violations.push({ "message": v.message, "nodeId": v.nodeId, "rule": v.rule, "snapshotId": v.snapshotId, "why": whyTree });
   }
   return { "passed": (violations.length === 0), "snapshotCount": snapshots.length, violations };
 });
@@ -305,14 +269,10 @@ export const verifyBrowserSnapshots = (spec: UiUxSpec, snapshots: readonly Brows
 const combineInvariants = (invariants: Readonly<Record<string, unknown>>): unknown | undefined => {
   const entries = Object.values(invariants);
   if (entries.length === 0) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   if (entries.length === 1) {
-    {
-      return entries[0];
-    }
+    return entries[0];
   }
   return ["lambda", ["s"], ["and", ...(entries.map(((inv) => [inv, "s"])))]];
 };
@@ -327,9 +287,7 @@ const formatTraceVerification = (res: Record<string, unknown>): BrowserTraceVeri
 export const verifyBrowserTrace = (spec: UiUxSpec, trace: readonly TraceEvent[]): Effect.Effect<BrowserTraceVerification, unknown> =>
   Effect.gen(function* () {
   if (!(spec.flow)) {
-    {
-      return { "certificate": null, "kernelValid": true, "proved": true };
-    }
+    return { "certificate": null, "kernelValid": true, "proved": true };
   }
   const flow = spec.flow;
   const combinedInvariant = combineInvariants(flow.invariants);
@@ -345,18 +303,12 @@ const dispatchPageActions = async (page: PlaywrightLikePage, actions: readonly s
   const trace = [] as TraceEvent[];
   const initialState = (await page.evaluate("typeof window.__lionUxState === \"function\" ? window.__lionUxState() : null")) as Readonly<Record<string, unknown>> | null;
   if (initialState) {
-    {
-      trace.push({ "state": initialState });
-    }
+    trace.push({ "state": initialState });
   }
   for (const action of actions) {
-    {
-      const nextState = (await page.evaluate(`(function (act) { return typeof window.__lionUxDispatch === "function" ? window.__lionUxDispatch(act) : null; })(${JSON.stringify(action)})`)) as Readonly<Record<string, unknown>> | null;
-      if (nextState) {
-        {
-          trace.push({ action, "state": nextState });
-        }
-      }
+    const nextState = (await page.evaluate(`(function (act) { return typeof window.__lionUxDispatch === "function" ? window.__lionUxDispatch(act) : null; })(${JSON.stringify(action)})`)) as Readonly<Record<string, unknown>> | null;
+    if (nextState) {
+      trace.push({ action, "state": nextState });
     }
   }
   return trace;
@@ -382,20 +334,14 @@ export const runGenericBrowserOracle = (spec: UiUxSpec, driver: BrowserOracleDri
       readonly result: BrowserTraceVerification;
     }>;
   for (const c of cases) {
-    {
-      const captured = yield* driver.capture(c);
-      if (captured.beforeSnapshot) {
-        {
-          snapshots.push(captured.beforeSnapshot);
-        }
-      }
-      snapshots.push(captured.snapshot);
-      if (captured.trace && (captured.trace.length > 0)) {
-        {
-          const traceResult = yield* verifyBrowserTrace(spec, captured.trace);
-          traceReports.push({ "caseId": c.id, "result": traceResult });
-        }
-      }
+    const captured = yield* driver.capture(c);
+    if (captured.beforeSnapshot) {
+      snapshots.push(captured.beforeSnapshot);
+    }
+    snapshots.push(captured.snapshot);
+    if (captured.trace && (captured.trace.length > 0)) {
+      const traceResult = yield* verifyBrowserTrace(spec, captured.trace);
+      traceReports.push({ "caseId": c.id, "result": traceResult });
     }
   }
   const snapshotReport = yield* verifyBrowserSnapshots(spec, snapshots);

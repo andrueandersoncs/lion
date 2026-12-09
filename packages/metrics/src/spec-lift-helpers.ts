@@ -36,16 +36,14 @@ export const extractLeadingJsDoc = (sourceText: string): string | undefined => {
   const lines = rawBody.split(/\r?\n/);
   const parts = [] as string[];
   for (const line of lines) {
-    {
-      const cleaned = (line.replace(/^\s*\*+\s?/, "")).trim();
-      if (cleaned.length === 0) {
-        continue;
-      }
-      if (cleaned.startsWith("@")) {
-        break;
-      }
-      parts.push(cleaned);
+    const cleaned = (line.replace(/^\s*\*+\s?/, "")).trim();
+    if (cleaned.length === 0) {
+      continue;
     }
+    if (cleaned.startsWith("@")) {
+      break;
+    }
+    parts.push(cleaned);
   }
   const joined = ((parts.join(" ")).replace(/\s+/g, " ")).trim();
   return joined.length > 0 ? joined : undefined;
@@ -121,21 +119,19 @@ export const rewriteNamespaceAst = (node: unknown, nsBindings: ReadonlyMap<strin
 export const materializeNamespaceImports = (nsBindings: ReadonlyMap<string, NamespaceBinding>): readonly { readonly from: string; readonly names?: readonly string[]; readonly typeNames?: readonly string[] }[] => {
   const out = [] as { readonly from: string; readonly names?: readonly string[]; readonly typeNames?: readonly string[] }[];
   for (const binding of nsBindings.values()) {
-    {
-      const names = ([...(binding.runtimeNames)]).sort();
-      const typeNames = (([...(binding.typeNames)]).filter(((t) => !(binding.runtimeNames.has(t))))).sort();
-      if ((names.length === 0) && (typeNames.length === 0)) {
-        continue;
-      }
-      const rec = { "from": binding.from } as Record<string, unknown>;
-      if (names.length > 0) {
-        rec.names = names;
-      }
-      if (typeNames.length > 0) {
-        rec.typeNames = typeNames;
-      }
-      out.push((rec as { readonly from: string; readonly names?: readonly string[]; readonly typeNames?: readonly string[] }));
+    const names = ([...(binding.runtimeNames)]).sort();
+    const typeNames = (([...(binding.typeNames)]).filter(((t) => !(binding.runtimeNames.has(t))))).sort();
+    if ((names.length === 0) && (typeNames.length === 0)) {
+      continue;
     }
+    const rec = { "from": binding.from } as Record<string, unknown>;
+    if (names.length > 0) {
+      rec.names = names;
+    }
+    if (typeNames.length > 0) {
+      rec.typeNames = typeNames;
+    }
+    out.push((rec as { readonly from: string; readonly names?: readonly string[]; readonly typeNames?: readonly string[] }));
   }
   return out;
 };
@@ -180,51 +176,45 @@ export const rewriteSpecNamespaces = (interfaces: Record<string, string>, types:
     types[k] = rewriteNamespaceType((types[k] as string), nsBindings);
   }
   for (const rawC of constants) {
-    {
-      const c = rawC as Record<string, unknown>;
-      if ((typeof c["type"]) === "string") {
-        c["type"] = rewriteNamespaceType((c["type"] as string), nsBindings);
-      }
-      if (!(((c["value"]) === undefined))) {
-        c["value"] = rewriteNamespaceAst(c["value"], nsBindings);
-      }
+    const c = rawC as Record<string, unknown>;
+    if ((typeof c["type"]) === "string") {
+      c["type"] = rewriteNamespaceType((c["type"] as string), nsBindings);
+    }
+    if (!(((c["value"]) === undefined))) {
+      c["value"] = rewriteNamespaceAst(c["value"], nsBindings);
     }
   }
   for (const rawF of functions) {
-    {
-      const f = rawF as Record<string, unknown>;
-      if ((typeof f["returns"]) === "string") {
-        f["returns"] = rewriteNamespaceType((f["returns"] as string), nsBindings);
-      }
-      if (Array.isArray(f["typeParams"])) {
-        f["typeParams"] = ((f["typeParams"] as readonly string[])).map(((tp) => rewriteNamespaceType(tp, nsBindings)));
-      }
-      if (Array.isArray(f["params"])) {
-        f["params"] = ((f["params"] as readonly unknown[])).map(((p) => Array.isArray(p) && ((typeof p[1]) === "string") ? [p[0], rewriteNamespaceType((p[1] as string), nsBindings), ...(p.slice(2))] : p));
-      }
-      if (!(((f["body"]) === undefined))) {
-        f["body"] = rewriteNamespaceAst(f["body"], nsBindings);
-      }
+    const f = rawF as Record<string, unknown>;
+    if ((typeof f["returns"]) === "string") {
+      f["returns"] = rewriteNamespaceType((f["returns"] as string), nsBindings);
+    }
+    if (Array.isArray(f["typeParams"])) {
+      f["typeParams"] = ((f["typeParams"] as readonly string[])).map(((tp) => rewriteNamespaceType(tp, nsBindings)));
+    }
+    if (Array.isArray(f["params"])) {
+      f["params"] = ((f["params"] as readonly unknown[])).map(((p) => Array.isArray(p) && ((typeof p[1]) === "string") ? [p[0], rewriteNamespaceType((p[1] as string), nsBindings), ...(p.slice(2))] : p));
+    }
+    if (!(((f["body"]) === undefined))) {
+      f["body"] = rewriteNamespaceAst(f["body"], nsBindings);
     }
   }
   for (const entry of nsBindings.entries()) {
-    {
-      const ns = entry[0];
-      const binding = entry[1];
-      let bareFound: boolean = false;
-      for (const rawC of constants) {
-        if (astContainsBareIdent(((rawC as Record<string, unknown>))["value"], ns)) {
-          bareFound = true;
-        }
+    const ns = entry[0];
+    const binding = entry[1];
+    let bareFound: boolean = false;
+    for (const rawC of constants) {
+      if (astContainsBareIdent(((rawC as Record<string, unknown>))["value"], ns)) {
+        bareFound = true;
       }
-      for (const rawF of functions) {
-        if (astContainsBareIdent(((rawF as Record<string, unknown>))["body"], ns)) {
-          bareFound = true;
-        }
+    }
+    for (const rawF of functions) {
+      if (astContainsBareIdent(((rawF as Record<string, unknown>))["body"], ns)) {
+        bareFound = true;
       }
-      if (bareFound) {
-        warnings.push(`Namespace import "${ns}" from "${binding.from}" is used as a value and cannot be flattened to named imports.`);
-      }
+    }
+    if (bareFound) {
+      warnings.push(`Namespace import "${ns}" from "${binding.from}" is used as a value and cannot be flattened to named imports.`);
     }
   }
   return { "imports": materializeNamespaceImports(nsBindings), warnings };
@@ -259,27 +249,23 @@ export const astReferencesAny = (node: unknown, names: ReadonlySet<string>): boo
     return names.has(node);
   }
   if (Array.isArray(node)) {
-    {
-      if (node[0] === "quote") {
-        return false;
-      }
-      for (const item of node) {
-        if (astReferencesAny(item, names)) {
-          return true;
-        }
-      }
+    if (node[0] === "quote") {
       return false;
     }
+    for (const item of node) {
+      if (astReferencesAny(item, names)) {
+        return true;
+      }
+    }
+    return false;
   }
   if ((node !== null) && ((typeof node) === "object")) {
-    {
-      for (const val of Object.values((node as Record<string, unknown>))) {
-        if (astReferencesAny(val, names)) {
-          return true;
-        }
+    for (const val of Object.values((node as Record<string, unknown>))) {
+      if (astReferencesAny(val, names)) {
+        return true;
       }
-      return false;
     }
+    return false;
   }
   return false;
 };
@@ -294,73 +280,55 @@ export const liftDestructuringPrelude = (pattern: Node, sourceVar: string, isCon
   const declOp = isConst ? "define" : "let";
   const prelude = [] as unknown[];
   if (isObjectBindingPattern(pattern)) {
-    {
-      for (const el of pattern.elements) {
-        if (isBindingElement(el)) {
-          {
-            if (!(((el.dotDotDotToken) === undefined))) {
-              {
-                (ctx.warnings).push(`Unsupported object rest destructuring: ${el.getText(ctx.sf)}`);
-                continue;
-              }
-            }
-            const elName = el.name;
-            const propKey = !(((el.propertyName) === undefined)) ? (isIdentifier(el.propertyName) || isStringLiteral(el.propertyName) ? el.propertyName.text : el.propertyName.getText(ctx.sf)) : (isIdentifier(elName) ? elName.text : elName.getText(ctx.sf));
-            const baseAccess = [".", sourceVar, propKey];
-            const accessExpr = !(((el.initializer) === undefined)) ? ["??", baseAccess, liftExprFn(el.initializer, ctx)] : baseAccess;
-            if (isIdentifier(elName)) {
-              (prelude).push([declOp, elName.text, accessExpr]);
-            } else if (isObjectBindingPattern(elName) || isArrayBindingPattern(elName)) {
-              {
-                const subVar = nextTempName("__d", ctx);
-                (prelude).push(["define", subVar, accessExpr]);
-                for (const subStmt of liftDestructuringPrelude(elName, subVar, isConst, ctx, liftExprFn)) {
-                  (prelude).push(subStmt);
-                }
-              }
-            }
+    for (const el of pattern.elements) {
+      if (isBindingElement(el)) {
+        if (!(((el.dotDotDotToken) === undefined))) {
+          (ctx.warnings).push(`Unsupported object rest destructuring: ${el.getText(ctx.sf)}`);
+          continue;
+        }
+        const elName = el.name;
+        const propKey = !(((el.propertyName) === undefined)) ? (isIdentifier(el.propertyName) || isStringLiteral(el.propertyName) ? el.propertyName.text : el.propertyName.getText(ctx.sf)) : (isIdentifier(elName) ? elName.text : elName.getText(ctx.sf));
+        const baseAccess = [".", sourceVar, propKey];
+        const accessExpr = !(((el.initializer) === undefined)) ? ["??", baseAccess, liftExprFn(el.initializer, ctx)] : baseAccess;
+        if (isIdentifier(elName)) {
+          (prelude).push([declOp, elName.text, accessExpr]);
+        } else if (isObjectBindingPattern(elName) || isArrayBindingPattern(elName)) {
+          const subVar = nextTempName("__d", ctx);
+          (prelude).push(["define", subVar, accessExpr]);
+          for (const subStmt of liftDestructuringPrelude(elName, subVar, isConst, ctx, liftExprFn)) {
+            (prelude).push(subStmt);
           }
         }
       }
-      return prelude;
     }
+    return prelude;
   }
   if (isArrayBindingPattern(pattern)) {
-    {
-      let j = 0;
-      for (const el of pattern.elements) {
-        {
-          if (isBindingElement(el)) {
-            {
-              const elName = el.name;
-              if (!(((el.dotDotDotToken) === undefined))) {
-                if (isIdentifier(elName)) {
-                  (prelude).push([declOp, elName.text, [".call", sourceVar, "slice", j]]);
-                }
-              } else {
-                {
-                  const baseAccess = ["index", sourceVar, j];
-                  const accessExpr = !(((el.initializer) === undefined)) ? ["??", baseAccess, liftExprFn(el.initializer, ctx)] : baseAccess;
-                  if (isIdentifier(elName)) {
-                    (prelude).push([declOp, elName.text, accessExpr]);
-                  } else if (isObjectBindingPattern(elName) || isArrayBindingPattern(elName)) {
-                    {
-                      const subVar = nextTempName("__d", ctx);
-                      (prelude).push(["define", subVar, accessExpr]);
-                      for (const subStmt of liftDestructuringPrelude(elName, subVar, isConst, ctx, liftExprFn)) {
-                        (prelude).push(subStmt);
-                      }
-                    }
-                  }
-                }
-              }
+    let j = 0;
+    for (const el of pattern.elements) {
+      if (isBindingElement(el)) {
+        const elName = el.name;
+        if (!(((el.dotDotDotToken) === undefined))) {
+          if (isIdentifier(elName)) {
+            (prelude).push([declOp, elName.text, [".call", sourceVar, "slice", j]]);
+          }
+        } else {
+          const baseAccess = ["index", sourceVar, j];
+          const accessExpr = !(((el.initializer) === undefined)) ? ["??", baseAccess, liftExprFn(el.initializer, ctx)] : baseAccess;
+          if (isIdentifier(elName)) {
+            (prelude).push([declOp, elName.text, accessExpr]);
+          } else if (isObjectBindingPattern(elName) || isArrayBindingPattern(elName)) {
+            const subVar = nextTempName("__d", ctx);
+            (prelude).push(["define", subVar, accessExpr]);
+            for (const subStmt of liftDestructuringPrelude(elName, subVar, isConst, ctx, liftExprFn)) {
+              (prelude).push(subStmt);
             }
           }
-          j += 1;
         }
       }
-      return prelude;
+      j += 1;
     }
+    return prelude;
   }
   return prelude;
 };
@@ -370,37 +338,31 @@ export const extractParamSpecsWithPrelude = (params: NodeArray<ParameterDeclarat
   const prelude = [] as unknown[];
   let idx = 0;
   for (const p of params) {
-    {
-      const pNode = p.name;
-      const prefix = !(((p.dotDotDotToken) === undefined)) ? "..." : "";
-      const suffix = !(((p.questionToken) === undefined)) ? "?" : "";
-      const pType = !(((p.type) === undefined)) ? p.type.getText(ctx.sf) : (!(((p.initializer) === undefined)) ? "" : "unknown");
-      if (isObjectBindingPattern(pNode) || isArrayBindingPattern(pNode)) {
-        {
-          const synth = `__p${idx}`;
-          const pName = `${synth}${suffix}`;
-          if (!(((p.initializer) === undefined))) {
-            (out).push([pName, pType, liftExprFn(p.initializer, ctx)]);
-          } else {
-            (out).push([pName, pType]);
-          }
-          for (const st of liftDestructuringPrelude(pNode, synth, true, ctx, liftExprFn)) {
-            (prelude).push(st);
-          }
-        }
+    const pNode = p.name;
+    const prefix = !(((p.dotDotDotToken) === undefined)) ? "..." : "";
+    const suffix = !(((p.questionToken) === undefined)) ? "?" : "";
+    const pType = !(((p.type) === undefined)) ? p.type.getText(ctx.sf) : (!(((p.initializer) === undefined)) ? "" : "unknown");
+    if (isObjectBindingPattern(pNode) || isArrayBindingPattern(pNode)) {
+      const synth = `__p${idx}`;
+      const pName = `${synth}${suffix}`;
+      if (!(((p.initializer) === undefined))) {
+        (out).push([pName, pType, liftExprFn(p.initializer, ctx)]);
       } else {
-        {
-          const rawName = pNode.getText(ctx.sf);
-          const pName = `${prefix}${rawName}${suffix}`;
-          if (!(((p.initializer) === undefined))) {
-            (out).push([pName, pType, liftExprFn(p.initializer, ctx)]);
-          } else {
-            (out).push([pName, pType]);
-          }
-        }
+        (out).push([pName, pType]);
       }
-      idx += 1;
+      for (const st of liftDestructuringPrelude(pNode, synth, true, ctx, liftExprFn)) {
+        (prelude).push(st);
+      }
+    } else {
+      const rawName = pNode.getText(ctx.sf);
+      const pName = `${prefix}${rawName}${suffix}`;
+      if (!(((p.initializer) === undefined))) {
+        (out).push([pName, pType, liftExprFn(p.initializer, ctx)]);
+      } else {
+        (out).push([pName, pType]);
+      }
     }
+    idx += 1;
   }
   return { "params": out, prelude };
 };
@@ -494,47 +456,39 @@ export const liftLambdaParams = (params: NodeArray<ParameterDeclaration>, ctx: L
   const prelude = [] as unknown[];
   let idx = 0;
   for (const p of params) {
-    {
-      const pNode = p.name;
-      if (isObjectBindingPattern(pNode) || isArrayBindingPattern(pNode)) {
-        {
-          const synth = `__p${idx}`;
-          if (!(((p.type) === undefined))) {
-            (names).push([synth, p.type.getText(ctx.sf)]);
-          } else {
-            (names).push(synth);
-          }
-          if (!(((p.initializer) === undefined))) {
-            {
-              const srcVar = nextTempName("__d", ctx);
-              (prelude).push(["define", srcVar, ["??", synth, liftExprFn(p.initializer, ctx)]]);
-              for (const st of liftDestructuringPrelude(pNode, srcVar, true, ctx, liftExprFn)) {
-                (prelude).push(st);
-              }
-            }
-          } else {
-            for (const st of liftDestructuringPrelude(pNode, synth, true, ctx, liftExprFn)) {
-              (prelude).push(st);
-            }
-          }
+    const pNode = p.name;
+    if (isObjectBindingPattern(pNode) || isArrayBindingPattern(pNode)) {
+      const synth = `__p${idx}`;
+      if (!(((p.type) === undefined))) {
+        (names).push([synth, p.type.getText(ctx.sf)]);
+      } else {
+        (names).push(synth);
+      }
+      if (!(((p.initializer) === undefined))) {
+        const srcVar = nextTempName("__d", ctx);
+        (prelude).push(["define", srcVar, ["??", synth, liftExprFn(p.initializer, ctx)]]);
+        for (const st of liftDestructuringPrelude(pNode, srcVar, true, ctx, liftExprFn)) {
+          (prelude).push(st);
         }
       } else {
-        {
-          const prefix = !(((p.dotDotDotToken) === undefined)) ? "..." : "";
-          const suffix = !(((p.questionToken) === undefined)) ? "?" : "";
-          const pName = `${prefix}${pNode.getText(ctx.sf)}${suffix}`;
-          const pType = !(((p.type) === undefined)) ? p.type.getText(ctx.sf) : "";
-          if (!(((p.initializer) === undefined))) {
-            (names).push([pName, pType, liftExprFn(p.initializer, ctx)]);
-          } else if (pType !== "") {
-            (names).push([pName, pType]);
-          } else {
-            (names).push(pName);
-          }
+        for (const st of liftDestructuringPrelude(pNode, synth, true, ctx, liftExprFn)) {
+          (prelude).push(st);
         }
       }
-      idx += 1;
+    } else {
+      const prefix = !(((p.dotDotDotToken) === undefined)) ? "..." : "";
+      const suffix = !(((p.questionToken) === undefined)) ? "?" : "";
+      const pName = `${prefix}${pNode.getText(ctx.sf)}${suffix}`;
+      const pType = !(((p.type) === undefined)) ? p.type.getText(ctx.sf) : "";
+      if (!(((p.initializer) === undefined))) {
+        (names).push([pName, pType, liftExprFn(p.initializer, ctx)]);
+      } else if (pType !== "") {
+        (names).push([pName, pType]);
+      } else {
+        (names).push(pName);
+      }
     }
+    idx += 1;
   }
   return { names, prelude };
 };

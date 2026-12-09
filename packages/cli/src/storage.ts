@@ -124,26 +124,22 @@ export const openObjectStoreFromSpec = (spec: string, options: OpenObjectStoreOp
   return new DiskCachedObjectStore(cacheOptions);
 };
   if (spec.startsWith("sqlite://")) {
-    {
-      const dbPath = spec.slice(9);
-      if (dbPath === "") {
-        return yield* Effect.fail(new LogicError({ "message": `Invalid SQLite store URL "${spec}": expected sqlite://<path> or sqlite://:memory:.` }));
-      }
-      const sqlite = yield* SqliteObjectStore.open(dbPath);
-      return { "close": (() => sqlite.close()), "objectStore": wrapCache(sqlite), "prefix": "" };
+    const dbPath = spec.slice(9);
+    if (dbPath === "") {
+      return yield* Effect.fail(new LogicError({ "message": `Invalid SQLite store URL "${spec}": expected sqlite://<path> or sqlite://:memory:.` }));
     }
+    const sqlite = yield* SqliteObjectStore.open(dbPath);
+    return { "close": (() => sqlite.close()), "objectStore": wrapCache(sqlite), "prefix": "" };
   }
   if (spec.startsWith("s3://")) {
-    {
-      const rest = spec.slice(5);
-      const slash = rest.indexOf("/");
-      const bucket = slash < 0 ? rest : rest.slice(0, slash);
-      const prefix = slash < 0 ? "" : rest.slice((slash + 1));
-      if (bucket === "") {
-        return yield* Effect.fail(new LogicError({ "message": `Invalid S3 store URL "${spec}": expected s3://<bucket>[/<prefix>].` }));
-      }
-      return { "objectStore": wrapCache(new S3ObjectStore({ ...((options.s3 ?? {  })), bucket })), prefix };
+    const rest = spec.slice(5);
+    const slash = rest.indexOf("/");
+    const bucket = slash < 0 ? rest : rest.slice(0, slash);
+    const prefix = slash < 0 ? "" : rest.slice((slash + 1));
+    if (bucket === "") {
+      return yield* Effect.fail(new LogicError({ "message": `Invalid S3 store URL "${spec}": expected s3://<bucket>[/<prefix>].` }));
     }
+    return { "objectStore": wrapCache(new S3ObjectStore({ ...((options.s3 ?? {  })), bucket })), prefix };
   }
   const dir = spec.startsWith("file://") ? fileURLToPath(spec) : spec;
   return { "objectStore": wrapCache(new FsObjectStore(dir)), "prefix": "" };
@@ -155,13 +151,11 @@ export const openStoreFromSpec = (spec: string, options: OpenStoreOptions = {  }
   const opened = yield* openObjectStoreFromSpec(spec, options);
   let casMode = undefined as "multi_writer" | "single_writer" | undefined;
   if (shouldProbeS3Cas(spec.startsWith("s3://"), (options.replica === true), (options.skipCasProbe === true))) {
-    {
-      const probe = yield* probeObjectStoreConditionalWrites(opened.objectStore, opened.prefix);
-      if (!(isS3CasProbeAccepted(probe.supported, (options.allowSingleWriterFallback === true)))) {
-        return yield* Effect.fail(new LogicError({ "message": `S3 endpoint for "${spec}" did not enforce If-None-Match: * conditional writes; pass allowSingleWriterFallback: true to open in single_writer mode.` }));
-      }
-      casMode = probe.mode;
+    const probe = yield* probeObjectStoreConditionalWrites(opened.objectStore, opened.prefix);
+    if (!(isS3CasProbeAccepted(probe.supported, (options.allowSingleWriterFallback === true)))) {
+      return yield* Effect.fail(new LogicError({ "message": `S3 endpoint for "${spec}" did not enforce If-None-Match: * conditional writes; pass allowSingleWriterFallback: true to open in single_writer mode.` }));
     }
+    casMode = probe.mode;
   }
   const journalStore = options.replica ? new ObjectStoreJournalStore(opened.objectStore, opened.prefix) : (yield* openObjectStoreJournal(opened.objectStore, opened.prefix));
   if (casMode === undefined) {

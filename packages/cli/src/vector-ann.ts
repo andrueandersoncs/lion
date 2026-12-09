@@ -154,11 +154,9 @@ export const DEFAULT_ANN_PAGE_SIZE: number = 8;
 const rankClusterDescriptors = (clusters: readonly AnnClusterDescriptor[], qRot: readonly number[], qNorm: number, paddedDim: number, nprobe: number): readonly AnnClusterDescriptor[] => {
   const scored = [] as { readonly cluster: AnnClusterDescriptor; readonly distSq: number }[];
   for (const cl of clusters) {
-    {
-      const centerBytes = hexToBytes(cl.centerCodeHex);
-      const est = rabitqEstimateDistance(qRot, qNorm, centerBytes, 0, paddedDim, cl.centerNorm, cl.centerCorrection);
-      scored.push({ "cluster": cl, "distSq": est.estDistSq });
-    }
+    const centerBytes = hexToBytes(cl.centerCodeHex);
+    const est = rabitqEstimateDistance(qRot, qNorm, centerBytes, 0, paddedDim, cl.centerNorm, cl.centerCorrection);
+    scored.push({ "cluster": cl, "distSq": est.estDistSq });
   }
   scored.sort(((a: { readonly cluster: AnnClusterDescriptor; readonly distSq: number }, b: { readonly cluster: AnnClusterDescriptor; readonly distSq: number }) => a.distSq !== b.distSq ? (a.distSq - b.distSq) : (a.cluster.clusterId - b.cluster.clusterId)));
   const k = clampAnnNprobe(nprobe, scored.length);
@@ -173,33 +171,29 @@ const scanProbedClusterCodes = (probed: readonly { readonly bytes: Uint8Array; r
   let scanned = 0;
   let tombstonesFiltered = 0;
   for (const entry of probed) {
-    {
-      const cl = entry.cluster;
-      const buf = entry.bytes;
-      const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
-      const qRes = [] as number[];
-      for (let d = 0; d < paddedDim; d += 1) {
-        qRes.push(((qRot[d] ?? 0) - (cl.centroid[d] ?? 0)));
+    const cl = entry.cluster;
+    const buf = entry.bytes;
+    const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    const qRes = [] as number[];
+    for (let d = 0; d < paddedDim; d += 1) {
+      qRes.push(((qRot[d] ?? 0) - (cl.centroid[d] ?? 0)));
+    }
+    const qResNorm = vectorNorm(qRes);
+    for (let j = 0; j < cl.docCount; j += 1) {
+      scanned += 1;
+      const docId = cl.docIds[j] ?? "";
+      if (tombstones.has(docId) || ((liveDbIds !== undefined) && !(liveDbIds.has(docId)))) {
+        tombstonesFiltered += 1;
+        continue;
       }
-      const qResNorm = vectorNorm(qRes);
-      for (let j = 0; j < cl.docCount; j += 1) {
-        {
-          scanned += 1;
-          const docId = cl.docIds[j] ?? "";
-          if (tombstones.has(docId) || ((liveDbIds !== undefined) && !(liveDbIds.has(docId)))) {
-            tombstonesFiltered += 1;
-            continue;
-          }
-          const off = j * codeStride;
-          const resNorm = view.getFloat32(off, true);
-          const corr = view.getFloat32((off + 4), true);
-          const est = rabitqEstimateDistance(qRes, qResNorm, buf, (off + 8), paddedDim, resNorm, corr);
-          const cand = { "cluster": cl, docId, "estDistSq": est.estDistSq, "localIndex": j, "lowerBoundSq": est.lowerBoundSq, "segmentRev": cl.segmentRev };
-          const prev = byDoc.get(docId);
-          if ((prev === undefined) || (cl.segmentRev > prev.segmentRev)) {
-            byDoc.set(docId, cand);
-          }
-        }
+      const off = j * codeStride;
+      const resNorm = view.getFloat32(off, true);
+      const corr = view.getFloat32((off + 4), true);
+      const est = rabitqEstimateDistance(qRes, qResNorm, buf, (off + 8), paddedDim, resNorm, corr);
+      const cand = { "cluster": cl, docId, "estDistSq": est.estDistSq, "localIndex": j, "lowerBoundSq": est.lowerBoundSq, "segmentRev": cl.segmentRev };
+      const prev = byDoc.get(docId);
+      if ((prev === undefined) || (cl.segmentRev > prev.segmentRev)) {
+        byDoc.set(docId, cand);
       }
     }
   }
@@ -239,13 +233,11 @@ const loadAllDescriptors = (store: ObjectStore, manifest: AnnSegmentManifest): E
   }
   const out = [] as AnnClusterDescriptor[];
   for (const cell of paged.cells) {
-    {
-      const pageBytes = yield* readObjectRange(store, paged.pagesPath, cell.pageStart, cell.pageEnd);
-      if (pageBytes !== undefined) {
-        const descs = decodeJsonObject(pageBytes) as readonly AnnClusterDescriptor[];
-        for (const d of descs) {
-          out.push(d);
-        }
+    const pageBytes = yield* readObjectRange(store, paged.pagesPath, cell.pageStart, cell.pageEnd);
+    if (pageBytes !== undefined) {
+      const descs = decodeJsonObject(pageBytes) as readonly AnnClusterDescriptor[];
+      for (const d of descs) {
+        out.push(d);
       }
     }
   }
@@ -355,18 +347,14 @@ export const createObjectStoreVectorIndex = (options: ObjectStoreVectorIndexOpti
   const allDescriptors = yield* loadAllDescriptors(store, prev);
   const liveByDoc = new Map<string, { readonly rev: number; readonly vector: readonly number[] }>();
   for (const cl of allDescriptors) {
-    {
-      const vecBytes = yield* readObjectRange(store, cl.slabPath, cl.vectorsStart, cl.vectorsEnd);
-      if (vecBytes !== undefined) {
-        for (let j = 0; j < cl.docCount; j += 1) {
-          {
-            const docId = cl.docIds[j] ?? "";
-            if (!(tombSet.has(docId))) {
-              const prior = liveByDoc.get(docId);
-              if ((prior === undefined) || (cl.segmentRev > prior.rev)) {
-                liveByDoc.set(docId, { "rev": cl.segmentRev, "vector": readFloat32SliceVector(vecBytes, j, dim) });
-              }
-            }
+    const vecBytes = yield* readObjectRange(store, cl.slabPath, cl.vectorsStart, cl.vectorsEnd);
+    if (vecBytes !== undefined) {
+      for (let j = 0; j < cl.docCount; j += 1) {
+        const docId = cl.docIds[j] ?? "";
+        if (!(tombSet.has(docId))) {
+          const prior = liveByDoc.get(docId);
+          if ((prior === undefined) || (cl.segmentRev > prior.rev)) {
+            liveByDoc.set(docId, { "rev": cl.segmentRev, "vector": readFloat32SliceVector(vecBytes, j, dim) });
           }
         }
       }
@@ -377,14 +365,12 @@ export const createObjectStoreVectorIndex = (options: ObjectStoreVectorIndexOpti
   const prunedMeta = {  } as Record<string, Readonly<Record<string, unknown>>>;
   let hasMeta = false;
   for (const [docId, entry] of liveByDoc.entries()) {
-    {
-      const meta = metaMap[docId];
-      if (meta !== undefined) {
-        prunedMeta[docId] = meta;
-        hasMeta = true;
-      }
-      liveRecords.push((meta === undefined ? { "id": docId, "vector": entry.vector } : { "id": docId, "metadata": meta, "vector": entry.vector }));
+    const meta = metaMap[docId];
+    if (meta !== undefined) {
+      prunedMeta[docId] = meta;
+      hasMeta = true;
     }
+    liveRecords.push((meta === undefined ? { "id": docId, "vector": entry.vector } : { "id": docId, "metadata": meta, "vector": entry.vector }));
   }
   const nextRev = prev.revision + 1;
   let metaPath = undefined as string | undefined;
@@ -460,13 +446,11 @@ export const createObjectStoreVectorIndex = (options: ObjectStoreVectorIndexOpti
   waves += 1;
   const probedEntries = [] as { readonly bytes: Uint8Array; readonly cluster: AnnClusterDescriptor }[];
   for (let i = 0; i < probedClusters.length; i += 1) {
-    {
-      const cb = codeResults[i];
-      if (cb !== undefined) {
-        rangeReads += 1;
-        bytesRead += cb.byteLength;
-        probedEntries.push({ "bytes": cb, "cluster": (probedClusters[i] as AnnClusterDescriptor) });
-      }
+    const cb = codeResults[i];
+    if (cb !== undefined) {
+      rangeReads += 1;
+      bytesRead += cb.byteLength;
+      probedEntries.push({ "bytes": cb, "cluster": (probedClusters[i] as AnnClusterDescriptor) });
     }
   }
   const topK = clampAnnTopK((searchOpts.limit ?? 10), 1000);
@@ -476,10 +460,8 @@ export const createObjectStoreVectorIndex = (options: ObjectStoreVectorIndexOpti
   }
   const neededClusters = new Map<string, AnnClusterDescriptor>();
   for (const cand of scanned.candidates) {
-    {
-      const key = `${cand.cluster.slabPath}:${cand.cluster.vectorsStart}:${cand.cluster.vectorsEnd}`;
-      neededClusters.set(key, cand.cluster);
-    }
+    const key = `${cand.cluster.slabPath}:${cand.cluster.vectorsStart}:${cand.cluster.vectorsEnd}`;
+    neededClusters.set(key, cand.cluster);
   }
   const clusterKeys = [...(neededClusters.keys())];
   const vecEffs = clusterKeys.map(((k: string) => {
@@ -499,34 +481,30 @@ export const createObjectStoreVectorIndex = (options: ObjectStoreVectorIndexOpti
   }
   const vecBytesByKey = new Map<string, Uint8Array>();
   for (let i = 0; i < clusterKeys.length; i += 1) {
-    {
-      const vb = vecSlices[i];
-      if (vb !== undefined) {
-        rangeReads += 1;
-        bytesRead += vb.byteLength;
-        vecBytesByKey.set((clusterKeys[i] as string), vb);
-      }
+    const vb = vecSlices[i];
+    if (vb !== undefined) {
+      rangeReads += 1;
+      bytesRead += vb.byteLength;
+      vecBytesByKey.set((clusterKeys[i] as string), vb);
     }
   }
   const reranked = [] as AnnSearchHit[];
   let extraFiltered = 0;
   for (const cand of scanned.candidates) {
-    {
-      const meta = metaMap[cand.docId];
-      if ((searchOpts.filter !== undefined) && !(((searchOpts.filter as (id: string, metadata?: Readonly<Record<string, unknown>>) => boolean)).call(undefined, cand.docId, meta))) {
-        extraFiltered += 1;
-        continue;
-      }
-      const key = `${cand.cluster.slabPath}:${cand.cluster.vectorsStart}:${cand.cluster.vectorsEnd}`;
-      const vb = vecBytesByKey.get(key);
-      if (vb === undefined) {
-        continue;
-      }
-      const fullVec = readFloat32SliceVector(vb, cand.localIndex, manifest.dim);
-      const dist = exactDistance(qPrep, fullVec, manifest.metric);
-      const score = distanceToScore(dist, manifest.metric);
-      reranked.push((meta === undefined ? { "distance": dist, "id": cand.docId, score } : { "distance": dist, "id": cand.docId, "metadata": meta, score }));
+    const meta = metaMap[cand.docId];
+    if ((searchOpts.filter !== undefined) && !(((searchOpts.filter as (id: string, metadata?: Readonly<Record<string, unknown>>) => boolean)).call(undefined, cand.docId, meta))) {
+      extraFiltered += 1;
+      continue;
     }
+    const key = `${cand.cluster.slabPath}:${cand.cluster.vectorsStart}:${cand.cluster.vectorsEnd}`;
+    const vb = vecBytesByKey.get(key);
+    if (vb === undefined) {
+      continue;
+    }
+    const fullVec = readFloat32SliceVector(vb, cand.localIndex, manifest.dim);
+    const dist = exactDistance(qPrep, fullVec, manifest.metric);
+    const score = distanceToScore(dist, manifest.metric);
+    reranked.push((meta === undefined ? { "distance": dist, "id": cand.docId, score } : { "distance": dist, "id": cand.docId, "metadata": meta, score }));
   }
   reranked.sort(((a: AnnSearchHit, b: AnnSearchHit) => a.distance !== b.distance ? (a.distance - b.distance) : a.id.localeCompare(b.id)));
   return { "hits": reranked.slice(0, topK), "stats": { bytesRead, "candidatesReranked": reranked.length, "candidatesScanned": scanned.scanned, "clustersProbed": probedClusters.length, pagesRead, rangeReads, "tombstonesFiltered": (scanned.tombstonesFiltered + extraFiltered), "usedPagedDirectory": usedPaged, waves, "withinWaveBudget": waveBudgetWithinLimit(waves, DEFAULT_ANN_MAX_WAVES) } };

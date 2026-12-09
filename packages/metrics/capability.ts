@@ -33,9 +33,7 @@ const option = (name: string) =>
 
 const sourceOf = (name: string) => {
   if (solutionsFolder !== undefined) {
-    {
-      return `the programs in ${solutionsFolder}`;
-    }
+    return `the programs in ${solutionsFolder}`;
   }
   return name === "public" ? "their reference programs" : "its solutions";
 };
@@ -55,51 +53,35 @@ const line = (label: string, passed: number, total: number) =>
 const printed = (suite: Suite) => {
   const lines = [`Capability: ${suite.name} tasks, graded by ${suite.source}`];
   for (const score of suite.scores) {
-    {
-      lines.push(line(score.pillar, score.passed, score.total));
-    }
+    lines.push(line(score.pillar, score.passed, score.total));
   }
   const passed = suite.scores.reduce(((sum, score) => sum + score.passed), 0);
   const total = suite.scores.reduce(((sum, score) => sum + score.total), 0);
   lines.push(line("all", passed, total));
   if (suite.agents !== undefined) {
-    {
-      lines.push("", ...(agentsLines(suite.agents)), `transcripts: ${suite.agents.folder}`);
-    }
+    lines.push("", ...(agentsLines(suite.agents)), `transcripts: ${suite.agents.folder}`);
   }
   if (suite.corpus.gaps.size > 0) {
-    {
-      lines.push("", `Gaps: ${suite.corpus.gaps.size} tasks Lion cannot express yet`);
-      for (const __item0 of suite.corpus.gaps) {
-        {
-          const id = __item0[0];
-          const why = __item0[1];
-          lines.push(`  ${id}: ${why}`);
-        }
-      }
+    lines.push("", `Gaps: ${suite.corpus.gaps.size} tasks Lion cannot express yet`);
+    for (const __item0 of suite.corpus.gaps) {
+      const id = __item0[0];
+      const why = __item0[1];
+      lines.push(`  ${id}: ${why}`);
     }
   }
   const failed = suite.graded.filter(((each) => each.verdict?.passed === false));
   const unsolved = suite.graded.filter(((each) => (each.verdict === undefined) && !(suite.corpus.gaps.has(each.task.id))));
   if (failed.length > 0) {
-    {
-      lines.push("", `Failed: ${failed.length}`);
-      for (const each of failed) {
-        {
-          const reason = each.verdict?.passed === false ? each.verdict.reason : "";
-          lines.push(`  ${each.task.id}: ${reason}`);
-        }
-      }
+    lines.push("", `Failed: ${failed.length}`);
+    for (const each of failed) {
+      const reason = each.verdict?.passed === false ? each.verdict.reason : "";
+      lines.push(`  ${each.task.id}: ${reason}`);
     }
   }
   if (unsolved.length > 0) {
-    {
-      lines.push("", `No program: ${unsolved.length}`);
-      for (const each of unsolved) {
-        {
-          lines.push(`  ${each.task.id}`);
-        }
-      }
+    lines.push("", `No program: ${unsolved.length}`);
+    for (const each of unsolved) {
+      lines.push(`  ${each.task.id}`);
     }
   }
   return lines.join("\n");
@@ -132,66 +114,48 @@ const main = Effect.gen(function* () {
   const lion = yield* load(join(REPOSITORY, CORE));
   const held = heldOutFolder(process.env);
   if ("error" in held) {
-    {
-      console.error(held.error);
-      process.exitCode = 1;
-      return;
-    }
+    console.error(held.error);
+    process.exitCode = 1;
+    return;
   }
   const folders: { folder: string; name: string }[] = [{ "folder": PUBLIC_CORPUS, "name": "public" }];
   if (held.folder !== undefined) {
-    {
-      folders.push({ "folder": held.folder, "name": "held-out" });
-    }
+    folders.push({ "folder": held.folder, "name": "held-out" });
   }
   if (agents === undefined) {
-    {
-      folders.push(...(outsideSuites()));
-    }
+    folders.push(...(outsideSuites()));
   }
   const suites: Suite[] = [] as Suite[];
   const seen = new Set<string>();
   for (const __item2 of folders) {
-    {
-      const folder = __item2.folder;
-      const name = __item2.name;
-      const corpus = yield* loadCorpus(lion, folder);
-      const clashes = corpus.tasks.filter(((task) => seen.has(task.id)));
-      for (const task of corpus.tasks) {
-        {
-          seen.add(task.id);
-        }
-      }
-      const problems = [...(corpus.problems), ...(clashes.map(((task) => `tasks/${task.id}.json has the id of a public task`)))];
-      if (problems.length > 0) {
-        {
-          console.error(`The ${name} corpus in ${folder} has problems:`);
-          for (const problem of problems) {
-            {
-              console.error(`  ${problem}`);
-            }
-          }
-          process.exitCode = 1;
-          return;
-        }
-      }
-      const chosen = chosenOf(corpus);
-      if (agents !== undefined) {
-        {
-          suites.push((yield* agentsSuite(lion, name, folder, chosen, agents)));
-          continue;
-        }
-      }
-      const solutions = solutionsFolder === undefined ? chosen.solutions : loadSolutions(solutionsFolder);
-      const graded = yield* gradeCorpus(lion, chosen, solutions);
-      suites.push({ "corpus": chosen, graded, name, "scores": tally(graded), "source": sourceOf(name) });
+    const folder = __item2.folder;
+    const name = __item2.name;
+    const corpus = yield* loadCorpus(lion, folder);
+    const clashes = corpus.tasks.filter(((task) => seen.has(task.id)));
+    for (const task of corpus.tasks) {
+      seen.add(task.id);
     }
-  }
-  if (asJson) {
-    {
-      console.log(JSON.stringify(Object.fromEntries(suites.map(((suite) => [suite.name, { ...((suite.agents === undefined ? {  } : { "agents": suite.agents })), "gaps": Object.fromEntries(suite.corpus.gaps), "scores": suite.scores, "verdicts": Object.fromEntries(suite.graded.map(((each) => [each.task.id, (each.verdict ?? null)]))) }]))), null, 2));
+    const problems = [...(corpus.problems), ...(clashes.map(((task) => `tasks/${task.id}.json has the id of a public task`)))];
+    if (problems.length > 0) {
+      console.error(`The ${name} corpus in ${folder} has problems:`);
+      for (const problem of problems) {
+        console.error(`  ${problem}`);
+      }
+      process.exitCode = 1;
       return;
     }
+    const chosen = chosenOf(corpus);
+    if (agents !== undefined) {
+      suites.push((yield* agentsSuite(lion, name, folder, chosen, agents)));
+      continue;
+    }
+    const solutions = solutionsFolder === undefined ? chosen.solutions : loadSolutions(solutionsFolder);
+    const graded = yield* gradeCorpus(lion, chosen, solutions);
+    suites.push({ "corpus": chosen, graded, name, "scores": tally(graded), "source": sourceOf(name) });
+  }
+  if (asJson) {
+    console.log(JSON.stringify(Object.fromEntries(suites.map(((suite) => [suite.name, { ...((suite.agents === undefined ? {  } : { "agents": suite.agents })), "gaps": Object.fromEntries(suite.corpus.gaps), "scores": suite.scores, "verdicts": Object.fromEntries(suite.graded.map(((each) => [each.task.id, (each.verdict ?? null)]))) }]))), null, 2));
+    return;
   }
   return console.log((suites.map(printed)).join("\n\n"));
 });

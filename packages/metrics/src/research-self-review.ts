@@ -79,11 +79,9 @@ export const readResearchExplorerHtml = (repoRoot: string, runIdParam: string, s
   const legacyDir = join(repoRoot, ".cache/research-runs");
   const expDirs = sharedDir === legacyDir ? [sharedDir] : [sharedDir, legacyDir];
   for (const d of expDirs) {
-    {
-      const expPath = join(d, `${runIdParam}.explorer.html`);
-      if (existsSync(expPath)) {
-        return { "html": readFileSync(expPath, "utf8"), "status": 200 };
-      }
+    const expPath = join(d, `${runIdParam}.explorer.html`);
+    if (existsSync(expPath)) {
+      return { "html": readFileSync(expPath, "utf8"), "status": 200 };
     }
   }
   return { "error": "Interactive explorer not found for run", "status": 404 };
@@ -116,36 +114,26 @@ export const countSharedTokens = (left: ReadonlySet<string>, right: ReadonlySet<
 /** Reads existing open/claimed/done work/task entries from the shared Project DB (read-only) so the independent self-reviewer detects overlapping candidates before approval. */
 export const summarizeQueueForSelfReview = async (repoRoot: string, storePath: string | undefined = undefined): Promise<string> => {
   try {
-    {
-      const handle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
-      try {
-        {
-          const status = await queryQueueStatus(handle.session, handle.storePath);
-          const lines = [] as string[];
-          for (const t of status.tasks.slice(0, 50)) {
-            {
-              const tid = String((t["id"] ?? ""));
-              const st = String((t["status"] ?? "open"));
-              const title = (String((t["title"] ?? ""))).slice(0, 120);
-              if (tid.length > 0) {
-                lines.push(`- [${st}] ${tid}: ${title}`);
-              }
-            }
-          }
-          handle.close();
-          return lines.length > 0 ? lines.join("\n") : "(work queue currently empty)";
-        }
-      } catch (qErr) {
-        {
-          handle.close();
-          return "(work queue summary unavailable)";
+    const handle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
+    try {
+      const status = await queryQueueStatus(handle.session, handle.storePath);
+      const lines = [] as string[];
+      for (const t of status.tasks.slice(0, 50)) {
+        const tid = String((t["id"] ?? ""));
+        const st = String((t["status"] ?? "open"));
+        const title = (String((t["title"] ?? ""))).slice(0, 120);
+        if (tid.length > 0) {
+          lines.push(`- [${st}] ${tid}: ${title}`);
         }
       }
-    }
-  } catch (err) {
-    {
+      handle.close();
+      return lines.length > 0 ? lines.join("\n") : "(work queue currently empty)";
+    } catch (qErr) {
+      handle.close();
       return "(work queue summary unavailable)";
     }
+  } catch (err) {
+    return "(work queue summary unavailable)";
   }
 };
 
@@ -164,30 +152,26 @@ export const parseResearchSelfReviewFile = (wtDir: string, slug: string, gatesPa
     return { "approved": false, "blockingFindings": ["Missing mandatory self-review artifact research/runs/<slug>/review.json"], "checkedAxes": emptyAxes, "depthScore": 0, "improvementsApplied": [], "parseError": "missing-review-json", "reviewerModel": defaultReviewerModel, "summary": "Self-review artifact missing.", "valid": false, "verdict": "rejected" };
   }
   try {
-    {
-      const raw = JSON.parse(readFileSync(revPath, "utf8")) as Record<string, unknown>;
-      const rawVerdict = ((String((raw["verdict"] ?? "rejected"))).trim()).toLowerCase();
-      const verdict = (rawVerdict === "approved" ? "approved" : (rawVerdict === "needs_revision" ? "needs_revision" : "rejected")) as "approved" | "needs_revision" | "rejected";
-      const rawScore = Number((raw["depthScore"] ?? 0));
-      const depthScore = Number.isFinite(rawScore) ? Math.max(0, Math.min(100, Math.round(rawScore))) : 0;
-      const rawAxes = (((typeof raw["checkedAxes"]) === "object") && (raw["checkedAxes"] !== null) ? raw["checkedAxes"] : {  }) as Record<string, unknown>;
-      const checkedAxes = { "caveatsExamined": (rawAxes["caveatsExamined"] === true), "formalProofNonTrivial": (rawAxes["formalProofNonTrivial"] === true), "hostAuditSharpness": (rawAxes["hostAuditSharpness"] === true), "primarySourceDepth": (rawAxes["primarySourceDepth"] === true), "queueDeduplicated": (rawAxes["queueDeduplicated"] === true) };
-      const allAxesOk = checkedAxes.primarySourceDepth && checkedAxes.hostAuditSharpness && checkedAxes.formalProofNonTrivial && checkedAxes.caveatsExamined && checkedAxes.queueDeduplicated;
-      const rawFindings = Array.isArray(raw["blockingFindings"]) ? (((raw["blockingFindings"] as unknown[])).map(((x) => (String(x)).trim()))).filter(((s) => s.length > 0)) : [];
-      const blockingFindings = [...(rawFindings)] as string[];
-      if (!(allAxesOk)) {
-        blockingFindings.push("Not all 5 required self-review axes passed (primarySourceDepth, hostAuditSharpness, formalProofNonTrivial, caveatsExamined, queueDeduplicated).");
-      }
-      const improvementsApplied = Array.isArray(raw["improvementsApplied"]) ? (((raw["improvementsApplied"] as unknown[])).map(((x) => (String(x)).trim()))).filter(((s) => s.length > 0)) : [];
-      const reviewerModel = (String((raw["reviewerModel"] ?? defaultReviewerModel))).trim();
-      const summary = (String((raw["summary"] ?? ""))).trim();
-      const approved = evaluateResearchSelfReviewVerdict(verdict, blockingFindings.length, gatesPassedAll, depthScore);
-      return { approved, blockingFindings, checkedAxes, depthScore, improvementsApplied, "reviewerModel": (reviewerModel.length > 0 ? reviewerModel : defaultReviewerModel), summary, "valid": true, verdict };
+    const raw = JSON.parse(readFileSync(revPath, "utf8")) as Record<string, unknown>;
+    const rawVerdict = ((String((raw["verdict"] ?? "rejected"))).trim()).toLowerCase();
+    const verdict = (rawVerdict === "approved" ? "approved" : (rawVerdict === "needs_revision" ? "needs_revision" : "rejected")) as "approved" | "needs_revision" | "rejected";
+    const rawScore = Number((raw["depthScore"] ?? 0));
+    const depthScore = Number.isFinite(rawScore) ? Math.max(0, Math.min(100, Math.round(rawScore))) : 0;
+    const rawAxes = (((typeof raw["checkedAxes"]) === "object") && (raw["checkedAxes"] !== null) ? raw["checkedAxes"] : {  }) as Record<string, unknown>;
+    const checkedAxes = { "caveatsExamined": (rawAxes["caveatsExamined"] === true), "formalProofNonTrivial": (rawAxes["formalProofNonTrivial"] === true), "hostAuditSharpness": (rawAxes["hostAuditSharpness"] === true), "primarySourceDepth": (rawAxes["primarySourceDepth"] === true), "queueDeduplicated": (rawAxes["queueDeduplicated"] === true) };
+    const allAxesOk = checkedAxes.primarySourceDepth && checkedAxes.hostAuditSharpness && checkedAxes.formalProofNonTrivial && checkedAxes.caveatsExamined && checkedAxes.queueDeduplicated;
+    const rawFindings = Array.isArray(raw["blockingFindings"]) ? (((raw["blockingFindings"] as unknown[])).map(((x) => (String(x)).trim()))).filter(((s) => s.length > 0)) : [];
+    const blockingFindings = [...(rawFindings)] as string[];
+    if (!(allAxesOk)) {
+      blockingFindings.push("Not all 5 required self-review axes passed (primarySourceDepth, hostAuditSharpness, formalProofNonTrivial, caveatsExamined, queueDeduplicated).");
     }
+    const improvementsApplied = Array.isArray(raw["improvementsApplied"]) ? (((raw["improvementsApplied"] as unknown[])).map(((x) => (String(x)).trim()))).filter(((s) => s.length > 0)) : [];
+    const reviewerModel = (String((raw["reviewerModel"] ?? defaultReviewerModel))).trim();
+    const summary = (String((raw["summary"] ?? ""))).trim();
+    const approved = evaluateResearchSelfReviewVerdict(verdict, blockingFindings.length, gatesPassedAll, depthScore);
+    return { approved, blockingFindings, checkedAxes, depthScore, improvementsApplied, "reviewerModel": (reviewerModel.length > 0 ? reviewerModel : defaultReviewerModel), summary, "valid": true, verdict };
   } catch (err) {
-    {
-      return { "approved": false, "blockingFindings": [`Invalid review.json: ${String(err)}`], "checkedAxes": emptyAxes, "depthScore": 0, "improvementsApplied": [], "parseError": String(err), "reviewerModel": defaultReviewerModel, "summary": "Self-review JSON parse failure.", "valid": false, "verdict": "rejected" };
-    }
+    return { "approved": false, "blockingFindings": [`Invalid review.json: ${String(err)}`], "checkedAxes": emptyAxes, "depthScore": 0, "improvementsApplied": [], "parseError": String(err), "reviewerModel": defaultReviewerModel, "summary": "Self-review JSON parse failure.", "valid": false, "verdict": "rejected" };
   }
 };
 
@@ -204,68 +188,54 @@ export const finalizeLandedResearchBranch = (repoRoot: string, branchName: strin
   const refCheck = spawnSync("git", ["show-ref", "--verify", "--quiet", `refs/heads/${branchName}`], { "cwd": repoRoot, "encoding": "utf8", env });
   const branchExists = refCheck.status === 0;
   if (branchExists) {
-    {
-      const anc = spawnSync("git", ["merge-base", "--is-ancestor", branchName, targetBranch], { "cwd": repoRoot, "encoding": "utf8", env });
-      if (anc.status !== 0) {
-        return { "branchDeleted": false, "inboxUpdated": false, "reportUpdated": false };
-      }
-      const del = spawnSync("git", ["branch", "-d", branchName], { "cwd": repoRoot, "encoding": "utf8", env });
-      if (del.status === 0) {
-        branchDeleted = true;
-      }
+    const anc = spawnSync("git", ["merge-base", "--is-ancestor", branchName, targetBranch], { "cwd": repoRoot, "encoding": "utf8", env });
+    if (anc.status !== 0) {
+      return { "branchDeleted": false, "inboxUpdated": false, "reportUpdated": false };
+    }
+    const del = spawnSync("git", ["branch", "-d", branchName], { "cwd": repoRoot, "encoding": "utf8", env });
+    if (del.status === 0) {
+      branchDeleted = true;
     }
   }
   const sharedDir = resolveSharedResearchRunsDir(repoRoot, storePath);
   const legacyDir = join(repoRoot, ".cache/research-runs");
   const candidateDirs = [sharedDir, legacyDir];
   for (const dir of candidateDirs) {
-    {
-      const rp = join(dir, `${runId}.json`);
-      if (existsSync(rp)) {
-        try {
-          {
-            const parsed = JSON.parse(readFileSync(rp, "utf8")) as Record<string, unknown>;
-            const prevIds = Array.isArray(parsed["promotedTaskIds"]) ? ((parsed["promotedTaskIds"] as unknown[])).map(((x) => String(x))) : [];
-            const mergedSet = new Set<string>([...(prevIds), ...(promotedTaskIds)]);
-            const mergedIds = Array.from(mergedSet);
-            const updated = { ...(parsed), "autoPromotedCount": mergedIds.length, "landedAt": (new Date()).toISOString(), "landedOnMain": true, "mergeQueued": false, "phase": "landed", "promotedTaskIds": mergedIds };
-            mkdirSync(dir, { "recursive": true });
-            writeFileSync(rp, `${JSON.stringify(updated, null, 2)}\n`, "utf8");
-            reportUpdated = true;
-          }
-        } catch (err) {
-          {
-            undefined;
-          }
-        }
+    const rp = join(dir, `${runId}.json`);
+    if (existsSync(rp)) {
+      try {
+        const parsed = JSON.parse(readFileSync(rp, "utf8")) as Record<string, unknown>;
+        const prevIds = Array.isArray(parsed["promotedTaskIds"]) ? ((parsed["promotedTaskIds"] as unknown[])).map(((x) => String(x))) : [];
+        const mergedSet = new Set<string>([...(prevIds), ...(promotedTaskIds)]);
+        const mergedIds = Array.from(mergedSet);
+        const updated = { ...(parsed), "autoPromotedCount": mergedIds.length, "landedAt": (new Date()).toISOString(), "landedOnMain": true, "mergeQueued": false, "phase": "landed", "promotedTaskIds": mergedIds };
+        mkdirSync(dir, { "recursive": true });
+        writeFileSync(rp, `${JSON.stringify(updated, null, 2)}\n`, "utf8");
+        reportUpdated = true;
+      } catch (err) {
+        undefined;
       }
     }
   }
   const inboxPath = join(repoRoot, "research/inbox.json");
   if (existsSync(inboxPath)) {
     try {
-      {
-        const rawInbox = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly description?: string; readonly items?: readonly Record<string, unknown>[]; readonly version?: number };
-        const items = rawInbox.items ?? [];
-        let touched: boolean = false;
-        const nextItems = items.map(((it) => {
+      const rawInbox = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly description?: string; readonly items?: readonly Record<string, unknown>[]; readonly version?: number };
+      const items = rawInbox.items ?? [];
+      let touched: boolean = false;
+      const nextItems = items.map(((it) => {
   if (String((it["branchName"] ?? "")) === branchName) {
     touched = true;
     return { ...(it), "status": "landed" };
   }
   return it;
 }));
-        if (touched) {
-          {
-            writeFileSync(inboxPath, `${JSON.stringify({ "description": (rawInbox.description ?? "Manual human drop-box for ad-hoc links, X threads, papers, repos, or UX ideas."), "items": nextItems, "version": (rawInbox.version ?? 1) }, null, 2)}\n`, "utf8");
-            inboxUpdated = true;
-          }
-        }
+      if (touched) {
+        writeFileSync(inboxPath, `${JSON.stringify({ "description": (rawInbox.description ?? "Manual human drop-box for ad-hoc links, X threads, papers, repos, or UX ideas."), "items": nextItems, "version": (rawInbox.version ?? 1) }, null, 2)}\n`, "utf8");
+        inboxUpdated = true;
       }
     } catch (err) {
-      {
-        undefined;
-      }
+      undefined;
     }
   }
   return { branchDeleted, inboxUpdated, reportUpdated };

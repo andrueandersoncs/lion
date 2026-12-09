@@ -8,7 +8,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { ConflictError, LogicError } from "@lionlang/core/errors/evaluation";
+import { type ConflictError, LogicError } from "@lionlang/core/errors/evaluation";
 import { type ObjectStore, readObjectRange, sliceByteRange } from "@lionlang/core/logic/object-store";
 import { Effect } from "effect";
 import { type AlignedRangeBlock, alignedRangeBlocks, defaultShouldCacheKey, defaultTenantFromKey, DiskCacheIndex, diskRangeBlockKey, errorCode, mergeWarmSetEntries, toLogicError, type WarmSetEntry } from "./s3-object-store.ts";
@@ -106,9 +106,7 @@ export class DiskCachedObjectStore implements ObjectStore {
     try {
       await unlink(victim.filePath);
     } catch (err) {
-      {
 
-      }
     }
     return true;
   }
@@ -139,23 +137,17 @@ export class DiskCachedObjectStore implements ObjectStore {
       return undefined;
     }
     try {
-      {
-        const buf = await readFile(entry.filePath);
-        entry.visited = true;
-        entry.hits = entry.hits + 1;
-        this._hits = this._hits + 1;
-        return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
-      }
+      const buf = await readFile(entry.filePath);
+      entry.visited = true;
+      entry.hits = entry.hits + 1;
+      this._hits = this._hits + 1;
+      return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
     } catch (error) {
-      {
-        if (errorCode(error) === "ENOENT") {
-          {
-            this.index.removeEntry(key);
-            return undefined;
-          }
-        }
-        throw error;
+      if (errorCode(error) === "ENOENT") {
+        this.index.removeEntry(key);
+        return undefined;
       }
+      throw error;
     }
   }
 
@@ -163,13 +155,11 @@ export class DiskCachedObjectStore implements ObjectStore {
   private singleFlight(flightKey: string, load: () => Promise<Uint8Array | undefined>): Effect.Effect<Uint8Array | undefined, LogicError> {
     const existing = this.inflight.get(flightKey);
     if (existing !== undefined) {
-      {
-        this._coalesced = this._coalesced + 1;
-        return Effect.tryPromise({ "catch": ((error: unknown) => error instanceof LogicError ? error : toLogicError(`DiskCachedObjectStore("${flightKey}")`, error)), "try": (async () => {
+      this._coalesced = this._coalesced + 1;
+      return Effect.tryPromise({ "catch": ((error: unknown) => error instanceof LogicError ? error : toLogicError(`DiskCachedObjectStore("${flightKey}")`, error)), "try": (async () => {
   const data = await existing;
   return data === undefined ? undefined : new Uint8Array(data);
 }) });
-      }
     }
     const promise = (load()).finally((() => this.inflight.delete(flightKey)));
     this.inflight.set(flightKey, promise);
@@ -186,12 +176,11 @@ export class DiskCachedObjectStore implements ObjectStore {
   }
   this.pin(path);
   try {
-    {
-      const cached = yield* Effect.tryPromise({ "catch": ((error: unknown) => toLogicError(`DiskCachedObjectStore.read("${path}")`, error)), "try": (() => this.readCachedKey(path)) });
-      if (cached !== undefined) {
-        return cached;
-      }
-      return yield* this.singleFlight(`get:${path}`, (async () => {
+    const cached = yield* Effect.tryPromise({ "catch": ((error: unknown) => toLogicError(`DiskCachedObjectStore.read("${path}")`, error)), "try": (() => this.readCachedKey(path)) });
+    if (cached !== undefined) {
+      return cached;
+    }
+    return yield* this.singleFlight(`get:${path}`, (async () => {
   const raced = await this.readCachedKey(path);
   if (raced !== undefined) {
     return raced;
@@ -203,11 +192,8 @@ export class DiskCachedObjectStore implements ObjectStore {
   }
   return fresh;
 }));
-    }
   } finally {
-    {
-      this.unpin(path);
-    }
+    this.unpin(path);
   }
 });
   }
@@ -217,12 +203,11 @@ export class DiskCachedObjectStore implements ObjectStore {
   const blockKey = diskRangeBlockKey(path, this.rangeBlockBytes, blk.blockIndex);
   this.pin(blockKey);
   try {
-    {
-      const cached = yield* Effect.tryPromise({ "catch": ((error: unknown) => toLogicError(`DiskCachedObjectStore.read("${blockKey}")`, error)), "try": (() => this.readCachedKey(blockKey)) });
-      if (cached !== undefined) {
-        return cached;
-      }
-      return yield* this.singleFlight(`blk:${blockKey}`, (async () => {
+    const cached = yield* Effect.tryPromise({ "catch": ((error: unknown) => toLogicError(`DiskCachedObjectStore.read("${blockKey}")`, error)), "try": (() => this.readCachedKey(blockKey)) });
+    if (cached !== undefined) {
+      return cached;
+    }
+    return yield* this.singleFlight(`blk:${blockKey}`, (async () => {
   const raced = await this.readCachedKey(blockKey);
   if (raced !== undefined) {
     return raced;
@@ -234,11 +219,8 @@ export class DiskCachedObjectStore implements ObjectStore {
   }
   return fetched;
 }));
-    }
   } finally {
-    {
-      this.unpin(blockKey);
-    }
+    this.unpin(blockKey);
   }
 });
   }
@@ -249,32 +231,26 @@ export class DiskCachedObjectStore implements ObjectStore {
   const chunks = [] as Uint8Array[];
   let totalLen = 0;
   for (const blk of blocks) {
-    {
-      const blockBytes = yield* this.readRangeBlock(path, blk);
-      if (blockBytes === undefined) {
-        return undefined;
-      }
-      const sliceStart = clampBlockSliceStart(lo, blk.blockStart);
-      const sliceEnd = clampBlockSliceEnd(blockBytes.byteLength, hi, blk.blockStart);
-      if (sliceEnd > sliceStart) {
-        {
-          const part = blockBytes.subarray(sliceStart, sliceEnd);
-          (chunks).push(part);
-          totalLen += part.byteLength;
-        }
-      }
-      if (blockBytes.byteLength < (blk.blockEnd - blk.blockStart)) {
-        break;
-      }
+    const blockBytes = yield* this.readRangeBlock(path, blk);
+    if (blockBytes === undefined) {
+      return undefined;
+    }
+    const sliceStart = clampBlockSliceStart(lo, blk.blockStart);
+    const sliceEnd = clampBlockSliceEnd(blockBytes.byteLength, hi, blk.blockStart);
+    if (sliceEnd > sliceStart) {
+      const part = blockBytes.subarray(sliceStart, sliceEnd);
+      (chunks).push(part);
+      totalLen += part.byteLength;
+    }
+    if (blockBytes.byteLength < (blk.blockEnd - blk.blockStart)) {
+      break;
     }
   }
   const merged = new Uint8Array(totalLen);
   let offset = 0;
   for (const c of chunks) {
-    {
-      merged.set(c, offset);
-      offset += c.byteLength;
-    }
+    merged.set(c, offset);
+    offset += c.byteLength;
   }
   return merged;
 });
@@ -296,10 +272,8 @@ export class DiskCachedObjectStore implements ObjectStore {
   const lo = Math.floor(start);
   const hi = Math.floor(end);
   if (hi <= lo) {
-    {
-      const probe = yield* readObjectRange(this.backing, path, lo, lo);
-      return probe === undefined ? undefined : new Uint8Array(0);
-    }
+    const probe = yield* readObjectRange(this.backing, path, lo, lo);
+    return probe === undefined ? undefined : new Uint8Array(0);
   }
   return yield* this.readAlignedBlocks(path, lo, hi);
 });
@@ -359,14 +333,10 @@ export class DiskCachedObjectStore implements ObjectStore {
   const warmPath = join(this.cacheDir, WARM_SET_FILE);
   let previous = [] as readonly WarmSetEntry[];
   try {
-    {
-      const prev = JSON.parse((await readFile(warmPath, "utf8"))) as WarmSetRecord;
-      previous = prev.entries ?? [];
-    }
+    const prev = JSON.parse((await readFile(warmPath, "utf8"))) as WarmSetRecord;
+    previous = prev.entries ?? [];
   } catch (err) {
-    {
 
-    }
   }
   const entries = mergeWarmSetEntries(previous, [...(this.index.entries.values())], this.warmSetDecay, maxEntries);
   const tmp = `${warmPath}.${randomUUID()}.tmp`;
@@ -384,12 +354,10 @@ export class DiskCachedObjectStore implements ObjectStore {
   try {
     return await readFile(warmPath, "utf8");
   } catch (error) {
-    {
-      if (errorCode(error) === "ENOENT") {
-        return undefined;
-      }
-      throw error;
+    if (errorCode(error) === "ENOENT") {
+      return undefined;
     }
+    throw error;
   }
 }) });
   if (raw === undefined) {
@@ -399,24 +367,22 @@ export class DiskCachedObjectStore implements ObjectStore {
   let bytesLoaded = 0;
   let keysLoaded = 0;
   for (const item of parsed.entries ?? []) {
-    {
-      if (bytesLoaded >= budgetBytes) {
-        break;
-      }
-      if (!(this.shouldCache(item.key))) {
-        continue;
-      }
-      const data = yield* this.backing.get(item.key);
-      if (data === undefined) {
-        continue;
-      }
-      if (!(canPrewarmEntry(bytesLoaded, data.byteLength, budgetBytes))) {
-        continue;
-      }
-      yield* Effect.tryPromise({ "catch": ((error: unknown) => toLogicError(`DiskCachedObjectStore.prewarm("${item.key}")`, error)), "try": (() => this.writeCacheFile(item.key, data)) });
-      bytesLoaded += data.byteLength;
-      keysLoaded += 1;
+    if (bytesLoaded >= budgetBytes) {
+      break;
     }
+    if (!(this.shouldCache(item.key))) {
+      continue;
+    }
+    const data = yield* this.backing.get(item.key);
+    if (data === undefined) {
+      continue;
+    }
+    if (!(canPrewarmEntry(bytesLoaded, data.byteLength, budgetBytes))) {
+      continue;
+    }
+    yield* Effect.tryPromise({ "catch": ((error: unknown) => toLogicError(`DiskCachedObjectStore.prewarm("${item.key}")`, error)), "try": (() => this.writeCacheFile(item.key, data)) });
+    bytesLoaded += data.byteLength;
+    keysLoaded += 1;
   }
   return { bytesLoaded, keysLoaded };
 });

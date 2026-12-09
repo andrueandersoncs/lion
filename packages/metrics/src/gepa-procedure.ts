@@ -102,10 +102,8 @@ export const selectParetoFrontier = (candidates: readonly ProcedureCandidate[]):
     let dominated = false;
     for (const other of scored) {
       if ((other.candidate.id !== entry.candidate.id) && dominatesVector(other.obj, entry.obj)) {
-        {
-          dominated = true;
-          break;
-        }
+        dominated = true;
+        break;
       }
     }
     if (!(dominated)) {
@@ -201,13 +199,11 @@ export const yardstickScreenProcedureCandidates = (candidates: readonly Procedur
   const survivors = [] as ProcedureCandidate[];
   const prunedIds = [] as string[];
   for (const cand of candidates) {
-    {
-      const yScore = config.scoreCandidate(cand, config.targetCategory);
-      if (yScore >= config.minScore) {
-        survivors.push(cand);
-      } else {
-        prunedIds.push(cand.id);
-      }
+    const yScore = config.scoreCandidate(cand, config.targetCategory);
+    if (yScore >= config.minScore) {
+      survivors.push(cand);
+    } else {
+      prunedIds.push(cand.id);
     }
   }
   return { "bypassed": false, prunedIds, survivors, "targetCategory": config.targetCategory };
