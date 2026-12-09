@@ -48,6 +48,17 @@
         "behavior": "merge-queue-policy-gate-ready",
         "is": "supported"
       }
+    },
+    {
+      "commits": [
+        "b07c53b21"
+      ],
+      "quote": "Gate every merge-queue batch on a Lion-native policy ratchet (bun run policy --new-only, built on diffRepoPolicy)",
+      "says": {
+        "area": "metrics",
+        "behavior": "merge-queue-policy-gate-ready",
+        "is": "supported"
+      }
     }
   ],
   "consequences": "Stale or conflict-resolved branches can no longer land banned artifacts or test-determinism regressions on main; merge batches cost ~7s more (policy) against 70-414s batches; asynchronous Mission Control sweeps remain the backstop for tests, docs, and history.",
